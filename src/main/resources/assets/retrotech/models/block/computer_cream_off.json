@@ -1,0 +1,1400 @@
+{
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:solid",
+ "ambientocclusion": false,
+ "textures": {
+  "particle": "retrotech:block/computer_cream_tower",
+  "monitor": "retrotech:block/computer_cream_monitor",
+  "tower": "retrotech:block/computer_cream_tower",
+  "parts": "retrotech:block/computer_cream_parts",
+  "screen": "retrotech:block/screen_off"
+ },
+ "elements": [
+  {
+   "name": "frame_top",
+   "from": [
+    5.5,
+    9,
+    5.5
+   ],
+   "to": [
+    14.5,
+    10,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      0.0,
+      9.0,
+      1.0
+     ],
+     "texture": "#monitor"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.0
+     ],
+     "texture": "#monitor"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.0
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      13.5,
+      0.5,
+      14.5
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      13.5,
+      0.5,
+      14.5
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "frame_bottom",
+   "from": [
+    5.5,
+    2,
+    5.5
+   ],
+   "to": [
+    14.5,
+    3.5,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      6.5,
+      9.0,
+      8.0
+     ],
+     "texture": "#monitor"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      6.5,
+      9.0,
+      7.0
+     ],
+     "texture": "#monitor"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.0
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "frame_left",
+   "from": [
+    13.5,
+    3.5,
+    5.5
+   ],
+   "to": [
+    14.5,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      1.0,
+      1.0,
+      6.5
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "frame_right",
+   "from": [
+    5.5,
+    3.5,
+    5.5
+   ],
+   "to": [
+    6.5,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      8.0,
+      1.0,
+      9.0,
+      6.5
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      13.5,
+      9.0,
+      14.5
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "screen",
+   "from": [
+    6.5,
+    3.5,
+    6
+   ],
+   "to": [
+    13.5,
+    9,
+    6
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      12.5
+     ],
+     "texture": "#screen"
+    }
+   }
+  },
+  {
+   "name": "bezel",
+   "from": [
+    5.5,
+    2,
+    6
+   ],
+   "to": [
+    14.5,
+    10,
+    9
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      9.0,
+      8.0,
+      14.5,
+      13.0
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      9.0,
+      0.0,
+      12.0,
+      8.0
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      9.0,
+      0.0,
+      12.0,
+      8.0
+     ],
+     "texture": "#monitor"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      8.0,
+      9.0,
+      11.0
+     ],
+     "texture": "#monitor"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      14.5,
+      9.0,
+      16.0
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "crt_body",
+   "from": [
+    6.25,
+    2.5,
+    9
+   ],
+   "to": [
+    13.75,
+    9.5,
+    11.5
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      9.0,
+      8.0,
+      14.5,
+      13.0
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      12.0,
+      0.0,
+      14.5,
+      7.0
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      12.0,
+      0.0,
+      14.5,
+      7.0
+     ],
+     "texture": "#monitor"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      11.0,
+      7.5,
+      13.5
+     ],
+     "texture": "#monitor"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      14.5,
+      9.0,
+      16.0
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "crt_neck",
+   "from": [
+    7.25,
+    3.5,
+    11.5
+   ],
+   "to": [
+    12.75,
+    8.5,
+    13.5
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      9.0,
+      8.0,
+      14.5,
+      13.0
+     ],
+     "texture": "#monitor"
+    },
+    "east": {
+     "uv": [
+      12.0,
+      0.0,
+      14.0,
+      5.0
+     ],
+     "texture": "#monitor"
+    },
+    "west": {
+     "uv": [
+      12.0,
+      0.0,
+      14.0,
+      5.0
+     ],
+     "texture": "#monitor"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      11.0,
+      5.5,
+      13.0
+     ],
+     "texture": "#monitor"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      14.5,
+      9.0,
+      16.0
+     ],
+     "texture": "#monitor"
+    }
+   }
+  },
+  {
+   "name": "power_led",
+   "from": [
+    6.75,
+    2.5,
+    5.45
+   ],
+   "to": [
+    7.25,
+    3,
+    5.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      15.0,
+      0.0,
+      15.5,
+      0.5
+     ],
+     "texture": "#parts"
+    }
+   }
+  },
+  {
+   "name": "stand_neck",
+   "from": [
+    9,
+    1,
+    7
+   ],
+   "to": [
+    11,
+    2,
+    9
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5.0,
+      10.5,
+      7.0,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "south": {
+     "uv": [
+      5.0,
+      10.5,
+      7.0,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "east": {
+     "uv": [
+      5.0,
+      10.5,
+      7.0,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "west": {
+     "uv": [
+      5.0,
+      10.5,
+      7.0,
+      11.5
+     ],
+     "texture": "#tower"
+    }
+   }
+  },
+  {
+   "name": "stand_base",
+   "from": [
+    7.5,
+    0,
+    6
+   ],
+   "to": [
+    12.5,
+    1,
+    10.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      10.5,
+      5.0,
+      15.0
+     ],
+     "texture": "#tower"
+    },
+    "north": {
+     "uv": [
+      5.0,
+      10.5,
+      10.0,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "south": {
+     "uv": [
+      5.0,
+      10.5,
+      10.0,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "east": {
+     "uv": [
+      5.0,
+      10.5,
+      9.5,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "west": {
+     "uv": [
+      5.0,
+      10.5,
+      9.5,
+      11.5
+     ],
+     "texture": "#tower"
+    },
+    "down": {
+     "uv": [
+      5.0,
+      10.5,
+      10.0,
+      15.0
+     ],
+     "texture": "#tower",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "name": "sticky_note",
+   "from": [
+    5.5,
+    8.25,
+    5.45
+   ],
+   "to": [
+    7,
+    9.75,
+    5.45
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.5,
+      3.5,
+      13.0,
+      5.0
+     ],
+     "texture": "#parts"
+    }
+   },
+   "rotation": {
+    "angle": 22.5,
+    "axis": "z",
+    "origin": [
+     6.25,
+     9.0,
+     5.45
+    ]
+   }
+  },
+  {
+   "name": "cactus_pot",
+   "from": [
+    11.5,
+    10,
+    6.75
+   ],
+   "to": [
+    13,
+    11,
+    8.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      13.0,
+      3.5,
+      14.5,
+      4.5
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      13.0,
+      3.5,
+      14.5,
+      4.5
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      13.0,
+      3.5,
+      14.5,
+      4.5
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      13.0,
+      3.5,
+      14.5,
+      4.5
+     ],
+     "texture": "#parts"
+    },
+    "up": {
+     "uv": [
+      13.0,
+      4.5,
+      14.5,
+      6.0
+     ],
+     "texture": "#parts"
+    }
+   }
+  },
+  {
+   "name": "cactus",
+   "from": [
+    11.75,
+    11,
+    7
+   ],
+   "to": [
+    12.75,
+    13,
+    8
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      14.5,
+      3.5,
+      15.5,
+      5.5
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      14.5,
+      3.5,
+      15.5,
+      5.5
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      14.5,
+      3.5,
+      15.5,
+      5.5
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      14.5,
+      3.5,
+      15.5,
+      5.5
+     ],
+     "texture": "#parts"
+    },
+    "up": {
+     "uv": [
+      14.5,
+      5.5,
+      15.5,
+      6.5
+     ],
+     "texture": "#parts"
+    }
+   },
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     12.25,
+     12.0,
+     7.5
+    ]
+   }
+  },
+  {
+   "name": "tower",
+   "from": [
+    0.75,
+    0.5,
+    4.5
+   ],
+   "to": [
+    4.25,
+    10.5,
+    13.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      5.0,
+      10.5,
+      12.0,
+      15.0
+     ],
+     "texture": "#tower"
+    },
+    "south": {
+     "uv": [
+      9.0,
+      0.0,
+      12.5,
+      9.0
+     ],
+     "texture": "#tower"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      0.0,
+      9.0,
+      10.0
+     ],
+     "texture": "#tower"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      0.0,
+      9.0,
+      10.0
+     ],
+     "texture": "#tower"
+    },
+    "up": {
+     "uv": [
+      9.0,
+      0.0,
+      12.5,
+      9.0
+     ],
+     "texture": "#tower"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower"
+    }
+   }
+  },
+  {
+   "name": "tower_plinth",
+   "from": [
+    1,
+    0,
+    4.75
+   ],
+   "to": [
+    4,
+    0.5,
+    13.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0.0,
+      10.0,
+      3.0,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "south": {
+     "uv": [
+      0.0,
+      10.0,
+      3.0,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "name": "tower_plate",
+   "from": [
+    1,
+    1,
+    4.25
+   ],
+   "to": [
+    4,
+    10,
+    4.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      12.5,
+      0.0,
+      15.5,
+      9.0
+     ],
+     "texture": "#tower"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      10.0,
+      8.5,
+      10.5
+     ],
+     "texture": "#tower"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      10.0,
+      3.0,
+      10.25
+     ],
+     "texture": "#tower"
+    }
+   }
+  },
+  {
+   "name": "power_button",
+   "from": [
+    2.5,
+    2.5,
+    4
+   ],
+   "to": [
+    3.5,
+    3.5,
+    4.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      11.5,
+      5.0,
+      12.5,
+      6.0
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      11.5,
+      5.0,
+      11.75,
+      6.0
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      11.5,
+      5.0,
+      11.75,
+      6.0
+     ],
+     "texture": "#parts"
+    },
+    "up": {
+     "uv": [
+      11.5,
+      5.0,
+      12.5,
+      5.25
+     ],
+     "texture": "#parts"
+    }
+   }
+  },
+  {
+   "name": "hdd_led",
+   "from": [
+    1.5,
+    3,
+    4.1
+   ],
+   "to": [
+    2,
+    3.5,
+    4.25
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      15.5,
+      0.5,
+      16.0,
+      1.0
+     ],
+     "texture": "#parts"
+    }
+   }
+  },
+  {
+   "name": "floppy",
+   "from": [
+    1.25,
+    10.5,
+    5.5
+   ],
+   "to": [
+    3.75,
+    11,
+    8
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      9.0,
+      3.5,
+      11.5,
+      6.0
+     ],
+     "texture": "#parts"
+    },
+    "north": {
+     "uv": [
+      9.0,
+      6.0,
+      11.5,
+      6.5
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      9.0,
+      6.0,
+      11.5,
+      6.5
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      9.0,
+      6.0,
+      11.5,
+      6.5
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      9.0,
+      6.0,
+      11.5,
+      6.5
+     ],
+     "texture": "#parts"
+    }
+   },
+   "rotation": {
+    "angle": -22.5,
+    "axis": "y",
+    "origin": [
+     2.5,
+     10.75,
+     6.75
+    ]
+   }
+  },
+  {
+   "name": "keyboard",
+   "from": [
+    6,
+    0,
+    1
+   ],
+   "to": [
+    15,
+    0.5,
+    4.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      3.0,
+      9.0,
+      6.5
+     ],
+     "texture": "#parts"
+    },
+    "north": {
+     "uv": [
+      0.0,
+      6.5,
+      9.0,
+      7.0
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      0.0,
+      6.5,
+      9.0,
+      7.0
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      6.5,
+      3.5,
+      7.0
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      6.5,
+      3.5,
+      7.0
+     ],
+     "texture": "#parts"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      6.5,
+      9.0,
+      7.0
+     ],
+     "texture": "#parts",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "name": "keys",
+   "from": [
+    6.5,
+    0.5,
+    1.5
+   ],
+   "to": [
+    14.5,
+    1,
+    4
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      8.0,
+      2.5
+     ],
+     "texture": "#parts"
+    },
+    "north": {
+     "uv": [
+      0.0,
+      2.5,
+      8.0,
+      3.0
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      0.0,
+      2.5,
+      8.0,
+      3.0
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      2.5,
+      2.5,
+      3.0
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      2.5,
+      2.5,
+      3.0
+     ],
+     "texture": "#parts"
+    }
+   }
+  },
+  {
+   "name": "mousepad",
+   "from": [
+    0.5,
+    0,
+    0.5
+   ],
+   "to": [
+    5,
+    0.5,
+    3.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      9.0,
+      0.0,
+      13.5,
+      3.0
+     ],
+     "texture": "#parts"
+    },
+    "north": {
+     "uv": [
+      9.0,
+      3.0,
+      13.5,
+      3.5
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      9.0,
+      3.0,
+      13.5,
+      3.5
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      9.0,
+      3.0,
+      12.0,
+      3.5
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      9.0,
+      3.0,
+      12.0,
+      3.5
+     ],
+     "texture": "#parts"
+    },
+    "down": {
+     "uv": [
+      9.0,
+      3.0,
+      13.5,
+      3.5
+     ],
+     "texture": "#parts",
+     "cullface": "down"
+    }
+   }
+  },
+  {
+   "name": "mouse",
+   "from": [
+    1.75,
+    0.5,
+    1
+   ],
+   "to": [
+    3.25,
+    1,
+    3
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      13.5,
+      0.0,
+      15.0,
+      2.0
+     ],
+     "texture": "#parts"
+    },
+    "north": {
+     "uv": [
+      13.5,
+      2.0,
+      15.0,
+      2.5
+     ],
+     "texture": "#parts"
+    },
+    "south": {
+     "uv": [
+      13.5,
+      2.0,
+      15.0,
+      2.5
+     ],
+     "texture": "#parts"
+    },
+    "east": {
+     "uv": [
+      13.5,
+      2.0,
+      15.5,
+      2.5
+     ],
+     "texture": "#parts"
+    },
+    "west": {
+     "uv": [
+      13.5,
+      2.0,
+      15.5,
+      2.5
+     ],
+     "texture": "#parts"
+    }
+   },
+   "rotation": {
+    "angle": 22.5,
+    "axis": "y",
+    "origin": [
+     2.5,
+     0.75,
+     2.0
+    ]
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    25,
+    210,
+    0
+   ],
+   "translation": [
+    0,
+    0.5,
+    0
+   ],
+   "scale": [
+    0.68,
+    0.68,
+    0.68
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.3,
+    0.3,
+    0.3
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "scale": [
+    0.55,
+    0.55,
+    0.55
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.375,
+    0.375,
+    0.375
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}

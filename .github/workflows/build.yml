@@ -23,3 +23,8 @@ jobs:
 
       - name: Build with Gradle
         run: ./gradlew build
+      - name: Upload mod jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrotech-jar
+          path: build/libs/*.jar

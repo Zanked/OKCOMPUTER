@@ -297,6 +297,8 @@ def p_mouse_side(t, x, y, w, h, V):
         for i in range(w): t.p(x + i, y + j, shade(mb, 0.92 - 0.1 * j / max(1, h - 1)))
     if w >= 6 and h >= 2: t.p(x + w // 2, y + h - 1, (130, 200, 255))
 
+exec(open(os.path.join(HERE, "style_miniature.py")).read())   # art direction overrides
+
 PAINT = {"plain": p_plain, "plain_dark": p_plain_dark, "lip": p_lip, "rubber": p_rubber, "cable": p_cable,
          "bezel": p_bezel, "mon_side": p_mon_side, "mon_top": p_mon_top, "mon_back": p_mon_back,
          "crt_side": p_crt_side, "crt_top": p_crt_top, "crt_back": p_crt_back, "crt_rear": p_crt_rear,

@@ -83,13 +83,37 @@ if REF_MODEL:
     json.dump({"credit": "Geometry adapted from 'Cute Computers' by czandcraft (MIT License)", "elements": els}, open(GEOM, "w"), indent=1)
 G = json.load(open(GEOM))["elements"]
 
+# ---- cosy decor (RetroTech additions, north-facing coords) ----
+def _el(name, f, t, faces, rot=None):
+    e = {"name": name, "from": f, "to": t, "faces": faces}
+    if rot: e["rotation"] = {"angle": rot[1], "axis": rot[0], "origin": [(f[0] + t[0]) / 2, (f[1] + t[1]) / 2, (f[2] + t[2]) / 2]}
+    return e
+ALL6 = ["north", "south", "east", "west", "up", "down"]
+EXTRA = [
+    # sticky notes on the bezel (thin paper planes, tilted)
+    _el("note_a", [13.5, 8.5, 4.95], [15.0, 10.0, 4.95], ["north"], ("z", -22.5)),
+    _el("note_b", [5.75, 3.25, 4.95], [7.0, 4.5, 4.95], ["north"], ("z", 22.5)),
+    # mug of cocoa next to the mouse
+    _el("mug", [0.5, 0, 0.75], [2.0, 1.75, 2.25], ALL6),
+    _el("mug_handle", [0.0, 0.5, 1.25], [0.5, 1.25, 1.75], ["north", "south", "west", "up", "down"]),
+    # tin toy robot on top of the tower
+    _el("robot_feet", [2.0, 10.75, 6.25], [4.0, 11.0, 7.75], ["north", "south", "east", "west", "up"]),
+    _el("robot_body", [2.25, 11.0, 6.5], [3.75, 12.25, 7.5], ["north", "south", "east", "west"]),
+    _el("robot_arm_l", [3.75, 11.25, 6.75], [4.25, 12.0, 7.25], ["north", "south", "east", "up", "down"]),
+    _el("robot_arm_r", [1.75, 11.25, 6.75], [2.25, 12.0, 7.25], ["north", "south", "west", "up", "down"]),
+    _el("robot_head", [2.0, 12.25, 6.25], [4.0, 13.75, 7.75], ["north", "south", "east", "west", "up", "down"]),
+    _el("robot_antenna", [2.875, 13.75, 6.875], [3.125, 14.5, 7.125], ["north", "south", "east", "west"]),
+    _el("robot_bulb", [2.75, 14.5, 6.75], [3.25, 15.0, 7.25], ["north", "south", "east", "west", "up"]),
+]
+G = G + EXTRA
+
 # which faces are hidden (dropped) / resting on the floor (culled)
 HIDDEN = {("crt_mid", "north"), ("crt_back", "north"), ("stand_neck", "up"), ("stand_neck", "down"),
           ("kb_row_1", "south"), ("kb_row_2", "south"), ("kb_row_3", "south"),
           ("kb_row_0", "down"), ("kb_row_1", "down"), ("kb_row_2", "down"), ("kb_row_3", "down"),
           ("mouse_hump", "down"), ("tower_top_cap", "down"), ("crt_front_lip", "down"),
           ("cable_kb", "down"), ("cable_mouse", "down"), ("cable_mon", "down"), ("tower", "down"),
-          ("crt_mid", "down"), ("crt_back", "down")}
+          ("crt_mid", "down"), ("crt_back", "down"), ("robot_head", "down")}
 
 def kind_of(name, face):
     """paint kind for every face"""
@@ -109,6 +133,15 @@ def kind_of(name, face):
     if name == "mouse_body": return {"up": "mouse_body_top", "down": "plain_dark"}.get(face, "mouse_side")
     if name == "mouse_hump": return "mouse_top" if face == "up" else "mouse_side"
     if name.startswith("cable"): return "cable"
+    if name == "note_a": return "note_yellow"
+    if name == "note_b": return "note_tint"
+    if name == "mug": return {"up": "cocoa", "down": "plain_dark"}.get(face, "mug_side")
+    if name == "mug_handle": return "mug_handle"
+    if name == "robot_head": return {"north": "robot_face", "up": "robot_tin", "down": "robot_tin_dark"}.get(face, "robot_tin")
+    if name == "robot_body": return "robot_chest" if face == "north" else "robot_paint"
+    if name.startswith("robot_arm") or name == "robot_feet": return "robot_paint_dark"
+    if name == "robot_antenna": return "robot_tin_dark"
+    if name == "robot_bulb": return "robot_bulb"
     return "plain"
 
 def face_dims(e, face):
@@ -297,7 +330,59 @@ def p_mouse_side(t, x, y, w, h, V):
         for i in range(w): t.p(x + i, y + j, shade(mb, 0.92 - 0.1 * j / max(1, h - 1)))
     if w >= 6 and h >= 2: t.p(x + w // 2, y + h - 1, (130, 200, 255))
 
-exec(open(os.path.join(HERE, "style_miniature.py")).read())   # art direction overrides
+def p_note(paper):
+    def f(t, x, y, w, h, V):
+        pc = paper(V)
+        for j in range(h):
+            for i in range(w): t.p(x + i, y + j, shade(pc, 1.02 - 0.06 * j / max(1, h - 1)))
+        for i in range(w): t.p(x + i, y, shade(pc, 0.9))                       # glue strip
+        for r in range(2, h - 1, 2):
+            for i in range(1, w - 1 - (r % 3)): t.tint(x + i, y + r, (70, 70, 110), 0.45)   # scribbles
+        t.tint(x + w - 1, y + h - 1, PAL["LT"], 0.6); t.tint(x + w - 2, y + h - 1, BLACK, 0.12)   # curled corner
+    return f
+def p_mug_side(t, x, y, w, h, V):
+    glaze = (246, 242, 234)
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, shade(glaze, 1.02 - 0.10 * j / max(1, h - 1) - (0.04 if i == w - 1 else 0)))
+    for i in range(w): t.p(x + i, y + 2, V["accent"]); t.p(x + i, y + 3, shade(V["accent"], .85))   # glaze band
+    for j in range(h): t.tint(x + 1, y + j, WHITE, 0.35)                        # glossy streak
+    for i in range(w): t.p(x + i, y, shade(glaze, 0.92))
+def p_cocoa(t, x, y, w, h, V):
+    glaze = (246, 242, 234)
+    for j in range(h):
+        for i in range(w):
+            edge = i in (0, w - 1) or j in (0, h - 1)
+            t.p(x + i, y + j, glaze if edge else mix((120, 74, 52), (168, 116, 84), 0.3 + 0.2 * ((i + j) % 2)))
+    t.p(x + 2, y + 2, (252, 250, 246)); t.p(x + 3, y + 3, (250, 236, 240))       # marshmallows
+def p_mug_handle(t, x, y, w, h, V):
+    t.rect(x, y, w, h, (236, 232, 224)); t.tint(x, y, WHITE, .4)
+def p_robot_tin(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, mix((214, 218, 224), (150, 156, 166), j / max(1, h - 1)))
+    t.tint(x + 1, y, WHITE, .5)
+def p_robot_tin_dark(t, x, y, w, h, V):
+    t.rect(x, y, w, h, (120, 124, 134))
+def p_robot_face(t, x, y, w, h, V):
+    p_robot_tin(t, x, y, w, h, V)
+    for ex in (x + 1, x + w - 3):                                                 # round glass eyes
+        t.rect(ex, y + 2, 2, 2, (40, 44, 56)); t.p(ex, y + 2, (190, 230, 255))
+    for i in range(x + 2, x + w - 2): t.p(i, y + h - 2, (88, 92, 104) if i % 2 else (180, 184, 192))   # grille mouth
+def p_robot_paint(t, x, y, w, h, V):
+    c = V["accent"]
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, shade(c, 1.05 - 0.15 * j / max(1, h - 1)))
+    t.tint(x, y, WHITE, .35)
+def p_robot_paint_dark(t, x, y, w, h, V):
+    t.rect(x, y, w, h, shade(V["accent"], 0.72))
+def p_robot_chest(t, x, y, w, h, V):
+    p_robot_paint(t, x, y, w, h, V)
+    t.rect(x + 1, y + 1, w - 2, 2, (226, 222, 210))                               # dial panel
+    t.p(x + 2, y + 1, (230, 80, 80)); t.p(x + 4, y + 1, (250, 200, 70))
+    t.p(x + 3, y + 2, (80, 160, 100))
+def p_robot_bulb(t, x, y, w, h, V):
+    t.rect(x, y, w, h, (236, 84, 84)); t.p(x, y, (255, 190, 180))
+
+exec(open(os.path.join(HERE, os.environ.get("RT_STYLE", "style_miniature") + ".py")).read())   # art direction overrides
 
 PAINT = {"plain": p_plain, "plain_dark": p_plain_dark, "lip": p_lip, "rubber": p_rubber, "cable": p_cable,
          "bezel": p_bezel, "mon_side": p_mon_side, "mon_top": p_mon_top, "mon_back": p_mon_back,
@@ -305,7 +390,11 @@ PAINT = {"plain": p_plain, "plain_dark": p_plain_dark, "lip": p_lip, "rubber": p
          "stand_top": p_stand_top, "tower_front": p_tower_front, "tower_side": p_tower_side, "tower_back": p_tower_back,
          "cap_top": p_cap_top, "kb_top": p_kb_top, "kb_edge": p_kb_edge, "keycap_side": p_keycap_side,
          "keys0": p_keys("0"), "keys1": p_keys("1"), "keys2": p_keys("2"), "keys3": p_keys("3"),
-         "mouse_body_top": p_mouse_body_top, "mouse_top": p_mouse_top, "mouse_side": p_mouse_side}
+         "mouse_body_top": p_mouse_body_top, "mouse_top": p_mouse_top, "mouse_side": p_mouse_side,
+         "note_yellow": p_note(lambda V: (250, 232, 150)), "note_tint": p_note(lambda V: (198, 232, 208) if V["motif"] in ("blossom", "cherry") else (250, 204, 214)),
+         "mug_side": p_mug_side, "cocoa": p_cocoa, "mug_handle": p_mug_handle,
+         "robot_tin": p_robot_tin, "robot_tin_dark": p_robot_tin_dark, "robot_face": p_robot_face,
+         "robot_paint": p_robot_paint, "robot_paint_dark": p_robot_paint_dark, "robot_chest": p_robot_chest, "robot_bulb": p_robot_bulb}
 
 def colorblock(t, x, y, w, h, V, k=0.20):
     tone = mix(V["base"], V["accent"], 0.55)
@@ -362,7 +451,9 @@ def model(var):
             face = {"uv": [x / 4, y / 4, (x + w) / 4, (y + h) / 4], "texture": f"#s{si}"}
             if f == "down" and e["from"][1] == 0: face["cullface"] = "down"
             fs[f] = face
-        els.append({"name": e["name"], "from": e["from"], "to": e["to"], "faces": fs})
+        el = {"name": e["name"], "from": e["from"], "to": e["to"], "faces": fs}
+        if "rotation" in e: el["rotation"] = e["rotation"]
+        els.append(el)
     tex = {"particle": f"{MOD}:block/computer_{var}_0"}
     for si in range(len(sheets)): tex[f"s{si}"] = f"{MOD}:block/computer_{var}_{si}"
     return {"credit": "Geometry adapted from 'Cute Computers' by czandcraft (MIT). Textures: RetroTech.",
@@ -389,6 +480,6 @@ def union(names):
     es = [e for e in G if any(e["name"].startswith(n) for n in names)]
     return [min(e["from"][0] for e in es), min(e["from"][1] for e in es), min(e["from"][2] for e in es),
             max(e["to"][0] for e in es), max(e["to"][1] for e in es), max(e["to"][2] for e in es)]
-for n, parts in (("monitor", ["crt", "stand"]), ("tower", ["tower"]), ("desk", ["kb", "mouse"])):
+for n, parts in (("monitor", ["crt", "stand", "note"]), ("tower", ["tower", "robot"]), ("desk", ["kb", "mouse", "mug"])):
     print(n, union(parts))
 print("elements", len(G), "quads", sum(len(e["faces"]) - sum(1 for f in e["faces"] if (e["name"], f) in HIDDEN) for e in G))

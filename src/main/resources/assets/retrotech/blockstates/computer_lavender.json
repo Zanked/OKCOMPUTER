@@ -1,63 +1,18 @@
 {
   "variants": {
-    "facing=north,screen=off": {
-      "model": "retrotech:block/computer_lavender_off"
+    "facing=north": {
+      "model": "retrotech:block/computer_lavender"
     },
-    "facing=north,screen=desktop": {
-      "model": "retrotech:block/computer_lavender_desktop"
-    },
-    "facing=north,screen=game": {
-      "model": "retrotech:block/computer_lavender_game"
-    },
-    "facing=north,screen=terminal": {
-      "model": "retrotech:block/computer_lavender_terminal"
-    },
-    "facing=east,screen=off": {
-      "model": "retrotech:block/computer_lavender_off",
+    "facing=east": {
+      "model": "retrotech:block/computer_lavender",
       "y": 90
     },
-    "facing=east,screen=desktop": {
-      "model": "retrotech:block/computer_lavender_desktop",
-      "y": 90
-    },
-    "facing=east,screen=game": {
-      "model": "retrotech:block/computer_lavender_game",
-      "y": 90
-    },
-    "facing=east,screen=terminal": {
-      "model": "retrotech:block/computer_lavender_terminal",
-      "y": 90
-    },
-    "facing=south,screen=off": {
-      "model": "retrotech:block/computer_lavender_off",
+    "facing=south": {
+      "model": "retrotech:block/computer_lavender",
       "y": 180
     },
-    "facing=south,screen=desktop": {
-      "model": "retrotech:block/computer_lavender_desktop",
-      "y": 180
-    },
-    "facing=south,screen=game": {
-      "model": "retrotech:block/computer_lavender_game",
-      "y": 180
-    },
-    "facing=south,screen=terminal": {
-      "model": "retrotech:block/computer_lavender_terminal",
-      "y": 180
-    },
-    "facing=west,screen=off": {
-      "model": "retrotech:block/computer_lavender_off",
-      "y": 270
-    },
-    "facing=west,screen=desktop": {
-      "model": "retrotech:block/computer_lavender_desktop",
-      "y": 270
-    },
-    "facing=west,screen=game": {
-      "model": "retrotech:block/computer_lavender_game",
-      "y": 270
-    },
-    "facing=west,screen=terminal": {
-      "model": "retrotech:block/computer_lavender_terminal",
+    "facing=west": {
+      "model": "retrotech:block/computer_lavender",
       "y": 270
     }
   }

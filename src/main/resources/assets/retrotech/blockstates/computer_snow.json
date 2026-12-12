@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "retrotech:block/computer_snow"
+    },
+    "facing=east": {
+      "model": "retrotech:block/computer_snow",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "retrotech:block/computer_snow",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "retrotech:block/computer_snow",
+      "y": 270
+    }
+  }
+}

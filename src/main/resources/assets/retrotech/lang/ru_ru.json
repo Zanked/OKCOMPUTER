@@ -1,9 +1,12 @@
 {
   "block.retrotech.computer_cream": "Ретро-компьютер (классика)",
   "block.retrotech.computer_honey": "Ретро-компьютер (мёд)",
-  "block.retrotech.computer_sky": "Ретро-компьютер (ночное небо)",
+  "block.retrotech.computer_citrus": "Ретро-компьютер (цитрус)",
+  "block.retrotech.computer_cherry": "Ретро-компьютер (вишня)",
   "block.retrotech.computer_sakura": "Ретро-компьютер (сакура)",
-  "block.retrotech.computer_mint": "Ретро-компьютер (луг)",
   "block.retrotech.computer_lavender": "Ретро-компьютер (лаванда)",
+  "block.retrotech.computer_sky": "Ретро-компьютер (ночное небо)",
+  "block.retrotech.computer_mint": "Ретро-компьютер (луг)",
+  "block.retrotech.computer_snow": "Ретро-компьютер (снежок)",
   "itemGroup.retrotech": "RetroTech: Декор и электроника"
 }

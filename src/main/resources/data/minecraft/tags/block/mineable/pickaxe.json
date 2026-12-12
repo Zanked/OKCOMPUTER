@@ -3,9 +3,12 @@
   "values": [
     "retrotech:computer_cream",
     "retrotech:computer_honey",
-    "retrotech:computer_sky",
+    "retrotech:computer_citrus",
+    "retrotech:computer_cherry",
     "retrotech:computer_sakura",
+    "retrotech:computer_lavender",
+    "retrotech:computer_sky",
     "retrotech:computer_mint",
-    "retrotech:computer_lavender"
+    "retrotech:computer_snow"
   ]
 }

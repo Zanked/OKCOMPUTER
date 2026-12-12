@@ -19,9 +19,9 @@ button:hover{background:#3a3560}button.on{background:#8e8bd6;color:#16142a}
 .t b{color:#b2b0e8;font-size:16px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="t"><b>RetroTech · Computer</b><br>6 расцветок · 24 элемента · 32px текстуры · NeoForge 1.21.1</div>
+<div class="t"><b>RetroTech · Computer</b><br>9 расцветок · 22 элемента · 64px на блок · NeoForge 1.21.1</div>
 <div class="ui">__COLORBTNS__
-<button data-m="off" class="m">Выкл</button><button data-m="desktop" class="m on">Рабочий стол</button><button data-m="game" class="m">Игра</button><button data-m="terminal" class="m">Терминал</button><button id="nt">☾ Ночь</button><button id="rt" class="on">↻ Вращение</button><button id="gr">▦ Сетка блока</button></div>
+<button id="nt">☾ Ночь</button><button id="rt" class="on">↻ Вращение</button><button id="gr">▦ Сетка блока</button></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
@@ -34,7 +34,7 @@ const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 200);
 cam.position.set(-18, 16, -30);
 const ctl = new OrbitControls(cam, cv); ctl.target.set(0, 4.5, 0); ctl.enableDamping = true; ctl.autoRotate = true; ctl.autoRotateSpeed = 1.2;
-const st = {color:'cream', mode:'desktop', night:false};
+const st = {color:'honey', mode:'off', night:false};
 
 function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});}
 const imgs = {}; for (const k in DATA.tex) imgs[k] = await loadImg(DATA.tex[k]);
@@ -87,7 +87,7 @@ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTextur
 glow.position.set(2,6.25,-4.5);glow.scale.set(12,10,1);scene.add(glow);
 
 function apply(){
- const key='computer_'+st.color+'_'+st.mode; for (const k in M) M[k].visible = k===key; const on = st.mode!=='off'; glow.visible=on&&st.night;
+ const key='computer_'+st.color; for (const k in M) M[k].visible = k===key; const on = st.mode!=='off'; glow.visible=on&&st.night;
  const amb = st.night ? 0.28 : 1;
  for (const g of Object.values(M)) g.traverse(o=>{ if(o.material){ o.material.color.setScalar(o.material.userData.emis?1:amb); }});
  floorMat.color.setScalar(st.night ? (on?0.36:0.22) : 1);
@@ -111,6 +111,6 @@ function frame(ms){
 window.__frame=frame; window.__cam=cam; window.__ctl=ctl;
 if(!window.__noloop) R.setAnimationLoop(t=>frame(t));
 </script></body></html>"""
-NAMES = {"cream": "Классика", "honey": "Мёд", "sky": "Ночное небо", "sakura": "Сакура", "mint": "Луг", "lavender": "Лаванда"}
+NAMES = {"cream": "Классика", "honey": "Мёд", "citrus": "Цитрус", "cherry": "Вишня", "sakura": "Сакура", "lavender": "Лаванда", "sky": "Ночное небо", "mint": "Луг", "snow": "Снежок"}
 btns = "".join(f'<button data-c="{k}" class="c">{v}</button>' for k, v in NAMES.items())
 open(out, "w").write(html.replace("__DATA__", json.dumps(data)).replace("__COLORBTNS__", btns))

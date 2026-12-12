@@ -1,0 +1,445 @@
+{
+ "credit": "Geometry adapted from 'Cute Computers' by czandcraft (MIT License)",
+ "elements": [
+  {
+   "name": "stand_base",
+   "from": [
+    7,
+    0,
+    5.25
+   ],
+   "to": [
+    14,
+    1,
+    10
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "stand_neck",
+   "from": [
+    8.5,
+    1,
+    6
+   ],
+   "to": [
+    12.5,
+    3,
+    9.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "crt_back",
+   "from": [
+    7.5,
+    4.5,
+    10.5
+   ],
+   "to": [
+    13.5,
+    9,
+    13.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "crt_mid",
+   "from": [
+    6,
+    3.5,
+    8
+   ],
+   "to": [
+    15,
+    10,
+    10.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "crt_front",
+   "from": [
+    5.5,
+    3,
+    5
+   ],
+   "to": [
+    15.5,
+    10.5,
+    8
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "crt_front_lip",
+   "from": [
+    5.75,
+    10.5,
+    5.25
+   ],
+   "to": [
+    15.25,
+    10.75,
+    7.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower",
+   "from": [
+    1,
+    0.5,
+    4
+   ],
+   "to": [
+    5,
+    10.5,
+    13
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower_top_cap",
+   "from": [
+    1.25,
+    10.5,
+    4.25
+   ],
+   "to": [
+    4.75,
+    10.75,
+    12.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower_foot_0",
+   "from": [
+    3.75,
+    0,
+    4.25
+   ],
+   "to": [
+    4.75,
+    0.5,
+    5.25
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower_foot_1",
+   "from": [
+    1.25,
+    0,
+    4.25
+   ],
+   "to": [
+    2.25,
+    0.5,
+    5.25
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower_foot_2",
+   "from": [
+    3.75,
+    0,
+    11.75
+   ],
+   "to": [
+    4.75,
+    0.5,
+    12.75
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "tower_foot_3",
+   "from": [
+    1.25,
+    0,
+    11.75
+   ],
+   "to": [
+    2.25,
+    0.5,
+    12.75
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "kb_base",
+   "from": [
+    6.5,
+    0,
+    0.25
+   ],
+   "to": [
+    15.5,
+    0.75,
+    4
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "kb_row_0",
+   "from": [
+    7,
+    0.75,
+    3
+   ],
+   "to": [
+    15,
+    1.75,
+    3.75
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "kb_row_1",
+   "from": [
+    7,
+    0.75,
+    2.25
+   ],
+   "to": [
+    15,
+    1.5,
+    3
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "kb_row_2",
+   "from": [
+    7,
+    0.75,
+    1.5
+   ],
+   "to": [
+    15,
+    1.25,
+    2.25
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "kb_row_3",
+   "from": [
+    7,
+    0.75,
+    0.75
+   ],
+   "to": [
+    15,
+    1.0,
+    1.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "mouse_body",
+   "from": [
+    2.25,
+    0,
+    0.5
+   ],
+   "to": [
+    4.5,
+    0.75,
+    2.75
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "mouse_hump",
+   "from": [
+    2.5,
+    0.75,
+    0.75
+   ],
+   "to": [
+    4.25,
+    1.25,
+    2.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "cable_kb",
+   "from": [
+    5,
+    0,
+    3.25
+   ],
+   "to": [
+    6.5,
+    0.25,
+    3.75
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "cable_mouse",
+   "from": [
+    3,
+    0,
+    2.75
+   ],
+   "to": [
+    3.5,
+    0.25,
+    4
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  },
+  {
+   "name": "cable_mon",
+   "from": [
+    7,
+    0,
+    10
+   ],
+   "to": [
+    7.5,
+    0.25,
+    10.5
+   ],
+   "faces": [
+    "east",
+    "north",
+    "south",
+    "up",
+    "west"
+   ]
+  }
+ ]
+}

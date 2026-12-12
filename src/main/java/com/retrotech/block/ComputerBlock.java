@@ -5,35 +5,28 @@ import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
-import net.minecraft.world.level.block.state.properties.EnumProperty;
-import net.minecraft.world.level.gameevent.GameEvent;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Ретро-компьютер: CRT-монитор, системник, клавиатура, мышь на коврике, кактус и дискета.
- *  ПКМ — переключить экран: выкл → рабочий стол → игра → терминал → выкл. */
+/**
+ * Ретро-компьютер: CRT-монитор на подставке, системник на ножках, ступенчатая клавиатура и мышь.
+ * Пока декоративный: экран выключен (чёрное стекло). Рабочий стол добавим позже.
+ */
 public class ComputerBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);
-    public static final EnumProperty<ScreenMode> SCREEN = EnumProperty.create("screen", ScreenMode.class);
 
     // Хитбокс из 3 коробок (для facing=north), повёрнутые варианты кэшируются один раз.
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
-            Block.box(5.5, 0, 5.5, 14.5, 10, 13.5),     // монитор + подставка
-            Block.box(0.75, 0, 4, 4.25, 11, 13.5),      // системный блок + дискета
-            Block.box(0.5, 0, 0.5, 15, 1, 4.5)          // клавиатура, коврик, мышь
+            Block.box(5.5, 0, 5, 15.5, 10.75, 13.5),   // монитор + подставка
+            Block.box(1, 0, 4, 5, 10.75, 13),          // системный блок
+            Block.box(2.25, 0, 0.25, 15.5, 1.75, 4)    // клавиатура, мышь
     );
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     static {
@@ -42,7 +35,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
 
     public ComputerBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(SCREEN, ScreenMode.OFF));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
@@ -52,7 +45,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, SCREEN);
+        builder.add(FACING);
     }
 
     @Override
@@ -63,20 +56,6 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
         return SHAPES.get(state.getValue(FACING));
-    }
-
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide) {
-            ScreenMode mode = state.getValue(SCREEN).next();
-            boolean on = mode.isOn();
-            level.setBlock(pos, state.setValue(SCREEN, mode), Block.UPDATE_ALL);
-            level.playSound(null, pos,
-                    on ? SoundEvents.STONE_BUTTON_CLICK_ON : SoundEvents.STONE_BUTTON_CLICK_OFF,
-                    SoundSource.BLOCKS, 0.5F, 1.2F + mode.ordinal() * 0.1F);
-            level.gameEvent(player, on ? GameEvent.BLOCK_ACTIVATE : GameEvent.BLOCK_DEACTIVATE, pos);
-        }
-        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     /** Поворот по часовой (как y-rotation в blockstate): north -> east -> south -> west. */

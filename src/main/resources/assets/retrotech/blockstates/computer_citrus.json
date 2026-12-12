@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "retrotech:block/computer_citrus"
+    },
+    "facing=east": {
+      "model": "retrotech:block/computer_citrus",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "retrotech:block/computer_citrus",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "retrotech:block/computer_citrus",
+      "y": 270
+    }
+  }
+}

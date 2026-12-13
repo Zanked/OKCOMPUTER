@@ -46,16 +46,15 @@ B("crt", 3.5, 12.5, 4.5, 12, 9, 12.5, {"south": "crt_back", "up": "crt_top", "do
 B("crt_neck", 4.5, 11.5, 5.5, 11, 12.5, 14, {"south": "crt_rear", "up": "crt2_top", "down": "crt_bottom", **LR("crt2_side")})
 B("power_led", 12.25, 12.75, 4.75, 5.25, 4.25, 4.5, {"north": "led"})
 # ---- keyboard: base, raised back ridge, four stepped key rows ----
-B("kb_base", 0.75, 15.25, 0, 0.75, 0.25, 3.25, {"north": "kb_front", "south": "kb_front", "up": "kb_top", "down": "kb_bottom", **LR("kb_end")})
-B("kb_ridge", 0.75, 15.25, 0.75, 1.5, 2.5, 3.25, {"north": "kb_ridge_front", "south": "kb_front", "up": "kb_ridge_top", **LR("kb_end")})
+B("kb_base", 1, 12, 0, 0.75, 0.25, 3.25, {"north": "kb_front", "south": "kb_front", "up": "kb_top", "down": "kb_bottom", **LR("kb_end")})
+B("kb_ridge", 1, 12, 0.75, 1.5, 2.5, 3.25, {"north": "kb_ridge_front", "south": "kb_front", "up": "kb_ridge_top", **LR("kb_end")})
 for i, (d0, top) in enumerate(((1.75, 1.5), (1.0, 1.25), (0.25, 1.0))):   # back -> front, each step lower
-    B(f"kb_row_{i}", 1.25, 14.75, 0.75, top, d0, d0 + 0.75, {"north": "keycap_side", "up": f"keys{i}", **LR("keycap_end")})
+    B(f"kb_row_{i}", 1.5, 11.5, 0.75, top, d0, d0 + 0.75, {"north": "keycap_side", "up": f"keys{i}", **LR("keycap_end")})
 
-# ---- mouse on a small pad, cable runs back and into the side of the case ----
-B("mouse_pad", 14.25, 15.875, 0, 0.25, 4.25, 7.5, {"north": "pad_edge", "south": "pad_edge", **LR("pad_edge"), "up": "pad_top", "down": "pad_bottom"})
-B("mouse", 14.5, 15.5, 0.25, 1.0, 4.75, 6.75, {"north": "mouse_front", "south": "mouse_side", **LR("mouse_side"), "up": "mouse_top"})
-B("mouse_cable_a", 14.875, 15.125, 0.25, 0.5, 6.75, 7.25, {"south": "cable", "up": "cable", **LR("cable")})
-B("mouse_cable_b", 14, 14.875, 0.25, 0.5, 7, 7.25, {"north": "cable", "south": "cable", "up": "cable"})
+# ---- mouse on a small pad right of the keyboard; cable runs back into the front panel ----
+B("mouse_pad", 12.25, 14.75, 0, 0.25, 0.25, 3.25, {"north": "pad_edge", "south": "pad_edge", **LR("pad_edge"), "up": "pad_top", "down": "pad_bottom"})
+B("mouse", 12.75, 13.75, 0.25, 1.0, 0.75, 2.75, {"north": "mouse_front", "south": "mouse_side", **LR("mouse_side"), "up": "mouse_top"})
+B("mouse_cable", 13.125, 13.375, 0.25, 0.5, 2.75, 3.75, {"up": "cable", **LR("cable")})
 
 # faces resting on the floor get cullface=down
 for e in G:

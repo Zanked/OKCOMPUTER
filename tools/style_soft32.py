@@ -138,15 +138,13 @@ def p_keys(row):
         alpha = mix(KEY, V["base"], 0.15); mod = mix(MODK, V["base"], 0.2)
         gap = mix(tone(alpha, 0.8), V["base"], 0.3)              # soft seams between keys, not dark holes
         t.rect(x, y, w, h, gap)
-        layout = {0: [(0, 2, mod)] + [(3 + i * 2, 1, alpha) for i in range(9)] + [(21, 2, mod)],
-                  1: [(0, 2, mod)] + [(3 + i * 2, 1, alpha) for i in range(8)] + [(19, 4, mod)],
-                  2: [(0, 3, mod), (4, 12, alpha), (17, 2, mod), (20, 3, mod)]}[row]
+        # compact 20px-wide layout (no numpad)
+        layout = {0: [(0, 2, mod)] + [(3 + i * 2, 1, alpha) for i in range(8)] + [(19, 1, mod)],
+                  1: [(0, 2, mod)] + [(3 + i * 2, 1, alpha) for i in range(7)] + [(17, 3, mod)],
+                  2: [(0, 3, mod), (4, 11, alpha), (16, 2, mod), (19, 1, mod)]}[row]
         for (i0, n, c) in layout:
             for i in range(n):
                 for j in range(h): t.p(x + i0 + i, y + j, lit(c, 0.35) if j == 0 else c)
-        for i0 in (24, 26):                                         # numpad
-            if i0 < w:
-                for j in range(h): t.p(x + i0, y + j, lit(alpha, 0.35) if j == 0 else alpha)
     return f
 p_keys0, p_keys1, p_keys2 = p_keys(0), p_keys(1), p_keys(2)
 def p_keycap_side(t, x, y, w, h, V):

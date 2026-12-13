@@ -12,8 +12,12 @@ public final class ClientAccess {
         mc.setScreen(new OsScreen(pos, boot));
     }
 
-    public static void checkoutResult(boolean ok) {
-        if (Minecraft.getInstance().screen instanceof OsScreen s) s.checkoutResult(ok);
+    public static void checkoutResult(int code) {
+        if (Minecraft.getInstance().screen instanceof OsScreen s) s.checkoutResult(code);
+    }
+
+    public static void orders(java.util.List<com.retrotech.net.ModNetwork.OrderView> orders) {
+        ClientOrders.update(orders);
     }
 
     private ClientAccess() {}

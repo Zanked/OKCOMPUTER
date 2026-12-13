@@ -4,6 +4,7 @@ import com.retrotech.config.OsConfig;
 import com.retrotech.net.ModNetwork;
 import com.retrotech.registry.ModBlockEntities;
 import com.retrotech.registry.ModBlocks;
+import com.retrotech.registry.ModEntities;
 import com.retrotech.registry.ModItems;
 import com.retrotech.registry.ModTabs;
 import net.neoforged.bus.api.IEventBus;
@@ -19,6 +20,8 @@ public class RetroTech {
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
+        ModEntities.ENTITIES.register(modBus);
+        modBus.addListener(ModEntities::attributes);
         ModTabs.TABS.register(modBus);
         modBus.addListener(ModNetwork::register);
         container.registerConfig(ModConfig.Type.CLIENT, OsConfig.SPEC);

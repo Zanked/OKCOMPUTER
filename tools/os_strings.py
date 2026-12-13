@@ -156,3 +156,41 @@ S("os.retrotech.about.cpu_v", "Редстоун, 8 МГц", "Redstone, 8 MHz", 1
 S("os.retrotech.about.memory", "Память", "Memory", 60)
 S("os.retrotech.about.memory_v", "64 КБ", "64 KB", 108)
 S("os.retrotech.about.world", "Мир", "World", 60)
+
+# ---- delivery (shop app «Заказы»)
+S("os.retrotech.shop.nav.orders", "Заказы", "Orders", 56)
+S("os.retrotech.shop.busy", "3 заказа!", "Max 3", 78, True)
+S("os.retrotech.order.placed", "Заказ оформлен", "Order placed", 96, True)
+S("os.retrotech.order.placed2", "Котик скоро выедет", "A cat is on it", 127)
+S("os.retrotech.order.none", "Заказов пока нет", "No orders yet", 300, True)
+S("os.retrotech.order.none2", "Котик-курьер привезёт всё прямо к тебе", "A cat on a scooter brings it right to you", 300)
+S("os.retrotech.order.num", "№%s", "#%s", 60)
+for k, ru, en in ((0, "Собираем заказ", "Packing order"), (1, "Скоро в путь", "Almost ready"), (2, "%s в пути", "%s is on the way"),
+                  (3, "%s у тебя!", "%s is here!"), (4, "Доставлено", "Delivered"), (5, "У компьютера", "By your computer")):
+    S(f"os.retrotech.order.s{k}", ru, en, 111, True)       # drawn 2x
+for k, ru, en in ((0, "Котик выедет через %s", "The courier leaves in %s"), (1, "Котик выезжает, как только ты будешь в игре", "The courier leaves once you are in the game"),
+                  (2, "%s едет к тебе на самокате", "%s is scooting over to you"), (3, "Нажми ПКМ на котика, чтобы забрать коробку", "Right-click the cat to take the box"),
+                  (4, "Посылка у тебя. %2$s", "The box is yours. %2$s"), (5, "%s не смог доехать и оставил коробку", "%s could not reach you and left the box")):
+    S(f"os.retrotech.order.d{k}", ru, en, 288)
+S("os.retrotech.order.meal", "Приятного аппетита!", "Enjoy your meal!", 150)
+S("os.retrotech.order.work", "Удачной работы!", "Happy crafting!", 150)
+for k, ru, en in ((0, "Оформлен", "Placed"), (1, "Собираем", "Packing"), (2, "В пути", "On the way"), (3, "У тебя", "Delivered")):
+    S(f"os.retrotech.order.step{k}", ru, en, 84)
+S("os.retrotech.order.courier", "Курьер ·", "Courier ·", 70)
+S("os.retrotech.order.tip", "Чаевые котику", "Tip the cat", 132, True)
+S("os.retrotech.order.tipped", "Мур, спасибо!", "Purr, thanks!", 120, True)
+S("os.retrotech.order.tipped2", "В коробке будет подарок", "There'll be a gift inside", 132)
+S("os.retrotech.order.cancel", "Отменить заказ", "Cancel order", 120)
+S("os.retrotech.order.hint_route", "Отменить уже нельзя", "Too late to cancel", 132)
+S("os.retrotech.order.hint_here", "Котик ждёт рядом", "The cat waits next to you", 132)
+S("os.retrotech.order.rate", "Оцени курьера", "Rate the courier", 132, True)
+S("os.retrotech.order.rated", "Спасибо за оценку!", "Thanks for rating!", 132, True)
+S("os.retrotech.order.gift", "В коробке печенье", "The cat added cookies", 120)
+S("os.retrotech.order.box", "В посылке", "In the box", 132, True)
+S("os.retrotech.order.paid", "Оплачено", "Paid", 60)
+for k, ru, en, rb, eb in (("route", "%s выехал", "%s left", "Едет к тебе", "Scooting over to you"),
+                          ("here", "%s у тебя!", "%s is here!", "ПКМ на котика", "Right-click the cat"),
+                          ("done", "Посылка у тебя", "Box delivered", "Поставь её и открой", "Place it and open it"),
+                          ("left", "У компьютера", "At computer", "%s не смог доехать", "%s could not reach you")):
+    S(f"os.retrotech.order.n.{k}.t", ru, en, 96, True)
+    S(f"os.retrotech.order.n.{k}", rb, eb, 127)

@@ -634,6 +634,106 @@ def cover_default():
     return im
 C["cover_default"] = cover_default()
 
+# ---- delivery: courier cat (side view on a scooter, 2 frames), avatar faces, houses, stars
+CAT_FURS = {"ginger": ("F2A860", "DE8046", "FFF0DE", "36302F"), "grey": ("B0B4C0", "8A8E9E", "F4F4F8", "36343F"),
+            "cream": ("F6E4C8", "E6C6A0", "FFFCF4", "463634"), "tuxedo": ("4C4C5A", "3C3C48", "FAFAFC", "B2D66E")}
+RIDER_A = """
+..........F...F.......
+..........FCCCCcc.....
+.........FFFFFFF......
+.........SFFFFEF.gss..
+.........FFFFFFLP.s...
+..........FFFFLL..s...
+......BBBFFFFFF.FFs...
+......BBBFFFFFLF..s...
+......WWWFFFFFL....s..
+......BBBFFFFFL....s..
+.......BBFFFFFF....s..
+....FFF...F..F......s.
+.....F....L..L......s.
+....DDDDDDDDDDDDDDDDD.
+...kkk.cccccccccc.kkk.
+..kkhkk..........kkhkk
+..kkkkk..........kkkkk
+...kkk............kkk."""
+RIDER_B = RIDER_A.replace("""....FFF...F..F......s.
+.....F....L..L......s.""", """....FFF..FF..F......s.
+.....F..LF...L......s.""").replace("""..kkhkk..........kkhkk""", """..kkkhk..........kkkhk""")
+FACE = """
+.FF........FF...
+.FPF......FPF...
+.FPPF....FPPF...
+.FFFFFFFFFFFF...
+FFFSFFSSFFSFFF..
+FFFFFFFFFFFFFF..
+FFEEFFFFFFEEFF..
+FFEWFFFFFFEWFF..
+FFEEFFLLLLEEFF..
+FBBFFLLPPLLFBBF.
+FFFFFLLLLLLFFFF.
+.FFFFFLLLLFFFF..
+..FFFFFFFFFFF...
+....FFFFFFF.....""".replace("\n.", "\n.")
+HOUSE = """
+.......RR.......
+......RRRR......
+.....RRRRRR.....
+....RRRRRRRR....
+...RRRRRRRRRR...
+..RRRRRRRRRRRR..
+....WWWWWWWW....
+....WGGWWddW....
+....WGGWWddW....
+....WWWWWddW....
+....WWWWWddW...."""
+SHOPICON = """
+..AAAAAAAAAAAA..
+.AWAWAWAWAWAWAW.
+.AWAWAWAWAWAWAW.
+..WWWWWWWWWWWW..
+..WGGGWWWWddWW..
+..WGGGWWWWddWW..
+..WWWWWWWWddWW..
+..WWWWWWWWddWW.."""
+def courier_pal(fur, shop):
+    f, st, li, eye = CAT_FURS[fur]
+    return {"F": hexc(f), "S": hexc(st), "L": hexc(li), "E": hexc(eye), "W": hexc("FFFFFF"), "P": hexc("F69EAA"),
+            "C": hexc(shop), "c": tuple(int(v * 0.82) for v in hexc(shop)[:3]) + (255,), "B": hexc(shop),
+            "g": hexc("40404A"), "s": hexc("C8CCD6"), "D": hexc(shop), "k": hexc("3A3A44"), "h": hexc("DCDEE6")}
+for fur in CAT_FURS:
+    pal = courier_pal(fur, "F05C68")
+    C[f"cat_ride_{fur}_0"] = art(RIDER_A.strip("\n").split("\n"), pal)
+    C[f"cat_ride_{fur}_1"] = art(RIDER_B.strip("\n").split("\n"), pal)
+    pal2 = dict(pal); pal2["B"] = hexc("FFB0BC") if fur != "tuxedo" else hexc("FF9CAE")
+    C[f"cat_face_{fur}"] = art([r.ljust(16, ".") for r in FACE.strip("\n").split("\n")], pal2)
+C["house"] = art(HOUSE.strip("\n").split("\n"), {"R": hexc("F07A5C"), "W": hexc("FFF6EA"), "G": hexc("8FD3FF"), "d": hexc("B9875A")})
+C["shop_icon"] = art(SHOPICON.strip("\n").split("\n"), {"A": hexc("F0475E"), "W": hexc("FFF6EA"), "G": hexc("8FD3FF"), "d": hexc("B9875A")})
+glyph("star_o", """
+...X...
+..X.X..
+XXX.XXX
+X.....X
+.X...X.
+.X.X.X.
+XX...XX""")
+glyph("box", """
+.XXXXXXX.
+XXXX.XXXX
+XXXX.XXXX
+X.......X
+XXXXXXXXX
+XXXXXXXXX
+XXXXXXXXX
+XXXXXXXXX""")
+glyph("scooter", """
+........X
+........X
+.......X.
+.......X.
+......X..
+XXXXXXXX.
+.XX...XX.""")
+
 # soft pattern tile used on product cards (white dots on transparent, tinted/alpha'd in Java)
 C["pattern"] = art("""
 X.......

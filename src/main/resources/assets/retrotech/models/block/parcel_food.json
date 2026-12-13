@@ -1,0 +1,78 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "box": "retrotech:block/parcel_food",
+    "particle": "retrotech:block/parcel_food"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        3
+      ],
+      "to": [
+        13,
+        9,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0.0,
+            5.0,
+            5.0,
+            9.5
+          ],
+          "texture": "#box"
+        },
+        "south": {
+          "uv": [
+            5.0,
+            5.0,
+            10.0,
+            9.5
+          ],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [
+            10.0,
+            5.0,
+            15.0,
+            9.5
+          ],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [
+            10.0,
+            5.0,
+            15.0,
+            9.5
+          ],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [
+            0.0,
+            0.0,
+            5.0,
+            5.0
+          ],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [
+            5.0,
+            0.0,
+            10.0,
+            5.0
+          ],
+          "texture": "#box",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

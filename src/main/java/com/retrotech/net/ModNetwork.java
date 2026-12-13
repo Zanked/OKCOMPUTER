@@ -4,9 +4,12 @@ import com.retrotech.RetroTech;
 import com.retrotech.block.ComputerBlock;
 import com.retrotech.block.ComputerBlockEntity;
 import com.retrotech.client.ClientAccess;
+import com.retrotech.delivery.Deliveries;
 import com.retrotech.shop.Catalog;
 import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -16,7 +19,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -54,11 +56,59 @@ public final class ModNetwork {
         @Override public Type<Checkout> type() { return TYPE; }
     }
 
-    public record CheckoutResult(boolean ok) implements CustomPacketPayload {
+    /** code: 0 — заказ принят, 1 — не хватает валюты, 2 — слишком много активных заказов. */
+    public record CheckoutResult(int code) implements CustomPacketPayload {
+        public static final int OK = 0, POOR = 1, BUSY = 2;
         public static final Type<CheckoutResult> TYPE = id("checkout_result");
         public static final StreamCodec<ByteBuf, CheckoutResult> CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, CheckoutResult::ok, CheckoutResult::new);
+                ByteBufCodecs.VAR_INT, CheckoutResult::code, CheckoutResult::new);
         @Override public Type<CheckoutResult> type() { return TYPE; }
+    }
+
+    /** Действие с заказом: отменить, чаевые (arg = валюта), оценка (arg = звёзды). */
+    public record OrderAction(int id, int action, int arg) implements CustomPacketPayload {
+        public static final int CANCEL = 0, TIP = 1, RATE = 2;
+        public static final Type<OrderAction> TYPE = id("order_action");
+        public static final StreamCodec<ByteBuf, OrderAction> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, OrderAction::id, ByteBufCodecs.VAR_INT, OrderAction::action, ByteBufCodecs.VAR_INT, OrderAction::arg, OrderAction::new);
+        @Override public Type<OrderAction> type() { return TYPE; }
+    }
+
+    /** Состояние заказа для приложения. lines = [id, qty, ...]. */
+    public record OrderView(int id, int shop, int status, int secondsLeft, int totalSeconds, float progress,
+                            int fur, int name, int tip, int rating, List<Integer> lines) {
+        void write(FriendlyByteBuf b) {
+            b.writeVarInt(id); b.writeVarInt(shop); b.writeVarInt(status); b.writeVarInt(secondsLeft); b.writeVarInt(totalSeconds);
+            b.writeFloat(progress); b.writeVarInt(fur); b.writeVarInt(name); b.writeVarInt(tip); b.writeVarInt(rating);
+            b.writeVarInt(lines.size());
+            for (int v : lines) b.writeVarInt(v);
+        }
+
+        static OrderView read(FriendlyByteBuf b) {
+            int id = b.readVarInt(), shop = b.readVarInt(), status = b.readVarInt(), left = b.readVarInt(), total = b.readVarInt();
+            float progress = b.readFloat();
+            int fur = b.readVarInt(), name = b.readVarInt(), tip = b.readVarInt(), rating = b.readVarInt();
+            int n = Math.min(b.readVarInt(), Catalog.MAX_LINES * 2);
+            List<Integer> lines = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) lines.add(b.readVarInt());
+            return new OrderView(id, shop, status, left, total, progress, fur, name, tip, rating, lines);
+        }
+    }
+
+    public record OrdersSync(List<OrderView> orders) implements CustomPacketPayload {
+        public static final Type<OrdersSync> TYPE = id("orders");
+        public static final StreamCodec<FriendlyByteBuf, OrdersSync> CODEC = StreamCodec.of(
+                (b, p) -> {
+                    b.writeVarInt(p.orders.size());
+                    for (OrderView v : p.orders) v.write(b);
+                },
+                b -> {
+                    int n = Math.min(b.readVarInt(), 64);
+                    List<OrderView> list = new ArrayList<>(n);
+                    for (int i = 0; i < n; i++) list.add(OrderView.read(b));
+                    return new OrdersSync(list);
+                });
+        @Override public Type<OrdersSync> type() { return TYPE; }
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -66,7 +116,9 @@ public final class ModNetwork {
         r.playToServer(Wallpaper.TYPE, Wallpaper.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onWallpaper(p, ctx)));
         r.playToServer(Power.TYPE, Power.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onPower(p, ctx)));
         r.playToServer(Checkout.TYPE, Checkout.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onCheckout(p, ctx)));
-        r.playToClient(CheckoutResult.TYPE, CheckoutResult.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.checkoutResult(p.ok())));
+        r.playToClient(CheckoutResult.TYPE, CheckoutResult.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.checkoutResult(p.code())));
+        r.playToServer(OrderAction.TYPE, OrderAction.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onOrderAction(p, ctx)));
+        r.playToClient(OrdersSync.TYPE, OrdersSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.orders(p.orders())));
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */
@@ -100,11 +152,16 @@ public final class ModNetwork {
             if (e == null || qty < 1 || qty > Catalog.MAX_QTY) return;
             cost[e.currency()] += e.price() * qty;
         }
+        Deliveries deliveries = Deliveries.get(player.server);
+        if (deliveries.activeCount(player.getUUID()) >= Deliveries.MAX_ACTIVE) {
+            PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.BUSY));
+            return;
+        }
         boolean free = player.getAbilities().instabuild;
         if (!free) {
             for (int c = 0; c < cost.length; c++) {
                 if (player.getInventory().countItem(Catalog.CURRENCIES.get(c)) < cost[c]) {
-                    PacketDistributor.sendToPlayer(player, new CheckoutResult(false));
+                    PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.POOR));
                     return;
                 }
             }
@@ -113,21 +170,24 @@ public final class ModNetwork {
                 Item cur = Catalog.CURRENCIES.get(c);
                 player.getInventory().clearOrCountMatchingItems(s -> s.is(cur), cost[c], player.inventoryMenu.getCraftSlots());
             }
+            player.containerMenu.broadcastChanges();
         }
-        for (int i = 0; i < l.size(); i += 2) {
-            Catalog.Entry e = Catalog.get(l.get(i));
-            int left = e.count() * l.get(i + 1);
-            while (left > 0) {
-                ItemStack stack = new ItemStack(e.item());
-                int n = Math.min(left, stack.getMaxStackSize());
-                stack.setCount(n);
-                left -= n;
-                if (!player.getInventory().add(stack) && !stack.isEmpty()) player.drop(stack, false);
-            }
-        }
-        player.containerMenu.broadcastChanges();
+        List<int[]> lines = new ArrayList<>();
+        for (int i = 0; i < l.size(); i += 2) lines.add(new int[] {l.get(i), l.get(i + 1)});
+        deliveries.place(player, lines, free ? new int[cost.length] : cost, p.pos());
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
-        PacketDistributor.sendToPlayer(player, new CheckoutResult(true));
+        PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.OK));
+    }
+
+    private static void onOrderAction(OrderAction p, IPayloadContext ctx) {
+        if (!(ctx.player() instanceof ServerPlayer player)) return;
+        Deliveries d = Deliveries.get(player.server);
+        switch (p.action()) {
+            case OrderAction.CANCEL -> d.cancel(player, p.id());
+            case OrderAction.TIP -> d.tip(player, p.id(), p.arg());
+            case OrderAction.RATE -> d.rate(player, p.id(), p.arg());
+            default -> {}
+        }
     }
 
     private ModNetwork() {}

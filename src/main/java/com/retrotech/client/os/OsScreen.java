@@ -175,9 +175,14 @@ public class OsScreen extends Screen {
         closingAt = System.nanoTime();
     }
 
-    public void checkoutResult(boolean ok) {
-        food.checkoutResult(ok);
-        tools.checkoutResult(ok);
+    public void checkoutResult(int code) {
+        food.checkoutResult(code);
+        tools.checkoutResult(code);
+    }
+
+    /** Уведомление о доставке от нужного магазина (0 — еда, 1 — инструменты). */
+    public void notifyShop(int shop, String title, String body) {
+        notify(shop == 1 ? tools : food, title, body);
     }
 
     private int[] winRect(OsApp app) {

@@ -42,9 +42,9 @@ public class ShopApp implements OsApp {
         }
     }
 
-    private enum View { HOME, CATALOG, CART }
+    private enum View { HOME, CATALOG, CART, ORDERS }
 
-    static final int WIDTH = 400, HEIGHT = 256, SIDE = 60, CX = 74, CW = 312;
+    static final int WIDTH = 400, HEIGHT = 256, SIDE = 60, CX = 74, CW = 312, NAV_Y = 50, NAV_STEP = 27;
     private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
     private static final int TILE_Y = 46, TILE_W = 58, TILE_H = 64;
     private static final int LIST_W = 204, ROW_H = 27, SUM_X = CX + 212, SUM_W = 100, SUM_H = 142;
@@ -57,12 +57,16 @@ public class ShopApp implements OsApp {
     /** Строки корзины: [id, qty]. */
     private final List<int[]> cart = new ArrayList<>();
     private long resultUntil, waitingUntil;
-    private boolean resultOk;
+    private int resultCode;
+    /** Выбранный заказ на экране «Заказы» (id) и номер магазина для заказов: 0 — еда, 1 — инструменты. */
+    private int selectedOrder = -1;
+    private final int shopIndex;
 
     public ShopApp(OsScreen os, Catalog.Shop shop, Brand brand) {
         this.os = os;
         this.shop = shop;
         this.brand = brand;
+        this.shopIndex = brand == Brand.TOOLS ? 1 : 0;
     }
 
     @Override
@@ -113,6 +117,7 @@ public class ShopApp implements OsApp {
             case HOME -> home(g, mx, my);
             case CATALOG -> catalog(g, mx, my);
             case CART -> cartView(g, mx, my);
+            case ORDERS -> OrdersView.render(this, g, mx, my);
         }
     }
 
@@ -139,19 +144,21 @@ public class ShopApp implements OsApp {
         var player = Minecraft.getInstance().player;
         rect(g, 20, 22, 20, 20, 3, 0x40FFFFFF);
         if (player != null) PlayerFaceRenderer.draw(g, player.getSkin(), 22, 24, 16);
-        String[] labels = {tr("os.retrotech.shop.nav.home"), tr("os.retrotech.shop.nav.catalog"), tr("os.retrotech.shop.nav.cart")};
-        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID, OsAtlas.G_CART};
-        for (int k = 0; k < 3; k++) {
-            int y = 54 + 30 * k;
-            boolean sel = view.ordinal() == k, over = in(4, y - 2, 52, 28, mx, my);
+        String[] labels = {tr("os.retrotech.shop.nav.home"), tr("os.retrotech.shop.nav.catalog"), tr("os.retrotech.shop.nav.cart"), tr("os.retrotech.shop.nav.orders")};
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID, OsAtlas.G_CART, OsAtlas.G_BOX};
+        for (int k = 0; k < 4; k++) {
+            int y = NAV_Y + NAV_STEP * k;
+            boolean sel = view.ordinal() == k, over = in(4, y - 2, 52, NAV_STEP - 1, mx, my);
             if (sel) rect(g, 18, y, 24, 13, 3, Theme.WHITE);
             else if (over) rect(g, 18, y, 24, 13, 3, 0x33FFFFFF);
             Sprite ic = icons[k];
             glyph(g, ic, 30 - ic.w() / 2, y + 7 - ic.h() / 2, sel ? brand.color : 0xE6FFFFFF);
-            textCentered(g, labels[k], 30, y + 16, sel ? Theme.WHITE : 0xCCFFFFFF, sel, 56);
+            textCentered(g, labels[k], 30, y + 15, sel ? Theme.WHITE : 0xCCFFFFFF, sel, 56);
             if (k == 2 && !cart.isEmpty()) Ui.counter(g, 42, y - 4, items(), Theme.WHITE, brand.color);
+            int active = com.retrotech.client.ClientOrders.active(shopIndex);
+            if (k == 3 && active > 0) Ui.counter(g, 42, y - 4, active, Theme.WHITE, brand.color);
         }
-        fill(g, 10, 158, 40, 1, 0x40FFFFFF);
+        fill(g, 10, 160, 40, 1, 0x40FFFFFF);
         textCentered(g, tr("os.retrotech.shop.wallet"), 30, 166, 0xB3FFFFFF, true, 56);
         for (int k = 0; k < 4; k++) {
             int y = 180 + 15 * k;
@@ -332,10 +339,10 @@ public class ShopApp implements OsApp {
         int[] b = checkoutRect();
         boolean result = System.currentTimeMillis() < resultUntil;
         boolean live = !cart.isEmpty() && System.currentTimeMillis() > waitingUntil;
-        int bg = result ? (resultOk ? Theme.OK : Theme.BAD) : live ? brand.color : Theme.CONTROL;
+        int bg = result ? Theme.BAD : live ? brand.color : Theme.CONTROL;
         if (live && !result && in(b[0], b[1], b[2], b[3], mx, my)) bg = Theme.mix(bg, 0xFF000000, 0.12F);
         rect(g, b[0], b[1], b[2], b[3], 2, bg);
-        String label = result ? tr(resultOk ? "os.retrotech.shop.ok" : "os.retrotech.shop.fail") : tr("os.retrotech.shop.checkout");
+        String label = result ? tr(resultCode == 2 ? "os.retrotech.shop.busy" : "os.retrotech.shop.fail") : tr("os.retrotech.shop.checkout");
         textCentered(g, label, b[0] + b[2] / 2, b[1] + 3, result || live ? Theme.WHITE : Theme.TEXT3, true, b[2] - 6);
 
         text(g, tr("os.retrotech.shop.note1"), SUM_X + 2, 24 + SUM_H + 10, Theme.TEXT3, false, SUM_W + 8);
@@ -365,8 +372,8 @@ public class ShopApp implements OsApp {
     public boolean click(int mx, int my) {
         int[] cp = cartPill();
         if (in(cp[0], cp[1], cp[2], cp[3], mx, my)) { go(View.CART); return true; }
-        for (int k = 0; k < 3; k++) {
-            if (in(4, 52 + 30 * k, 52, 28, mx, my)) {
+        for (int k = 0; k < 4; k++) {
+            if (in(4, NAV_Y - 2 + NAV_STEP * k, 52, NAV_STEP - 1, mx, my)) {
                 if (k == 1) filter = -1;
                 go(View.values()[k]);
                 return true;
@@ -396,6 +403,9 @@ public class ShopApp implements OsApp {
                     int x = CX + 1 + (i % 5) * (TILE_W + 5), y = TILE_Y + (i / 5) * (TILE_H + 4);
                     if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
                 }
+            }
+            case ORDERS -> {
+                return OrdersView.click(this, mx, my);
             }
             case CART -> {
                 if (cart.isEmpty()) {
@@ -440,14 +450,43 @@ public class ShopApp implements OsApp {
         return true;
     }
 
-    public void checkoutResult(boolean ok) {
+    public void checkoutResult(int code) {
         if (waitingUntil == 0) return;
         waitingUntil = 0;
-        resultOk = ok;
-        resultUntil = System.currentTimeMillis() + 2500;
-        if (ok) {
+        if (code == 0) {
             cart.clear();
-            os.notify(this, tr("os.retrotech.shop.done"), tr("os.retrotech.shop.done2"));
+            selectedOrder = -1;        // покажем самый новый заказ
+            view = View.ORDERS;
+            os.notify(this, tr("os.retrotech.order.placed"), tr("os.retrotech.order.placed2"));
+        } else {
+            resultCode = code;
+            resultUntil = System.currentTimeMillis() + 2500;
         }
+    }
+
+    // ---- доступ для экрана заказов
+    OsScreen os() {
+        return os;
+    }
+
+    Brand brand() {
+        return brand;
+    }
+
+    int shopIndex() {
+        return shopIndex;
+    }
+
+    int selectedOrder() {
+        return selectedOrder;
+    }
+
+    void selectOrder(int id) {
+        selectedOrder = id;
+    }
+
+    void openCatalog() {
+        filter = -1;
+        go(View.CATALOG);
     }
 }

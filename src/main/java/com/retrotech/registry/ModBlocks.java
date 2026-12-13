@@ -2,6 +2,7 @@ package com.retrotech.registry;
 
 import com.retrotech.RetroTech;
 import com.retrotech.block.ComputerBlock;
+import com.retrotech.block.ParcelBlock;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.world.level.block.SoundType;
@@ -19,6 +20,19 @@ public final class ModBlocks {
     public static final DeferredBlock<ComputerBlock> COMPUTER_HONEY = computer("computer_honey", MapColor.COLOR_YELLOW);
     public static final DeferredBlock<ComputerBlock> COMPUTER_SKY = computer("computer_sky", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<ComputerBlock> COMPUTER_SAKURA = computer("computer_sakura", MapColor.COLOR_PINK);
+
+    /** Посылки курьера: картонная коробка, лента в цвет магазина. */
+    public static final DeferredBlock<ParcelBlock> PARCEL_FOOD = parcel("parcel_food");
+    public static final DeferredBlock<ParcelBlock> PARCEL_TOOLS = parcel("parcel_tools");
+
+    private static DeferredBlock<ParcelBlock> parcel(String name) {
+        return BLOCKS.register(name, () -> new ParcelBlock(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD)
+                .strength(0.4F)
+                .sound(SoundType.WOOL)
+                .noOcclusion()
+                .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    }
 
     private static DeferredBlock<ComputerBlock> computer(String name, MapColor color) {
         DeferredBlock<ComputerBlock> block = BLOCKS.register(name, () -> new ComputerBlock(BlockBehaviour.Properties.of()

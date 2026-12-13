@@ -166,6 +166,8 @@ final class Shell {
             }
             sprite(g, app != null ? os.icons[k] : OsAtlas.APP_FOLDER, x, y);
             if (app != null && os.running.contains(app)) fill(g, x + 11, DOCK_Y + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
+            int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : 0;
+            if (orders > 0) Ui.counter(g, x + 21, y - 2, orders, 0xFFFF3B30, Theme.WHITE);   // активные заказы
             if (over) {
                 tip = app != null ? app.title() : tr("os.retrotech.shell.folder");
                 tipX = x + 12;

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/sandbox_blue"
+    },
+    "facing=east": {
+      "model": "uyut:block/sandbox_blue",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/sandbox_blue",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/sandbox_blue",
+      "y": 270
+    }
+  }
+}

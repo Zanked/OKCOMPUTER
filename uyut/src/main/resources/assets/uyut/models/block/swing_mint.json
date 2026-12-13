@@ -357,7 +357,7 @@
    }
   },
   {
-   "name": "rope_l",
+   "name": "chain_l",
    "from": [
     11.75,
     4,
@@ -408,7 +408,7 @@
    }
   },
   {
-   "name": "rope_r",
+   "name": "chain_r",
    "from": [
     4,
     4,

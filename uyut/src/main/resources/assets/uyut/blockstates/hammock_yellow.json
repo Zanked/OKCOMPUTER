@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/hammock_yellow"
+    },
+    "facing=east": {
+      "model": "uyut:block/hammock_yellow",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/hammock_yellow",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/hammock_yellow",
+      "y": 270
+    }
+  }
+}

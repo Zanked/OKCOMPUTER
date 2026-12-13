@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/speaker_mint"
+    },
+    "facing=east": {
+      "model": "uyut:block/speaker_mint",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/speaker_mint",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/speaker_mint",
+      "y": 270
+    }
+  }
+}

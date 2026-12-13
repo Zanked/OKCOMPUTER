@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/tv_white"
+    },
+    "facing=east": {
+      "model": "uyut:block/tv_white",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/tv_white",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/tv_white",
+      "y": 270
+    }
+  }
+}

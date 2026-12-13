@@ -16,8 +16,8 @@ button{font:inherit;padding:6px 10px;border:2px solid #8a7f72;background:#f7f3ec
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const DATA = __DATA__;
-const SETS = {home:{items:["tv","tv_wall","laptop","console","speaker","fan","aircon","washer","vacuum","router"], colors:["snow","graphite","sky","sakura"]},
- yard:{items:["swing","slide","sandbox","seesaw","spring_rider","fountain","birdhouse","hammock","wheelbarrow","kiddie_pool"], colors:["mint","sun","sky","sakura"]}};
+const SETS = {home:{items:["tv","tv_wall","laptop","console","speaker","fan","aircon","washer","vacuum","router"], colors:["white","black","mint","red"]},
+ yard:{items:["swing","slide","sandbox","seesaw","spring_rider","fountain","birdhouse","hammock","wheelbarrow","kiddie_pool"], colors:["red","blue","mint","yellow"]}};
 let curSet = 'home';
 const R = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true, preserveDrawingBuffer:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2)); R.outputColorSpace = THREE.SRGBColorSpace;
@@ -64,7 +64,7 @@ window.__set = (color, set)=>{ if (set) curSet = set; if (!SETS[curSet].colors.i
  scene.add(group); document.querySelectorAll('button').forEach(b=>{ const on = b.dataset.s===curSet && (!b.dataset.c || b.dataset.c===color);
    b.classList.toggle('on', on); b.style.display = (b.dataset.c && b.dataset.s!==curSet) ? 'none' : ''; }); };
 document.querySelectorAll('button').forEach(b=>b.onclick=()=>__set(b.dataset.c||'', b.dataset.s));
-__set('snow','home');
+__set("white","home");
 function size(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 window.__frame = ()=>{ ctl.update(); R.render(scene, cam); };
@@ -74,7 +74,7 @@ window.__setCam = (p,t)=>{ cam.position.set(...p); ctl.target.set(...t); ctl.upd
 (function loop(){ ctl.update(); R.render(scene,cam); requestAnimationFrame(loop); })();
 </script></body></html>"""
 btns = '<button data-s="home">Дом</button><button data-s="yard">Двор</button>' + "".join(
-    f'<button data-s="{st}" data-c="{c}">{c}</button>' for st, cs in (("home", ("snow", "graphite", "sky", "sakura")), ("yard", ("mint", "sun", "sky", "sakura"))) for c in cs)
+    f'<button data-s="{st}" data-c="{c}">{c}</button>' for st, cs in (("home", ("white", "black", "mint", "red")), ("yard", ("red", "blue", "mint", "yellow"))) for c in cs)
 os.makedirs(f"{root}/docs", exist_ok=True)
 open(f"{root}/docs/preview.html", "w").write(html.replace("__DATA__", json.dumps(data)).replace("__BTNS__", btns))
 print("ok")

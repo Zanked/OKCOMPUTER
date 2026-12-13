@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/router_black"
+    },
+    "facing=east": {
+      "model": "uyut:block/router_black",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/router_black",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/router_black",
+      "y": 270
+    }
+  }
+}

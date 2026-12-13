@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/fountain_yellow"
+    },
+    "facing=east": {
+      "model": "uyut:block/fountain_yellow",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/fountain_yellow",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/fountain_yellow",
+      "y": 270
+    }
+  }
+}

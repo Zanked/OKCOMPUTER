@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/birdhouse_sky"
+    },
+    "facing=east": {
+      "model": "uyut:block/birdhouse_sky",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/birdhouse_sky",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/birdhouse_sky",
+      "y": 270
+    }
+  }
+}

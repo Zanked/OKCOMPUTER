@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/kiddie_pool_sky"
+    },
+    "facing=east": {
+      "model": "uyut:block/kiddie_pool_sky",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/kiddie_pool_sky",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/kiddie_pool_sky",
+      "y": 270
+    }
+  }
+}

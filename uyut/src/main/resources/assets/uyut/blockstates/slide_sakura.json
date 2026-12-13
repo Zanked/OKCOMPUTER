@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/slide_sakura"
+    },
+    "facing=east": {
+      "model": "uyut:block/slide_sakura",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/slide_sakura",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/slide_sakura",
+      "y": 270
+    }
+  }
+}

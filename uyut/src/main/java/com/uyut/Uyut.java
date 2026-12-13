@@ -3,7 +3,9 @@ package com.uyut;
 import com.uyut.block.DecoBlock;
 import com.uyut.gen.DecoShapes;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
@@ -14,10 +16,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.registries.DeferredBlock;
-import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Уют: декор в миниатюрном стиле. Набор «Современный дом» — 10 предметов в 4 расцветках. */
+/** Уют: декор в миниатюрном стиле. Наборы «Современный дом» и «Двор и площадка», по 10 предметов в 4 расцветках. */
 @Mod(Uyut.MODID)
 public class Uyut {
     public static final String MODID = "uyut";
@@ -25,33 +26,54 @@ public class Uyut {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
-    /** Все блоки в порядке вкладки: предмет за предметом, внутри — расцветки. */
-    public static final List<DeferredBlock<DecoBlock>> ALL = new ArrayList<>();
+    /** Блоки по наборам, в порядке вкладки: предмет за предметом, внутри — расцветки. */
+    public static final Map<String, List<DeferredBlock<DecoBlock>>> BY_SET = new LinkedHashMap<>();
 
     static {
         for (DecoShapes.Spec spec : DecoShapes.ITEMS) {
-            for (String color : DecoShapes.COLORS) {
+            List<DeferredBlock<DecoBlock>> list = BY_SET.computeIfAbsent(spec.set(), k -> new ArrayList<>());
+            for (String color : spec.colors()) {
                 String name = spec.name() + "_" + color;
                 DeferredBlock<DecoBlock> block = BLOCKS.register(name, () -> new DecoBlock(BlockBehaviour.Properties.of()
                         .mapColor(mapColor(color))
                         .strength(1.0F, 3.0F)
-                        .sound("wood".equals(spec.sound()) ? SoundType.WOOD : SoundType.METAL)
+                        .sound(sound(spec.sound()))
                         .noOcclusion(), spec.name()));
                 ITEMS.registerSimpleBlockItem(block);
-                ALL.add(block);
+                list.add(block);
             }
         }
     }
 
-    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.uyut"))
-            .icon(() -> new ItemStack(ALL.get(DecoShapes.COLORS.size() * 2).get()))      // ноутбук
-            .displayItems((params, out) -> ALL.forEach(b -> out.accept(b.get())))
-            .build());
+    /** Иконки вкладок: ноутбук для дома, горка для двора. */
+    private static final Map<String, String> ICONS = Map.of("home", "laptop", "yard", "slide");
+
+    static {
+        for (String set : DecoShapes.SETS) {
+            List<DeferredBlock<DecoBlock>> blocks = BY_SET.get(set);
+            String iconName = ICONS.getOrDefault(set, "");
+            TABS.register(set, () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.uyut." + set))
+                    .icon(() -> new ItemStack(blocks.stream().filter(b -> b.getId().getPath().startsWith(iconName + "_"))
+                            .findFirst().orElse(blocks.get(0)).get()))
+                    .displayItems((params, out) -> blocks.forEach(b -> out.accept(b.get())))
+                    .build());
+        }
+    }
+
+    private static SoundType sound(String s) {
+        return switch (s) {
+            case "wood" -> SoundType.WOOD;
+            case "stone" -> SoundType.STONE;
+            default -> SoundType.METAL;
+        };
+    }
 
     private static MapColor mapColor(String color) {
         return switch (color) {
             case "graphite" -> MapColor.COLOR_GRAY;
+            case "mint" -> MapColor.COLOR_LIGHT_GREEN;
+            case "sun" -> MapColor.COLOR_YELLOW;
             case "sky" -> MapColor.COLOR_LIGHT_BLUE;
             case "sakura" -> MapColor.COLOR_PINK;
             default -> MapColor.SNOW;

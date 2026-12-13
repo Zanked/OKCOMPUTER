@@ -20,13 +20,27 @@ def tone(c, k):
 def edge(c): return tone(c, 0.80)
 def lit(c, a=0.45): return mix(c, LIGHT, a)
 
+SETS = {}
 VARIANTS = {
     "snow":     {"base": (236, 236, 230), "accent": (110, 170, 205)},
     "graphite": {"base": (96, 100, 110), "accent": (140, 200, 230)},
     "sky":      {"base": (190, 213, 236), "accent": (84, 124, 180)},
     "sakura":   {"base": (240, 214, 216), "accent": (198, 116, 136)},
 }
-NAMES = {"snow": ("Snow", "снежный"), "graphite": ("Graphite", "графит"), "sky": ("Sky", "голубой"), "sakura": ("Sakura", "сакура")}
+SETS["home"] = VARIANTS
+SETS["yard"] = {
+    "mint":   {"base": (186, 226, 200), "accent": (232, 120, 110)},
+    "sun":    {"base": (246, 218, 128), "accent": (96, 150, 210)},
+    "sky":    {"base": (176, 208, 240), "accent": (240, 190, 90)},
+    "sakura": {"base": (242, 196, 206), "accent": (120, 190, 160)},
+}
+NAMES = {"snow": ("Snow", "снежный"), "graphite": ("Graphite", "графит"), "sky": ("Sky", "голубой"), "sakura": ("Sakura", "сакура"),
+         "mint": ("Mint", "мятный"), "sun": ("Sun", "солнечный")}
+SET_TITLES = {"home": ("Uyut · Modern Home", "Уют · Современный дом"), "yard": ("Uyut · Yard & Playground", "Уют · Двор и площадка")}
+WOOD = (200, 156, 108)
+STONE = (206, 202, 194)
+SAND = (238, 218, 166)
+WATER = (128, 196, 232)
 GLASS = (30, 34, 44)
 METAL = (178, 182, 188)
 
@@ -73,8 +87,9 @@ def disc(t, cx, cy, r, fn):
 # ===================================================================== geometry
 ITEMS = {}
 class Item:
-    def __init__(self, name, ru, en, hitbox, wall=False, cutout=False, sound="metal"):
+    def __init__(self, name, ru, en, hitbox, wall=False, cutout=False, sound="metal", set="home"):
         self.name, self.ru, self.en, self.hitbox, self.wall, self.cutout, self.sound = name, ru, en, hitbox, wall, cutout, sound
+        self.set = set
         self.G, self.PAINT, self.STRETCH = [], {}, {}
         ITEMS[name] = self
     def B(self, name, u0, u1, y0, y1, d0, d1, faces, rot=None):
@@ -104,7 +119,35 @@ GENERIC = {
     "accent": lambda t, x, y, w, h, V: soft(t, x, y, w, h, V["accent"], rim=w > 2 and h > 2),
     "metal": lambda t, x, y, w, h, V: soft(t, x, y, w, h, METAL, rim=False),
     "dark": lambda t, x, y, w, h, V: t.rect(x, y, w, h, (44, 46, 54)),
+    "wood": lambda t, x, y, w, h, V: wood(t, x, y, w, h),
+    "wood_end": lambda t, x, y, w, h, V: t.rect(x, y, w, h, tone(WOOD, 0.86)),
+    "paint": lambda t, x, y, w, h, V: soft(t, x, y, w, h, V["base"], rim=w > 2 and h > 2),
+    "paint_dark": lambda t, x, y, w, h, V: t.rect(x, y, w, h, tone(V["base"], 0.84)),
+    "stone": lambda t, x, y, w, h, V: stone(t, x, y, w, h),
+    "rope": lambda t, x, y, w, h, V: [t.p(x + i, y + j, (226, 214, 186) if (j + i) % 2 else (200, 186, 156)) for j in range(h) for i in range(w)],
+    "water": lambda t, x, y, w, h, V: water(t, x, y, w, h),
 }
+def wood(t, x, y, w, h):
+    """soft painted-wood: gentle grain lines along the long side, no noise"""
+    for j in range(h):
+        for i in range(w):
+            along = i if w >= h else j
+            across = j if w >= h else i
+            k = 1.03 - 0.06 * (across / max(1, (h if w >= h else w) - 1))
+            if (across * 7 + along // 5) % 9 == 0: k -= 0.05
+            t.p(x + i, y + j, tone(WOOD, k))
+def stone(t, x, y, w, h):
+    for j in range(h):
+        for i in range(w):
+            k = 1.02 - 0.05 * (j / max(1, h - 1))
+            if (j % 4 == 3) or ((i + (j // 4) * 3) % 6 == 5): k = 0.88       # soft block joints
+            t.p(x + i, y + j, tone(STONE, k))
+def water(t, x, y, w, h):
+    for j in range(h):
+        for i in range(w):
+            c = mix(WATER, (170, 222, 246), 0.5 + 0.5 * math.sin((i * 0.9 + j * 0.5)))
+            if (i * 3 + j * 5) % 17 == 0: c = mix(c, (245, 252, 255), 0.6)                   # sparkles
+            t.p(x + i, y + j, c)
 GENERIC_STRETCH = {"under": (4, 4), "back": (8, 8)}
 
 # --------------------------------------------------------------------- 1. TV on a stand
@@ -327,6 +370,246 @@ def _(t, x, y, w, h, V):
 @it.paint("antenna")
 def _(t, x, y, w, h, V): t.rect(x, y, w, h, tone(V["base"], 0.78))
 
+
+# ######################################################################## SET: YARD & PLAYGROUND
+# --------------------------------------------------------------------- 11. swing (A-frame)
+it = Item("swing", "Качели", "Swing", [(0.5, 15.5, 0, 15.5, 1.5, 14.5)], set="yard", sound="wood")
+for side, (u0, u1) in (("l", (1, 2)), ("r", (14, 15))):
+    for k, ang in (("f", -22.5), ("b", 22.5)):
+        it.B(f"leg_{side}{k}", u0, u1, 0, 15, 7.5, 8.5, {**SIDES4("wood"), "down": "wood_end"}, rot=("x", ang, ((u0 + u1) / 2, 15, 8)))
+it.B("beam", 0.5, 15.5, 14.5, 15.5, 7.5, 8.5, {"north": "wood", "south": "wood", "up": "wood", "down": "wood", **LR("wood_end")})
+it.B("rope_l", 4, 4.25, 4, 14.5, 7.875, 8.125, {**SIDES4("rope")})
+it.B("rope_r", 11.75, 12, 4, 14.5, 7.875, 8.125, {**SIDES4("rope")})
+it.B("seat", 3.5, 12.5, 3.5, 4, 6.5, 9.5, {"up": "seat_top", "down": "paint_dark", **SIDES4("paint_dark")})
+@it.paint("seat_top")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"])
+    for i in range(2, w - 2, 4): t.p(x + i, y + h // 2, tone(V["base"], 0.86))
+
+# --------------------------------------------------------------------- 12. slide
+it = Item("slide", "Горка", "Slide", [(3, 13, 0, 13, 11, 15), (3.5, 12.5, 0, 10, 1, 11)], set="yard")
+for side, (u0, u1) in (("l", (3, 4)), ("r", (12, 13))):
+    it.B(f"rail_{side}", u0, u1, 0, 13, 14, 15, {**SIDES4("wood"), "up": "wood_end", "down": "wood_end"})
+    it.B(f"guard_{side}", u0, u1, 9.5, 13, 11, 14, {"north": "paint", "up": "paint", **LR("paint")})
+for k, y in enumerate((2.5, 5, 7.5)):
+    it.B(f"rung_{k}", 4, 12, y, y + 0.5, 14.25, 14.75, {"north": "wood", "south": "wood", "up": "wood", "down": "wood"})
+it.B("platform", 4, 12, 9.5, 10, 11, 14, {"up": "deck", "down": "paint_dark", "north": "paint_dark"})
+it.B("chute", 4, 12, 9.5, 10, -3.14, 11, {"up": "chute", "down": "paint_dark", **LR("paint_dark")}, rot=("x", -45, (8, 10, 11)))
+for side, (u0, u1) in (("l", (3.5, 4)), ("r", (12, 12.5))):
+    it.B(f"lip_{side}", u0, u1, 9.5, 11, -3.14, 11, {"up": "paint", **LR("paint"), "down": "paint_dark"}, rot=("x", -45, (8, 10, 11)))
+@it.paint("chute")
+def _(t, x, y, w, h, V):
+    c = lit(V["base"], 0.15)
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, tone(c, 1.04 - 0.08 * abs(i - (w - 1) / 2) / max(1, w / 2)))
+    for j in range(0, h, 7): t.p(x + w // 2, y + j, lit(c, 0.5))
+@it.paint("deck")
+def _(t, x, y, w, h, V):
+    for j in range(h): [t.p(x + i, y + j, tone(WOOD, 1.0 if j % 2 else 0.9)) for i in range(w)]
+
+# --------------------------------------------------------------------- 13. sandbox
+it = Item("sandbox", "Песочница", "Sandbox", [(0.5, 15.5, 0, 2.5, 0.5, 15.5)], set="yard", sound="wood")
+it.B("front", 0.5, 15.5, 0, 2.5, 0.5, 1.5, {"north": "board", "south": "board", "up": "board_top", **LR("paint_dark")})
+it.B("back", 0.5, 15.5, 0, 2.5, 14.5, 15.5, {"north": "board", "south": "board", "up": "board_top", **LR("paint_dark")})
+it.B("left", 0.5, 1.5, 0, 2.5, 1.5, 14.5, {**LR("board"), "up": "board_top"})
+it.B("right", 14.5, 15.5, 0, 2.5, 1.5, 14.5, {**LR("board"), "up": "board_top"})
+it.B("sand", 1.5, 14.5, 0, 1.5, 1.5, 14.5, {"up": "sand"})
+it.B("bucket", 10, 12.5, 1.5, 3.5, 9, 11.5, {"up": "bucket_top", **SIDES4("bucket")})
+it.B("spade", 3.5, 7, 1.5, 1.75, 4, 5, {"up": "accent", **SIDES4("accent")})
+@it.paint("board")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"])
+    for i in range(0, w, 10): [t.p(x + i, y + j, tone(V["base"], 0.84)) for j in range(1, h - 1)]
+@it.paint("board_top")
+def _(t, x, y, w, h, V): soft(t, x, y, w, h, lit(V["base"], 0.2), rim=False)
+@it.paint("sand")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w):
+            k = 1.0 + 0.04 * math.sin(i * 0.7 + j * 0.3) - 0.03 * math.sin(j * 1.1)
+            if (i * 7 + j * 13) % 23 == 0: k -= 0.07
+            t.p(x + i, y + j, tone(SAND, k))
+    disc(t, x + 8, y + 18, 3.2, lambda px, py, d: t.p(px, py, tone(SAND, 1.06 if d < 2 else 0.93)))   # small sand castle mound
+@it.paint("bucket")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["accent"]); [t.p(x + i, y + 1, lit(V["accent"], 0.4)) for i in range(w)]
+@it.paint("bucket_top")
+def _(t, x, y, w, h, V):
+    t.rect(x, y, w, h, tone(V["accent"], 0.9)); t.rect(x + 1, y + 1, w - 2, h - 2, tone(SAND, 0.95))
+
+# --------------------------------------------------------------------- 14. seesaw
+it = Item("seesaw", "Качели-балансир", "Seesaw", [(0.5, 15.5, 0, 6, 6.5, 9.5)], set="yard", sound="wood")
+it.B("pivot", 7, 9, 0, 2.5, 6, 10, {**SIDES4("metal_paint"), "up": "metal_paint"})
+ROT = ("z", 22.5, (8, 2.75, 8))
+it.B("plank", 0.5, 15.5, 2.5, 3.25, 6.5, 9.5, {"up": "wood", "down": "wood", "north": "wood", "south": "wood", **LR("wood_end")}, rot=ROT)
+for side, (u0, u1) in (("l", (1, 4)), ("r", (12, 15))):
+    it.B(f"pad_{side}", u0, u1, 3.25, 3.75, 6.75, 9.25, {"up": "paint", **SIDES4("paint_dark")}, rot=ROT)
+for side, (u0, u1) in (("l", (4.25, 4.75)), ("r", (11.25, 11.75))):
+    it.B(f"handle_{side}", u0, u1, 3.25, 5.75, 7.75, 8.25, {**SIDES4("accent"), "up": "accent"}, rot=ROT)
+@it.paint("metal_paint")
+def _(t, x, y, w, h, V): soft(t, x, y, w, h, V["accent"], rim=False)
+
+# --------------------------------------------------------------------- 15. spring rider (little car)
+it = Item("spring_rider", "Качалка на пружине", "Spring Rider", [(4, 12, 0, 9, 3, 13)], set="yard")
+it.B("plate", 5, 11, 0, 0.5, 5, 11, {"up": "metal", "down": "under", **SIDES4("metal")})
+it.B("spring", 7, 9, 0.5, 4, 7, 9, {**SIDES4("coil")})
+it.B("car", 4.5, 11.5, 4, 7, 3, 13, {"north": "car_front", "south": "car_back", "up": "car_top", "down": "paint_dark", **LR("car_side")})
+it.B("seat", 5.5, 10.5, 7, 7.75, 8.5, 11.5, {"up": "seat_cushion", "north": "seat_cushion", **LR("seat_cushion")})
+it.B("post", 7.5, 8.5, 7, 8.5, 5.5, 6.25, {**SIDES4("metal")})
+it.B("bar", 5.5, 10.5, 8.5, 9, 5.5, 6.25, {**SIDES4("accent"), "up": "accent", "down": "accent"})
+@it.paint("coil")
+def _(t, x, y, w, h, V):
+    for j in range(h): [t.p(x + i, y + j, METAL if j % 2 else tone(METAL, 0.72)) for i in range(w)]
+@it.paint("car_front")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"])
+    for cx in (2, w - 3): t.p(x + cx, y + 2, (255, 244, 200)); t.p(x + cx, y + 3, (255, 244, 200))
+    for i in range(4, w - 4): t.p(x + i, y + 4, tone(V["base"], 0.8))
+@it.paint("car_back")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"]); t.p(x + 2, y + 2, (240, 110, 100)); t.p(x + w - 3, y + 2, (240, 110, 100))
+@it.paint("car_side")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"])
+    for cx in (4, w - 5): disc(t, x + cx + 0.5, y + h - 2, 2.1, lambda px, py, d: t.p(px, py, (60, 62, 70) if d > 0.9 else METAL))
+    for i in range(6, w - 6): t.p(x + i, y + 2, lit(V["accent"], 0.2))
+@it.paint("car_top")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, lit(V["base"], 0.1))
+    t.rect(x + 2, y + 2, w - 4, 4, (150, 200, 230)); [t.p(x + 2 + i, y + 2, (210, 236, 250)) for i in range(w - 4)]   # windscreen
+@it.paint("seat_cushion")
+def _(t, x, y, w, h, V): soft(t, x, y, w, h, V["accent"], rim=w > 2 and h > 2)
+
+# --------------------------------------------------------------------- 16. fountain
+it = Item("fountain", "Фонтан", "Fountain", [(1, 15, 0, 4, 1, 15), (5, 11, 4, 11, 5, 11)], set="yard", cutout=True, sound="stone")
+it.B("wall_f", 1, 15, 0, 4, 1, 2, {"north": "basin", "south": "stone", "up": "rim", **LR("stone")})
+it.B("wall_b", 1, 15, 0, 4, 14, 15, {"north": "stone", "south": "basin", "up": "rim", **LR("stone")})
+it.B("wall_l", 1, 2, 0, 4, 2, 14, {**LR("basin"), "up": "rim"})
+it.B("wall_r", 14, 15, 0, 4, 2, 14, {**LR("basin"), "up": "rim"})
+for e in it.G:   # inner faces of the side walls face the water, outer ones get the mosaic band
+    if e["name"] == "wall_l": e["faces"] = {"east": "basin", "west": "stone", "up": "rim"}
+    if e["name"] == "wall_r": e["faces"] = {"west": "basin", "east": "stone", "up": "rim"}
+it.B("pool", 2, 14, 0, 3, 2, 14, {"up": "water"})
+it.B("column", 7, 9, 3, 8, 7, 9, {**SIDES4("stone")})
+it.B("bowl", 5, 11, 8, 8.75, 5, 11, {"down": "stone", **SIDES4("stone")})
+it.B("bowl_f", 5, 11, 8.75, 9.75, 5, 5.5, {"north": "rim", "south": "rim", "up": "rim", **LR("rim")})
+it.B("bowl_b", 5, 11, 8.75, 9.75, 10.5, 11, {"north": "rim", "south": "rim", "up": "rim", **LR("rim")})
+it.B("bowl_l", 5, 5.5, 8.75, 9.75, 5.5, 10.5, {**LR("rim"), "up": "rim"})
+it.B("bowl_r", 10.5, 11, 8.75, 9.75, 5.5, 10.5, {**LR("rim"), "up": "rim"})
+it.B("bowl_water", 5.5, 10.5, 9.5, 9.5, 5.5, 10.5, {"up": "water"})
+it.B("spout", 7.5, 8.5, 9.5, 11, 7.5, 8.5, {**SIDES4("stone"), "up": "stone"})
+it.B("fall_f", 6, 10, 3, 8.75, 4.75, 4.75, {"north": "falls", "south": "falls"})
+it.B("fall_b", 6, 10, 3, 8.75, 11.25, 11.25, {"north": "falls", "south": "falls"})
+@it.paint("basin")
+def _(t, x, y, w, h, V):
+    stone(t, x, y, w, h)
+    for i in range(w):       # mosaic band in the colourway
+        t.p(x + i, y + 2, V["base"] if (i // 2) % 2 else V["accent"]); t.p(x + i, y + 3, tone(V["base"], 0.9) if (i // 2) % 2 else tone(V["accent"], 0.9))
+@it.paint("rim")
+def _(t, x, y, w, h, V): soft(t, x, y, w, h, lit(STONE, 0.25), rim=False)
+@it.paint("falls")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w):
+            if (i + j // 3) % 3 == 0 or (i in (1, w - 2) and j % 2 == 0):
+                t.p(x + i, y + j, mix(WATER, (236, 248, 255), 0.35 + 0.3 * ((i + j) % 2)))
+
+# --------------------------------------------------------------------- 17. birdhouse on a pole
+it = Item("birdhouse", "Скворечник", "Birdhouse", [(5, 11, 0, 15.5, 5, 10.5)], set="yard", sound="wood")
+it.B("foot", 6.5, 9.5, 0, 0.5, 6.5, 9.5, {"up": "wood", "down": "wood_end", **SIDES4("wood_end")})
+it.B("pole", 7.5, 8.5, 0.5, 9, 7.5, 8.5, {**SIDES4("wood")})
+it.B("house", 5.5, 10.5, 9, 13, 6, 10, {"north": "house_front", "south": "paint", **LR("paint"), "down": "paint_dark"})
+it.B("gable", 6.5, 9.5, 13, 14, 6.25, 9.75, {"north": "paint", "south": "paint", **LR("paint")})
+it.B("gable_top", 7.5, 8.5, 14, 15, 6.25, 9.75, {"north": "paint", "south": "paint", **LR("paint")})
+# roof slabs hinge on the ridge (u 8, y 15.5); a positive z angle lifts viewer-left, so the left slab turns by -45
+it.B("roof_l", 3.8, 8, 14.75, 15.5, 5.5, 10.5, {"up": "roof", "down": "paint_dark", "north": "roof_edge", "south": "roof_edge", "east": "roof_edge"}, rot=("z", -45, (8, 15.5, 8)))
+it.B("roof_r", 8, 12.2, 14.75, 15.5, 5.5, 10.5, {"up": "roof", "down": "paint_dark", "north": "roof_edge", "south": "roof_edge", "west": "roof_edge"}, rot=("z", 45, (8, 15.5, 8)))
+it.B("perch", 7.75, 8.25, 10, 10.25, 5, 6, {**LR("wood_end"), "up": "wood_end", "north": "wood_end", "down": "wood_end"})
+@it.paint("house_front")
+def _(t, x, y, w, h, V):
+    soft(t, x, y, w, h, V["base"])
+    disc(t, x + w / 2, y + 3.5, 1.4, lambda px, py, d: t.p(px, py, (54, 46, 44)))
+@it.paint("roof")
+def _(t, x, y, w, h, V):
+    c = V["accent"]
+    for j in range(h): [t.p(x + i, y + j, tone(c, 1.04 if (i + (j % 2)) % 3 else 0.9)) for i in range(w)]
+@it.paint("roof_edge")
+def _(t, x, y, w, h, V): t.rect(x, y, w, h, tone(V["accent"], 0.82))
+
+# --------------------------------------------------------------------- 18. hammock on a stand
+it = Item("hammock", "Гамак", "Hammock", [(0.5, 15.5, 0, 8, 5, 11)], set="yard")
+it.B("base", 0.5, 15.5, 0, 1, 7.25, 8.75, {"up": "metal_paint", "down": "under", **SIDES4("metal_paint")})
+it.B("post_l", 0.5, 1.5, 1, 8, 7.25, 8.75, {**SIDES4("metal_paint"), "up": "metal_paint"})
+it.B("post_r", 14.5, 15.5, 1, 8, 7.25, 8.75, {**SIDES4("metal_paint"), "up": "metal_paint"})
+it.PAINT["metal_paint"] = ITEMS["seesaw"].PAINT["metal_paint"]
+# z rotation: viewer-left is +x, so a positive angle lifts the left end
+for side, (u0, u1), ang in (("l", (1.5, 8), 22.5), ("r", (8, 14.5), -22.5)):
+    it.B(f"cloth_{side}", u0, u1, 4.25, 4.5, 5, 11, {"up": "cloth", "down": "cloth_under", "north": "paint_dark", "south": "paint_dark"},
+         rot=("z", ang, (8, 4.5, 8)))
+it.B("pillow", 2.5, 5, 4.5, 5.5, 6, 10, {"up": "pillow", **SIDES4("pillow")}, rot=("z", 22.5, (8, 4.5, 8)))
+@it.paint("cloth")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w):
+            stripe = (j // 2) % 3
+            c = (V["base"], (250, 248, 240), V["accent"])[stripe]
+            t.p(x + i, y + j, tone(c, 1.02 - 0.06 * abs(j - h / 2) / (h / 2)))
+@it.paint("cloth_under")
+def _(t, x, y, w, h, V): t.rect(x, y, w, h, tone(V["base"], 0.8))
+@it.paint("pillow")
+def _(t, x, y, w, h, V): soft(t, x, y, w, h, (248, 244, 236))
+
+# --------------------------------------------------------------------- 19. wheelbarrow
+it = Item("wheelbarrow", "Тачка", "Wheelbarrow", [(4, 12, 0, 6, 1, 16)], set="yard", cutout=True)
+it.B("wheel", 7.5, 8.5, 0, 3, 1, 4, {**LR("wheel"), "north": "tyre", "south": "tyre", "down": "tyre"})
+it.B("tray_f", 4, 12, 3, 6, 3, 3.5, {"north": "paint", "south": "paint", "up": "paint", **LR("paint")})
+it.B("tray_b", 4, 12, 3, 6, 11.5, 12, {"north": "paint", "south": "paint", "up": "paint", **LR("paint")})
+it.B("tray_l", 4, 4.5, 3, 6, 3.5, 11.5, {**LR("paint"), "up": "paint"})
+it.B("tray_r", 11.5, 12, 3, 6, 3.5, 11.5, {**LR("paint"), "up": "paint"})
+it.B("tray_bottom", 4.5, 11.5, 3, 3.5, 3.5, 11.5, {"down": "paint_dark"})
+it.B("soil", 4.5, 11.5, 3.5, 5, 3.5, 11.5, {"up": "soil"})
+for side, (u0, u1) in (("l", (4.5, 5)), ("r", (11, 11.5))):
+    it.B(f"handle_{side}", u0, u1, 4, 4.5, 12, 16, {**LR("metal"), "up": "metal", "down": "metal", "south": "grip"})
+    it.B(f"leg_{side}", u0, u1, 0, 3, 10.5, 11, {**SIDES4("metal"), "down": "metal"})
+@it.paint("wheel")
+def _(t, x, y, w, h, V):
+    cx, cy = x + w / 2, y + h / 2
+    disc(t, cx, cy, w / 2, lambda px, py, d: t.p(px, py, (64, 66, 74) if d > w / 2 - 1.2 else (METAL if d > 0.8 else tone(METAL, 0.7))))
+@it.paint("tyre")
+def _(t, x, y, w, h, V): t.rect(x, y, w, h, (64, 66, 74))
+@it.paint("grip")
+def _(t, x, y, w, h, V): t.rect(x, y, w, h, (60, 62, 70))
+@it.paint("soil")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, tone((126, 92, 68), 1.0 + 0.06 * math.sin(i * 1.3 + j * 0.7)))
+    for (dx, dy, col) in ((3, 3, (120, 190, 110)), (4, 2, (140, 210, 120)), (9, 10, (120, 190, 110)), (10, 11, (250, 220, 120)), (5, 12, (240, 150, 170))):
+        t.p(x + dx, y + dy, col)                                  # seedlings and two flowers
+
+# --------------------------------------------------------------------- 20. inflatable kiddie pool + beach ball
+it = Item("kiddie_pool", "Детский бассейн", "Kiddie Pool", [(1, 15, 0, 3, 1, 15)], set="yard")
+it.B("ring_f", 2.5, 13.5, 0, 3, 1, 2.5, {"north": "ring", "south": "ring", "up": "ring_top", **LR("ring")})
+it.B("ring_b", 2.5, 13.5, 0, 3, 13.5, 15, {"north": "ring", "south": "ring", "up": "ring_top", **LR("ring")})
+it.B("ring_l", 1, 2.5, 0, 3, 2.5, 13.5, {**LR("ring"), "north": "ring", "south": "ring", "up": "ring_top"})
+it.B("ring_r", 13.5, 15, 0, 3, 2.5, 13.5, {**LR("ring"), "north": "ring", "south": "ring", "up": "ring_top"})
+it.B("water", 2.5, 13.5, 0, 2.25, 2.5, 13.5, {"up": "water"})
+it.B("ball", 9, 11, 2.25, 4.25, 5, 7, {**SIDES4("ball"), "up": "ball_top"})
+@it.paint("ring")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w):
+            c = V["base"] if (i // 3) % 2 == 0 else (250, 248, 242)
+            t.p(x + i, y + j, tone(c, 1.06 - 0.16 * (j / max(1, h - 1)) ** 2))
+@it.paint("ring_top")
+def _(t, x, y, w, h, V):
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, lit(V["base"] if ((i if w > h else j) // 3) % 2 == 0 else (250, 248, 242), 0.15))
+@it.paint("ball")
+def _(t, x, y, w, h, V):
+    for i in range(w): [t.p(x + i, y + j, ((240, 110, 100), (250, 248, 240), (100, 160, 230), (250, 210, 90))[i % 4]) for j in range(h)]
+@it.paint("ball_top")
+def _(t, x, y, w, h, V): t.rect(x, y, w, h, (250, 248, 240)); t.p(x + 1, y + 1, (240, 110, 100))
+
 # ===================================================================== layout & checks
 def face_dims(e, f):
     (x0, y0, z0), (x1, y1, z1) = e["from"], e["to"]
@@ -403,7 +686,7 @@ for item in ITEMS.values():
         if "down" in e["faces"] and e["from"][1] == 0: e.setdefault("cull", {})["down"] = "down"
         if "south" in e["faces"] and e["to"][2] == 16: e.setdefault("cull", {})["south"] = "south"
     pos, stretch = layout(item)
-    for var, V in VARIANTS.items():
+    for var, V in SETS[item.set].items():
         name = f"{item.name}_{var}"
         t = Tex()
         for (k, w, h), (x, y) in sorted(pos.items()):
@@ -445,19 +728,20 @@ os.makedirs(J, exist_ok=True)
 with open(f"{J}/DecoShapes.java", "w") as f:
     f.write("// GENERATED by uyut/tools/gen_deco.py — do not edit by hand.\npackage com.uyut.gen;\n\n")
     f.write("import java.util.List;\n\npublic final class DecoShapes {\n    private DecoShapes() {}\n\n")
-    f.write("    /** name, wall-mounted, sound, hitbox boxes {x0,y0,z0,x1,y1,z1} for facing=north. */\n")
-    f.write("    public record Spec(String name, boolean wall, String sound, double[][] boxes) {}\n\n")
-    f.write("    public static final List<String> COLORS = List.of(" + ", ".join(f'"{c}"' for c in VARIANTS) + ");\n")
+    f.write("    /** set, name, wall-mounted, sound, colourways, hitbox boxes {x0,y0,z0,x1,y1,z1} for facing=north. */\n")
+    f.write("    public record Spec(String set, String name, boolean wall, String sound, List<String> colors, double[][] boxes) {}\n\n")
+    f.write("    public static final List<String> SETS = List.of(" + ", ".join(f'"{c}"' for c in SETS) + ");\n")
     f.write("    public static final List<Spec> ITEMS = List.of(\n")
     rows = []
     for item in ITEMS.values():
         bx = ", ".join("{%s}" % ", ".join(str(v) for v in (16 - u1, y0, d0, 16 - u0, y1, d1)) for (u0, u1, y0, y1, d0, d1) in item.hitbox)
-        rows.append(f'            new Spec("{item.name}", {str(item.wall).lower()}, "{item.sound}", new double[][] {{{bx}}})')
+        cols = ", ".join(f'"{c}"' for c in SETS[item.set])
+        rows.append(f'            new Spec("{item.set}", "{item.name}", {str(item.wall).lower()}, "{item.sound}", List.of({cols}), new double[][] {{{bx}}})')
     f.write(",\n".join(rows) + ");\n}\n")
 
 # language
 for lang, idx in (("en_us", 0), ("ru_ru", 1)):
-    d = {"itemGroup.uyut": "Uyut · Modern Home" if idx == 0 else "Уют · Современный дом"}
+    d = {f"itemGroup.uyut.{k}": v[idx] for k, v in SET_TITLES.items()}
     for item, var, name in blocks:
         cn = NAMES[var][idx]
         d[f"block.{MOD}.{name}"] = f"{item.en} ({cn})" if idx == 0 else f"{item.ru} ({cn})"

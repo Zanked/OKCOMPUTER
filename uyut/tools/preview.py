@@ -16,7 +16,9 @@ button{font:inherit;padding:6px 10px;border:2px solid #8a7f72;background:#f7f3ec
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 const DATA = __DATA__;
-const ITEMS = ["tv","tv_wall","laptop","console","speaker","fan","aircon","washer","vacuum","router"];
+const SETS = {home:{items:["tv","tv_wall","laptop","console","speaker","fan","aircon","washer","vacuum","router"], colors:["snow","graphite","sky","sakura"]},
+ yard:{items:["swing","slide","sandbox","seesaw","spring_rider","fountain","birdhouse","hammock","wheelbarrow","kiddie_pool"], colors:["mint","sun","sky","sakura"]}};
+let curSet = 'home';
 const R = new THREE.WebGLRenderer({canvas:document.getElementById('c'), antialias:true, preserveDrawingBuffer:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2)); R.outputColorSpace = THREE.SRGBColorSpace;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#e9e4dc');
@@ -54,20 +56,25 @@ function build(name){
  return new THREE.Mesh(g, mat);   // model front (north) = -z, towards the camera
 }
 let group = null;
-window.__set = (color)=>{ if (group) scene.remove(group); group = new THREE.Group();
- ITEMS.forEach((n,i)=>{ const m = build(n+'_'+color); m.position.set((i%5)*20-40, 0, Math.floor(i/5)*22-11); group.add(m);
+window.__set = (color, set)=>{ if (set) curSet = set; if (!SETS[curSet].colors.includes(color)) color = SETS[curSet].colors[0];
+ if (group) scene.remove(group); group = new THREE.Group();
+ SETS[curSet].items.forEach((n,i)=>{ const m = build(n+'_'+color); m.position.set((i%5)*20-40, 0, Math.floor(i/5)*22-11); group.add(m);
    const fl = new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.MeshBasicMaterial({color:'#d8d0c4'})); fl.rotation.x=-Math.PI/2; fl.position.set((i%5)*20-40,-0.01,Math.floor(i/5)*22-11); group.add(fl);
    if (n==='tv_wall'||n==='aircon'){ const w = new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.MeshBasicMaterial({color:'#efe9df'})); w.position.set((i%5)*20-40,8,Math.floor(i/5)*22-11+8); w.rotation.y=Math.PI; group.add(w);} });
- scene.add(group); document.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.c===color)); };
-document.querySelectorAll('button').forEach(b=>b.onclick=()=>__set(b.dataset.c));
-__set('snow');
+ scene.add(group); document.querySelectorAll('button').forEach(b=>{ const on = b.dataset.s===curSet && (!b.dataset.c || b.dataset.c===color);
+   b.classList.toggle('on', on); b.style.display = (b.dataset.c && b.dataset.s!==curSet) ? 'none' : ''; }); };
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>__set(b.dataset.c||'', b.dataset.s));
+__set('snow','home');
 function size(){ const w=innerWidth,h=innerHeight; R.setSize(w,h,false); cam.aspect=w/h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 window.__frame = ()=>{ ctl.update(); R.render(scene, cam); };
+window.__solo = (name)=>{ if (group) scene.remove(group); group = new THREE.Group(); group.add(build(name));
+ const fl = new THREE.Mesh(new THREE.PlaneGeometry(16,16), new THREE.MeshBasicMaterial({color:'#d8d0c4'})); fl.rotation.x=-Math.PI/2; fl.position.y=-0.01; group.add(fl); scene.add(group); };
 window.__setCam = (p,t)=>{ cam.position.set(...p); ctl.target.set(...t); ctl.update(); };
 (function loop(){ ctl.update(); R.render(scene,cam); requestAnimationFrame(loop); })();
 </script></body></html>"""
-btns = "".join(f'<button data-c="{c}">{c}</button>' for c in ("snow", "graphite", "sky", "sakura"))
+btns = '<button data-s="home">Дом</button><button data-s="yard">Двор</button>' + "".join(
+    f'<button data-s="{st}" data-c="{c}">{c}</button>' for st, cs in (("home", ("snow", "graphite", "sky", "sakura")), ("yard", ("mint", "sun", "sky", "sakura"))) for c in cs)
 os.makedirs(f"{root}/docs", exist_ok=True)
 open(f"{root}/docs/preview.html", "w").write(html.replace("__DATA__", json.dumps(data)).replace("__BTNS__", btns))
 print("ok")

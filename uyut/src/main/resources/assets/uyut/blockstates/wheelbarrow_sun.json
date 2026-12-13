@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/wheelbarrow_sun"
+    },
+    "facing=east": {
+      "model": "uyut:block/wheelbarrow_sun",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/wheelbarrow_sun",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/wheelbarrow_sun",
+      "y": 270
+    }
+  }
+}

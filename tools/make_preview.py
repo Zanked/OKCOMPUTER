@@ -1,4 +1,5 @@
-import base64, json, sys
+import base64, json, os, sys
+SCREEN_IMG = os.environ.get("SCREEN_IMG")
 root = sys.argv[1]; out = sys.argv[2]
 A = f"{root}/src/main/resources/assets/retrotech"
 def b64(p): return "data:image/png;base64," + base64.b64encode(open(p, "rb").read()).decode()
@@ -41,6 +42,7 @@ const imgs = {}; for (const k in DATA.tex) imgs[k] = await loadImg(DATA.tex[k]);
 function canvasTex(img){const c=document.createElement('canvas');c.width=img.width;c.height=img.width;const g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(img,0,0);
  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=false;return {t,c,g,img,frames:img.height/img.width};}
 const TEX = {}; for (const k in imgs) TEX[k] = canvasTex(imgs[k]);
+let SCR=null; if (DATA.screen){ const si=await loadImg(DATA.screen); SCR=new THREE.Texture(si); SCR.needsUpdate=true; SCR.colorSpace=THREE.SRGBColorSpace; SCR.minFilter=THREE.LinearMipmapLinearFilter; SCR.magFilter=THREE.LinearFilter; SCR.anisotropy=8; }
 function resolve(model, ref){let v=ref; while(v.startsWith('#')) v = model.textures[v.slice(1)]; return v.split('block/')[1];}
 
 const SH = {up:1, down:.5, north:.8, south:.8, east:.6, west:.6};
@@ -54,11 +56,11 @@ function build(model){
  for (const el of model.elements){
   const emis = !!el.neoforge_data;
   for (const f in el.faces){
-   const fc = el.faces[f]; const tk = resolve(model, fc.texture); const key = tk+(emis?'|E':'');
-   const B = buckets[key] ||= {tk, emis, pos:[], uv:[], col:[], idx:[]};
-   let v = faceVerts(f, el.from, el.to); if (el.rotation && el.rotation.angle){ const r=el.rotation, a=r.angle*Math.PI/180, o=r.origin; v=v.map(p=>{const q=new THREE.Vector3(p[0]-o[0],p[1]-o[1],p[2]-o[2]); q.applyAxisAngle(new THREE.Vector3(r.axis==='x'?1:0,r.axis==='y'?1:0,r.axis==='z'?1:0),a); return [q.x+o[0],q.y+o[1],q.z+o[2]];}); } const [u0,v0,u1,v1] = fc.uv; const fr = TEX[tk].frames;
+   const fc = (SCR && el.name==='glass') ? {uv:[0,0,16,16], texture:'#SCR'} : el.faces[f]; const isScr = fc.texture==='#SCR'; const tk = isScr ? 'SCR' : resolve(model, fc.texture); const key = tk+(emis||isScr?'|E':'');
+   const B = buckets[key] ||= {tk, emis: emis||isScr, pos:[], uv:[], col:[], idx:[]};
+   let v = faceVerts(f, el.from, el.to); if (el.rotation && el.rotation.angle){ const r=el.rotation, a=r.angle*Math.PI/180, o=r.origin; v=v.map(p=>{const q=new THREE.Vector3(p[0]-o[0],p[1]-o[1],p[2]-o[2]); q.applyAxisAngle(new THREE.Vector3(r.axis==='x'?1:0,r.axis==='y'?1:0,r.axis==='z'?1:0),a); return [q.x+o[0],q.y+o[1],q.z+o[2]];}); } const [u0,v0,u1,v1] = fc.uv;
    const uvs = [[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
-   const s = (el.shade===false)?1:SH[f]; const base = B.pos.length/3;
+   const s = (el.shade===false||isScr)?1:SH[f]; const base = B.pos.length/3;
    for (let i=0;i<4;i++){ B.pos.push(v[i][0]-8, v[i][1], v[i][2]-8); B.uv.push(uvs[i][0]/16, 1-uvs[i][1]/16); B.col.push(s,s,s); }
    B.idx.push(base,base+2,base+1, base,base+3,base+2);
   }
@@ -66,7 +68,7 @@ function build(model){
  for (const k in buckets){ const B=buckets[k]; const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(B.pos,3)); geo.setAttribute('uv',new THREE.Float32BufferAttribute(B.uv,2));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(B.col,3)); geo.setIndex(B.idx);
-  const m = new THREE.MeshBasicMaterial({map:TEX[B.tk].t, vertexColors:true}); m.userData.emis=B.emis;
+  const m = new THREE.MeshBasicMaterial({map: B.tk==='SCR' ? SCR : TEX[B.tk].t, vertexColors:true}); m.userData.emis=B.emis;
   g.add(new THREE.Mesh(geo,m)); }
  return g;
 }
@@ -113,4 +115,5 @@ if(!window.__noloop) R.setAnimationLoop(t=>frame(t));
 </script></body></html>"""
 NAMES = {"cream": "Классика", "honey": "Мёд", "sky": "Голубой", "sakura": "Сакура"}
 btns = "".join(f'<button data-c="{k}" class="c">{v}</button>' for k, v in NAMES.items())
+data["screen"] = b64(SCREEN_IMG) if SCREEN_IMG else None
 open(out, "w").write(html.replace("__DATA__", json.dumps(data)).replace("__COLORBTNS__", btns))

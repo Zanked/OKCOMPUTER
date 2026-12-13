@@ -1,0 +1,280 @@
+package com.retrotech.client.music;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import com.retrotech.RetroTech;
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.IntBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.Stream;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
+import org.lwjgl.stb.STBImage;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.system.MemoryUtil;
+import org.slf4j.Logger;
+
+/**
+ * Музыкальная библиотека из папки {@code .minecraft/lagoon/music}: .ogg в корне и в подпапках (подпапка = плейлист).
+ * Сканирование и декодирование обложек идут в фоне; текстуры создаются на потоке рендера.
+ */
+public final class Library {
+    private static final Logger LOG = LogUtils.getLogger();
+    public static final int COVER = 128;
+    private static final int MAX_TRACKS = 2000;
+
+    public record Track(Path path, String title, String artist, String album, String year, int number, int seconds,
+                        String playlist, String cover) {}
+    public record Album(String title, String artist, String year, List<Track> tracks, String cover) {}
+    public record Artist(String name, List<Album> albums, List<Track> tracks, String cover) {}
+    public record Playlist(String name, List<Track> tracks, String cover) {}
+
+    public final List<Track> tracks;
+    public final List<Album> albums;
+    public final List<Artist> artists;
+    public final List<Playlist> playlists;
+
+    private Library(List<Track> tracks, List<Album> albums, List<Artist> artists, List<Playlist> playlists) {
+        this.tracks = tracks;
+        this.albums = albums;
+        this.artists = artists;
+        this.playlists = playlists;
+    }
+
+    public static final Library EMPTY = new Library(List.of(), List.of(), List.of(), List.of());
+
+    private static volatile Library current = EMPTY;
+    private static volatile boolean scanning;
+    private static final Map<String, ResourceLocation> COVERS = new HashMap<>();
+    private static int coverSerial;
+
+    public static Library get() {
+        return current;
+    }
+
+    public static boolean scanning() {
+        return scanning;
+    }
+
+    public static Path folder() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("lagoon").resolve("music");
+    }
+
+    /** Текстура обложки или null (тогда рисуется обложка по умолчанию). */
+    public static ResourceLocation cover(String key) {
+        return key == null ? null : COVERS.get(key);
+    }
+
+    public static void rescan() {
+        if (scanning) return;
+        scanning = true;
+        CompletableFuture.supplyAsync(Library::scan, Util.backgroundExecutor())
+                .whenComplete((res, err) -> Minecraft.getInstance().execute(() -> {
+                    scanning = false;
+                    if (err != null) {
+                        LOG.warn("Lagoon OS: music scan failed", err);
+                        return;
+                    }
+                    apply(res);
+                }));
+    }
+
+    private record ScanResult(Library library, Map<String, int[]> images) {}
+
+    private static ScanResult scan() {
+        Path root = folder();
+        try {
+            Files.createDirectories(root);
+        } catch (IOException e) {
+            LOG.warn("Lagoon OS: cannot create {}", root, e);
+        }
+        List<Path> files;
+        try (Stream<Path> s = Files.walk(root, 2)) {
+            files = s.filter(p -> Files.isRegularFile(p) && p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogg"))
+                    .sorted().limit(MAX_TRACKS).toList();
+        } catch (IOException e) {
+            files = List.of();
+        }
+        Map<String, int[]> images = new HashMap<>();
+        Map<Path, String> folderCovers = new HashMap<>();
+        List<Track> tracks = new ArrayList<>();
+        for (Path f : files) {
+            OggMeta m;
+            try {
+                m = OggMeta.read(f);
+            } catch (Exception e) {
+                LOG.warn("Lagoon OS: skipping {}: {}", f.getFileName(), e.getMessage());
+                continue;
+            }
+            String cover = null;
+            if (m.picture != null) cover = decodeCover(m.picture, images);
+            if (cover == null) cover = folderCovers.computeIfAbsent(f.getParent(), dir -> folderCover(dir, images));
+            String name = f.getFileName().toString();
+            String title = m.title != null ? m.title : name.substring(0, name.length() - 4).replace('_', ' ');
+            String playlist = f.getParent().equals(root) ? null : f.getParent().getFileName().toString();
+            tracks.add(new Track(f, title, m.artist, m.album, m.year, m.number, (int) Math.min(m.seconds, 359999), playlist, cover));
+        }
+        return new ScanResult(build(tracks), images);
+    }
+
+    private static String folderCover(Path dir, Map<String, int[]> images) {
+        if (dir == null) return null;
+        for (String n : new String[] {"cover.png", "cover.jpg", "cover.jpeg", "folder.jpg", "folder.png", "front.jpg", "front.png"}) {
+            Path p = dir.resolve(n);
+            if (Files.isRegularFile(p)) {
+                try {
+                    if (Files.size(p) > (16 << 20)) continue;
+                    String key = decodeCover(Files.readAllBytes(p), images);
+                    if (key != null) return key;
+                } catch (IOException ignored) {
+                }
+            }
+        }
+        return "";                                       // кэш «обложки нет»
+    }
+
+    private static final Comparator<String> CI = Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER);
+
+    private static Library build(List<Track> raw) {
+        List<Track> tracks = new ArrayList<>();
+        for (Track t : raw) tracks.add(t.cover() != null && t.cover().isEmpty()
+                ? new Track(t.path(), t.title(), t.artist(), t.album(), t.year(), t.number(), t.seconds(), t.playlist(), null) : t);
+        List<Track> sorted = new ArrayList<>(tracks);
+        sorted.sort(Comparator.comparing(Track::artist, CI).thenComparing(Track::album, CI)
+                .thenComparingInt(Track::number).thenComparing(Track::title, CI));
+
+        Map<String, List<Track>> byAlbum = new LinkedHashMap<>();
+        for (Track t : sorted) byAlbum.computeIfAbsent(key(t.artist()) + "\u0000" + key(t.album()), k -> new ArrayList<>()).add(t);
+        List<Album> albums = new ArrayList<>();
+        for (List<Track> l : byAlbum.values()) {
+            Track f = l.get(0);
+            String year = l.stream().map(Track::year).filter(y -> y != null).findFirst().orElse(null);
+            String cover = l.stream().map(Track::cover).filter(c -> c != null).findFirst().orElse(null);
+            albums.add(new Album(f.album(), f.artist(), year, List.copyOf(l), cover));
+        }
+        albums.sort(Comparator.comparing(Album::artist, CI).thenComparing(Album::year, CI).thenComparing(Album::title, CI));
+
+        Map<String, List<Album>> byArtist = new LinkedHashMap<>();
+        for (Album a : albums) byArtist.computeIfAbsent(key(a.artist()), k -> new ArrayList<>()).add(a);
+        List<Artist> artists = new ArrayList<>();
+        for (List<Album> l : byArtist.values()) {
+            List<Track> at = new ArrayList<>();
+            for (Album a : l) at.addAll(a.tracks());
+            String cover = l.stream().map(Album::cover).filter(c -> c != null).findFirst().orElse(null);
+            artists.add(new Artist(l.get(0).artist(), List.copyOf(l), List.copyOf(at), cover));
+        }
+
+        Map<String, List<Track>> byFolder = new LinkedHashMap<>();
+        for (Track t : tracks) if (t.playlist() != null) byFolder.computeIfAbsent(t.playlist(), k -> new ArrayList<>()).add(t);
+        List<Playlist> playlists = new ArrayList<>();
+        byFolder.forEach((n, l) -> playlists.add(new Playlist(n, List.copyOf(l),
+                l.stream().map(Track::cover).filter(c -> c != null).findFirst().orElse(null))));
+        playlists.sort(Comparator.comparing(Playlist::name, CI));
+        return new Library(List.copyOf(sorted), List.copyOf(albums), List.copyOf(artists), List.copyOf(playlists));
+    }
+
+    private static String key(String s) {
+        return s == null ? "" : s.toLowerCase(Locale.ROOT);
+    }
+
+    /** Декодирует JPEG/PNG через stb_image, уменьшает до 128x128 (по центру), скругляет углы. Ключ = хэш байтов. */
+    private static String decodeCover(byte[] data, Map<String, int[]> images) {
+        String key = Integer.toHexString(Arrays.hashCode(data)) + "_" + data.length;
+        if (images.containsKey(key)) return key;
+        ByteBuffer src = MemoryUtil.memAlloc(data.length);
+        try (MemoryStack stack = MemoryStack.stackPush()) {
+            src.put(data).flip();
+            IntBuffer w = stack.mallocInt(1), h = stack.mallocInt(1), c = stack.mallocInt(1);
+            ByteBuffer img = STBImage.stbi_load_from_memory(src, w, h, c, 4);
+            if (img == null) return null;
+            try {
+                images.put(key, scale(img, w.get(0), h.get(0)));
+            } finally {
+                STBImage.stbi_image_free(img);
+            }
+            return key;
+        } catch (Throwable t) {
+            return null;
+        } finally {
+            MemoryUtil.memFree(src);
+        }
+    }
+
+    /** Усреднение по площади до COVERxCOVER (квадратная середина), результат ABGR как у NativeImage. */
+    private static int[] scale(ByteBuffer img, int w, int h) {
+        int side = Math.min(w, h), ox = (w - side) / 2, oy = (h - side) / 2;
+        int[] out = new int[COVER * COVER];
+        double step = side / (double) COVER;
+        float r = COVER * 0.09F;
+        for (int y = 0; y < COVER; y++) {
+            int y0 = oy + (int) (y * step), y1 = Math.max(y0 + 1, oy + (int) ((y + 1) * step));
+            for (int x = 0; x < COVER; x++) {
+                int x0 = ox + (int) (x * step), x1 = Math.max(x0 + 1, ox + (int) ((x + 1) * step));
+                long sr = 0, sg = 0, sb = 0, n = 0;
+                for (int yy = y0; yy < y1; yy += Math.max(1, (y1 - y0) / 4)) {
+                    for (int xx = x0; xx < x1; xx += Math.max(1, (x1 - x0) / 4)) {
+                        int i = (yy * w + xx) * 4;
+                        sr += img.get(i) & 0xFF;
+                        sg += img.get(i + 1) & 0xFF;
+                        sb += img.get(i + 2) & 0xFF;
+                        n++;
+                    }
+                }
+                int a = (int) (255 * cornerAlpha(x, y, r));
+                out[y * COVER + x] = a << 24 | (int) (sb / n) << 16 | (int) (sg / n) << 8 | (int) (sr / n);
+            }
+        }
+        return out;
+    }
+
+    private static float cornerAlpha(int x, int y, float r) {
+        float cx = x + 0.5F < r ? r : x + 0.5F > COVER - r ? COVER - r : x + 0.5F;
+        float cy = y + 0.5F < r ? r : y + 0.5F > COVER - r ? COVER - r : y + 0.5F;
+        float d = (float) Math.hypot(x + 0.5F - cx, y + 0.5F - cy);
+        return Math.max(0, Math.min(1, r - d + 0.5F));
+    }
+
+    private static void apply(ScanResult res) {
+        var tm = Minecraft.getInstance().getTextureManager();
+        Map<String, ResourceLocation> keep = new HashMap<>();
+        for (Map.Entry<String, int[]> e : res.images().entrySet()) {
+            ResourceLocation old = COVERS.remove(e.getKey());
+            if (old != null) {
+                keep.put(e.getKey(), old);
+                continue;
+            }
+            NativeImage ni = new NativeImage(COVER, COVER, false);
+            int[] px = e.getValue();
+            for (int y = 0; y < COVER; y++) for (int x = 0; x < COVER; x++) ni.setPixelRGBA(x, y, px[y * COVER + x]);
+            DynamicTexture tex = new DynamicTexture(ni);
+            tex.setFilter(true, false);
+            ResourceLocation rl = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "os_cover/" + (coverSerial++));
+            tm.register(rl, tex);
+            keep.put(e.getKey(), rl);
+        }
+        for (ResourceLocation unused : COVERS.values()) tm.release(unused);
+        COVERS.clear();
+        COVERS.putAll(keep);
+        current = res.library();
+        MusicPlayer.libraryChanged(res.library());
+    }
+
+    public static String time(int seconds) {
+        int s = Math.max(0, seconds);
+        return s >= 3600 ? String.format(Locale.ROOT, "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+                : String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60);
+    }
+}

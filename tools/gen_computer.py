@@ -184,9 +184,10 @@ for var, V in VARIANTS.items():
     json.dump({"parent": f"{MOD}:block/computer_{var}"}, open(f"{A_}/models/item/computer_{var}.json", "w"), indent=2)
     v = {}
     for i, f in enumerate(("north", "east", "south", "west")):
-        d_ = {"model": f"{MOD}:block/computer_{var}"}
-        if i: d_["y"] = 90 * i
-        v[f"facing={f}"] = d_
+        for lv in ("false", "true"):                   # the lit screen is drawn by a block entity renderer
+            d_ = {"model": f"{MOD}:block/computer_{var}"}
+            if i: d_["y"] = 90 * i
+            v[f"facing={f},lit={lv}"] = d_
     json.dump({"variants": v}, open(f"{A_}/blockstates/computer_{var}.json", "w"), indent=2)
 
 def union(prefixes):

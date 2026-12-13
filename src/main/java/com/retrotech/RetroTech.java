@@ -1,18 +1,26 @@
 package com.retrotech;
 
+import com.retrotech.config.OsConfig;
+import com.retrotech.net.ModNetwork;
+import com.retrotech.registry.ModBlockEntities;
 import com.retrotech.registry.ModBlocks;
 import com.retrotech.registry.ModItems;
 import com.retrotech.registry.ModTabs;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 @Mod(RetroTech.MODID)
 public class RetroTech {
     public static final String MODID = "retrotech";
 
-    public RetroTech(IEventBus modBus) {
+    public RetroTech(IEventBus modBus, ModContainer container) {
         ModBlocks.BLOCKS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModTabs.TABS.register(modBus);
+        modBus.addListener(ModNetwork::register);
+        container.registerConfig(ModConfig.Type.CLIENT, OsConfig.SPEC);
     }
 }

@@ -25,6 +25,7 @@ public final class ModBlocks {
                 .mapColor(color)
                 .strength(1.5F, 6.0F)
                 .sound(SoundType.METAL)
+                .lightLevel(state -> state.getValue(ComputerBlock.ON) ? 6 : 0)        // экран светится
                 .noOcclusion()));                                                    // модель не полный куб
         COMPUTERS.add(block);
         return block;

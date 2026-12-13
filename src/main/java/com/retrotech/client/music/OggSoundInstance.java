@@ -1,0 +1,104 @@
+package com.retrotech.client.music;
+
+import com.retrotech.RetroTech;
+import com.retrotech.config.OsConfig;
+import java.io.BufferedInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import javax.sound.sampled.AudioFormat;
+import net.minecraft.Util;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.AudioStream;
+import net.minecraft.client.sounds.JOrbisAudioStream;
+import net.minecraft.client.sounds.SoundBufferLibrary;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+
+/**
+ * Потоковое проигрывание .ogg из папки игрока. Звуковое событие retrotech:os_music (stream=true) нужно только
+ * чтобы движок пустил звук; сам поток подменяется в {@link #getStream}.
+ */
+public class OggSoundInstance extends AbstractTickableSoundInstance {
+    private static final SoundEvent EVENT = SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "os_music"));
+    private final Path file;
+    private final long skipMs;
+
+    public OggSoundInstance(Path file, long skipMs) {
+        super(EVENT, SoundSource.RECORDS, SoundInstance.createUnseededRandom());
+        this.file = file;
+        this.skipMs = Math.max(0, skipMs);
+        this.looping = false;
+        this.delay = 0;
+        this.relative = true;
+        this.attenuation = Attenuation.NONE;
+        this.x = this.y = this.z = 0;
+        this.volume = volumeSetting();
+    }
+
+    private static float volumeSetting() {
+        return Math.max(0.0001F, OsConfig.VOLUME.get() / 100F);
+    }
+
+    @Override
+    public void tick() {
+        volume = volumeSetting();
+    }
+
+    @Override
+    public boolean canStartSilent() {
+        return true;
+    }
+
+    @Override
+    public CompletableFuture<AudioStream> getStream(SoundBufferLibrary library, Sound sound, boolean looping) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16);
+                AudioStream stream = new JOrbisAudioStream(in);
+                return skipMs > 0 ? new Skipping(stream, skipMs) : stream;
+            } catch (IOException e) {
+                throw new CompletionException(e);
+            }
+        }, Util.backgroundExecutor());
+    }
+
+    /** Пропускает начало трека (продолжение после паузы и перемотка). */
+    private static final class Skipping implements AudioStream {
+        private final AudioStream inner;
+
+        Skipping(AudioStream inner, long ms) throws IOException {
+            this.inner = inner;
+            AudioFormat f = inner.getFormat();
+            long bytes = (long) (f.getSampleRate() * f.getChannels() * 2 * (ms / 1000.0));
+            bytes -= bytes % Math.max(1, f.getChannels() * 2);
+            while (bytes > 0) {
+                ByteBuffer b = inner.read((int) Math.min(bytes, 1 << 20));
+                if (b == null || b.remaining() == 0) break;
+                bytes -= b.remaining();
+            }
+        }
+
+        @Override
+        public AudioFormat getFormat() {
+            return inner.getFormat();
+        }
+
+        @Override
+        public ByteBuffer read(int size) throws IOException {
+            return inner.read(size);
+        }
+
+        @Override
+        public void close() throws IOException {
+            inner.close();
+        }
+    }
+}

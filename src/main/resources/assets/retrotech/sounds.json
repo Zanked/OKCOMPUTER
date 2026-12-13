@@ -1,0 +1,5 @@
+{
+  "os_music": {
+    "sounds": [{"name": "retrotech:stream_stub", "stream": true}]
+  }
+}

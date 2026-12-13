@@ -1,32 +1,43 @@
 package com.retrotech.block;
 
 import com.mojang.serialization.MapCodec;
+import com.retrotech.client.ClientAccess;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Ретро-компьютер 80-х: ЭЛТ-монитор стоит на плоском системном блоке, спереди компактная клавиатура,
- * справа от неё мышь на коврике.
+ * Ретро-компьютер 80-х: ЭЛТ-монитор на плоском системном блоке, компактная клавиатура и мышь.
+ * ПКМ включает его и открывает Lagoon OS; включённый экран рисует {@code ComputerRenderer}.
  */
-public class ComputerBlock extends HorizontalDirectionalBlock {
+public class ComputerBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);
+    public static final BooleanProperty ON = BlockStateProperties.LIT;
 
-    // Хитбокс из 3 коробок (для facing=north), повёрнутые варианты кэшируются один раз.
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
             Block.box(2, 0, 3.5, 14, 13, 14),          // системный блок + монитор
-            Block.box(4, 0, 0.25, 15, 1.5, 3.25),      // компактная клавиатура
-            Block.box(1.25, 0, 0.25, 3.75, 1, 3.75)    // мышь на коврике + провод
+            Block.box(4, 0, 0.25, 15, 1.5, 3.25),      // клавиатура
+            Block.box(1.25, 0, 0.25, 3.75, 1, 3.75)    // мышь на коврике
     );
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     static {
@@ -35,7 +46,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
 
     public ComputerBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(ON, false));
     }
 
     @Override
@@ -45,7 +56,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
+        builder.add(FACING, ON);
     }
 
     @Override
@@ -58,7 +69,39 @@ public class ComputerBlock extends HorizontalDirectionalBlock {
         return SHAPES.get(state.getValue(FACING));
     }
 
-    /** Поворот по часовой (как y-rotation в blockstate): north -> east -> south -> west. */
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (level.isClientSide) {
+            ClientAccess.openComputer(pos, !state.getValue(ON));
+        } else if (!state.getValue(ON)) {
+            level.setBlock(pos, state.setValue(ON, true), Block.UPDATE_ALL);
+            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.35F, 1.6F);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ComputerBlockEntity(pos, state);
+    }
+
+    /** Центр стекла экрана в мировых координатах (для камеры). */
+    public static double[] screenCenter(BlockPos pos, Direction facing) {
+        double[] p = rotatePoint(0.5, 9.0 / 16.0, 4.95 / 16.0, facing);
+        return new double[] {pos.getX() + p[0], pos.getY() + p[1], pos.getZ() + p[2]};
+    }
+
+    /** Поворот точки блока (модель смотрит на север) так же, как y-rotation в blockstate. */
+    public static double[] rotatePoint(double x, double y, double z, Direction to) {
+        int times = Math.floorMod(to.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
+        for (int i = 0; i < times; i++) {
+            double nx = 1 - z;
+            z = x;
+            x = nx;
+        }
+        return new double[] {x, y, z};
+    }
+
     private static VoxelShape rotateFromNorth(VoxelShape shape, Direction to) {
         int times = Math.floorMod(to.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
         VoxelShape[] buf = {shape, Shapes.empty()};

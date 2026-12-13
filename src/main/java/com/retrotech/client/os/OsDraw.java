@@ -196,13 +196,24 @@ public final class OsDraw {
         return font().width(comp(s, bold));
     }
 
-    /** Строка, обрезанная с «…» под maxPx. */
+    private static final Map<String, String> FIT = new HashMap<>();
+
+    /** Строка, обрезанная с «…» под maxPx. Результаты кэшируются: одни и те же подписи рисуются каждый кадр. */
     public static String fit(String s, int maxPx, boolean bold) {
         if (s == null) return "";
-        if (width(s, bold) <= maxPx) return s;
-        int n = s.length();
-        while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n--;
-        return n == 0 ? "" : s.substring(0, n).stripTrailing() + "…";
+        String key = maxPx + (bold ? "b" : "r") + s;
+        String hit = FIT.get(key);
+        if (hit != null) return hit;
+        String out;
+        if (width(s, bold) <= maxPx) out = s;
+        else {
+            int n = s.length();
+            while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n--;
+            out = n == 0 ? "" : s.substring(0, n).stripTrailing() + "…";
+        }
+        if (FIT.size() > 2048) FIT.clear();     // язык или содержимое сменились — кэш просто пересобирается
+        FIT.put(key, out);
+        return out;
     }
 
     /** Левый край в x, верх глифов в y (заглавные занимают 7 строк). Возвращает ширину. */

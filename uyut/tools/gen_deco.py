@@ -38,7 +38,7 @@ SETS = {
 NAMES = {"white": ("White", "белый"), "black": ("Black", "чёрный"), "mint": ("Mint", "мятный"), "red": ("Red", "красный"),
          "blue": ("Blue", "синий"), "yellow": ("Yellow", "жёлтый")}
 SET_TITLES = {"home": ("Uyut · Modern Home", "Уют · Современный дом"), "yard": ("Uyut · Yard & Playground", "Уют · Двор и площадка")}
-def dark_variant(V): return sum(V["base"]) < 300
+def dark_variant(V): return 0.3 * V["base"][0] + 0.59 * V["base"][1] + 0.11 * V["base"][2] < 80
 
 # ===================================================================== noise
 def _h(ix, iy, seed):

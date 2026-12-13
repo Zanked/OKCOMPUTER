@@ -156,6 +156,29 @@ def p_keycap_side(t, x, y, w, h, V):
 def p_keycap_end(t, x, y, w, h, V): t.rect(x, y, w, h, tone(mix(MODK, V["base"], 0.2), 0.82))
 
 # plain faces that are mostly hidden behind other parts: painted small and stretched (a soft gradient stretches invisibly)
+# ---- mouse & pad
+def pad_col(V): return mix(tone(V["accent"], 1.0), V["base"], 0.45)
+def p_pad_top(t, x, y, w, h, V):
+    c = pad_col(V); soft(t, x, y, w, h, c, 0.03, -0.03, rim=False)
+    for i in range(w): t.p(x + i, y, tone(c, 0.86)); t.p(x + i, y + h - 1, tone(c, 0.86))     # stitched border
+    for j in range(h): t.p(x, y + j, tone(c, 0.86)); t.p(x + w - 1, y + j, tone(c, 0.86))
+def p_pad_edge(t, x, y, w, h, V): t.rect(x, y, w, h, tone(pad_col(V), 0.78))
+p_pad_bottom = p_pad_edge
+def p_mouse_top(t, x, y, w, h, V):
+    """2x4: two buttons at the front (row 0 = front), body behind"""
+    body = mix(KEY, V["base"], 0.25)
+    t.rect(x, y, w, h, body)
+    t.p(x, y, lit(body, 0.3)); t.p(x + w - 1, y, tone(body, 0.9))          # left / right button
+    for i in range(w): t.p(x + i, y + 1, tone(body, 0.8))                   # button seam
+    t.p(x + w - 1, y + h - 1, tone(body, 0.9))
+def p_mouse_front(t, x, y, w, h, V):
+    body = mix(KEY, V["base"], 0.25); t.rect(x, y, w, h, tone(body, 0.9))
+def p_mouse_side(t, x, y, w, h, V):
+    body = mix(KEY, V["base"], 0.25)
+    for j in range(h):
+        for i in range(w): t.p(x + i, y + j, tone(body, 0.92 - 0.08 * j))
+def p_cable(t, x, y, w, h, V): t.rect(x, y, w, h, (120, 118, 126))
+
 STRETCH = {"case_bottom": (4, 4), "bezel_bottom": (4, 4), "crt_bottom": (4, 4), "kb_bottom": (4, 4), "case_margin": (8, 4),
-           "bezel_back": (8, 8), "crt_back": (8, 8)}
+           "bezel_back": (8, 8), "crt_back": (8, 8), "pad_bottom": (2, 2)}
 PAINT = {k[2:]: v for k, v in dict(globals()).items() if k.startswith("p_") and callable(v) and k != "p_keys"}

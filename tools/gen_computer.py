@@ -51,6 +51,12 @@ B("kb_ridge", 0.75, 15.25, 0.75, 1.5, 2.5, 3.25, {"north": "kb_ridge_front", "so
 for i, (d0, top) in enumerate(((1.75, 1.5), (1.0, 1.25), (0.25, 1.0))):   # back -> front, each step lower
     B(f"kb_row_{i}", 1.25, 14.75, 0.75, top, d0, d0 + 0.75, {"north": "keycap_side", "up": f"keys{i}", **LR("keycap_end")})
 
+# ---- mouse on a small pad, cable runs back and into the side of the case ----
+B("mouse_pad", 14.25, 15.875, 0, 0.25, 4.25, 7.5, {"north": "pad_edge", "south": "pad_edge", **LR("pad_edge"), "up": "pad_top", "down": "pad_bottom"})
+B("mouse", 14.5, 15.5, 0.25, 1.0, 4.75, 6.75, {"north": "mouse_front", "south": "mouse_side", **LR("mouse_side"), "up": "mouse_top"})
+B("mouse_cable_a", 14.875, 15.125, 0.25, 0.5, 6.75, 7.25, {"south": "cable", "up": "cable", **LR("cable")})
+B("mouse_cable_b", 14, 14.875, 0.25, 0.5, 7, 7.25, {"north": "cable", "south": "cable", "up": "cable"})
+
 # faces resting on the floor get cullface=down
 for e in G:
     if "down" in e["faces"] and e["from"][1] == 0: e.setdefault("cull", {})["down"] = "down"
@@ -190,5 +196,5 @@ def union(prefixes):
             max(e["to"][0] for e in es), max(e["to"][1] for e in es), max(e["to"][2] for e in es)]
 print("texture area", sum(w * h for (k, w, h) in slots), "px of", 4096, "per sheet")
 print("sheets", len(sheets), "elements", len(G), "quads", sum(len(e["faces"]) for e in G))
-for n, p in (("unit+monitor", ["case", "swivel", "bezel", "frame", "glass", "crt", "power"]), ("keyboard", ["kb"])):
+for n, p in (("unit+monitor", ["case", "swivel", "bezel", "frame", "glass", "crt", "power"]), ("keyboard", ["kb"]), ("mouse", ["mouse"])):
     print(n, union(p))

@@ -6,8 +6,8 @@ import com.mojang.math.Axis;
 import com.retrotech.block.ComputerBlock;
 import com.retrotech.block.ComputerBlockEntity;
 import com.retrotech.client.os.OsDraw;
-import com.retrotech.client.os.apps.DesktopApp;
-import com.retrotech.client.os.gen.OsLayout;
+import com.retrotech.client.os.WorldInfo;
+import com.retrotech.client.os.gen.OsAtlas;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
@@ -23,13 +23,13 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * Включённый монитор в мире: рабочий стол Lagoon OS (обои + стекло одной текстурой) на стекле ЭЛТ,
- * поверх — название ОС и часы. Один квад и две строки текста; текст пропускается дальше 16 блоков.
+ * Включённый монитор в мире: рабочий стол Lagoon OS (обои, строка меню и док одной текстурой 480x320) на стекле ЭЛТ,
+ * поверх — строка меню: название и часы. Один квад и две строки текста; текст пропускается дальше 16 блоков.
  */
 public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity> {
-    private static final ResourceLocation[] IDLE = new ResourceLocation[OsLayout.WALLPAPERS.length];
+    private static final ResourceLocation[] IDLE = new ResourceLocation[OsAtlas.WALLPAPERS.length];
     static {
-        for (int i = 0; i < IDLE.length; i++) IDLE[i] = OsDraw.tex("idle_" + OsLayout.WALLPAPERS[i]);
+        for (int i = 0; i < IDLE.length; i++) IDLE[i] = OsDraw.tex("idle_" + OsAtlas.WALLPAPERS[i]);
     }
     // стекло монитора (модель смотрит на север): x 3.5..12.5, y 6..12, плоскость z = 5
     private static final float X0 = 3.5F / 16, X1 = 12.5F / 16, Y0 = 6F / 16, Y1 = 12F / 16, Z = 4.97F / 16;
@@ -70,17 +70,18 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         var p = be.getBlockPos();
         if (be.getLevel() != null && cam.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) < 16 * 16) {
-            // 1 единица ОС = (9/16 блока) / 240; текст в плоскости стекла, чуть впереди
-            float k = (9F / 16F) / 240F;
+            // 1 пиксель холста ОС = (9/16 блока) / 480; текст в плоскости стекла, чуть впереди
+            float k = (9F / 16F) / OsDraw.W;
             pose.pushPose();
             pose.translate(X1, Y1, Z - 0.002F);
             pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.scale(k, -k, k);
             Matrix4f tm = pose.last().pose();
-            String name = OsDraw.tr("os.retrotech.name");
-            font.drawInBatch(name, 19, 5, 0xFFFFFFFF, false, tm, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, full);
-            String time = DesktopApp.clock(be.getLevel());
-            font.drawInBatch(time, 229 - font.width(time), 5, 0xFFFFFFFF, false, tm, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, full);
+            int ink = 0xFF1D1D1F;
+            font.drawInBatch(OsDraw.comp(OsDraw.tr("os.retrotech.shell.desktop"), true), 24, 2, ink, false, tm, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, full);
+            long[] t = WorldInfo.time(be.getLevel());
+            String clock = OsDraw.tr("os.retrotech.shell.day", t[2]) + "  " + WorldInfo.clock(be.getLevel());
+            font.drawInBatch(clock, OsDraw.W - 8 - font.width(clock), 2, ink, false, tm, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, full);
             pose.popPose();
         }
         pose.popPose();

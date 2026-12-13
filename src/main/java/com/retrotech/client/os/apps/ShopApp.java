@@ -1,139 +1,265 @@
 package com.retrotech.client.os.apps;
 
-import static com.retrotech.client.os.gen.OsLayout.*;
+import static com.retrotech.client.os.OsDraw.*;
 
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
 import com.retrotech.client.os.Sprite;
+import com.retrotech.client.os.Theme;
+import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.net.ModNetwork;
 import com.retrotech.shop.Catalog;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** Доставка еды и магазин инструментов: один макет, разные каталоги. Цену проверяет сервер. */
+/**
+ * Доставка еды и магазин инструментов: один макет, разный фирменный цвет и баннер.
+ * Главная (баннер, категории, популярное), каталог с фильтром, корзина с кошельком. Цену проверяет сервер.
+ */
 public class ShopApp implements OsApp {
-    private static final ResourceLocation OVERLAY = OsDraw.tex("ov_shop");
-    private static final int[][] CATS = {S_CAT_0, S_CAT_1, S_CAT_2, S_CAT_3};
-    private static final int[][] CARDS = {S_CARD_0, S_CARD_1, S_CARD_2};
+    public enum Brand {
+        FOOD(0xFFF0475E, "banner_food", new int[] {0xFFF59E0B, 0xFFEF4444, 0xFF3B82F6, 0xFFEC4899}, "food"),
+        TOOLS(0xFF128A7F, "banner_tools", new int[] {0xFF6366F1, 0xFFEF4444, 0xFFD97706, 0xFF10B981}, "tools");
+
+        final int color;
+        final ResourceLocation banner;
+        final int[] chips;
+        final String key;
+
+        Brand(int color, String banner, int[] chips, String key) {
+            this.color = color;
+            this.banner = tex(banner);
+            this.chips = chips;
+            this.key = key;
+        }
+    }
+
+    private enum View { HOME, CATALOG, CART }
+
+    static final int WIDTH = 400, HEIGHT = 256, SIDE = 60, CX = 74, CW = 312;
+    private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
+    private static final int TILE_Y = 46, TILE_W = 58, TILE_H = 64;
+    private static final int LIST_W = 204, ROW_H = 27, SUM_X = CX + 212, SUM_W = 100, SUM_H = 142;
 
     private final OsScreen os;
     private final Catalog.Shop shop;
-    private final Sprite icon;
-    private int category = -1;
+    private final Brand brand;
+    private View view = View.HOME;
+    private int filter = -1;
     /** Строки корзины: [id, qty]. */
     private final List<int[]> cart = new ArrayList<>();
-    private int cartScroll;
-    private long resultUntil;
+    private long resultUntil, waitingUntil;
     private boolean resultOk;
-    private long waitingUntil;
 
-    public ShopApp(OsScreen os, Catalog.Shop shop, Sprite icon) {
+    public ShopApp(OsScreen os, Catalog.Shop shop, Brand brand) {
         this.os = os;
         this.shop = shop;
-        this.icon = icon;
+        this.brand = brand;
     }
 
     @Override
-    public ResourceLocation overlay() {
-        return OVERLAY;
+    public String title() {
+        return tr(shop.titleKey());
     }
 
-    private int[] shown() {
-        return category < 0 ? shop.popular() : shop.categories().get(category).entries();
+    @Override
+    public int width() {
+        return WIDTH;
+    }
+
+    @Override
+    public int height() {
+        return HEIGHT;
     }
 
     private static ItemStack stack(Catalog.Entry e) {
         return new ItemStack(e.item(), e.count());
     }
 
+    private static String name(Catalog.Entry e) {
+        return tr("os.retrotech.item." + e.key());
+    }
+
+    private int pastel(int k) {
+        return Theme.dark ? Theme.mix(brand.chips[k], Theme.CARD, 0.62F) : Theme.mix(brand.chips[k], 0xFFFFFFFF, 0.8F);
+    }
+
+    private int categoryOf(int id) {
+        for (int k = 0; k < shop.categories().size(); k++) for (int e : shop.categories().get(k).entries()) if (e == id) return k;
+        return 0;
+    }
+
+    private int items() {
+        int n = 0;
+        for (int[] line : cart) n += line[1];
+        return n;
+    }
+
     // ------------------------------------------------------------------ render
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        TitleBar.render(g, icon, OsDraw.tr(shop.titleKey()), mx, my);
+        sidebar(g, mx, my);
+        text(g, title(), CX, 9, Theme.TEXT, true, 200);
+        cartButton(g, mx, my);
+        switch (view) {
+            case HOME -> home(g, mx, my);
+            case CATALOG -> catalog(g, mx, my);
+            case CART -> cartView(g, mx, my);
+        }
+    }
 
-        // баннер
-        OsDraw.text(g, OsDraw.tr(shop.banner1Key()), S_B_L1[0], S_B_L1[1], OsDraw.WHITE, true, 200);
-        OsDraw.text(g, OsDraw.tr(shop.banner2Key()), S_B_L2[0], S_B_L2[1], OsDraw.LIGHT, false, 200);
-        int[] btn = bannerButton();
-        OsDraw.nine(g, OsAtlas.BTN_PRIMARY, btn);
-        if (OsDraw.in(btn, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, btn);
-        OsDraw.textCentered(g, OsDraw.tr("os.retrotech.shop.order"), btn[0] + btn[2] / 2, btn[1] + 3, OsDraw.WHITE, false, 140);
-        OsDraw.item(g, stack(Catalog.get(shop.bannerEntry())).copyWithCount(1), S_B_ART[0], S_B_ART[1], 64, false);
+    private int[] cartPill() {
+        String n = String.valueOf(items());
+        int w = 9 + 4 + OsDraw.width(n, true) + 14;
+        return new int[] {CX + CW - w, 6, w, 13};
+    }
 
-        // категории
+    private void cartButton(GuiGraphics g, int mx, int my) {
+        int[] r = cartPill();
+        boolean on = !cart.isEmpty(), over = in(r[0], r[1], r[2], r[3], mx, my);
+        int bg = on ? brand.color : Theme.CONTROL;
+        if (over) bg = Theme.mix(bg, 0xFF000000, 0.1F);
+        pill(g, r[0], r[1], r[2], r[3], bg);
+        int fg = on ? Theme.WHITE : Theme.TEXT2;
+        glyph(g, OsAtlas.G_CART, r[0] + 7, r[1] + 2, fg);
+        text(g, String.valueOf(items()), r[0] + 20, r[1] + 3, fg, true, 30);
+    }
+
+    private void sidebar(GuiGraphics g, int mx, int my) {
+        rect(g, 0, 0, SIDE, HEIGHT, 3, brand.color, TL | BL);
+        fill(g, SIDE - 1, 0, 1, HEIGHT, Theme.mix(brand.color, 0xFF000000, 0.12F));
+        var player = Minecraft.getInstance().player;
+        rect(g, 20, 22, 20, 20, 3, 0x40FFFFFF);
+        if (player != null) PlayerFaceRenderer.draw(g, player.getSkin(), 22, 24, 16);
+        String[] labels = {tr("os.retrotech.shop.nav.home"), tr("os.retrotech.shop.nav.catalog"), tr("os.retrotech.shop.nav.cart")};
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID, OsAtlas.G_CART};
+        for (int k = 0; k < 3; k++) {
+            int y = 54 + 30 * k;
+            boolean sel = view.ordinal() == k, over = in(4, y - 2, 52, 28, mx, my);
+            if (sel) rect(g, 18, y, 24, 13, 3, Theme.WHITE);
+            else if (over) rect(g, 18, y, 24, 13, 3, 0x33FFFFFF);
+            Sprite ic = icons[k];
+            glyph(g, ic, 30 - ic.w() / 2, y + 7 - ic.h() / 2, sel ? brand.color : 0xE6FFFFFF);
+            textCentered(g, labels[k], 30, y + 16, sel ? Theme.WHITE : 0xCCFFFFFF, sel, 56);
+            if (k == 2 && !cart.isEmpty()) Ui.counter(g, 42, y - 4, items(), Theme.WHITE, brand.color);
+        }
+        fill(g, 10, 158, 40, 1, 0x40FFFFFF);
+        textCentered(g, tr("os.retrotech.shop.wallet"), 30, 166, 0xB3FFFFFF, true, 56);
         for (int k = 0; k < 4; k++) {
-            int[] r = CATS[k];
-            Catalog.Category c = shop.categories().get(k);
-            if (k == category) OsDraw.nine(g, OsAtlas.PILL_HL, r);
-            else if (OsDraw.in(r, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, r);
-            OsDraw.item(g, new ItemStack(Catalog.get(c.entries()[0]).item()), r[0] + r[2] / 2 - 16, r[1] + S_CAT_ICON_DY, 32, false);
-            OsDraw.textCentered(g, OsDraw.tr("os.retrotech.cat." + c.key()), r[0] + r[2] / 2, r[1] + S_CAT_LABEL_DY, OsDraw.WHITE, false, r[2] - 2);
+            int y = 180 + 15 * k;
+            sprite(g, Ui.currency(k), 11, y);
+            int n = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;
+            text(g, n > 999 ? "999+" : String.valueOf(n), 24, y + 1, n > 0 ? Theme.WHITE : 0x80FFFFFF, n > 0, 32);
         }
-
-        // карточки
-        String head = category < 0 ? OsDraw.tr("os.retrotech.shop.popular") : OsDraw.tr("os.retrotech.cat." + shop.categories().get(category).key());
-        OsDraw.text(g, head, S_POP[0], S_POP[1], OsDraw.WHITE, true, 200);
-        OsDraw.textRight(g, OsDraw.tr("os.retrotech.shop.all"), S_ALL_R[0], S_ALL_R[1], OsDraw.LIGHT, false, 60);
-        int[] ids = shown();
-        for (int k = 0; k < 3 && k < ids.length; k++) {
-            int[] r = CARDS[k];
-            Catalog.Entry e = Catalog.get(ids[k]);
-            if (OsDraw.in(r, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, r);
-            int cx = r[0] + r[2] / 2;
-            OsDraw.item(g, stack(e), cx - 16, r[1] + S_CARD_ICON_DY, 32, true);
-            OsDraw.textCentered(g, OsDraw.tr("os.retrotech.item." + e.key()), cx, r[1] + S_CARD_NAME_DY, OsDraw.WHITE, false, r[2] - 10);
-            price(g, e.price(), e.currency(), cx, r[1] + S_CARD_PRICE_DY, true);
-        }
-
-        // корзина
-        OsDraw.text(g, OsDraw.tr("os.retrotech.shop.cart"), S_CART_T[0], S_CART_T[1], OsDraw.WHITE, true, 102);
-        cartScroll = Math.max(0, Math.min(cartScroll, cart.size() - S_CART_ROWS));
-        if (cart.isEmpty()) {
-            OsDraw.textCentered(g, OsDraw.tr("os.retrotech.shop.empty"), S_CART[0] + S_CART[2] / 2, 150, OsDraw.LIGHT, false, 126);
-        }
-        for (int i = 0; i < S_CART_ROWS && cartScroll + i < cart.size(); i++) {
-            int[] line = cart.get(cartScroll + i);
-            Catalog.Entry e = Catalog.get(line[0]);
-            int y = S_CART_Y0 + i * S_CART_STEP;
-            OsDraw.item(g, stack(e), 330, y + 2, 32, true);
-            OsDraw.text(g, OsDraw.tr("os.retrotech.item." + e.key()), 368, y + 2, OsDraw.WHITE, false, S_CART_NAME_MAX);
-            price(g, e.price() * line[1], e.currency(), 368, y + 20, false);
-            OsDraw.nine(g, OsAtlas.QTY, 416, y + 18, 50, 18);
-            OsDraw.sprite(g, OsAtlas.I_MINUS, 420, y + 22);
-            OsDraw.sprite(g, OsAtlas.I_PLUS, 452, y + 22);
-            OsDraw.textCentered(g, String.valueOf(line[1]), 441, y + 19, OsDraw.WHITE, false, 20);
-        }
-        totals(g);
-        boolean showResult = System.currentTimeMillis() < resultUntil;
-        g.setColor(1, 1, 1, cart.isEmpty() && !showResult ? 0.55F : 1F);
-        OsDraw.nine(g, showResult && !resultOk ? OsAtlas.ROW_HL : OsAtlas.BTN_PRIMARY, S_CHECKOUT);
-        g.setColor(1, 1, 1, 1);
-        if (!cart.isEmpty() && OsDraw.in(S_CHECKOUT, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, S_CHECKOUT);
-        String label = showResult ? OsDraw.tr(resultOk ? "os.retrotech.shop.ok" : "os.retrotech.shop.poor") : OsDraw.tr("os.retrotech.shop.checkout");
-        OsDraw.textCentered(g, label, S_CHECKOUT[0] + S_CHECKOUT[2] / 2, S_CHECKOUT[1] + 3, OsDraw.WHITE, false, S_CHECKOUT[2] - 8);
     }
 
+    // ---- home
     private int[] bannerButton() {
-        int w = OsDraw.width(OsDraw.tr("os.retrotech.shop.order"), false) + 28;
-        return new int[] {S_B_BTN[0], S_B_BTN[1], w, S_B_BTN[3]};
+        int w = OsDraw.width(tr("os.retrotech.shop.add"), true) + 18;
+        return new int[] {CX + 12, BANNER_Y + 46, w, 13};
     }
 
-    /** Цена: число и иконка валюты (16 px). centered — по центру cx, иначе от левого края. */
-    private static int price(GuiGraphics g, int amount, int currency, int x, int y, boolean centered) {
-        String n = amount > 999 ? "999+" : String.valueOf(amount);
-        int w = OsDraw.width(n, false) + 2 + 16;
-        int x0 = centered ? x - w / 2 : x;
-        OsDraw.text(g, n, x0, y, OsDraw.WHITE, false, 60);
-        OsDraw.item(g, new ItemStack(Catalog.CURRENCIES.get(currency)), x0 + w - 16, y, 16, false);
-        return w;
+    private void home(GuiGraphics g, int mx, int my) {
+        image(g, brand.banner, CX, BANNER_Y, 312, 64);
+        String k = "os.retrotech.shop." + brand.key;
+        text(g, tr(k + ".kicker"), CX + 12, BANNER_Y + 8, 0xCCFFFFFF, true, 180);
+        textBig(g, tr(k + ".title"), CX + 12, BANNER_Y + 18, Theme.WHITE, 2, true, 200);
+        text(g, tr(k + ".sub"), CX + 12 + 0, BANNER_Y + 35, 0xE6FFFFFF, false, 200);
+        int[] b = bannerButton();
+        boolean over = in(b[0], b[1], b[2], b[3], mx, my);
+        pill(g, b[0], b[1], b[2], b[3], over ? 0xFFF2F2F2 : Theme.WHITE);
+        textCentered(g, tr("os.retrotech.shop.add"), b[0] + b[2] / 2, b[1] + 3, brand.color, true, 120);
+        item(g, new ItemStack(Catalog.get(shop.bannerEntry()).item()), CX + 312 - 48 - 30, BANNER_Y + 8, 48);
+
+        text(g, tr("os.retrotech.shop.categories"), CX, 96, Theme.TEXT, true, 200);
+        int x = CX;
+        for (int c = 0; c < 4; c++) {
+            int w = chipWidth(c);
+            boolean hover = in(x, CHIP_Y, w, 18, mx, my);
+            int col = brand.chips[c];
+            rect(g, x, CHIP_Y, w, 18, 3, hover ? Theme.mix(col, 0xFF000000, 0.12F) : col);
+            fill(g, x + 3, CHIP_Y, w - 6, 1, Theme.mix(col, 0xFFFFFFFF, 0.3F));
+            item(g, new ItemStack(Catalog.get(shop.categories().get(c).entries()[0]).item()), x + 3, CHIP_Y + 1, 16);
+            text(g, tr("os.retrotech.cat." + shop.categories().get(c).key()), x + 22, CHIP_Y + 6, Theme.WHITE, true, 80);
+            x += w + 6;
+        }
+
+        text(g, tr("os.retrotech.shop.popular"), CX, CARD_Y - 12, Theme.TEXT, true, 200);
+        boolean allOver = in(CX + CW - 80, CARD_Y - 14, 80, 11, mx, my);
+        int aw = OsDraw.width(tr("os.retrotech.shop.all"), false);
+        text(g, tr("os.retrotech.shop.all"), CX + CW - aw - 6, CARD_Y - 12, allOver ? brand.color : Theme.TEXT2, false, 80);
+        glyph(g, OsAtlas.G_CHEV_R_S, CX + CW - 3, CARD_Y - 11, allOver ? brand.color : Theme.TEXT2);
+        int[] ids = shop.popular();
+        for (int i = 0; i < 4 && i < ids.length; i++) card(g, Catalog.get(ids[i]), CX + i * (CARD_W + 8), CARD_Y, mx, my);
     }
 
+    private int chipWidth(int c) {
+        return 22 + OsDraw.width(tr("os.retrotech.cat." + shop.categories().get(c).key()), true) + 7;
+    }
+
+    private void card(GuiGraphics g, Catalog.Entry e, int x, int y, int mx, int my) {
+        boolean over = in(x, y, CARD_W, CARD_H, mx, my);
+        rect(g, x, y, CARD_W, CARD_H, 3, over ? Theme.mix(Theme.CARD, brand.color, 0.05F) : Theme.CARD);
+        outline(g, x, y, CARD_W, CARD_H, 3, over ? Theme.alpha(brand.color, 0x80) : Theme.dark ? 0x14FFFFFF : 0x12000000);
+        int cat = categoryOf(e.id());
+        rect(g, x + 3, y + 3, CARD_W - 6, 46, 2, pastel(cat));
+        tile(g, OsAtlas.PATTERN, x + 3, y + 3, CARD_W - 6, 46, Theme.dark ? 0x1AFFFFFF : 0x80FFFFFF);
+        item(g, stack(e), x + CARD_W / 2 - 16, y + 10, 32);
+        text(g, name(e), x + 5, y + 54, Theme.TEXT, false, CARD_W - 10);
+        text(g, meta(e), x + 5, y + 64, Theme.TEXT2, false, CARD_W - 10);
+        Ui.price(g, e.price(), e.currency(), x + 6, y + 86, Theme.TEXT, true);
+        int bx = x + CARD_W - 19, by = y + 84;
+        boolean plus = in(bx, by, 13, 13, mx, my);
+        rect(g, bx, by, 13, 13, 2, plus ? Theme.mix(brand.color, 0xFF000000, 0.15F) : brand.color);
+        glyph(g, OsAtlas.G_PLUS, bx + 3, by + 3, Theme.WHITE);
+    }
+
+    private static String meta(Catalog.Entry e) {
+        ItemStack s = stack(e);
+        return s.getMaxDamage() > 0 ? tr("os.retrotech.shop.dur", s.getMaxDamage()) : tr("os.retrotech.shop.pcs", e.count());
+    }
+
+    // ---- catalog
+    private String[] filterLabels() {
+        String[] l = new String[5];
+        l[0] = tr("os.retrotech.shop.everything");
+        for (int k = 0; k < 4; k++) l[k + 1] = tr("os.retrotech.cat." + shop.categories().get(k).key());
+        return l;
+    }
+
+    private int[] shown() {
+        if (filter >= 0) return shop.categories().get(filter).entries();
+        List<Integer> all = new ArrayList<>();
+        for (Catalog.Category c : shop.categories()) for (int e : c.entries()) all.add(e);
+        for (int p : shop.popular()) if (!all.contains(p)) all.add(p);
+        return all.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private void catalog(GuiGraphics g, int mx, int my) {
+        Ui.segmented(g, CX, 24, CW, 14, filterLabels(), filter + 1, mx, my);
+        int[] ids = shown();
+        for (int i = 0; i < ids.length && i < 15; i++) {
+            int x = CX + 1 + (i % 5) * (TILE_W + 5), y = TILE_Y + (i / 5) * (TILE_H + 4);
+            Catalog.Entry e = Catalog.get(ids[i]);
+            boolean over = in(x, y, TILE_W, TILE_H, mx, my);
+            rect(g, x, y, TILE_W, TILE_H, 3, over ? Theme.mix(Theme.CARD, brand.color, 0.06F) : Theme.CARD);
+            outline(g, x, y, TILE_W, TILE_H, 3, over ? Theme.alpha(brand.color, 0x80) : Theme.dark ? 0x14FFFFFF : 0x12000000);
+            item(g, stack(e), x + TILE_W / 2 - 16, y + 5, 32);
+            textCentered(g, name(e), x + TILE_W / 2, y + 41, Theme.TEXT, false, TILE_W - 4);
+            int pw = Ui.priceWidth(e.price(), false);
+            Ui.price(g, e.price(), e.currency(), x + TILE_W / 2 - pw / 2, y + 52, Theme.TEXT2, false);
+        }
+    }
+
+    // ---- cart
     private int[] cost() {
         int[] c = new int[Catalog.CURRENCIES.size()];
         for (int[] line : cart) {
@@ -143,104 +269,175 @@ public class ShopApp implements OsApp {
         return c;
     }
 
-    /** «Итого:» и суммы по валютам. Если сумм больше двух, они занимают обе строки без подписи. */
-    private void totals(GuiGraphics g) {
-        int[] c = cost();
-        List<Integer> cur = new ArrayList<>();
-        for (int k = 0; k < c.length; k++) if (c[k] > 0) cur.add(k);
-        if (cur.isEmpty()) return;
-        int right = S_TOTAL_R[0];
-        if (cur.size() <= 2) {
-            OsDraw.text(g, OsDraw.tr("os.retrotech.shop.total"), S_TOTAL_T[0], S_TOTAL_T[1], OsDraw.WHITE, true, 126);
-            row(g, c, cur, right, S_TOTAL_R[1]);
-        } else {
-            row(g, c, cur.subList(0, 2), right, S_TOTAL_T[1]);
-            row(g, c, cur.subList(2, cur.size()), right, S_TOTAL_R[1]);
+    private void cartView(GuiGraphics g, int mx, int my) {
+        Ui.group(g, CX, 24, LIST_W, 224);
+        if (cart.isEmpty()) {
+            int cx = CX + LIST_W / 2;
+            glyph(g, OsAtlas.G_CART, cx - 13, 84, Theme.TEXT3, 3);
+            textCentered(g, tr("os.retrotech.shop.empty"), cx, 120, Theme.TEXT, true, LIST_W - 16);
+            textCentered(g, tr("os.retrotech.shop.empty2"), cx, 131, Theme.TEXT2, false, LIST_W - 16);
+            int[] b = emptyButton();
+            Ui.button(g, b[0], b[1], tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID, true, brand.color, in(b[0], b[1], b[2], b[3], mx, my));
         }
+        for (int i = 0; i < cart.size(); i++) {
+            int[] line = cart.get(i);
+            Catalog.Entry e = Catalog.get(line[0]);
+            int y = 26 + i * ROW_H;
+            item(g, new ItemStack(e.item()), CX + 7, y + 5, 16);
+            String n = name(e) + (e.count() > 1 ? " ×" + e.count() : "");
+            text(g, n, CX + 29, y + 5, Theme.TEXT, true, LIST_W - 29 - 56);
+            Ui.price(g, e.price() * line[1], e.currency(), CX + 29, y + 14, Theme.TEXT2, false);
+            int sx = CX + LIST_W - 52, sy = y + 6;
+            rect(g, sx, sy, 44, 13, 2, Theme.CONTROL);
+            if (in(sx, sy, 14, 13, mx, my)) rect(g, sx, sy, 14, 13, 2, Theme.HOVER);
+            if (in(sx + 30, sy, 14, 13, mx, my)) rect(g, sx + 30, sy, 14, 13, 2, Theme.HOVER);
+            glyph(g, OsAtlas.G_MINUS, sx + 4, sy + 6, Theme.TEXT);
+            glyph(g, OsAtlas.G_PLUS, sx + 33, sy + 3, Theme.TEXT);
+            textCentered(g, String.valueOf(line[1]), sx + 22, sy + 3, Theme.TEXT, true, 14);
+            if (i < cart.size() - 1) Ui.separator(g, CX + 29, y + ROW_H - 1, LIST_W - 35);
+        }
+        summary(g, mx, my);
     }
 
-    private static void row(GuiGraphics g, int[] c, List<Integer> cur, int right, int y) {
-        int x = right;
-        for (int i = cur.size() - 1; i >= 0; i--) {
-            int k = cur.get(i);
-            String n = c[k] > 999 ? "999+" : String.valueOf(c[k]);
-            int w = OsDraw.width(n, false) + 2 + 16;
-            x -= w;
-            price(g, c[k], k, x, y, false);
-            x -= 6;
+    private int[] emptyButton() {
+        int w = Ui.buttonWidth(tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID);
+        return new int[] {CX + LIST_W / 2 - w / 2, 146, w, Ui.BTN_H};
+    }
+
+    private int[] checkoutRect() {
+        return new int[] {SUM_X + 8, 24 + SUM_H - 21, SUM_W - 16, 13};
+    }
+
+    private void summary(GuiGraphics g, int mx, int my) {
+        Ui.group(g, SUM_X, 24, SUM_W, SUM_H);
+        text(g, tr("os.retrotech.shop.total"), SUM_X + 8, 32, Theme.TEXT, true, SUM_W - 16);
+        var player = Minecraft.getInstance().player;
+        boolean creative = player != null && player.isCreative();
+        int[] c = cost();
+        int row = 0;
+        boolean enough = true;
+        for (int k = 0; k < c.length; k++) {
+            if (c[k] == 0) continue;
+            int y = 46 + row++ * 14;
+            int have = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;
+            boolean ok = creative || have >= c[k];
+            enough &= ok;
+            Ui.price(g, c[k], k, SUM_X + 8, y, Theme.TEXT, true);
+            textRight(g, tr("os.retrotech.shop.have", have > 999 ? "999+" : have), SUM_X + SUM_W - 8, y + 1, ok ? Theme.TEXT2 : Theme.BAD, false, 50);
         }
+        if (cart.isEmpty()) text(g, "—", SUM_X + 8, 46, Theme.TEXT3, false, 20);
+        if (creative) text(g, tr("os.retrotech.shop.free"), SUM_X + 8, 24 + SUM_H - 34, Theme.OK, false, SUM_W - 16);
+        else if (!enough) text(g, tr("os.retrotech.shop.poor"), SUM_X + 8, 24 + SUM_H - 34, Theme.BAD, false, SUM_W - 16);
+
+        int[] b = checkoutRect();
+        boolean result = System.currentTimeMillis() < resultUntil;
+        boolean live = !cart.isEmpty() && System.currentTimeMillis() > waitingUntil;
+        int bg = result ? (resultOk ? Theme.OK : Theme.BAD) : live ? brand.color : Theme.CONTROL;
+        if (live && !result && in(b[0], b[1], b[2], b[3], mx, my)) bg = Theme.mix(bg, 0xFF000000, 0.12F);
+        rect(g, b[0], b[1], b[2], b[3], 2, bg);
+        String label = result ? tr(resultOk ? "os.retrotech.shop.ok" : "os.retrotech.shop.fail") : tr("os.retrotech.shop.checkout");
+        textCentered(g, label, b[0] + b[2] / 2, b[1] + 3, result || live ? Theme.WHITE : Theme.TEXT3, true, b[2] - 6);
+
+        text(g, tr("os.retrotech.shop.note1"), SUM_X + 2, 24 + SUM_H + 10, Theme.TEXT3, false, SUM_W + 8);
+        text(g, tr("os.retrotech.shop.note2"), SUM_X + 2, 24 + SUM_H + 20, Theme.TEXT3, false, SUM_W + 8);
     }
 
     // ------------------------------------------------------------------ input
     private void add(int id) {
         os.click();
+        Catalog.Entry e = Catalog.get(id);
+        os.notify(this, title(), tr("os.retrotech.shop.added", name(e) + (e.count() > 1 ? " ×" + e.count() : "")));
         for (int[] line : cart) {
             if (line[0] == id) {
                 line[1] = Math.min(Catalog.MAX_QTY, line[1] + 1);
                 return;
             }
         }
-        if (cart.size() < Catalog.MAX_LINES) {
-            cart.add(new int[] {id, 1});
-            cartScroll = Math.max(0, cart.size() - S_CART_ROWS);
-        }
+        if (cart.size() < Catalog.MAX_LINES) cart.add(new int[] {id, 1});
+    }
+
+    private void go(View v) {
+        os.click();
+        view = v;
     }
 
     @Override
     public boolean click(int mx, int my) {
-        if (TitleBar.click(os, mx, my)) return true;
-        if (OsDraw.in(bannerButton(), mx, my)) {
-            if (shop.bannerCategory() >= 0) {
-                os.click();
-                category = shop.bannerCategory();
-            } else add(shop.bannerEntry());
-            return true;
-        }
-        for (int k = 0; k < 4; k++) {
-            if (OsDraw.in(CATS[k], mx, my)) {
-                os.click();
-                category = category == k ? -1 : k;
+        int[] cp = cartPill();
+        if (in(cp[0], cp[1], cp[2], cp[3], mx, my)) { go(View.CART); return true; }
+        for (int k = 0; k < 3; k++) {
+            if (in(4, 52 + 30 * k, 52, 28, mx, my)) {
+                if (k == 1) filter = -1;
+                go(View.values()[k]);
                 return true;
             }
         }
-        if (OsDraw.in(S_ALL_R[0] - 60, S_ALL_R[1] - 2, 76, 20, mx, my)) {
-            os.click();
-            category = -1;
-            return true;
-        }
-        int[] ids = shown();
-        for (int k = 0; k < 3 && k < ids.length; k++) {
-            if (OsDraw.in(CARDS[k], mx, my)) {
-                add(ids[k]);
-                return true;
+        switch (view) {
+            case HOME -> {
+                int[] b = bannerButton();
+                if (in(b[0], b[1], b[2], b[3], mx, my)) { add(shop.bannerEntry()); return true; }
+                int x = CX;
+                for (int c = 0; c < 4; c++) {
+                    int w = chipWidth(c);
+                    if (in(x, CHIP_Y, w, 18, mx, my)) { filter = c; go(View.CATALOG); return true; }
+                    x += w + 6;
+                }
+                if (in(CX + CW - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
+                int[] ids = shop.popular();
+                for (int i = 0; i < 4 && i < ids.length; i++) {
+                    if (in(CX + i * (CARD_W + 8), CARD_Y, CARD_W, CARD_H, mx, my)) { add(ids[i]); return true; }
+                }
             }
-        }
-        for (int i = 0; i < S_CART_ROWS && cartScroll + i < cart.size(); i++) {
-            int y = S_CART_Y0 + i * S_CART_STEP;
-            int[] line = cart.get(cartScroll + i);
-            if (OsDraw.in(416, y + 18, 25, 18, mx, my)) {
-                os.click();
-                if (--line[1] <= 0) cart.remove(cartScroll + i);
-                return true;
+            case CATALOG -> {
+                int seg = Ui.segmentAt(CX, 24, CW, 14, 5, mx, my);
+                if (seg >= 0) { os.click(); filter = seg - 1; return true; }
+                int[] ids = shown();
+                for (int i = 0; i < ids.length && i < 15; i++) {
+                    int x = CX + 1 + (i % 5) * (TILE_W + 5), y = TILE_Y + (i / 5) * (TILE_H + 4);
+                    if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
+                }
             }
-            if (OsDraw.in(441, y + 18, 25, 18, mx, my)) {
-                os.click();
-                line[1] = Math.min(Catalog.MAX_QTY, line[1] + 1);
-                return true;
+            case CART -> {
+                if (cart.isEmpty()) {
+                    int[] b = emptyButton();
+                    if (in(b[0], b[1], b[2], b[3], mx, my)) { filter = -1; go(View.CATALOG); return true; }
+                }
+                for (int i = 0; i < cart.size(); i++) {
+                    int[] line = cart.get(i);
+                    int sx = CX + LIST_W - 52, sy = 26 + i * ROW_H + 6;
+                    if (in(sx, sy, 14, 13, mx, my)) {
+                        os.click();
+                        if (--line[1] <= 0) cart.remove(i);
+                        return true;
+                    }
+                    if (in(sx + 30, sy, 14, 13, mx, my)) {
+                        os.click();
+                        line[1] = Math.min(Catalog.MAX_QTY, line[1] + 1);
+                        return true;
+                    }
+                }
+                int[] b = checkoutRect();
+                if (in(b[0], b[1], b[2], b[3], mx, my) && !cart.isEmpty() && System.currentTimeMillis() > waitingUntil) {
+                    os.click();
+                    List<Integer> flat = new ArrayList<>();
+                    for (int[] line : cart) {
+                        flat.add(line[0]);
+                        flat.add(line[1]);
+                    }
+                    waitingUntil = System.currentTimeMillis() + 3000;   // без ответа сервера кнопка оживёт сама
+                    PacketDistributor.sendToServer(new ModNetwork.Checkout(os.pos, flat));
+                    return true;
+                }
             }
-        }
-        if (OsDraw.in(S_CHECKOUT, mx, my) && !cart.isEmpty() && System.currentTimeMillis() > waitingUntil) {
-            os.click();
-            List<Integer> flat = new ArrayList<>();
-            for (int[] line : cart) {
-                flat.add(line[0]);
-                flat.add(line[1]);
-            }
-            waitingUntil = System.currentTimeMillis() + 3000;   // без ответа сервера кнопка оживёт сама
-            PacketDistributor.sendToServer(new ModNetwork.Checkout(os.pos, flat));
-            return true;
         }
         return false;
+    }
+
+    @Override
+    public boolean back() {
+        if (view == View.HOME) return false;
+        go(View.HOME);
+        return true;
     }
 
     public void checkoutResult(boolean ok) {
@@ -248,13 +445,9 @@ public class ShopApp implements OsApp {
         waitingUntil = 0;
         resultOk = ok;
         resultUntil = System.currentTimeMillis() + 2500;
-        if (ok) cart.clear();
-    }
-
-    @Override
-    public boolean scroll(int mx, int my, double delta) {
-        if (!OsDraw.in(S_CART, mx, my)) return false;
-        cartScroll = Math.max(0, cartScroll + (delta > 0 ? -1 : 1));
-        return true;
+        if (ok) {
+            cart.clear();
+            os.notify(this, tr("os.retrotech.shop.done"), tr("os.retrotech.shop.done2"));
+        }
     }
 }

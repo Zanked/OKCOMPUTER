@@ -11,7 +11,8 @@ public final class OsConfig {
     public static final ModConfigSpec.IntValue VOLUME;
     public static final ModConfigSpec.BooleanValue CLICKS;
     public static final ModConfigSpec.BooleanValue CLOCK_24H;
-    public static final ModConfigSpec.BooleanValue BUBBLES;
+    public static final ModConfigSpec.IntValue APPEARANCE;
+    public static final ModConfigSpec.IntValue ACCENT;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -22,7 +23,8 @@ public final class OsConfig {
         VOLUME = b.comment("Music volume, percent").defineInRange("volume", 80, 0, 100);
         CLICKS = b.comment("Soft click sounds in the OS").define("clicks", true);
         CLOCK_24H = b.comment("24-hour clock").define("clock24h", true);
-        BUBBLES = b.comment("Floating bubbles on the wallpaper").define("bubbles", true);
+        APPEARANCE = b.comment("Appearance: 0 light, 1 dark, 2 auto (dark at night in the world)").defineInRange("appearance", 0, 0, 2);
+        ACCENT = b.comment("Accent colour: 0 blue, 1 purple, 2 pink, 3 red, 4 orange, 5 yellow, 6 green, 7 graphite").defineInRange("accent", 0, 0, 7);
         b.pop();
         SPEC = b.build();
     }

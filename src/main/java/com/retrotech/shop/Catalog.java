@@ -52,11 +52,11 @@ public final class Catalog {
     public static final Shop FOOD = new Shop("os.retrotech.shop.food", "os.retrotech.shop.food.b1", "os.retrotech.shop.food.b2", 9, 3,
             List.of(new Category("lunch", new int[] {0, 1, 2}), new Category("meat", new int[] {3, 4, 5}),
                     new Category("fish", new int[] {6, 7, 8}), new Category("cakes", new int[] {9, 10, 11})),
-            new int[] {9, 3, 0});
+            new int[] {9, 3, 6, 0});
     public static final Shop TOOLS = new Shop("os.retrotech.shop.tools", "os.retrotech.shop.tools.b1", "os.retrotech.shop.tools.b2", 24, -1,
             List.of(new Category("pickaxes", new int[] {12, 13, 14}), new Category("swords", new int[] {15, 16, 17}),
                     new Category("axes", new int[] {18, 19, 20}), new Category("bows", new int[] {21, 22, 23})),
-            new int[] {14, 16, 21});
+            new int[] {14, 16, 21, 24});
 
     public static final int MAX_LINES = 8;
     public static final int MAX_QTY = 9;           // одна цифра в счётчике корзины

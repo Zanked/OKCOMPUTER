@@ -1,6 +1,6 @@
 package com.retrotech.client.os.apps;
 
-import static com.retrotech.client.os.gen.OsLayout.*;
+import static com.retrotech.client.os.OsDraw.*;
 
 import com.retrotech.client.music.Library;
 import com.retrotech.client.music.Library.Album;
@@ -11,16 +11,31 @@ import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
+import com.retrotech.client.os.Sprite;
+import com.retrotech.client.os.Theme;
+import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.gen.OsAtlas;
+import com.retrotech.config.OsConfig;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
-/** «Музыка»: .ogg из папки lagoon/music, альбомы и исполнители по тегам, подпапки = плейлисты. */
+/**
+ * «Музыка»: .ogg из папки lagoon/music, альбомы и исполнители по тегам, подпапки = плейлисты.
+ * Плеер — в панели инструментов, как у настольного медиаплеера: кнопки, «табло» с обложкой и громкость.
+ */
 public class MusicApp implements OsApp {
-    private static final ResourceLocation OVERLAY = OsDraw.tex("ov_music");
-    private enum View { HOME, ALBUMS, ARTISTS, ALBUM, ARTIST, PLAYLIST }
+    private enum View { HOME, ALBUMS, ARTISTS, SONGS, ALBUM, ARTIST, PLAYLIST }
+
+    private static final int WIDTH = 416, HEIGHT = 256, SIDE = 104, X0 = 116, CW = 288;
+    private static final int LCD_X = 166, LCD_Y = 5, LCD_W = 170, LCD_H = 21;
+    private static final int VOL_X = 356, VOL_W = 48;
+    private static final int PL_Y = 112, PL_STEP = 15, PL_ROWS = 9;
+    private static final int GRID_Y = 60, CELL = 76, ROW = 92;
+    private static final int LIST_Y = 121, LIST_ROW = 12, LIST_ROWS = 10;
+    private static final ResourceLocation BANNER = tex("banner_music");
 
     private final OsScreen os;
     private View view = View.HOME;
@@ -28,17 +43,27 @@ public class MusicApp implements OsApp {
     private Artist artist;
     private Playlist playlist;
     private int scroll, plScroll;
-    private boolean seeking;
+    /** Что сейчас тянут: 1 — перемотка, 2 — громкость. */
+    private int dragging;
     private double seekFrac;
-    private int barX0 = M_P_TIME_L[0] + 60, barX1 = M_P_TIME_R[0] - 60;
 
     public MusicApp(OsScreen os) {
         this.os = os;
     }
 
     @Override
-    public ResourceLocation overlay() {
-        return OVERLAY;
+    public String title() {
+        return tr("os.retrotech.app.music");
+    }
+
+    @Override
+    public int width() {
+        return WIDTH;
+    }
+
+    @Override
+    public int height() {
+        return HEIGHT;
     }
 
     @Override
@@ -46,23 +71,35 @@ public class MusicApp implements OsApp {
         if (Library.get().tracks.isEmpty()) Library.rescan();
     }
 
-    // ------------------------------------------------------------------ data of the current view
+    // ------------------------------------------------------------------ helpers shared with widgets
+    public static float fraction(float pt) {
+        Track cur = MusicPlayer.current();
+        if (cur == null || cur.seconds() <= 0) return 0;
+        return Math.min(1F, MusicPlayer.positionMs(pt) / (cur.seconds() * 1000F));
+    }
+
+    /** Обложка size x size (128 → 64, 32, 16 — без дробного масштаба), либо обложка по умолчанию. */
+    public static void cover(GuiGraphics g, String cover, int x, int y, int size) {
+        ResourceLocation rl = cover != null ? Library.cover(cover) : null;
+        if (rl != null) blit(g, rl, x, y, size, size, 0, 0, Library.COVER, Library.COVER, Library.COVER, Library.COVER);
+        else blit(g, ATLAS, x, y, size, size, OsAtlas.COVER_DEFAULT.u(), OsAtlas.COVER_DEFAULT.v(), 48, 48, OsAtlas.SIZE, OsAtlas.SIZE);
+    }
+
+    private static String artistName(String a) {
+        return a != null ? a : tr("os.retrotech.music.unknown");
+    }
+
+    private static String albumName(String a) {
+        return a != null ? a : tr("os.retrotech.music.singles");
+    }
+
     private List<Track> tracks() {
-        Library lib = Library.get();
         return switch (view) {
             case ALBUM -> album.tracks();
             case ARTIST -> artist.tracks();
             case PLAYLIST -> playlist.tracks();
-            default -> lib.tracks;
+            default -> Library.get().tracks;
         };
-    }
-
-    private String artistName(String a) {
-        return a != null ? a : OsDraw.tr("os.retrotech.music.unknown");
-    }
-
-    private String albumName(String a) {
-        return a != null ? a : OsDraw.tr("os.retrotech.music.singles");
     }
 
     private void go(View v) {
@@ -77,7 +114,7 @@ public class MusicApp implements OsApp {
         if (view == View.ALBUM && !lib.albums.contains(album)) view = View.ALBUMS;
         if (view == View.ARTIST && !lib.artists.contains(artist)) view = View.ARTISTS;
         if (view == View.PLAYLIST && !lib.playlists.contains(playlist)) view = View.HOME;
-        plScroll = Math.max(0, Math.min(plScroll, lib.playlists.size() - M_PL_ROWS));
+        plScroll = Math.max(0, Math.min(plScroll, lib.playlists.size() - PL_ROWS));
     }
 
     // ------------------------------------------------------------------ render
@@ -85,235 +122,383 @@ public class MusicApp implements OsApp {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         validate();
         Library lib = Library.get();
-        OsDraw.text(g, OsDraw.tr("os.retrotech.app.music"), M_TITLE[0], M_TITLE[1], OsDraw.WHITE, true, 96);
-        if (OsDraw.near(M_CLOSE, 9, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, M_CLOSE[0] - 9, M_CLOSE[1] - 9, 18, 18);
+        sidebar(g, mx, my, lib);
+        toolbar(g, mx, my, pt);
+        switch (view) {
+            case HOME -> home(g, mx, my, lib);
+            case ALBUMS -> grid(g, mx, my, lib, true);
+            case ARTISTS -> grid(g, mx, my, lib, false);
+            default -> list(g, mx, my);
+        }
+    }
 
-        int[][] nav = {M_NAV_0, M_NAV_1, M_NAV_2, M_NAV_3};
-        int[][] navT = {M_NAV_T_0, M_NAV_T_1, M_NAV_T_2, M_NAV_T_3};
+    private void sidebar(GuiGraphics g, int mx, int my, Library lib) {
+        rect(g, 0, 0, SIDE, HEIGHT, 3, Theme.SIDEBAR, TL | BL);
+        fill(g, SIDE - 1, 0, 1, HEIGHT, Theme.dark ? 0xFF000000 : 0x1A000000);
+        Ui.sideHeader(g, tr("os.retrotech.music.library"), 10, 24);
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_DISC, OsAtlas.G_PERSON, OsAtlas.G_NOTE};
         int active = switch (view) {
             case HOME -> 0;
             case ALBUMS, ALBUM -> 1;
             case ARTISTS, ARTIST -> 2;
+            case SONGS -> 3;
             default -> -1;
         };
         for (int k = 0; k < 4; k++) {
-            if (k == active) OsDraw.nine(g, OsAtlas.PILL_HL, nav[k]);
-            else if (OsDraw.in(nav[k], mx, my)) OsDraw.nine(g, OsAtlas.HOVER, nav[k]);
-            OsDraw.text(g, OsDraw.tr("os.retrotech.music.nav" + k), navT[k][0], navT[k][1], OsDraw.WHITE, false, M_NAV_MAX);
+            int y = 34 + k * 15;
+            Ui.sideItem(g, 5, y, SIDE - 10, icons[k], tr("os.retrotech.music.nav" + k), k == active, in(5, y, SIDE - 10, 14, mx, my));
         }
-        OsDraw.text(g, OsDraw.tr("os.retrotech.music.playlists"), M_PL_HEAD[0], M_PL_HEAD[1], OsDraw.LIGHT, false, 124);
-        if (OsDraw.near(M_PL_PLUS, 9, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, M_PL_PLUS[0] - 9, M_PL_PLUS[1] - 9, 18, 18);
-        for (int i = 0; i < M_PL_ROWS && plScroll + i < lib.playlists.size(); i++) {
+        Ui.sideHeader(g, tr("os.retrotech.music.playlists"), 10, 102);
+        Ui.iconButton(g, OsAtlas.G_PLUS, SIDE - 17, 99, 11, Theme.TEXT2, in(SIDE - 17, 99, 11, 11, mx, my));
+        if (lib.playlists.isEmpty()) text(g, tr("os.retrotech.music.noplaylists"), 10, PL_Y + 3, Theme.TEXT3, false, SIDE - 16);
+        for (int i = 0; i < PL_ROWS && plScroll + i < lib.playlists.size(); i++) {
             Playlist p = lib.playlists.get(plScroll + i);
-            int y = M_PL_Y0 + i * M_PL_STEP;
-            if (view == View.PLAYLIST && p == playlist) OsDraw.nine(g, OsAtlas.PILL_HL, 14, y, 154, 26);
-            else if (OsDraw.in(14, y, 154, 26, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, 14, y, 154, 26);
-            DesktopApp.drawCover(g, Library.cover(p.cover()), M_PL_THUMB_X, y + 3, 20);
-            OsDraw.text(g, p.name(), M_PL_TEXT_X, y + 5, OsDraw.WHITE, false, M_PL_MAX);
+            int y = PL_Y + i * PL_STEP;
+            Ui.sideItem(g, 5, y, SIDE - 10, OsAtlas.G_LIST, p.name(), view == View.PLAYLIST && p == playlist, in(5, y, SIDE - 10, 14, mx, my));
         }
-
-        if (view == View.ALBUMS) albumGrid(g, mx, my, lib);
-        else if (view == View.ARTISTS) artistGrid(g, mx, my, lib);
-        else trackView(g, mx, my, lib);
-        player(g, mx, my, pt);
     }
 
-    private void trackView(GuiGraphics g, int mx, int my, Library lib) {
-        List<Track> list = tracks();
-        String kicker, title, info, cover;
-        switch (view) {
-            case ALBUM -> {
-                kicker = OsDraw.tr("os.retrotech.music.album");
-                title = albumName(album.title());
-                info = artistName(album.artist()) + (album.year() != null ? " · " + album.year() : "");
-                cover = album.cover();
-            }
-            case ARTIST -> {
-                kicker = OsDraw.tr("os.retrotech.music.artist");
-                title = artistName(artist.name());
-                info = OsDraw.tr("os.retrotech.music.albumsn", artist.albums().size());
-                cover = artist.cover();
-            }
-            case PLAYLIST -> {
-                kicker = OsDraw.tr("os.retrotech.music.playlist");
-                title = playlist.name();
-                info = "";
-                cover = playlist.cover();
-            }
-            default -> {
-                kicker = OsDraw.tr("os.retrotech.music.nav0");
-                title = OsDraw.tr("os.retrotech.music.all");
-                info = "";
-                cover = null;
+    private void toolbar(GuiGraphics g, int mx, int my, float pt) {
+        Track cur = MusicPlayer.current();
+        Ui.iconButton(g, OsAtlas.G_PREV, 114, 9, 13, Theme.TEXT, in(114, 9, 13, 13, mx, my));
+        Ui.iconButton(g, MusicPlayer.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, 130, 9, 13, Theme.TEXT, in(130, 9, 13, 13, mx, my));
+        Ui.iconButton(g, OsAtlas.G_NEXT, 146, 9, 13, Theme.TEXT, in(146, 9, 13, 13, mx, my));
+
+        rect(g, LCD_X, LCD_Y, LCD_W, LCD_H, 2, Theme.dark ? 0xFF2C2C2F : 0xFFF1F1F4);
+        outline(g, LCD_X, LCD_Y, LCD_W, LCD_H, 2, Theme.dark ? 0x14FFFFFF : 0x14000000);
+        int tx = LCD_X + 22, tw = LCD_W - 26, cx = tx + tw / 2;
+        if (cur == null) {
+            glyph(g, OsAtlas.G_LOGO, LCD_X + LCD_W / 2 - 3, LCD_Y + 6, Theme.TEXT3);
+        } else {
+            cover(g, cur.cover(), LCD_X + 2, LCD_Y + 2, 16);
+            boolean hover = in(LCD_X, LCD_Y, LCD_W, LCD_H, mx, my) || dragging == 1;
+            textCentered(g, cur.title(), cx, LCD_Y + 2, Theme.TEXT, true, tw);
+            float f = dragging == 1 ? (float) seekFrac : fraction(pt);
+            if (hover) {
+                long ms = dragging == 1 ? (long) (seekFrac * cur.seconds() * 1000) : MusicPlayer.positionMs(pt);
+                text(g, Library.time((int) (ms / 1000)), tx, LCD_Y + 11, Theme.TEXT2, false, 40);
+                textRight(g, "-" + Library.time(Math.max(0, cur.seconds() - (int) (ms / 1000))), tx + tw, LCD_Y + 11, Theme.TEXT2, false, 40);
+                textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw - 70);
+            } else textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw);
+            fill(g, tx, LCD_Y + 19, tw, 1, Theme.CONTROL2);
+            fill(g, tx, LCD_Y + 19, Math.round(tw * f), 1, Theme.ACCENT);
+        }
+        glyph(g, OsAtlas.G_SPEAKER_S, VOL_X - 9, 12, Theme.TEXT2);
+        Ui.slider(g, VOL_X, 11, VOL_W, OsConfig.VOLUME.get() / 100F);
+        fill(g, SIDE, 30, WIDTH - SIDE, 1, Theme.SEP);
+    }
+
+    // ---- home
+    private void home(GuiGraphics g, int mx, int my, Library lib) {
+        int bx = 112, by = 38;
+        image(g, BANNER, bx, by, 296, 72);
+        Track cur = MusicPlayer.current();
+        String kicker, title, sub;
+        String cov;
+        if (cur != null) {
+            kicker = tr("os.retrotech.music.now");
+            title = cur.title();
+            sub = artistName(cur.artist());
+            cov = cur.cover();
+        } else if (!lib.tracks.isEmpty()) {
+            kicker = tr("os.retrotech.music.library").toUpperCase(Locale.ROOT);
+            title = tr("os.retrotech.music.mine");
+            sub = tr("os.retrotech.music.stats", lib.tracks.size(), lib.albums.size());
+            cov = lib.albums.isEmpty() ? null : lib.albums.get(0).cover();
+        } else {
+            kicker = tr("os.retrotech.music.library").toUpperCase(Locale.ROOT);
+            title = tr("os.retrotech.music.none");
+            sub = tr("os.retrotech.music.empty");
+            cov = null;
+        }
+        text(g, kicker, bx + 12, by + 8, 0xCCFFFFFF, true, 200);
+        textBig(g, title, bx + 12, by + 18, Theme.WHITE, 2, true, 200);
+        text(g, sub, bx + 12, by + 35, 0xE6FFFFFF, false, 200);
+        int y = by + 50;
+        if (lib.tracks.isEmpty()) {
+            bannerButton(g, bx + 12, y, tr("os.retrotech.music.open"), OsAtlas.G_FOLDER, true, mx, my);
+        } else {
+            boolean playingHere = cur != null && MusicPlayer.playing();
+            int w = bannerButton(g, bx + 12, y, tr(playingHere ? "os.retrotech.music.pause" : "os.retrotech.music.play"),
+                    playingHere ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, true, mx, my);
+            bannerButton(g, bx + 18 + w, y, tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE, false, mx, my);
+        }
+        cover(g, cov, bx + 296 - 72, by + 4, 64);
+        outline(g, bx + 296 - 73, by + 3, 66, 66, 1, 0x66FFFFFF);
+
+        text(g, tr("os.retrotech.music.albums"), X0, 120, Theme.TEXT, true, 200);
+        if (!lib.albums.isEmpty()) {
+            boolean over = in(X0 + CW - 70, 118, 70, 11, mx, my);
+            int aw = OsDraw.width(tr("os.retrotech.shop.all"), false);
+            text(g, tr("os.retrotech.shop.all"), X0 + CW - aw - 6, 120, over ? Theme.ACCENT : Theme.TEXT2, false, 60);
+            glyph(g, OsAtlas.G_CHEV_R_S, X0 + CW - 3, 121, over ? Theme.ACCENT : Theme.TEXT2);
+        }
+        for (int i = 0; i < 4 && i < lib.albums.size(); i++) {
+            Album a = lib.albums.get(i);
+            cell(g, mx, my, X0 + i * CELL, 132, a.cover(), albumName(a.title()), artistName(a.artist()), false);
+        }
+        if (lib.albums.isEmpty()) {
+            Ui.group(g, X0, 132, CW, 80);
+            textCentered(g, tr("os.retrotech.music.empty"), X0 + CW / 2, 160, Theme.TEXT2, false, CW - 20);
+            textCentered(g, tr("os.retrotech.music.empty2"), X0 + CW / 2, 172, Theme.TEXT3, false, CW - 20);
+        }
+        text(g, tr("os.retrotech.music.count", lib.tracks.size(), lib.artists.size(), lib.playlists.size()), X0, 236, Theme.TEXT3, false, CW);
+    }
+
+    private static int bannerButtonWidth(String label, Sprite icon) {
+        return OsDraw.width(label, true) + 20 + icon.w();
+    }
+
+    private int bannerButton(GuiGraphics g, int x, int y, String label, Sprite icon, boolean primary, int mx, int my) {
+        int w = bannerButtonWidth(label, icon);
+        boolean over = in(x, y, w, Ui.BTN_H, mx, my);
+        int bg = primary ? (over ? 0xFFF0F0F0 : Theme.WHITE) : (over ? 0x59FFFFFF : 0x40FFFFFF);
+        int fg = primary ? 0xFF7A3FF0 : Theme.WHITE;
+        pill(g, x, y, w, Ui.BTN_H, bg);
+        glyph(g, icon, x + 8, y + (Ui.BTN_H - icon.h()) / 2, fg);
+        text(g, label, x + 12 + icon.w(), Ui.ty(y, Ui.BTN_H), fg, true, 200);
+        return w;
+    }
+
+    private int[] bannerButtons(Library lib) {
+        Track cur = MusicPlayer.current();
+        int bx = 124, y = 88;
+        if (lib.tracks.isEmpty()) return new int[] {bx, bannerButtonWidth(tr("os.retrotech.music.open"), OsAtlas.G_FOLDER), 0, y};
+        boolean playingHere = cur != null && MusicPlayer.playing();
+        int w1 = bannerButtonWidth(tr(playingHere ? "os.retrotech.music.pause" : "os.retrotech.music.play"), playingHere ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY);
+        int w2 = bannerButtonWidth(tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE);
+        return new int[] {bx, w1, w2, y};
+    }
+
+    // ---- grids
+    private void cell(GuiGraphics g, int mx, int my, int x, int y, String cover, String title, String sub, boolean round) {
+        boolean over = in(x - 2, y - 2, 68, 88, mx, my);
+        if (over) rect(g, x - 3, y - 3, 70, 90, 3, Theme.HOVER);
+        cover(g, cover, x, y, 64);
+        if (round) glyph(g, OsAtlas.G_ROUND64, x, y, over ? Theme.mix(Theme.BG, Theme.dark ? 0xFFFFFFFF : 0xFF000000, Theme.dark ? 0.07F : 0.063F) : Theme.BG);
+        else roundCorners(g, x, y, 64, 64, over ? Theme.mix(Theme.BG, Theme.dark ? 0xFFFFFFFF : 0xFF000000, Theme.dark ? 0.07F : 0.063F) : Theme.BG);
+        if (round) textCentered(g, title, x + 32, y + 67, Theme.TEXT, true, 70);
+        else text(g, title, x, y + 67, Theme.TEXT, true, 66);
+        if (round) textCentered(g, sub, x + 32, y + 77, Theme.TEXT2, false, 70);
+        else text(g, sub, x, y + 77, Theme.TEXT2, false, 66);
+    }
+
+    private void grid(GuiGraphics g, int mx, int my, Library lib, boolean albums) {
+        int n = albums ? lib.albums.size() : lib.artists.size();
+        textBig(g, tr(albums ? "os.retrotech.music.albums" : "os.retrotech.music.artists"), X0, 38, Theme.TEXT, 2, true, 220);
+        textRight(g, String.valueOf(n), X0 + CW, 44, Theme.TEXT2, false, 60);
+        int rows = (n + 3) / 4;
+        scroll = Math.max(0, Math.min(scroll, rows - 2));
+        for (int i = scroll * 4; i < n && i < (scroll + 2) * 4; i++) {
+            int x = X0 + (i % 4) * CELL, y = GRID_Y + (i / 4 - scroll) * ROW;
+            if (albums) {
+                Album a = lib.albums.get(i);
+                cell(g, mx, my, x, y, a.cover(), albumName(a.title()), artistName(a.artist()) + (a.year() != null ? " · " + a.year() : ""), false);
+            } else {
+                Artist a = lib.artists.get(i);
+                cell(g, mx, my, x, y, a.cover(), artistName(a.name()), tr("os.retrotech.music.albumsn", a.albums().size()), true);
             }
         }
-        DesktopApp.drawCover(g, Library.cover(cover), M_COVER[0], M_COVER[1], M_COVER[2]);
-        OsDraw.text(g, kicker, M_KICKER[0], M_KICKER[1], OsDraw.LIGHT, false, M_HEAD_MAX);
-        OsDraw.text(g, title, M_HTITLE[0], M_HTITLE[1], OsDraw.WHITE, true, M_HEAD_MAX);
-        OsDraw.text(g, info, M_INFO[0], M_INFO[1], OsDraw.LIGHT, false, M_HEAD_MAX);
+        if (n == 0) {
+            textCentered(g, tr("os.retrotech.music.empty"), X0 + CW / 2, 120, Theme.TEXT2, false, CW);
+            textCentered(g, tr("os.retrotech.music.empty2"), X0 + CW / 2, 132, Theme.TEXT3, false, CW);
+        }
+    }
 
-        boolean thisList = !list.isEmpty() && MusicPlayer.current() != null && list.contains(MusicPlayer.current());
-        OsDraw.spriteCentered(g, thisList && MusicPlayer.playing() ? OsAtlas.PAUSE_BIG : OsAtlas.PLAY_BIG, M_BTN_PLAY[0], M_BTN_PLAY[1]);
-        if (MusicPlayer.shuffle()) OsDraw.spriteCentered(g, OsAtlas.RING_ON, M_BTN_SHUFFLE[0], M_BTN_SHUFFLE[1]);
-        OsDraw.spriteCentered(g, OsAtlas.RING_SHUFFLE, M_BTN_SHUFFLE[0], M_BTN_SHUFFLE[1]);
-        if (MusicPlayer.repeat()) OsDraw.spriteCentered(g, OsAtlas.RING_ON, M_BTN_REPEAT[0], M_BTN_REPEAT[1]);
-        OsDraw.spriteCentered(g, OsAtlas.RING_REPEAT, M_BTN_REPEAT[0], M_BTN_REPEAT[1]);
-        OsDraw.spriteCentered(g, OsAtlas.RING_FOLDER, M_BTN_FOLDER[0], M_BTN_FOLDER[1]);
+    // ---- track list
+    private void list(GuiGraphics g, int mx, int my) {
+        List<Track> list = tracks();
+        String kicker, title, sub, meta = "", cov;
         int total = 0;
         for (Track t : list) total += t.seconds();
-        String count = OsDraw.tr("os.retrotech.music.tracks", list.size()) + " · " + Library.time(total);
-        OsDraw.textRight(g, count, M_BTN_INFO_R[0], M_BTN_INFO_R[1], OsDraw.LIGHT, false, M_BTN_INFO_R[0] - M_BTN_FOLDER[0] - 16);
-
-        if (list.isEmpty()) {
-            int cx = M_LIST_X + M_LIST_W / 2;
-            OsDraw.textCentered(g, OsDraw.tr("os.retrotech.music.empty"), cx, M_LIST_Y + 22, OsDraw.WHITE, false, M_LIST_W);
-            OsDraw.textCentered(g, OsDraw.tr("os.retrotech.music.empty2"), cx, M_LIST_Y + 42, OsDraw.LIGHT, false, M_LIST_W);
-            return;
-        }
-        scroll = Math.max(0, Math.min(scroll, list.size() - M_ROWS));
-        Track cur = MusicPlayer.current();
-        for (int i = 0; i < M_ROWS && scroll + i < list.size(); i++) {
-            Track t = list.get(scroll + i);
-            int y = M_LIST_Y + i * M_ROW_H;
-            boolean isCur = cur != null && cur.path().equals(t.path());
-            if (isCur) OsDraw.nine(g, OsAtlas.ROW_HL, M_LIST_X, y, M_LIST_W, M_ROW_H - 2);
-            else if (OsDraw.in(M_LIST_X, y, M_LIST_W, M_ROW_H - 2, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, M_LIST_X, y, M_LIST_W, M_ROW_H - 2);
-            if (isCur && MusicPlayer.playing()) OsDraw.sprite(g, OsAtlas.I_EQ, M_LIST_X + 12, y + 3);
-            else OsDraw.textCentered(g, String.valueOf(scroll + i + 1), M_LIST_X + 20, y + 4, OsDraw.LIGHT, false, 36);
-            String time = Library.time(t.seconds());
-            int timeW = OsDraw.width(time, false);
-            OsDraw.textRight(g, time, M_LIST_X + M_LIST_W - 8, y + 4, OsDraw.LIGHT, false, 64);
-            int tx = M_LIST_X + 42, room = M_LIST_W - 42 - 8 - timeW - 10;
-            int used = OsDraw.text(g, t.title(), tx, y + 4, OsDraw.WHITE, false, room);
-            if (view != View.ALBUM && view != View.ARTIST && room - used > 40) {
-                OsDraw.text(g, " · " + artistName(t.artist()), tx + used, y + 4, OsDraw.LIGHT, false, room - used);
+        String count = tr("os.retrotech.music.tracks", list.size()) + ", " + Library.time(total);
+        switch (view) {
+            case ALBUM -> {
+                kicker = tr("os.retrotech.music.album");
+                title = albumName(album.title());
+                sub = artistName(album.artist());
+                meta = (album.year() != null ? album.year() + " · " : "") + count;
+                cov = album.cover();
+            }
+            case ARTIST -> {
+                kicker = tr("os.retrotech.music.artist");
+                title = artistName(artist.name());
+                sub = tr("os.retrotech.music.albumsn", artist.albums().size());
+                meta = count;
+                cov = artist.cover();
+            }
+            case PLAYLIST -> {
+                kicker = tr("os.retrotech.music.playlist");
+                title = playlist.name();
+                sub = tr("os.retrotech.music.folder");
+                meta = count;
+                cov = playlist.cover();
+            }
+            default -> {
+                kicker = tr("os.retrotech.music.library").toUpperCase(Locale.ROOT);
+                title = tr("os.retrotech.music.nav3");
+                sub = tr("os.retrotech.music.all");
+                meta = count;
+                cov = null;
             }
         }
-    }
+        if (view == View.ARTIST) {
+            cover(g, cov, X0, 38, 64);
+            glyph(g, OsAtlas.G_ROUND64, X0, 38, Theme.BG);
+        } else Widgets.coverRounded(g, cov, X0, 38, 64, Theme.BG);
+        int tx = X0 + 74, tw = CW - 74;
+        text(g, kicker.toUpperCase(Locale.ROOT), tx, 42, Theme.TEXT2, true, tw);
+        textBig(g, title, tx, 52, Theme.TEXT, 2, true, tw);
+        text(g, sub, tx, 70, Theme.ACCENT, false, tw);
+        text(g, meta, tx, 80, Theme.TEXT2, false, tw);
 
-    private int gridX0() {
-        return M_MAIN[0] + (M_MAIN[2] - 3 * M_CELL) / 2;
-    }
+        int[] b = listButtons();
+        boolean thisList = isCurrentList(list);
+        Ui.button(g, b[0], 90, tr(thisList && MusicPlayer.playing() ? "os.retrotech.music.pause" : "os.retrotech.music.play"),
+                thisList && MusicPlayer.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, true, Theme.ACCENT, in(b[0], 90, b[1], 13, mx, my));
+        Ui.button(g, b[2], 90, tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE, false, 0, in(b[2], 90, b[3], 13, mx, my));
+        boolean rep = MusicPlayer.repeat();
+        if (rep) rect(g, b[4], 90, 13, 13, 2, Theme.ACCENT_SOFT);
+        Ui.iconButton(g, OsAtlas.G_REPEAT, b[4], 90, 13, rep ? Theme.ACCENT : Theme.TEXT2, in(b[4], 90, 13, 13, mx, my));
 
-    private void albumGrid(GuiGraphics g, int mx, int my, Library lib) {
-        OsDraw.text(g, OsDraw.tr("os.retrotech.music.albums"), M_GRID_TITLE[0], M_GRID_TITLE[1], OsDraw.WHITE, true, 180);
-        OsDraw.textRight(g, String.valueOf(lib.albums.size()), M_GRID_COUNT_R[0], M_GRID_TITLE[1], OsDraw.LIGHT, false, 80);
-        int rows = (lib.albums.size() + 2) / 3;
-        scroll = Math.max(0, Math.min(scroll, rows - 2));
-        for (int i = scroll * 3; i < lib.albums.size() && i < (scroll + 2) * 3; i++) {
-            Album a = lib.albums.get(i);
-            int x = gridX0() + (i % 3) * M_CELL, y = M_GRID_Y0 + (i / 3 - scroll) * M_GROUP_H;
-            cell(g, mx, my, x, y, a.cover(), albumName(a.title()),
-                    artistName(a.artist()) + (a.year() != null ? " · " + a.year() : ""));
+        boolean album = view == View.ALBUM;
+        textRight(g, "#", X0 + 10, 110, Theme.TEXT3, false, 20);
+        text(g, tr("os.retrotech.music.col.title"), X0 + 18, 110, Theme.TEXT3, false, 100);
+        if (!album) text(g, tr("os.retrotech.music.col.artist"), X0 + 160, 110, Theme.TEXT3, false, 90);
+        textRight(g, tr("os.retrotech.music.col.time"), X0 + CW, 110, Theme.TEXT3, false, 50);
+        fill(g, X0 - 4, 119, CW + 8, 1, Theme.SEP);
+
+        if (list.isEmpty()) {
+            textCentered(g, tr("os.retrotech.music.empty"), X0 + CW / 2, 150, Theme.TEXT2, false, CW);
+            textCentered(g, tr("os.retrotech.music.empty2"), X0 + CW / 2, 162, Theme.TEXT3, false, CW);
+            return;
         }
-        if (lib.albums.isEmpty()) emptyHint(g);
-    }
-
-    private void artistGrid(GuiGraphics g, int mx, int my, Library lib) {
-        OsDraw.text(g, OsDraw.tr("os.retrotech.music.artists"), M_GRID_TITLE[0], M_GRID_TITLE[1], OsDraw.WHITE, true, 180);
-        OsDraw.textRight(g, String.valueOf(lib.artists.size()), M_GRID_COUNT_R[0], M_GRID_TITLE[1], OsDraw.LIGHT, false, 80);
-        int rows = (lib.artists.size() + 2) / 3;
-        scroll = Math.max(0, Math.min(scroll, rows - 2));
-        for (int i = scroll * 3; i < lib.artists.size() && i < (scroll + 2) * 3; i++) {
-            Artist a = lib.artists.get(i);
-            int x = gridX0() + (i % 3) * M_CELL, y = M_GRID_Y0 + (i / 3 - scroll) * M_GROUP_H;
-            cell(g, mx, my, x, y, a.cover(), artistName(a.name()), OsDraw.tr("os.retrotech.music.albumsn", a.albums().size()));
-        }
-        if (lib.artists.isEmpty()) emptyHint(g);
-    }
-
-    private void emptyHint(GuiGraphics g) {
-        int cx = M_MAIN[0] + M_MAIN[2] / 2;
-        OsDraw.textCentered(g, OsDraw.tr("os.retrotech.music.empty"), cx, 110, OsDraw.WHITE, false, M_LIST_W);
-        OsDraw.textCentered(g, OsDraw.tr("os.retrotech.music.empty2"), cx, 130, OsDraw.LIGHT, false, M_LIST_W);
-    }
-
-    private void cell(GuiGraphics g, int mx, int my, int x, int y, String cover, String title, String sub) {
-        int cx = x + M_CELL / 2, coverX = cx - M_COV / 2;
-        if (OsDraw.in(x + 2, y - 4, M_CELL - 4, M_GROUP_H - 2, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, x + 2, y - 4, M_CELL - 4, M_GROUP_H - 2);
-        DesktopApp.drawCover(g, Library.cover(cover), coverX, y, M_COV);
-        OsDraw.textCentered(g, title, cx, y + 56, OsDraw.WHITE, false, M_CELL - 8);
-        OsDraw.textCentered(g, sub, cx, y + 72, OsDraw.LIGHT, false, M_CELL - 8);
-    }
-
-    private void player(GuiGraphics g, int mx, int my, float pt) {
+        scroll = Math.max(0, Math.min(scroll, list.size() - LIST_ROWS));
         Track cur = MusicPlayer.current();
-        DesktopApp.drawCover(g, cur != null ? Library.cover(cur.cover()) : null, M_P_COVER[0], M_P_COVER[1], M_P_COVER[2]);
-        float frac = seeking ? (float) seekFrac : DesktopApp.fraction(pt);
-        if (cur != null) {
-            OsDraw.text(g, cur.title(), M_P_TITLE[0], M_P_TITLE[1], OsDraw.WHITE, true, M_P_TEXT_MAX);
-            OsDraw.text(g, artistName(cur.artist()), M_P_ARTIST[0], M_P_ARTIST[1], OsDraw.LIGHT, false, M_P_TEXT_MAX);
-            long ms = seeking ? (long) (seekFrac * cur.seconds() * 1000) : MusicPlayer.positionMs(pt);
-            String left = Library.time((int) (ms / 1000)), right = Library.time(cur.seconds());
-            OsDraw.text(g, left, M_P_TIME_L[0], M_P_TIME_L[1], OsDraw.LIGHT, false, 90);
-            OsDraw.textRight(g, right, M_P_TIME_R[0], M_P_TIME_R[1], OsDraw.LIGHT, false, 90);
-            barX0 = M_P_TIME_L[0] + Math.max(52, OsDraw.width(left, false)) + 8;
-            barX1 = M_P_TIME_R[0] - Math.max(52, OsDraw.width(right, false)) - 8;
-        } else {
-            OsDraw.text(g, OsDraw.tr("os.retrotech.music.nothing"), M_P_TITLE[0], M_P_TITLE[1], OsDraw.WHITE, true, M_P_TEXT_MAX);
+        for (int i = 0; i < LIST_ROWS && scroll + i < list.size(); i++) {
+            Track t = list.get(scroll + i);
+            int y = LIST_Y + i * LIST_ROW;
+            boolean isCur = cur != null && cur.path().equals(t.path());
+            boolean over = in(X0 - 4, y, CW + 8, LIST_ROW, mx, my);
+            if (isCur) rect(g, X0 - 4, y, CW + 8, LIST_ROW, 2, Theme.ACCENT);
+            else if (over) rect(g, X0 - 4, y, CW + 8, LIST_ROW, 2, Theme.HOVER);
+            else if ((scroll + i) % 2 == 1) rect(g, X0 - 4, y, CW + 8, LIST_ROW, 2, Theme.ZEBRA);
+            int fg = isCur ? Theme.WHITE : Theme.TEXT, fg2 = isCur ? 0xD9FFFFFF : Theme.TEXT2;
+            if (isCur && MusicPlayer.playing()) eq(g, X0 + 4, y + 2, Theme.WHITE);
+            else textRight(g, String.valueOf(album && t.number() > 0 ? t.number() : scroll + i + 1), X0 + 10, y + 2, fg2, false, 20);
+            text(g, t.title(), X0 + 18, y + 2, fg, isCur, 136);
+            String second = album ? "" : artistName(t.artist());
+            text(g, second, X0 + 160, y + 2, fg2, false, 92);
+            textRight(g, Library.time(t.seconds()), X0 + CW, y + 2, fg2, false, 40);
         }
-        DesktopApp.progress(g, barX0, M_P_BAR_Y, barX1 - barX0, frac, cur != null);
-        OsDraw.spriteCentered(g, MusicPlayer.playing() ? OsAtlas.PAUSE_WHITE : OsAtlas.PLAY_WHITE, M_P_PLAY[0], M_P_PLAY[1]);
-        for (int[] p : new int[][] {M_P_PREV, M_P_NEXT}) {
-            if (OsDraw.near(p, 12, mx, my)) OsDraw.nine(g, OsAtlas.HOVER, p[0] - 12, p[1] - 12, 24, 24);
+        if (list.size() > LIST_ROWS) {   // полоса прокрутки
+            int trackH = LIST_ROWS * LIST_ROW, h = Math.max(10, trackH * LIST_ROWS / list.size());
+            int y = LIST_Y + (trackH - h) * scroll / Math.max(1, list.size() - LIST_ROWS);
+            pill(g, WIDTH - 5, y, 3, h, Theme.dark ? 0x59FFFFFF : 0x40000000);
         }
+    }
+
+    private static void eq(GuiGraphics g, int x, int y, int color) {
+        double s = (System.nanoTime() % 1_000_000_000_000L) / 1e9;
+        for (int k = 0; k < 3; k++) {
+            int h = 2 + (int) Math.round(2.5 * (1 + Math.sin(s * (7 + 2.3 * k) + k * 1.7)));
+            fill(g, x + 3 * k, y + 7 - h, 2, h, color);
+        }
+    }
+
+    private boolean isCurrentList(List<Track> list) {
+        Track cur = MusicPlayer.current();
+        return cur != null && list.contains(cur);
+    }
+
+    /** x и ширины кнопок под заголовком: [play x, play w, shuffle x, shuffle w, repeat x]. */
+    private int[] listButtons() {
+        int x = X0 + 74;
+        boolean pause = isCurrentList(tracks()) && MusicPlayer.playing();
+        int w1 = Ui.buttonWidth(tr(pause ? "os.retrotech.music.pause" : "os.retrotech.music.play"), pause ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY);
+        int w2 = Ui.buttonWidth(tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE);
+        return new int[] {x, w1, x + w1 + 5, w2, x + w1 + 5 + w2 + 5};
     }
 
     // ------------------------------------------------------------------ input
+    private void playList(List<Track> list, boolean shuffle) {
+        if (list.isEmpty()) return;
+        os.click();
+        MusicPlayer.setShuffle(shuffle);
+        MusicPlayer.play(list, shuffle ? (int) (Math.random() * list.size()) : 0);
+    }
+
     @Override
     public boolean click(int mx, int my) {
         Library lib = Library.get();
-        if (OsDraw.near(M_CLOSE, 9, mx, my)) { os.openDesktop(); return true; }
-        int[][] nav = {M_NAV_0, M_NAV_1, M_NAV_2, M_NAV_3};
         for (int k = 0; k < 4; k++) {
-            if (!OsDraw.in(nav[k], mx, my)) continue;
-            if (k == 3) openFolder();
-            else go(k == 0 ? View.HOME : k == 1 ? View.ALBUMS : View.ARTISTS);
-            return true;
+            if (in(5, 34 + k * 15, SIDE - 10, 14, mx, my)) {
+                go(View.values()[k]);
+                return true;
+            }
         }
-        if (OsDraw.near(M_PL_PLUS, 9, mx, my)) { openFolder(); return true; }
-        for (int i = 0; i < M_PL_ROWS && plScroll + i < lib.playlists.size(); i++) {
-            if (OsDraw.in(14, M_PL_Y0 + i * M_PL_STEP, 154, 26, mx, my)) {
+        if (in(SIDE - 17, 99, 11, 11, mx, my)) { openFolder(); return true; }
+        for (int i = 0; i < PL_ROWS && plScroll + i < lib.playlists.size(); i++) {
+            if (in(5, PL_Y + i * PL_STEP, SIDE - 10, 14, mx, my)) {
                 playlist = lib.playlists.get(plScroll + i);
                 go(View.PLAYLIST);
                 return true;
             }
         }
         // плеер
-        if (OsDraw.near(M_P_PLAY, 17, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
-        if (OsDraw.near(M_P_PREV, 12, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
-        if (OsDraw.near(M_P_NEXT, 12, mx, my)) { os.click(); MusicPlayer.next(); return true; }
-        if (MusicPlayer.current() != null && OsDraw.in(barX0 - 4, M_P_BAR_Y - 8, barX1 - barX0 + 8, 18, mx, my)) {
-            seeking = true;
+        if (in(114, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
+        if (in(130, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
+        if (in(146, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.next(); return true; }
+        if (MusicPlayer.current() != null && in(LCD_X + 20, LCD_Y + 14, LCD_W - 22, 10, mx, my)) {
+            dragging = 1;
             drag(mx, my);
             return true;
         }
-        // сетки
-        if (view == View.ALBUMS || view == View.ARTISTS) {
-            int col = (mx - gridX0()) / M_CELL, row = Math.floorDiv(my - M_GRID_Y0 + 4, M_GROUP_H);
-            if (mx < gridX0() || col > 2 || row < 0 || row > 1) return false;
-            int i = (scroll + row) * 3 + col;
-            if (view == View.ALBUMS && i < lib.albums.size()) { album = lib.albums.get(i); go(View.ALBUM); return true; }
-            if (view == View.ARTISTS && i < lib.artists.size()) { artist = lib.artists.get(i); go(View.ARTIST); return true; }
-            return false;
-        }
-        // треки
-        List<Track> list = tracks();
-        if (OsDraw.near(M_BTN_PLAY, 17, mx, my)) {
-            os.click();
-            Track cur = MusicPlayer.current();
-            if (cur != null && list.contains(cur)) MusicPlayer.toggle();
-            else MusicPlayer.play(list, MusicPlayer.shuffle() ? (int) (Math.random() * list.size()) : 0);
+        if (in(LCD_X, LCD_Y, LCD_W, LCD_H, mx, my)) return true;
+        if (in(VOL_X - 4, 8, VOL_W + 8, 15, mx, my)) {
+            dragging = 2;
+            drag(mx, my);
             return true;
         }
-        if (OsDraw.near(M_BTN_SHUFFLE, 12, mx, my)) { os.click(); MusicPlayer.setShuffle(!MusicPlayer.shuffle()); return true; }
-        if (OsDraw.near(M_BTN_REPEAT, 12, mx, my)) { os.click(); MusicPlayer.setRepeat(!MusicPlayer.repeat()); return true; }
-        if (OsDraw.near(M_BTN_FOLDER, 12, mx, my)) { openFolder(); return true; }
-        for (int i = 0; i < M_ROWS && scroll + i < list.size(); i++) {
-            if (OsDraw.in(M_LIST_X, M_LIST_Y + i * M_ROW_H, M_LIST_W, M_ROW_H - 2, mx, my)) {
-                os.click();
-                MusicPlayer.play(list, scroll + i);
-                return true;
+        switch (view) {
+            case HOME -> {
+                int[] b = bannerButtons(lib);
+                if (in(b[0], b[3], b[1], 13, mx, my)) {
+                    if (lib.tracks.isEmpty()) openFolder();
+                    else if (MusicPlayer.current() != null) { os.click(); MusicPlayer.toggle(); }
+                    else playList(lib.tracks, false);
+                    return true;
+                }
+                if (b[2] > 0 && in(b[0] + b[1] + 6, b[3], b[2], 13, mx, my)) { playList(lib.tracks, true); return true; }
+                if (!lib.albums.isEmpty() && in(X0 + CW - 70, 118, 70, 11, mx, my)) { go(View.ALBUMS); return true; }
+                for (int i = 0; i < 4 && i < lib.albums.size(); i++) {
+                    if (in(X0 + i * CELL - 2, 130, 68, 88, mx, my)) { album = lib.albums.get(i); go(View.ALBUM); return true; }
+                }
+            }
+            case ALBUMS, ARTISTS -> {
+                int col = Math.floorDiv(mx - X0 + 2, CELL), row = Math.floorDiv(my - GRID_Y + 2, ROW);
+                if (col < 0 || col > 3 || row < 0 || row > 1 || mx - X0 - col * CELL > 66) return false;
+                int i = (scroll + row) * 4 + col;
+                if (view == View.ALBUMS && i < lib.albums.size()) { album = lib.albums.get(i); go(View.ALBUM); return true; }
+                if (view == View.ARTISTS && i < lib.artists.size()) { artist = lib.artists.get(i); go(View.ARTIST); return true; }
+            }
+            default -> {
+                List<Track> list = tracks();
+                int[] b = listButtons();
+                if (in(b[0], 90, b[1], 13, mx, my)) {
+                    if (isCurrentList(list)) { os.click(); MusicPlayer.toggle(); }
+                    else playList(list, false);
+                    return true;
+                }
+                if (in(b[2], 90, b[3], 13, mx, my)) { playList(list, true); return true; }
+                if (in(b[4], 90, 13, 13, mx, my)) { os.click(); MusicPlayer.setRepeat(!MusicPlayer.repeat()); return true; }
+                for (int i = 0; i < LIST_ROWS && scroll + i < list.size(); i++) {
+                    if (in(X0 - 4, LIST_Y + i * LIST_ROW, CW + 8, LIST_ROW, mx, my)) {
+                        os.click();
+                        MusicPlayer.play(list, scroll + i);
+                        return true;
+                    }
+                }
             }
         }
         return false;
@@ -327,23 +512,36 @@ public class MusicApp implements OsApp {
 
     @Override
     public void drag(int mx, int my) {
-        if (seeking) seekFrac = Math.max(0, Math.min(1, (mx - barX0) / (double) Math.max(1, barX1 - barX0)));
+        if (dragging == 1) seekFrac = Math.max(0, Math.min(1, (mx - LCD_X - 22) / (double) (LCD_W - 26)));
+        else if (dragging == 2) OsConfig.VOLUME.set(Math.round(Ui.sliderValue(VOL_X, VOL_W, mx) * 100));
     }
 
     /** Перемотка применяется при отпускании: поток перезапускается один раз. */
     @Override
     public void release() {
-        if (seeking) {
-            seeking = false;
-            MusicPlayer.seek(seekFrac);
-        }
+        if (dragging == 1) MusicPlayer.seek(seekFrac);
+        if (dragging == 2) OsConfig.SPEC.save();
+        dragging = 0;
+    }
+
+    @Override
+    public boolean back() {
+        View up = switch (view) {
+            case ALBUM -> View.ALBUMS;
+            case ARTIST -> View.ARTISTS;
+            case HOME -> null;
+            default -> View.HOME;
+        };
+        if (up == null) return false;
+        go(up);
+        return true;
     }
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
         int d = delta > 0 ? -1 : delta < 0 ? 1 : 0;
-        if (OsDraw.in(M_SIDE, mx, my)) plScroll = Math.max(0, plScroll + d);
-        else if (OsDraw.in(M_MAIN, mx, my)) scroll = Math.max(0, scroll + d);
+        if (mx < SIDE) plScroll = Math.max(0, plScroll + d);
+        else if (my > 30) scroll = Math.max(0, scroll + d);
         else return false;
         return true;
     }

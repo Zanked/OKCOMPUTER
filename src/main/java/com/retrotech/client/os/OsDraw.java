@@ -3,6 +3,8 @@ package com.retrotech.client.os;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.retrotech.RetroTech;
 import com.retrotech.client.os.gen.OsAtlas;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -14,14 +16,16 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Рисование в координатах холста 480x320 (1 единица ОС = 2 px). Весь текст ОС идёт через {@link #text}:
- * один размер шрифта, одна тень, обрезка «...» по ширине, если строка не влезла в свою ячейку.
+ * Пиксельное рисование на холсте 480x320: 1 единица = 1 пиксель арта = 1 пиксель шрифта Minecraft.
+ * Скругления — ступеньками из целых пикселей (как в tools/gen_os.py), без сглаживания.
  */
 public final class OsDraw {
-    public static final int WHITE = 0xFFFFFFFF;
-    public static final int LIGHT = 0xFFE2F6E8;
-    private static final int SHADOW = 0x99184640;
+    public static final int W = 480, H = 320;
     public static final ResourceLocation ATLAS = tex("atlas");
+    /** Сколько пикселей срезать в каждой строке угла скругления радиуса r (совпадает с CORNER в gen_os.py). */
+    private static final int[][] CORNER = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}, {5, 3, 2, 1, 1}};
+    private static final Map<Integer, int[]> CIRCLES = new HashMap<>();
+    public static final int TL = 1, TR = 2, BL = 4, BR = 8, ALL = 15;
 
     public static ResourceLocation tex(String name) {
         return ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/os/" + name + ".png");
@@ -31,8 +35,89 @@ public final class OsDraw {
         return I18n.get(key, args);
     }
 
-    private static Font font() {
+    public static Font font() {
         return Minecraft.getInstance().font;
+    }
+
+    // ------------------------------------------------------------------ shapes
+    public static void fill(GuiGraphics g, int x, int y, int w, int h, int color) {
+        if (w > 0 && h > 0 && (color >>> 24) != 0) g.fill(x, y, x + w, y + h, color);
+    }
+
+    /** Профиль круга диаметра d: срез по строкам верхней половины. */
+    public static int[] circle(int d) {
+        return CIRCLES.computeIfAbsent(d, k -> {
+            double r = k / 2.0;
+            int[] out = new int[(k + 1) / 2];
+            for (int i = 0; i < out.length; i++) {
+                double dy = i + 0.5 - r, s = r * r - dy * dy;
+                out[i] = s < 0 ? (int) r : Math.max(0, (int) Math.ceil(r - Math.sqrt(s) - 0.5));
+            }
+            return out;
+        });
+    }
+
+    private static int[] corner(int r) {
+        return r < CORNER.length ? CORNER[Math.max(0, r)] : circle(2 * r);
+    }
+
+    /** Скруглённый прямоугольник; corners — какие углы скруглять (TL|TR|BL|BR). */
+    public static void rect(GuiGraphics g, int x, int y, int w, int h, int r, int color, int corners) {
+        if (w <= 0 || h <= 0) return;
+        shape(g, x, y, w, h, corner(r), color, corners);
+    }
+
+    public static void rect(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        rect(g, x, y, w, h, r, color, ALL);
+    }
+
+    /** Таблетка: концы — полукруги высоты h. */
+    public static void pill(GuiGraphics g, int x, int y, int w, int h, int color) {
+        shape(g, x, y, w, h, circle(h), color, ALL);
+    }
+
+    public static void disc(GuiGraphics g, int x, int y, int d, int color) {
+        shape(g, x, y, d, d, circle(d), color, ALL);
+    }
+
+    private static void shape(GuiGraphics g, int x, int y, int w, int h, int[] p, int color, int corners) {
+        if ((color >>> 24) == 0) return;
+        int n = Math.min(p.length, h / 2);
+        for (int i = 0; i < n; i++) {
+            int top = y + i, bot = y + h - 1 - i;
+            int lt = (corners & TL) != 0 ? p[i] : 0, rt = (corners & TR) != 0 ? p[i] : 0;
+            int lb = (corners & BL) != 0 ? p[i] : 0, rb = (corners & BR) != 0 ? p[i] : 0;
+            fill(g, x + lt, top, w - lt - rt, 1, color);
+            if (bot != top) fill(g, x + lb, bot, w - lb - rb, 1, color);
+        }
+        fill(g, x, y + n, w, h - 2 * n, color);
+    }
+
+    /** Рамка толщиной 1 px по контуру скруглённого прямоугольника. */
+    public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+        int[] p = corner(r);
+        for (int row = 0; row < h; row++) {
+            int i = Math.min(row, h - 1 - row);
+            int cut = i < p.length ? p[i] : 0;
+            int l = x + cut, rr = x + w - cut;                       // внешний пролёт [l, rr)
+            if (i == 0) {
+                fill(g, l, y + row, rr - l, 1, color);
+                continue;
+            }
+            int prev = i - 1 < p.length ? p[i - 1] : 0;              // ступенька: соединяем с предыдущей строкой
+            int span = Math.max(1, prev - cut);
+            fill(g, l, y + row, span, 1, color);
+            fill(g, rr - span, y + row, span, 1, color);
+        }
+    }
+
+    /** Мягкая тень вокруг окна: несколько колец снаружи, без затемнения под самим окном. */
+    public static void shadow(GuiGraphics g, int x, int y, int w, int h, int r, int strength) {
+        int[] a = {strength, strength * 3 / 4, strength / 2, strength / 3, strength / 5, strength / 8};
+        for (int k = 0; k < a.length; k++) {
+            int d = k + 1;
+            outline(g, x - d, y - d + 2, w + 2 * d, h + 2 * d, Math.min(5, r + (d + 1) / 2), a[k] << 24);
+        }
     }
 
     // ------------------------------------------------------------------ textures
@@ -42,121 +127,120 @@ public final class OsDraw {
         g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
     }
 
-    public static void full(GuiGraphics g, ResourceLocation t) {
-        blit(g, t, 0, 0, 480, 320, 0, 0, 480, 320, 480, 320);
+    /** Картинка целиком, пиксель в пиксель. */
+    public static void image(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h) {
+        blit(g, t, x, y, w, h, 0, 0, w, h, w, h);
     }
 
     public static void sprite(GuiGraphics g, Sprite s, int x, int y) {
         blit(g, ATLAS, x, y, s.w(), s.h(), s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
     }
 
-    public static void spriteCentered(GuiGraphics g, Sprite s, int cx, int cy) {
-        sprite(g, s, cx - s.w() / 2, cy - s.h() / 2);
+    /** Спрайт с целым увеличением (каждый пиксель — scale x scale). */
+    public static void sprite(GuiGraphics g, Sprite s, int x, int y, int scale) {
+        blit(g, ATLAS, x, y, s.w() * scale, s.h() * scale, s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
     }
 
-    /** 9-slice: углы не растягиваются, края и середина тянутся. */
-    public static void nine(GuiGraphics g, Sprite s, int x, int y, int w, int h) {
-        int b = Math.min(s.border(), Math.min(w, h) / 2);
-        int sb = s.border();
-        if (b <= 0) {
-            blit(g, ATLAS, x, y, w, h, s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
-            return;
-        }
-        int[] dx = {x, x + b, x + w - b}, dw = {b, w - 2 * b, b};
-        int[] dy = {y, y + b, y + h - b}, dh = {b, h - 2 * b, b};
-        int[] su = {s.u(), s.u() + sb, s.u() + s.w() - sb}, sw = {sb, s.w() - 2 * sb, sb};
-        int[] sv = {s.v(), s.v() + sb, s.v() + s.h() - sb}, sh = {sb, s.h() - 2 * sb, sb};
-        for (int j = 0; j < 3; j++) {
-            for (int i = 0; i < 3; i++) {
-                if (dw[i] <= 0 || dh[j] <= 0) continue;
-                blit(g, ATLAS, dx[i], dy[j], dw[i], dh[j], su[i], sv[j], sw[i], sh[j], OsAtlas.SIZE, OsAtlas.SIZE);
+    /** Белая маска из атласа, окрашенная в color (с его альфой). */
+    public static void glyph(GuiGraphics g, Sprite s, int x, int y, int color) {
+        glyph(g, s, x, y, color, 1);
+    }
+
+    public static void glyph(GuiGraphics g, Sprite s, int x, int y, int color, int scale) {
+        g.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F);
+        sprite(g, s, x, y, scale);
+        g.setColor(1, 1, 1, 1);
+    }
+
+    public static void glyphCentered(GuiGraphics g, Sprite s, int cx, int cy, int color) {
+        glyph(g, s, cx - s.w() / 2, cy - s.h() / 2, color);
+    }
+
+    /** Скругляет углы картинки (радиус 3), закрашивая их цветом фона. */
+    public static void roundCorners(GuiGraphics g, int x, int y, int w, int h, int bg) {
+        glyph(g, OsAtlas.G_CORNER_TL, x, y, bg);
+        glyph(g, OsAtlas.G_CORNER_TR, x + w - 3, y, bg);
+        glyph(g, OsAtlas.G_CORNER_BL, x, y + h - 3, bg);
+        glyph(g, OsAtlas.G_CORNER_BR, x + w - 3, y + h - 3, bg);
+    }
+
+    /** Повторяющийся узор (маска) на прямоугольнике, обрезается по краям. */
+    public static void tile(GuiGraphics g, Sprite s, int x, int y, int w, int h, int color) {
+        g.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F);
+        for (int ty = 0; ty < h; ty += s.h()) {
+            for (int tx = 0; tx < w; tx += s.w()) {
+                int cw = Math.min(s.w(), w - tx), ch = Math.min(s.h(), h - ty);
+                blit(g, ATLAS, x + tx, y + ty, cw, ch, s.u(), s.v(), cw, ch, OsAtlas.SIZE, OsAtlas.SIZE);
             }
         }
+        g.setColor(1, 1, 1, 1);
     }
 
-    public static void nine(GuiGraphics g, Sprite s, int[] r) {
-        nine(g, s, r[0], r[1], r[2], r[3]);
-    }
-
-    /** Предмет игры размером size px (16, 32 или 64). */
-    public static void item(GuiGraphics g, ItemStack stack, int x, int y, int size, boolean decorations) {
+    /** Предмет игры размером 16, 32 или 48 px: пиксели предмета ложатся ровно на пиксели холста. */
+    public static void item(GuiGraphics g, ItemStack stack, int x, int y, int size) {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         float k = size / 16F;
         g.pose().scale(k, k, 1);
         g.renderItem(stack, 0, 0);
-        if (decorations) g.renderItemDecorations(font(), stack, 0, 0);
         g.pose().popPose();
     }
 
-    // ------------------------------------------------------------------ text
-    private static Component comp(String s, boolean bold) {
+    // ------------------------------------------------------------------ text (шрифт Minecraft, 1:1, без тени)
+    public static Component comp(String s, boolean bold) {
         MutableComponent c = Component.literal(s);
         return bold ? c.withStyle(ChatFormatting.BOLD) : c;
     }
 
-    /** Ширина строки на холсте (px). */
     public static int width(String s, boolean bold) {
-        return 2 * font().width(comp(s, bold));
+        return font().width(comp(s, bold));
     }
 
-    /** Строка, обрезанная с «...» под maxPx. */
+    /** Строка, обрезанная с «…» под maxPx. */
     public static String fit(String s, int maxPx, boolean bold) {
         if (s == null) return "";
         if (width(s, bold) <= maxPx) return s;
         int n = s.length();
-        while (n > 0 && width(s.substring(0, n).stripTrailing() + "...", bold) > maxPx) n--;
-        return n == 0 ? "" : s.substring(0, n).stripTrailing() + "...";
+        while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n--;
+        return n == 0 ? "" : s.substring(0, n).stripTrailing() + "…";
     }
 
-    /** Левый край в x. Возвращает ширину нарисованного. */
+    /** Левый край в x, верх глифов в y (заглавные занимают 7 строк). Возвращает ширину. */
     public static int text(GuiGraphics g, String s, int x, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
         if (t.isEmpty()) return 0;
-        draw(g, comp(t, bold), x, y, color, 1);
+        g.drawString(font(), comp(t, bold), x, y, color, false);
         return width(t, bold);
+    }
+
+    public static int text(GuiGraphics g, String s, int x, int y, int color) {
+        return text(g, s, x, y, color, false, 9999);
     }
 
     public static void textCentered(GuiGraphics g, String s, int cx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
-        draw(g, comp(t, bold), cx - width(t, bold) / 2, y, color, 1);
+        g.drawString(font(), comp(t, bold), cx - width(t, bold) / 2, y, color, false);
     }
 
     public static void textRight(GuiGraphics g, String s, int rx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
-        draw(g, comp(t, bold), rx - width(t, bold), y, color, 1);
+        g.drawString(font(), comp(t, bold), rx - width(t, bold), y, color, false);
     }
 
-    /** Крупный текст (часы): scale = во сколько раз больше обычного. */
-    public static void textBig(GuiGraphics g, String s, int cx, int y, int color, int scale) {
-        Component c = comp(s, false);
-        draw(g, c, cx - width(s, false) * scale / 2, y, color, scale);
-    }
-
-    private static void draw(GuiGraphics g, Component c, int x, int y, int color, int scale) {
+    /** Крупный текст: каждый пиксель шрифта — scale x scale. Возвращает ширину. */
+    public static int textBig(GuiGraphics g, String s, int x, int y, int color, int scale, boolean bold, int maxPx) {
+        String t = fit(s, maxPx / scale, bold);
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
-        g.pose().scale(2 * scale, 2 * scale, 1);
-        g.pose().pushPose();
-        g.pose().translate(0.5F, 0.5F, 0);
-        g.drawString(font(), c, 0, 0, SHADOW, false);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font(), comp(t, bold), 0, 0, color, false);
         g.pose().popPose();
-        g.drawString(font(), c, 0, 0, color, false);
-        g.pose().popPose();
+        return width(t, bold) * scale;
     }
 
     // ------------------------------------------------------------------ hit tests
-    public static boolean in(int[] r, int x, int y) {
-        return x >= r[0] && y >= r[1] && x < r[0] + r[2] && y < r[1] + r[3];
-    }
-
     public static boolean in(int rx, int ry, int rw, int rh, int x, int y) {
         return x >= rx && y >= ry && x < rx + rw && y < ry + rh;
-    }
-
-    public static boolean near(int[] p, int radius, int x, int y) {
-        int dx = x - p[0], dy = y - p[1];
-        return dx * dx + dy * dy <= radius * radius;
     }
 
     private OsDraw() {}

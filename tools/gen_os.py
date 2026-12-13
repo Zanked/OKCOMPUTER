@@ -1,0 +1,882 @@
+"""Lagoon OS 2 asset generator: pixel art at 1:1 with the 480x320 OS canvas.
+
+Every texture here is drawn pixel by pixel (no anti-aliasing): one texture pixel is one OS pixel on screen,
+and the OS is shown with a whole number of physical pixels per OS pixel, so nothing is ever resampled.
+
+Writes into <project-root>:
+  textures/gui/os/atlas.png        glyphs (white masks, tinted in Java) and colour sprites, 256x256
+  textures/gui/os/wall_*.png       6 wallpapers, 480x320
+  textures/gui/os/banner_*.png     app banners
+  textures/gui/os/scan.png         CRT scanlines + vignette
+  textures/gui/os/idle_*.png       the in-world monitor: wallpaper + menu bar + dock, 480x320
+  java .../client/os/gen/OsAtlas.java   sprite rectangles and wallpaper names
+  lang ru_ru / en_us               OS strings, each checked against its box with Minecraft font advances
+
+usage: python3 tools/gen_os.py <project-root>
+"""
+import json, math, os, random, sys
+from PIL import Image
+
+ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = f"{ROOT}/src/main/resources/assets/retrotech"
+TEX = f"{ASSETS}/textures/gui/os"
+JAVA = f"{ROOT}/src/main/java/com/retrotech/client/os/gen"
+os.makedirs(TEX, exist_ok=True); os.makedirs(JAVA, exist_ok=True)
+W, H = 480, 320
+
+
+# ===================================================================== colour + pixel helpers
+def hexc(s, a=255):
+    s = s.lstrip("#"); return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
+def mix(a, b, t):
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(len(a)))
+
+BAYER4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+def dither_q(v, x, y, step):
+    """Ordered dither of a float channel value to multiples of step (pixel-art banding without hard edges)."""
+    t = (BAYER4[y & 3][x & 3] + 0.5) / 16.0
+    q = math.floor(v / step + t) * step
+    return max(0, min(255, int(q)))
+
+def circle_profile(d):
+    """Pixel circle of diameter d: how many pixels to cut from each row of the top half (same formula as OsDraw.java)."""
+    r = d / 2; out = []
+    for i in range((d + 1) // 2):
+        dy = i + 0.5 - r; s = r * r - dy * dy
+        out.append(int(r) if s < 0 else max(0, math.ceil(r - math.sqrt(s) - 0.5)))
+    return out
+
+CORNER = {0: [], 1: [1], 2: [2, 1], 3: [3, 1, 1], 4: [4, 2, 1, 1], 5: [5, 3, 2, 1, 1]}   # mirrors OsDraw.CORNER
+
+def rrect_mask(w, h, r):
+    prof = CORNER[r] if r in CORNER else circle_profile(2 * r)
+    m = [[True] * w for _ in range(h)]
+    for i, cut in enumerate(prof):
+        for x in range(cut):
+            for (yy, xx) in ((i, x), (i, w - 1 - x), (h - 1 - i, x), (h - 1 - i, w - 1 - x)):
+                if 0 <= yy < h and 0 <= xx < w: m[yy][xx] = False
+    return m
+
+def disc_mask(d):
+    prof = circle_profile(d)
+    m = [[True] * d for _ in range(d)]
+    for i, cut in enumerate(prof):
+        for x in range(cut):
+            for (yy, xx) in ((i, x), (i, d - 1 - x), (d - 1 - i, x), (d - 1 - i, d - 1 - x)): m[yy][xx] = False
+    return m
+
+def art(rows, pal):
+    """Char-map pixel art -> RGBA image. '.' and ' ' are transparent."""
+    h, w = len(rows), max(len(r) for r in rows)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch not in ". ": px[x, y] = pal[ch]
+    return im
+
+def mask(rows):
+    return art(rows, {"X": (255, 255, 255, 255)})
+
+
+# ===================================================================== glyphs: white masks, tinted at draw time
+G = {}
+def glyph(name, s): G[name] = [r for r in s.strip("\n").split("\n")]
+
+glyph("logo", """
+...X...
+..XXX..
+..XXX..
+.XXXXX.
+XXXXXXX
+X.XXXXX
+X.XXXXX
+.X.XXX.
+..XXX..""")
+glyph("logo_big", """
+....X....
+....X....
+...XXX...
+...XXX...
+..XXXXX..
+.XXXXXXX.
+.X.XXXXX.
+X.XXXXXXX
+X.XXXXXXX
+X.XXXXXXX
+.X.XXXXX.
+..XXXXX..""")
+glyph("home", """
+....X....
+...XXX...
+..XXXXX..
+.XXXXXXX.
+XXXXXXXXX
+.XXXXXXX.
+.XXX.XXX.
+.XXX.XXX.""")
+glyph("grid", """
+XXX.XXX
+XXX.XXX
+XXX.XXX
+.......
+XXX.XXX
+XXX.XXX
+XXX.XXX""")
+glyph("cart", """
+XX.......
+.X.......
+.XXXXXXXX
+.XXXXXXXX
+..XXXXXX.
+..XXXXX..
+..X......
+...XXXXX.
+...X...X.""")
+glyph("heart", """
+.XX...XX.
+XXXX.XXXX
+XXXXXXXXX
+XXXXXXXXX
+.XXXXXXX.
+..XXXXX..
+...XXX...
+....X....""")
+glyph("star", """
+...X...
+...X...
+XXXXXXX
+.XXXXX.
+..XXX..
+.XX.XX.
+.X...X.""")
+glyph("play", """
+X......
+XXX....
+XXXXX..
+XXXXXXX
+XXXXX..
+XXX....
+X......""")
+glyph("pause", """
+XX..XX
+XX..XX
+XX..XX
+XX..XX
+XX..XX
+XX..XX
+XX..XX""")
+glyph("next", """
+X...X....
+XX..XX...
+XXX.XXX..
+XXXXXXXX.
+XXX.XXX..
+XX..XX...
+X...X....""")
+G["prev"] = [r[::-1] for r in G["next"]]
+glyph("play_s", """
+X...
+XX..
+XXX.
+XX..
+X...""")
+glyph("shuffle", """
+.......X.
+XX...XXXX
+..X.X..X.
+...X.....
+..X.X..X.
+XX...XXXX
+.......X.""")
+glyph("repeat", """
+......X..
+.XXXXXXX.
+X.....X.X
+X.......X
+X.X.....X
+.XXXXXXX.
+..X......""")
+glyph("speaker", """
+...X.....
+..XX...X.
+XXXX.X..X
+XXXX..X.X
+XXXX.X..X
+..XX...X.
+...X.....""")
+glyph("speaker_s", """
+...X.
+..XX.
+XXXX.
+XXXX.
+XXXX.
+..XX.
+...X.""")
+glyph("cc", """
+.XXXXXXX.
+XXX.....X
+XXX.....X
+.XXXXXXX.
+.........
+.XXXXXXX.
+X.....XXX
+X.....XXX
+.XXXXXXX.""")
+glyph("note", """
+..XXXXXX
+..XXXXXX
+..X....X
+..X....X
+..X....X
+XXX..XXX
+XXX.XXXX
+XX...XX.""")
+glyph("disc", """
+..XXXXX..
+.XX...XX.
+XX.....XX
+X...X...X
+X..XXX..X
+X...X...X
+XX.....XX
+.XX...XX.
+..XXXXX..""")
+glyph("person", """
+..XXX..
+.XXXXX.
+.XXXXX.
+..XXX..
+.......
+.XXXXX.
+XXXXXXX
+XXXXXXX""")
+glyph("list", """
+X.XXXXXX
+........
+X.XXXXXX
+........
+X.XXXXXX
+........
+X.XXXXXX""")
+glyph("folder", """
+XXX......
+XXXXXXXXX
+X........
+XXXXXXXXX
+XXXXXXXXX
+XXXXXXXXX
+XXXXXXXXX""")
+glyph("plus", """
+...X...
+...X...
+...X...
+XXXXXXX
+...X...
+...X...
+...X...""")
+glyph("minus", """
+XXXXXXX""")
+glyph("x", """
+X.....X
+.X...X.
+..X.X..
+...X...
+..X.X..
+.X...X.
+X.....X""")
+glyph("check", """
+......X
+.....XX
+X...XX.
+XX.XX..
+.XXX...
+..X....""")
+glyph("chev_r", """
+X...
+XX..
+.XX.
+..XX
+.XX.
+XX..
+X...""")
+G["chev_l"] = [r[::-1] for r in G["chev_r"]]
+glyph("chev_r_s", """
+X..
+.X.
+..X
+.X.
+X..""")
+glyph("chev_d", """
+X.....X
+XX...XX
+.XX.XX.
+..XXX..
+...X...""")
+glyph("image", """
+XXXXXXXXX
+X.......X
+X.XX....X
+X.XX..X.X
+X....XXXX
+X.X.XXXXX
+XXXXXXXXX""")
+glyph("monitor", """
+XXXXXXXXX
+X.......X
+X.......X
+X.......X
+XXXXXXXXX
+...XXX...
+..XXXXX..""")
+glyph("gear", """
+....X....
+.X.XXX.X.
+..XXXXX..
+.XXX.XXX.
+XXX...XXX
+.XXX.XXX.
+..XXXXX..
+.X.XXX.X.
+....X....""")
+glyph("sun", """
+....X....
+.X.....X.
+...XXX...
+..XXXXX..
+X.XXXXX.X
+..XXXXX..
+...XXX...
+.X.....X.
+....X....""")
+glyph("sun_s", """
+X..X..X
+.......
+..XXX..
+X.XXX.X
+..XXX..
+.......
+X..X..X""")
+glyph("moon", """
+..XXX..
+.XXX...
+XXX....
+XXX....
+XXX....
+.XXX..X
+..XXXX.""")
+glyph("power", """
+....X....
+.X..X..X.
+X...X...X
+X...X...X
+X.......X
+X.......X
+.X.....X.
+..XXXXX..""")
+glyph("appearance", """
+..XXXXX..
+.X..XXXX.
+X...XXXXX
+X...XXXXX
+X...XXXXX
+X...XXXXX
+X...XXXXX
+.X..XXXX.
+..XXXXX..""")
+glyph("info", """
+..XXX..
+.XX.XX.
+XXXXXXX
+XXX.XXX
+XXX.XXX
+.XX.XX.
+..XXX..""")
+glyph("search", """
+.XXX....
+X...X...
+X...X...
+X...X...
+.XXX....
+....X...
+.....X..
+......X.""")
+glyph("bag", """
+..XXX..
+.X...X.
+XXXXXXX
+XXXXXXX
+XXXXXXX
+XXXXXXX
+XXXXXXX""")
+glyph("wallet", """
+.XXXXXXX.
+XXXXXXXXX
+XXXXXX..X
+XXXXXX..X
+XXXXXXXXX
+XXXXXXXXX""")
+glyph("tl_x", "X.X\n.X.\nX.X")
+glyph("tl_min", "...\nXXX\n...")
+glyph("tl_plus", ".X.\nXXX\n.X.")
+glyph("dot", "XX\nXX")
+# circle masks: traffic lights, switch knobs, slider knobs, artist photos (ring of the background colour)
+for d in (5, 7, 8, 9, 12, 16):
+    G[f"disc{d}"] = ["".join("X" if v else "." for v in row) for row in disc_mask(d)]
+def corner_cut(d):
+    """Inverse of a disc: paints the corners outside a circle of diameter d (used to round photos)."""
+    m = disc_mask(d); return ["".join("." if v else "X" for v in row) for row in m]
+for d in (64,):
+    G[f"round{d}"] = corner_cut(d)
+# rounded-corner cut for covers: radius 3, painted in the background colour over each corner of a square image
+G["corner_tl"] = ["XXX", "X..", "X.."]
+G["corner_tr"] = [r[::-1] for r in G["corner_tl"]]
+G["corner_bl"] = G["corner_tl"][::-1]
+G["corner_br"] = G["corner_tr"][::-1]
+
+
+# ===================================================================== colour sprites
+C = {}   # name -> Image
+
+def gradient_shape(w, h, m, top, bottom, step=12, hl=True):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    for y in range(h):
+        t = y / max(1, h - 1)
+        col = mix(top, bottom, t)
+        for x in range(w):
+            if not m[y][x]: continue
+            px[x, y] = (dither_q(col[0], x, y, step), dither_q(col[1], x, y, step), dither_q(col[2], x, y, step), 255)
+    if hl:   # one-pixel light rim on top, darker rim at the bottom: reads as a soft bevel at 1x
+        for x in range(w):
+            for y in range(h):
+                if m[y][x]:
+                    px[x, y] = mix(px[x, y], (255, 255, 255, 255), 0.35); break
+            for y in range(h - 1, -1, -1):
+                if m[y][x]:
+                    px[x, y] = mix(px[x, y], (0, 0, 0, 255), 0.18); break
+    return im
+
+def paste(dst, src, x, y): dst.alpha_composite(src, (x, y))
+
+def app_icon(top, bottom, motif, mx=None, my=None):
+    im = gradient_shape(24, 24, rrect_mask(24, 24, 5), hexc(top), hexc(bottom))
+    if motif is not None:
+        mx = (24 - motif.width) // 2 if mx is None else mx
+        my = (24 - motif.height) // 2 if my is None else my
+        # soft drop shadow under the motif, one pixel down
+        sh = Image.new("RGBA", motif.size, (0, 0, 0, 0)); sp = sh.load(); mp = motif.load()
+        for y in range(motif.height):
+            for x in range(motif.width):
+                if mp[x, y][3]: sp[x, y] = (0, 0, 0, 60)
+        paste(im, sh, mx, my + 1); paste(im, motif, mx, my)
+    return im
+
+BURGER = art("""
+....bbbbbb....
+..bbbsbbbbbb..
+.bbbbbbbsbbbb.
+bsbbbbbbbbbbsb
+bbbbbbbbbbbbbb
+gggggggggggggg
+.gyyyyyyyyyyg.
+pppppppppppppp
+PPPPPPPPPPPPPP
+rrrrrrrrrrrrrr
+BBBBBBBBBBBBBB
+.BBBBBBBBBBBB.""".strip("\n").split("\n"),
+    {"b": hexc("F6B85E"), "s": hexc("FFF4D6"), "g": hexc("67CF5C"), "y": hexc("FFD63A"), "p": hexc("8A4A2F"),
+     "P": hexc("6B3522"), "r": hexc("F0533F"), "B": hexc("E49A46")})
+def pick_motif():
+    """Pickaxe: handle from bottom-left to top-right, head arc centred on the handle base."""
+    im = Image.new("RGBA", (14, 14), (0, 0, 0, 0)); px = im.load()
+    cx, cy = 2.0, 12.0
+    for y in range(14):
+        for x in range(14):
+            dx, dy = x + 0.5 - cx, cy - (y + 0.5); r = math.hypot(dx, dy); a = math.degrees(math.atan2(dy, dx))
+            if 8.6 <= r <= 11.0 and 4 <= a <= 86:
+                px[x, y] = hexc("EFFFFF") if r > 9.9 else hexc("74DDE9")
+    for k in range(9):
+        x, y = 1 + k, 12 - k
+        for (xx, yy, col) in ((x, y, "C98A4E"), (x + 1, y, "8C5528")):
+            if xx < 14 and px[xx, yy][3] == 0: px[xx, yy] = hexc(col)
+    return im
+PICK = pick_motif()
+NOTE_W = art("""
+.....wwwwwww
+...wwwwwwwww
+...wwwww...w
+...w.......w
+...w.......w
+...w.......w
+...w.......w
+.www.....www
+wwww....wwww
+wwww....wwww
+.ww......ww.""".strip("\n").split("\n"), {"w": (255, 255, 255, 255)})
+def gear_motif(n=14):
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load(); c = n / 2
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - c, y + 0.5 - c; r = math.hypot(dx, dy); a = math.degrees(math.atan2(dy, dx)) % 45
+            tooth = min(a, 45 - a) < 11
+            if r <= 2.3: continue
+            if r <= 5.0 or (tooth and r <= 6.9):
+                px[x, y] = hexc("FFFFFF") if dx + dy < -1 else hexc("E3E6EA") if dx + dy < 3 else hexc("C4C9D0")
+    return im
+GEAR = gear_motif()
+
+C["app_food"] = app_icon("FF8A5C", "EF3E5C", BURGER)
+C["app_tools"] = app_icon("37C9B8", "11807E", PICK)
+C["app_music"] = app_icon("C17BFF", "6A35F0", NOTE_W)
+C["app_settings"] = app_icon("A9AEB6", "5D636D", GEAR)
+
+def folder_icon():
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0))
+    back = gradient_shape(22, 15, rrect_mask(22, 15, 2), hexc("4AA3F0"), hexc("2F83D8"), hl=False)
+    tab = gradient_shape(9, 4, rrect_mask(9, 4, 1), hexc("4AA3F0"), hexc("3D96E8"), hl=False)
+    front = gradient_shape(22, 13, rrect_mask(22, 13, 2), hexc("8FD0FF"), hexc("55AFF6"))
+    paste(im, tab, 1, 4); paste(im, back, 1, 6); paste(im, front, 1, 9)
+    note = mask(G["note"]).copy(); n = note.load()
+    for y in range(note.height):
+        for x in range(note.width):
+            if n[x, y][3]: n[x, y] = (40, 120, 205, 255)
+    paste(im, note, 8, 12)
+    return im
+C["app_folder"] = folder_icon()
+
+# currencies, 9x9
+INGOT = """
+.........
+.........
+..aaaaa..
+.abbbbca.
+abbbbbcca
+acccccdda
+.aaaaaaa.
+.........
+........."""
+C["cur_iron"] = art(INGOT.strip("\n").split("\n"), {"a": hexc("6E6E72"), "b": hexc("F2F2F2"), "c": hexc("C9C9CD"), "d": hexc("9D9DA2")})
+C["cur_gold"] = art(INGOT.strip("\n").split("\n"), {"a": hexc("A8701A"), "b": hexc("FFF59A"), "c": hexc("FCCB3A"), "d": hexc("E09A1E")})
+C["cur_emerald"] = art("""
+....a....
+...aba...
+..abbca..
+.abbbcca.
+.abbccda.
+.abbccda.
+..abcda..
+...ada...
+....a....""".strip("\n").split("\n"), {"a": hexc("0B6E3A"), "b": hexc("7CF2A4"), "c": hexc("22C268"), "d": hexc("12974E")})
+C["cur_diamond"] = art("""
+.........
+.aaaaaaa.
+abbcbccda
+abbbccdda
+.abbccda.
+..abcda..
+...ada...
+....a....
+.........""".strip("\n").split("\n"), {"a": hexc("1C7F8C"), "b": hexc("D6FFFB"), "c": hexc("66E6E0"), "d": hexc("2DB5B9")})
+
+# weather, 16x16
+def wx_sun():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = im.load()
+    for (x, y) in ((7, 0), (8, 0), (7, 15), (8, 15), (0, 7), (0, 8), (15, 7), (15, 8), (2, 2), (13, 2), (2, 13), (13, 13), (3, 3), (12, 3), (3, 12), (12, 12)):
+        px[x, y] = hexc("FFC83D")
+    d = disc_mask(10)
+    for y in range(10):
+        for x in range(10):
+            if d[y][x]: px[3 + x, 3 + y] = hexc("FFE47A") if (x + y) < 7 else hexc("FFC83D")
+    return im
+def wx_moon():
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = im.load()
+    a, b = disc_mask(12), disc_mask(10)
+    for y in range(12):
+        for x in range(12):
+            if a[y][x]:
+                bx, by = x - 4, y + 1
+                if 0 <= bx < 10 and 0 <= by < 10 and b[by][bx]: continue
+                px[1 + x, 2 + y] = hexc("FFF0B3")
+    for (x, y) in ((12, 2), (14, 6), (11, 9)): px[x, y] = hexc("FFFFFF")
+    return im
+def cloud(px, ox, oy, light, dark):
+    for (cx, cy, d) in ((3, 4, 6), (6, 1, 8), (9, 3, 6)):
+        m = disc_mask(d)
+        for y in range(d):
+            for x in range(d):
+                if m[y][x]: px[ox + cx - 3 + x, oy + cy + y] = light
+    for x in range(1, 14): px[ox + x, oy + 9] = dark; px[ox + x, oy + 8] = light
+def wx_cloud(kind):
+    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = im.load()
+    light, dark = (hexc("FFFFFF"), hexc("D5DEE8")) if kind == "snow" else (hexc("E9EEF4"), hexc("B9C3CF"))
+    cloud(px, 1, 1, light, dark)
+    if kind == "rain":
+        for (x, y) in ((4, 12), (3, 14), (8, 12), (7, 14), (12, 12), (11, 14)): px[x, y] = hexc("5BB8FF")
+    if kind == "snow":
+        for (x, y) in ((4, 13), (8, 14), (12, 13)):
+            for (dx, dy) in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): px[x + dx, y + dy] = hexc("FFFFFF")
+    if kind == "thunder":
+        for (x, y) in ((8, 10), (7, 11), (6, 12), (7, 12), (8, 12), (7, 13), (6, 14)): px[x, y] = hexc("FFD43B")
+    return im
+C["wx_clear"], C["wx_night"] = wx_sun(), wx_moon()
+for k in ("rain", "snow", "thunder"): C[f"wx_{k}"] = wx_cloud(k)
+
+# default album cover, 48x48
+def cover_default():
+    im = Image.new("RGBA", (48, 48)); px = im.load()
+    a, b = hexc("FF8FB1"), hexc("7B5CFA")
+    for y in range(48):
+        for x in range(48):
+            col = mix(a, b, (x + y) / 94)
+            px[x, y] = (dither_q(col[0], x, y, 10), dither_q(col[1], x, y, 10), dither_q(col[2], x, y, 10), 255)
+    note = NOTE_W.resize((24, 22), Image.NEAREST)
+    paste(im, note, 12, 13)
+    return im
+C["cover_default"] = cover_default()
+
+# soft pattern tile used on product cards (white dots on transparent, tinted/alpha'd in Java)
+C["pattern"] = art("""
+X.......
+........
+........
+........
+....X...
+........
+........
+........""".strip("\n").split("\n"), {"X": (255, 255, 255, 255)})
+
+
+# ===================================================================== atlas packing
+def pack(sprites, size=256):
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0)); pos = {}; sky = [0] * size
+    for name, spr in sorted(sprites.items(), key=lambda t: (-t[1].height, -t[1].width, t[0])):
+        w, h = spr.size; best = None
+        for x in range(0, size - w - 1):
+            y = max(sky[x:x + w + 1])
+            if y + h + 1 <= size and (best is None or (y, x) < best): best = (y, x)
+        assert best, f"atlas full at {name}"
+        y, x = best
+        for i in range(x, x + w + 1): sky[i] = y + h + 1
+        im.alpha_composite(spr, (x, y)); pos[name] = (x, y, w, h)
+    return im, pos
+
+SPRITES = {f"g_{k}": mask(v) for k, v in G.items()}
+SPRITES.update(C)
+atlas, POS = pack(SPRITES)
+atlas.save(f"{TEX}/atlas.png")
+
+
+# ===================================================================== wallpapers: layered waves, quantised + dithered
+def render_waves(spec, seed=1, stars=0, tilt=0.0):
+    """spec: sky (top, bottom) + list of layers (base_y, [(amp, period, phase)], top_col, bottom_col, rim_col)."""
+    sky_top, sky_bot, layers = spec
+    R = random.Random(seed)
+    buf = [[None] * W for _ in range(H)]
+    for y in range(H):
+        col = mix(sky_top, sky_bot, y / (H - 1))
+        for x in range(W): buf[y][x] = col
+    for _ in range(stars):
+        x, y = R.randrange(W), R.randrange(int(H * 0.55))
+        buf[y][x] = mix(buf[y][x], (255, 255, 240), 0.6 + R.random() * 0.4)
+    for (base, waves, c_top, c_bot, rim) in layers:
+        tops = []
+        for x in range(W):
+            t = base + tilt * (x - W / 2) + sum(a * math.sin(2 * math.pi * x / p + ph) for (a, p, ph) in waves)
+            tops.append(t)
+        for x in range(W):
+            top = tops[x]; it = int(math.floor(top))
+            for y in range(max(0, it), H):
+                k = (y - top) / max(1.0, H - top)
+                col = mix(c_top, c_bot, min(1.0, k * 1.6))
+                if y - top < 7:   # light catching the crest
+                    col = mix(col, rim, (1 - (y - top) / 7) * 0.55)
+                buf[y][x] = col
+            # soft shadow the layer casts on what is behind it, just above the crest
+            for d in range(1, 5):
+                y = it - d
+                if 0 <= y < H: buf[y][x] = mix(buf[y][x], (0, 0, 0), 0.05 * (5 - d) / 4)
+    im = Image.new("RGB", (W, H)); px = im.load()
+    for y in range(H):
+        for x in range(W):
+            c = buf[y][x]; px[x, y] = (dither_q(c[0], x, y, 6), dither_q(c[1], x, y, 6), dither_q(c[2], x, y, 6))
+    return im
+
+P = math.pi
+WALLS = [
+    ("sky", ((120, 186, 255), (214, 236, 255), [
+        (150, [(26, 520, 0.4), (8, 170, 1.2)], (162, 210, 255), (96, 160, 245), (240, 248, 255)),
+        (200, [(22, 460, 2.2), (7, 130, 0.3)], (120, 180, 250), (60, 120, 230), (225, 240, 255)),
+        (250, [(18, 400, 4.0), (6, 110, 2.0)], (80, 140, 236), (40, 92, 210), (200, 228, 255))]), 3, 0),
+    ("ocean", ((20, 66, 150), (70, 150, 230), [
+        (120, [(30, 600, 1.0), (10, 190, 0.0)], (40, 120, 220), (16, 60, 160), (140, 210, 255)),
+        (180, [(26, 500, 3.0), (8, 150, 1.5)], (28, 96, 200), (10, 44, 130), (110, 190, 255)),
+        (240, [(20, 420, 5.0), (7, 120, 0.7)], (18, 70, 170), (8, 30, 100), (90, 170, 250))]), 5, 0),
+    ("meadow", ((150, 214, 255), (226, 246, 236), [
+        (160, [(24, 560, 0.2), (8, 180, 2.0)], (150, 220, 140), (90, 180, 110), (230, 255, 220)),
+        (210, [(20, 480, 2.6), (7, 140, 0.4)], (90, 190, 120), (40, 140, 96), (200, 250, 200)),
+        (260, [(16, 400, 4.4), (6, 120, 1.0)], (50, 150, 110), (20, 100, 80), (170, 235, 190))]), 2, 0),
+    ("sunset", ((255, 150, 120), (255, 214, 150), [
+        (110, [(34, 620, 0.6), (10, 210, 1.4)], (255, 120, 120), (240, 60, 110), (255, 220, 200)),
+        (170, [(30, 520, 2.8), (9, 160, 0.2)], (246, 70, 120), (190, 40, 140), (255, 190, 200)),
+        (230, [(24, 440, 4.8), (8, 130, 1.8)], (170, 50, 160), (100, 30, 140), (240, 150, 220)),
+        (285, [(14, 380, 1.1), (5, 110, 3.0)], (90, 40, 150), (50, 20, 110), (200, 140, 240))]), 7, 0),
+    ("night", ((10, 12, 40), (52, 40, 110), [
+        (190, [(26, 560, 1.4), (8, 170, 0.6)], (70, 56, 150), (36, 28, 100), (150, 130, 240)),
+        (240, [(20, 470, 3.6), (7, 140, 2.2)], (44, 36, 120), (20, 16, 70), (120, 100, 220)),
+        (285, [(14, 400, 0.8), (5, 120, 1.1)], (28, 22, 84), (12, 10, 46), (100, 80, 200))]), 11, 160),
+    ("lagoon", ((90, 220, 236), (200, 246, 244), [
+        (150, [(24, 520, 2.0), (8, 170, 0.8)], (60, 200, 210), (20, 150, 180), (220, 255, 250)),
+        (205, [(20, 460, 4.2), (7, 140, 2.6)], (30, 170, 190), (10, 120, 160), (200, 250, 250)),
+        (262, [(14, 420, 1.6), (6, 120, 0.2)], (250, 226, 170), (226, 190, 130), (255, 248, 220))]), 13, 0),
+]
+WALL_NAMES = {"sky": ("Утро", "Morning"), "ocean": ("Океан", "Ocean"), "meadow": ("Холмы", "Hills"),
+              "sunset": ("Закат", "Sunset"), "night": ("Ночь", "Night"), "lagoon": ("Лагуна", "Lagoon")}
+WALL_IMG = {}
+TILT = {"sky": 0.08, "ocean": -0.12, "meadow": 0.07, "sunset": -0.2, "night": 0.1, "lagoon": -0.06}
+for name, spec, seed, stars in WALLS:
+    WALL_IMG[name] = render_waves(spec, seed, stars, TILT[name])
+    WALL_IMG[name].save(f"{TEX}/wall_{name}.png")
+
+
+for name, im in WALL_IMG.items():
+    im.resize((72, 48), Image.LANCZOS).save(f"{TEX}/thumb_{name}.png")
+
+
+# ===================================================================== banners
+def banner(w, h, c0, c1, deco, seed=1):
+    im = Image.new("RGBA", (w, h)); px = im.load(); R = random.Random(seed)
+    buf = [[mix(c0, c1, (x / w) * 0.8 + (y / h) * 0.2) for x in range(w)] for y in range(h)]
+    deco(buf, w, h, R)
+    for y in range(h):
+        for x in range(w):
+            c = buf[y][x]; px[x, y] = (dither_q(c[0], x, y, 8), dither_q(c[1], x, y, 8), dither_q(c[2], x, y, 8), 255)
+    m = rrect_mask(w, h, 4)
+    for y in range(h):
+        for x in range(w):
+            if not m[y][x]: px[x, y] = (0, 0, 0, 0)
+    return im
+
+def blob(buf, cx, cy, r, col, a):
+    h, w = len(buf), len(buf[0])
+    for y in range(max(0, int(cy - r)), min(h, int(cy + r) + 1)):
+        for x in range(max(0, int(cx - r)), min(w, int(cx + r) + 1)):
+            d = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            if d <= r: buf[y][x] = mix(buf[y][x], col, a * (1 - (d / r) ** 3))
+
+def deco_food(buf, w, h, R):
+    blob(buf, w - 52, h / 2, 46, (255, 236, 200), 0.55)
+    blob(buf, w - 52, h / 2, 30, (255, 250, 235), 0.45)
+    for _ in range(26):
+        x, y = R.randrange(w // 2, w), R.randrange(h)
+        col = R.choice([(255, 255, 255), (255, 214, 90), (255, 160, 190)])
+        for (dx, dy) in ((0, 0), (1, 0), (0, 1), (1, 1))[: R.choice((1, 4))]:
+            if x + dx < w and y + dy < h: buf[y + dy][x + dx] = col
+    for x in range(w):   # wavy lighter band along the bottom
+        t = int(h - 9 + 3 * math.sin(x / 13))
+        for y in range(t, h): buf[y][x] = mix(buf[y][x], (255, 255, 255), 0.14)
+
+def deco_tools(buf, w, h, R):
+    for _ in range(40):
+        x, y = R.randrange(w), R.randrange(h // 2)
+        buf[y][x] = mix(buf[y][x], (255, 255, 255), 0.7 if R.random() < 0.3 else 0.35)
+    blob(buf, w - 50, h / 2 + 4, 40, (120, 255, 230), 0.35)
+    for (base, amp, per, col) in ((h - 22, 12, 60, (20, 70, 90)), (h - 12, 8, 37, (12, 46, 66))):
+        for x in range(w):
+            t = int(base - amp * abs(((x / per) % 2) - 1) * 2 + amp)
+            for y in range(max(0, t), h): buf[y][x] = col
+    for (x, y) in ((w - 90, 14), (w - 24, 10), (w - 70, 40), (40, 8)):
+        for (dx, dy) in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+            if 0 <= x + dx < w and 0 <= y + dy < h: buf[y + dy][x + dx] = (255, 255, 255)
+
+def deco_music(buf, w, h, R):
+    for k, (amp, per, ph, a) in enumerate(((10, 160, 0.0, 0.18), (8, 120, 2.0, 0.14), (6, 90, 4.0, 0.12))):
+        base = h * (0.45 + 0.16 * k)
+        for x in range(w):
+            t = base + amp * math.sin(2 * P * x / per + ph)
+            for y in range(max(0, int(t)), h): buf[y][x] = mix(buf[y][x], (255, 255, 255), a)
+    blob(buf, w * 0.82, h * 0.3, 40, (255, 210, 240), 0.35)
+
+BANNERS = {"food": banner(312, 64, (255, 128, 92), (239, 62, 92), deco_food, 3),
+           "tools": banner(312, 64, (22, 86, 118), (18, 128, 118), deco_tools, 5),
+           "music": banner(296, 72, (150, 96, 255), (255, 110, 160), deco_music, 7)}
+for k, im in BANNERS.items(): im.save(f"{TEX}/banner_{k}.png")
+
+
+# ===================================================================== CRT scanlines + vignette
+def scan():
+    im = Image.new("RGBA", (W, H)); px = im.load()
+    for y in range(H):
+        for x in range(W):
+            dx, dy = (x - W / 2) / (W / 2), (y - H / 2) / (H / 2)
+            v = max(0.0, (dx * dx + dy * dy) - 0.55) * 0.55
+            a = v * 255
+            a = dither_q(a, x, y, 16)
+            if y % 2 == 1: a += 18
+            px[x, y] = (6, 10, 18, min(255, a))
+    return im
+scan().save(f"{TEX}/scan.png")
+
+
+# ===================================================================== the in-world monitor: wallpaper + menu bar + dock
+DOCK_APPS = ["app_food", "app_tools", "app_music", "app_settings"]
+def idle(name):
+    im = WALL_IMG[name].convert("RGBA")
+    bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))
+    lg = mask(G["logo"]); lp = lg.load()
+    for y in range(lg.height):
+        for x in range(lg.width):
+            if lp[x, y][3]: lp[x, y] = (30, 30, 34, 255)
+    im.alpha_composite(lg, (7, 1))
+    SLOT = 28; dw = 4 + 4 * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, 284   # = Shell.DOCK_*
+    m = rrect_mask(dw, 32, 4)
+    dock = Image.new("RGBA", (dw, 32)); dp = dock.load()
+    for y in range(32):
+        for x in range(dw):
+            if m[y][x]: dp[x, y] = (255, 255, 255, 102)
+    im.alpha_composite(dock, (dx, dy))
+    for k, a in enumerate(DOCK_APPS):
+        im.alpha_composite(C[a], (dx + 4 + k * SLOT + 2, dy + 4))
+    for y in range(dy + 5, dy + 27): im.putpixel((dx + 4 + 4 * SLOT + 4, y), (200, 200, 205, 255))
+    im.alpha_composite(C["app_folder"], (dx + 4 + 4 * SLOT + 9 + 2, dy + 4))
+    return im.convert("RGB")
+for name in WALL_IMG: idle(name).save(f"{TEX}/idle_{name}.png")
+for old in ("ov_desktop", "ov_music", "ov_shop", "ov_settings", "ov_scan"):
+    p = f"{TEX}/{old}.png"
+    if os.path.exists(p): os.remove(p)
+
+
+# ===================================================================== strings (checked with Minecraft font advances, 1 font px = 1 OS px)
+ADV = json.load(open(f"{HERE}/mc_font_widths.json"))["advance"]
+def mc_width(s, bold=False): return sum(ADV.get(c, 8) + (1 if bold else 0) for c in s)
+STRINGS = {}; TOO_WIDE = []
+def S(key, ru, en, max_px, bold=False):
+    for lang, s in (("ru", ru), ("en", en)):
+        w = mc_width(s.replace("%s", "00"), bold)
+        if w > max_px: TOO_WIDE.append(f"[{lang}] '{s}' is {w}px, box is {max_px}px ({key})")
+    STRINGS[key] = (ru, en)
+
+exec(open(f"{HERE}/os_strings.py", encoding="utf-8").read())
+for k, (ru, en) in WALL_NAMES.items(): S(f"os.retrotech.wall.{k}", ru, en, 72)
+assert not TOO_WIDE, "strings do not fit:\n  " + "\n  ".join(TOO_WIDE)
+
+for lang, idx in (("ru_ru", 0), ("en_us", 1)):
+    p = f"{ASSETS}/lang/{lang}.json"
+    d = json.load(open(p, encoding="utf-8"))
+    d = {k: v for k, v in d.items() if not k.startswith("os.retrotech.")}
+    for k, v in STRINGS.items(): d[k] = v[idx]
+    json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+
+
+# ===================================================================== java
+with open(f"{JAVA}/OsAtlas.java", "w") as f:
+    f.write("// GENERATED by tools/gen_os.py — do not edit by hand.\npackage com.retrotech.client.os.gen;\n\n")
+    f.write("import com.retrotech.client.os.Sprite;\n\n/** Sprites of atlas.png. G_* are white masks (tinted when drawn), the rest are colour pixel art. */\n")
+    f.write("public final class OsAtlas {\n    private OsAtlas() {}\n")
+    f.write("    public static final int SIZE = 256;\n")
+    for name, (x, y, w, h) in sorted(POS.items()):
+        f.write(f"    public static final Sprite {name.upper()} = new Sprite({x}, {y}, {w}, {h});\n")
+    f.write("    public static final String[] WALLPAPERS = {" + ", ".join(f'"{n}"' for n, *_ in WALLS) + "};\n")
+    f.write("    public static final int[] BANNER_FOOD = {312, 64}, BANNER_TOOLS = {312, 64}, BANNER_MUSIC = {296, 72};\n")
+    f.write("}\n")
+
+print(f"sprites {len(POS)}, wallpapers {len(WALLS)}, strings {len(STRINGS)} (all fit in ru & en)")

@@ -231,6 +231,16 @@ public final class Deliveries extends SavedData {
         }
     }
 
+    /** Заказчик вышел из игры, пока котик ехал: заказ снова ждёт, при входе курьер выедет заново. */
+    public void onOwnerGone(int id) {
+        Order o = orders.get(id);
+        if (o == null || !o.active()) return;
+        o.status = Order.WAITING;
+        o.courier = null;
+        o.progress = 0;
+        setDirty();
+    }
+
     /** Котик вручил посылку (или положил её в инвентарь сам, если игрок долго не забирал). */
     public void onHanded(MinecraftServer server, int id) {
         Order o = orders.get(id);

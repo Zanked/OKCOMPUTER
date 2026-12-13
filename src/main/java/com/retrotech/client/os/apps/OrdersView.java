@@ -237,9 +237,12 @@ final class OrdersView {
         for (int i = 0; i + 1 < l.size(); i += 2) {
             Catalog.Entry e = Catalog.get(l.get(i));
             if (e == null) continue;
-            int k = i / 2, cx = x0 + 10 + (k % 4) * 34, cy = LOW_Y + 22 + (k / 4) * 22;
+            int k = i / 2, cx = x0 + 10 + (k % 5) * 26, cy = LOW_Y + 22 + (k / 5) * 22;
             item(g, new ItemStack(e.item()), cx, cy, 16);
-            text(g, "×" + e.count() * l.get(i + 1), cx + 17, cy + 5, Theme.TEXT2, false, 16);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);     // число поверх предмета, как в инвентаре
+            textRight(g, String.valueOf(e.count() * l.get(i + 1)), cx + 19, cy + 10, Theme.TEXT, true, 20);
+            g.pose().popPose();
             paid[e.currency()] += e.price() * l.get(i + 1);
         }
         int x = x0 + 10;

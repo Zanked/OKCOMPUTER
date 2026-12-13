@@ -173,7 +173,12 @@ public class CourierCat extends PathfinderMob {
             return;
         }
         ServerPlayer player = level.getServer().getPlayerList().getPlayer(owner);
-        if (player == null || player.level() != level || !player.isAlive() || ++life > MAX_LIFE || getY() < level.getMinBuildHeight()) {
+        if (player == null) {                    // игрок вышел из игры: заказ подождёт его и приедет снова
+            deliveries.onOwnerGone(orderId);
+            vanish(level);
+            return;
+        }
+        if (player.level() != level || !player.isAlive() || ++life > MAX_LIFE || getY() < level.getMinBuildHeight()) {
             fail(level, deliveries);
             return;
         }

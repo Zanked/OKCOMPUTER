@@ -1,0 +1,222 @@
+{
+ "parent": "minecraft:block/block",
+ "ambientocclusion": false,
+ "render_type": "minecraft:solid",
+ "textures": {
+  "t": "uyut:block/laptop_sakura",
+  "particle": "uyut:block/laptop_sakura"
+ },
+ "elements": [
+  {
+   "name": "base",
+   "from": [
+    3,
+    0,
+    3.5
+   ],
+   "to": [
+    13,
+    0.5,
+    10.5
+   ],
+   "faces": {
+    "up": {
+     "uv": [
+      0.0,
+      0.0,
+      5.0,
+      3.5
+     ],
+     "texture": "#t"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      3.5,
+      1.0,
+      4.5
+     ],
+     "texture": "#t",
+     "cullface": "down"
+    },
+    "north": {
+     "uv": [
+      1.0,
+      3.5,
+      6.0,
+      3.75
+     ],
+     "texture": "#t"
+    },
+    "east": {
+     "uv": [
+      6.0,
+      3.5,
+      9.5,
+      3.75
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      6.0,
+      3.5,
+      9.5,
+      3.75
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      1.0,
+      3.5,
+      6.0,
+      3.75
+     ],
+     "texture": "#t"
+    }
+   }
+  },
+  {
+   "name": "lid",
+   "from": [
+    3,
+    0.5,
+    10
+   ],
+   "to": [
+    13,
+    7.5,
+    10.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      10.0,
+      0.0,
+      15.0,
+      3.5
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      5.0,
+      0.0,
+      10.0,
+      3.5
+     ],
+     "texture": "#t"
+    },
+    "up": {
+     "uv": [
+      1.0,
+      3.5,
+      6.0,
+      3.75
+     ],
+     "texture": "#t"
+    },
+    "east": {
+     "uv": [
+      15.0,
+      0.0,
+      15.25,
+      3.5
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      15.0,
+      0.0,
+      15.25,
+      3.5
+     ],
+     "texture": "#t"
+    }
+   },
+   "rotation": {
+    "angle": 22.5,
+    "axis": "x",
+    "origin": [
+     8,
+     0.5,
+     10.5
+    ]
+   }
+  }
+ ],
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "scale": [
+    0.625,
+    0.625,
+    0.625
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "ground": {
+   "translation": [
+    0,
+    3,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    0,
+    2.5,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    0,
+    225,
+    0
+   ],
+   "scale": [
+    0.4,
+    0.4,
+    0.4
+   ]
+  }
+ }
+}

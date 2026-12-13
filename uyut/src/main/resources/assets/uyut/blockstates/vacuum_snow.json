@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "uyut:block/vacuum_snow"
+    },
+    "facing=east": {
+      "model": "uyut:block/vacuum_snow",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "uyut:block/vacuum_snow",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "uyut:block/vacuum_snow",
+      "y": 270
+    }
+  }
+}

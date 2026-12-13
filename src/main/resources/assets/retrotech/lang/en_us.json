@@ -1,12 +1,7 @@
 {
   "block.retrotech.computer_cream": "Retro Computer (Classic)",
   "block.retrotech.computer_honey": "Retro Computer (Honey)",
-  "block.retrotech.computer_citrus": "Retro Computer (Citrus)",
-  "block.retrotech.computer_cherry": "Retro Computer (Cherry)",
+  "block.retrotech.computer_mint": "Retro Computer (Mint)",
   "block.retrotech.computer_sakura": "Retro Computer (Sakura)",
-  "block.retrotech.computer_lavender": "Retro Computer (Lavender)",
-  "block.retrotech.computer_sky": "Retro Computer (Night Sky)",
-  "block.retrotech.computer_mint": "Retro Computer (Meadow)",
-  "block.retrotech.computer_snow": "Retro Computer (Snow)",
   "itemGroup.retrotech": "RetroTech: Deco & Electronics"
 }

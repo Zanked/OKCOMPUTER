@@ -19,7 +19,7 @@ button:hover{background:#3a3560}button.on{background:#8e8bd6;color:#16142a}
 .t b{color:#b2b0e8;font-size:16px}
 </style></head><body>
 <canvas id="c"></canvas>
-<div class="t"><b>RetroTech · Computer</b><br>4 расцветки · 27 элементов · 64px на блок · NeoForge 1.21.1</div>
+<div class="t"><b>RetroTech · Computer</b><br>4 расцветки · 18 элементов · 32px на блок · NeoForge 1.21.1</div>
 <div class="ui">__COLORBTNS__
 <button id="nt">☾ Ночь</button><button id="rt" class="on">↻ Вращение</button><button id="gr">▦ Сетка блока</button></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -111,6 +111,6 @@ function frame(ms){
 window.__frame=frame; window.__cam=cam; window.__ctl=ctl;
 if(!window.__noloop) R.setAnimationLoop(t=>frame(t));
 </script></body></html>"""
-NAMES = {"cream": "Классика", "honey": "Мёд", "mint": "Мята", "sakura": "Сакура"}
+NAMES = {"cream": "Классика", "honey": "Мёд", "sky": "Голубой", "sakura": "Сакура"}
 btns = "".join(f'<button data-c="{k}" class="c">{v}</button>' for k, v in NAMES.items())
 open(out, "w").write(html.replace("__DATA__", json.dumps(data)).replace("__COLORBTNS__", btns))

@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "retrotech:computer_mint"
+          "name": "retrotech:computer_sky"
         }
       ],
       "conditions": [
@@ -16,5 +16,5 @@
       ]
     }
   ],
-  "random_sequence": "retrotech:blocks/computer_mint"
+  "random_sequence": "retrotech:blocks/computer_sky"
 }

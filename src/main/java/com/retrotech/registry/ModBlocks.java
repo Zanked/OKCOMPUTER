@@ -17,7 +17,7 @@ public final class ModBlocks {
 
     public static final DeferredBlock<ComputerBlock> COMPUTER_CREAM = computer("computer_cream", MapColor.SAND);
     public static final DeferredBlock<ComputerBlock> COMPUTER_HONEY = computer("computer_honey", MapColor.COLOR_YELLOW);
-    public static final DeferredBlock<ComputerBlock> COMPUTER_MINT = computer("computer_mint", MapColor.COLOR_LIGHT_GREEN);
+    public static final DeferredBlock<ComputerBlock> COMPUTER_SKY = computer("computer_sky", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<ComputerBlock> COMPUTER_SAKURA = computer("computer_sakura", MapColor.COLOR_PINK);
 
     private static DeferredBlock<ComputerBlock> computer(String name, MapColor color) {

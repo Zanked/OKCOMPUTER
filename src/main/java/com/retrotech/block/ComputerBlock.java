@@ -17,18 +17,15 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Ретро-компьютер 80-х: ЭЛТ-монитор стоит на плоском системном блоке, спереди полноразмерная клавиатура.
- * Уютный декор: стикер на рамке, кружка какао и жестяной робот на мониторе.
  * Пока декоративный: экран выключен (чёрное стекло). Рабочий стол добавим позже.
  */
 public class ComputerBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);
 
-    // Хитбокс из 3 коробок (для facing=north), повёрнутые варианты кэшируются один раз.
+    // Хитбокс из 2 коробок (для facing=north), повёрнутые варианты кэшируются один раз.
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
-            Block.box(2, 0, 3.5, 14, 13, 14),          // системный блок + монитор
-            Block.box(4, 13, 5.75, 6.5, 16, 7.25),     // робот-фигурка
-            Block.box(0.75, 0, 0.25, 15.25, 1.5, 3.25),// клавиатура
-            Block.box(0, 0, 4.75, 1.75, 1.75, 6.25)    // кружка
+            Block.box(2, 0, 3.5, 14, 13, 14),           // системный блок + монитор
+            Block.box(0.75, 0, 0.25, 15.25, 1.5, 3.25)  // клавиатура
     );
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     static {

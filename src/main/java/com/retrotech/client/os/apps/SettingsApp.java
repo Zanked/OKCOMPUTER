@@ -51,7 +51,7 @@ public class SettingsApp implements OsApp {
             else if (OsDraw.in(NAV[k], mx, my)) OsDraw.nine(g, OsAtlas.HOVER, NAV[k]);
             OsDraw.text(g, OsDraw.tr("os.retrotech.set.nav" + k), NAV_T[k][0], NAV_T[k][1], OsDraw.WHITE, false, 98);
         }
-        OsDraw.text(g, OsDraw.tr("os.retrotech.name"), G_ABOUT_1[0], G_ABOUT_1[1], OsDraw.WHITE, true, 116);
+        OsDraw.text(g, OsDraw.tr("os.retrotech.name"), G_ABOUT_1[0], G_ABOUT_1[1], OsDraw.WHITE, true, 120);
         OsDraw.text(g, OsDraw.tr("os.retrotech.version"), G_ABOUT_2[0], G_ABOUT_2[1], OsDraw.LIGHT, false, 116);
         OsDraw.text(g, OsDraw.tr("os.retrotech.set.head" + page), G_HEAD[0], G_HEAD[1], OsDraw.WHITE, true, 286);
 

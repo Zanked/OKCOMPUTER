@@ -147,8 +147,6 @@ public class MusicApp implements OsApp {
                 cover = null;
             }
         }
-        String count = OsDraw.tr("os.retrotech.music.tracks", list.size());
-        info = info.isEmpty() ? count : info + " · " + count;
         DesktopApp.drawCover(g, Library.cover(cover), M_COVER[0], M_COVER[1], M_COVER[2]);
         OsDraw.text(g, kicker, M_KICKER[0], M_KICKER[1], OsDraw.LIGHT, false, M_HEAD_MAX);
         OsDraw.text(g, title, M_HTITLE[0], M_HTITLE[1], OsDraw.WHITE, true, M_HEAD_MAX);
@@ -163,7 +161,8 @@ public class MusicApp implements OsApp {
         OsDraw.spriteCentered(g, OsAtlas.RING_FOLDER, M_BTN_FOLDER[0], M_BTN_FOLDER[1]);
         int total = 0;
         for (Track t : list) total += t.seconds();
-        OsDraw.textRight(g, Library.time(total), M_BTN_INFO_R[0], M_BTN_INFO_R[1], OsDraw.LIGHT, false, 120);
+        String count = OsDraw.tr("os.retrotech.music.tracks", list.size()) + " · " + Library.time(total);
+        OsDraw.textRight(g, count, M_BTN_INFO_R[0], M_BTN_INFO_R[1], OsDraw.LIGHT, false, M_BTN_INFO_R[0] - M_BTN_FOLDER[0] - 16);
 
         if (list.isEmpty()) {
             int cx = M_LIST_X + M_LIST_W / 2;

@@ -160,6 +160,7 @@ public class OsScreen extends Screen {
         OsDraw.full(g, app.overlay());
         app.render(g, mx, my, partialTick);
 
+        g.pose().translate(0, 0, 400);   // поверх предметов (они рисуются с глубиной ~150-250)
         if (OsConfig.CRT.get()) OsDraw.full(g, SCAN);
         int dim = (int) ((100 - OsConfig.BRIGHTNESS.get()) * 0.0055F * 255);
         if (dim > 0) g.fill(0, 0, 480, 320, dim << 24);

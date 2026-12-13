@@ -30,7 +30,8 @@ public class ShopApp implements OsApp {
     private final List<int[]> cart = new ArrayList<>();
     private int cartScroll;
     private long resultUntil;
-    private boolean resultOk, waiting;
+    private boolean resultOk;
+    private long waitingUntil;
 
     public ShopApp(OsScreen os, Catalog.Shop shop, Sprite icon) {
         this.os = os;
@@ -228,14 +229,14 @@ public class ShopApp implements OsApp {
                 return true;
             }
         }
-        if (OsDraw.in(S_CHECKOUT, mx, my) && !cart.isEmpty() && !waiting) {
+        if (OsDraw.in(S_CHECKOUT, mx, my) && !cart.isEmpty() && System.currentTimeMillis() > waitingUntil) {
             os.click();
             List<Integer> flat = new ArrayList<>();
             for (int[] line : cart) {
                 flat.add(line[0]);
                 flat.add(line[1]);
             }
-            waiting = true;
+            waitingUntil = System.currentTimeMillis() + 3000;   // без ответа сервера кнопка оживёт сама
             PacketDistributor.sendToServer(new ModNetwork.Checkout(os.pos, flat));
             return true;
         }
@@ -243,8 +244,8 @@ public class ShopApp implements OsApp {
     }
 
     public void checkoutResult(boolean ok) {
-        if (!waiting) return;
-        waiting = false;
+        if (waitingUntil == 0) return;
+        waitingUntil = 0;
         resultOk = ok;
         resultUntil = System.currentTimeMillis() + 2500;
         if (ok) cart.clear();

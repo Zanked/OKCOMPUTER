@@ -68,7 +68,7 @@ public final class ModNetwork {
     /** Действие с заказом: отменить, чаевые (arg = валюта), оценка (arg = звёзды). */
     public record OrderAction(int id, int action, int arg) implements CustomPacketPayload {
         public static final int CANCEL = 0, TIP = 1, RATE = 2;
-        public static final Type<OrderAction> TYPE = id("order_action");
+        public static final Type<OrderAction> TYPE = ModNetwork.id("order_action");
         public static final StreamCodec<ByteBuf, OrderAction> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, OrderAction::id, ByteBufCodecs.VAR_INT, OrderAction::action, ByteBufCodecs.VAR_INT, OrderAction::arg, OrderAction::new);
         @Override public Type<OrderAction> type() { return TYPE; }

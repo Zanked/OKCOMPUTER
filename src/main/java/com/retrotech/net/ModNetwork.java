@@ -28,19 +28,19 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class ModNetwork {
     private static final double MAX_DIST_SQ = 8 * 8;
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String name) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, name));
     }
 
     public record Wallpaper(BlockPos pos, int index) implements CustomPacketPayload {
-        public static final Type<Wallpaper> TYPE = type("wallpaper");
+        public static final Type<Wallpaper> TYPE = id("wallpaper");
         public static final StreamCodec<ByteBuf, Wallpaper> CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Wallpaper::pos, ByteBufCodecs.VAR_INT, Wallpaper::index, Wallpaper::new);
         @Override public Type<Wallpaper> type() { return TYPE; }
     }
 
     public record Power(BlockPos pos, boolean on) implements CustomPacketPayload {
-        public static final Type<Power> TYPE = type("power");
+        public static final Type<Power> TYPE = id("power");
         public static final StreamCodec<ByteBuf, Power> CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Power::pos, ByteBufCodecs.BOOL, Power::on, Power::new);
         @Override public Type<Power> type() { return TYPE; }
@@ -48,14 +48,14 @@ public final class ModNetwork {
 
     /** lines = [id, qty, id, qty, ...] */
     public record Checkout(BlockPos pos, List<Integer> lines) implements CustomPacketPayload {
-        public static final Type<Checkout> TYPE = type("checkout");
+        public static final Type<Checkout> TYPE = id("checkout");
         public static final StreamCodec<ByteBuf, Checkout> CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Checkout::pos, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Catalog.MAX_LINES * 2)), Checkout::lines, Checkout::new);
         @Override public Type<Checkout> type() { return TYPE; }
     }
 
     public record CheckoutResult(boolean ok) implements CustomPacketPayload {
-        public static final Type<CheckoutResult> TYPE = type("checkout_result");
+        public static final Type<CheckoutResult> TYPE = id("checkout_result");
         public static final StreamCodec<ByteBuf, CheckoutResult> CODEC = StreamCodec.composite(
                 ByteBufCodecs.BOOL, CheckoutResult::ok, CheckoutResult::new);
         @Override public Type<CheckoutResult> type() { return TYPE; }

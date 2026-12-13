@@ -106,7 +106,7 @@ public class OsScreen extends Screen {
 
     public void click() {
         if (OsConfig.CLICKS.get()) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.8F, 0.18F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.8F, 0.18F));
         }
     }
 

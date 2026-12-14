@@ -1,8 +1,9 @@
 package com.retrotech.web;
 
-import com.grack.nanojson.JsonArray;
-import com.grack.nanojson.JsonObject;
-import com.grack.nanojson.JsonParser;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.retrotech.tube.TubeHttp;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -254,15 +255,15 @@ public final class Web {
                 + URLEncoder.encode(q, StandardCharsets.UTF_8);
         List<WebPage.Block> out = new ArrayList<>();
         try {
-            JsonObject o = JsonParser.object().from(new String(TubeHttp.bytes(url, TubeHttp.BROWSER_UA, 15), StandardCharsets.UTF_8));
-            JsonArray arr = o.getObject("query").getArray("search");
-            for (int i = 0; i < arr.size(); i++) {
-                JsonObject r = arr.getObject(i);
-                String title = r.getString("title", "");
-                String snippet = WebPage.clean(Jsoup.parse(r.getString("snippet", "")).text());
+            JsonObject o = JsonParser.parseString(new String(TubeHttp.bytes(url, TubeHttp.BROWSER_UA, 15), StandardCharsets.UTF_8)).getAsJsonObject();
+            JsonArray arr = o.getAsJsonObject("query").getAsJsonArray("search");
+            for (JsonElement el : arr) {
+                JsonObject r = el.getAsJsonObject();
+                String title = r.has("title") ? r.get("title").getAsString() : "";
+                String snippet = WebPage.clean(Jsoup.parse(r.has("snippet") ? r.get("snippet").getAsString() : "").text());
                 out.add(result(title, "https://" + host + "/wiki/" + URLEncoder.encode(title.replace(' ', '_'), StandardCharsets.UTF_8).replace("%2F", "/"), snippet));
             }
-        } catch (com.grack.nanojson.JsonParserException | RuntimeException e) {
+        } catch (RuntimeException e) {
             throw new WebError("net", "wiki search");
         }
         return out;
@@ -293,11 +294,11 @@ public final class Web {
         return CompletableFuture.supplyAsync(() -> {
             try {
                 String url = "https://duckduckgo.com/ac/?type=list&q=" + URLEncoder.encode(q, StandardCharsets.UTF_8);
-                JsonArray arr = JsonParser.array().from(new String(TubeHttp.bytes(url, TubeHttp.BROWSER_UA, 8), StandardCharsets.UTF_8));
-                JsonArray list = arr.getArray(1);
+                JsonArray arr = JsonParser.parseString(new String(TubeHttp.bytes(url, TubeHttp.BROWSER_UA, 8), StandardCharsets.UTF_8)).getAsJsonArray();
+                JsonArray list = arr.get(1).getAsJsonArray();
                 List<String> out = new ArrayList<>();
                 for (int i = 0; i < list.size() && out.size() < 6; i++) {
-                    String s = WebPage.clean(list.getString(i, ""));
+                    String s = WebPage.clean(list.get(i).getAsString());
                     if (!s.isBlank()) out.add(s);
                 }
                 return out;

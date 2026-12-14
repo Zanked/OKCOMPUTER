@@ -41,6 +41,57 @@ public final class Meter {
         return i >= 0 && j < l.length ? l[j] : 0;
     }
 
+    /** Счётчик для потока из сети (PCM 16 бит): та же таблица по времени, что и у .ogg. */
+    public static Tap tap(Object key, int seconds, long startMs, int rate, int channels) {
+        track(key, seconds);
+        return new Tap(startMs, rate, channels);
+    }
+
+    public static final class Tap {
+        private final float[] table = levels;
+        private final int channels;
+        private final float rate;
+        private final long startFrame;
+        private long frames;
+        private float lp1, lp2;
+        private double accLow, accMid, accHigh;
+        private int accN;
+
+        Tap(long startMs, int rate, int channels) {
+            this.channels = Math.max(1, channels);
+            this.rate = rate;
+            this.startFrame = (long) (startMs / 1000.0 * rate);
+        }
+
+        public void feed(java.nio.ShortBuffer pcm) {
+            java.nio.ShortBuffer b = pcm.duplicate();
+            int perWindow = Math.max(1, (int) (rate / FPS));
+            float aLow = 1 - (float) Math.exp(-2 * Math.PI * 180 / rate), aMid = 1 - (float) Math.exp(-2 * Math.PI * 2200 / rate);
+            while (b.remaining() >= channels) {
+                float s = 0;
+                for (int c = 0; c < channels; c++) s += b.get() / 32768F;
+                s /= channels;
+                lp1 += (s - lp1) * aLow;
+                lp2 += (s - lp2) * aMid;
+                float hp = s - lp2, mid = lp2 - lp1;
+                accLow += lp1 * lp1;
+                accMid += mid * mid;
+                accHigh += hp * hp;
+                frames++;
+                if (++accN >= perWindow) {
+                    int j = (int) ((startFrame + frames) / perWindow) * 3;
+                    if (j >= 0 && j + 2 < table.length) {
+                        table[j] = Stream.curve(Math.sqrt(accLow / accN) * 3.2);
+                        table[j + 1] = Stream.curve(Math.sqrt(accMid / accN) * 4.5);
+                        table[j + 2] = Stream.curve(Math.sqrt(accHigh / accN) * 9);
+                    }
+                    accLow = accMid = accHigh = 0;
+                    accN = 0;
+                }
+            }
+        }
+    }
+
     /** Обёртка потока: данные не меняет, только считает. */
     static final class Stream implements AudioStream {
         private final AudioStream inner;

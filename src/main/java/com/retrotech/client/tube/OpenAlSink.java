@@ -13,7 +13,7 @@ import org.lwjgl.system.MemoryUtil;
  * ~100 мс. Плюс прямого вывода — точные часы: сколько сэмплов реально проиграно (по ним идёт картинка),
  * и мгновенная пауза. Источник «у головы» слушателя: видео смотрят, сидя за компьютером.
  */
-final class OpenAlSink implements Player.AudioSink {
+public final class OpenAlSink implements Player.AudioSink {
     private static final int CHUNK_FRAMES = 4800;     // 100 мс при 48 кГц
     private static final int BUFFERS = 6;             // до ~0.6 с в очереди
 
@@ -28,7 +28,7 @@ final class OpenAlSink implements Player.AudioSink {
     private long processedFrames;
     private volatile boolean paused, closed, opened;
 
-    OpenAlSink(DoubleSupplier volume) {
+    public OpenAlSink(DoubleSupplier volume) {
         this.volume = volume;
     }
 
@@ -124,8 +124,25 @@ final class OpenAlSink implements Player.AudioSink {
         else if (!sizes.isEmpty()) AL10.alSourcePlay(source);
     }
 
+    @Override
+    public void flush() throws InterruptedException {
+        boolean any;
+        synchronized (this) {
+            if (closed || !opened) return;
+            any = stagedFrames > 0;
+        }
+        if (any) queueStaged();
+    }
+
+    @Override
+    public synchronized boolean drained() {
+        if (!opened || closed) return true;
+        reclaim();
+        return sizes.isEmpty();
+    }
+
     /** Громкость меняют на ходу (ползунок, громкость игры). */
-    synchronized void refreshGain() {
+    public synchronized void refreshGain() {
         if (opened && !closed) AL10.alSourcef(source, AL10.AL_GAIN, (float) volume.getAsDouble());
     }
 

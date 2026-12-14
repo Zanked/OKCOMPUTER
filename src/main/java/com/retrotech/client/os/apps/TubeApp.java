@@ -75,7 +75,18 @@ public final class TubeApp implements OsApp {
     private long lastMove = System.nanoTime();
     private int lastMx, lastMy;
     private long lastPlayerClick;
-    private int dragging;              // 1 — перемотка
+    private int dragging;              // 1 — перемотка, 2 — громкость, 3 — мини-плеер
+    private int[] volBar = {0, 1};
+    /** Где ползунок громкости (для колеса мыши). */
+    private int[] volArea = {0, 0, 0, 0};
+    private long volOsdAt;
+    private float volOpen;
+    // мини-плеер: угол (0 — правый нижний, 1 — левый нижний, 2 — правый верхний, 3 — левый верхний), позиция с анимацией
+    private int miniCorner;
+    private float miniX = Float.NaN, miniY;
+    private int miniPressX, miniPressY, miniGrabX, miniGrabY;
+    private boolean miniMoved;
+    private int[] miniRect = {0, 0, 0, 0};
     private float seekFrac;
     private long endedAt;
     private boolean autoplayCancelled;
@@ -128,6 +139,10 @@ public final class TubeApp implements OsApp {
 
     public TubeApp(OsScreen os) {
         this.os = os;
+        // включили музыку — видео встаёт на паузу (и наоборот: видео ставит музыку на паузу само)
+        com.retrotech.client.music.MusicPlayer.onStart = () -> {
+            if (session.phase() != TubeSession.Phase.IDLE && !session.paused()) session.setPaused(true);
+        };
     }
 
     @Override
@@ -310,6 +325,8 @@ public final class TubeApp implements OsApp {
         if (scrollTarget > maxScroll) scrollTarget = maxScroll;
         scrollbar(g);
         Ui.fadeIn(g, side0(), TOP, w - side0(), h - TOP, viewAt, Theme.BG);
+        if (miniVisible()) miniPlayer(g, mx, my, dt);
+        else miniX = Float.NaN;
         topBar(g, mx, my);
         if (side()) sidebar(g, mx, my);
         if (focused && !suggestions.isEmpty()) suggestionsList(g, mx, my);
@@ -856,6 +873,7 @@ public final class TubeApp implements OsApp {
             glyph(g, OsAtlas.G_PLAY, px + pw / 2 - 5, py + ph / 2 - 7, Theme.WHITE, 2);
         }
         captions(g, px, py, pw, ph, a);
+        volumeOsd(g, px, py, pw);
         if (session.ended()) endScreen(g, px, py, pw, ph, mx, my);
 
         // клик по видео — пауза, двойной — во весь экран
@@ -903,8 +921,11 @@ public final class TubeApp implements OsApp {
             boolean overPlay = in(px + 5, ry - 2, 12, 11, mx, my);
             glyph(g, session.paused() || session.ended() ? OsAtlas.G_PLAY : OsAtlas.G_PAUSE, px + 8, ry, overPlay ? Theme.WHITE : 0xE6FFFFFF);
             hitIn0(px + 5, ry - 2, 12, 11, session::toggle, fullscreen);
+            int tx = volume(g, px + 21, ry, px, py, mx, my, fullscreen, pw >= 160);
             String t = time(Math.round(pos / 1000F)) + " / " + (dur > 0 ? time(Math.round(dur / 1000F)) : "--:--");
-            text(g, t, px + 22, ry, 0xE6FFFFFF, false, pw / 2);
+            int room = px + pw - (session.captions().isEmpty() ? 64 : 88) - tx;      // справа — CC, качество, экран
+            if (OsDraw.width(t, false) > room) t = time(Math.round(pos / 1000F));
+            if (OsDraw.width(t, false) <= room) text(g, t, tx, ry, 0xE6FFFFFF, false, room);
             // справа: во весь экран, качество
             int ex = px + pw - 17;
             boolean overFull = in(ex - 2, ry - 2, 13, 12, mx, my);
@@ -935,6 +956,188 @@ public final class TubeApp implements OsApp {
         } finally {
             fade = 1;
         }
+    }
+
+    // ------------------------------------------------------------------ громкость
+    private static com.retrotech.client.os.Sprite speakerIcon() {
+        if (TubeStore.muted()) return OsAtlas.G_SPEAKER_X;
+        return TubeStore.volume() < 50 ? OsAtlas.G_SPEAKER_1 : OsAtlas.G_SPEAKER;
+    }
+
+    private void toggleMute() {
+        os.click();
+        TubeStore.muted(!TubeStore.muted());
+        volOsdAt = System.nanoTime();
+    }
+
+    private void nudgeVolume(int d) {
+        int v = TubeStore.muted() ? 0 : TubeStore.volume();
+        TubeStore.volume(v + d);
+        if (TubeStore.volume() == 0) TubeStore.muted(true);
+        volOsdAt = System.nanoTime();
+    }
+
+    /**
+     * Значок звука и ползунок, который выезжает при наведении (как на YouTube). Возвращает x, где продолжать
+     * (время). wide — места хватает, чтобы ползунок не прятать.
+     */
+    private int volume(GuiGraphics g, int x, int ry, int px, int py, int mx, int my, boolean fullscreen, boolean wide) {
+        final int maxW = 40;
+        boolean overArea = in(x - 2, ry - 3, 15 + Math.round((maxW + 6) * volOpen), 13, mx, my);
+        float open = wide ? Anim.to(Anim.key(px, py, 72), overArea || dragging == 2, 1.6F) : 0;
+        volOpen = open;
+        boolean overIcon = in(x - 2, ry - 3, 13, 13, mx, my);
+        glyph(g, speakerIcon(), x, ry, overIcon ? Theme.WHITE : 0xE6FFFFFF);
+        hitIn0(x - 2, ry - 3, 13, 13, this::toggleMute, fullscreen);
+        int sw = Math.round(maxW * open);
+        volArea = new int[] {x - 2, ry - 3, 15 + (wide ? maxW + 6 : 0), 13};
+        if (sw <= 1) return x + 14;
+        int sx = x + 13, sy = ry + 3;
+        float v = TubeStore.muted() ? 0 : TubeStore.volume() / 100F;
+        int fadeA = (int) (255 * Math.min(1, open * 1.5F));
+        fill(g, sx, sy, sw, 2, Theme.alpha(0x50FFFFFF, Math.min(0x50, fadeA)));
+        fill(g, sx, sy, Math.round(sw * v), 2, Theme.alpha(Theme.WHITE, fadeA));
+        if (open > 0.6F) disc(g, sx + Math.round(sw * v) - 3, sy - 2, 6, Theme.alpha(Theme.WHITE, fadeA));
+        hitIn0(sx - 2, ry - 3, maxW + 4, 13, () -> {
+            dragging = 2;
+            volBar = new int[] {sx, maxW};
+            TubeStore.volume(Math.round(Math.max(0, Math.min(1, (lastMx - sx) / (float) maxW)) * 100));
+        }, fullscreen);
+        return sx + sw + 6;
+    }
+
+    /** Подсказка с громкостью поверх видео (после клавиш, колеса, кнопки). */
+    private void volumeOsd(GuiGraphics g, int px, int py, int pw) {
+        float t = (System.nanoTime() - volOsdAt) / 1e9F;
+        if (volOsdAt == 0 || t > 1.1F) return;
+        float a = t < 0.8F ? 1 : 1 - (t - 0.8F) / 0.3F;
+        String label = TubeStore.muted() ? "0%" : TubeStore.volume() + "%";
+        int bw = OsDraw.width(label, true) + 26, bx = px + (pw - bw) / 2, by = py + 10;
+        rect(g, bx, by, bw, 15, 4, Theme.alpha(0xB0000000, (int) (0xB0 * a)));
+        glyph(g, speakerIcon(), bx + 6, by + 4, Theme.alpha(Theme.WHITE, (int) (255 * a)));
+        text(g, label, bx + 19, by + 4, Theme.alpha(Theme.WHITE, (int) (255 * a)), true, bw);
+    }
+
+    // ------------------------------------------------------------------ мини-плеер
+    /** Видео идёт, а мы ушли со страницы видео: оно продолжается в окошке в углу. */
+    private boolean miniVisible() {
+        return !full && view != View.WATCH && view != View.SHORTS && shortsPlaying == null && dialog == 0
+                && session.phase() != TubeSession.Phase.IDLE && session.vid() != null;
+    }
+
+    private void expandMini() {
+        if (session.vid() == null) return;
+        os.click();
+        pushBack();
+        enter(View.WATCH, null, 0);
+    }
+
+    private void miniPlayer(GuiGraphics g, int mx, int my, float dt) {
+        int areaX = side0() + 6, areaY = TOP + 6, areaW = w - areaX - 8, areaH = h - areaY - 8;
+        int vw = Math.max(112, Math.min(168, areaW * 2 / 5)), vh = vw * 9 / 16;
+        int cw = vw + 6, ch = vh + 6 + 20;
+        if (areaW < cw || areaH < ch) return;
+        float tx = (miniCorner & 1) == 1 ? areaX : areaX + areaW - cw;
+        float ty = (miniCorner & 2) == 2 ? areaY : areaY + areaH - ch;
+        if (Float.isNaN(miniX)) {                             // появляется — выезжает снизу
+            miniX = tx;
+            miniY = ty + 30;
+        }
+        if (!(dragging == 3 && miniMoved)) {
+            float k = 1 - (float) Math.exp(-dt * 14);
+            miniX += (tx - miniX) * k;
+            miniY += (ty - miniY) * k;
+            if (Math.abs(tx - miniX) < 0.3F && Math.abs(ty - miniY) < 0.3F) {
+                miniX = tx;
+                miniY = ty;
+            }
+        }
+        int x = Math.round(Math.max(areaX - 4, Math.min(areaX + areaW - cw + 4, miniX)));
+        int y = Math.round(Math.max(areaY - 4, Math.min(areaY + areaH - ch + 4, miniY)));
+        miniRect = new int[] {x, y, cw, ch};
+        boolean over = in(x, y, cw, ch, mx, my) || dragging == 3;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 40);
+        shadow(g, x, y, cw, ch, 5, Theme.dark ? 0x70 : 0x30);
+        rect(g, x, y, cw, ch, 5, Theme.dark ? 0xFF232326 : Theme.CARD);
+        outline(g, x, y, cw, ch, 5, Theme.dark ? 0x1FFFFFFF : 0x14000000);
+        int vx = x + 3, vy = y + 3;
+        fill(g, vx, vy, vw, vh, 0xFF000000);
+        Tube.Vid v = session.vid();
+        ResourceLocation tex = session.frame();
+        if (tex != null) {
+            int fw = session.frameW(), fh = session.frameH();
+            float k = Math.min(vw / (float) fw, vh / (float) fh);
+            int dw = Math.round(fw * k), dh = Math.round(fh * k);
+            blit(g, tex, vx + (vw - dw) / 2, vy + (vh - dh) / 2, dw, dh, 0, 0, fw, fh, fw, fh);
+        } else {
+            ResourceLocation t = Thumbs.get(v.thumb(), false);
+            if (t != null) {
+                tint(0.45F, 0.45F, 0.45F, 1);
+                blit(g, t, vx, vy, vw, vh, 0, 0, 320, 180, 320, 180);
+                untint();
+            }
+        }
+        // прогресс по нижнему краю картинки
+        long dur = session.durationMs(), pos = session.positionMs();
+        float f = dur > 0 ? Math.min(1, pos / (float) dur) : 0;
+        fill(g, vx, vy + vh - 2, vw, 2, 0x50FFFFFF);
+        fill(g, vx, vy + vh - 2, Math.round(vw * f), 2, RED);
+        // управление при наведении
+        float a = Anim.to(Anim.key(9, 9, 76), over, 1.6F);
+        boolean err = session.phase() == TubeSession.Phase.ERROR;
+        if (session.buffering() && !err) spinner(g, vx + vw / 2, vy + vh / 2, 0xE6FFFFFF);
+        List<Hit> local = new ArrayList<>();
+        if (a > 0.02F || session.paused() || err) {
+            float sa = Math.max(a, session.paused() || err ? 0.85F : 0);
+            fill(g, vx, vy, vw, vh - 2, Theme.alpha(0x70000000, (int) (0x70 * sa)));
+            int ca = (int) (255 * sa);
+            if (err) textCentered(g, tr("os.retrotech.tube.err.video"), vx + vw / 2, vy + vh / 2 - 4, Theme.alpha(Theme.WHITE, ca), false, vw - 8);
+            else if (!session.buffering()) {
+                int cx = vx + vw / 2, cy = vy + vh / 2;
+                boolean overPlay = in(cx - 11, cy - 11, 22, 22, mx, my);
+                disc(g, cx - 11, cy - 11, 22, Theme.alpha(overPlay ? 0x60FFFFFF : 0x33FFFFFF, (int) ((overPlay ? 0x60 : 0x33) * sa)));
+                boolean play = session.paused() || session.ended();
+                glyph(g, play ? OsAtlas.G_PLAY : OsAtlas.G_PAUSE, cx - (play ? 3 : 4), cy - 4, Theme.alpha(Theme.WHITE, ca));
+                local.add(new Hit(cx - 11, cy - 11, 22, 22, session::toggle));
+            }
+            if (a > 0.02F) {
+                int ia = (int) (255 * a);
+                boolean overX = in(vx + vw - 15, vy + 2, 13, 13, mx, my);
+                if (overX) rect(g, vx + vw - 15, vy + 2, 13, 13, 3, 0x40FFFFFF);
+                glyph(g, OsAtlas.G_X, vx + vw - 12, vy + 5, Theme.alpha(Theme.WHITE, ia));
+                local.add(new Hit(vx + vw - 15, vy + 2, 13, 13, () -> {
+                    os.click();
+                    session.stop();
+                }));
+                boolean overE = in(vx + 2, vy + 2, 14, 13, mx, my);
+                if (overE) rect(g, vx + 2, vy + 2, 14, 13, 3, 0x40FFFFFF);
+                glyph(g, OsAtlas.G_EXPAND, vx + 5, vy + 5, Theme.alpha(Theme.WHITE, ia));
+                local.add(new Hit(vx + 2, vy + 2, 14, 13, this::expandMini));
+                boolean overM = in(vx + vw - 17, vy + vh - 17, 15, 13, mx, my);
+                if (overM) rect(g, vx + vw - 17, vy + vh - 17, 15, 13, 3, 0x40FFFFFF);
+                glyph(g, speakerIcon(), vx + vw - 14, vy + vh - 14, Theme.alpha(Theme.WHITE, ia));
+                local.add(new Hit(vx + vw - 17, vy + vh - 17, 15, 13, this::toggleMute));
+            }
+        }
+        volumeOsd(g, vx, vy - 6, vw);
+        // подпись: название и канал
+        int ly = vy + vh + 3;
+        text(g, v.title(), x + 5, ly, Theme.TEXT, true, cw - 10);
+        text(g, v.channel() != null ? v.channel() : "", x + 5, ly + 9, Theme.TEXT2, false, cw - 10);
+        g.pose().popPose();
+        // клики: кнопки, затем всё окошко (тянуть — переносит, щелчок — развернуть)
+        for (Hit hh : local) topHits.add(hh);
+        topHits.add(new Hit(x, y, cw, ch, () -> {
+            dragging = 3;
+            miniMoved = false;
+            miniPressX = lastMx;
+            miniPressY = lastMy;
+            miniGrabX = lastMx - x;
+            miniGrabY = lastMy - y;
+            miniX = x;
+            miniY = y;
+        }));
     }
 
     private int[] seekBar = {0, 1};
@@ -1020,7 +1223,18 @@ public final class TubeApp implements OsApp {
         }, full);
     }
 
-    private static void spinner(GuiGraphics g, int cx, int cy, int color) {
+    /** Маленький (для строк списков). */
+    static void spinnerSmall(GuiGraphics g, int cx, int cy, int color) {
+        double t = System.nanoTime() / 1e9;
+        for (int i = 0; i < 6; i++) {
+            double ang = i * Math.PI / 3 + t * 5;
+            int a = (int) (((i + (int) (t * 6)) % 6) / 6F * ((color >>> 24)));
+            int x = cx + (int) Math.round(Math.cos(ang) * 4) - 1, y = cy + (int) Math.round(Math.sin(ang) * 4) - 1;
+            fill(g, x, y, 2, 2, Theme.alpha(color, Math.max(0x30, a)));
+        }
+    }
+
+    static void spinner(GuiGraphics g, int cx, int cy, int color) {
         double t = System.nanoTime() / 1e9;
         for (int i = 0; i < 8; i++) {
             double ang = i * Math.PI / 4 + t * 5;
@@ -1803,8 +2017,14 @@ public final class TubeApp implements OsApp {
             fill(g, px, py, pw, ph, 0xB0000000);
             textCentered(g, tr("os.retrotech.tube.err.video"), px + pw / 2, py + ph / 2 - 4, Theme.WHITE, false, pw - 10);
         }
+        // звук: кнопка в правом верхнем углу ролика
+        boolean overMute = in(px + pw - 20, py + 5, 15, 13, mx, my);
+        rect(g, px + pw - 20, py + 5, 15, 13, 3, overMute ? 0x80000000 : 0x50000000);
+        glyph(g, speakerIcon(), px + pw - 17, py + 8, Theme.WHITE);
+        volumeOsd(g, px, py + 16, pw);
         // перемотка щелчком по полосе, остальное — пауза
         hit(px, py, pw, ph - 40, session::toggle);
+        hit(px + pw - 20, py + 5, 15, 13, this::toggleMute);
         hit(px, py + ph - 6, pw, 6, () -> {
             float k = Math.max(0, Math.min(1, (lastMx - px) / (float) pw));
             if (dur > 0) session.seek((long) (dur * k));
@@ -2354,6 +2574,8 @@ public final class TubeApp implements OsApp {
     }
 
     private boolean clickSafe(int mx, int my) {
+        lastMx = mx;
+        lastMy = my;
         List<Hit> top = List.copyOf(topHits);
         topHits.clear();
         for (Hit hit : top) {
@@ -2394,6 +2616,14 @@ public final class TubeApp implements OsApp {
         lastMy = my;
         lastMove = System.nanoTime();
         if (dragging == 1) seekFrac = Math.max(0, Math.min(1, (mx - seekBar[0]) / (float) seekBar[1]));
+        else if (dragging == 2) TubeStore.volume(Math.round(Math.max(0, Math.min(1, (mx - volBar[0]) / (float) volBar[1])) * 100));
+        else if (dragging == 3) {
+            if (Math.abs(mx - miniPressX) + Math.abs(my - miniPressY) > 3) miniMoved = true;
+            if (miniMoved) {
+                miniX = mx - miniGrabX;
+                miniY = my - miniGrabY;
+            }
+        }
     }
 
     @Override
@@ -2403,6 +2633,14 @@ public final class TubeApp implements OsApp {
                 long dur = session.durationMs();
                 if (dur > 0) session.seek((long) (dur * seekFrac));
             }
+            if (dragging == 3) {
+                if (miniMoved) {                       // отпустили — к ближайшему углу
+                    int[] r = miniRect;
+                    float cx = miniX + r[2] / 2F, cy = miniY + r[3] / 2F;
+                    float midX = (side0() + w) / 2F, midY = (TOP + h) / 2F;
+                    miniCorner = (cx < midX ? 1 : 0) + (cy < midY ? 2 : 0);
+                } else expandMini();
+            }
         } catch (Throwable t) {
             crash(t);
         }
@@ -2411,7 +2649,11 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
-        if (full) return true;
+        if (full || ((view == View.WATCH || view == View.SHORTS) && in(volArea[0], volArea[1], volArea[2], volArea[3], mx, my))) {
+            nudgeVolume(delta > 0 ? 5 : -5);           // колесо над громкостью (во весь экран — где угодно)
+            return true;
+        }
+
         if (view == View.SHORTS) {
             shortsScroll(mx, my, delta);
             return true;
@@ -2539,8 +2781,20 @@ public final class TubeApp implements OsApp {
                     toggleFull();
                     return true;
                 }
+                case InputConstants.KEY_UP, InputConstants.KEY_DOWN -> {
+                    nudgeVolume(key == InputConstants.KEY_UP ? 5 : -5);
+                    return true;
+                }
                 default -> {}
             }
+        }
+        if (key == InputConstants.KEY_M && session.phase() != TubeSession.Phase.IDLE) {
+            toggleMute();
+            return true;
+        }
+        if (key == InputConstants.KEY_SPACE && miniVisible()) {          // мини-плеер: пробел — его пауза, а не музыки
+            session.toggle();
+            return true;
         }
         if (key == InputConstants.KEY_SLASH) {
             focused = true;

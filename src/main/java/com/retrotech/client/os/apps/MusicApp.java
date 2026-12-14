@@ -28,12 +28,12 @@ import net.minecraft.resources.ResourceLocation;
  * Плеер — в панели инструментов, как у настольного медиаплеера: кнопки, «табло» с обложкой и громкость.
  */
 public class MusicApp implements OsApp {
-    private enum View { HOME, ALBUMS, ARTISTS, SONGS, ALBUM, ARTIST, PLAYLIST, NOW }
+    private enum View { HOME, ALBUMS, ARTISTS, SONGS, WEB, ALBUM, ARTIST, PLAYLIST, NOW }
 
     private static final int SIDE = 104, X0 = 116;
     private static final int LCD_Y = 5, LCD_W = 170, LCD_H = 21;
     private static final int VOL_W = 48;
-    private static final int PL_Y = 112, PL_STEP = 15;
+    private static final int NAV = 5, PL_HEAD = 34 + NAV * 15 + 3, PL_Y = PL_HEAD + 10, PL_STEP = 15;
     private static final int GRID_Y = 60, CELL = 76, ROW = 92;
     private static final int LIST_Y = 121, LIST_ROW = 12;
     private static final ResourceLocation BANNER = tex("banner_music");
@@ -51,6 +51,7 @@ public class MusicApp implements OsApp {
     /** Откуда открыли «Сейчас играет» — туда же и вернёмся. */
     private View beforeNow = View.HOME;
     private final NowPlaying now;
+    private final WebMusic web;
     /** Переливающийся фон баннера на главной, пока что-то играет. */
     private final Flow bannerFlow = new Flow(6, 0.18F);
     private final float[] bands = new float[3];
@@ -59,6 +60,7 @@ public class MusicApp implements OsApp {
     public MusicApp(OsScreen os) {
         this.os = os;
         this.now = new NowPlaying(os, this::closeNow);
+        this.web = new WebMusic(os, X0);
     }
 
     /** Экран ОС закрыт: отдаём текстуры переливающихся фонов. */
@@ -226,6 +228,7 @@ public class MusicApp implements OsApp {
             case HOME -> home(g, mx, my, lib);
             case ALBUMS -> grid(g, mx, my, lib, true);
             case ARTISTS -> grid(g, mx, my, lib, false);
+            case WEB -> web.render(g, w, h, mx, my);
             default -> list(g, mx, my);
         }
         Ui.fadeIn(g, SIDE, 31, w - SIDE, h - 31, viewAt, Theme.BG);
@@ -235,20 +238,21 @@ public class MusicApp implements OsApp {
         rect(g, 0, 0, SIDE, h, OsDraw.winR, Theme.SIDEBAR, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.dark ? 0xFF000000 : 0x1A000000);
         Ui.sideHeader(g, tr("os.retrotech.music.library"), 10, 24);
-        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_DISC, OsAtlas.G_PERSON, OsAtlas.G_NOTE};
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_DISC, OsAtlas.G_PERSON, OsAtlas.G_NOTE, OsAtlas.G_RADIO};
         int active = switch (view) {
             case HOME -> 0;
             case ALBUMS, ALBUM -> 1;
             case ARTISTS, ARTIST -> 2;
             case SONGS -> 3;
+            case WEB -> 4;
             default -> -1;
         };
-        for (int k = 0; k < 4; k++) {
+        for (int k = 0; k < NAV; k++) {
             int y = 34 + k * 15;
             Ui.sideItem(g, 5, y, SIDE - 10, icons[k], tr("os.retrotech.music.nav" + k), k == active, in(5, y, SIDE - 10, 14, mx, my));
         }
-        Ui.sideHeader(g, tr("os.retrotech.music.playlists"), 10, 102);
-        Ui.iconButton(g, OsAtlas.G_PLUS, SIDE - 17, 99, 11, Theme.TEXT2, in(SIDE - 17, 99, 11, 11, mx, my));
+        Ui.sideHeader(g, tr("os.retrotech.music.playlists"), 10, PL_HEAD);
+        Ui.iconButton(g, OsAtlas.G_PLUS, SIDE - 17, PL_HEAD - 3, 11, Theme.TEXT2, in(SIDE - 17, PL_HEAD - 3, 11, 11, mx, my));
         if (lib.playlists.isEmpty()) text(g, tr("os.retrotech.music.noplaylists"), 10, PL_Y + 3, Theme.TEXT3, false, SIDE - 16);
         for (int i = 0; i < plRows() && plScroll + i < lib.playlists.size(); i++) {
             Playlist p = lib.playlists.get(plScroll + i);
@@ -278,6 +282,10 @@ public class MusicApp implements OsApp {
                 text(g, Library.time((int) (ms / 1000)), tx, LCD_Y + 11, Theme.TEXT2, false, 40);
                 textRight(g, "-" + Library.time(Math.max(0, cur.seconds() - (int) (ms / 1000))), tx + tw, LCD_Y + 11, Theme.TEXT2, false, 40);
                 textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw - 70);
+            } else if (MusicPlayer.buffering()) {
+                textCentered(g, tr("os.retrotech.music.loading"), cx, LCD_Y + 11, Theme.TEXT3, false, tw);
+            } else if (MusicPlayer.error() != null && !MusicPlayer.playing()) {
+                textCentered(g, tr("os.retrotech.tube.err." + MusicPlayer.error()), cx, LCD_Y + 11, 0xFFE5283A, false, tw);
             } else textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw);
             fill(g, tx, LCD_Y + 19, tw, 1, Theme.CONTROL2);
             fill(g, tx, LCD_Y + 19, Math.round(tw * f), 1, Theme.ACCENT);
@@ -322,13 +330,13 @@ public class MusicApp implements OsApp {
         textBig(g, title, bx + 12, by + 18, Theme.WHITE, 2, true, 200);
         text(g, sub, bx + 12, by + 35, 0xE6FFFFFF, false, 200);
         int y = by + 50;
-        if (lib.tracks.isEmpty()) {
+        if (lib.tracks.isEmpty() && cur == null) {
             bannerButton(g, bx + 12, y, tr("os.retrotech.music.open"), OsAtlas.G_FOLDER, true, mx, my);
         } else {
             boolean playingHere = cur != null && MusicPlayer.playing();
             int w = bannerButton(g, bx + 12, y, tr(playingHere ? "os.retrotech.music.pause" : "os.retrotech.music.play"),
                     playingHere ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, true, mx, my);
-            bannerButton(g, bx + 18 + w, y, tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE, false, mx, my);
+            if (!lib.tracks.isEmpty()) bannerButton(g, bx + 18 + w, y, tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE, false, mx, my);
         }
         cover(g, cov, bx + bw - 72, by + 4, 64);
         outline(g, bx + bw - 73, by + 3, 66, 66, 1, 0x66FFFFFF);
@@ -370,10 +378,10 @@ public class MusicApp implements OsApp {
     private int[] bannerButtons(Library lib) {
         Track cur = MusicPlayer.current();
         int bx = 124, y = 88;
-        if (lib.tracks.isEmpty()) return new int[] {bx, bannerButtonWidth(tr("os.retrotech.music.open"), OsAtlas.G_FOLDER), 0, y};
+        if (lib.tracks.isEmpty() && cur == null) return new int[] {bx, bannerButtonWidth(tr("os.retrotech.music.open"), OsAtlas.G_FOLDER), 0, y};
         boolean playingHere = cur != null && MusicPlayer.playing();
         int w1 = bannerButtonWidth(tr(playingHere ? "os.retrotech.music.pause" : "os.retrotech.music.play"), playingHere ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY);
-        int w2 = bannerButtonWidth(tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE);
+        int w2 = lib.tracks.isEmpty() ? 0 : bannerButtonWidth(tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE);
         return new int[] {bx, w1, w2, y};
     }
 
@@ -505,7 +513,7 @@ public class MusicApp implements OsApp {
         }
     }
 
-    private static void eq(GuiGraphics g, int x, int y, int color) {
+    static void eq(GuiGraphics g, int x, int y, int color) {
         double s = (System.nanoTime() % 1_000_000_000_000L) / 1e9;
         for (int k = 0; k < 3; k++) {
             int h = 2 + (int) Math.round(2.5 * (1 + Math.sin(s * (7 + 2.3 * k) + k * 1.7)));
@@ -539,13 +547,13 @@ public class MusicApp implements OsApp {
     public boolean click(int mx, int my) {
         if (view == View.NOW) return now.click(mx, my);
         Library lib = Library.get();
-        for (int k = 0; k < 4; k++) {
+        for (int k = 0; k < NAV; k++) {
             if (in(5, 34 + k * 15, SIDE - 10, 14, mx, my)) {
                 go(View.values()[k]);
                 return true;
             }
         }
-        if (in(SIDE - 17, 99, 11, 11, mx, my)) { openFolder(); return true; }
+        if (in(SIDE - 17, PL_HEAD - 3, 11, 11, mx, my)) { openFolder(); return true; }
         for (int i = 0; i < plRows() && plScroll + i < lib.playlists.size(); i++) {
             if (in(5, PL_Y + i * PL_STEP, SIDE - 10, 14, mx, my)) {
                 playlist = lib.playlists.get(plScroll + i);
@@ -572,15 +580,19 @@ public class MusicApp implements OsApp {
             return true;
         }
         switch (view) {
+            case WEB -> {
+                return web.click(mx, my);
+            }
             case HOME -> {
                 int[] b = bannerButtons(lib);
                 if (in(b[0], b[3], b[1], 13, mx, my)) {
-                    if (lib.tracks.isEmpty()) openFolder();
+                    if (MusicPlayer.current() != null) { os.click(); MusicPlayer.toggle(); }
+                    else if (lib.tracks.isEmpty()) openFolder();
                     else if (MusicPlayer.current() != null) { os.click(); MusicPlayer.toggle(); }
                     else playList(lib.tracks, false);
                     return true;
                 }
-                if (b[2] > 0 && in(b[0] + b[1] + 6, b[3], b[2], 13, mx, my)) { playList(lib.tracks, true); return true; }
+                if (b[2] > 0 && !lib.tracks.isEmpty() && in(b[0] + b[1] + 6, b[3], b[2], 13, mx, my)) { playList(lib.tracks, true); return true; }
                 if (MusicPlayer.current() != null && in(112 + cw() + 8 - 72, 42, 64, 64, mx, my)) { os.click(); showNow(); return true; }
                 if (!lib.albums.isEmpty() && in(X0 + cw() - 70, 118, 70, 11, mx, my)) { go(View.ALBUMS); return true; }
                 for (int i = 0; i < cols() && i < lib.albums.size(); i++) {
@@ -647,6 +659,7 @@ public class MusicApp implements OsApp {
             closeNow();
             return true;
         }
+        if (view == View.WEB && web.back()) return true;
         View up = switch (view) {
             case ALBUM -> View.ALBUMS;
             case ARTIST -> View.ARTISTS;
@@ -663,8 +676,20 @@ public class MusicApp implements OsApp {
         if (view == View.NOW) return true;
         int d = delta > 0 ? -1 : delta < 0 ? 1 : 0;
         if (mx < SIDE) plScroll = Math.max(0, plScroll + d);
+        else if (my > 30 && view == View.WEB) return web.scroll(delta);
         else if (my > 30) scroll = Math.max(0, scroll + d);
         else return false;
         return true;
+    }
+
+    @Override
+    public boolean key(int key, int mods) {
+        if (view == View.WEB) return web.key(key, mods);
+        return false;
+    }
+
+    @Override
+    public boolean typed(char c) {
+        return view == View.WEB && web.typed(c);
     }
 }

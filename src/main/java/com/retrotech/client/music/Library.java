@@ -36,8 +36,75 @@ public final class Library {
     public static final int COVER = 128;
     private static final int MAX_TRACKS = 2000;
 
+    /** url — песня из YouTube (играет из сети), у локальных null. */
     public record Track(Path path, String title, String artist, String album, String year, int number, int seconds,
-                        String playlist, String cover) {}
+                        String playlist, String cover, String url) {
+        public Track(Path path, String title, String artist, String album, String year, int number, int seconds, String playlist, String cover) {
+            this(path, title, artist, album, year, number, seconds, playlist, cover, null);
+        }
+
+        public boolean stream() {
+            return url != null;
+        }
+    }
+
+    /** Песня из YouTube как трек медиатеки: обложка грузится из сети при первом показе. */
+    public static Track stream(com.retrotech.tube.Tube.Vid v) {
+        return new Track(Path.of("youtube", v.id()), v.title(), com.retrotech.tube.Tube.artist(v.channel()), null, null, 0,
+                (int) Math.max(0, Math.min(v.seconds(), 359999)), null, v.thumb() != null ? WEB + v.thumb() : null, v.url());
+    }
+
+    // ------------------------------------------------------------------ обложки из сети
+    private static final String WEB = "web:";
+    private static final int WEB_MAX = 160;
+    /** Обложки из сети: свой кэш, чтобы пересканирование папки их не сбрасывало. Самые старые отдаются. */
+    private static final LinkedHashMap<String, ResourceLocation> WEB_COVERS = new LinkedHashMap<>(64, 0.75F, true);
+    private static final Map<String, int[]> WEB_PALETTES = new HashMap<>();
+    private static final java.util.Set<String> WEB_LOADING = new java.util.HashSet<>(), WEB_FAILED = new java.util.HashSet<>();
+
+    private static ResourceLocation webCover(String key) {
+        ResourceLocation rl = WEB_COVERS.get(key);
+        if (rl != null || WEB_LOADING.contains(key) || WEB_FAILED.contains(key)) return rl;
+        WEB_LOADING.add(key);
+        String url = key.substring(WEB.length());
+        CompletableFuture.supplyAsync(() -> {
+            try {
+                byte[] data = com.retrotech.tube.TubeHttp.bytes(url, com.retrotech.tube.TubeHttp.BROWSER_UA, 15);
+                Map<String, int[]> one = new HashMap<>();
+                String k = decodeCover(data, one);
+                return k != null ? one.get(k) : null;
+            } catch (Exception e) {
+                return null;
+            }
+        }, Util.backgroundExecutor()).whenComplete((px, err) -> Minecraft.getInstance().execute(() -> {
+            WEB_LOADING.remove(key);
+            if (px == null) {
+                WEB_FAILED.add(key);
+                return;
+            }
+            try {
+                NativeImage ni = new NativeImage(COVER, COVER, false);
+                for (int y = 0; y < COVER; y++) for (int x = 0; x < COVER; x++) ni.setPixelRGBA(x, y, px[y * COVER + x]);
+                DynamicTexture tex = new DynamicTexture(ni);
+                tex.setFilter(true, false);
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "os_cover/" + (coverSerial++));
+                var tm = Minecraft.getInstance().getTextureManager();
+                tm.register(id, tex);
+                WEB_COVERS.put(key, id);
+                WEB_PALETTES.put(key, extractPalette(px));
+                while (WEB_COVERS.size() > WEB_MAX) {
+                    var it = WEB_COVERS.entrySet().iterator();
+                    var old = it.next();
+                    it.remove();
+                    WEB_PALETTES.remove(old.getKey());
+                    tm.release(old.getValue());
+                }
+            } catch (Throwable t) {
+                WEB_FAILED.add(key);
+            }
+        }));
+        return null;
+    }
     public record Album(String title, String artist, String year, List<Track> tracks, String cover) {}
     public record Artist(String name, List<Album> albums, List<Track> tracks, String cover) {}
     public record Playlist(String name, List<Track> tracks, String cover) {}
@@ -88,12 +155,14 @@ public final class Library {
 
     /** Текстура обложки или null (тогда рисуется обложка по умолчанию). */
     public static ResourceLocation cover(String key) {
-        return key == null ? null : COVERS.get(key);
+        if (key == null) return null;
+        if (key.startsWith(WEB)) return webCover(key);
+        return COVERS.get(key);
     }
 
     /** Три характерных цвета обложки (ARGB) — для переливающегося фона «Сейчас играет». */
     public static int[] palette(String key) {
-        int[] p = key == null ? null : PALETTES.get(key);
+        int[] p = key == null ? null : key.startsWith(WEB) ? WEB_PALETTES.get(key) : PALETTES.get(key);
         return p != null ? p : DEFAULT_PALETTE;
     }
 

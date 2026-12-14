@@ -1,5 +1,6 @@
 package com.retrotech.tube;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -94,6 +95,9 @@ public final class Tube {
                          String audioUrl, long audioLength, String userAgent, String hlsUrl, List<Integer> heights, int quality) {}
 
     /** Страница видео. */
+    /** Песня для «Музыки»: только звук и похожие треки (для «радио» после конца очереди). */
+    public record Audio(Source source, long seconds, List<Vid> related) {}
+
     public record Video(Vid vid, String description, long likes, long subs, Source source, List<Vid> related, List<Caption> captions) {}
 
     /** Страница канала. */
@@ -163,6 +167,133 @@ public final class Tube {
                 }
             }
             return new Feed(vids, chans, lists, Page.isValid(next) ? next : null, suggestion);
+        });
+    }
+
+    // ------------------------------------------------------------------ музыка
+    /**
+     * Поиск песен в YouTube Music (квадратные обложки, исполнитель вместо канала). Если раздел музыки не
+     * ответил — обычный поиск, только ролики длиной с песню.
+     */
+    public static CompletableFuture<Feed> music(String query, Object more) {
+        return async(() -> {
+            if (!(more instanceof Fallback)) {
+                try {
+                    return musicSearch(query, more);
+                } catch (Exception e) {
+                    if (more != null) throw e;
+                }
+            }
+            Object page = more instanceof Fallback f ? f.page : null;
+            List<String> filter = List.of(YoutubeSearchQueryHandlerFactory.VIDEOS);
+            SearchQueryHandler q = YT.getSearchQHFactory().fromQuery(query, filter, "");
+            List<InfoItem> items;
+            Page next;
+            if (page instanceof Page p) {
+                ListExtractor.InfoItemsPage<InfoItem> r = SearchInfo.getMoreItems(YT, q, p);
+                items = r.getItems();
+                next = r.getNextPage();
+            } else {
+                SearchInfo info = SearchInfo.getInfo(YT, q);
+                items = info.getRelatedItems();
+                next = info.getNextPage();
+            }
+            List<Vid> vids = new ArrayList<>();
+            for (InfoItem it : items) {
+                if (it instanceof StreamInfoItem s) {
+                    Vid v = vid(s);
+                    if (v != null && !v.live() && !v.shorts() && v.seconds() >= 50 && v.seconds() <= 900) vids.add(v);
+                }
+            }
+            return new Feed(vids, List.of(), List.of(), Page.isValid(next) ? new Fallback(next) : null, null);
+        });
+    }
+
+    private record Fallback(Page page) {}
+
+    private static Feed musicSearch(String query, Object more) throws Exception {
+        List<String> filter = List.of(YoutubeSearchQueryHandlerFactory.MUSIC_SONGS);
+        SearchQueryHandler q = YT.getSearchQHFactory().fromQuery(query, filter, "");
+        List<InfoItem> items;
+        Page next;
+        if (more instanceof Page page) {
+            ListExtractor.InfoItemsPage<InfoItem> p = SearchInfo.getMoreItems(YT, q, page);
+            items = p.getItems();
+            next = p.getNextPage();
+        } else {
+            SearchInfo info = SearchInfo.getInfo(YT, q);
+            items = info.getRelatedItems();
+            next = info.getNextPage();
+        }
+        List<Vid> vids = new ArrayList<>();
+        for (InfoItem it : items) {
+            if (!(it instanceof StreamInfoItem s)) continue;
+            String id = videoId(s.getUrl());
+            if (id == null) continue;
+            String art = squareArt(best(s.getThumbnails(), 226));
+            vids.add(new Vid(id, "https://www.youtube.com/watch?v=" + id, s.getName(), artist(s.getUploaderName()), s.getUploaderUrl(),
+                    s.getDuration(), s.getViewCount(), null, art != null ? art : "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg",
+                    false, null, false));
+        }
+        if (vids.isEmpty() && more == null) throw new IOException("no music results");
+        return new Feed(vids, List.of(), List.of(), Page.isValid(next) ? next : null, null);
+    }
+
+    /** «Artist - Topic» (автоканалы YouTube) → «Artist». */
+    public static String artist(String name) {
+        if (name == null) return null;
+        return name.endsWith(" - Topic") ? name.substring(0, name.length() - 8) : name;
+    }
+
+    /** Обложки YouTube Music (lh3.googleusercontent): просим квадрат 226 px в JPEG (webp не декодируется). */
+    private static String squareArt(String url) {
+        if (url == null) return null;
+        if (url.contains("googleusercontent.com") || url.contains("ggpht.com")) {
+            int eq = url.lastIndexOf('=');
+            if (eq > url.lastIndexOf('/')) url = url.substring(0, eq);
+            return url + "=w226-h226-l90-rj";
+        }
+        return url.contains(".webp") ? null : url;
+    }
+
+    /** Только звук песни (без картинки) и похожие треки. */
+    public static CompletableFuture<Audio> audio(String url) {
+        return async(() -> {
+            StreamInfo info = StreamInfo.getInfo(YT, url);
+            String ua = YoutubeParsingHelper.getVisionOsUserAgent(LOC);
+            AudioStream best = null;
+            int bestScore = Integer.MIN_VALUE;
+            for (AudioStream a : info.getAudioStreams()) {
+                if (!a.isUrl() || a.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
+                int sc = 0;
+                if (a.getAudioTrackType() == null || a.getAudioTrackType() == org.schabi.newpipe.extractor.stream.AudioTrackType.ORIGINAL) sc += 1000;
+                int br = a.getAverageBitrate();
+                sc += br > 0 && br <= 170 ? br : br > 170 ? 170 - (br - 170) : 50;     // ~128–160 кбит/с хватает с головой
+                if (best == null || sc > bestScore) {
+                    best = a;
+                    bestScore = sc;
+                }
+            }
+            String muxed = null;
+            if (best == null) {               // раздельного звука нет — звук из общего потока
+                for (VideoStream s : info.getVideoStreams()) {
+                    if (s.isUrl() && s.getDeliveryMethod() == DeliveryMethod.PROGRESSIVE_HTTP) {
+                        muxed = s.getContent();
+                        break;
+                    }
+                }
+                if (muxed == null) throw new IOException("no audio stream");
+            }
+            String au = best != null ? best.getContent() : muxed;
+            Source src = new Source(null, 0, 0, 0, 0, null, au, clen(au), ua, null, List.of(), 0);
+            List<Vid> related = new ArrayList<>();
+            for (InfoItem it : info.getRelatedItems()) {
+                if (it instanceof StreamInfoItem s) {
+                    Vid r = vid(s);
+                    if (r != null && !r.live() && !r.shorts() && r.seconds() >= 50 && r.seconds() <= 900) related.add(r);
+                }
+            }
+            return new Audio(src, info.getDuration(), related);
         });
     }
 

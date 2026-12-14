@@ -93,6 +93,18 @@ S("os.retrotech.app.music", "Музыка", "Music", 200, True)
 S("os.retrotech.music.library", "Медиатека", "Library", 90, True)
 for k, (ru, en) in enumerate((("Главная", "Home"), ("Альбомы", "Albums"), ("Исполнители", "Artists"), ("Песни", "Songs"))):
     S(f"os.retrotech.music.nav{k}", ru, en, 77)
+S("os.retrotech.music.nav4", "YouTube Music", "YouTube Music", 77)
+S("os.retrotech.music.web.search", "Песни и исполнители", "Songs and artists", 170)
+S("os.retrotech.music.web.liked", "Любимые песни", "Liked songs", 150, True)
+S("os.retrotech.music.web.liked_empty", "Отмечай песни сердечком", "Heart songs to keep them here", 200)
+S("os.retrotech.music.web.genres", "Жанры", "Genres", 100, True)
+S("os.retrotech.music.web.nothing", "Ничего не нашлось", "Nothing found", 200, True)
+S("os.retrotech.music.web.results", "Песни", "Songs", 100, True)
+S("os.retrotech.music.loading", "Загрузка…", "Loading…", 120)
+S("os.retrotech.music.err", "Песня не играет — дальше", "Can't play this song", 140)
+for k, (ru, en) in enumerate([("Поп", "Pop"), ("Рок", "Rock"), ("Хип-хоп", "Hip-hop"), ("Lo-fi", "Lo-fi"),
+                              ("Электроника", "Electronic"), ("Фонк", "Phonk"), ("Minecraft", "Minecraft"), ("Джаз", "Jazz")]):
+    S(f"os.retrotech.music.genre{k}", ru, en, 80, True)
 S("os.retrotech.music.playlists", "Плейлисты", "Playlists", 70, True)
 S("os.retrotech.music.noplaylists", "Пока пусто", "None yet", 90)
 S("os.retrotech.music.now", "СЕЙЧАС ИГРАЕТ", "NOW PLAYING", 200, True)

@@ -16,6 +16,13 @@ public final class MusicPlayer {
     private static double posMs;
     private static long lastNanos = System.nanoTime();
     private static OggSoundInstance instance;
+    /** Песня из YouTube играет через свой поток (не через звуковой движок игры). */
+    private static com.retrotech.client.tube.StreamAudio stream;
+    private static String error;
+    /** Когда очередь песен из сети кончилась — дальше играют похожие («радио»). */
+    private static boolean radio = true;
+    /** Кто-то ещё играет звук (видео) — ставим его на паузу, когда стартует музыка. */
+    public static Runnable onStart;
     private static int grace, quiet;
 
     private static void advance() {
@@ -57,6 +64,10 @@ public final class MusicPlayer {
 
     public static long positionMs(float partialTick) {
         Track t = current();
+        if (t != null && t.stream()) {
+            long l = stream != null ? stream.positionMs() : (long) posMs;
+            return t.seconds() > 0 ? Math.min(l, t.seconds() * 1000L) : l;
+        }
         double p = posMs + (playing && !Minecraft.getInstance().isPaused() ? Math.min(250, (System.nanoTime() - lastNanos) / 1e6) : 0);
         long l = (long) p;
         return t != null && t.seconds() > 0 ? Math.min(l, t.seconds() * 1000L) : l;
@@ -88,13 +99,22 @@ public final class MusicPlayer {
             return;
         }
         if (playing) pause();
-        else startAt((long) posMs);
+        else if (stream != null && stream.error() == null) {      // песня из сети: просто снимаем с паузы
+            playing = true;
+            if (onStart != null) onStart.run();
+            stream.setPaused(false);
+        } else startAt((long) posMs);
     }
 
     public static void pause() {
         if (!playing) return;
-        advance();
         playing = false;
+        if (stream != null) {
+            posMs = stream.positionMs();
+            stream.setPaused(true);
+            return;
+        }
+        advance();
         stopSound();
     }
 
@@ -106,7 +126,7 @@ public final class MusicPlayer {
 
     public static void prev() {
         if (queue.isEmpty()) return;
-        if (posMs > 3000) {
+        if (positionMs(0) > 3000) {
             startAt(0);
             return;
         }
@@ -119,7 +139,10 @@ public final class MusicPlayer {
         if (t == null || t.seconds() <= 0) return;
         long ms = (long) (Math.max(0, Math.min(0.995, fraction)) * t.seconds() * 1000);
         if (playing) startAt(ms);
-        else posMs = ms;
+        else {
+            posMs = ms;
+            stopStream();
+        }
     }
 
     public static void setShuffle(boolean on) {
@@ -145,21 +168,55 @@ public final class MusicPlayer {
 
     public static void stop() {
         playing = false;
+        if (stream != null) posMs = stream.positionMs();
         stopSound();
+        stopStream();
+    }
+
+    /** Ждём сеть (песня из YouTube ещё грузится)? */
+    public static boolean buffering() {
+        return playing && stream != null && stream.buffering();
+    }
+
+    /** Почему не играет песня из сети ("net", "bot", "video") или null. */
+    public static String error() {
+        return error;
+    }
+
+    public static boolean radio() {
+        return radio;
+    }
+
+    public static void setRadio(boolean on) {
+        radio = on;
+    }
+
+    private static void stopStream() {
+        if (stream != null) {
+            stream.stop();
+            stream = null;
+        }
     }
 
     private static void startAt(long ms) {
         Track t = current();
         if (t == null) return;
         stopSound();
+        stopStream();
+        error = null;
         posMs = ms;
         lastNanos = System.nanoTime();
         playing = true;
         grace = 10;
-        Meter.track(t.path(), t.seconds());
-        instance = new OggSoundInstance(t.path(), ms);
+        if (onStart != null) onStart.run();
         Minecraft mc = Minecraft.getInstance();
         mc.getMusicManager().stopPlaying();
+        if (t.stream()) {
+            stream = new com.retrotech.client.tube.StreamAudio(t.url(), ms, t.path(), t.seconds());
+            return;
+        }
+        Meter.track(t.path(), t.seconds());
+        instance = new OggSoundInstance(t.path(), ms);
         mc.getSoundManager().play(instance);
     }
 
@@ -173,6 +230,10 @@ public final class MusicPlayer {
     /** Каждый клиентский тик. */
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
+        if (stream != null) {
+            streamTick(mc);
+            return;
+        }
         if (!playing) return;
         if (mc.level == null) {           // вышли из мира: звук уже остановлен движком
             playing = false;
@@ -202,10 +263,63 @@ public final class MusicPlayer {
         }
     }
 
+    private static void streamTick(Minecraft mc) {
+        if (mc.level == null) {
+            stop();
+            return;
+        }
+        stream.tick();
+        if (playing && ++quiet % 40 == 0) mc.getMusicManager().stopPlaying();
+        if (stream.error() != null) {
+            error = stream.error();
+            stopStream();
+            if (playing && index + 1 < queue.size()) {      // эта не играет — следующая
+                String e = error;
+                next();
+                error = e;
+            } else playing = false;
+            return;
+        }
+        if (!stream.ended()) return;
+        posMs = 0;
+        if (index + 1 < queue.size() || repeat) {
+            next();
+            return;
+        }
+        Track t = current();
+        List<com.retrotech.tube.Tube.Vid> rel = stream.related();
+        if (radio && t != null && t.stream() && !rel.isEmpty()) {          // «радио»: похожие песни следом
+            List<Track> q = new ArrayList<>(queue);
+            java.util.Set<String> have = new java.util.HashSet<>();
+            for (Track x : q) if (x.url() != null) have.add(x.path().toString());
+            int added = 0;
+            for (com.retrotech.tube.Tube.Vid v : rel) {
+                Track n = Library.stream(v);
+                if (have.add(n.path().toString())) {
+                    q.add(n);
+                    if (++added >= 10) break;
+                }
+            }
+            if (added > 0) {
+                if (q.size() > 300) {                    // очередь не растёт бесконечно
+                    int cut = q.size() - 300;
+                    q = new ArrayList<>(q.subList(cut, q.size()));
+                    index -= cut;
+                }
+                queue = List.copyOf(q);
+                base = queue;
+                next();
+                return;
+            }
+        }
+        stopStream();
+        playing = false;
+    }
+
     /** После пересканирования: трек, которого больше нет, останавливается. */
     static void libraryChanged(Library lib) {
         Track cur = current();
-        if (cur == null) return;
+        if (cur == null || cur.stream()) return;
         for (Track t : lib.tracks) if (t.path().equals(cur.path())) return;
         stop();
         base = queue = List.of();

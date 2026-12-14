@@ -194,6 +194,38 @@ XXXX..X.X
 XXXX.X..X
 ..XX...X.
 ...X.....""")
+glyph("speaker_1", """
+...X.....
+..XX.....
+XXXX.X...
+XXXX..X..
+XXXX.X...
+..XX.....
+...X.....""")
+glyph("speaker_x", """
+...X.....
+..XX.....
+XXXX.X.X.
+XXXX..X..
+XXXX.X.X.
+..XX.....
+...X.....""")
+glyph("pip", """
+XXXXXXXXX
+X.......X
+X.......X
+X...XXXXX
+X...XXXXX
+X...XXXXX
+XXXXXXXXX""")
+glyph("radio", """
+..XXXXX..
+.X.....X.
+X..XXX..X
+X.X...X.X
+X..XXX..X
+.X.....X.
+..XXXXX..""")
 glyph("speaker_s", """
 ...X.
 ..XX.

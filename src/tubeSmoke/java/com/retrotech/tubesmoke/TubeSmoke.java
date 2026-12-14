@@ -52,6 +52,22 @@ public final class TubeSmoke {
                     break;
                 }
             }
+            // музыка
+            long tm = System.nanoTime();
+            Tube.Feed mu = Tube.music("c418 sweden", null).get(60, TimeUnit.SECONDS);
+            System.out.printf("music: %d songs in %d ms, more=%s%n", mu.vids().size(), ms(tm), mu.more() != null);
+            for (int i = 0; i < Math.min(3, mu.vids().size()); i++) {
+                Tube.Vid v = mu.vids().get(i);
+                System.out.printf("  song %s | %s | %ds | art=%s%n", v.title(), v.channel(), v.seconds(),
+                        v.thumb() != null ? v.thumb().substring(0, Math.min(70, v.thumb().length())) : null);
+            }
+            if (mu.more() != null) System.out.printf("  music page 2: %d%n", Tube.music("c418 sweden", mu.more()).get(60, TimeUnit.SECONDS).vids().size());
+            try {
+                Tube.Audio au = Tube.audio(mu.vids().get(0).url()).get(60, TimeUnit.SECONDS);
+                System.out.printf("  audio: len=%d related=%d%n", au.source().audioLength(), au.related().size());
+            } catch (Exception e) {
+                System.out.println("  audio page failed (" + e.getCause() + ")");
+            }
         } catch (Exception e) {
             System.out.println("extras failed: " + e);
             e.printStackTrace(System.out);
@@ -114,6 +130,23 @@ public final class TubeSmoke {
             }
             System.out.printf("play from %d ms: state=%s err=%s out=%dx%d first frame %d ms, frames shown=%d, pos=%d ms, audio samples=%d%n",
                     startMs, p.state(), p.error(), p.width(), p.height(), first, frames, p.positionUs() / 1000, samples[0]);
+            p.stop();
+        }
+        // только звук (как песни в «Музыке»): картинка не декодируется, часы идут по звуку
+        {
+            String au = s.audioUrl() != null ? s.audioUrl() : s.videoUrl();
+            Tube.Source as = new Tube.Source(null, 0, 0, 0, 0, null, au, s.audioLength(), s.userAgent(), null, java.util.List.of(), 0);
+            samples[0] = 0;
+            t0 = System.nanoTime();
+            Player p = new Player(as, sink, 16, 16, 5_000);
+            p.start();
+            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(6);
+            while (System.nanoTime() < end && p.state() != Player.State.ERROR) {
+                if (p.frame(p.positionUs()) != null) System.out.println("  !! audio-only produced a frame");
+                TimeUnit.MILLISECONDS.sleep(20);
+            }
+            System.out.printf("audio only from 5000 ms: state=%s err=%s pos=%d ms, samples=%d, dur=%d ms%n", p.state(), p.error(),
+                    p.positionUs() / 1000, samples[0], p.durationUs() / 1000);
             p.stop();
         }
         System.exit(0);

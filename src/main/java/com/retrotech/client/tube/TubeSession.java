@@ -139,7 +139,8 @@ public final class TubeSession {
 
     private static double volume() {
         var mc = Minecraft.getInstance();
-        return mc.options.getSoundSourceVolume(SoundSource.MASTER) * Math.max(0, Math.min(100, OsConfig.VOLUME.get())) / 100.0;
+        return mc.options.getSoundSourceVolume(SoundSource.MASTER) * Math.max(0, Math.min(100, OsConfig.VOLUME.get())) / 100.0
+                * TubeStore.gain();
     }
 
     private void fail(String why) {
@@ -152,7 +153,7 @@ public final class TubeSession {
     }
 
     /** Понятная причина: «бот-проверка», «нет сети», «видео не играет». */
-    static String reason(Throwable e) {
+    public static String reason(Throwable e) {
         Throwable c = e;
         while (c.getCause() != null && c.getCause() != c) c = c.getCause();
         String n = c.getClass().getSimpleName();

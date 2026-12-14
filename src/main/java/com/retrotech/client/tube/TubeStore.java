@@ -41,6 +41,9 @@ public final class TubeStore {
         List<Own> playlists = new ArrayList<>();
         List<Tube.Plist> savedLists = new ArrayList<>();
         String captionLang;
+        int volume = 100;
+        boolean muted;
+        List<Tube.Vid> songs = new ArrayList<>();
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -77,6 +80,9 @@ public final class TubeStore {
                 if (o.name == null) o.name = "?";
             }
             data.savedLists.removeIf(p -> p == null || p.url() == null);
+            if (data.songs == null) data.songs = new ArrayList<>();
+            data.songs.removeIf(v -> v == null || v.id() == null || v.url() == null);
+            data.volume = Math.max(0, Math.min(100, data.volume));
         }
         return data;
     }
@@ -234,6 +240,50 @@ public final class TubeStore {
     }
 
     // ------------------------------------------------------------------ качество
+    // ------------------------------------------------------------------ громкость видео
+    /** Громкость PearTube 0..100 (поверх общей громкости ОС). */
+    public static int volume() {
+        return d().volume;
+    }
+
+    public static void volume(int v) {
+        v = Math.max(0, Math.min(100, v));
+        if (d().volume == v && !d().muted) return;
+        d().volume = v;
+        d().muted = false;
+        changed();
+    }
+
+    public static boolean muted() {
+        return d().muted || d().volume == 0;
+    }
+
+    public static void muted(boolean m) {
+        if (!m && d().volume == 0) d().volume = 50;      // со звуком на нуле «включить звук» = половина
+        d().muted = m;
+        changed();
+    }
+
+    /** Множитель для звука видео 0..1. */
+    public static double gain() {
+        return muted() ? 0 : d().volume / 100.0;
+    }
+
+    // ------------------------------------------------------------------ любимые песни («Музыка»)
+    public static List<Tube.Vid> songs() {
+        return d().songs;
+    }
+
+    public static boolean songLiked(String id) {
+        for (Tube.Vid v : d().songs) if (v.id().equals(id)) return true;
+        return false;
+    }
+
+    public static void toggleSong(Tube.Vid v) {
+        if (!d().songs.removeIf(x -> x.id().equals(v.id()))) d().songs.add(0, v);
+        changed();
+    }
+
     public static int quality() {
         return d().quality <= 0 ? 720 : d().quality;
     }

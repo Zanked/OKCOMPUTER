@@ -34,6 +34,14 @@ public final class Player {
         void pause(boolean paused);
 
         void close();
+
+        /** Дописать в очередь хвост, не набравший целого буфера (конец потока). */
+        default void flush() throws InterruptedException {}
+
+        /** Всё записанное уже проиграно. */
+        default boolean drained() {
+            return true;
+        }
     }
 
     /** Готовый кадр: RGBA без отступов, w*h*4 байт. */
@@ -72,6 +80,8 @@ public final class Player {
     /** Подсказка для интерфейса: сколько секунд уже скачано вперёд (грубо). */
     public volatile float bufferedFrac;
     private volatile boolean videoEnded, audioEnded;
+    /** Только звук (музыка): картинку не качаем и не декодируем. */
+    private boolean audioOnly;
 
     static {
         try {
@@ -121,10 +131,13 @@ public final class Player {
 
     public void start() {
         boolean live = src.hlsUrl() != null;
-        videoThread = new Thread(() -> runVideo(live), "PearTube-video");
-        videoThread.setDaemon(true);
-        videoThread.setPriority(Thread.NORM_PRIORITY + 1);
-        videoThread.start();
+        audioOnly = !live && src.videoUrl() == null && src.audioUrl() != null;
+        if (!audioOnly) {
+            videoThread = new Thread(() -> runVideo(live), "PearTube-video");
+            videoThread.setDaemon(true);
+            videoThread.setPriority(Thread.NORM_PRIORITY + 1);
+            videoThread.start();
+        }
         if ((live || src.audioUrl() != null) && sink != null) {
             audioClock = true;
             audioThread = new Thread(this::runAudio, "PearTube-audio");
@@ -285,7 +298,7 @@ public final class Player {
                 g = new FFmpegFrameGrabber(src.hlsUrl());
                 g.setOption("user_agent", src.userAgent());
             } else {
-                aIn = src.audioUrl().equals(src.videoUrl())
+                aIn = src.audioUrl().equals(src.videoUrl()) || audioOnly
                         ? new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 1 << 20, 2)
                         : new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 256 << 10, 2);
                 g = new FFmpegFrameGrabber(aIn, Integer.MAX_VALUE);
@@ -312,8 +325,14 @@ public final class Player {
                 sink.write(sb, n);
                 audioStarted = true;
                 if (state == State.LOADING || state == State.BUFFERING) state = paused ? State.PAUSED : State.PLAYING;
+                if (audioOnly && aIn.length() > 0) bufferedFrac = (float) Math.min(1, aIn.received / (double) aIn.length());
             }
+            if (!stopped) sink.flush();
             audioEnded = true;
+            if (audioOnly) {                            // дослушиваем то, что уже в очереди, — и конец
+                while (!stopped && !sink.drained()) TimeUnit.MILLISECONDS.sleep(30);
+                if (!stopped) state = State.ENDED;
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Throwable t) {
@@ -321,6 +340,10 @@ public final class Player {
             System.err.println("[PearTube] audio failed: " + t);
             t.printStackTrace();
             audioEnded = true;
+            if (audioOnly) {                            // картинки нет — без звука играть нечего
+                if (!stopped) fail(t, aIn);
+                return;
+            }
             if (!stopped && !audioStarted) {
                 audioClock = false;
                 if (wallStart < 0) {

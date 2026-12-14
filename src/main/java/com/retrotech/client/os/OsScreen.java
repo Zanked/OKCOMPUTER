@@ -193,6 +193,7 @@ public class OsScreen extends Screen {
         } else {
             draw(g, mouseX, mouseY, partialTick, t);
         }
+        MonitorView.SCREEN.opaque(g);
         MonitorView.SCREEN.end(g);
     }
 

@@ -101,11 +101,19 @@ public final class GlLayer {
         else Minecraft.getInstance().getMainRenderTarget().bindWrite(true);
     }
 
+    /** Сделать слой полностью непрозрачным (альфа = 1 везде, цвет не трогаем) — для экрана монитора. */
+    public void opaque(GuiGraphics g) {
+        g.flush();
+        RenderSystem.colorMask(false, false, false, true);
+        g.fill(0, 0, w, h, 0xFF000000);
+        g.flush();
+        RenderSystem.colorMask(true, true, true, true);
+    }
+
     /** Наложить участок слоя (sx, sy, sw, sh) в прямоугольник (dx, dy, dw, dh) текущей цели с прозрачностью alpha. */
     public void draw(GuiGraphics g, int sx, int sy, int sw, int sh, int dx, int dy, int dw, int dh, float alpha) {
         if (target == null || dw <= 0 || dh <= 0 || alpha <= 0.003F) return;
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        OsDraw.blend();
         g.setColor(1, 1, 1, Math.min(1, alpha));
         // у буфера кадра строки идут снизу вверх — переворачиваем v
         g.blit(id, dx, dy, dw, dh, sx, h - sy, sw, -sh, w, h);

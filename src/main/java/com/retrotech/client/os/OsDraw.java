@@ -122,9 +122,18 @@ public final class OsDraw {
 
     // ------------------------------------------------------------------ textures
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        blend();
         g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
+    }
+
+    /**
+     * Обычное смешивание цвета, но альфа накапливается (ONE, ONE_MINUS_SRC_ALPHA), а не затирается альфой картинки,
+     * как в defaultBlendFunc. Иначе полупрозрачные спрайты «пробивали» дыры в буфере экрана, и на мониторе в мире
+     * сквозь них просвечивал тёмный корпус — отсюда рваный текст и тёмные пятна.
+     */
+    public static void blend() {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(0x0302, 0x0303, 1, 0x0303);
     }
 
     /** Картинка целиком, пиксель в пиксель. */

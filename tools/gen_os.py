@@ -1070,10 +1070,10 @@ def scan():
     for y in range(H):
         for x in range(W):
             dx, dy = (x - W / 2) / (W / 2), (y - H / 2) / (H / 2)
-            v = max(0.0, (dx * dx + dy * dy) - 0.55) * 0.55
-            a = v * 255
-            a = dither_q(a, x, y, 16)
-            if y % 2 == 1: a += 18
+            # мягкая виньетка только у самых углов, без дизеринга (в мире пиксель экрана крупный — узор лезет в глаза)
+            v = max(0.0, (dx ** 4 + dy ** 4) - 0.6) * 0.18
+            a = round(v * 255)
+            if y % 3 == 2: a += 7
             px[x, y] = (6, 10, 18, min(255, a))
     return im
 scan().save(f"{TEX}/scan.png")

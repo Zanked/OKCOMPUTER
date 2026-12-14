@@ -326,6 +326,53 @@ public final class Tube {
         });
     }
 
+    /**
+     * Лента Shorts: поиск YouTube почти не отдаёт шортсы, поэтому берём каналы из выдачи по запросу и собираем
+     * их вкладки «Shorts» вперемешку. more — оставшиеся каналы (для следующей порции).
+     */
+    @SuppressWarnings("unchecked")
+    public static CompletableFuture<Feed> shorts(String query, Object more) {
+        return async(() -> {
+            List<String> channels;
+            if (more instanceof List<?> rest) channels = new ArrayList<>((List<String>) rest);
+            else {
+                channels = new ArrayList<>();
+                SearchQueryHandler q = YT.getSearchQHFactory().fromQuery(query, List.of(YoutubeSearchQueryHandlerFactory.VIDEOS), "");
+                SearchInfo info = SearchInfo.getInfo(YT, q);
+                List<InfoItem> items = new ArrayList<>(info.getRelatedItems());
+                if (Page.isValid(info.getNextPage())) items.addAll(SearchInfo.getMoreItems(YT, q, info.getNextPage()).getItems());
+                for (InfoItem it : items) {
+                    if (it instanceof StreamInfoItem s && s.getUploaderUrl() != null && !channels.contains(s.getUploaderUrl())) channels.add(s.getUploaderUrl());
+                }
+            }
+            List<List<Vid>> lists = new ArrayList<>();
+            int taken = 0;
+            while (!channels.isEmpty() && taken < 4) {
+                String url = channels.remove(0);
+                taken++;
+                try {
+                    ChannelInfo info = ChannelInfo.getInfo(YT, url);
+                    for (ListLinkHandler tab : info.getTabs()) {
+                        if (!tab.getContentFilters().contains(ChannelTabs.SHORTS)) continue;
+                        List<Vid> vs = new ArrayList<>();
+                        for (InfoItem it : ChannelTabInfo.getInfo(YT, tab).getRelatedItems()) {
+                            if (it instanceof StreamInfoItem s) {
+                                Vid v = vid(s);
+                                if (v != null) vs.add(v.shorts() ? v : withShorts(v));
+                            }
+                        }
+                        lists.add(vs);
+                    }
+                } catch (Exception ignored) {
+                    // канал без шортсов или недоступен — пропускаем
+                }
+            }
+            List<Vid> out = new ArrayList<>();
+            for (int i = 0; i < 12; i++) for (List<Vid> l : lists) if (i < l.size()) out.add(l.get(i));
+            return new Feed(out, List.of(), List.of(), channels.isEmpty() ? null : channels, null);
+        });
+    }
+
     /** Вкладка канала (видео / shorts / трансляции / плейлисты), с продолжением. */
     public static CompletableFuture<TabPage> channelTab(Object handler, Object more) {
         return async(() -> {

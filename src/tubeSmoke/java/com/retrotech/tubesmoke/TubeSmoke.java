@@ -23,10 +23,13 @@ public final class TubeSmoke {
 
         // новое: shorts, плейлисты, каналы с вкладками, комментарии, субтитры
         try {
-            Tube.Feed sh = Tube.search("#shorts minecraft", false, null, true).get(60, TimeUnit.SECONDS);
+            long ts = System.nanoTime();
+            Tube.Feed sh = Tube.shorts("minecraft", null).get(120, TimeUnit.SECONDS);
+            System.out.printf("  shorts feed in %d ms, more=%s%n", ms(ts), sh.more() != null);
             System.out.printf("  shorts: %d (first shorts=%s)%n", sh.vids().size(), sh.vids().isEmpty() ? "-" : sh.vids().get(0).shorts());
             Tube.Feed all = Tube.search("minecraft redstone tutorial", true, null).get(60, TimeUnit.SECONDS);
             System.out.printf("search all: vids=%d chans=%d lists=%d%n", all.vids().size(), all.chans().size(), all.lists().size());
+            System.out.println("  lists: " + all.lists().size());
             if (!all.lists().isEmpty()) {
                 Tube.PlaylistPage pl = Tube.playlist(all.lists().get(0).url(), null).get(60, TimeUnit.SECONDS);
                 System.out.printf("  playlist: %s by %s, %d items, more=%s%n", pl.name(), pl.channel(), pl.vids().size(), pl.more() != null);

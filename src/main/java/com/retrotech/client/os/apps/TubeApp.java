@@ -106,7 +106,7 @@ public final class TubeApp implements OsApp {
         void load() {
             if (pending != null || (loaded && more == null)) return;
             error = null;
-            pending = Tube.search(query, channels && !loaded, loaded ? more : null, shorts);
+            pending = shorts ? Tube.shorts(query, loaded ? more : null) : Tube.search(query, channels && !loaded, loaded ? more : null);
         }
 
         void poll() {
@@ -1631,7 +1631,7 @@ public final class TubeApp implements OsApp {
     private boolean shortsComments;
     private float shortsCommentScroll;
     private int[] shortsPanel = {0, 0, 0, 0};
-    private static final String SHORTS_QUERY = "#shorts minecraft";
+    private static final String SHORTS_QUERY = "minecraft";
 
     private Feed shortsFeed() {
         Feed f = feeds.computeIfAbsent("sh:" + SHORTS_QUERY, k -> new Feed(SHORTS_QUERY, false));

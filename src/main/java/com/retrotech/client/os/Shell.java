@@ -20,7 +20,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 final class Shell {
     static final int MENU_H = 12;
     /** Приложений в доке (до разделителя и папки). */
-    static final int APPS = 5;
+    static final int APPS = 6;
     static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
 
@@ -42,6 +42,8 @@ final class Shell {
     private Sprite noteIcon;
     private String noteTitle, noteBody;
     private long noteAt = -1;
+    /** Что делать по щелчку на уведомлении (null — ничего). */
+    private Runnable noteAction;
 
     Shell(OsScreen os) {
         this.os = os;
@@ -81,6 +83,11 @@ final class Shell {
 
     /** Уведомление в правом верхнем углу (как системные баннеры): значок приложения, заголовок, текст. */
     void notify(Sprite icon, String title, String body) {
+        notify(icon, title, body, null);
+    }
+
+    void notify(Sprite icon, String title, String body, Runnable action) {
+        noteAction = action;
         noteIcon = icon;
         noteTitle = title;
         noteBody = body;
@@ -90,12 +97,13 @@ final class Shell {
     private void notification(GuiGraphics g) {
         if (noteAt < 0) return;
         float age = (System.nanoTime() - noteAt) / 1e9F;
-        if (age > 2.8F) {
+        float life = noteAction != null ? 4.2F : 2.8F;
+        if (age > life) {
             noteAt = -1;
             return;
         }
         int w = 168, h = 32;
-        float k = age < 0.2F ? 1 - age / 0.2F : age > 2.5F ? (age - 2.5F) / 0.3F : 0;
+        float k = age < 0.2F ? 1 - age / 0.2F : age > life - 0.3F ? (age - life + 0.3F) / 0.3F : 0;
         float xf = W - w - 6 + (w + 12) * k * k;
         int x = (int) Math.floor(xf), y = MENU_H + 4;
         g.pose().pushPose();
@@ -118,8 +126,12 @@ final class Shell {
         bounceAt = System.nanoTime();
     }
 
+    private boolean overNote(int x, int y) {
+        return noteAt >= 0 && noteAction != null && in(W - 168 - 6, MENU_H + 4, 168, 32, x, y);
+    }
+
     boolean overChrome(int x, int y) {
-        return y < MENU_H + 1 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y + dockOffset(), DOCK_W, DOCK_H, x, y)) || (pop != Pop.NONE && inR(popRect(pop), x, y));
+        return overNote(x, y) || y < MENU_H + 1 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y + dockOffset(), DOCK_W, DOCK_H, x, y)) || (pop != Pop.NONE && inR(popRect(pop), x, y));
     }
 
     private static boolean inR(int[] r, int x, int y) {
@@ -236,7 +248,7 @@ final class Shell {
             sprite(g, app != null ? os.icons[k] : OsAtlas.APP_FOLDER, x, y);
             g.pose().popPose();
             if (app != null && os.running(app)) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
-            int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : 0;
+            int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : app == os.chat() ? com.retrotech.client.chat.ClientChat.unreadTotal() : 0;
             if (orders > 0) Ui.counter(g, x + 25, y - 2, orders, 0xFFFF3B30, Theme.WHITE);   // активные заказы
             if (lift > tipA) {
                 tipA = lift;
@@ -435,6 +447,14 @@ final class Shell {
 
     // ------------------------------------------------------------------ clicks
     boolean click(int mx, int my) {
+        if (overNote(mx, my)) {
+            Runnable a = noteAction;
+            noteAt = -1;
+            noteAction = null;
+            os.click();
+            a.run();
+            return true;
+        }
         if (pop != Pop.NONE) {
             int[] r = popRect(pop);
             if (inR(r, mx, my)) {

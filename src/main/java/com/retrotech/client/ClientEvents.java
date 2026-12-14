@@ -76,5 +76,17 @@ public final class ClientEvents {
         if (camera()) event.setCanceled(true);
     }
 
+    /** Маршрут из «Чирика» поверх игры. */
+    @SubscribeEvent
+    public static void onHudPost(RenderGuiEvent.Post event) {
+        com.retrotech.client.chat.Waypoint.render(event.getGuiGraphics());
+    }
+
+    @SubscribeEvent
+    public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        com.retrotech.client.chat.ClientChat.reset();
+        com.retrotech.client.chat.Waypoint.clear();
+    }
+
     private ClientEvents() {}
 }

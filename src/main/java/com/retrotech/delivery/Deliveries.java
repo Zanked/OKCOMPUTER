@@ -31,7 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * вручил посылку, либо, если дойти не вышло, оставил её у компьютера. Всё решает сервер; клиент только показывает.
  */
 public final class Deliveries extends SavedData {
-    public static final int MAX_ACTIVE = 3, HISTORY = 5;
+    public static final int MAX_ACTIVE = 3, HISTORY = 5, MAX_GIFTS = 3;
     private static final String NAME = "retrotech_deliveries";
 
     private final Map<Integer, Order> orders = new LinkedHashMap<>();
@@ -46,7 +46,7 @@ public final class Deliveries extends SavedData {
         d.nextId = Math.max(1, tag.getInt("NextId"));
         ListTag list = tag.getList("Orders", Tag.TAG_COMPOUND);
         for (int i = 0; i < list.size(); i++) {
-            Order o = Order.load(list.getCompound(i));
+            Order o = Order.load(list.getCompound(i), registries);
             d.orders.put(o.id, o);
         }
         return d;
@@ -56,7 +56,7 @@ public final class Deliveries extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("NextId", nextId);
         ListTag list = new ListTag();
-        for (Order o : orders.values()) list.add(o.save());
+        for (Order o : orders.values()) list.add(o.save(registries));
         tag.put("Orders", list);
         return tag;
     }
@@ -67,8 +67,51 @@ public final class Deliveries extends SavedData {
 
     public int activeCount(UUID player) {
         int n = 0;
-        for (Order o : orders.values()) if (o.owner.equals(player) && o.active()) n++;
+        for (Order o : orders.values()) if (o.owner.equals(player) && o.active() && !o.isGift()) n++;
         return n;
+    }
+
+    /** Сколько посылок игрок отправил и они ещё в пути. */
+    public int giftsSent(UUID player) {
+        int n = 0;
+        for (Order o : orders.values()) if (player.equals(o.sender) && o.active()) n++;
+        return n;
+    }
+
+    // ------------------------------------------------------------------ посылки игрокам («Чирик»)
+    /** Посылка другу: предметы уже списаны у отправителя. Котик соберёт её за ~10 с и отвезёт, когда получатель в игре. */
+    public void gift(ServerPlayer from, UUID to, String toName, List<ItemStack> items, int conv, com.retrotech.chat.Chats chats, MinecraftServer server) {
+        Order o = new Order();
+        o.id = nextId++;
+        o.owner = to;
+        o.ownerName = toName;
+        o.sender = from.getUUID();
+        o.senderName = from.getGameProfile().getName();
+        o.gift.addAll(items);
+        o.shop = Order.FOOD;
+        o.dim = from.level().dimension();
+        o.computer = from.blockPosition();
+        long now = server.overworld().getGameTime();
+        o.createdAt = now;
+        o.readyAt = now + 20L * 10;
+        o.fur = from.getRandom().nextInt(Order.FURS);
+        o.name = from.getRandom().nextInt(Order.NAMES);
+        o.chatConv = conv;
+        orders.put(o.id, o);
+        setDirty();
+        o.chatMsg = com.retrotech.chat.ChatHooks.parcelPosted(chats, from, conv, o.id, items);
+        from.level().playSound(null, from.blockPosition(), SoundEvents.BUNDLE_INSERT, SoundSource.PLAYERS, 0.8F, 1.0F);
+    }
+
+    /** Отправитель передумал, пока котик не выехал: предметы возвращаются. */
+    public void cancelGift(ServerPlayer p, int id) {
+        Order o = orders.get(id);
+        if (o == null || !p.getUUID().equals(o.sender) || o.status > Order.WAITING) return;
+        for (ItemStack st : o.gift) Parcels.give(p, st.copy());
+        orders.remove(id);
+        setDirty();
+        com.retrotech.chat.ChatHooks.parcelStatus(p.server, o, com.retrotech.chat.ChatData.PARCEL_CANCELLED);
+        p.level().playSound(null, p.blockPosition(), SoundEvents.BUNDLE_REMOVE_ONE, SoundSource.PLAYERS, 0.8F, 1.0F);
     }
 
     // ------------------------------------------------------------------ actions from the player
@@ -97,7 +140,7 @@ public final class Deliveries extends SavedData {
 
     public void cancel(ServerPlayer p, int id) {
         Order o = orders.get(id);
-        if (o == null || !o.owner.equals(p.getUUID()) || o.status > Order.WAITING) return;
+        if (o == null || o.isGift() || !o.owner.equals(p.getUUID()) || o.status > Order.WAITING) return;
         for (int c = 0; c < o.paid.length; c++) give(p, Catalog.CURRENCIES.get(c), o.paid[c]);
         if (o.tip >= 0 && !p.getAbilities().instabuild) give(p, Catalog.CURRENCIES.get(o.tip), 1);
         orders.remove(id);
@@ -108,7 +151,7 @@ public final class Deliveries extends SavedData {
 
     public void tip(ServerPlayer p, int id, int currency) {
         Order o = orders.get(id);
-        if (o == null || !o.owner.equals(p.getUUID()) || !o.active() || o.tip >= 0 || currency < 0 || currency > 2) return;
+        if (o == null || o.isGift() || !o.owner.equals(p.getUUID()) || !o.active() || o.tip >= 0 || currency < 0 || currency > 2) return;
         Item cur = Catalog.CURRENCIES.get(currency);
         if (!p.getAbilities().instabuild) {
             if (p.getInventory().countItem(cur) < 1) return;
@@ -124,7 +167,7 @@ public final class Deliveries extends SavedData {
 
     public void rate(ServerPlayer p, int id, int stars) {
         Order o = orders.get(id);
-        if (o == null || !o.owner.equals(p.getUUID()) || o.active() || o.rating != 0 || stars < 1 || stars > 5) return;
+        if (o == null || o.isGift() || !o.owner.equals(p.getUUID()) || o.active() || o.rating != 0 || stars < 1 || stars > 5) return;
         o.rating = stars;
         setDirty();
         sync(p);
@@ -164,6 +207,7 @@ public final class Deliveries extends SavedData {
             }
             if (o.status != before) {
                 setDirty();
+                if (o.isGift()) com.retrotech.chat.ChatHooks.parcelStatus(server, o, o.status);
                 if (p != null && !touched.contains(p)) touched.add(p);
             }
         }
@@ -194,13 +238,15 @@ public final class Deliveries extends SavedData {
     }
 
     private void dispatch(MinecraftServer server, Order o, ServerPlayer p) {
+        if (o.isGift()) o.dim = p.level().dimension();     // посылка от друга едет туда, где получатель сейчас
         if (p.level().dimension().equals(o.dim)) {
             CourierCat cat = CourierCat.spawnFor(p, o);
             if (cat != null) {
                 o.courier = cat.getUUID();
                 o.status = Order.EN_ROUTE;
                 o.progress = 0;
-                p.displayClientMessage(Component.translatable("msg.retrotech.courier.out", courierName(o)), true);
+                p.displayClientMessage(o.isGift() ? Component.translatable("msg.retrotech.courier.gift", courierName(o), o.senderName)
+                        : Component.translatable("msg.retrotech.courier.out", courierName(o)), true);
                 p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.7F, 1.6F);
                 return;
             }
@@ -224,6 +270,7 @@ public final class Deliveries extends SavedData {
         o.status = Order.ARRIVED;
         o.progress = 1;
         setDirty();
+        if (o.isGift()) com.retrotech.chat.ChatHooks.parcelStatus(server, o, o.status);
         ServerPlayer p = server.getPlayerList().getPlayer(o.owner);
         if (p != null) {
             p.displayClientMessage(Component.translatable("msg.retrotech.courier.here", courierName(o)), true);
@@ -249,6 +296,7 @@ public final class Deliveries extends SavedData {
         o.doneAt = server.overworld().getGameTime();
         o.courier = null;
         setDirty();
+        if (o.isGift()) com.retrotech.chat.ChatHooks.parcelStatus(server, o, o.status);
         ServerPlayer p = server.getPlayerList().getPlayer(o.owner);
         if (p != null) sync(p);
     }
@@ -266,13 +314,21 @@ public final class Deliveries extends SavedData {
         ServerLevel level = server.getLevel(o.dim);
         ServerPlayer p = server.getPlayerList().getPlayer(o.owner);
         ItemStack parcel = Parcels.make(o);
-        if (level != null) Parcels.placeNear(level, o.computer, parcel);
+        if (o.isGift()) {                              // посылке от друга нужен сам получатель: кладём ему в инвентарь
+            if (p == null) {
+                o.status = Order.WAITING;
+                o.courier = null;
+                return;
+            }
+            Parcels.give(p, parcel);
+        } else if (level != null) Parcels.placeNear(level, o.computer, parcel);
         else if (p != null) Parcels.give(p, parcel);
         else return;                                   // некуда положить: подождём игрока
         o.status = Order.LEFT;
         o.doneAt = server.overworld().getGameTime();
         o.courier = null;
         setDirty();
+        if (o.isGift()) com.retrotech.chat.ChatHooks.parcelStatus(server, o, o.status);
         if (p != null) {
             p.displayClientMessage(Component.translatable("msg.retrotech.courier.left", courierName(o)), true);
             p.playNotifySound(SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, 0.6F, 1.2F);
@@ -284,7 +340,7 @@ public final class Deliveries extends SavedData {
         long now = p.server.overworld().getGameTime();
         List<ModNetwork.OrderView> views = new ArrayList<>();
         for (Order o : orders.values()) {
-            if (!o.owner.equals(p.getUUID())) continue;
+            if (!o.owner.equals(p.getUUID()) || o.isGift()) continue;
             List<Integer> flat = new ArrayList<>();
             for (int[] l : o.lines) {
                 flat.add(l[0]);

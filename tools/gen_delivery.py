@@ -370,6 +370,12 @@ LANG = {
     "msg.retrotech.courier.bye": ("Мяу! Хорошего дня!", "Meow! Have a nice day!"),
     "msg.retrotech.courier.thanks": ("Мур! Спасибо за чаевые!", "Purr! Thanks for the tip!"),
     "msg.retrotech.parcel.notyou": ("Это посылка для %s", "This parcel is for %s"),
+    "msg.retrotech.chat.arrived": ("Ты на месте: %s", "You've arrived: %s"),
+    "msg.retrotech.chat.otherdim": ("в другом измерении", "in another dimension"),
+    "msg.retrotech.chat.dist": ("%s м", "%s m"),
+    "msg.retrotech.courier.gift": ("%s везёт тебе посылку от %s!", "%s is bringing you a parcel from %s!"),
+    "msg.retrotech.gift.busy": ("Уже 3 посылки в пути — подожди, пока их довезут", "3 parcels are already on the way \u2014 wait a bit"),
+    "tooltip.retrotech.parcel.from": ("От: %s", "From: %s"),
 }
 for k, (ru, en) in enumerate((("Барсик", "Whiskers"), ("Мурзик", "Mittens"), ("Пушок", "Biscuit"), ("Персик", "Peach"),
                                ("Симба", "Simba"), ("Кекс", "Muffin"), ("Тыковка", "Pumpkin"), ("Маркиз", "Marquis"))):

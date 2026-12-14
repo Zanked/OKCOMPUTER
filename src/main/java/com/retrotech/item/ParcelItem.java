@@ -25,6 +25,9 @@ public class ParcelItem extends BlockItem {
         if (data != null && !data.copyTag().getString("OwnerName").isEmpty()) {
             tooltip.add(Component.translatable("tooltip.retrotech.parcel.for", data.copyTag().getString("OwnerName")).withStyle(ChatFormatting.GRAY));
         }
+        if (data != null && !data.copyTag().getString("Sender").isEmpty()) {
+            tooltip.add(Component.translatable("tooltip.retrotech.parcel.from", data.copyTag().getString("Sender")).withStyle(ChatFormatting.LIGHT_PURPLE));
+        }
         ItemContainerContents contents = stack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY);
         int shown = 0, more = 0;
         for (ItemStack s : contents.nonEmptyItems()) {

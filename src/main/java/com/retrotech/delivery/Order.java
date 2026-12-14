@@ -34,13 +34,32 @@ public final class Order {
     public int rating;
     public UUID courier;
     public float progress;
+    /** Посылка от игрока («Чирик»): предметы, отправитель и сообщение в беседе. Пусто — обычный заказ из магазина. */
+    public final List<net.minecraft.world.item.ItemStack> gift = new ArrayList<>();
+    public UUID sender;
+    public String senderName = "";
+    public int chatConv = -1;
+    public long chatMsg;
+
+    public boolean isGift() {
+        return sender != null;
+    }
 
     public boolean active() {
         return status < DELIVERED;
     }
 
-    public CompoundTag save() {
+    public CompoundTag save(net.minecraft.core.HolderLookup.Provider registries) {
         CompoundTag t = new CompoundTag();
+        if (sender != null) {
+            t.putUUID("Sender", sender);
+            t.putString("SenderName", senderName);
+            t.putInt("ChatConv", chatConv);
+            t.putLong("ChatMsg", chatMsg);
+            net.minecraft.nbt.ListTag g = new net.minecraft.nbt.ListTag();
+            for (net.minecraft.world.item.ItemStack st : gift) if (!st.isEmpty()) g.add(st.save(registries));
+            t.put("Gift", g);
+        }
         t.putInt("Id", id);
         t.putUUID("Owner", owner);
         t.putString("OwnerName", ownerName);
@@ -66,8 +85,19 @@ public final class Order {
         return t;
     }
 
-    public static Order load(CompoundTag t) {
+    public static Order load(CompoundTag t, net.minecraft.core.HolderLookup.Provider registries) {
         Order o = new Order();
+        if (t.hasUUID("Sender")) {
+            o.sender = t.getUUID("Sender");
+            o.senderName = t.getString("SenderName");
+            o.chatConv = t.getInt("ChatConv");
+            o.chatMsg = t.getLong("ChatMsg");
+            net.minecraft.nbt.ListTag g = t.getList("Gift", net.minecraft.nbt.Tag.TAG_COMPOUND);
+            for (int i = 0; i < g.size(); i++) {
+                net.minecraft.world.item.ItemStack st = net.minecraft.world.item.ItemStack.parseOptional(registries, g.getCompound(i));
+                if (!st.isEmpty()) o.gift.add(st);
+            }
+        }
         o.id = t.getInt("Id");
         o.owner = t.getUUID("Owner");
         o.ownerName = t.getString("OwnerName");

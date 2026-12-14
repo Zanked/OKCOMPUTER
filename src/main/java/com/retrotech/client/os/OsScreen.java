@@ -53,8 +53,9 @@ public class OsScreen extends Screen {
     private final MusicApp music = new MusicApp(this);
     private final SettingsApp settings = new SettingsApp(this);
     private final TubeApp tube = new TubeApp(this);
-    final OsApp[] apps = {food, tools, music, tube, settings};
-    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_SETTINGS};
+    private final com.retrotech.client.os.apps.ChatApp chat = new com.retrotech.client.os.apps.ChatApp(this);
+    final OsApp[] apps = {food, tools, music, tube, chat, settings};
+    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT, OsAtlas.APP_SETTINGS};
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
 
@@ -144,6 +145,22 @@ public class OsScreen extends Screen {
     public void notify(OsApp app, String title, String body) {
         int k = index(app);
         shell.notify(k >= 0 ? icons[k] : OsAtlas.APP_SETTINGS, title, body);
+    }
+
+    public com.retrotech.client.os.apps.ChatApp chat() {
+        return chat;
+    }
+
+    public TubeApp tube() {
+        return tube;
+    }
+
+    /** Новое сообщение в «Чирике»: щелчок по баннеру открывает беседу. */
+    public void notifyChat(int conv, String title, String body) {
+        shell.notify(OsAtlas.APP_CHAT, title, body, () -> {
+            chat.openRoom(conv);
+            open(chat);
+        });
     }
 
     /** Уведомление о доставке от нужного магазина (0 — еда, 1 — инструменты). */

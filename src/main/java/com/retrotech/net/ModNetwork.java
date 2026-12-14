@@ -119,6 +119,7 @@ public final class ModNetwork {
         r.playToClient(CheckoutResult.TYPE, CheckoutResult.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.checkoutResult(p.code())));
         r.playToServer(OrderAction.TYPE, OrderAction.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onOrderAction(p, ctx)));
         r.playToClient(OrdersSync.TYPE, OrdersSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.orders(p.orders())));
+        com.retrotech.chat.ChatNet.register(r);
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */

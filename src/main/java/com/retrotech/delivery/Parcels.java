@@ -28,6 +28,7 @@ public final class Parcels {
     public static ItemStack make(Order o) {
         ItemStack box = new ItemStack(o.shop == Order.TOOLS ? ModBlocks.PARCEL_TOOLS.get() : ModBlocks.PARCEL_FOOD.get());
         List<ItemStack> items = new ArrayList<>();
+        for (ItemStack st : o.gift) if (items.size() < SLOTS - 1 && !st.isEmpty()) items.add(st.copy());
         for (int[] line : o.lines) {
             Catalog.Entry e = Catalog.get(line[0]);
             if (e == null) continue;
@@ -46,6 +47,7 @@ public final class Parcels {
         tag.putUUID("Owner", o.owner);
         tag.putString("OwnerName", o.ownerName);
         tag.putBoolean("Gift", o.tip >= 0);
+        if (o.isGift()) tag.putString("Sender", o.senderName);
         box.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         return box;
     }

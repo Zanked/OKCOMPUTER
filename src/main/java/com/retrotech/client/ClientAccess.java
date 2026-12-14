@@ -20,5 +20,21 @@ public final class ClientAccess {
         ClientOrders.update(orders);
     }
 
+    public static void chatSync(com.retrotech.chat.ChatNet.SyncP p) {
+        com.retrotech.client.chat.ClientChat.sync(p);
+    }
+
+    public static void chatPage(com.retrotech.chat.ChatNet.PageP p) {
+        com.retrotech.client.chat.ClientChat.page(p);
+    }
+
+    public static void chatPush(com.retrotech.chat.ChatNet.PushP p) {
+        com.retrotech.client.chat.ClientChat.push(p);
+    }
+
+    public static void chatEvent(com.retrotech.chat.ChatNet.EventP p) {
+        com.retrotech.client.chat.ClientChat.event(p);
+    }
+
     private ClientAccess() {}
 }

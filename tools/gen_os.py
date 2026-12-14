@@ -756,6 +756,205 @@ WwwwwwwwwwwwW
 WWWWWWWWWWWWW
 .gg.......gg.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (255, 236, 236, 255), "g": (255, 205, 205, 255), "r": (230, 42, 52, 255)})
 C["app_tube"] = icon28("FF5A4E", "D4162C", TUBE)
+
+# ---- «Чирик» (мессенджер): значок, глифы, реакции, стикеры
+BIRD = art("""
+.....WWWW.......
+...WWWWWWWW.....
+..WWWWWWkWWW....
+..WWWWWWWWWWoo..
+.WWWWWWWWWWWooo.
+.WWwwwwWWWWW....
+WWWwwwwwWWWWW...
+WWWWwwwwWWWWW...
+.WWWWWWWWWWWW...
+..WWWWWWWWWW....
+....WWWWWWW.....
+.....o...o......
+....oo..oo......""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (206, 226, 245, 255), "k": (24, 30, 44, 255), "o": (255, 170, 40, 255)})
+C["app_chat"] = icon28("5CC8FF", "1F7BE0", BIRD)
+glyph("pin", """
+.XXXXX.
+XXXXXXX
+XX...XX
+XX...XX
+XXXXXXX
+.XXXXX.
+..XXX..
+...X...""")
+glyph("smile", """
+.XXXXX.
+X.....X
+X.X.X.X
+X.....X
+X.X.X.X
+X..X..X
+.XXXXX.""")
+glyph("fire", """
+...X...
+..XX...
+..XXX.X
+.XXXXXX
+XXX.XXX
+XX...XX
+XX...XX
+.XXXXX.""")
+glyph("gem", """
+.XXXXX.
+XX.X.XX
+XXXXXXX
+.XXXXX.
+..XXX..
+...X...""")
+glyph("creeper", """
+XXXXXXX
+X..X..X
+X..X..X
+XXX.XXX
+XX...XX
+XX.X.XX
+XXXXXXX""")
+glyph("lol", """
+.XXXXX.
+XXXXXXX
+X.XXX.X
+XXXXXXX
+X.....X
+XX...XX
+.XXXXX.""")
+glyph("checks", """
+.......X..X
+......X..X.
+X....X..X..
+.X..X..X...
+..XX..X....
+...X.......""")
+glyph("send", """
+...X...
+..XXX..
+.XXXXX.
+XX.X.XX
+...X...
+...X...
+...X...""")
+glyph("people", """
+...XX..........
+..XXXX...XX....
+..XXXX..XXXX...
+...XX...XXXX...
+.XXXXXX..XX....
+XXXXXXXXXXXXX..
+XXXXXXXXXXXXXX.""")
+glyph("globe", """
+..XXXXX..
+.X..X..X.
+X..X.X..X
+XXXXXXXXX
+X..X.X..X
+X..X.X..X
+XXXXXXXXX
+.X..X..X.
+..XXXXX..""")
+glyph("pen", """
+.....XX
+....XXX
+...XXX.
+..XXX..
+.XXX...
+XXX....
+XX.....""")
+glyph("door", """
+XXXXX...
+X...X...
+X...X.X.
+X..XXXXX
+X...X.X.
+X...X...
+XXXXX...""")
+glyph("navi", """
+...X...
+..XXX..
+.XXXXX.
+XXXXXXX
+...X...
+...X...""")
+
+def sticker(draw):
+    im = Image.new("RGBA", (24, 24), (0, 0, 0, 0)); px = im.load()
+    def put(x, y, c):
+        if 0 <= x < 24 and 0 <= y < 24: px[x, y] = c
+    def ell(cx, cy, rx, ry, c):
+        for y in range(24):
+            for x in range(24):
+                if ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2 <= 1: put(x, y, c)
+    def box(x0, y0, w, h, c):
+        for y in range(y0, y0 + h):
+            for x in range(x0, x0 + w): put(x, y, c)
+    draw(put, ell, box)
+    # белая обводка, как у наклейки
+    out = Image.new("RGBA", (24, 24), (0, 0, 0, 0)); op = out.load()
+    for y in range(24):
+        for x in range(24):
+            if px[x, y][3]: continue
+            if any(0 <= x + dx < 24 and 0 <= y + dy < 24 and px[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                op[x, y] = (255, 255, 255, 255)
+    out.alpha_composite(im)
+    return out
+GRY, GRY2, PNK, BLK, WHT = (168, 168, 180, 255), (138, 138, 152, 255), (242, 150, 176, 255), (28, 28, 34, 255), (255, 255, 255, 255)
+def cat_face(put, ell, box, eyes="open"):
+    for x0 in (4, 15):                                   # уши
+        for k in range(5):
+            box(x0 + (k if x0 == 4 else 0), 4 + k, 5 - k, 1, GRY2)
+    ell(12, 13, 9, 7.5, GRY)
+    if eyes == "open":
+        box(7, 11, 2, 3, BLK); box(15, 11, 2, 3, BLK); put(7, 11, WHT); put(15, 11, WHT)
+    else:
+        box(6, 12, 3, 1, BLK); box(15, 12, 3, 1, BLK)
+    box(11, 14, 2, 1, PNK); put(10, 15, BLK); put(13, 15, BLK); box(11, 16, 2, 1, BLK)
+    put(5, 15, PNK); put(6, 15, PNK); put(17, 15, PNK); put(18, 15, PNK)
+def s_wave(put, ell, box):
+    cat_face(put, ell, box)
+    ell(20.5, 7, 2.6, 3.2, GRY); box(19, 4, 1, 2, GRY2); box(21, 4, 1, 2, GRY2)
+def s_love(put, ell, box):
+    cat_face(put, ell, box, "shut")
+    R = (232, 50, 72, 255)
+    for (hx, hy) in ((17, 2), (4, 1)):
+        box(hx, hy, 2, 1, R); box(hx + 3, hy, 2, 1, R); box(hx - 1, hy + 1, 7, 2, R); box(hx, hy + 3, 5, 1, R); box(hx + 1, hy + 4, 3, 1, R); put(hx + 2, hy + 5, R)
+def s_creeper(put, ell, box):
+    G1, G2, G3 = (93, 187, 63, 255), (71, 154, 47, 255), (126, 211, 94, 255)
+    box(3, 3, 18, 18, G1)
+    for (x, y) in ((5, 5), (12, 4), (17, 8), (6, 17), (16, 18), (9, 12)): box(x, y, 2, 2, G2)
+    for (x, y) in ((4, 9), (14, 15), (18, 4)): box(x, y, 2, 1, G3)
+    box(6, 8, 4, 4, BLK); box(14, 8, 4, 4, BLK); box(10, 12, 4, 3, BLK); box(8, 14, 8, 4, BLK); box(8, 18, 2, 1, BLK); box(14, 18, 2, 1, BLK)
+def s_diamond(put, ell, box):
+    C1, C2, C3 = (143, 245, 240, 255), (74, 224, 217, 255), (43, 184, 178, 255)
+    for k, (w, c) in enumerate(((8, C1), (12, C1), (16, C2), (16, C2), (14, C2), (12, C3), (10, C3), (8, C3), (6, C3), (4, C3), (2, C3))):
+        box(12 - w // 2, 6 + k, w, 1, c)
+    box(9, 7, 2, 2, WHT); put(8, 9, WHT)
+    Y = (255, 226, 90, 255)
+    for (x, y) in ((3, 4), (20, 6), (19, 18)): put(x, y, Y); put(x - 1, y, Y); put(x + 1, y, Y); put(x, y - 1, Y); put(x, y + 1, Y)
+def s_gg(put, ell, box):
+    P1 = (124, 77, 255, 255)
+    ell(12, 12, 11, 9.5, P1)
+    for x0 in (4, 13):                                   # «G»
+        box(x0 + 1, 7, 5, 2, WHT); box(x0, 8, 2, 8, WHT); box(x0 + 1, 15, 5, 2, WHT); box(x0 + 5, 11, 2, 5, WHT); box(x0 + 3, 11, 3, 2, WHT)
+def s_cake(put, ell, box):
+    CR, BR, RD = (250, 244, 236, 255), (168, 92, 50, 255), (226, 40, 60, 255)
+    box(3, 11, 18, 9, BR); box(3, 9, 18, 4, CR); box(4, 8, 16, 1, CR)
+    for x in (5, 9, 13, 17): box(x, 13, 2, 2 if x % 2 else 3, CR)
+    for (x, y) in ((6, 9), (11, 8), (16, 10), (8, 11), (14, 11)): put(x, y, RD)
+    box(11, 3, 2, 5, (120, 170, 255, 255)); box(11, 1, 2, 2, (255, 190, 40, 255)); put(11, 0, (255, 236, 140, 255))
+def s_pear(put, ell, box):
+    Y1, Y2 = (255, 210, 60, 255), (235, 170, 30, 255)
+    ell(12, 15, 7.5, 6.5, Y1); ell(12, 9, 4.5, 5, Y1); ell(14, 17, 4, 3.5, Y2)
+    box(12, 2, 1, 3, (110, 70, 30, 255)); box(13, 2, 4, 2, (90, 180, 70, 255)); put(9, 10, WHT); put(9, 11, WHT)
+def s_sleep(put, ell, box):
+    cat_face(put, ell, box, "shut")
+    B = (90, 120, 230, 255)
+    box(16, 1, 5, 1, B); put(19, 2, B); put(18, 3, B); put(17, 4, B); box(16, 5, 5, 1, B)
+    box(20, 7, 3, 1, B); put(21, 8, B); box(20, 9, 3, 1, B)
+for i, f in enumerate((s_wave, s_love, s_creeper, s_diamond, s_gg, s_cake, s_pear, s_sleep)):
+    C[f"sticker{i}"] = sticker(f)
 def folder28():
     im = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
     tab = gradient_shape(11, 5, rrect_mask(11, 5, 1), hexc("4AA6F2"), hexc("3D98EA"), hl=False)
@@ -1222,7 +1421,7 @@ scan().save(f"{TEX}/scan.png")
 
 
 # ===================================================================== the in-world monitor: wallpaper + menu bar + dock
-DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_settings"]
+DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))

@@ -2483,6 +2483,21 @@ public final class TubeApp implements OsApp {
         while (back.size() > 30) back.removeLast();
     }
 
+    /** Видео из «Чирика» («смотреть вместе»): окно PearTube открывается сразу на нужном месте. */
+    public void openShared(Tube.Vid v, long startMs) {
+        try {
+            if (crashed != null) crashed = null;
+            if (shortsPlaying != null) {
+                session.stop();
+                shortsPlaying = null;
+            }
+            openVideo(v, startMs);
+            os.open(this);
+        } catch (Throwable t) {
+            crash(t);
+        }
+    }
+
     private void openVideo(Tube.Vid v, long startMs) {
         queue = null;
         openVideo0(v, startMs);

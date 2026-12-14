@@ -221,8 +221,11 @@ publishing {
 
 // Мод собирается одним jar: свой код + библиотеки видео. Чтобы не конфликтовать с другими модами, общие
 // библиотеки переименовываются в свой пакет. JavaCPP/FFmpeg не трогаем: у них нативные методы привязаны к именам классов.
+// «Тонкий» jar без библиотек нужен только как промежуточный — кладём его не в build/libs, чтобы его случайно
+// не поставили в игру (без библиотек PearTube падает с NoClassDefFoundError)
 tasks.named('jar') {
     archiveClassifier = 'slim'
+    destinationDirectory = layout.buildDirectory.dir('tmp/slim')
 }
 tasks.named('shadowJar') {
     archiveClassifier = ''

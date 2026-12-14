@@ -68,10 +68,16 @@ public final class TubeHttp extends Downloader {
 
     /** Байты по адресу (обложки, куски видео). Бросает IOException с кодом ответа при ошибке. */
     public static byte[] bytes(String url, String userAgent, int timeoutSec) throws IOException {
-        HttpRequest req = HttpRequest.newBuilder(URI.create(url))
+        return bytes(url, userAgent, timeoutSec, null);
+    }
+
+    /** То же с заголовком Range (для обычных серверов; у YouTube кусок задаётся параметром ссылки). */
+    public static byte[] bytes(String url, String userAgent, int timeoutSec, String range) throws IOException {
+        HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(url))
                 .timeout(Duration.ofSeconds(timeoutSec))
-                .header("User-Agent", userAgent != null ? userAgent : BROWSER_UA)
-                .GET().build();
+                .header("User-Agent", userAgent != null ? userAgent : BROWSER_UA);
+        if (range != null) b.header("Range", range);
+        HttpRequest req = b.GET().build();
         try {
             HttpResponse<byte[]> r = CLIENT.send(req, HttpResponse.BodyHandlers.ofByteArray());
             if (r.statusCode() / 100 != 2) throw new HttpStatus(r.statusCode(), url);

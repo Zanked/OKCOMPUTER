@@ -84,12 +84,14 @@ public final class RangeStream extends InputStream {
     }
 
     private byte[] fetch(long start, long end, int rn) {
+        boolean yt = url.contains("googlevideo.com");
         String sep = url.indexOf('?') >= 0 ? "&" : "?";
-        String u = url + sep + "range=" + start + "-" + end + "&rn=" + rn;
+        String u = yt ? url + sep + "range=" + start + "-" + end + "&rn=" + rn : url;
+        String header = yt ? null : "bytes=" + start + "-" + end;
         IOException last = null;
         for (int attempt = 0; attempt < 4 && !closed; attempt++) {
             try {
-                byte[] b = TubeHttp.bytes(u, ua, 20);
+                byte[] b = TubeHttp.bytes(u, ua, 20, header);
                 received += b.length;
                 return b;
             } catch (TubeHttp.HttpStatus e) {

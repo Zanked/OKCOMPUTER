@@ -49,6 +49,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class ChatApp implements OsApp {
     static final int BLUE = 0xFF1F8FEA, GREEN = 0xFF2FA84F;
+    private static final int KEY_PAGE_UP = 266, KEY_PAGE_DOWN = 267;           // GLFW
     private static final int SIDE = 128, HEAD = 28, INPUT = 26, ROW = 26;
     private static final Sprite[] REACT = {OsAtlas.G_HEART, OsAtlas.G_THUMB, OsAtlas.G_LOL, OsAtlas.G_FIRE, OsAtlas.G_GEM, OsAtlas.G_CREEPER};
     private static final int[] REACT_COLOR = {0xFFFF4F6B, 0xFF1F8FEA, 0xFFF5B800, 0xFFFF8A1F, 0xFF2BC4C0, 0xFF4FB43F};
@@ -1473,8 +1474,8 @@ public final class ChatApp implements OsApp {
             sendText();
             return true;
         }
-        if (key == InputConstants.KEY_PAGE_UP || key == InputConstants.KEY_PAGE_DOWN) {
-            fromBottomTarget = Math.max(0, fromBottomTarget + (key == InputConstants.KEY_PAGE_UP ? 1 : -1) * (h - HEAD - INPUT - 20));
+        if (key == KEY_PAGE_UP || key == KEY_PAGE_DOWN) {
+            fromBottomTarget = Math.max(0, fromBottomTarget + (key == KEY_PAGE_UP ? 1 : -1) * (h - HEAD - INPUT - 20));
             return true;
         }
         if (input.focused) return input.key(key, mods);

@@ -272,10 +272,12 @@ final class Windows {
         Anim.scope = w.index + 1;
         OsDraw.winR = radius;
         try {
-            OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
-            w.app.render(lg, mx - rx, my - ry, pt);
-            lights(lg, w, mx - rx, my - ry, focused);
-            lg.flush();
+            lg.drawManaged(() -> {
+                OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
+                w.app.render(lg, mx - rx, my - ry, pt);
+                lights(lg, w, mx - rx, my - ry, focused);
+                SpriteBatch.flush();
+            });
             if (radius > 0) OsDraw.clipCorners(lg, cw, ch, radius);
         } finally {
             OsDraw.winR = 3;

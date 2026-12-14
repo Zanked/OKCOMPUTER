@@ -219,9 +219,12 @@ public class OsScreen extends Screen {
         Theme.update();
         GuiGraphics g = MonitorView.SCREEN.begin();
         if (t < 0) {
-            g.fill(0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
+            OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
         } else {
-            draw(g, mouseX, mouseY, partialTick, t);
+            // управляемый режим: заливки и текст копятся и уходят пачками, а не по одной на вызов
+            final float tt = t;
+            g.drawManaged(() -> draw(g, mouseX, mouseY, partialTick, tt));
+            SpriteBatch.flush();
         }
         MonitorView.SCREEN.opaque(g);
         MonitorView.SCREEN.end(g);
@@ -232,7 +235,7 @@ public class OsScreen extends Screen {
         int hx = popover ? -999 : mx, hy = popover ? -999 : my;   // под открытым меню ничего не подсвечивается
         boolean overChrome = shell.overChrome(mx, my);
 
-        g.fill(0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
+        OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
         int wall = Mth.clamp(wallpaper(), 0, OsAtlas.WALLPAPERS.length - 1);
         OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);
         widgets.render(g, covered(mx, my) || overChrome ? -999 : hx, hy, pt);
@@ -247,7 +250,7 @@ public class OsScreen extends Screen {
         g.pose().translate(0, 0, 400);
         if (OsConfig.CRT.get()) OsDraw.image(g, SCAN, 0, 0, OsDraw.W, OsDraw.H);
         int dim = (int) ((100 - OsConfig.BRIGHTNESS.get()) * 0.0055F * 255);
-        if (dim > 0) g.fill(0, 0, OsDraw.W, OsDraw.H, dim << 24);
+        if (dim > 0) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, dim << 24);
         power(g, t);
         if (mx > -999 && !busy()) cursor(g, mx, my);
         g.pose().popPose();
@@ -285,24 +288,24 @@ public class OsScreen extends Screen {
         if (closingAt >= 0) {
             float k = Mth.clamp((System.nanoTime() - closingAt) / 1e9F / 0.3F, 0, 1);
             int h = (int) (H / 2 * (1 - k * k));
-            g.fill(0, 0, W, H / 2 - h, 0xFF000000);
-            g.fill(0, H / 2 + h, W, H, 0xFF000000);
-            if (k > 0.7F) g.fill(0, H / 2 - 1, W, H / 2 + 1, 0xFFE8F8FF);
+            OsDraw.rawFill(g, 0, 0, W, H / 2 - h, 0xFF000000);
+            OsDraw.rawFill(g, 0, H / 2 + h, W, H, 0xFF000000);
+            if (k > 0.7F) OsDraw.rawFill(g, 0, H / 2 - 1, W, H / 2 + 1, 0xFFE8F8FF);
             return;
         }
         if (!boot) {
-            if (t < 0.2F) g.fill(0, 0, W, H, (int) ((1 - Anim.easeOut(t / 0.2F)) * 255) << 24);
+            if (t < 0.2F) OsDraw.rawFill(g, 0, 0, W, H, (int) ((1 - Anim.easeOut(t / 0.2F)) * 255) << 24);
             return;
         }
         if (crt && t < 0.5F) {
-            g.fill(0, 0, W, H, 0xFF000000);
+            OsDraw.rawFill(g, 0, 0, W, H, 0xFF000000);
             if (t < 0.22F) {
                 int w = (int) (W / 2 * Anim.easeOut(t / 0.22F));
-                g.fill(W / 2 - w, H / 2 - 1, W / 2 + w, H / 2 + 1, 0xFFE8F8FF);
+                OsDraw.rawFill(g, W / 2 - w, H / 2 - 1, W / 2 + w, H / 2 + 1, 0xFFE8F8FF);
             } else {
                 float k = (t - 0.22F) / 0.28F;
                 int h = (int) (H / 2 * Anim.easeOut(k));
-                g.fill(0, H / 2 - h, W, H / 2 + h, (int) ((1 - k) * 160) << 24 | 0xE8F8FF);
+                OsDraw.rawFill(g, 0, H / 2 - h, W, H / 2 + h, (int) ((1 - k) * 160) << 24 | 0xE8F8FF);
             }
             return;
         }
@@ -310,15 +313,15 @@ public class OsScreen extends Screen {
         float a = s < BOOT_S ? 1 : 1 - (s - BOOT_S) / 0.3F;
         if (a <= 0) return;
         int alpha = (int) (Mth.clamp(a, 0, 1) * 255);
-        g.fill(0, 0, W, H, alpha << 24);
+        OsDraw.rawFill(g, 0, 0, W, H, alpha << 24);
         Sprite logo = OsAtlas.BRAND;
         float rise = Anim.easeOut(Math.min(1, s / 0.45F));
-        g.setColor(1, 1, 1, Mth.clamp(a * rise, 0, 1));
+        OsDraw.tint(1, 1, 1, Mth.clamp(a * rise, 0, 1));
         g.pose().pushPose();
         g.pose().translate(0, 8 * (1 - rise), 0);
         OsDraw.sprite(g, logo, W / 2 - logo.w() * 3 / 2, 92, 3);
         g.pose().popPose();
-        g.setColor(1, 1, 1, 1);
+        OsDraw.untint();
         int white = alpha << 24 | 0xFFFFFF;
         float p = Anim.easeInOut(Mth.clamp(s / (BOOT_S - 0.15F), 0, 1));
         OsDraw.pill(g, W / 2 - 40, 196, 80, 4, alpha / 4 << 24 | 0xFFFFFF);

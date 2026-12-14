@@ -33,6 +33,30 @@ public final class OsDraw {
      * прямо на экране, без ореолов полупрозрачности.
      */
     public static float fade = 1;
+    /** Текущий цвет спрайтов (вместо setColor: цвет запекается в вершины пакета спрайтов). */
+    private static int tint = 0xFFFFFFFF;
+
+    /** Окрасить следующие спрайты (r, g, b, a в 0..1); {@link #untint()} — вернуть белый. */
+    public static void tint(float r, float g, float b, float a) {
+        tint = (int) (Math.max(0, Math.min(1, a)) * 255) << 24 | (int) (r * 255) << 16 | (int) (g * 255) << 8 | (int) (b * 255);
+    }
+
+    public static void untint() {
+        tint = 0xFFFFFFFF;
+    }
+
+    /** Сбросить накопленные спрайты и заливки/текст: перед рисованием в обход пакетов. */
+    public static void sync(GuiGraphics g) {
+        SpriteBatch.flush();
+        g.flush();
+    }
+
+    /** Заливка по углам (x0,y0)-(x1,y1) в обход скруглений — с соблюдением порядка рисования. */
+    public static void rawFill(GuiGraphics g, int x0, int y0, int x1, int y1, int color) {
+        SpriteBatch.flush();
+        color = faded(color);
+        if ((color >>> 24) != 0) g.fill(x0, y0, x1, y1, color);
+    }
 
     /** Цвет с учётом {@link #fade}. */
     public static int faded(int color) {
@@ -55,7 +79,10 @@ public final class OsDraw {
     // ------------------------------------------------------------------ shapes
     public static void fill(GuiGraphics g, int x, int y, int w, int h, int color) {
         color = faded(color);
-        if (w > 0 && h > 0 && (color >>> 24) != 0) g.fill(x, y, x + w, y + h, color);
+        if (w > 0 && h > 0 && (color >>> 24) != 0) {
+            SpriteBatch.flush();
+            g.fill(x, y, x + w, y + h, color);
+        }
     }
 
     /** Профиль круга диаметра d: срез по строкам верхней половины. */
@@ -136,14 +163,19 @@ public final class OsDraw {
 
     // ------------------------------------------------------------------ textures
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
+        int c = faded(tint);
+        if ((c >>> 24) == 0) return;
+        if (t == ATLAS) {                                  // спрайты атласа — в общий пакет, одним вызовом
+            if (!SpriteBatch.pending()) g.flush();
+            SpriteBatch.add(g, x, y, w, h, u, v, uw, vh, c);
+            return;
+        }
+        SpriteBatch.flush();
+        g.flush();
         blend();
-        if (fade < 1) {
-            float[] c = RenderSystem.getShaderColor();
-            float r = c[0], gg = c[1], b = c[2], a = c[3];
-            RenderSystem.setShaderColor(r, gg, b, a * fade);
-            g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
-            RenderSystem.setShaderColor(r, gg, b, a);
-        } else g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
+        RenderSystem.setShaderColor((c >> 16 & 0xFF) / 255F, (c >> 8 & 0xFF) / 255F, (c & 0xFF) / 255F, (c >>> 24) / 255F);
+        g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
     }
 
     /**
@@ -163,6 +195,7 @@ public final class OsDraw {
     public static void clipCorners(GuiGraphics g, int w, int h, int r) {
         int[] p = corner(r);
         if (p.length == 0) return;
+        sync(g);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(0, 0, 0, 0);          // GL_ZERO: пиксели под квадом просто стираются
         for (int i = 0; i < p.length && i < h / 2; i++) {
@@ -196,9 +229,10 @@ public final class OsDraw {
     }
 
     public static void glyph(GuiGraphics g, Sprite s, int x, int y, int color, int scale) {
-        g.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F);
+        int was = tint;
+        tint = color;
         sprite(g, s, x, y, scale);
-        g.setColor(1, 1, 1, 1);
+        tint = was;
     }
 
     public static void glyphCentered(GuiGraphics g, Sprite s, int cx, int cy, int color) {
@@ -215,14 +249,15 @@ public final class OsDraw {
 
     /** Повторяющийся узор (маска) на прямоугольнике, обрезается по краям. */
     public static void tile(GuiGraphics g, Sprite s, int x, int y, int w, int h, int color) {
-        g.setColor((color >> 16 & 0xFF) / 255F, (color >> 8 & 0xFF) / 255F, (color & 0xFF) / 255F, (color >>> 24) / 255F);
+        int was = tint;
+        tint = color;
         for (int ty = 0; ty < h; ty += s.h()) {
             for (int tx = 0; tx < w; tx += s.w()) {
                 int cw = Math.min(s.w(), w - tx), ch = Math.min(s.h(), h - ty);
                 blit(g, ATLAS, x + tx, y + ty, cw, ch, s.u(), s.v(), cw, ch, OsAtlas.SIZE, OsAtlas.SIZE);
             }
         }
-        g.setColor(1, 1, 1, 1);
+        tint = was;
     }
 
     /** Предмет игры размером 16, 32 или 48 px: пиксели предмета ложатся ровно на пиксели холста. */
@@ -231,7 +266,9 @@ public final class OsDraw {
         g.pose().translate(x, y, 0);
         float k = size / 16F;
         g.pose().scale(k, k, 1);
+        sync(g);
         g.renderItem(stack, 0, 0);
+        g.flush();
         g.pose().popPose();
     }
 
@@ -270,6 +307,7 @@ public final class OsDraw {
         String t = fit(s, maxPx, bold);
         if (t.isEmpty()) return 0;
         color = faded(color);
+        SpriteBatch.flush();
         if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), x, y, color, false);
         return width(t, bold);
     }
@@ -281,12 +319,14 @@ public final class OsDraw {
     public static void textCentered(GuiGraphics g, String s, int cx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
         color = faded(color);
+        SpriteBatch.flush();
         if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), cx - width(t, bold) / 2, y, color, false);
     }
 
     public static void textRight(GuiGraphics g, String s, int rx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
         color = faded(color);
+        SpriteBatch.flush();
         if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), rx - width(t, bold), y, color, false);
     }
 
@@ -297,6 +337,7 @@ public final class OsDraw {
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
         color = faded(color);
+        SpriteBatch.flush();
         if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), 0, 0, color, false);
         g.pose().popPose();
         return width(t, bold) * scale;

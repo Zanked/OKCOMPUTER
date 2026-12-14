@@ -81,6 +81,9 @@ public final class GlLayer {
 
     /** Начать рисовать в слой (он очищается в прозрачный). */
     public GuiGraphics begin() {
+        // всё, что накоплено для прежней цели (спрайты, заливки, текст), рисуем туда, пока она ещё привязана
+        SpriteBatch.flush();
+        Minecraft.getInstance().renderBuffers().bufferSource().endBatch();
         ensure();
         target.setClearColor(0, 0, 0, 0);
         target.clear(Minecraft.ON_OSX);
@@ -99,6 +102,7 @@ public final class GlLayer {
     }
 
     public void end(GuiGraphics g) {
+        SpriteBatch.flush();
         g.flush();
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.popMatrix();
@@ -113,6 +117,7 @@ public final class GlLayer {
 
     /** Сделать слой полностью непрозрачным (альфа = 1 везде, цвет не трогаем) — для экрана монитора. */
     public void opaque(GuiGraphics g) {
+        SpriteBatch.flush();
         g.flush();
         RenderSystem.colorMask(false, false, false, true);
         g.fill(0, 0, w, h, 0xFF000000);
@@ -128,6 +133,8 @@ public final class GlLayer {
     public void draw(GuiGraphics g, int sx, int sy, int sw, int sh, int dx, int dy, int dw, int dh, float alpha) {
         if (target == null || dw <= 0 || dh <= 0 || alpha <= 0.003F) return;
         float a = Math.min(1, alpha);
+        SpriteBatch.flush();
+        g.flush();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(1, 0x0303, 1, 0x0303);
         g.setColor(a, a, a, a);

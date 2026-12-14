@@ -145,6 +145,17 @@ public final class ChatApp implements OsApp {
         pop = Pop.NONE;
     }
 
+    /** Ссылка из «Компаса»: в поле ввода открытой беседы (или той, что выберут следующей). */
+    private String pendingShare;
+
+    public void share(String text) {
+        if (room() != null || pendingTo != null) {
+            input.set(text);
+            input.focused = true;
+        } else pendingShare = text;
+        os.open(this);
+    }
+
     /** Открыть беседу (из уведомления). */
     public void openRoom(int id) {
         select(id, null);
@@ -182,6 +193,10 @@ public final class ChatApp implements OsApp {
         lastSeenMsg = 0;
         pop = Pop.NONE;
         input.set(drafts.getOrDefault(id == Integer.MIN_VALUE && to != null ? -to.hashCode() - 2 : id, ""));
+        if (pendingShare != null) {
+            input.set(pendingShare);
+            pendingShare = null;
+        }
         input.focused = true;
         ClientChat.view(id);
     }
@@ -684,7 +699,7 @@ public final class ChatApp implements OsApp {
                     text(g, ClientChat.name(m.from()), bx + 6, y + 4, nameColor(m.from()), true, it.bw - 12);
                     cy += 10;
                 }
-                for (int i = 0; i < it.lines.size(); i++) text(g, it.lines.get(i), bx + 6, cy + 4 + i * 10, fg, false, it.bw);
+                for (int i = 0; i < it.lines.size(); i++) linkLine(g, it.lines.get(i), m.text(), bx + 6, cy + 4 + i * 10, fg, it.mine, mx, my);
                 textRight(g, shortTime(m.time()), bx + it.bw - 5, y + it.bh - 10, fg2, false, 40);
             }
             case ChatData.COORDS -> coordsCard(g, it, bx, y, showName, mx, my);
@@ -749,6 +764,39 @@ public final class ChatApp implements OsApp {
                 text(g, s, sx, sy, read ? BLUE : Theme.TEXT3, false, sw + 2);
                 glyph(g, read ? OsAtlas.G_CHECKS : OsAtlas.G_CHECK, sx - (read ? 13 : 9), sy + 1, read ? BLUE : Theme.TEXT3);
             }
+        }
+    }
+
+    /** Строка сообщения: адреса http(s) — ссылки, открываются в «Компасе». */
+    private void linkLine(GuiGraphics g, String line, String full, int x, int y, int fg, boolean mine, int mx, int my) {
+        if (!line.contains("http")) {
+            text(g, line, x, y, fg, false, 999);
+            return;
+        }
+        int cx = x;
+        for (String word : line.split("(?<= )")) {
+            String bare = word.stripTrailing();
+            boolean link = bare.startsWith("http://") || bare.startsWith("https://");
+            int ww = OsDraw.width(word, false);
+            if (link) {
+                int bw = OsDraw.width(bare, false);
+                boolean over = in(cx, y - 1, bw, 10, mx, my);
+                int lc = mine ? Theme.WHITE : 0xFF0A64C8;
+                text(g, bare, cx, y, lc, false, 999);
+                fill(g, cx, y + 8, bw, 1, Theme.alpha(lc, over ? 0xFF : 0x80));
+                // длинный адрес мог перенестись — открываем его целиком из текста сообщения
+                String url = bare;
+                for (String tok : full.split(" ")) if (tok.startsWith(bare)) {
+                    url = tok;
+                    break;
+                }
+                String open = url;
+                hitIn(cx, y - 1, bw, 10, () -> {
+                    os.click();
+                    os.browse(open);
+                });
+            } else text(g, word, cx, y, fg, false, 999);
+            cx += ww;
         }
     }
 

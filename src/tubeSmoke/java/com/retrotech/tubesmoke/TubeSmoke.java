@@ -70,6 +70,29 @@ public final class TubeSmoke {
             }
         } catch (Exception e) {
             System.out.println("extras failed: " + e);
+        }
+        // браузер «Компас»: страница, поиск, подсказки, WebP
+        try {
+            long tw = System.nanoTime();
+            com.retrotech.web.WebPage wp = com.retrotech.web.Web.load("https://ru.wikipedia.org/wiki/Minecraft").get(60, TimeUnit.SECONDS);
+            java.util.Map<com.retrotech.web.WebPage.Kind, Integer> kinds = new java.util.TreeMap<>();
+            for (com.retrotech.web.WebPage.Block b : wp.blocks) kinds.merge(b.kind, 1, Integer::sum);
+            System.out.printf("web page: '%s' %d blocks %s, %d KB in %d ms%n", wp.title, wp.blocks.size(), kinds, wp.bytes / 1024, ms(tw));
+            for (int i = 0; i < Math.min(4, wp.blocks.size()); i++) {
+                String t = wp.blocks.get(i).text();
+                System.out.println("  web block " + wp.blocks.get(i).kind + ": " + t.substring(0, Math.min(80, t.length())));
+            }
+            com.retrotech.web.WebPage mw = com.retrotech.web.Web.load("https://minecraft.wiki/w/Creeper").get(60, TimeUnit.SECONDS);
+            System.out.printf("web page 2: '%s' %d blocks%n", mw.title, mw.blocks.size());
+            com.retrotech.web.WebPage sr = com.retrotech.web.Web.load(com.retrotech.web.Web.searchUrl("minecraft beacon")).get(60, TimeUnit.SECONDS);
+            System.out.printf("web search: %d results, first %s%n", sr.blocks.size(), sr.blocks.isEmpty() ? "-" : sr.blocks.get(0).src);
+            System.out.println("web suggest: " + com.retrotech.web.Web.suggest("minecraft be").get(30, TimeUnit.SECONDS));
+            byte[] webp = com.retrotech.tube.TubeHttp.bytes("https://www.gstatic.com/webp/gallery/1.webp", null, 20);
+            java.awt.image.BufferedImage im = com.retrotech.web.ImageDecode.decode(webp);
+            System.out.println("web webp: " + (im == null ? "null" : im.getWidth() + "x" + im.getHeight()));
+        } catch (Exception e) {
+            System.out.println("web failed: " + e);
+            e.printStackTrace(System.out);
             e.printStackTrace(System.out);
         }
 

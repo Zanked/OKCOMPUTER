@@ -33,7 +33,7 @@ public final class TubeSmoke {
             // серверы CI YouTube часто не пускает («подтвердите, что вы не робот») — проверяем декодер на открытом ролике
             System.out.println("video page failed (" + e.getCause() + "), decoding a public sample instead");
             String sample = "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4";
-            s = new Tube.Source(sample, 0, 640, 360, 24, "avc1", sample, 0, com.retrotech.tube.TubeHttp.BROWSER_UA, null, java.util.List.of(720));
+            s = new Tube.Source(sample, 0, 640, 360, 24, "avc1", sample, 0, com.retrotech.tube.TubeHttp.BROWSER_UA, null, java.util.List.of(720), 360);
         }
         System.out.printf("  video %dx%d %s fps=%d len=%d url=%s%n", s.width(), s.height(), s.codec(), s.fps(), s.videoLength(),
                 s.videoUrl() != null ? s.videoUrl().substring(0, Math.min(60, s.videoUrl().length())) : null);

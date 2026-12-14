@@ -363,6 +363,33 @@ XXXXXXX
 .X.X.X.
 .X.X.X.
 .XXXXX.""")
+G["chev_u"] = G["chev_d"][::-1]
+glyph("comment", """
+XXXXXXXX.
+X......X.
+X.XXXX.X.
+X......X.
+X.XXX..X.
+XXXXXXXX.
+.XX......
+.X.......""")
+glyph("shorts", """
+...XXX.
+..XXXX.
+.XX..X.
+XX.X.XX
+XX.XX.X
+.X..XX.
+.XXXX..
+.XXX...""")
+glyph("lines", """
+XXXXXXX
+.......
+XXXXX..
+.......
+XXXXXXX
+.......
+XXXX...""")
 glyph("image", """
 XXXXXXXXX
 X.......X

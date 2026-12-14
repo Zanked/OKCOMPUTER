@@ -38,7 +38,7 @@ public final class TubeApp implements OsApp {
     private int w = 440, h = 268;
     private final TubeSession session = new TubeSession();
 
-    private enum View { HOME, SEARCH, WATCH, CHANNEL, SUBS, LATER, HISTORY }
+    private enum View { HOME, SEARCH, WATCH, CHANNEL, SUBS, LATER, HISTORY, SHORTS, PLAYLISTS, PLAYLIST }
 
     private View view = View.HOME;
     private long viewAt;
@@ -91,6 +91,8 @@ public final class TubeApp implements OsApp {
         final boolean channels;
         final List<Tube.Vid> vids = new ArrayList<>();
         final List<Tube.Chan> chans = new ArrayList<>();
+        final List<Tube.Plist> lists = new ArrayList<>();
+        boolean shorts;
         Object more;
         CompletableFuture<Tube.Feed> pending;
         String error, suggestion;
@@ -104,7 +106,7 @@ public final class TubeApp implements OsApp {
         void load() {
             if (pending != null || (loaded && more == null)) return;
             error = null;
-            pending = Tube.search(query, channels && !loaded, loaded ? more : null);
+            pending = Tube.search(query, channels && !loaded, loaded ? more : null, shorts);
         }
 
         void poll() {
@@ -113,6 +115,7 @@ public final class TubeApp implements OsApp {
                 Tube.Feed f = pending.join();
                 for (Tube.Vid v : f.vids()) if (vids.stream().noneMatch(x -> x.id().equals(v.id()))) vids.add(v);
                 chans.addAll(f.chans());
+                lists.addAll(f.lists());
                 more = f.more();
                 if (!loaded) suggestion = f.suggestion();
                 loaded = true;
@@ -299,6 +302,9 @@ public final class TubeApp implements OsApp {
             case SUBS -> subs(g, y0, mx, my);
             case LATER -> later(g, y0, mx, my);
             case HISTORY -> history(g, y0, mx, my);
+            case SHORTS -> shorts(g, mx, my);
+            case PLAYLISTS -> playlists(g, y0, mx, my);
+            case PLAYLIST -> playlist(g, y0, mx, my);
         };
         maxScroll = Math.max(0, contentH - (h - TOP - 2));
         if (scrollTarget > maxScroll) scrollTarget = maxScroll;
@@ -307,6 +313,8 @@ public final class TubeApp implements OsApp {
         topBar(g, mx, my);
         if (side()) sidebar(g, mx, my);
         if (focused && !suggestions.isEmpty()) suggestionsList(g, mx, my);
+        if (savePopover) savePopover(g, mx, my);
+        if (dialog != 0) dialog(g, mx, my);
     }
 
     private void scrollbar(GuiGraphics g) {
@@ -324,12 +332,13 @@ public final class TubeApp implements OsApp {
         fill(g, sw - 1, 0, 1, h, Theme.SEP);
         glyph(g, OsAtlas.G_TV, 10, 25, RED);
         text(g, "PearTube", 22, 26, Theme.TEXT, true, sw - 26);
-        String[] labels = {"os.retrotech.tube.home", "os.retrotech.tube.subs", "os.retrotech.tube.later", "os.retrotech.tube.history"};
-        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_PERSON, OsAtlas.G_CLOCK, OsAtlas.G_HISTORY};
-        View[] views = {View.HOME, View.SUBS, View.LATER, View.HISTORY};
-        for (int i = 0; i < 4; i++) {
+        String[] labels = {"os.retrotech.tube.home", "os.retrotech.tube.shorts", "os.retrotech.tube.subs", "os.retrotech.tube.playlists",
+                "os.retrotech.tube.later", "os.retrotech.tube.history"};
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_SHORTS, OsAtlas.G_PERSON, OsAtlas.G_LINES, OsAtlas.G_CLOCK, OsAtlas.G_HISTORY};
+        View[] views = {View.HOME, View.SHORTS, View.SUBS, View.PLAYLISTS, View.LATER, View.HISTORY};
+        for (int i = 0; i < views.length; i++) {
             int y = 40 + i * 15;
-            boolean sel = view == views[i];
+            boolean sel = view == views[i] || views[i] == View.PLAYLISTS && view == View.PLAYLIST;
             boolean over = in(5, y, sw - 10, 14, mx, my);
             sideItem(g, 5, y, sw - 10, icons[i], tr(labels[i]), sel, over);
             View v = views[i];
@@ -337,7 +346,7 @@ public final class TubeApp implements OsApp {
         }
         List<TubeStore.Sub> subs = TubeStore.subs();
         if (!subs.isEmpty()) {
-            int y = 40 + 4 * 15 + 8;
+            int y = 40 + views.length * 15 + 8;
             Ui.sideHeader(g, tr("os.retrotech.tube.subs").toUpperCase(), 10, y);
             y += 12;
             for (int i = 0; i < subs.size() && y + 13 < h - 4; i++, y += 14) {
@@ -459,6 +468,7 @@ public final class TubeApp implements OsApp {
         if (cont != null && chip == 0) {
             y = continueCard(g, cont, x0, y, cw, mx, my) + 10;
         }
+        if (chip == 0) y = shortsShelf(g, x0, y, cw, mx, my);
         Feed f = feed(homeQuery());
         if (!f.loaded && f.pending == null && f.error == null) f.load();
         return grid(g, f, x0, y, cw, mx, my) - y0;
@@ -539,7 +549,10 @@ public final class TubeApp implements OsApp {
         ty += 21;
         text(g, v.channel() != null ? v.channel() : "", x, ty, Theme.TEXT2, false, cw);
         text(g, meta(v), x, ty + 10, Theme.TEXT3, false, cw);
-        hitIn(x, y, cw, th + 42, () -> openVideo(v, -1));
+        hitIn(x, y, cw, th + 42, () -> {
+            if (v.shorts()) openShorts(List.of(v), 0);
+            else openVideo(v, -1);
+        });
     }
 
     private static String meta(Tube.Vid v) {
@@ -666,6 +679,13 @@ public final class TubeApp implements OsApp {
                 hitIn(x, y, cardW, 66, () -> openChannel(url));
             }
             y += 76;
+        }
+        if (!f.lists.isEmpty()) {
+            text(g, tr("os.retrotech.tube.playlists"), x0, y, Theme.TEXT, true, cw);
+            y += 13;
+            y = plistRow(g, f.lists, x0, y, cw, mx, my) + 8;
+        }
+        if (!f.chans.isEmpty() || !f.lists.isEmpty()) {
             text(g, tr("os.retrotech.tube.videos"), x0, y, Theme.TEXT, true, cw);
             y += 13;
         }
@@ -685,11 +705,13 @@ public final class TubeApp implements OsApp {
         Tube.Vid v = session.vid();
         Tube.Video video = session.video();
         if (v != null) iy = info(g, v, video, x0, iy, pw, mx, my);
+        if (video != null && wide) iy = commentsSection(g, video.vid().url(), x0, iy + 4, pw, mx, my);
         int bottom = iy;
         if (video != null) {
             int ry = wide ? y : iy + 6;
             int rx = wide ? x0 + pw + 10 : x0;
             int rw = wide ? relW : cw;
+            if (queue != null) ry = queuePanel(g, rx, ry, rw, mx, my) + 8;
             text(g, tr("os.retrotech.tube.up_next"), rx, ry, Theme.TEXT, true, rw);
             ry += 13;
             int rowH = wide ? 42 : 46;
@@ -701,6 +723,7 @@ public final class TubeApp implements OsApp {
                 ry = relatedRow(g, video.related().get(i), rx, ry, rw, mx, my) + 4;
             }
             bottom = Math.max(bottom, ry);
+            if (!wide) bottom = commentsSection(g, video.vid().url(), x0, bottom + 6, cw, mx, my);
         } else if (session.phase() == TubeSession.Phase.LOADING && v != null) {
             bottom = Math.max(bottom, y + ph + 60);
         }
@@ -749,35 +772,49 @@ public final class TubeApp implements OsApp {
             os.click();
             TubeStore.toggleSub(curl, v.channel(), v.avatar());
         });
-        boolean saved = TubeStore.inLater(v.id());
-        String laterL = tr(saved ? "os.retrotech.tube.later_added" : "os.retrotech.tube.later_add");
-        int lw = Ui.buttonWidth(laterL, OsAtlas.G_CLOCK);
-        if (bx - lw - 4 > nx + 60) {
-            bx -= lw + 4;
-            Ui.button(g, bx, y + 2, laterL, OsAtlas.G_CLOCK, false, 0, in(bx, y + 2, lw, Ui.BTN_H, mx, my));
-            hitIn(bx, y + 2, lw, Ui.BTN_H, () -> {
+        y += 22;
+        // второй ряд: лайки, «Сохранить в…», «Позже»
+        int bx2 = x;
+        if (video != null && video.likes() > 0) {
+            String likes = count(video.likes());
+            int kw = Ui.buttonWidth(likes, OsAtlas.G_THUMB);
+            Ui.button(g, bx2, y, likes, OsAtlas.G_THUMB, false, 0, false);
+            bx2 += kw + 4;
+        }
+        boolean saved = inAnyPlaylist(v.id());
+        String saveL = tr(saved ? "os.retrotech.tube.later_added" : "os.retrotech.tube.save");
+        int lw = Ui.buttonWidth(saveL, OsAtlas.G_PLUS);
+        if (bx2 + lw <= x + pw) {
+            Ui.button(g, bx2, y, saveL, saved ? OsAtlas.G_CHECK : OsAtlas.G_PLUS, false, 0, in(bx2, y, lw, Ui.BTN_H, mx, my) || savePopover);
+            int sx = bx2, sy = y;
+            hitIn(bx2, y, lw, Ui.BTN_H, () -> {
+                os.click();
+                savePopover = !savePopover;
+                saveAnchor = new int[] {sx, sy + Ui.BTN_H + 2};
+                saveVid = v;
+            });
+            bx2 += lw + 4;
+        }
+        boolean later = TubeStore.inLater(v.id());
+        String laterL = tr("os.retrotech.tube.later_add");
+        int tw3 = Ui.buttonWidth(laterL, later ? OsAtlas.G_CHECK : OsAtlas.G_CLOCK);
+        if (bx2 + tw3 <= x + pw) {
+            Ui.button(g, bx2, y, laterL, later ? OsAtlas.G_CHECK : OsAtlas.G_CLOCK, false, 0, in(bx2, y, tw3, Ui.BTN_H, mx, my));
+            hitIn(bx2, y, tw3, Ui.BTN_H, () -> {
                 os.click();
                 TubeStore.toggleLater(v);
             });
         }
-        if (video != null && video.likes() > 0) {
-            String likes = count(video.likes());
-            int kw = Ui.buttonWidth(likes, OsAtlas.G_THUMB);
-            if (bx - kw - 4 > nx + 60) {
-                bx -= kw + 4;
-                Ui.button(g, bx, y + 2, likes, OsAtlas.G_THUMB, false, 0, false);
-            }
-        }
-        y += 24;
+        y += 20;
         // описание
         if (video != null && video.description() != null && !video.description().isBlank()) {
             List<String> lines = wrapText(video.description(), pw - 12, descOpen ? 40 : 3);
             int dh = lines.size() * 10 + 10 + 11;
             boolean over = in(x, y, pw, dh, mx, my) && my >= TOP;
             rect(g, x, y, pw, dh, 4, over ? Theme.CONTROL : Theme.BG2);
-            for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), x + 6, y + 6 + i * 10, Theme.TEXT, false, pw - 12);
-            text(g, tr(descOpen ? "os.retrotech.tube.less" : "os.retrotech.tube.more"), x + 6, y + dh - 13, Theme.TEXT, true, pw - 12);
             hitIn(x, y, pw, dh, () -> descOpen = !descOpen);
+            for (int i = 0; i < lines.size(); i++) richLine(g, lines.get(i), x + 6, y + 6 + i * 10, Theme.TEXT, mx, my);   // таймкоды кликабельны
+            text(g, tr(descOpen ? "os.retrotech.tube.less" : "os.retrotech.tube.more"), x + 6, y + dh - 13, Theme.TEXT, true, pw - 12);
             y += dh + 4;
         }
         return y;
@@ -811,13 +848,14 @@ public final class TubeApp implements OsApp {
             return;
         }
         boolean idle = (System.nanoTime() - lastMove) / 1e9F > 2.2F;
-        boolean show = session.paused() || session.ended() || dragging == 1 || qualityMenu || (over && !(fullscreen && idle));
+        boolean show = session.paused() || session.ended() || dragging == 1 || qualityMenu || ccMenu || (over && !(fullscreen && idle));
         float a = Anim.value(Anim.key(px, py, 70), show ? 1 : 0, show ? 1.4F : 0.6F);
         if (session.buffering()) spinner(g, px + pw / 2, py + ph / 2, 0xE6FFFFFF);
         else if (session.paused() && !session.ended()) {
             disc(g, px + pw / 2 - 15, py + ph / 2 - 15, 30, 0x99000000);
             glyph(g, OsAtlas.G_PLAY, px + pw / 2 - 5, py + ph / 2 - 7, Theme.WHITE, 2);
         }
+        captions(g, px, py, pw, ph, a);
         if (session.ended()) endScreen(g, px, py, pw, ph, mx, my);
 
         // клик по видео — пауза, двойной — во весь экран
@@ -877,7 +915,22 @@ public final class TubeApp implements OsApp {
             boolean overQ = in(qx, ry - 2, qw, 11, mx, my);
             rect(g, qx, ry - 2, qw, 11, 2, overQ || qualityMenu ? 0x40FFFFFF : 0x26FFFFFF);
             text(g, q, qx + 3, ry, Theme.WHITE, true, qw);
-            hitIn0(qx, ry - 2, qw, 11, () -> qualityMenu = !qualityMenu, fullscreen);
+            hitIn0(qx, ry - 2, qw, 11, () -> {
+                qualityMenu = !qualityMenu;
+                ccMenu = false;
+            }, fullscreen);
+            if (!session.captions().isEmpty()) {
+                int cw2 = OsDraw.width("CC", true) + 6, ccx = qx - cw2 - 5;
+                boolean on = session.caption() != null, overCC = in(ccx, ry - 2, cw2, 11, mx, my);
+                rect(g, ccx, ry - 2, cw2, 11, 2, overCC || ccMenu ? 0x40FFFFFF : 0x26FFFFFF);
+                text(g, "CC", ccx + 3, ry, Theme.WHITE, true, cw2);
+                if (on) fill(g, ccx + 2, ry + 8, cw2 - 4, 1, RED);
+                hitIn0(ccx, ry - 2, cw2, 11, () -> {
+                    ccMenu = !ccMenu;
+                    qualityMenu = false;
+                }, fullscreen);
+                if (ccMenu) ccPopup(g, ccx + cw2, ry - 6, mx, my, fullscreen);
+            }
             if (qualityMenu) qualityPopup(g, qx + qw, ry - 6, mx, my, fullscreen);
         } finally {
             fade = 1;
@@ -912,9 +965,10 @@ public final class TubeApp implements OsApp {
     /** Досмотрели: «Далее через N», через 5 секунд — следующее видео. */
     private void endScreen(GuiGraphics g, int px, int py, int pw, int ph, int mx, int my) {
         Tube.Video video = session.video();
-        if (video == null || video.related().isEmpty()) return;
+        Tube.Vid next = nextInQueue();
+        if (next == null && (video == null || video.related().isEmpty())) return;
         if (endedAt == 0) endedAt = System.nanoTime();
-        Tube.Vid next = video.related().get(0);
+        if (next == null) next = video.related().get(0);
         fill(g, px, py, pw, ph, 0xB0000000);
         float t = (System.nanoTime() - endedAt) / 1e9F;
         int left = Math.max(0, 5 - (int) t);
@@ -922,8 +976,7 @@ public final class TubeApp implements OsApp {
         if (!autoplayCancelled) {
             textCentered(g, tr("os.retrotech.tube.next_in", left), cx, cy - 30, 0xCCFFFFFF, true, pw - 10);
             if (t >= 5) {
-                Tube.Vid n = next;
-                openVideo(n, 0);
+                playNext(next);
                 return;
             }
         } else textCentered(g, tr("os.retrotech.tube.up_next"), cx, cy - 30, 0xCCFFFFFF, true, pw - 10);
@@ -946,7 +999,7 @@ public final class TubeApp implements OsApp {
             }
         }
         Tube.Vid n = next;
-        hitIn0(cx - tw / 2, cy - 18, tw, th, () -> openVideo(n, 0), full);
+        hitIn0(cx - tw / 2, cy - 18, tw, th, () -> playNext(n), full);
     }
 
     private void errorOverlay(GuiGraphics g, int px, int py, int pw, int ph) {
@@ -987,7 +1040,7 @@ public final class TubeApp implements OsApp {
                     List<Tube.Vid> all = new ArrayList<>(channel.vids());
                     all.addAll(more.vids());
                     channel = new Tube.Channel(channel.url(), channel.name(), channel.avatar(), channel.banner(), channel.subs(),
-                            channel.description(), all, more.more());
+                            channel.description(), all, more.more(), channel.tabs());
                 } else channel = more;
             } catch (Exception e) {
                 channelError = TubeSessionErrors.reason(e);
@@ -1016,16 +1069,8 @@ public final class TubeApp implements OsApp {
             os.click();
             TubeStore.toggleSub(c.url(), c.name(), c.avatar());
         });
-        y += 52;
-        fill(g, x0, y, cw, 1, Theme.SEP);
-        y += 8;
-        if (c.vids().isEmpty()) return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.no_results")) - y0;
-        return cards(g, c.vids(), x0, y, cw, mx, my, channelLoad != null, () -> {
-            if (c.more() != null && channelLoad == null) {
-                channelMore = true;
-                channelLoad = Tube.channel(c.url(), c.more());
-            }
-        }, c.more() != null) - y0;
+        y += 48;
+        return channelTabs(g, c, x0, y, cw, mx, my) - y0;
     }
 
     private boolean channelMore;
@@ -1143,6 +1188,1007 @@ public final class TubeApp implements OsApp {
         return y + th;
     }
 
+
+    // ================================================================== таймкоды в тексте
+    private static final java.util.regex.Pattern STAMP = java.util.regex.Pattern.compile("(?<![\\d:])(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})(?![\\d:])");
+
+    /** Строка текста, в которой таймкоды («12:30», «1:02:03») красные и перематывают видео. */
+    private void richLine(GuiGraphics g, String line, int x, int y, int color, int mx, int my) {
+        java.util.regex.Matcher m = STAMP.matcher(line);
+        int cx = x, last = 0;
+        boolean seekable = session.video() != null && view == View.WATCH;
+        while (m.find()) {
+            if (!seekable) break;
+            String before = line.substring(last, m.start());
+            if (!before.isEmpty()) cx += text(g, before, cx, y, color, false, 9999);
+            String stamp = m.group();
+            long ms = ((m.group(1) != null ? Long.parseLong(m.group(1)) : 0) * 3600 + Long.parseLong(m.group(2)) * 60 + Long.parseLong(m.group(3))) * 1000;
+            int sw = OsDraw.width(stamp, false);
+            boolean over = in(cx, y - 1, sw, 10, mx, my);
+            text(g, stamp, cx, y, over ? RED_DARK : RED, false, 9999);
+            if (over) fill(g, cx, y + 8, sw, 1, RED);
+            hitIn(cx, y - 1, sw, 10, () -> {
+                os.click();
+                session.seek(ms);
+                if (session.paused()) session.setPaused(false);
+                scrollTarget = 0;                         // к видео
+            });
+            cx += sw;
+            last = m.end();
+        }
+        if (last < line.length()) text(g, line.substring(last), cx, y, color, false, 9999);
+    }
+
+    // ================================================================== субтитры
+    private boolean ccMenu;
+
+    private void captions(GuiGraphics g, int px, int py, int pw, int ph, float controls) {
+        String cue = session.cueText();
+        if (cue == null) return;
+        List<String> lines = new ArrayList<>();
+        for (String part : cue.split("\n")) lines.addAll(wrap(part, Math.max(60, pw * 86 / 100), 2, false));
+        while (lines.size() > 3) lines.remove(0);
+        int lift = Math.round(18 * controls);
+        int y = py + ph - 8 - lift - lines.size() * 10;
+        for (String l : lines) {
+            int lw = OsDraw.width(l, false) + 8, lx = px + (pw - lw) / 2;
+            fill(g, lx, y - 1, lw, 10, 0xB8000000);
+            text(g, l, lx + 4, y, Theme.WHITE, false, lw);
+            y += 10;
+        }
+    }
+
+    private void ccPopup(GuiGraphics g, int right, int bottom, int mx, int my, boolean fullscreen) {
+        List<Tube.Caption> caps = session.captions();
+        int n = Math.min(10, caps.size()) + 1, pw = 120, ph = n * 12 + 16, x = right - pw, y = bottom - ph;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 60);
+        rect(g, x, y, pw, ph, 3, 0xEE1C1C1E);
+        text(g, tr("os.retrotech.tube.cc"), x + 6, y + 4, 0x99FFFFFF, true, pw - 8);
+        for (int i = 0; i < n; i++) {
+            Tube.Caption c = i == 0 ? null : caps.get(i - 1);
+            int ry = y + 14 + i * 12;
+            boolean sel = c == null ? session.caption() == null : c.equals(session.caption());
+            if (in(x + 2, ry, pw - 4, 12, mx, my)) rect(g, x + 2, ry, pw - 4, 12, 2, 0x30FFFFFF);
+            if (sel) glyph(g, OsAtlas.G_CHECK, x + 6, ry + 3, RED);
+            String label = c == null ? tr("os.retrotech.tube.cc_off") : c.name() + (c.auto() ? " · " + tr("os.retrotech.tube.auto") : "");
+            text(g, label, x + 16, ry + 2, Theme.WHITE, sel, pw - 20);
+            hitTop0(x + 2, ry, pw - 4, 12, () -> {
+                ccMenu = false;
+                session.caption(c);
+            }, fullscreen);
+        }
+        g.pose().popPose();
+    }
+
+    // ================================================================== комментарии
+    private static final class Thread_ {
+        final List<Tube.Comment> items = new ArrayList<>();
+        Object more;
+        CompletableFuture<Tube.Comments> load;
+        boolean open, loaded;
+    }
+
+    private String commentsFor;
+    private CompletableFuture<Tube.Comments> commentsLoad;
+    private final List<Tube.Comment> comments = new ArrayList<>();
+    private Object commentsMore;
+    private int commentsCount = -1;
+    private boolean commentsOff, commentsLoaded;
+    private String commentsError;
+    private final Map<Tube.Comment, Thread_> threads = new HashMap<>();
+    private final java.util.Set<Tube.Comment> expanded = new java.util.HashSet<>();
+
+    private void resetComments(String url) {
+        commentsFor = url;
+        commentsLoad = null;
+        comments.clear();
+        commentsMore = null;
+        commentsCount = -1;
+        commentsOff = false;
+        commentsLoaded = false;
+        commentsError = null;
+        threads.clear();
+        expanded.clear();
+    }
+
+    private void pollComments() {
+        if (commentsLoad != null && commentsLoad.isDone()) {
+            try {
+                Tube.Comments c = commentsLoad.join();
+                comments.addAll(c.items());
+                commentsMore = c.more();
+                if (!commentsLoaded) {
+                    commentsCount = c.count();
+                    commentsOff = c.disabled();
+                }
+                commentsLoaded = true;
+            } catch (Exception e) {
+                commentsError = TubeSessionErrors.reason(e);
+            }
+            commentsLoad = null;
+        }
+        for (Thread_ t : threads.values()) {
+            if (t.load == null || !t.load.isDone()) continue;
+            try {
+                Tube.Comments c = t.load.join();
+                t.items.addAll(c.items());
+                t.more = c.more();
+            } catch (Exception ignored) {
+                // ответы не загрузились — кнопка останется
+            }
+            t.loaded = true;
+            t.load = null;
+        }
+    }
+
+    /** Блок комментариев: грузится, когда до него докрутили; подгружается дальше по мере прокрутки. */
+    private int commentsSection(GuiGraphics g, String videoUrl, int x, int y, int w, int mx, int my) {
+        if (videoUrl == null) return y;
+        if (!videoUrl.equals(commentsFor)) resetComments(videoUrl);
+        pollComments();
+        if (!commentsLoaded && commentsLoad == null && commentsError == null && y < h + 80) commentsLoad = Tube.comments(videoUrl, null);
+        String head = tr("os.retrotech.tube.comments") + (commentsCount > 0 ? " · " + count(commentsCount) : "");
+        glyph(g, OsAtlas.G_COMMENT, x, y + 1, Theme.TEXT2);
+        text(g, head, x + 13, y, Theme.TEXT, true, w - 14);
+        y += 15;
+        if (commentsError != null && comments.isEmpty()) {
+            text(g, tr("os.retrotech.tube.err.title"), x, y, Theme.TEXT3, false, w);
+            String retry = tr("os.retrotech.tube.retry");
+            int rx = x + OsDraw.width(tr("os.retrotech.tube.err.title"), false) + 8;
+            text(g, retry, rx, y, RED, true, w);
+            hitIn(rx, y - 1, OsDraw.width(retry, true), 10, () -> commentsError = null);
+            return y + 16;
+        }
+        if (commentsOff) {
+            text(g, tr("os.retrotech.tube.comments_off"), x, y, Theme.TEXT3, false, w);
+            return y + 16;
+        }
+        if (!commentsLoaded) {
+            for (int i = 0; i < 3; i++) {
+                skeleton(g, x, y, 16, 16, 8);
+                skeleton(g, x + 22, y + 1, 60, 6, 2);
+                skeleton(g, x + 22, y + 11, w - 40, 6, 2);
+                y += 30;
+            }
+            return y;
+        }
+        for (Tube.Comment c : comments) {
+            if (y > h + 30) {                       // ниже экрана — только высота (без отрисовки)
+                y += commentHeight(c, w);
+                continue;
+            }
+            y = commentRow(g, c, x, y, w, mx, my, false);
+        }
+        if (commentsMore != null) {
+            if (commentsLoad == null && y < h + 160) commentsLoad = Tube.comments(videoUrl, commentsMore);
+            if (commentsLoad != null) {
+                spinner(g, x + w / 2, y + 8, Theme.TEXT3);
+                y += 20;
+            }
+        }
+        return y + 6;
+    }
+
+    private int commentLines(Tube.Comment c, int w, boolean reply) {
+        int tw = w - (reply ? 12 : 16) - 6;
+        return wrapText(c.text(), tw, expanded.contains(c) ? 60 : 4).size();
+    }
+
+    private int commentHeight(Tube.Comment c, int w) {
+        int hgt = (c.pinned() ? 10 : 0) + 11 + commentLines(c, w, false) * 10 + 2 + 12 + 6;
+        if (wrapText(c.text(), w - 22, 61).size() > 4) hgt += 10;
+        if (c.replies() > 0) hgt += 12;
+        return hgt;
+    }
+
+    private int commentRow(GuiGraphics g, Tube.Comment c, int x, int y, int w, int mx, int my, boolean reply) {
+        int ad = reply ? 12 : 16;
+        avatar(g, c.avatar(), c.author(), x, y, ad);
+        int tx = x + ad + 6, tw = w - ad - 6;
+        String curl = c.authorUrl();
+        hitIn(x, y, ad, ad, () -> openChannel(curl));
+        if (c.pinned()) {
+            text(g, tr("os.retrotech.tube.pinned"), tx, y, Theme.TEXT3, false, tw);
+            y += 10;
+        }
+        String author = c.author() != null ? c.author() : "";
+        int aw = Math.min(tw - 60, OsDraw.width(author, true));
+        if (c.owner()) pill(g, tx - 2, y - 1, aw + 4, 10, Theme.CONTROL2);
+        text(g, author, tx, y, Theme.TEXT, true, tw - 60);
+        if (c.ago() != null) text(g, c.ago(), tx + aw + 5, y, Theme.TEXT3, false, tw - aw - 5);
+        y += 11;
+        List<String> all = wrapText(c.text(), tw, 61);
+        boolean open = expanded.contains(c);
+        List<String> lines = open ? all : all.subList(0, Math.min(4, all.size()));
+        for (String l : lines) {
+            richLine(g, l, tx, y, Theme.TEXT, mx, my);
+            y += 10;
+        }
+        if (all.size() > 4) {
+            String more = tr(open ? "os.retrotech.tube.less" : "os.retrotech.tube.more");
+            text(g, more, tx, y, Theme.TEXT2, true, tw);
+            hitIn(tx, y - 1, OsDraw.width(more, true), 10, () -> {
+                if (!expanded.remove(c)) expanded.add(c);
+            });
+            y += 10;
+        }
+        y += 2;
+        glyph(g, OsAtlas.G_THUMB, tx, y, Theme.TEXT3);
+        int lx = tx + 11;
+        if (c.likes() > 0) lx += text(g, count(c.likes()), lx, y, Theme.TEXT3, false, 60) + 8;
+        if (c.hearted()) glyph(g, OsAtlas.G_HEART, lx, y + 1, RED);
+        y += 12;
+        if (!reply && c.replies() > 0) {
+            Thread_ t = threads.computeIfAbsent(c, k -> new Thread_());
+            String label = t.open ? tr("os.retrotech.tube.hide_replies") : tr("os.retrotech.tube.replies", c.replies());
+            glyph(g, t.open ? OsAtlas.G_CHEV_U : OsAtlas.G_CHEV_D, tx, y + 2, RED);
+            int lw = text(g, label, tx + 10, y, RED, true, tw - 10);
+            hitIn(tx - 2, y - 2, lw + 14, 12, () -> {
+                t.open = !t.open;
+                if (t.open && !t.loaded && t.load == null && c.repliesPage() != null) t.load = Tube.comments(commentsFor, c.repliesPage());
+            });
+            y += 12;
+            if (t.open) {
+                y += 2;
+                for (Tube.Comment r : t.items) y = commentRow(g, r, tx, y, tw, mx, my, true);
+                if (t.load != null) {
+                    spinner(g, tx + 20, y + 6, Theme.TEXT3);
+                    y += 16;
+                } else if (t.more != null) {
+                    String more = tr("os.retrotech.tube.more");
+                    text(g, more, tx, y, RED, true, tw);
+                    hitIn(tx, y - 1, OsDraw.width(more, true), 10, () -> t.load = Tube.comments(commentsFor, t.more));
+                    y += 12;
+                }
+            }
+        }
+        return y + 6;
+    }
+
+    // ================================================================== очередь (плейлист)
+    private List<Tube.Vid> queue;
+    private int queueIdx;
+    private String queueName;
+
+    private void playQueue(List<Tube.Vid> list, int idx, String name) {
+        if (list.isEmpty()) return;
+        List<Tube.Vid> q = new ArrayList<>();
+        for (Tube.Vid v : list) if (!v.shorts() || list.size() == 1) q.add(v);
+        if (q.isEmpty()) q.addAll(list);
+        idx = Math.max(0, Math.min(q.size() - 1, q.indexOf(list.get(Math.max(0, Math.min(idx, list.size() - 1))))));
+        if (idx < 0) idx = 0;
+        openVideo0(q.get(idx), 0);
+        queue = q;
+        queueIdx = idx;
+        queueName = name;
+    }
+
+    private Tube.Vid nextInQueue() {
+        return queue != null && queueIdx + 1 < queue.size() ? queue.get(queueIdx + 1) : null;
+    }
+
+    private void playNext(Tube.Vid next) {
+        if (queue != null && queueIdx + 1 < queue.size() && queue.get(queueIdx + 1) == next) {
+            List<Tube.Vid> q = queue;
+            int i = queueIdx + 1;
+            String n = queueName;
+            openVideo0(next, 0);
+            queue = q;
+            queueIdx = i;
+            queueName = n;
+        } else openVideo(next, 0);
+    }
+
+    private int queuePanel(GuiGraphics g, int x, int y, int w, int mx, int my) {
+        int rows = Math.min(6, queue.size());
+        int start = Math.max(0, Math.min(queueIdx - 1, queue.size() - rows));
+        int ph = 24 + rows * 26;
+        rect(g, x, y, w, ph, 4, Theme.BG2);
+        text(g, queueName != null ? queueName : tr("os.retrotech.tube.playlists"), x + 6, y + 5, Theme.TEXT, true, w - 50);
+        textRight(g, tr("os.retrotech.tube.queue", queueIdx + 1, queue.size()), x + w - 6, y + 5, Theme.TEXT3, false, 44);
+        int ry = y + 18;
+        for (int i = start; i < start + rows; i++) {
+            Tube.Vid v = queue.get(i);
+            boolean cur = i == queueIdx, over = in(x + 2, ry, w - 4, 24, mx, my) && my >= TOP;
+            if (cur) rect(g, x + 2, ry, w - 4, 24, 3, Theme.alpha(RED, 0x22));
+            else if (over) rect(g, x + 2, ry, w - 4, 24, 3, Theme.HOVER);
+            textCentered(g, cur ? ">" : String.valueOf(i + 1), x + 9, ry + 8, cur ? RED : Theme.TEXT3, cur, 12);
+            thumbSmall(g, v, x + 16, ry + 2, 36, 20);
+            text(g, v.title(), x + 56, ry + 3, Theme.TEXT, cur, w - 62);
+            text(g, v.channel() != null ? v.channel() : "", x + 56, ry + 13, Theme.TEXT3, false, w - 62);
+            int k = i;
+            if (!cur) hitIn(x + 2, ry, w - 4, 24, () -> {
+                List<Tube.Vid> q = queue;
+                String n = queueName;
+                openVideo0(q.get(k), 0);
+                queue = q;
+                queueIdx = k;
+                queueName = n;
+            });
+            ry += 26;
+        }
+        return y + ph;
+    }
+
+    private void thumbSmall(GuiGraphics g, Tube.Vid v, int x, int y, int w, int h) {
+        ResourceLocation t = Thumbs.get(v.thumb(), false);
+        if (t == null) skeleton(g, x, y, w, h, 2);
+        else blit(g, t, x, y, w, h, 0, 0, 320, 180, 320, 180);
+    }
+
+    // ================================================================== «Сохранить в…» и окно ввода названия
+    private boolean savePopover;
+    private int[] saveAnchor = {0, 0};
+    private Tube.Vid saveVid;
+    /** 0 — нет, 1 — новый плейлист, 2 — переименовать. */
+    private int dialog;
+    private final StringBuilder dialogText = new StringBuilder();
+    private String dialogTarget;
+
+    private boolean inAnyPlaylist(String id) {
+        for (TubeStore.Own o : TubeStore.playlists()) if (TubeStore.inPlaylist(o.id, id)) return true;
+        return false;
+    }
+
+    private void savePopover(GuiGraphics g, int mx, int my) {
+        if (saveVid == null) return;
+        List<TubeStore.Own> lists = TubeStore.playlists();
+        int n = 1 + Math.min(8, lists.size()), pw = 150, ph = 16 + n * 13 + 16;
+        int x = Math.min(w - pw - 4, saveAnchor[0]), y = Math.min(h - ph - 4, saveAnchor[1]);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 100);
+        shadow(g, x, y, pw, ph, 3, Theme.dark ? 0x60 : 0x24);
+        rect(g, x, y, pw, ph, 4, Theme.POPOVER);
+        outline(g, x, y, pw, ph, 4, Theme.dark ? 0x26FFFFFF : 0x1A000000);
+        text(g, tr("os.retrotech.tube.save_to"), x + 7, y + 5, Theme.TEXT, true, pw - 14);
+        int ry = y + 17;
+        for (int i = 0; i < n; i++) {
+            boolean later = i == 0;
+            TubeStore.Own o = later ? null : lists.get(i - 1);
+            boolean on = later ? TubeStore.inLater(saveVid.id()) : TubeStore.inPlaylist(o.id, saveVid.id());
+            boolean over = in(x + 3, ry, pw - 6, 13, mx, my);
+            if (over) rect(g, x + 3, ry, pw - 6, 13, 2, Theme.HOVER);
+            rect(g, x + 7, ry + 2, 9, 9, 2, on ? RED : Theme.CONTROL2);
+            if (on) glyph(g, OsAtlas.G_CHECK, x + 8, ry + 3, Theme.WHITE);
+            text(g, later ? tr("os.retrotech.tube.later") : o.name, x + 21, Ui.ty(ry, 13), Theme.TEXT, false, pw - 28);
+            Tube.Vid v = saveVid;
+            hitTop(x + 3, ry, pw - 6, 13, () -> {
+                os.click();
+                if (later) TubeStore.toggleLater(v);
+                else TubeStore.togglePlaylist(o.id, v);
+            });
+            ry += 13;
+        }
+        fill(g, x + 6, ry + 1, pw - 12, 1, Theme.SEP);
+        boolean overNew = in(x + 3, ry + 3, pw - 6, 13, mx, my);
+        if (overNew) rect(g, x + 3, ry + 3, pw - 6, 13, 2, Theme.HOVER);
+        glyph(g, OsAtlas.G_PLUS, x + 8, ry + 6, RED);
+        text(g, tr("os.retrotech.tube.new_playlist"), x + 21, Ui.ty(ry + 3, 13), RED, true, pw - 28);
+        hitTop(x + 3, ry + 3, pw - 6, 13, () -> openDialog(1, null));
+        g.pose().popPose();
+    }
+
+    private void openDialog(int kind, String target) {
+        savePopover = false;
+        dialog = kind;
+        dialogTarget = target;
+        dialogText.setLength(0);
+        if (kind == 1) dialogText.append(tr("os.retrotech.tube.my_playlist", TubeStore.playlists().size() + 1));
+        if (kind == 2) {
+            TubeStore.Own o = TubeStore.playlist(target);
+            if (o != null) dialogText.append(o.name);
+        }
+    }
+
+    private void confirmDialog() {
+        String name = dialogText.toString().trim();
+        if (name.isEmpty()) return;
+        os.click();
+        if (dialog == 1) {
+            TubeStore.Own o = TubeStore.createPlaylist(name);
+            if (saveVid != null && view == View.WATCH) TubeStore.togglePlaylist(o.id, saveVid);
+        } else if (dialog == 2 && dialogTarget != null) {
+            TubeStore.renamePlaylist(dialogTarget, name);
+        }
+        dialog = 0;
+    }
+
+    private void dialog(GuiGraphics g, int mx, int my) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 150);
+        fill(g, 0, 0, w, h, 0x66000000);
+        int dw = Math.min(220, w - 20), dh = 74, x = (w - dw) / 2, y = (h - dh) / 2;
+        shadow(g, x, y, dw, dh, 4, 0x50);
+        rect(g, x, y, dw, dh, 5, Theme.POPOVER);
+        text(g, tr(dialog == 1 ? "os.retrotech.tube.new_playlist" : "os.retrotech.tube.rename"), x + 10, y + 8, Theme.TEXT, true, dw - 20);
+        int fx = x + 10, fy = y + 22, fw = dw - 20;
+        pill(g, fx, fy, fw, 15, Theme.CARD);
+        outline(g, fx - 1, fy - 1, fw + 2, 17, 7, Theme.alpha(RED, 0xB0));
+        String t = dialogText.toString();
+        if (t.isEmpty()) text(g, tr("os.retrotech.tube.playlist_name"), fx + 6, fy + 4, Theme.TEXT3, false, fw - 12);
+        String vis = t;
+        while (OsDraw.width(vis, false) > fw - 16 && vis.length() > 1) vis = vis.substring(1);
+        int end = text(g, vis, fx + 6, fy + 4, Theme.TEXT, false, fw - 12);
+        if ((System.nanoTime() / 500_000_000L) % 2 == 0) fill(g, fx + 7 + end, fy + 3, 1, 9, RED);
+        String ok = tr(dialog == 1 ? "os.retrotech.tube.create" : "os.retrotech.tube.rename");
+        String cancel = tr("os.retrotech.tube.cancel");
+        int okW = Ui.buttonWidth(ok, null), cW = Ui.buttonWidth(cancel, null);
+        int by = y + dh - 19, okX = x + dw - 10 - okW, cX = okX - 6 - cW;
+        Ui.button(g, cX, by, cancel, null, false, 0, in(cX, by, cW, Ui.BTN_H, mx, my));
+        Ui.button(g, okX, by, ok, null, true, RED, in(okX, by, okW, Ui.BTN_H, mx, my));
+        topHits.add(new Hit(cX, by, cW, Ui.BTN_H, () -> dialog = 0));
+        topHits.add(new Hit(okX, by, okW, Ui.BTN_H, this::confirmDialog));
+        g.pose().popPose();
+    }
+
+    // ================================================================== Shorts
+    private List<Tube.Vid> shortsList;           // свой список (полка на главной, канал) или null — общая лента
+    private int shortsIdx;
+    private String shortsPlaying;
+    private long shortsAt, shortsWheelAt;
+    private int shortsDir = 1;
+    private boolean shortsComments;
+    private float shortsCommentScroll;
+    private int[] shortsPanel = {0, 0, 0, 0};
+    private static final String SHORTS_QUERY = "#shorts minecraft";
+
+    private Feed shortsFeed() {
+        Feed f = feeds.computeIfAbsent("sh:" + SHORTS_QUERY, k -> new Feed(SHORTS_QUERY, false));
+        f.shorts = true;
+        return f;
+    }
+
+    private List<Tube.Vid> shortsItems() {
+        if (shortsList != null) return shortsList;
+        Feed f = shortsFeed();
+        f.poll();
+        if (!f.loaded && f.pending == null && f.error == null) f.load();
+        return f.vids;
+    }
+
+    private void openShorts(List<Tube.Vid> list, int idx) {
+        if (view != View.SHORTS) pushBack();
+        os.click();
+        enter(View.SHORTS, null, 0);
+        shortsList = list != null ? new ArrayList<>(list) : null;
+        shortsIdx = Math.max(0, idx);
+        shortsPlaying = null;
+        shortsComments = false;
+    }
+
+    private void shortsStep(int d) {
+        List<Tube.Vid> items = shortsItems();
+        int ni = shortsIdx + d;
+        if (ni < 0 || ni >= items.size()) return;
+        shortsIdx = ni;
+        shortsDir = d;
+        shortsAt = System.nanoTime();
+        shortsCommentScroll = 0;
+        if (shortsList == null && items.size() - ni < 4) shortsFeed().load();
+    }
+
+    private void shortsScroll(int mx, int my, double delta) {
+        if (shortsComments && in(shortsPanel[0], shortsPanel[1], shortsPanel[2], shortsPanel[3], mx, my)) {
+            shortsCommentScroll = Math.max(0, shortsCommentScroll - (float) delta * 30);
+            return;
+        }
+        long now = System.nanoTime();
+        if (now - shortsWheelAt < 280_000_000L) return;          // одно движение колеса — один ролик
+        shortsWheelAt = now;
+        shortsStep(delta < 0 ? 1 : -1);
+    }
+
+    private int shorts(GuiGraphics g, int mx, int my) {
+        List<Tube.Vid> items = shortsItems();
+        int x0 = side0(), aw = w - x0;
+        if (items.isEmpty()) {
+            Feed f = shortsList == null ? shortsFeed() : null;
+            if (f != null && f.error != null) errorBox(g, x0 + 8, TOP + 20, aw - 16, f.error, () -> f.load());
+            else spinner(g, x0 + aw / 2, h / 2, Theme.TEXT3);
+            return 0;
+        }
+        if (shortsIdx >= items.size()) shortsIdx = items.size() - 1;
+        Tube.Vid v = items.get(shortsIdx);
+        if (!v.id().equals(shortsPlaying)) {
+            shortsPlaying = v.id();
+            session.open(v, 0, true);
+        }
+        int ph = h - TOP - 10, pw = ph * 9 / 16;
+        int actW = 34;
+        int panelW = shortsComments ? Math.min(210, aw - pw - actW - 26) : 0;
+        boolean panelFits = panelW >= 130;
+        int total = pw + 8 + actW + (shortsComments && panelFits ? 10 + panelW : 0);
+        int px = x0 + Math.max(6, (aw - total) / 2), py = TOP + 4;
+        // смена ролика: новый въезжает снизу (или сверху)
+        float t = Math.min(1, (System.nanoTime() - shortsAt) / 1e9F / 0.24F);
+        float k = 1 - Anim.easeOut(t);
+        int dy = Math.round(k * ph * 0.35F * shortsDir);
+        g.pose().pushPose();
+        g.pose().translate(0, dy, 0);
+        fade = 1 - k * 0.8F;
+        try {
+            shortsPlayer(g, v, px, py, pw, ph, mx, my);
+        } finally {
+            fade = 1;
+            g.pose().popPose();
+        }
+        // кнопки справа
+        int ax = px + pw + 8, ay = py + ph - 4;
+        Tube.Video video = session.video();
+        ay = shortsButton(g, ax, ay, OsAtlas.G_CHEV_D, null, mx, my, () -> shortsStep(1), shortsIdx + 1 < items.size());
+        ay = shortsButton(g, ax, ay, OsAtlas.G_CHEV_U, null, mx, my, () -> shortsStep(-1), shortsIdx > 0);
+        ay -= 8;
+        boolean later = TubeStore.inLater(v.id());
+        ay = shortsButton(g, ax, ay, later ? OsAtlas.G_CHECK : OsAtlas.G_CLOCK, null, mx, my, () -> TubeStore.toggleLater(v), true);
+        ay = shortsButton(g, ax, ay, OsAtlas.G_COMMENT, commentsCount > 0 && v.url().equals(commentsFor) ? count(commentsCount) : null, mx, my,
+                () -> shortsComments = !shortsComments, true);
+        shortsButton(g, ax, ay, OsAtlas.G_THUMB, video != null && video.likes() > 0 ? count(video.likes()) : null, mx, my, () -> {}, true);
+        // комментарии сбоку
+        if (shortsComments && panelFits) {
+            int cx = ax + actW + 10, cy = py;
+            shortsPanel = new int[] {cx, cy, panelW, ph};
+            rect(g, cx, cy, panelW, ph, 5, Theme.BG2);
+            hit(cx, cy, panelW, ph, () -> {});
+            int inner = commentsSection(g, v.url(), cx + 8, cy + 8 - Math.round(shortsCommentScroll), panelW - 16, mx, my);
+            float max = Math.max(0, inner - (cy + ph - 8) + shortsCommentScroll);
+            if (shortsCommentScroll > max) shortsCommentScroll = max;
+            fill(g, cx, cy - 6, panelW, 6, Theme.BG);           // аккуратный верхний край под строкой поиска
+        } else if (shortsComments) {
+            // места сбоку нет — комментарии выезжают листом поверх нижней части ролика
+            int sy = py + ph * 30 / 100, sh = ph - (sy - py);
+            shortsPanel = new int[] {px, sy, pw, sh};
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 40);
+            rect(g, px, sy, pw, sh, 6, Theme.BG2);
+            hit(px, sy, pw, sh, () -> {});             // клики по листу не ставят ролик на паузу
+            int inner = commentsSection(g, v.url(), px + 6, sy + 8 - Math.round(shortsCommentScroll), pw - 12, mx, my);
+            float max = Math.max(0, inner - (sy + sh - 8) + shortsCommentScroll);
+            if (shortsCommentScroll > max) shortsCommentScroll = max;
+            rect(g, px, sy, pw, 7, 6, Theme.BG2);
+            pill(g, px + pw / 2 - 10, sy + 2, 20, 3, Theme.CONTROL2);
+            g.pose().popPose();
+            hit(px, sy, pw, 7, () -> shortsComments = false);
+        } else shortsPanel = new int[] {0, 0, 0, 0};
+        return 0;
+    }
+
+    private int shortsButton(GuiGraphics g, int x, int bottom, Sprite icon, String label, int mx, int my, Runnable action, boolean enabled) {
+        int d = 28, y = bottom - d - (label != null ? 11 : 0);
+        boolean over = enabled && in(x, y, d, d, mx, my);
+        float hv = Anim.hover(x, y, 74, over);
+        disc(g, x, y, d, enabled ? Theme.mix(Theme.CONTROL, Theme.CONTROL2, hv) : Theme.alpha(Theme.CONTROL, 0x60));
+        glyph(g, icon, x + (d - icon.w()) / 2, y + (d - icon.h()) / 2, enabled ? Theme.TEXT : Theme.TEXT3);
+        if (label != null) textCentered(g, label, x + d / 2, y + d + 2, Theme.TEXT2, false, 44);
+        if (enabled) hit(x, y, d, d, () -> {
+            os.click();
+            action.run();
+        });
+        return y - 6;
+    }
+
+    private void shortsPlayer(GuiGraphics g, Tube.Vid v, int px, int py, int pw, int ph, int mx, int my) {
+        rect(g, px, py, pw, ph, 6, 0xFF000000);
+        ResourceLocation tex = session.frame();
+        if (tex != null) {
+            int fw = session.frameW(), fh = session.frameH();
+            float k = Math.min(pw / (float) fw, ph / (float) fh);
+            int dw = Math.round(fw * k), dh = Math.round(fh * k);
+            blit(g, tex, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh, 0, 0, fw, fh, fw, fh);
+        } else {
+            ResourceLocation t = Thumbs.get(v.thumb(), false);   // обложка 16:9 — берём середину
+            if (t != null) {
+                tint(0.55F, 0.55F, 0.55F, 1);
+                int cropW = 180 * 9 / 16;
+                blit(g, t, px, py, pw, ph, (320 - cropW) / 2, 0, cropW, 180, 320, 180);
+                untint();
+            }
+        }
+        roundCorners(g, px, py, pw, ph, Theme.BG);
+        // низ: затемнение, канал, название, тонкая полоса прогресса
+        for (int i = 0; i < 40; i++) fill(g, px, py + ph - 40 + i, pw, 1, (int) (i * 4.5F) << 24);
+        int ty = py + ph - 30;
+        avatar(g, v.avatar(), v.channel(), px + 6, ty - 2, 12);
+        text(g, v.channel() != null ? v.channel() : "", px + 22, ty, Theme.WHITE, true, pw - 28);
+        String curl = v.channelUrl();
+        hit(px + 6, ty - 2, Math.min(pw - 12, 16 + OsDraw.width(v.channel() != null ? v.channel() : "", true)), 12, () -> openChannel(curl));
+        text(g, v.title(), px + 6, ty + 12, 0xE6FFFFFF, false, pw - 12);
+        long dur = session.durationMs(), pos = session.positionMs();
+        float f = dur > 0 ? Math.min(1, pos / (float) dur) : 0;
+        fill(g, px + 3, py + ph - 3, pw - 6, 2, 0x40FFFFFF);
+        fill(g, px + 3, py + ph - 3, Math.round((pw - 6) * f), 2, RED);
+        if (session.buffering()) spinner(g, px + pw / 2, py + ph / 2, 0xE6FFFFFF);
+        else if (session.paused()) {
+            disc(g, px + pw / 2 - 15, py + ph / 2 - 15, 30, 0x99000000);
+            glyph(g, OsAtlas.G_PLAY, px + pw / 2 - 5, py + ph / 2 - 7, Theme.WHITE, 2);
+        }
+        if (session.phase() == TubeSession.Phase.ERROR) {
+            fill(g, px, py, pw, ph, 0xB0000000);
+            textCentered(g, tr("os.retrotech.tube.err.video"), px + pw / 2, py + ph / 2 - 4, Theme.WHITE, false, pw - 10);
+        }
+        // перемотка щелчком по полосе, остальное — пауза
+        hit(px, py, pw, ph - 40, session::toggle);
+        hit(px, py + ph - 6, pw, 6, () -> {
+            float k = Math.max(0, Math.min(1, (lastMx - px) / (float) pw));
+            if (dur > 0) session.seek((long) (dur * k));
+        });
+    }
+
+    /** Полка Shorts на главной: вертикальные карточки. */
+    private int shortsShelf(GuiGraphics g, int x0, int y, int cw, int mx, int my) {
+        List<Tube.Vid> items = shortsItems();
+        glyph(g, OsAtlas.G_SHORTS, x0, y, RED);
+        text(g, tr("os.retrotech.tube.shorts"), x0 + 11, y, Theme.TEXT, true, cw);
+        y += 13;
+        int sw = 66, sh = sw * 16 / 9, n = Math.max(1, (cw + 6) / (sw + 6));
+        if (items.isEmpty()) {
+            for (int i = 0; i < n; i++) skeleton(g, x0 + i * (sw + 6), y, sw, sh, 4);
+            return y + sh + 12;
+        }
+        for (int i = 0; i < Math.min(n, items.size()); i++) {
+            int x = x0 + i * (sw + 6);
+            shortCard(g, items.get(i), x, y, sw, sh, mx, my, items, i);
+        }
+        return y + sh + 12;
+    }
+
+    private void shortCard(GuiGraphics g, Tube.Vid v, int x, int y, int sw, int sh, int mx, int my, List<Tube.Vid> list, int idx) {
+        boolean over = in(x, y, sw, sh, mx, my) && my >= TOP;
+        float hv = Anim.hover(x, y, 75, over);
+        ResourceLocation t = Thumbs.get(v.thumb(), false);
+        if (t == null) skeleton(g, x, y, sw, sh, 4);
+        else {
+            int cropW = 180 * 9 / 16;
+            blit(g, t, x, y, sw, sh, (320 - cropW) / 2, 0, cropW, 180, 320, 180);
+            roundCorners(g, x, y, sw, sh, Theme.BG);
+        }
+        for (int i = 0; i < 30; i++) fill(g, x, y + sh - 30 + i, sw, 1, (int) (i * 6F) << 24);
+        List<String> lines = wrap(v.title(), sw - 8, 2, false);
+        for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), x + 4, y + sh - 24 + i * 10, Theme.WHITE, false, sw - 8);
+        if (hv > 0.02F) outline(g, x, y, sw, sh, 4, Theme.alpha(RED, (int) (0xC0 * hv)));
+        hitIn(x, y, sw, sh, () -> openShorts(list, idx));
+    }
+
+    // ================================================================== плейлисты
+    private String playlistKey;                  // "own:<id>" или адрес плейлиста YouTube
+    private Tube.PlaylistPage ytList;
+    private CompletableFuture<Tube.PlaylistPage> ytLoad;
+    private String ytError;
+
+    private void openPlaylistKey(String key) {
+        if (!key.equals(playlistKey)) {
+            playlistKey = key;
+            ytList = null;
+            ytError = null;
+            ytLoad = key.startsWith("own:") ? null : Tube.playlist(key, null);
+        }
+    }
+
+    private void openPlaylist(String key) {
+        go(View.PLAYLIST, key, true);
+    }
+
+    private int playlists(GuiGraphics g, int y0, int mx, int my) {
+        int x0 = cx0(), cw = cw();
+        int y = y0 + 4;
+        text(g, tr("os.retrotech.tube.playlists"), x0, y, Theme.TEXT, true, cw);
+        String nl = tr("os.retrotech.tube.new_playlist");
+        int bw = Ui.buttonWidth(nl, OsAtlas.G_PLUS);
+        Ui.button(g, x0 + cw - bw, y - 2, nl, OsAtlas.G_PLUS, true, RED, in(x0 + cw - bw, y - 2, bw, Ui.BTN_H, mx, my));
+        hitIn(x0 + cw - bw, y - 2, bw, Ui.BTN_H, () -> {
+            saveVid = null;
+            openDialog(1, null);
+        });
+        y += 18;
+        List<Object> all = new ArrayList<>(TubeStore.playlists());
+        all.addAll(TubeStore.savedLists());
+        if (all.isEmpty()) return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.empty.playlists")) - y0;
+        int cols = Math.max(1, (cw + GAP) / (MIN_CARD + GAP));
+        int cardW = (cw - (cols - 1) * GAP) / cols, th = cardW * 9 / 16, cardH = th + 30;
+        for (int i = 0; i < all.size(); i++) {
+            int x = x0 + (i % cols) * (cardW + GAP), cy = y + (i / cols) * (cardH + 6);
+            if (cy > h || cy + cardH < TOP) continue;
+            Object o = all.get(i);
+            if (o instanceof TubeStore.Own own) {
+                Tube.Vid first = own.vids.isEmpty() ? null : own.vids.get(0);
+                plistCard(g, x, cy, cardW, th, own.name, tr("os.retrotech.tube.my"), first != null ? first.thumb() : null, own.vids.size(),
+                        mx, my, () -> openPlaylist("own:" + own.id));
+            } else if (o instanceof Tube.Plist p) {
+                plistCard(g, x, cy, cardW, th, p.name(), p.channel(), p.thumb(), p.count(), mx, my, () -> openPlaylist(p.url()));
+            }
+        }
+        return y + ((all.size() + cols - 1) / cols) * (cardH + 6) - y0;
+    }
+
+    /** Карточка плейлиста: «стопка» обложек, число видео. */
+    private void plistCard(GuiGraphics g, int x, int y, int cw, int th, String name, String sub, String thumb, long n, int mx, int my, Runnable open) {
+        boolean over = in(x, y, cw, th + 28, mx, my) && my >= TOP;
+        float hv = Anim.hover(x, y, 76, over);
+        rect(g, x + 6, y, cw - 12, 4, 2, Theme.CONTROL2);
+        rect(g, x + 3, y + 2, cw - 6, 4, 2, Theme.mix(Theme.CONTROL2, Theme.TEXT3, 0.4F));
+        int ty = y + 4, thh = th - 4;
+        ResourceLocation t = thumb != null ? Thumbs.get(thumb, false) : null;
+        if (t != null) {
+            blit(g, t, x, ty, cw, thh, 0, 0, 320, 180, 320, 180);
+            roundCorners(g, x, ty, cw, thh, Theme.BG);
+        } else {
+            rect(g, x, ty, cw, thh, 3, Theme.CONTROL);
+            glyph(g, OsAtlas.G_LINES, x + cw / 2 - 7, ty + thh / 2 - 7, Theme.TEXT3, 2);
+        }
+        if (hv > 0.02F) fill(g, x, ty, cw, thh, (int) (0x30 * hv) << 24);
+        String cnt = n >= 0 ? String.valueOf(n) : "";
+        int bw = OsDraw.width(cnt, true) + 16;
+        rect(g, x + cw - bw - 3, ty + thh - 12, bw, 10, 2, 0xCC000000);
+        glyph(g, OsAtlas.G_LINES, x + cw - bw, ty + thh - 11, Theme.WHITE);
+        text(g, cnt, x + cw - bw + 10, ty + thh - 11, Theme.WHITE, true, bw);
+        text(g, name != null ? name : "", x, ty + thh + 4, Theme.TEXT, true, cw);
+        text(g, sub != null ? sub : "", x, ty + thh + 14, Theme.TEXT3, false, cw);
+        hitIn(x, y, cw, th + 28, open);
+    }
+
+    private int plistRow(GuiGraphics g, List<Tube.Plist> lists, int x0, int y, int cw, int mx, int my) {
+        int cardW = 110, n = Math.max(1, Math.min(lists.size(), (cw + GAP) / (cardW + GAP))), th = cardW * 9 / 16;
+        for (int i = 0; i < n; i++) {
+            Tube.Plist p = lists.get(i);
+            plistCard(g, x0 + i * (cardW + GAP), y, cardW, th, p.name(), p.channel(), p.thumb(), p.count(), mx, my, () -> openPlaylist(p.url()));
+        }
+        return y + th + 28;
+    }
+
+    private int playlist(GuiGraphics g, int y0, int mx, int my) {
+        int x0 = cx0(), cw = cw();
+        int y = y0 + 4;
+        if (playlistKey == null) return 0;
+        boolean own = playlistKey.startsWith("own:");
+        String name, sub;
+        List<Tube.Vid> vids;
+        TubeStore.Own o = own ? TubeStore.playlist(playlistKey.substring(4)) : null;
+        if (own) {
+            if (o == null) return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.empty.playlist")) - y0;
+            name = o.name;
+            sub = tr("os.retrotech.tube.my");
+            vids = o.vids;
+        } else {
+            if (ytLoad != null && ytLoad.isDone()) {
+                try {
+                    Tube.PlaylistPage p = ytLoad.join();
+                    if (ytList == null) ytList = p;
+                    else {
+                        List<Tube.Vid> allV = new ArrayList<>(ytList.vids());
+                        allV.addAll(p.vids());
+                        ytList = new Tube.PlaylistPage(ytList.url(), ytList.name(), ytList.channel(), ytList.count(), allV, p.more());
+                    }
+                } catch (Exception e) {
+                    ytError = TubeSessionErrors.reason(e);
+                }
+                ytLoad = null;
+            }
+            if (ytList == null) {
+                if (ytError != null) return errorBox(g, x0, y, cw, ytError, () -> {
+                    String k = playlistKey;
+                    playlistKey = null;
+                    openPlaylistKey(k);
+                }) - y0;
+                skeleton(g, x0, y, 120, 68, 4);
+                skeleton(g, x0 + 130, y + 6, 120, 9, 2);
+                return y + 80 - y0;
+            }
+            name = ytList.name();
+            sub = ytList.channel();
+            vids = ytList.vids();
+        }
+        // шапка
+        int tw = Math.min(140, cw / 3), th = tw * 9 / 16;
+        Tube.Vid first = vids.isEmpty() ? null : vids.get(0);
+        ResourceLocation t = first != null ? Thumbs.get(first.thumb(), false) : null;
+        if (t != null) {
+            blit(g, t, x0, y, tw, th, 0, 0, 320, 180, 320, 180);
+            roundCorners(g, x0, y, tw, th, Theme.BG);
+        } else {
+            rect(g, x0, y, tw, th, 4, Theme.CONTROL);
+            glyph(g, OsAtlas.G_LINES, x0 + tw / 2 - 7, y + th / 2 - 7, Theme.TEXT3, 2);
+        }
+        int hx = x0 + tw + 10, hw = cw - tw - 10;
+        List<String> title = wrap(name != null ? name : "", hw, 2, true);
+        for (int i = 0; i < title.size(); i++) text(g, title.get(i), hx, y + 2 + i * 10, Theme.TEXT, true, hw);
+        long n = own ? vids.size() : ytList.count() >= 0 ? ytList.count() : vids.size();
+        text(g, tr("os.retrotech.tube.videos_count", n) + (sub != null ? " · " + sub : ""), hx, y + 4 + title.size() * 10, Theme.TEXT3, false, hw);
+        int by = y + th - Ui.BTN_H, bx = hx;
+        String play = tr("os.retrotech.tube.play_all"), shuf = tr("os.retrotech.tube.shuffle");
+        int pw2 = Ui.buttonWidth(play, OsAtlas.G_PLAY);
+        String qName = name;
+        if (!vids.isEmpty()) {
+            Ui.button(g, bx, by, play, OsAtlas.G_PLAY, true, RED, in(bx, by, pw2, Ui.BTN_H, mx, my));
+            hitIn(bx, by, pw2, Ui.BTN_H, () -> playQueue(vids, 0, qName));
+            bx += pw2 + 4;
+            int sw2 = Ui.buttonWidth(shuf, OsAtlas.G_SHUFFLE);
+            if (bx + sw2 <= x0 + cw) {
+                Ui.button(g, bx, by, shuf, OsAtlas.G_SHUFFLE, false, 0, in(bx, by, sw2, Ui.BTN_H, mx, my));
+                hitIn(bx, by, sw2, Ui.BTN_H, () -> {
+                    List<Tube.Vid> mixed = new ArrayList<>(vids);
+                    java.util.Collections.shuffle(mixed);
+                    playQueue(mixed, 0, qName);
+                });
+                bx += sw2 + 4;
+            }
+        }
+        if (own) {
+            String ren = tr("os.retrotech.tube.rename"), del = tr("os.retrotech.tube.delete");
+            int rw = Ui.buttonWidth(ren, null), dw = Ui.buttonWidth(del, OsAtlas.G_TRASH);
+            if (bx + rw + 4 + dw <= x0 + cw) {
+                Ui.button(g, bx, by, ren, null, false, 0, in(bx, by, rw, Ui.BTN_H, mx, my));
+                String id = o.id;
+                hitIn(bx, by, rw, Ui.BTN_H, () -> openDialog(2, id));
+                bx += rw + 4;
+                Ui.button(g, bx, by, del, OsAtlas.G_TRASH, false, 0, in(bx, by, dw, Ui.BTN_H, mx, my));
+                hitIn(bx, by, dw, Ui.BTN_H, () -> {
+                    os.click();
+                    TubeStore.deletePlaylist(id);
+                    goBack();
+                });
+            }
+        } else {
+            boolean saved = TubeStore.listSaved(ytList.url());
+            String sl = tr(saved ? "os.retrotech.tube.later_added" : "os.retrotech.tube.save");
+            int sw3 = Ui.buttonWidth(sl, saved ? OsAtlas.G_CHECK : OsAtlas.G_PLUS);
+            if (bx + sw3 <= x0 + cw) {
+                Ui.button(g, bx, by, sl, saved ? OsAtlas.G_CHECK : OsAtlas.G_PLUS, false, 0, in(bx, by, sw3, Ui.BTN_H, mx, my));
+                Tube.PlaylistPage pl = ytList;
+                hitIn(bx, by, sw3, Ui.BTN_H, () -> {
+                    os.click();
+                    Tube.Vid f0 = pl.vids().isEmpty() ? null : pl.vids().get(0);
+                    TubeStore.toggleSavedList(new Tube.Plist(pl.url(), pl.name(), pl.channel(), f0 != null ? f0.thumb() : null, pl.count()));
+                });
+            }
+        }
+        y += th + 12;
+        fill(g, x0, y - 6, cw, 1, Theme.SEP);
+        if (vids.isEmpty()) return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.empty.playlist")) - y0;
+        for (int i = 0; i < vids.size(); i++) {
+            Tube.Vid v = vids.get(i);
+            int rowH = 40;
+            if (y > h || y + rowH < TOP) {
+                y += rowH + 4;
+                continue;
+            }
+            boolean over = in(x0, y, cw, rowH, mx, my) && my >= TOP;
+            float hv = Anim.hover(x0, y, 77, over);
+            if (hv > 0.02F) rect(g, x0 - 3, y - 2, cw + 6, rowH + 4, 3, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
+            textCentered(g, String.valueOf(i + 1), x0 + 8, y + 16, Theme.TEXT3, false, 16);
+            int ttw = 72, tth = 40;
+            thumb(g, v, x0 + 18, y, ttw, tth, Theme.BG);
+            int tx = x0 + 18 + ttw + 8, tw2 = cw - (tx - x0) - (own ? 20 : 4);
+            List<String> lines = wrap(v.title(), tw2, 2, false);
+            for (int k = 0; k < lines.size(); k++) text(g, lines.get(k), tx, y + 2 + k * 10, Theme.TEXT, false, tw2);
+            text(g, v.channel() != null ? v.channel() : "", tx, y + 24, Theme.TEXT3, false, tw2);
+            int idx = i;
+            hitIn(x0, y, cw, rowH, () -> playQueue(vids, idx, qName));
+            if (own && hv > 0.3F) {
+                boolean overX = in(x0 + cw - 14, y + 12, 13, 13, mx, my);
+                Ui.iconButton(g, OsAtlas.G_X, x0 + cw - 14, y + 12, 13, Theme.TEXT2, overX);
+                String lid = o.id;
+                hitIn(x0 + cw - 14, y + 12, 13, 13, () -> {
+                    os.click();
+                    TubeStore.togglePlaylist(lid, v);
+                });
+            }
+            y += rowH + 4;
+        }
+        if (!own && ytList.more() != null) {
+            if (ytLoad == null && y - h < 200) ytLoad = Tube.playlist(ytList.url(), ytList.more());
+            if (ytLoad != null) {
+                spinner(g, x0 + cw / 2, y + 8, Theme.TEXT3);
+                y += 20;
+            }
+        }
+        return y + 4 - y0;
+    }
+
+    // ================================================================== вкладки канала
+    private int channelTab;
+    private final Map<String, TabState> tabStates = new HashMap<>();
+
+    private static final class TabState {
+        final List<Tube.Vid> vids = new ArrayList<>();
+        final List<Tube.Plist> lists = new ArrayList<>();
+        Object more;
+        CompletableFuture<Tube.TabPage> load;
+        String error;
+        boolean loaded;
+    }
+
+    private int channelTabs(GuiGraphics g, Tube.Channel c, int x0, int y, int cw, int mx, int my) {
+        List<Tube.Tab> tabs = c.tabs();
+        if (tabs.isEmpty()) {
+            if (c.vids().isEmpty()) return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.no_results"));
+            return cards(g, c.vids(), x0, y, cw, mx, my, false, () -> {}, false);
+        }
+        if (channelTab >= tabs.size()) channelTab = 0;
+        // вкладки с подчёркиванием
+        int tx = x0;
+        for (int i = 0; i < tabs.size(); i++) {
+            String label = tr("os.retrotech.tube.tab." + tabs.get(i).kind());
+            int lw = OsDraw.width(label, true) + 12;
+            boolean sel = i == channelTab, over = in(tx, y, lw, 14, mx, my) && my >= TOP;
+            text(g, label, tx + 6, y + 3, sel ? Theme.TEXT : over ? Theme.TEXT2 : Theme.TEXT3, true, lw);
+            float s = Anim.to(Anim.key(i, 9, 78), sel, 1.6F);
+            if (s > 0.02F) fill(g, tx + 6 + Math.round((lw - 12) * (1 - s) / 2), y + 13, Math.round((lw - 12) * s), 2, RED);
+            int k = i;
+            hitIn(tx, y, lw, 15, () -> {
+                if (channelTab != k) {
+                    channelTab = k;
+                    viewAt = System.nanoTime();
+                }
+            });
+            tx += lw + 2;
+        }
+        y += 16;
+        fill(g, x0, y - 1, cw, 1, Theme.SEP);
+        y += 8;
+        Tube.Tab tab = tabs.get(channelTab);
+        String key = c.url() + "|" + tab.kind();
+        TabState st = tabStates.computeIfAbsent(key, k -> {
+            TabState n = new TabState();
+            if (tab.kind().equals("videos") && !c.vids().isEmpty()) {   // первая страница «Видео» уже есть
+                n.vids.addAll(c.vids());
+                n.more = c.more();
+                n.loaded = true;
+            }
+            return n;
+        });
+        if (st.load != null && st.load.isDone()) {
+            try {
+                Tube.TabPage p = st.load.join();
+                for (Tube.Vid v : p.vids()) if (st.vids.stream().noneMatch(x -> x.id().equals(v.id()))) st.vids.add(v);
+                st.lists.addAll(p.lists());
+                st.more = p.more();
+            } catch (Exception e) {
+                st.error = TubeSessionErrors.reason(e);
+            }
+            st.loaded = true;
+            st.load = null;
+        }
+        if (!st.loaded && st.load == null && st.error == null) st.load = Tube.channelTab(tab.handler(), null);
+        Runnable more = () -> {
+            if (st.more != null && st.load == null) st.load = Tube.channelTab(tab.handler(), st.more);
+        };
+        if (!st.loaded) return skeletonGrid(g, x0, y, cw);
+        if (st.vids.isEmpty() && st.lists.isEmpty()) {
+            if (st.error != null) return errorBox(g, x0, y, cw, st.error, () -> {
+                st.error = null;
+                st.loaded = false;
+            });
+            return emptyBox(g, x0, y, cw, tr("os.retrotech.tube.no_results"));
+        }
+        if (tab.kind().equals("playlists")) {
+            int cols = Math.max(1, (cw + GAP) / (MIN_CARD + GAP));
+            int cardW = (cw - (cols - 1) * GAP) / cols, th = cardW * 9 / 16, cardH = th + 30;
+            for (int i = 0; i < st.lists.size(); i++) {
+                Tube.Plist p = st.lists.get(i);
+                int x = x0 + (i % cols) * (cardW + GAP), cy = y + (i / cols) * (cardH + 6);
+                if (cy > h || cy + cardH < TOP) continue;
+                plistCard(g, x, cy, cardW, th, p.name(), p.channel(), p.thumb(), p.count(), mx, my, () -> openPlaylist(p.url()));
+            }
+            int end = y + ((st.lists.size() + cols - 1) / cols) * (cardH + 6);
+            if (st.more != null && end - h < 200) more.run();
+            return end;
+        }
+        if (tab.kind().equals("shorts")) {
+            int sw = 72, sh = sw * 16 / 9, cols = Math.max(1, (cw + 6) / (sw + 6));
+            sw = (cw - (cols - 1) * 6) / cols;
+            sh = sw * 16 / 9;
+            for (int i = 0; i < st.vids.size(); i++) {
+                int x = x0 + (i % cols) * (sw + 6), cy = y + (i / cols) * (sh + 6);
+                if (cy > h || cy + sh < TOP) continue;
+                shortCard(g, st.vids.get(i), x, cy, sw, sh, mx, my, st.vids, i);
+            }
+            int end = y + ((st.vids.size() + cols - 1) / cols) * (sh + 6);
+            if (st.more != null && end - h < 200) more.run();
+            return end;
+        }
+        return cards(g, st.vids, x0, y, cw, mx, my, st.load != null, more, st.more != null);
+    }
+
     // ------------------------------------------------------------------ аватарки
     private static void avatar(GuiGraphics g, String url, String name, int x, int y, int d) {
         ResourceLocation tex = Thumbs.get(url, true);
@@ -1165,8 +2211,7 @@ public final class TubeApp implements OsApp {
             return;
         }
         os.click();
-        back.push(new Object[] {view, view == View.SEARCH ? query : view == View.CHANNEL ? channelUrl : null, scrollTarget});
-        while (back.size() > 30) back.removeLast();
+        pushBack();
         enter(v, arg, 0);
     }
 
@@ -1183,12 +2228,23 @@ public final class TubeApp implements OsApp {
         }
         if (v == View.CHANNEL && arg != null && !arg.equals(channelUrl)) {
             channelUrl = arg;
+            channelTab = 0;
             channel = null;
             channelError = null;
             channelMore = false;
             channelLoad = Tube.channel(arg, null);
         }
         if (v == View.SUBS) subsFeed = null;
+        if (v == View.PLAYLIST && arg != null) openPlaylistKey(arg);
+        if (v == View.SHORTS) {
+            shortsPlaying = null;               // при входе — заново запустить текущий short
+            shortsAt = System.nanoTime();
+        } else if (shortsPlaying != null) {
+            session.stop();
+            shortsPlaying = null;
+        }
+        savePopover = false;
+        ccMenu = false;
     }
 
     private void goBack() {
@@ -1198,10 +2254,19 @@ public final class TubeApp implements OsApp {
         enter((View) b[0], (String) b[1], (Float) b[2]);
     }
 
+    private void pushBack() {
+        String arg = view == View.SEARCH ? query : view == View.CHANNEL ? channelUrl : view == View.PLAYLIST ? playlistKey : null;
+        back.push(new Object[] {view, arg, scrollTarget});
+        while (back.size() > 30) back.removeLast();
+    }
+
     private void openVideo(Tube.Vid v, long startMs) {
-        if (view != View.WATCH) {
-            back.push(new Object[] {view, view == View.SEARCH ? query : view == View.CHANNEL ? channelUrl : null, scrollTarget});
-        }
+        queue = null;
+        openVideo0(v, startMs);
+    }
+
+    private void openVideo0(Tube.Vid v, long startMs) {
+        if (view != View.WATCH) pushBack();
         os.click();
         enter(View.WATCH, null, 0);
         descOpen = false;
@@ -1223,7 +2288,7 @@ public final class TubeApp implements OsApp {
         String id = Tube.videoId(q);
         if (id != null && (q.contains("youtu") || q.length() == 11)) {           // вставили ссылку — сразу видео
             openVideo(new Tube.Vid(id, "https://www.youtube.com/watch?v=" + id, q, null, null, 0, -1, null,
-                    "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", false, null), -1);
+                    "https://i.ytimg.com/vi/" + id + "/mqdefault.jpg", false, null, q.contains("/shorts/")), -1);
             return;
         }
         feeds.remove("s:" + q);                       // свежие результаты
@@ -1295,8 +2360,14 @@ public final class TubeApp implements OsApp {
             focused = false;
             if (wasFocused) suggestions = List.of();
         }
-        if (qualityMenu) {
+        if (dialog != 0) return true;                       // окно ввода модальное: всё мимо него игнорируем
+        if (qualityMenu || ccMenu) {
             qualityMenu = false;
+            ccMenu = false;
+            return true;
+        }
+        if (savePopover) {
+            savePopover = false;
             return true;
         }
         for (int i = hits.size() - 1; i >= 0; i--) {
@@ -1333,14 +2404,24 @@ public final class TubeApp implements OsApp {
     @Override
     public boolean scroll(int mx, int my, double delta) {
         if (full) return true;
+        if (view == View.SHORTS) {
+            shortsScroll(mx, my, delta);
+            return true;
+        }
         scrollTarget = Math.max(0, Math.min(maxScroll, scrollTarget - (float) delta * 30));
         return true;
     }
 
     @Override
     public boolean back() {
-        if (qualityMenu) {
+        if (dialog != 0) {
+            dialog = 0;
+            return true;
+        }
+        if (qualityMenu || ccMenu || savePopover) {
             qualityMenu = false;
+            ccMenu = false;
+            savePopover = false;
             return true;
         }
         if (full) {
@@ -1371,6 +2452,41 @@ public final class TubeApp implements OsApp {
 
     private boolean keySafe(int key, int mods) {
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
+        if (dialog != 0) {
+            switch (key) {
+                case InputConstants.KEY_BACKSPACE -> {
+                    if (ctrl) dialogText.setLength(0);
+                    else if (dialogText.length() > 0) dialogText.setLength(dialogText.length() - 1);
+                }
+                case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> confirmDialog();
+                case InputConstants.KEY_V -> {
+                    if (ctrl) {
+                        String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+                        if (clip != null) dialogText.append(clip.replace('\n', ' ').trim());
+                        if (dialogText.length() > 60) dialogText.setLength(60);
+                    }
+                }
+                default -> {}
+            }
+            return true;
+        }
+        if (view == View.SHORTS && !focused) {
+            switch (key) {
+                case InputConstants.KEY_DOWN, InputConstants.KEY_J -> {
+                    shortsStep(1);
+                    return true;
+                }
+                case InputConstants.KEY_UP, InputConstants.KEY_K -> {
+                    shortsStep(-1);
+                    return true;
+                }
+                case InputConstants.KEY_SPACE -> {
+                    session.toggle();
+                    return true;
+                }
+                default -> {}
+            }
+        }
         if (focused) {
             switch (key) {
                 case InputConstants.KEY_BACKSPACE -> {
@@ -1427,6 +2543,10 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean typed(char c) {
+        if (dialog != 0) {
+            if (c >= ' ' && c != 127 && dialogText.length() < 60) dialogText.append(c);
+            return true;
+        }
         if (!focused) return false;
         if (c >= ' ' && c != 127 && input.length() < 120) {
             input.append(c);

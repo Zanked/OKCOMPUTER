@@ -20,11 +20,27 @@ public final class TubeStore {
 
     public record Seen(Tube.Vid vid, long posMs, long at) {}
 
+    /** Свой плейлист. */
+    public static final class Own {
+        public String id, name;
+        public List<Tube.Vid> vids = new ArrayList<>();
+
+        Own() {}
+
+        Own(String id, String name) {
+            this.id = id;
+            this.name = name;
+        }
+    }
+
     private static final class Data {
         List<Sub> subs = new ArrayList<>();
         List<Tube.Vid> later = new ArrayList<>();
         List<Seen> history = new ArrayList<>();
         int quality = 720;
+        List<Own> playlists = new ArrayList<>();
+        List<Tube.Plist> savedLists = new ArrayList<>();
+        String captionLang;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -52,6 +68,15 @@ public final class TubeStore {
             if (data.history == null) data.history = new ArrayList<>();
             data.history.removeIf(s -> s == null || s.vid() == null);
             data.later.removeIf(v -> v == null);
+            if (data.playlists == null) data.playlists = new ArrayList<>();
+            if (data.savedLists == null) data.savedLists = new ArrayList<>();
+            data.playlists.removeIf(o -> o == null || o.id == null);
+            for (Own o : data.playlists) {
+                if (o.vids == null) o.vids = new ArrayList<>();
+                o.vids.removeIf(v -> v == null || v.id() == null);
+                if (o.name == null) o.name = "?";
+            }
+            data.savedLists.removeIf(p -> p == null || p.url() == null);
         }
         return data;
     }
@@ -137,6 +162,74 @@ public final class TubeStore {
 
     public static void clearHistory() {
         d().history.clear();
+        changed();
+    }
+
+    // ------------------------------------------------------------------ свои и сохранённые плейлисты
+    public static List<Own> playlists() {
+        return d().playlists;
+    }
+
+    public static Own playlist(String id) {
+        for (Own o : d().playlists) if (o.id.equals(id)) return o;
+        return null;
+    }
+
+    public static Own createPlaylist(String name) {
+        Own o = new Own(Long.toString(System.currentTimeMillis(), 36), name);
+        d().playlists.add(0, o);
+        changed();
+        return o;
+    }
+
+    public static void renamePlaylist(String id, String name) {
+        Own o = playlist(id);
+        if (o != null) {
+            o.name = name;
+            changed();
+        }
+    }
+
+    public static void deletePlaylist(String id) {
+        d().playlists.removeIf(o -> o.id.equals(id));
+        changed();
+    }
+
+    public static boolean inPlaylist(String listId, String videoId) {
+        Own o = playlist(listId);
+        if (o == null) return false;
+        for (Tube.Vid v : o.vids) if (v.id().equals(videoId)) return true;
+        return false;
+    }
+
+    public static void togglePlaylist(String listId, Tube.Vid v) {
+        Own o = playlist(listId);
+        if (o == null) return;
+        if (!o.vids.removeIf(x -> x.id().equals(v.id()))) o.vids.add(v);
+        changed();
+    }
+
+    public static List<Tube.Plist> savedLists() {
+        return d().savedLists;
+    }
+
+    public static boolean listSaved(String url) {
+        for (Tube.Plist p : d().savedLists) if (p.url().equals(url)) return true;
+        return false;
+    }
+
+    public static void toggleSavedList(Tube.Plist p) {
+        if (!d().savedLists.removeIf(x -> x.url().equals(p.url()))) d().savedLists.add(0, p);
+        changed();
+    }
+
+    // ------------------------------------------------------------------ субтитры
+    public static String captionLang() {
+        return d().captionLang;
+    }
+
+    public static void captionLang(String lang) {
+        d().captionLang = lang;
         changed();
     }
 

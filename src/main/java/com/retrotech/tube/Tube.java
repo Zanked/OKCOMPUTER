@@ -19,6 +19,12 @@ import org.schabi.newpipe.extractor.channel.ChannelInfo;
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem;
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabs;
+import org.schabi.newpipe.extractor.comments.CommentsInfo;
+import org.schabi.newpipe.extractor.comments.CommentsInfoItem;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo;
+import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem;
+import org.schabi.newpipe.extractor.MediaFormat;
+import org.schabi.newpipe.extractor.stream.SubtitlesStream;
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler;
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler;
 import org.schabi.newpipe.extractor.localization.ContentCountry;
@@ -49,26 +55,50 @@ public final class Tube {
     });
     private static volatile boolean ready;
 
-    /** Видео в списке. */
+    /** Видео в списке. shorts — вертикальный ролик. */
     public record Vid(String id, String url, String title, String channel, String channelUrl, long seconds, long views,
-                      String ago, String thumb, boolean live, String avatar) {}
+                      String ago, String thumb, boolean live, String avatar, boolean shorts) {}
+
+    /** Плейлист в списке. */
+    public record Plist(String url, String name, String channel, String thumb, long count) {}
+
+    /** Страница плейлиста. */
+    public record PlaylistPage(String url, String name, String channel, long count, List<Vid> vids, Object more) {}
+
+    /** Комментарий; repliesPage — как подгрузить ответы (или null). */
+    public record Comment(String author, String avatar, String authorUrl, String text, int likes, String ago, int replies,
+                          Object repliesPage, boolean pinned, boolean hearted, boolean owner) {}
+
+    public record Comments(List<Comment> items, Object more, int count, boolean disabled) {}
+
+    /** Дорожка субтитров (WebVTT). */
+    public record Caption(String lang, String name, boolean auto, String url) {}
+
+    /** Одна реплика субтитров. */
+    public record Cue(long startMs, long endMs, String text) {}
+
+    /** Вкладка канала: видео, shorts, трансляции, плейлисты. */
+    public record Tab(String kind, Object handler) {}
+
+    public record TabPage(List<Vid> vids, List<Plist> lists, Object more) {}
 
     /** Канал в списке (из поиска). */
     public record Chan(String url, String name, String avatar, long subs, long videos) {}
 
     /** Страница ленты: элементы и то, как подгрузить следующую. */
-    public record Feed(List<Vid> vids, List<Chan> chans, Object more, String suggestion) {}
+    public record Feed(List<Vid> vids, List<Chan> chans, List<Plist> lists, Object more, String suggestion) {}
 
     /** Выбранные для показа потоки. */
+    /** quality — «высота» для меню качества (у вертикальных — короткая сторона). */
     public record Source(String videoUrl, long videoLength, int width, int height, int fps, String codec,
-                         String audioUrl, long audioLength, String userAgent, String hlsUrl, List<Integer> heights) {}
+                         String audioUrl, long audioLength, String userAgent, String hlsUrl, List<Integer> heights, int quality) {}
 
     /** Страница видео. */
-    public record Video(Vid vid, String description, long likes, long subs, Source source, List<Vid> related) {}
+    public record Video(Vid vid, String description, long likes, long subs, Source source, List<Vid> related, List<Caption> captions) {}
 
     /** Страница канала. */
     public record Channel(String url, String name, String avatar, String banner, long subs, String description,
-                          List<Vid> vids, Object more) {}
+                          List<Vid> vids, Object more, List<Tab> tabs) {}
 
     private Tube() {}
 
@@ -98,6 +128,11 @@ public final class Tube {
     // ------------------------------------------------------------------ поиск и лента
     /** Поиск видео (и каналов, если withChannels). more — продолжение из прошлого ответа или null. */
     public static CompletableFuture<Feed> search(String query, boolean withChannels, Object more) {
+        return search(query, withChannels, more, false);
+    }
+
+    /** onlyShorts — оставить только вертикальные ролики (лента Shorts). */
+    public static CompletableFuture<Feed> search(String query, boolean withChannels, Object more, boolean onlyShorts) {
         return async(() -> {
             List<String> filter = List.of(withChannels ? YoutubeSearchQueryHandlerFactory.ALL : YoutubeSearchQueryHandlerFactory.VIDEOS);
             SearchQueryHandler q = YT.getSearchQHFactory().fromQuery(query, filter, "");
@@ -116,15 +151,18 @@ public final class Tube {
             }
             List<Vid> vids = new ArrayList<>();
             List<Chan> chans = new ArrayList<>();
+            List<Plist> lists = new ArrayList<>();
             for (InfoItem it : items) {
                 if (it instanceof StreamInfoItem s) {
                     Vid v = vid(s);
-                    if (v != null) vids.add(v);
+                    if (v != null && (!onlyShorts || v.shorts() || (v.seconds() > 0 && v.seconds() <= 75))) vids.add(v);
                 } else if (withChannels && it instanceof ChannelInfoItem c) {
                     chans.add(new Chan(c.getUrl(), c.getName(), best(c.getThumbnails(), 88), c.getSubscriberCount(), c.getStreamCount()));
+                } else if (withChannels && it instanceof PlaylistInfoItem p) {
+                    lists.add(plist(p));
                 }
             }
-            return new Feed(vids, chans, Page.isValid(next) ? next : null, suggestion);
+            return new Feed(vids, chans, lists, Page.isValid(next) ? next : null, suggestion);
         });
     }
 
@@ -140,9 +178,12 @@ public final class Tube {
     public static CompletableFuture<Video> video(String url, int maxHeight) {
         return async(() -> {
             StreamInfo info = StreamInfo.getInfo(YT, url);
+            Source src = source(info, maxHeight);
+            boolean vertical = src.height() > src.width() && src.width() > 0;
             Vid v = new Vid(info.getId(), info.getUrl(), info.getName(), info.getUploaderName(), info.getUploaderUrl(),
                     info.getDuration(), info.getViewCount(), info.getTextualUploadDate(), thumbFor(info.getId(), info.getThumbnails()),
-                    info.getStreamType() == StreamType.LIVE_STREAM, best(info.getUploaderAvatars(), 48));
+                    info.getStreamType() == StreamType.LIVE_STREAM, best(info.getUploaderAvatars(), 48),
+                    vertical || info.getUrl().contains("/shorts/"));
             List<Vid> related = new ArrayList<>();
             for (InfoItem it : info.getRelatedItems()) {
                 if (it instanceof StreamInfoItem s) {
@@ -150,9 +191,15 @@ public final class Tube {
                     if (r != null && !r.live()) related.add(r);
                 }
             }
-            String desc = info.getDescription() != null ? info.getDescription().content() : "";
-            desc = desc.replaceAll("<[^>]+>", " ").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ");
-            return new Video(v, desc, info.getLikeCount(), info.getUploaderSubscriberCount(), source(info, maxHeight), related);
+            String desc = info.getDescription() != null ? html(info.getDescription().content()) : "";
+            List<Caption> caps = new ArrayList<>();
+            for (SubtitlesStream st : info.getSubtitles()) {
+                if (st.getFormat() != MediaFormat.VTT || !st.isUrl()) continue;
+                String name = st.getDisplayLanguageName();
+                caps.add(new Caption(st.getLanguageTag(), name != null ? name : st.getLanguageTag(), st.isAutoGenerated(), st.getContent()));
+            }
+            caps.sort(Comparator.comparing(Caption::auto).thenComparing(Caption::name));
+            return new Video(v, desc, info.getLikeCount(), info.getUploaderSubscriberCount(), src, related, caps);
         });
     }
 
@@ -167,10 +214,11 @@ public final class Tube {
         for (VideoStream s : info.getVideoOnlyStreams()) {
             if (!s.isUrl() || s.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
             int hgt = s.getHeight() > 0 ? s.getHeight() : parseHeight(s.getResolution());
+            if (s.getWidth() > 0 && s.getHeight() > 0) hgt = Math.min(s.getWidth(), s.getHeight());   // вертикальные — по короткой стороне
             if (hgt <= 0) continue;
             if (!heights.contains(hgt)) heights.add(hgt);
             if (hgt > maxHeight) continue;
-            if (best == null || score(s, hgt) > score(best, best.getHeight() > 0 ? best.getHeight() : parseHeight(best.getResolution()))) best = s;
+            if (best == null || score(s, hgt) > score(best, shortSide(best))) best = s;
         }
         heights.sort(Comparator.naturalOrder());
         AudioStream audio = null;
@@ -189,15 +237,21 @@ public final class Tube {
             if (muxed != null) {
                 int h = parseHeight(muxed.getResolution());
                 return new Source(muxed.getContent(), clen(muxed.getContent()), muxed.getWidth(), h, muxed.getFps(), muxed.getCodec(),
-                        muxed.getContent(), clen(muxed.getContent()), ua, null, heights);
+                        muxed.getContent(), clen(muxed.getContent()), ua, null, heights, h);
             }
         }
         String hls = info.getHlsUrl();
-        if (best == null) return new Source(null, 0, 0, 0, 0, null, null, 0, ua, hls != null && !hls.isEmpty() ? hls : null, heights);
+        if (best == null) return new Source(null, 0, 0, 0, 0, null, null, 0, ua, hls != null && !hls.isEmpty() ? hls : null, heights, 0);
         int h = best.getHeight() > 0 ? best.getHeight() : parseHeight(best.getResolution());
         int w = best.getWidth() > 0 ? best.getWidth() : h * 16 / 9;
+        int label = shortSide(best);
         return new Source(best.getContent(), clen(best.getContent()), w, h, best.getFps(), best.getCodec(),
-                audio != null ? audio.getContent() : null, audio != null ? clen(audio.getContent()) : 0, ua, null, heights);
+                audio != null ? audio.getContent() : null, audio != null ? clen(audio.getContent()) : 0, ua, null, heights, label);
+    }
+
+    private static int shortSide(VideoStream s) {
+        if (s.getWidth() > 0 && s.getHeight() > 0) return Math.min(s.getWidth(), s.getHeight());
+        return s.getHeight() > 0 ? s.getHeight() : parseHeight(s.getResolution());
     }
 
     private static int score(VideoStream s, int h) {
@@ -260,19 +314,171 @@ public final class Tube {
                     }
                 }
             }
+            List<Tab> tabs = new ArrayList<>();
+            for (ListLinkHandler tab : info.getTabs()) {
+                for (String kind : List.of(ChannelTabs.VIDEOS, ChannelTabs.SHORTS, ChannelTabs.LIVESTREAMS, ChannelTabs.PLAYLISTS)) {
+                    if (tab.getContentFilters().contains(kind)) tabs.add(new Tab(kind, tab));
+                }
+            }
+            tabs.sort(Comparator.comparingInt(t -> List.of(ChannelTabs.VIDEOS, ChannelTabs.SHORTS, ChannelTabs.LIVESTREAMS, ChannelTabs.PLAYLISTS).indexOf(t.kind())));
             return new Channel(info.getUrl(), info.getName(), best(info.getAvatars(), 88), best(info.getBanners(), 480),
-                    info.getSubscriberCount(), info.getDescription(), vids, Page.isValid(next) ? next : null);
+                    info.getSubscriberCount(), info.getDescription(), vids, Page.isValid(next) ? next : null, tabs);
         });
     }
 
+    /** Вкладка канала (видео / shorts / трансляции / плейлисты), с продолжением. */
+    public static CompletableFuture<TabPage> channelTab(Object handler, Object more) {
+        return async(() -> {
+            ListLinkHandler h = (ListLinkHandler) handler;
+            List<InfoItem> items;
+            Page next;
+            if (more instanceof Page page) {
+                ListExtractor.InfoItemsPage<InfoItem> p = ChannelTabInfo.getMoreItems(YT, h, page);
+                items = p.getItems();
+                next = p.getNextPage();
+            } else {
+                ChannelTabInfo tab = ChannelTabInfo.getInfo(YT, h);
+                items = tab.getRelatedItems();
+                next = tab.getNextPage();
+            }
+            boolean shorts = h.getContentFilters().contains(ChannelTabs.SHORTS);
+            List<Vid> vids = new ArrayList<>();
+            List<Plist> lists = new ArrayList<>();
+            for (InfoItem it : items) {
+                if (it instanceof StreamInfoItem s) {
+                    Vid v = vid(s);
+                    if (v != null) vids.add(shorts && !v.shorts() ? withShorts(v) : v);
+                } else if (it instanceof PlaylistInfoItem p) lists.add(plist(p));
+            }
+            return new TabPage(vids, lists, Page.isValid(next) ? next : null);
+        });
+    }
+
+    // ------------------------------------------------------------------ плейлисты
+    public static CompletableFuture<PlaylistPage> playlist(String url, Object more) {
+        return async(() -> {
+            List<StreamInfoItem> items;
+            Page next;
+            String name = null, channel = null;
+            long count = -1;
+            if (more instanceof Page page) {
+                ListExtractor.InfoItemsPage<StreamInfoItem> p = PlaylistInfo.getMoreItems(YT, url, page);
+                items = p.getItems();
+                next = p.getNextPage();
+            } else {
+                PlaylistInfo info = PlaylistInfo.getInfo(YT, url);
+                items = info.getRelatedItems();
+                next = info.getNextPage();
+                name = info.getName();
+                channel = info.getUploaderName();
+                count = info.getStreamCount();
+            }
+            List<Vid> vids = new ArrayList<>();
+            for (StreamInfoItem s : items) {
+                Vid v = vid(s);
+                if (v != null) vids.add(v);
+            }
+            return new PlaylistPage(url, name, channel, count, vids, Page.isValid(next) ? next : null);
+        });
+    }
+
+    // ------------------------------------------------------------------ комментарии
+    /** Комментарии видео (more — продолжение) или ответы на комментарий (more — его repliesPage). */
+    public static CompletableFuture<Comments> comments(String videoUrl, Object more) {
+        return async(() -> {
+            List<CommentsInfoItem> items;
+            Page next;
+            int count = -1;
+            boolean disabled = false;
+            if (more instanceof Page page) {
+                ListExtractor.InfoItemsPage<CommentsInfoItem> p = CommentsInfo.getMoreItems(YT, videoUrl, page);
+                items = p.getItems();
+                next = p.getNextPage();
+            } else {
+                CommentsInfo info = CommentsInfo.getInfo(YT, videoUrl);
+                items = info.getRelatedItems();
+                next = info.getNextPage();
+                count = info.getCommentsCount();
+                disabled = info.isCommentsDisabled();
+            }
+            List<Comment> out = new ArrayList<>();
+            for (CommentsInfoItem c : items) {
+                String text = c.getCommentText() != null ? html(c.getCommentText().content()) : "";
+                Page rp = c.getReplies();
+                out.add(new Comment(c.getUploaderName(), best(c.getUploaderAvatars(), 48), c.getUploaderUrl(), text, c.getLikeCount(),
+                        c.getTextualUploadDate(), c.getReplyCount(), Page.isValid(rp) ? rp : null, c.isPinned(), c.isHeartedByUploader(),
+                        c.isChannelOwner()));
+            }
+            return new Comments(out, Page.isValid(next) ? next : null, count, disabled);
+        });
+    }
+
+    // ------------------------------------------------------------------ субтитры
+    /** Скачать и разобрать WebVTT в список реплик. */
+    public static CompletableFuture<List<Cue>> cues(String url) {
+        return async(() -> parseVtt(new String(TubeHttp.bytes(url, null, 20), java.nio.charset.StandardCharsets.UTF_8)));
+    }
+
+    private static final Pattern VTT_TIME = Pattern.compile("(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{3})\\s*-->\\s*(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{3})");
+
+    static List<Cue> parseVtt(String vtt) {
+        List<Cue> out = new ArrayList<>();
+        String[] lines = vtt.replace("\r", "").split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            Matcher m = VTT_TIME.matcher(lines[i]);
+            if (!m.find()) continue;
+            long a = ms(m.group(1), m.group(2), m.group(3), m.group(4)), b = ms(m.group(5), m.group(6), m.group(7), m.group(8));
+            StringBuilder text = new StringBuilder();
+            while (i + 1 < lines.length && !lines[i + 1].isBlank()) {
+                String t = lines[++i].replaceAll("<[^>]+>", "").trim();
+                if (t.isEmpty()) continue;
+                if (text.length() > 0) text.append('\n');
+                text.append(html(t));
+            }
+            String t = text.toString();
+            // автосубтитры YouTube повторяют прошлую строку — оставляем только новое
+            if (!out.isEmpty()) {
+                Cue prev = out.get(out.size() - 1);
+                if (t.startsWith(prev.text() + "\n")) t = t.substring(prev.text().length() + 1);
+                if (t.equals(prev.text()) && a - prev.endMs() < 50) {
+                    out.set(out.size() - 1, new Cue(prev.startMs(), b, prev.text()));
+                    continue;
+                }
+            }
+            if (!t.isBlank() && b > a) out.add(new Cue(a, b, t));
+        }
+        return out;
+    }
+
+    private static long ms(String h, String m, String s, String f) {
+        return ((h != null ? Long.parseLong(h) : 0) * 3600 + Long.parseLong(m) * 60 + Long.parseLong(s)) * 1000 + Long.parseLong(f);
+    }
+
     // ------------------------------------------------------------------ helpers
+    private static Plist plist(PlaylistInfoItem p) {
+        return new Plist(p.getUrl(), p.getName(), p.getUploaderName(), best(p.getThumbnails(), 320), p.getStreamCount());
+    }
+
+    private static Vid withShorts(Vid v) {
+        return new Vid(v.id(), v.url(), v.title(), v.channel(), v.channelUrl(), v.seconds(), v.views(), v.ago(), v.thumb(), v.live(),
+                v.avatar(), true);
+    }
+
+    /** HTML описаний и комментариев YouTube → обычный текст с переносами. */
+    static String html(String s) {
+        if (s == null) return "";
+        return s.replaceAll("(?i)<br\\s*/?>", "\n").replaceAll("<[^>]+>", "").replace("&amp;", "&").replace("&quot;", "\"")
+                .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ").replace("&#x27;", "'");
+    }
+
     private static Vid vid(StreamInfoItem s) {
         String id = videoId(s.getUrl());
         if (id == null) return null;
         boolean live = s.getStreamType() == StreamType.LIVE_STREAM;
         if (s.getStreamType() == StreamType.AUDIO_STREAM || s.getStreamType() == StreamType.AUDIO_LIVE_STREAM) return null;
+        boolean shorts = s.isShortFormContent() || s.getUrl().contains("/shorts/");
         return new Vid(id, s.getUrl(), s.getName(), s.getUploaderName(), s.getUploaderUrl(), s.getDuration(), s.getViewCount(),
-                s.getTextualUploadDate(), thumbFor(id, s.getThumbnails()), live, best(s.getUploaderAvatars(), 48));
+                s.getTextualUploadDate(), thumbFor(id, s.getThumbnails()), live, best(s.getUploaderAvatars(), 48), shorts);
     }
 
     /** Обложка 320x180 в JPEG — стабильный адрес, который не зависит от формата ответа. */

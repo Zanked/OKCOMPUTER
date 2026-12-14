@@ -32,11 +32,25 @@ public final class TubeSession {
     private int retries;
     private long savedAt;
     private boolean ended;
+    /** Shorts крутятся по кругу. */
+    private boolean loop;
+    // субтитры
+    private Tube.Caption caption;
+    private CompletableFuture<java.util.List<Tube.Cue>> cueLoad;
+    private java.util.List<Tube.Cue> cues = java.util.List.of();
 
     // ------------------------------------------------------------------ запуск
     /** Открыть видео (страница грузится в фоне); startMs &lt; 0 — продолжить с места из истории. */
     public void open(Tube.Vid v, long startMs) {
+        open(v, startMs, false);
+    }
+
+    public void open(Tube.Vid v, long startMs, boolean loop) {
         stop();
+        this.loop = loop;
+        caption = null;
+        cues = java.util.List.of();
+        cueLoad = null;
         pending = v;
         video = null;
         error = null;
@@ -66,6 +80,7 @@ public final class TubeSession {
             loading = null;
             try {
                 video = f.join();
+                autoCaption();
                 if (video.source().videoUrl() == null && video.source().hlsUrl() == null) {
                     fail("video");
                 } else {
@@ -91,10 +106,22 @@ public final class TubeSession {
                     fail("video");
                 }
             } else if (s == Player.State.ENDED && !ended) {
-                ended = true;
-                save(true);
+                if (loop) {
+                    seek(0);                  // Shorts — заново
+                } else {
+                    ended = true;
+                    save(true);
+                }
             }
             if (sink != null) sink.refreshGain();
+            if (cueLoad != null && cueLoad.isDone()) {
+                try {
+                    cues = cueLoad.join();
+                } catch (Exception e) {
+                    cues = java.util.List.of();
+                }
+                cueLoad = null;
+            }
             if (System.currentTimeMillis() - savedAt > 5000) save(false);
         }
     }
@@ -235,11 +262,64 @@ public final class TubeSession {
     }
 
     public int currentQuality() {
-        return video != null && video.source().height() > 0 ? video.source().height() : TubeStore.quality();
+        return video != null && video.source().quality() > 0 ? video.source().quality() : TubeStore.quality();
     }
 
     public java.util.List<Integer> qualities() {
         return video != null ? video.source().heights() : java.util.List.of();
+    }
+
+    // ------------------------------------------------------------------ субтитры
+    public java.util.List<Tube.Caption> captions() {
+        return video != null ? video.captions() : java.util.List.of();
+    }
+
+    public Tube.Caption caption() {
+        return caption;
+    }
+
+    /** Включить дорожку (null — выключить); выбор запоминается для следующих видео. */
+    public void caption(Tube.Caption c) {
+        caption = c;
+        cues = java.util.List.of();
+        cueLoad = c != null ? Tube.cues(c.url()) : null;
+        TubeStore.captionLang(c != null ? c.lang() : null);
+    }
+
+    /** Если раньше включали субтитры — тот же язык (сначала ручные, потом автоматические). */
+    private void autoCaption() {
+        String lang = TubeStore.captionLang();
+        if (lang == null || video == null) return;
+        Tube.Caption pick = null;
+        for (Tube.Caption c : video.captions()) {
+            if (!c.lang().equals(lang) && !c.lang().startsWith(lang + "-")) continue;
+            if (pick == null || pick.auto() && !c.auto()) pick = c;
+        }
+        if (pick != null) {
+            caption = pick;
+            cueLoad = Tube.cues(pick.url());
+        }
+    }
+
+    /** Текст субтитров на текущий момент (или null). */
+    public String cueText() {
+        if (caption == null || cues.isEmpty()) return null;
+        long pos = positionMs();
+        int lo = 0, hi = cues.size() - 1, found = -1;
+        while (lo <= hi) {                         // последняя реплика, начавшаяся до pos
+            int mid = (lo + hi) >>> 1;
+            if (cues.get(mid).startMs() <= pos) {
+                found = mid;
+                lo = mid + 1;
+            } else hi = mid - 1;
+        }
+        if (found < 0) return null;
+        Tube.Cue c = cues.get(found);
+        return pos <= c.endMs() ? c.text() : null;
+    }
+
+    public boolean captionsLoading() {
+        return cueLoad != null;
     }
 
     /** Текстура текущего кадра (заливает новый кадр, если пора) или null, если кадра ещё нет. */

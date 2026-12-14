@@ -48,6 +48,7 @@ public class OsScreen extends Screen {
     private final float delay;
 
     final Widgets widgets = new Widgets(this);
+    final Launchpad launchpad = new Launchpad(this);
     private final ShopApp food = new ShopApp(this, Catalog.FOOD, ShopApp.Brand.FOOD);
     private final ShopApp tools = new ShopApp(this, Catalog.TOOLS, ShopApp.Brand.TOOLS);
     private final MusicApp music = new MusicApp(this);
@@ -107,22 +108,67 @@ public class OsScreen extends Screen {
         return -1;
     }
 
-    /** Док: системные + установленные + те, что сейчас качаются. Удалённые — окна закрываются. */
+    /**
+     * Док: закреплённые (в порядке игрока) — если установлены или качаются, затем запущенные незакреплённые.
+     * Пересобирается каждый кадр (дёшево); удалённые приложения закрывают свои окна.
+     */
     private void rebuildApps() {
-        if (appsVersion == Installed.version) return;
-        appsVersion = Installed.version;
+        if (appsVersion != Installed.version) {
+            appsVersion = Installed.version;
+            for (int k = 0; k < IDS.length; k++) {
+                String id = IDS[k];
+                if (Installed.downloading(id)) Desk.pin(id);                 // качается — сразу в доке
+                if (!installed(id) && !Installed.downloading(id) && windows.find(all[k]) != null) windows.close(windows.find(all[k]));
+            }
+        }
         java.util.List<OsApp> a = new java.util.ArrayList<>();
         java.util.List<Sprite> ic = new java.util.ArrayList<>();
-        for (int k = 0; k < IDS.length; k++) {
-            String id = IDS[k];
-            if (SYSTEM.contains(id) || Installed.has(id) || Installed.downloading(id)) {
+        for (String id : Desk.dock()) {
+            int k = java.util.Arrays.asList(IDS).indexOf(id);
+            if (k < 0 || a.contains(all[k])) continue;
+            if (installed(id) || Installed.downloading(id)) {
                 a.add(all[k]);
                 ic.add(ICONS[k]);
-            } else if (windows.find(all[k]) != null) windows.close(windows.find(all[k]));
+            }
         }
-        apps = a.toArray(new OsApp[0]);
-        icons = ic.toArray(new Sprite[0]);
-        Shell.layoutDock(apps.length);
+        for (int k = 0; k < IDS.length; k++) {
+            if (!a.contains(all[k]) && windows.running(all[k])) {
+                a.add(all[k]);
+                ic.add(ICONS[k]);
+            }
+        }
+        if (Shell.APPS != a.size() + 1 || !a.equals(java.util.Arrays.asList(apps))) {
+            apps = a.toArray(new OsApp[0]);
+            icons = ic.toArray(new Sprite[0]);
+            Shell.layoutDock(apps.length);
+        }
+    }
+
+    /** Все приложения, что есть на компьютере (для Launchpad), в порядке IDS. */
+    public java.util.List<OsApp> allInstalled() {
+        java.util.List<OsApp> out = new java.util.ArrayList<>();
+        for (int k = 0; k < IDS.length; k++) if (installed(IDS[k]) || Installed.downloading(IDS[k])) out.add(all[k]);
+        return out;
+    }
+
+    public Sprite iconOf(OsApp app) {
+        int k = java.util.Arrays.asList(all).indexOf(app);
+        return k >= 0 ? ICONS[k] : OsAtlas.APP_SETTINGS;
+    }
+
+    public boolean removable(String id) {
+        return !SYSTEM.contains(id) && Installed.has(id);
+    }
+
+    /** Страница приложения в «Грядке» (remove — сразу спросить об удалении). */
+    public void showInStore(String id, boolean remove) {
+        if (remove) store.askRemoveFromOutside(id);
+        else store.show(id);
+        open(store);
+    }
+
+    public void openContext(int x, int y, java.util.List<MenuItem> items) {
+        shell.context(x, y, items);
     }
 
     public String idOf(OsApp app) {
@@ -173,7 +219,7 @@ public class OsScreen extends Screen {
     public void open(OsApp app) {
         click();
         shell.closePopover();
-        windows.open(app, index(app));
+        windows.open(app, java.util.Arrays.asList(all).indexOf(app));
     }
 
     public void openApp(int index) {
@@ -199,7 +245,7 @@ public class OsScreen extends Screen {
     /** Уведомление от приложения (значок берётся из дока). */
     public void notify(OsApp app, String title, String body) {
         int k = index(app);
-        shell.notify(k >= 0 ? icons[k] : OsAtlas.APP_SETTINGS, title, body);
+        shell.notify(k >= 0 ? icons[k] : iconOf(app), title, body);
     }
 
     /** Уведомление с произвольным значком (напоминание календаря и т. п.). */
@@ -299,6 +345,7 @@ public class OsScreen extends Screen {
         if (done != null) {                                   // докачалось — значок подпрыгивает, приходит уведомление
             OsApp a = app(done);
             if (a != null) {
+                Desk.pin(done);
                 shell.bounce(a);
                 shell.notify(ICONS[java.util.Arrays.asList(IDS).indexOf(done)], a.title(), OsDraw.tr("os.retrotech.store.installed"));
             }
@@ -334,8 +381,21 @@ public class OsScreen extends Screen {
         OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
         int wall = Mth.clamp(wallpaper(), 0, OsAtlas.WALLPAPERS.length - 1);
         OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);
-        widgets.render(g, covered(mx, my) || overChrome ? -999 : hx, hy, pt);
-        windows.render(g, overChrome ? -999 : hx, hy, pt);
+        boolean edit = widgets.editing(), lp = launchpad.visible();
+        if (!lp) widgets.render(g, (!edit && covered(mx, my)) || overChrome ? -999 : hx, hy, pt);
+        if (!edit) windows.render(g, overChrome || lp ? -999 : hx, hy, pt);
+        if (edit) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            widgets.renderGallery(g, overChrome ? -999 : hx, hy, pt);
+            g.pose().popPose();
+        }
+        if (lp || launchpad.fading()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 250);
+            launchpad.render(g, overChrome ? -999 : hx, hy, pt);
+            g.pose().popPose();
+        }
 
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
@@ -437,17 +497,56 @@ public class OsScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double gx, double gy, int button) {
-        if (busy() || button != 0) return true;
+        if (busy()) return true;
         int[] p = at(gx, gy);
         if (p == null) {
             shell.closePopover();
             return true;
         }
         int x = p[0], y = p[1];
+        if (button == 1) {
+            rightClick(x, y);
+            return true;
+        }
+        if (button != 0) return true;
         if (shell.click(x, y)) return true;
+        if (launchpad.visible()) {
+            launchpad.click(x, y);
+            return true;
+        }
+        if (widgets.editing()) {
+            widgets.press(x, y);
+            return true;
+        }
         if (windows.click(x, y)) return true;
-        widgets.click(x, y);
+        widgets.press(x, y);
         return true;
+    }
+
+    /** Правая кнопка: контекстное меню дока, Launchpad, виджета или рабочего стола. */
+    private void rightClick(int x, int y) {
+        if (shell.popoverOpen()) shell.closePopover();
+        java.util.List<MenuItem> items = shell.dockMenu(x, y);
+        if (items == null && y < 13) return;
+        if (items == null && launchpad.visible()) items = launchpad.menu(x, y);
+        if (items == null && !widgets.editing() && covered(x, y)) return;   // по окну — у приложений своё
+        if (items == null) items = widgets.menu(x, y);
+        if (items == null) items = desktopMenu();
+        if (!items.isEmpty()) {
+            click();
+            shell.context(x, y, items);
+        }
+    }
+
+    private java.util.List<MenuItem> desktopMenu() {
+        java.util.List<MenuItem> items = new java.util.ArrayList<>();
+        items.add(MenuItem.of(OsDraw.tr("os.retrotech.ctx.edit_widgets"), OsAtlas.G_APPEARANCE, widgets::startEditing));
+        items.add(MenuItem.of("Launchpad", OsAtlas.G_GRID, launchpad::open));
+        items.add(MenuItem.SEP);
+        items.add(MenuItem.of(OsDraw.tr("os.retrotech.ctx.next_wall"), OsAtlas.G_IMAGE,
+                () -> setWallpaper((wallpaper() + 1) % OsAtlas.WALLPAPERS.length)));
+        items.add(MenuItem.of(OsDraw.tr("os.retrotech.ctx.wallpapers"), OsAtlas.G_GEAR, () -> openSettings(0)));
+        return items;
     }
 
     @Override
@@ -456,13 +555,18 @@ public class OsScreen extends Screen {
         int[] p = at(gx, gy);
         if (p == null) return true;
         if (shell.drag(p[0], p[1])) return true;
+        if (widgets.drag(p[0], p[1])) return true;
+        if (launchpad.visible()) return true;
         windows.drag(p[0], p[1]);
         return true;
     }
 
     @Override
     public boolean mouseReleased(double gx, double gy, int button) {
-        shell.release();
+        int[] p = at(gx, gy);
+        int x = p != null ? p[0] : mouseX, y = p != null ? p[1] : mouseY;
+        shell.release(x, y);
+        widgets.release(x, y);
         windows.release();
         return true;
     }
@@ -471,7 +575,10 @@ public class OsScreen extends Screen {
     public boolean mouseScrolled(double gx, double gy, double scrollX, double scrollY) {
         if (busy() || shell.popoverOpen()) return true;
         int[] p = at(gx, gy);
-        if (p != null) windows.scroll(p[0], p[1], scrollY);
+        if (p == null) return true;
+        if (launchpad.visible()) launchpad.scroll(scrollY);
+        else if (widgets.editing()) widgets.scroll(p[0], p[1], scrollY);
+        else windows.scroll(p[0], p[1], scrollY);
         return true;
     }
 
@@ -482,7 +589,23 @@ public class OsScreen extends Screen {
                 shell.closePopover();
                 return true;
             }
+            if (launchpad.visible()) {
+                launchpad.close();
+                return true;
+            }
+            if (widgets.editing()) {
+                widgets.stopEditing();
+                return true;
+            }
             if (windows.back()) return true;
+        }
+        if (launchpad.visible() && !busy()) {
+            launchpad.key(keyCode, modifiers);
+            return true;
+        }
+        if (keyCode == InputConstants.KEY_F4 && !busy()) {
+            launchpad.toggle();
+            return true;
         }
         if (!busy() && !shell.popoverOpen()) {
             OsApp f = front();
@@ -498,6 +621,8 @@ public class OsScreen extends Screen {
     @Override
     public boolean charTyped(char c, int modifiers) {
         if (busy()) return true;
+        if (launchpad.visible()) return launchpad.typed(c);
+        if (widgets.editing()) return true;
         OsApp f = front();
         return f != null && f.typed(c) || super.charTyped(c, modifiers);
     }

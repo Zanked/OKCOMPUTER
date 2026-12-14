@@ -826,6 +826,19 @@ def calendar_icon():
         ox += len(rows[0]) * 2 + 2
     return im
 C["app_calendar"] = calendar_icon()
+def launchpad_icon():
+    im = tile28("9A9AA6", "5C5C68")
+    px = im.load()
+    cols = [(255, 95, 87), (255, 189, 46), (40, 200, 64), (10, 132, 255), (175, 82, 222), (255, 45, 85), (100, 210, 255), (255, 149, 0), (52, 199, 89)]
+    for k, c in enumerate(cols):
+        gx, gy = 5 + (k % 3) * 6, 5 + (k // 3) * 6
+        for yy in range(5):
+            for xx in range(5):
+                if (xx in (0, 4)) and (yy in (0, 4)): continue
+                cc = c if yy > 0 else tuple(min(255, v + 40) for v in c[:3]) + (255,)
+                px[gx + xx, gy + yy] = cc if len(cc) == 4 else cc + (255,)
+    return im
+C["app_launchpad"] = launchpad_icon()
 SPROUT = art("""
 .......GG.....
 ......GGGG.gg.
@@ -1568,7 +1581,7 @@ scan().save(f"{TEX}/scan.png")
 
 
 # ===================================================================== the in-world monitor: wallpaper + menu bar + dock
-DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_store", "app_settings"]
+DOCK_APPS = ["app_launchpad", "app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_store", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))

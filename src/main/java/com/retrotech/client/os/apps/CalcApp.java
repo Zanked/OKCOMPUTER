@@ -76,8 +76,18 @@ public final class CalcApp implements OsApp {
     @Override public int minWidth() { return 150; }
     @Override public int minHeight() { return 196; }
 
+    /** Научные кнопки — когда для кнопок (без панели истории) хватает ширины. */
     private boolean science() {
-        return w >= 330;
+        return w - histW() >= 330;
+    }
+
+    /** Ширина панели истории сбоку; в узком окне история накрывает калькулятор целиком (overlay). */
+    private int histW() {
+        return historyOpen && !overlay() ? Math.min(130, w - 176) : 0;
+    }
+
+    private boolean overlay() {
+        return historyOpen && w - 176 < 96;
     }
 
     // ------------------------------------------------------------------ ввод выражения
@@ -217,20 +227,9 @@ public final class CalcApp implements OsApp {
         hits.clear();
         sep = tr("os.retrotech.calc.sep").isEmpty() ? ',' : tr("os.retrotech.calc.sep").charAt(0);
         rect(g, 0, 0, w, h, OsDraw.winR, BG);
-        // кнопки окна сверху справа: история и градусы
-        boolean overH = in(w - 19, 4, 15, 13, mx, my);
-        if (overH || historyOpen) rect(g, w - 19, 4, 15, 13, 4, 0xFF3A3A3E);
-        glyphCentered(g, OsAtlas.G_HISTORY, w - 12, 10, historyOpen ? OP : TXT2);
-        hits.add(new Hit(w - 19, 4, 15, 13, () -> {
-            os.click();
-            historyOpen = !historyOpen;
-            histScroll = 0;
-        }));
-        if (science()) {
-            text(g, degrees ? "DEG" : "RAD", w - 44, 7, TXT2, true, 30);
-        }
-        int histW = historyOpen ? Math.min(130, w / 2) : 0;
+        int histW = histW();
         int dispW = w - histW;
+        if (science()) text(g, degrees ? "DEG" : "RAD", dispW - 30, 7, TXT2, true, 26);
         display(g, dispW);
         int top = 64, gap = 3, pad = 6;
         int cols = science() ? 9 : 4;
@@ -252,7 +251,17 @@ public final class CalcApp implements OsApp {
                 x += kwid + gap;
             }
         }
-        if (historyOpen) history(g, dispW, histW, mx, my);
+        if (overlay()) history(g, 0, w, mx, my);
+        else if (historyOpen) history(g, dispW, histW, mx, my);
+        // кнопка истории — поверх панели: ей же панель и закрывается
+        boolean overH = in(w - 19, 4, 15, 13, mx, my);
+        if (overH || historyOpen) rect(g, w - 19, 4, 15, 13, 4, overH ? 0xFF4A4A50 : 0xFF3A3A3E);
+        glyphCentered(g, OsAtlas.G_HISTORY, w - 12, 10, historyOpen ? OP : TXT2);
+        hits.add(new Hit(w - 19, 4, 15, 13, () -> {
+            os.click();
+            historyOpen = !historyOpen;
+            histScroll = 0;
+        }));
     }
 
     private void display(GuiGraphics g, int dw) {
@@ -348,7 +357,8 @@ public final class CalcApp implements OsApp {
 
     private void history(GuiGraphics g, int x, int hw, int mx, int my) {
         fill(g, x, 0, hw, h, 0xFF252528);
-        fill(g, x, 0, 1, h, 0xFF3A3A3E);
+        if (x > 0) fill(g, x, 0, 1, h, 0xFF3A3A3E);
+        else hits.add(new Hit(0, 0, w, h, () -> {}));          // поверх кнопок: щелчки не проходят насквозь
         text(g, tr("os.retrotech.calc.history"), x + 8, 22, TXT2, true, hw - 16);
         if (HISTORY.isEmpty()) {
             text(g, tr("os.retrotech.calc.no_history"), x + 8, 36, TXT2, false, hw - 16);
@@ -375,6 +385,7 @@ public final class CalcApp implements OsApp {
                     shownExpr = "";
                 }
                 append(val);
+                if (overlay()) historyOpen = false;
             }));
         }
         String clear = tr("os.retrotech.calc.clear");

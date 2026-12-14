@@ -83,6 +83,13 @@ public final class StoreApp implements OsApp {
         pageAt = System.nanoTime();
     }
 
+    /** Открыть страницу приложения и сразу спросить об удалении (из дока или Launchpad). */
+    public void askRemoveFromOutside(String id) {
+        show(id);
+        confirmRemove = id;
+        dlgAt = System.nanoTime();
+    }
+
     private static boolean removable(String id) {
         for (String r : REMOVABLE) if (r.equals(id)) return true;
         return false;

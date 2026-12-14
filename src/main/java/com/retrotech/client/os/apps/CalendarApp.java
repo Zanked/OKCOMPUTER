@@ -472,7 +472,7 @@ public final class CalendarApp implements OsApp {
     // ---- неделя и день: сетка часов
     private void hours(GuiGraphics g, int cx, int cw, int days, int mx, int my) {
         LocalDate first = days == 7 ? weekStart(sel) : sel;
-        int gutter = 28;
+        int gutter = 36;
         int colW = (cw - gutter - 4) / days;
         int gx = cx + gutter;
         int top = TB + 1;
@@ -544,11 +544,17 @@ public final class CalendarApp implements OsApp {
                 fill(g, gx + i * colW, top, colW, viewH, Theme.dark ? 0x08FFFFFF : 0x05000000);
             }
         }
+        boolean nowShown = !first.isAfter(today) && !first.plusDays(days - 1).isBefore(today);
+        int nowY = base + (LocalTime.now().getHour() * 60 + LocalTime.now().getMinute()) * HOUR / 60;
         for (int hr = 0; hr <= 24; hr++) {
             int y = base + hr * HOUR;
+            if (nowShown && Math.abs(y - nowY) < 8) {               // подпись часа не наезжает на «сейчас»
+                if (y >= top && y <= h - 1) fill(g, gx, y, colW * days, 1, Theme.SEP);
+                continue;
+            }
             if (y < top || y > h - 1) continue;
             fill(g, gx, y, colW * days, 1, Theme.SEP);
-            if (hr > 0 && hr < 24 && y + 4 < h && y - 3 > top) textRight(g, hr + ":00", gx - 4, y - 3, Theme.TEXT3, false, gutter);
+            if (hr > 0 && hr < 24 && y + 4 < h && y - 3 > top) textRight(g, hr + ":00", gx - 4, y - 3, Theme.TEXT3, false, gutter - 6);
         }
         for (int i = 1; i < days; i++) fill(g, gx + i * colW, top, 1, viewH, Theme.SEP);
         // события по колонкам: пересекающиеся делят ширину
@@ -623,9 +629,10 @@ public final class CalendarApp implements OsApp {
                 fill(g, gx + i * colW, y, colW, 1, RED);
                 disc(g, gx + i * colW - 2, y - 2, 5, RED);
                 String s = hm(now.getHour() * 60 + now.getMinute());
-                int sw = OsDraw.width(s, true) + 4;
-                rect(g, gx - sw - 2, y - 5, sw, 10, 2, RED);
-                text(g, s, gx - sw, y - 3, Theme.WHITE, true, sw);
+                int sw = OsDraw.width(s, false) + 4;
+                int lx = Math.max(cx + 1, gx - sw - 2);
+                rect(g, lx, y - 5, sw, 10, 2, RED);
+                text(g, s, lx + 2, y - 3, Theme.WHITE, false, sw);
             }
         }
         if (max > 0) {

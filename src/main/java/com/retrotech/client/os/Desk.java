@@ -1,0 +1,179 @@
+package com.retrotech.client.os;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+
+/** Раскладка рабочего стола: порядок иконок в доке и виджеты (тип, место, размер). .minecraft/paranoid/desktop.json */
+public final class Desk {
+    /** Виджет на столе. size: 0 — маленький (96x80), 1 — средний (200x80). */
+    public static final class Widget {
+        public String type = "";
+        public int x, y, size;
+
+        public Widget() {}
+
+        public Widget(String type, int x, int y, int size) {
+            this.type = type;
+            this.x = x;
+            this.y = y;
+            this.size = size;
+        }
+
+        public int w() {
+            return size == 1 ? 200 : 96;
+        }
+
+        public int h() {
+            return 80;
+        }
+    }
+
+    private static final class Data {
+        List<String> dock = new ArrayList<>();
+        List<Widget> widgets = new ArrayList<>();
+        boolean seeded;
+    }
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static Data data;
+    public static int version;
+
+    private static Path file() {
+        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("desktop.json");
+    }
+
+    private static Data d() {
+        if (data == null) {
+            try (Reader r = Files.newBufferedReader(file(), StandardCharsets.UTF_8)) {
+                data = GSON.fromJson(r, Data.class);
+            } catch (Exception e) {
+                data = null;
+            }
+            if (data == null) data = new Data();
+            if (data.dock == null) data.dock = new ArrayList<>();
+            if (data.widgets == null) data.widgets = new ArrayList<>();
+            data.widgets.removeIf(w -> w == null || w.type == null);
+            for (Widget w : data.widgets) {
+                w.size = w.size == 1 ? 1 : 0;
+                clamp(w);
+            }
+            if (!data.seeded) {
+                data.seeded = true;
+                for (String id : OsScreen.IDS) if (OsScreen.SYSTEM.contains(id) || Installed.has(id)) data.dock.add(id);
+                data.widgets.add(new Widget("weather", 12, 22, 0));
+                data.widgets.add(new Widget("day", 116, 22, 0));
+                data.widgets.add(new Widget("music", 12, 110, 1));
+                save();
+            }
+        }
+        return data;
+    }
+
+    public static List<String> dock() {
+        return d().dock;
+    }
+
+    public static boolean pinned(String id) {
+        return d().dock.contains(id);
+    }
+
+    public static void pin(String id) {
+        if (!d().dock.contains(id)) {
+            d().dock.add(id);
+            changed();
+        }
+    }
+
+    public static void unpin(String id) {
+        if (d().dock.remove(id)) changed();
+    }
+
+    /** Переставить приложение id на место index среди закреплённых. */
+    public static void move(String id, int index) {
+        List<String> l = d().dock;
+        if (!l.remove(id)) return;
+        l.add(Math.max(0, Math.min(l.size(), index)), id);
+        changed();
+    }
+
+    public static List<Widget> widgets() {
+        return d().widgets;
+    }
+
+    public static void add(Widget w) {
+        clamp(w);
+        d().widgets.add(w);
+        changed();
+    }
+
+    public static void remove(Widget w) {
+        if (d().widgets.remove(w)) changed();
+    }
+
+    /** Поднять виджет наверх (последний рисуется поверх). */
+    public static void toFront(Widget w) {
+        if (d().widgets.remove(w)) d().widgets.add(w);
+    }
+
+    /** Область для виджетов: под строкой меню и над доком. */
+    public static final int TOP = 16, BOTTOM = OsDraw.H - 44;
+
+    public static void clamp(Widget w) {
+        w.x = Math.max(4, Math.min(OsDraw.W - 4 - w.w(), w.x));
+        w.y = Math.max(TOP, Math.min(BOTTOM - w.h(), w.y));
+    }
+
+    public static boolean overlaps(Widget a, int x, int y, int w, int h) {
+        for (Widget o : d().widgets) {
+            if (o == a) continue;
+            if (x < o.x + o.w() + 4 && x + w + 4 > o.x && y < o.y + o.h() + 4 && y + h + 4 > o.y) return true;
+        }
+        return false;
+    }
+
+    /** Ближайшее к (x, y) свободное место для виджета w x h; null — места нет. */
+    public static int[] freeSpot(Widget self, int x, int y, int w, int h) {
+        int best = Integer.MAX_VALUE;
+        int[] out = null;
+        for (int cy = TOP; cy + h <= BOTTOM; cy += 4) {
+            for (int cx = 4; cx + w <= OsDraw.W - 4; cx += 4) {
+                int d = (cx - x) * (cx - x) + (cy - y) * (cy - y);
+                if (d >= best) continue;
+                if (overlaps(self, cx, cy, w, h)) continue;
+                best = d;
+                out = new int[] {cx, cy};
+            }
+        }
+        return out;
+    }
+
+    public static void changed() {
+        version++;
+        save();
+    }
+
+    public static void save() {
+        if (data == null) return;
+        try {
+            Path f = file();
+            Files.createDirectories(f.getParent());
+            Path tmp = f.resolveSibling("desktop.json.tmp");
+            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                GSON.toJson(data, w);
+            }
+            Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private Desk() {}
+}

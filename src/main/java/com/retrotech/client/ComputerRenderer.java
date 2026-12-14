@@ -84,22 +84,25 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         float cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, fullW = X1 - X0, fullH = Y1 - Y0;
         boolean live = MonitorView.lastShown(be.getBlockPos());
         ResourceLocation img = live ? MonitorView.SCREEN.texture() : IDLE[Mth.clamp(be.wallpaper(), 0, IDLE.length - 1)];
-        VertexConsumer lightning = buffers.getBuffer(RenderType.lightning());
+        // Буфер берём прямо перед рисованием: если взять заранее, а потом запросить буфер другого рендер-типа,
+        // первый будет уже отправлен на отрисовку — запись в него роняет игру («Not building»).
         float line = 0.6F / 16F / 9F;                                   // ~ один пиксель экрана по высоте
         if (age < 0.2F) {                                                // 1) кадр сплющивается к середине и светлеет
             float k = age / 0.2F;
             k = k * k;
             float hh = Math.max(line, fullH * (1 - k)) / 2;
             quad(buffers.getBuffer(RenderType.text(img)), m, full, X0, X1, cy - hh, cy + hh, Z, live ? 1 : 0, live ? 0 : 1);
-            glow(lightning, m, X0, X1, cy - hh, cy + hh, Z - 0.001F, 255, 255, 255, (int) (200 * k));
+            glow(buffers.getBuffer(RenderType.lightning()), m, X0, X1, cy - hh, cy + hh, Z - 0.001F, 255, 255, 255, (int) (200 * k));
         } else if (age < 0.42F) {                                        // 2) яркая линия стягивается в точку
             float k = (age - 0.2F) / 0.22F;
             float hw = Math.max(line, fullW * (1 - k * k)) / 2;
+            VertexConsumer lightning = buffers.getBuffer(RenderType.lightning());
             glow(lightning, m, cx - hw, cx + hw, cy - line, cy + line, Z - 0.001F, 235, 248, 255, 255);
             glow(lightning, m, cx - hw * 0.8F, cx + hw * 0.8F, cy - line * 3, cy + line * 3, Z - 0.0012F, 120, 170, 255, 70);
         } else {                                                         // 3) точка гаснет
             float k = (age - 0.42F) / (OFF_S - 0.42F);
             float r = line * (2.2F - 1.4F * k);
+            VertexConsumer lightning = buffers.getBuffer(RenderType.lightning());
             glow(lightning, m, cx - r, cx + r, cy - r, cy + r, Z - 0.001F, 235, 248, 255, (int) (255 * (1 - k)));
             glow(lightning, m, cx - r * 3, cx + r * 3, cy - r * 3, cy + r * 3, Z - 0.0012F, 120, 170, 255, (int) (60 * (1 - k)));
         }

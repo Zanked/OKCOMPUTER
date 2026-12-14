@@ -21,6 +21,39 @@ public final class TubeSmoke {
         }
         System.out.println("suggest: " + Tube.suggest("майнкр").get(30, TimeUnit.SECONDS));
 
+        // новое: shorts, плейлисты, каналы с вкладками, комментарии, субтитры
+        try {
+            Tube.Feed sh = Tube.search("#shorts minecraft", false, null, true).get(60, TimeUnit.SECONDS);
+            System.out.printf("shorts: %d (first shorts=%s)%n", sh.vids().size(), sh.vids().isEmpty() ? "-" : sh.vids().get(0).shorts());
+            Tube.Feed all = Tube.search("minecraft redstone tutorial", true, null).get(60, TimeUnit.SECONDS);
+            System.out.printf("search all: vids=%d chans=%d lists=%d%n", all.vids().size(), all.chans().size(), all.lists().size());
+            if (!all.lists().isEmpty()) {
+                Tube.PlaylistPage pl = Tube.playlist(all.lists().get(0).url(), null).get(60, TimeUnit.SECONDS);
+                System.out.printf("playlist: %s by %s, %d items, more=%s%n", pl.name(), pl.channel(), pl.vids().size(), pl.more() != null);
+            }
+            String chUrl = feed.vids().get(0).channelUrl();
+            Tube.Channel ch = Tube.channel(chUrl, null).get(60, TimeUnit.SECONDS);
+            System.out.printf("channel: %s subs=%d vids=%d tabs=%s%n", ch.name(), ch.subs(), ch.vids().size(),
+                    ch.tabs().stream().map(Tube.Tab::kind).toList());
+            for (Tube.Tab t : ch.tabs()) {
+                if (t.kind().equals("videos")) continue;
+                Tube.TabPage tp = Tube.channelTab(t.handler(), null).get(60, TimeUnit.SECONDS);
+                System.out.printf("  tab %s: vids=%d lists=%d%n", t.kind(), tp.vids().size(), tp.lists().size());
+            }
+            Tube.Comments cm = Tube.comments(feed.vids().get(0).url(), null).get(60, TimeUnit.SECONDS);
+            System.out.printf("comments: %d (count=%d, disabled=%s, more=%s)%n", cm.items().size(), cm.count(), cm.disabled(), cm.more() != null);
+            for (Tube.Comment c : cm.items()) {
+                if (c.replies() > 0 && c.repliesPage() != null) {
+                    Tube.Comments rp = Tube.comments(feed.vids().get(0).url(), c.repliesPage()).get(60, TimeUnit.SECONDS);
+                    System.out.printf("  replies of %s: %d/%d%n", c.author(), rp.items().size(), c.replies());
+                    break;
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("extras failed: " + e);
+            e.printStackTrace(System.out);
+        }
+
         Tube.Vid pick = feed.vids().stream().filter(v -> !v.live() && v.seconds() > 60).findFirst().orElseThrow();
         t0 = System.nanoTime();
         Tube.Source s;

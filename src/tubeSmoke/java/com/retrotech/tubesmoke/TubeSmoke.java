@@ -8,6 +8,20 @@ import java.util.concurrent.TimeUnit;
 /** Проверка конвейера на CI: поиск → страница видео → декодирование кадров и звука (без Minecraft). */
 public final class TubeSmoke {
     public static void main(String[] args) throws Exception {
+        // разбор «не играющих» видео: мультики и т.п.
+        for (String q : new String[] {"губка боб квадратные штаны", "барбоскины", "spongebob full episode"}) {
+            try {
+                Tube.Feed f = Tube.search(q, false, null).get(60, TimeUnit.SECONDS);
+                int n = 0;
+                for (Tube.Vid v : f.vids()) {
+                    if (v.live() || n >= 3) continue;
+                    n++;
+                    diag(v);
+                }
+            } catch (Exception e) {
+                System.out.println("diag search " + q + " failed: " + chain(e));
+            }
+        }
         long t0 = System.nanoTime();
         Tube.Feed feed = Tube.search("minecraft", false, null).get(60, TimeUnit.SECONDS);
         System.out.printf("search: %d videos in %d ms, more=%s%n", feed.vids().size(), ms(t0), feed.more() != null);
@@ -150,6 +164,54 @@ public final class TubeSmoke {
             p.stop();
         }
         System.exit(0);
+    }
+
+    private static String chain(Throwable e) {
+        StringBuilder b = new StringBuilder();
+        for (Throwable c = e; c != null && b.length() < 600; c = c.getCause() == c ? null : c.getCause()) b.append(" <- ").append(c);
+        return b.toString();
+    }
+
+    private static void diag(Tube.Vid v) {
+        System.out.println("diag video: " + v.title() + " | " + v.url() + " | " + v.seconds() + "s");
+        try {
+            org.schabi.newpipe.extractor.stream.StreamInfo info = org.schabi.newpipe.extractor.stream.StreamInfo.getInfo(
+                    org.schabi.newpipe.extractor.ServiceList.YouTube, v.url());
+            System.out.printf("  diag streams: videoOnly=%d muxed=%d audio=%d hls=%s dash=%s age=%d%n", info.getVideoOnlyStreams().size(),
+                    info.getVideoStreams().size(), info.getAudioStreams().size(), info.getHlsUrl() != null && !info.getHlsUrl().isEmpty(),
+                    info.getDashMpdUrl() != null && !info.getDashMpdUrl().isEmpty(), info.getAgeLimit());
+            for (var s : info.getVideoOnlyStreams()) System.out.printf("    vo %s %s %s %s%n", s.getResolution(), s.getCodec(), s.getDeliveryMethod(), s.isUrl());
+            for (var s : info.getVideoStreams()) System.out.printf("    mx %s %s %s%n", s.getResolution(), s.getCodec(), s.getDeliveryMethod());
+            for (var s : info.getAudioStreams()) System.out.printf("    au %s %d %s %s%n", s.getCodec(), s.getAverageBitrate(), s.getDeliveryMethod(), s.getAudioTrackType());
+        } catch (Exception e) {
+            System.out.println("  diag info error" + chain(e));
+            return;
+        }
+        try {
+            Tube.Video video = Tube.video(v.url(), 360).get(90, TimeUnit.SECONDS);
+            Tube.Source s = video.source();
+            System.out.printf("  diag source %dx%d %s video=%s audio=%s hls=%s%n", s.width(), s.height(), s.codec(), s.videoUrl() != null,
+                    s.audioUrl() != null, s.hlsUrl() != null);
+            Player.AudioSink sink = new Player.AudioSink() {
+                @Override public void open(int rate, int ch) {}
+                @Override public void write(ShortBuffer pcm, int n) {}
+                @Override public long playedUs() { return 0; }
+                @Override public void pause(boolean p) {}
+                @Override public void close() {}
+            };
+            Player p = new Player(s, sink, 640, 360, 0);
+            p.start();
+            long end = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            int frames = 0;
+            while (System.nanoTime() < end && p.state() != Player.State.ERROR) {
+                if (p.frame(Long.MAX_VALUE / 4) != null) frames++;
+                TimeUnit.MILLISECONDS.sleep(50);
+            }
+            System.out.printf("  diag play: state=%s err=%s frames=%d%n", p.state(), p.error(), frames);
+            p.stop();
+        } catch (Exception e) {
+            System.out.println("  diag video error" + chain(e));
+        }
     }
 
     private static long ms(long t0) {

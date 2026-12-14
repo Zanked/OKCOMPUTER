@@ -318,6 +318,8 @@ public final class Player {
             Thread.currentThread().interrupt();
         } catch (Throwable t) {
             // звук не завёлся — смотрим без звука, по реальным часам
+            System.err.println("[PearTube] audio failed: " + t);
+            t.printStackTrace();
             audioEnded = true;
             if (!stopped && !audioStarted) {
                 audioClock = false;
@@ -338,6 +340,8 @@ public final class Player {
     }
 
     private void fail(Throwable t, RangeStream in) {
+        System.err.println("[PearTube] playback failed: " + t);
+        t.printStackTrace();
         String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
         if (in != null && in.failure() instanceof TubeHttp.HttpStatus hs && hs.code == 403) msg = "expired";
         error = msg;

@@ -113,7 +113,13 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         for (int i = 0; i < IDLE.length; i++) IDLE[i] = OsDraw.tex("idle_" + OsAtlas.WALLPAPERS[i]);
     }
     // стекло монитора (модель смотрит на север): x 3.5..12.5, y 6..12, плоскость z = 5
-    private static final float X0 = 3.5F / 16, X1 = 12.5F / 16, Y0 = 6F / 16, Y1 = 12F / 16, Z = 4.97F / 16;
+    private static final float X0 = MonitorView.SX0, X1 = MonitorView.SX1, Y0 = MonitorView.SY0, Y1 = MonitorView.SY1, Z = MonitorView.Z - 0.0005F;
+    private static final ResourceLocation BEZEL = OsDraw.tex("bezel");
+
+    /** Чёрная рамка на всё стекло (экран рисуется поверх, чуть ближе). */
+    private static void bezel(MultiBufferSource buffers, Matrix4f m, int light) {
+        quad(buffers.getBuffer(RenderType.text(BEZEL)), m, light, MonitorView.X0, MonitorView.X1, MonitorView.Y0, MonitorView.Y1, MonitorView.Z, 0, 1);
+    }
 
     private final Font font;
 
@@ -141,6 +147,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
 
         Matrix4f m = pose.last().pose();
         int full = LightTexture.FULL_BRIGHT;
+        bezel(buffers, m, light);
         if (off >= 0 && !MonitorView.showing(bp)) {
             powerOffAnim(be, off, m, buffers);
             pose.popPose();
@@ -159,7 +166,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         var p = be.getBlockPos();
         if (be.getLevel() != null && cam.distanceToSqr(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5) < 16 * 16) {
             // 1 пиксель экрана ОС = (9/16 блока) / 480; часы в плоскости стекла, чуть впереди
-            float k = (9F / 16F) / OsDraw.W;
+            float k = (X1 - X0) / OsDraw.W;
             pose.pushPose();
             pose.translate(X1, Y1, Z - 0.002F);
             pose.mulPose(Axis.YP.rotationDegrees(180));

@@ -19,6 +19,10 @@ public final class MonitorView {
     public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H, DETAIL);
     /** Стекло в координатах блока (модель смотрит на север), как в ComputerRenderer. */
     public static final float X0 = 3.5F / 16, X1 = 12.5F / 16, Y0 = 6F / 16, Y1 = 12F / 16, Z = 4.97F / 16;
+    /** Чёрная рамка вокруг экрана (как у ноутбука): по бокам 0.3, сверху и снизу 0.2 пикселя блока — пропорции 3:2. */
+    public static final float BX = 0.3F / 16, BY = 0.2F / 16;
+    /** Сам экран внутри рамки. */
+    public static final float SX0 = X0 + BX, SX1 = X1 - BX, SY0 = Y0 + BY, SY1 = Y1 - BY;
 
     private static BlockPos active, last;
     private static Direction facing = Direction.NORTH;
@@ -66,7 +70,7 @@ public final class MonitorView {
         double scale = win.getGuiScale();
         double nx = 2 * mouseX * scale / win.getWidth() - 1, ny = 1 - 2 * mouseY * scale / win.getHeight();
         double[][] q = new double[4][];
-        float[][] uv = {{X1, Y1}, {X0, Y1}, {X0, Y0}, {X1, Y0}};   // углы стекла: (0,0) (1,0) (1,1) (0,1)
+        float[][] uv = {{SX1, SY1}, {SX0, SY1}, {SX0, SY0}, {SX1, SY0}};   // углы экрана: (0,0) (1,0) (1,1) (0,1)
         for (int i = 0; i < 4; i++) {
             double[] p = ComputerBlock.rotatePoint(uv[i][0], uv[i][1], Z, facing);
             Vector4f v = new Vector4f((float) (active.getX() + p[0] - cam.x), (float) (active.getY() + p[1] - cam.y), (float) (active.getZ() + p[2] - cam.z), 1);

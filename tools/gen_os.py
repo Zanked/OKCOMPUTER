@@ -1558,6 +1558,33 @@ for (gname, gru, gen, ga, gb, gglow, grib) in glass_walls.GLASS_WALLS:
 
 for name, im in WALL_IMG.items():
     im.resize((72, 48), Image.LANCZOS).save(f"{TEX}/thumb_{name}.png")
+# чёрная рамка вокруг экрана монитора (как у ноутбука): 9x6 блочных пикселей стекла -> 270x180, рамка 9/6 px
+def bezel():
+    BW, BH, SX, SY = 270, 180, 9, 6
+    im = Image.new("RGBA", (BW, BH), (0, 0, 0, 255)); px = im.load()
+    for y in range(BH):
+        for x in range(BW):
+            g = 14 + int(6 * (1 - y / BH))                    # чуть светлее к верху — блик стекла
+            px[x, y] = (g, g, g + 2, 255)
+    # тонкая кромка экрана внутри рамки
+    for x in range(SX - 1, BW - SX + 1):
+        px[x, SY - 1] = (34, 34, 38, 255); px[x, BH - SY] = (34, 34, 38, 255)
+    for y in range(SY - 1, BH - SY + 1):
+        px[SX - 1, y] = (34, 34, 38, 255); px[BW - SX, y] = (34, 34, 38, 255)
+    # внешняя фаска
+    for x in range(BW):
+        px[x, 0] = (40, 40, 44, 255); px[x, BH - 1] = (8, 8, 9, 255)
+    for y in range(BH):
+        px[0, y] = (32, 32, 36, 255); px[BW - 1, y] = (24, 24, 28, 255)
+    # камера сверху по центру
+    cx, cy = BW // 2, SY // 2
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if abs(dx) + abs(dy) < 2: px[cx + dx, cy + dy] = (30, 32, 40, 255)
+    px[cx, cy] = (40, 60, 110, 255)
+    return im
+bezel().save(f"{TEX}/bezel.png")
+
 # размытые обои для «жидкого стекла»: стеклянные панели показывают сквозь себя размытый стол
 from PIL import ImageFilter, ImageEnhance
 for name, im in WALL_IMG.items():

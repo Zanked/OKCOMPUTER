@@ -69,6 +69,7 @@ public class OsScreen extends Screen {
         BlockState state = Minecraft.getInstance().level.getBlockState(pos);
         Direction facing = state.getBlock() instanceof ComputerBlock ? state.getValue(ComputerBlock.FACING) : Direction.NORTH;
         if (cam && state.getBlock() instanceof ComputerBlock) CameraAnim.open(pos, facing);
+        MonitorView.SCREEN.prepare();
         MonitorView.show(pos, facing);
         if (!scannedOnce) {
             scannedOnce = true;

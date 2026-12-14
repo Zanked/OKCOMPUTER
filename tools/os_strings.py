@@ -144,7 +144,7 @@ S("os.retrotech.set.camera", "Анимация камеры", "Camera animation"
 S("os.retrotech.set.crt_note", "ЭЛТ: строки развёртки и включение", "CRT: scanlines and power-on", 230)
 S("os.retrotech.set.volume", "Громкость музыки", "Music volume", 100)
 S("os.retrotech.set.clicks", "Звук нажатий", "Click sounds", 120)
-S("os.retrotech.set.music_note", "Музыка берётся из .minecraft/paranoid/music", "Music comes from .minecraft/paranoid/music", 230)
+S("os.retrotech.set.music_note", "Музыка: .minecraft/paranoid/music", "Music comes from .minecraft/paranoid/music", 230)
 S("os.retrotech.set.clock", "Часы", "Clock", 120)
 S("os.retrotech.set.h12", "12 ч", "12 h", 31, True)
 S("os.retrotech.set.h24", "24 ч", "24 h", 31, True)

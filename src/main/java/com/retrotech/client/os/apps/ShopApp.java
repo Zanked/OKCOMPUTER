@@ -140,7 +140,7 @@ public class ShopApp implements OsApp {
     }
 
     /** Позиция плитки каталога номер i с учётом прокрутки, или null — не видна. */
-    private int[] tile(int i) {
+    private int[] tilePos(int i) {
         int c = cols(), row = i / c - catScroll;
         if (row < 0 || row >= rows()) return null;
         int gap = c > 1 ? (cw() - c * TILE_W) / (c - 1) : 0;
@@ -321,7 +321,7 @@ public class ShopApp implements OsApp {
         int[] ids = shown();
         catScroll = Math.max(0, Math.min(catScroll, (ids.length + cols() - 1) / cols() - rows()));
         for (int i = 0; i < ids.length; i++) {
-            int[] tp = tile(i);
+            int[] tp = tilePos(i);
             if (tp == null) continue;
             int x = tp[0], y = tp[1];
             Catalog.Entry e = Catalog.get(ids[i]);
@@ -479,7 +479,7 @@ public class ShopApp implements OsApp {
                 if (seg >= 0) { os.click(); filter = seg - 1; return true; }
                 int[] ids = shown();
                 for (int i = 0; i < ids.length; i++) {
-                    int[] tp = tile(i);
+                    int[] tp = tilePos(i);
                     if (tp == null) continue;
                     int x = tp[0], y = tp[1];
                     if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }

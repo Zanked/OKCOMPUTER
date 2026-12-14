@@ -166,6 +166,6 @@ public final class OsAtlas {
     public static final Sprite WX_RAIN = new Sprite(172, 141, 16, 16);
     public static final Sprite WX_SNOW = new Sprite(189, 141, 16, 16);
     public static final Sprite WX_THUNDER = new Sprite(206, 141, 16, 16);
-    public static final String[] WALLPAPERS = {"sky", "ocean", "meadow", "sunset", "night", "lagoon"};
+    public static final String[] WALLPAPERS = {"sky", "ocean", "meadow", "sunset", "night", "lagoon", "g_ice", "g_amethyst", "g_rose", "g_mint", "g_amber", "g_graphite"};
     public static final int BANNER_W = 420;
 }

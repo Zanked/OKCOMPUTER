@@ -1547,6 +1547,13 @@ TILT = {"sky": 0.08, "ocean": -0.12, "meadow": 0.07, "sunset": -0.2, "night": 0.
 for name, spec, seed, stars in WALLS:
     WALL_IMG[name] = render_waves(spec, seed, stars, TILT[name])
     WALL_IMG[name].save(f"{TEX}/wall_{name}.png")
+# обои «жидкое стекло» (tools/glass_walls.py)
+sys.path.insert(0, HERE)
+import glass_walls
+for (gname, gru, gen, ga, gb, gglow, grib) in glass_walls.GLASS_WALLS:
+    WALL_IMG["g_" + gname] = glass_walls.render(ga, gb, gglow, grib)
+    WALL_IMG["g_" + gname].save(f"{TEX}/wall_g_{gname}.png")
+    WALL_NAMES["g_" + gname] = (gru, gen)
 
 
 for name, im in WALL_IMG.items():
@@ -1688,7 +1695,7 @@ with open(f"{JAVA}/OsAtlas.java", "w") as f:
     f.write("    public static final int SIZE = 256;\n")
     for name, (x, y, w, h) in sorted(POS.items()):
         f.write(f"    public static final Sprite {name.upper()} = new Sprite({x}, {y}, {w}, {h});\n")
-    f.write("    public static final String[] WALLPAPERS = {" + ", ".join(f'"{n}"' for n, *_ in WALLS) + "};\n")
+    f.write("    public static final String[] WALLPAPERS = {" + ", ".join(f'"{n}"' for n in WALL_IMG) + "};\n")
     f.write("    public static final int BANNER_W = 420;\n")
     f.write("}\n")
 

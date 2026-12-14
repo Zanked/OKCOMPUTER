@@ -275,7 +275,7 @@ public class Widgets {
         Library.Track cur = MusicPlayer.current();
         coverRounded(g, cur != null ? cur.cover() : null, r[0] + 8, r[1] + 8, 64, Theme.CARD);
         int x = r[0] + 80, w = r[2] - 88;
-        text(g, tr(MusicPlayer.playing() ? "os.retrotech.widget.playing" : "os.retrotech.widget.music"), x, r[1] + 9, Theme.ACCENT, true, w);
+        text(g, tr(MusicPlayer.playing() ? "os.retrotech.widget.playing" : "os.retrotech.widget.music"), x, r[1] + 9, Glass.ON ? Theme.TEXT2 : Theme.ACCENT, true, w);
         if (cur != null) {
             text(g, cur.title(), x, r[1] + 21, Theme.TEXT, true, w);
             text(g, cur.artist() != null ? cur.artist() : tr("os.retrotech.music.unknown"), x, r[1] + 31, Theme.TEXT2, false, w);

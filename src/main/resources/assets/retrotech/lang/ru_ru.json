@@ -679,10 +679,18 @@
   "os.retrotech.glass.yellow": "Жёлтое",
   "os.retrotech.glass.green": "Зелёное",
   "os.retrotech.glass.graphite": "Графит",
+  "os.retrotech.set.walls_classic": "Пиксельные",
+  "os.retrotech.set.walls_glass": "Liquid Glass",
   "os.retrotech.wall.sky": "Утро",
   "os.retrotech.wall.ocean": "Океан",
   "os.retrotech.wall.meadow": "Холмы",
   "os.retrotech.wall.sunset": "Закат",
   "os.retrotech.wall.night": "Ночь",
-  "os.retrotech.wall.lagoon": "Лагуна"
+  "os.retrotech.wall.lagoon": "Лагуна",
+  "os.retrotech.wall.g_ice": "Лёд",
+  "os.retrotech.wall.g_amethyst": "Аметист",
+  "os.retrotech.wall.g_rose": "Роза",
+  "os.retrotech.wall.g_mint": "Мята",
+  "os.retrotech.wall.g_amber": "Янтарь",
+  "os.retrotech.wall.g_graphite": "Графит"
 }

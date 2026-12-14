@@ -115,9 +115,30 @@ public class SettingsApp implements OsApp {
     }
 
     // ---- wallpapers
+    /** Обоев «как были» (дальше — «жидкое стекло», отдельным разделом). */
+    private static final int CLASSIC = 6, GRID_TOP = 112;
+    private float wallScroll, wallScrollTarget;
+
+    private int cols() {
+        return Math.max(1, (CW + 8) / 80);
+    }
+
+    /** Строка раздела «Liquid Glass» (заголовок) — после всех строк классических обоев. */
+    private int glassHeaderY() {
+        int rows = (CLASSIC + cols() - 1) / cols();
+        return GRID_TOP + 14 + rows * 64 + 2 - Math.round(wallScroll);
+    }
+
     private int[] thumb(int k) {
-        int c = Math.max(1, (CW + 8) / 80);
-        return new int[] {X0 + (k % c) * 80, 116 + (k / c) * 64, 72, 48};
+        int c = cols();
+        if (k < CLASSIC) return new int[] {X0 + (k % c) * 80, GRID_TOP + 14 + (k / c) * 64 - Math.round(wallScroll), 72, 48};
+        int j = k - CLASSIC;
+        return new int[] {X0 + (j % c) * 80, glassHeaderY() + 14 + (j / c) * 64, 72, 48};
+    }
+
+    private int wallContentH() {
+        int n = OsAtlas.WALLPAPERS.length - CLASSIC;
+        return glassHeaderY() + Math.round(wallScroll) + 14 + ((n + cols() - 1) / cols()) * 64;
     }
 
     private void wallpapers(GuiGraphics g, int mx, int my) {
@@ -131,8 +152,21 @@ public class SettingsApp implements OsApp {
         text(g, tr("os.retrotech.set.wall2"), X0 + 130, 52, Theme.TEXT2, false, CW - 130);
         int[] b = randomButton();
         Ui.button(g, b[0], b[1], tr("os.retrotech.set.random"), OsAtlas.G_SHUFFLE, false, 0, in(b[0], b[1], b[2], b[3], mx, my));
+        // сетка прокручивается под превью; что уехало выше — прячется
+        float max = Math.max(0, wallContentH() - h + 6);
+        wallScrollTarget = Math.max(0, Math.min(max, wallScrollTarget));
+        wallScroll += (wallScrollTarget - wallScroll) * 0.35F;
+        if (Math.abs(wallScroll - wallScrollTarget) < 0.5F) wallScroll = wallScrollTarget;
+        int hy0 = GRID_TOP - Math.round(wallScroll), hy1 = glassHeaderY();
+        if (hy0 >= GRID_TOP) Ui.sideHeader(g, tr("os.retrotech.set.walls_classic"), X0, hy0 + 2);
+        if (hy1 >= GRID_TOP) Ui.sideHeader(g, tr("os.retrotech.set.walls_glass"), X0, hy1 + 2);
+        if (max > 0) {
+            int vh = h - GRID_TOP, barH = Math.max(14, vh * vh / (int) (vh + max));
+            pill(g, w - 4, GRID_TOP + Math.round((vh - barH) * (wallScroll / max)), 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
+        }
         for (int k = 0; k < OsAtlas.WALLPAPERS.length; k++) {
             int[] r = thumb(k);
+            if (r[1] < GRID_TOP || r[1] > h) continue;
             String n = OsAtlas.WALLPAPERS[k];
             boolean over = in(r[0], r[1], r[2], r[3] + 11, mx, my);
             image(g, tex("thumb_" + n), r[0], r[1], r[2], r[3]);
@@ -310,6 +344,7 @@ public class SettingsApp implements OsApp {
             case 0 -> {
                 for (int k = 0; k < OsAtlas.WALLPAPERS.length; k++) {
                     int[] r = thumb(k);
+                    if (r[1] < GRID_TOP) continue;
                     if (in(r[0], r[1], r[2], r[3] + 11, mx, my)) { os.click(); os.setWallpaper(k); return true; }
                 }
                 int[] b = randomButton();
@@ -357,6 +392,13 @@ public class SettingsApp implements OsApp {
             }
         }
         return false;
+    }
+
+    @Override
+    public boolean scroll(int mx, int my, double delta) {
+        if (page != 0) return false;
+        wallScrollTarget -= (float) delta * 30;
+        return true;
     }
 
     @Override

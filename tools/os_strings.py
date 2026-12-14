@@ -589,3 +589,5 @@ S("os.retrotech.set.glass_sub", "Стеклянные док, виджеты и 
 for k, ru, en in (("clear", "Прозрачное", "Clear"), ("blue", "Синее", "Blue"), ("purple", "Фиолетовое", "Purple"), ("pink", "Розовое", "Pink"),
                   ("orange", "Оранжевое", "Orange"), ("yellow", "Жёлтое", "Yellow"), ("green", "Зелёное", "Green"), ("graphite", "Графит", "Graphite")):
     S(f"os.retrotech.glass.{k}", ru, en, 70)
+S("os.retrotech.set.walls_classic", "Пиксельные", "Pixel", 200, True)
+S("os.retrotech.set.walls_glass", "Liquid Glass", "Liquid Glass", 200, True)

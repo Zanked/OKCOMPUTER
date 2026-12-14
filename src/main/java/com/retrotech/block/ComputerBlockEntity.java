@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /** Хранит выбранные обои: их видят все игроки на мониторе в мире. */
 public class ComputerBlockEntity extends BlockEntity {
-    public static final int WALLPAPERS = 6;
+    public static final int WALLPAPERS = 12;
     private int wallpaper;
 
     public ComputerBlockEntity(BlockPos pos, BlockState state) {

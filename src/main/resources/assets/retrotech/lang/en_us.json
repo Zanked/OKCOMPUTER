@@ -679,10 +679,18 @@
   "os.retrotech.glass.yellow": "Yellow",
   "os.retrotech.glass.green": "Green",
   "os.retrotech.glass.graphite": "Graphite",
+  "os.retrotech.set.walls_classic": "Pixel",
+  "os.retrotech.set.walls_glass": "Liquid Glass",
   "os.retrotech.wall.sky": "Morning",
   "os.retrotech.wall.ocean": "Ocean",
   "os.retrotech.wall.meadow": "Hills",
   "os.retrotech.wall.sunset": "Sunset",
   "os.retrotech.wall.night": "Night",
-  "os.retrotech.wall.lagoon": "ParanoidOS"
+  "os.retrotech.wall.lagoon": "ParanoidOS",
+  "os.retrotech.wall.g_ice": "Ice",
+  "os.retrotech.wall.g_amethyst": "Amethyst",
+  "os.retrotech.wall.g_rose": "Rose",
+  "os.retrotech.wall.g_mint": "Mint",
+  "os.retrotech.wall.g_amber": "Amber",
+  "os.retrotech.wall.g_graphite": "Graphite"
 }

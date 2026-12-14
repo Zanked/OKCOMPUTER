@@ -81,6 +81,21 @@ public final class Thumbs {
                 if (img == null) throw new IllegalStateException("unsupported image");
                 NativeImage ni = toNative(img, circle);
                 Minecraft.getInstance().execute(() -> {
+                    try {
+                        register(url, e, ni);
+                    } catch (Throwable t) {
+                        e.failed = true;
+                        ni.close();
+                    }
+                });
+            } catch (Throwable t) {
+                e.failed = true;
+            }
+        }, POOL);
+    }
+
+    private static void register(String url, Entry e, NativeImage ni) {
+                    {
                     synchronized (CACHE) {
                         if (CACHE.get(url) != e) {          // уже выкинули из кеша
                             ni.close();
@@ -93,11 +108,7 @@ public final class Thumbs {
                     Minecraft.getInstance().getTextureManager().register(id, tex);
                     e.id = id;
                     e.readyAt = System.nanoTime();
-                });
-            } catch (Throwable t) {
-                e.failed = true;
-            }
-        }, POOL);
+                    }
     }
 
     /** BufferedImage → NativeImage (ABGR); у аватарок — круглая маска с мягким краем. */

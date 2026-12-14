@@ -247,6 +247,19 @@ tasks.register('tubeSmoke', JavaExec) {
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 
+// То же, но на собранном (с переименованными пакетами) jar мода — ловит ошибки упаковки
+configurations { tubeSmokeNatives }
+dependencies {
+    tubeSmokeNatives "org.bytedeco:javacpp:${bytedeco}:linux-x86_64"
+    tubeSmokeNatives("org.bytedeco:ffmpeg:${ffmpegVersion}:linux-x86_64") { transitive = false }
+}
+tasks.register('tubeSmokeShaded', JavaExec) {
+    dependsOn 'shadowJar', 'tubeSmokeClasses'
+    classpath = files(tasks.named('shadowJar').flatMap { it.archiveFile }) + sourceSets.tubeSmoke.output + configurations.tubeSmokeNatives
+    mainClass = 'com.retrotech.tubesmoke.TubeSmoke'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8' // Use the UTF-8 charset for Java compilation
 }

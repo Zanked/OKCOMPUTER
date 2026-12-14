@@ -170,20 +170,28 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void opened() {
-        if (view == View.HOME) feed(homeQuery()).load();
+        try {
+            if (view == View.HOME) feed(homeQuery()).load();
+        } catch (Throwable t) {
+            crash(t);
+        }
     }
 
     /** ОС закрывается или окно закрыли — видео останавливается. */
     public void dispose() {
-        session.stop();
-        TubeStore.flush(true);
+        try {
+            session.stop();
+            TubeStore.flush(true);
+        } catch (Throwable t) {
+            com.mojang.logging.LogUtils.getLogger().error("PearTube stop failed", t);
+        }
     }
 
     @Override
     public void closed() {
-        session.stop();
         full = false;
-        TubeStore.flush(true);
+        dispose();
+        crashed = null;
     }
 
     // ------------------------------------------------------------------ раскладка
@@ -216,8 +224,50 @@ public final class TubeApp implements OsApp {
     }
 
     // ------------------------------------------------------------------ отрисовка
+    /** Если что-то внутри PearTube сломалось — показываем ошибку в окне, а не роняем игру. */
+    private Throwable crashed;
+
+    private void crash(Throwable t) {
+        if (crashed == null) com.mojang.logging.LogUtils.getLogger().error("PearTube failed", t);
+        crashed = t;
+        try {
+            session.stop();
+        } catch (Throwable ignored) {
+            // останавливаем как получится
+        }
+    }
+
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (crashed != null) {
+            hits.clear();
+            topHits.clear();
+            renderCrashed(g, mx, my);
+            return;
+        }
+        try {
+            renderSafe(g, mx, my, pt);
+        } catch (Throwable t) {
+            crash(t);
+        } finally {
+            fade = 1;
+            untint();
+        }
+    }
+
+    private void renderCrashed(GuiGraphics g, int mx, int my) {
+        lastMx = mx;
+        lastMy = my;
+        errorBox(g, 0, h / 2 - 60, w, "video", () -> {
+            crashed = null;
+            feeds.clear();
+            enter(View.HOME, null, 0);
+        });
+        String msg = crashed.getClass().getSimpleName() + (crashed.getMessage() != null ? ": " + crashed.getMessage() : "");
+        textCentered(g, msg, w / 2, h - 16, Theme.TEXT3, false, w - 16);
+    }
+
+    private void renderSafe(GuiGraphics g, int mx, int my, float pt) {
         hits.clear();
         topHits.clear();
         long now = System.nanoTime();
@@ -1222,6 +1272,15 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean click(int mx, int my) {
+        try {
+            return clickSafe(mx, my);
+        } catch (Throwable t) {
+            crash(t);
+            return true;
+        }
+    }
+
+    private boolean clickSafe(int mx, int my) {
         List<Hit> top = List.copyOf(topHits);
         topHits.clear();
         for (Hit hit : top) {
@@ -1260,9 +1319,13 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void release() {
-        if (dragging == 1) {
-            long dur = session.durationMs();
-            if (dur > 0) session.seek((long) (dur * seekFrac));
+        try {
+            if (dragging == 1) {
+                long dur = session.durationMs();
+                if (dur > 0) session.seek((long) (dur * seekFrac));
+            }
+        } catch (Throwable t) {
+            crash(t);
         }
         dragging = 0;
     }
@@ -1298,6 +1361,15 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean key(int key, int mods) {
+        try {
+            return keySafe(key, mods);
+        } catch (Throwable t) {
+            crash(t);
+            return true;
+        }
+    }
+
+    private boolean keySafe(int key, int mods) {
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
         if (focused) {
             switch (key) {

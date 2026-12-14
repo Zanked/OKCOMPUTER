@@ -302,6 +302,67 @@ XX...XX
 .XX.XX.
 ..XXX..
 ...X...""")
+glyph("clock", """
+..XXX..
+.X...X.
+X..X..X
+X..XX.X
+X.....X
+.X...X.
+..XXX..""")
+glyph("history", """
+.XXXX...
+X....X..
+...X..X.
+X..XX.X.
+X.....X.
+.X...X..
+..XXX...""")
+glyph("tv", """
+.X...X...
+..X.X....
+XXXXXXXXX
+X.......X
+X..X....X
+X..XX...X
+X..X....X
+X.......X
+XXXXXXXXX""")
+glyph("thumb", """
+...XX...
+...XX...
+..XX....
+XX.XXXXX
+XX.XXXXX
+XX.XXXXX
+XX.XXXX.
+XX.XXX..""")
+glyph("expand", """
+XXX...XXX
+X.......X
+X.......X
+.........
+.........
+X.......X
+X.......X
+XXX...XXX""")
+glyph("shrink", """
+..X...X..
+..X...X..
+XXX...XXX
+.........
+.........
+XXX...XXX
+..X...X..
+..X...X..""")
+glyph("trash", """
+..XXX..
+XXXXXXX
+.X...X.
+.X.X.X.
+.X.X.X.
+.X.X.X.
+.XXXXX.""")
 glyph("image", """
 XXXXXXXXX
 X.......X
@@ -621,6 +682,21 @@ C["app_food"] = icon28("FF9A4A", "EE3A5E", CLOCHE)
 C["app_tools"] = icon28("3CC8D8", "1F6FD0", pick28())
 C["app_music"] = icon28("B67CFF", "F0509A", NOTE2)
 st = tile28("F2F3F6", "B8BCC6"); symbol(st, gear28(), 4, 4, 50); C["app_settings"] = st
+TUBE = art("""
+...W.....W...
+....W...W....
+.....W.W.....
+WWWWWWWWWWWWW
+WwwwwwwwwwwwW
+Www..r.....wW
+Www..rr....wW
+Www..rrr...wW
+Www..rr....wW
+Www..r.....wW
+WwwwwwwwwwwwW
+WWWWWWWWWWWWW
+.gg.......gg.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (255, 236, 236, 255), "g": (255, 205, 205, 255), "r": (230, 42, 52, 255)})
+C["app_tube"] = icon28("FF5A4E", "D4162C", TUBE)
 def folder28():
     im = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
     tab = gradient_shape(11, 5, rrect_mask(11, 5, 1), hexc("4AA6F2"), hexc("3D98EA"), hl=False)
@@ -1087,7 +1163,7 @@ scan().save(f"{TEX}/scan.png")
 
 
 # ===================================================================== the in-world monitor: wallpaper + menu bar + dock
-DOCK_APPS = ["app_food", "app_tools", "app_music", "app_settings"]
+DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))
@@ -1096,7 +1172,7 @@ def idle(name):
         for x in range(lg.width):
             if lp[x, y][3]: lp[x, y] = (30, 30, 34, 255)
     im.alpha_composite(lg, (7, 1))
-    SLOT = 32; DH = 36; dw = 4 + 4 * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, H - 4 - DH   # = Shell.DOCK_*
+    N = len(DOCK_APPS); SLOT = 32; DH = 36; dw = 4 + N * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, H - 4 - DH   # = Shell.DOCK_*
     m = rrect_mask(dw, DH, 5)
     dock = Image.new("RGBA", (dw, DH)); dp = dock.load()
     for y in range(DH):
@@ -1105,8 +1181,8 @@ def idle(name):
     im.alpha_composite(dock, (dx, dy))
     for k, a in enumerate(DOCK_APPS):
         im.alpha_composite(C[a], (dx + 4 + k * SLOT + 2, dy + 4))
-    for y in range(dy + 6, dy + DH - 6): im.putpixel((dx + 4 + 4 * SLOT + 4, y), (200, 200, 205, 255))
-    im.alpha_composite(C["app_folder"], (dx + 4 + 4 * SLOT + 9 + 2, dy + 4))
+    for y in range(dy + 6, dy + DH - 6): im.putpixel((dx + 4 + N * SLOT + 4, y), (200, 200, 205, 255))
+    im.alpha_composite(C["app_folder"], (dx + 4 + N * SLOT + 9 + 2, dy + 4))
     return im.convert("RGB")
 for name in WALL_IMG: idle(name).save(f"{TEX}/idle_{name}.png")
 for old in ("ov_desktop", "ov_music", "ov_shop", "ov_settings", "ov_scan"):

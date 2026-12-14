@@ -32,8 +32,8 @@ public final class TubeSmoke {
         } catch (Exception e) {
             // серверы CI YouTube часто не пускает («подтвердите, что вы не робот») — проверяем декодер на открытом ролике
             System.out.println("video page failed (" + e.getCause() + "), decoding a public sample instead");
-            String sample = "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
-            s = new Tube.Source(sample, 0, 1280, 720, 24, "avc1", sample, 0, com.retrotech.tube.TubeHttp.BROWSER_UA, null, java.util.List.of(720));
+            String sample = "https://raw.githubusercontent.com/mediaelement/mediaelement-files/master/big_buck_bunny.mp4";
+            s = new Tube.Source(sample, 0, 640, 360, 24, "avc1", sample, 0, com.retrotech.tube.TubeHttp.BROWSER_UA, null, java.util.List.of(720));
         }
         System.out.printf("  video %dx%d %s fps=%d len=%d url=%s%n", s.width(), s.height(), s.codec(), s.fps(), s.videoLength(),
                 s.videoUrl() != null ? s.videoUrl().substring(0, Math.min(60, s.videoUrl().length())) : null);
@@ -60,7 +60,7 @@ public final class TubeSmoke {
 
             @Override public void close() {}
         };
-        for (long startMs : new long[] {0, 30_000}) {
+        for (long startMs : new long[] {0, 20_000}) {
             t0 = System.nanoTime();
             Player p = new Player(s, sink, 1280, 720, startMs);
             p.start();

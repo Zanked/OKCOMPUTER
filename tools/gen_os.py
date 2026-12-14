@@ -956,6 +956,22 @@ glyph("bell", """
 .XXXXX.
 XXXXXXX
 ...X...""")
+glyph("lock", """
+..XXX..
+.X...X.
+.X...X.
+XXXXXXX
+XXX.XXX
+XXX.XXX
+XXXXXXX""")
+glyph("bell_off", """
+X..X....
+.X.XX...
+.XXXXX..
+.XX.XXX.
+.XXX.XX.
+XXXXX.X.
+...X...X""")
 glyph("bksp", """
 ...XXXXXX
 ..XX.....X

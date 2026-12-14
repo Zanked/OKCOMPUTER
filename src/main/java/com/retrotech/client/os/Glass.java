@@ -37,6 +37,11 @@ public final class Glass {
         originX = originY = 0;
     }
 
+    /** Размытые текущие обои (экран блокировки). */
+    static ResourceLocation blurTexture() {
+        return blur;
+    }
+
     static boolean batched(ResourceLocation t) {
         return t == blur && t != null;
     }

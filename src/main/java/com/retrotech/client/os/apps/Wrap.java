@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.Map;
 
 /** Перенос текста по словам (длинные слова режутся посимвольно) с кэшем — для отзывов, описаний и заметок. */
-final class Wrap {
+public final class Wrap {
     private static final Map<String, List<String>> CACHE = new HashMap<>();
 
-    static List<String> lines(String s, int maxPx, boolean bold) {
+    public static List<String> lines(String s, int maxPx, boolean bold) {
         String key = maxPx + (bold ? "B|" : "|") + s;
         List<String> c = CACHE.get(key);
         if (c != null) return c;
@@ -28,7 +28,7 @@ final class Wrap {
     }
 
     /** Не больше max строк; последняя — с «…», если текст не уместился. */
-    static List<String> clamp(String s, int maxPx, boolean bold, int max) {
+    public static List<String> clamp(String s, int maxPx, boolean bold, int max) {
         List<String> all = lines(s, maxPx, bold);
         if (all.size() <= max) return all;
         List<String> out = new ArrayList<>(all.subList(0, max));

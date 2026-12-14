@@ -30,7 +30,7 @@ final class Shell {
         DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4;
         DOCK_X = (W - DOCK_W) / 2;
     }
-    private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
+    private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 184;
 
     private enum Pop { NONE, LOGO, CC, CONTEXT }
 
@@ -40,7 +40,7 @@ final class Shell {
     private long bounceAt;
     /** Слайдер пункта управления, который сейчас тянут: 0 — яркость, 1 — громкость. */
     private int dragging = -1;
-    private int ccIconX = W, noteX = W;
+    private int ccIconX = W, noteX = W, clockX = W, clockW;
     /** Меню, которое сейчас гаснет (для плавного закрытия), и когда оно открылось / закрылось. */
     private Pop fading = Pop.NONE;
     private long popAt, fadeAt;
@@ -109,6 +109,8 @@ final class Shell {
     }
 
     void notify(Sprite icon, String title, String body, Runnable action) {
+        Notifs.add(icon, os.appNameFor(icon), title, body, action);
+        if (Notifs.dnd() || os.lock.locked()) return;            // тихо: только в центр уведомлений
         noteAction = action;
         noteIcon = icon;
         noteTitle = title;
@@ -153,7 +155,7 @@ final class Shell {
     }
 
     boolean overChrome(int x, int y) {
-        return overNote(x, y) || y < MENU_H + 1 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y + dockOffset(), DOCK_W, DOCK_H, x, y)) || (pop != Pop.NONE && inR(popRect(pop), x, y));
+        return overNote(x, y) || os.nc.contains(x, y) || y < MENU_H + 1 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y + dockOffset(), DOCK_W, DOCK_H, x, y)) || (pop != Pop.NONE && inR(popRect(pop), x, y));
     }
 
     private static boolean inR(int[] r, int x, int y) {
@@ -215,8 +217,22 @@ final class Shell {
         if (level != null) {
             long[] t = WorldInfo.time(level);
             String clock = tr("os.retrotech.shell.day", t[2]) + "  " + WorldInfo.clock(level);
+            int cw = width(clock, false);
+            clockX = x - cw - 3;
+            clockW = cw + 6;
+            // часы — кнопка центра уведомлений
+            boolean oc = in(clockX, 0, clockW, MENU_H, mx, my) && pop == Pop.NONE;
+            if (oc || os.nc.open()) rect(g, clockX, 1, clockW, MENU_H - 2, 2, Theme.dark ? 0x33FFFFFF : 0x1F000000);
             textRight(g, clock, x, 2, fg, false, 160);
-            x -= width(clock, false) + 10;
+            x -= cw + 10;
+            if (Notifs.unread() > 0 && !os.nc.open()) {
+                disc(g, x + 2, 4, 5, 0xFFFF3B30);
+                x -= 6;
+            }
+        } else clockW = 0;
+        if (Notifs.dnd()) {
+            glyph(g, OsAtlas.G_MOON, x - 7, 2, fg);
+            x -= 12;
         }
         ccIconX = x - 9;
         float hc = Anim.to(Anim.key(3, 0, 50), pop == Pop.CC || in(ccIconX - 3, 0, 15, MENU_H, mx, my) && pop == Pop.NONE, 1.5F);
@@ -498,6 +514,7 @@ final class Shell {
                 MenuItem.of(tr("os.retrotech.ctx.edit_widgets"), null, os.widgets::startEditing),
                 MenuItem.of(tr("os.retrotech.shell.folder_open"), null, Shell::openFolder),
                 MenuItem.SEP,
+                MenuItem.of(tr("os.retrotech.lock.lock"), null, os.lock::lock),
                 MenuItem.of(tr("os.retrotech.shell.shutdown"), null, os::shutdown)};
     }
 
@@ -593,6 +610,15 @@ final class Shell {
         int x = CC_X, y = CC_Y;
         panel(g, x, y, CC_W, CC_H);
         int tile = Theme.dark ? 0x14FFFFFF : 0x0F000000;
+        // «Не беспокоить»: щелчок — по кругу (на час → до утра → всегда → выкл)
+        boolean dnd = Notifs.dnd();
+        boolean od = OsDraw.in(x + 6, y + 6, CC_W - 12, 26, mx, my);
+        rect(g, x + 6, y + 6, CC_W - 12, 26, 3, od ? (Theme.dark ? 0x22FFFFFF : 0x18000000) : tile);
+        disc(g, x + 11, y + 10, 18, dnd ? 0xFF5E5CE6 : Theme.dark ? 0x26FFFFFF : 0x1A000000);
+        glyph(g, OsAtlas.G_MOON, x + 16, y + 14, dnd ? Theme.WHITE : Theme.TEXT2);
+        text(g, tr("os.retrotech.dnd.title"), x + 34, y + 10, Theme.TEXT, true, CC_W - 46);
+        text(g, Notifs.dndLabel(), x + 34, y + 20, dnd ? 0xFF7D7AFF : Theme.TEXT2, false, CC_W - 46);
+        y += 32;
         // плитки: тема и эффект ЭЛТ
         int mode = OsConfig.APPEARANCE.get();
         Sprite themeIcon = mode == 1 ? OsAtlas.G_MOON : mode == 2 ? OsAtlas.G_APPEARANCE : OsAtlas.G_SUN;
@@ -636,6 +662,12 @@ final class Shell {
 
     private boolean clickControlCenter(int mx, int my) {
         int x = CC_X, y = CC_Y;
+        if (OsDraw.in(x + 6, y + 6, CC_W - 12, 26, mx, my)) {
+            os.click();
+            Notifs.cycleDnd();
+            return true;
+        }
+        y += 32;
         if (OsDraw.in(x + 6, y + 6, 67, 28, mx, my)) {
             os.click();
             set(OsConfig.APPEARANCE, (OsConfig.APPEARANCE.get() + 1) % 3);
@@ -672,7 +704,7 @@ final class Shell {
             return true;
         }
         if (dragging < 0) return false;
-        float f = Ui.sliderValue(CC_X + 24, CC_W - 36, mx);
+        float f = Ui.sliderValue(CC_X + 24, CC_W - 36, mx);   // слайдеры сдвинуты плиткой «Не беспокоить», но по x — те же
         if (dragging == 0) OsConfig.BRIGHTNESS.set(Math.round(40 + f * 60));
         else OsConfig.VOLUME.set(Math.round(f * 100));
         return true;
@@ -698,6 +730,15 @@ final class Shell {
 
     // ------------------------------------------------------------------ clicks
     boolean click(int mx, int my) {
+        if (os.nc.open()) {
+            if (os.nc.contains(mx, my)) {
+                os.nc.click(mx, my);
+                return true;
+            }
+            os.nc.close();
+            if (!(my < MENU_H + 1 && in(clockX, 0, clockW, MENU_H, mx, my))) return true;   // щелчок мимо только закрывает
+            return true;
+        }
         if (overNote(mx, my)) {
             Runnable a = noteAction;
             noteAt = -1;
@@ -728,6 +769,7 @@ final class Shell {
             if (in(2, 0, 19, MENU_H, mx, my)) { os.click(); openPopover(Pop.LOGO); }
             else if (in(ccIconX - 3, 0, 15, MENU_H, mx, my)) { os.click(); openPopover(Pop.CC); }
             else if (in(noteX - 3, 0, 15, MENU_H, mx, my)) { os.click(); MusicPlayer.toggle(); }
+            else if (clockW > 0 && in(clockX, 0, clockW, MENU_H, mx, my)) { os.click(); closePopover(); os.nc.toggle(); }
             return true;
         }
         return pressDock(mx, my);

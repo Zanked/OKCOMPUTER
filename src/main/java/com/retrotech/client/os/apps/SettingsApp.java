@@ -21,8 +21,8 @@ public class SettingsApp implements OsApp {
     private static final int SIDE = 116, X0 = 128, ROW_H = 22;
     private int w = 372, h = 248, CW = 232;
     private long pageAt;
-    private static final Sprite[] ICONS = {OsAtlas.G_IMAGE, OsAtlas.G_APPEARANCE, OsAtlas.G_SUN, OsAtlas.G_SPEAKER, OsAtlas.G_GEAR};
-    private static final int[] COLORS = {0xFF32ADE6, 0xFF3A3A3F, 0xFF007AFF, 0xFFFF2D55, 0xFF8E8E93};
+    private static final Sprite[] ICONS = {OsAtlas.G_IMAGE, OsAtlas.G_APPEARANCE, OsAtlas.G_SUN, OsAtlas.G_SPEAKER, OsAtlas.G_GEAR, OsAtlas.G_LOCK};
+    private static final int[] COLORS = {0xFF32ADE6, 0xFF3A3A3F, 0xFF007AFF, 0xFFFF2D55, 0xFF8E8E93, 0xFF5E5CE6};
     private static final int SLIDER_W = 100;
 
     private final OsScreen os;
@@ -109,6 +109,7 @@ public class SettingsApp implements OsApp {
             case 1 -> appearance(g, mx, my);
             case 2 -> display(g, mx, my);
             case 3 -> sound(g, mx, my);
+            case 5 -> lockPage(g, mx, my);
             default -> general(g, mx, my);
         }
         Ui.fadeIn(g, SIDE, 0, w - SIDE, h, pageAt, Theme.BG2);
@@ -385,11 +386,155 @@ public class SettingsApp implements OsApp {
                     return true;
                 }
             }
+            case 5 -> {
+                return lockClick(mx, my);
+            }
             default -> {
                 int seg = Ui.segmentAt(X0 + CW - 80, 130, 70, 14, 2, mx, my);
                 if (seg >= 0) { os.click(); set(OsConfig.CLOCK_24H, seg == 1); return true; }
                 if (in(X0, 126 + ROW_H, CW, ROW_H, mx, my)) { os.shutdown(); return true; }
             }
+        }
+        return false;
+    }
+
+    // ---- экран блокировки
+    private static final int[] IDLE = {0, 1, 5, 15};
+    /** Ввод пароля: 0 — нет, 1 — новый, 2 — повтор. */
+    private int pinStep;
+    private final StringBuilder pinBuf = new StringBuilder();
+    private String pinFirst, pinMsg;
+
+    private static final int LA = 26, LB = LA + 2 * ROW_H + 10, LC = LB + 2 * ROW_H + 10;
+
+    private void lockPage(GuiGraphics g, int mx, int my) {
+        // при входе и автоблокировка
+        Ui.group(g, X0, LA, CW, 2 * ROW_H);
+        text(g, tr("os.retrotech.lock.on_open"), X0 + 10, LA + 8, Theme.TEXT, false, CW - 50);
+        Ui.toggle(g, X0 + CW - 28, LA + 6, OsConfig.LOCK_ON_OPEN.get());
+        Ui.separator(g, X0 + 10, LA + ROW_H, CW - 20);
+        text(g, tr("os.retrotech.lock.idle"), X0 + 10, LA + ROW_H + 8, Theme.TEXT, false, CW - 128);
+        String[] seg = {tr("os.retrotech.lock.never"), "1 " + tr("os.retrotech.lock.m"), "5 " + tr("os.retrotech.lock.m"), "15 " + tr("os.retrotech.lock.m")};
+        int cur = 0;
+        for (int i = 0; i < IDLE.length; i++) if (IDLE[i] == OsConfig.LOCK_IDLE.get()) cur = i;
+        Ui.segmented(g, X0 + CW - 118, LA + ROW_H + 4, 110, 14, seg, cur, mx, my);
+        // пароль
+        Ui.group(g, X0, LB, CW, 2 * ROW_H);
+        boolean has = !OsConfig.LOCK_PIN.get().isEmpty();
+        if (pinStep == 0) {
+            text(g, tr("os.retrotech.lock.password"), X0 + 10, LB + 8, Theme.TEXT, false, 90);
+            String state = tr(has ? "os.retrotech.lock.pin_set" : "os.retrotech.lock.pin_none");
+            String btn = tr(has ? "os.retrotech.lock.change" : "os.retrotech.lock.set");
+            int bw = Ui.buttonWidth(btn, null);
+            text(g, state, X0 + 100, LB + 8, Theme.TEXT2, false, CW - 116 - bw);
+            Ui.button(g, X0 + CW - 8 - bw, LB + 4, btn, null, false, 0, in(X0 + CW - 8 - bw, LB + 4, bw, Ui.BTN_H, mx, my));
+        } else {
+            String label = tr(pinStep == 1 ? "os.retrotech.lock.new_pin" : "os.retrotech.lock.repeat_pin");
+            text(g, label, X0 + 10, LB + 8, Theme.TEXT, false, CW - 120);
+            int fx = X0 + CW - 104;
+            rect(g, fx, LB + 4, 96, 14, 3, Theme.CONTROL);
+            outline(g, fx, LB + 4, 96, 14, 3, Theme.ACCENT);
+            for (int i = 0; i < pinBuf.length(); i++) disc(g, fx + 6 + i * 9, LB + 8, 6, Theme.TEXT);
+            if (pinBuf.isEmpty() && (System.nanoTime() / 530_000_000L) % 2 == 0) fill(g, fx + 5, LB + 7, 1, 8, Theme.ACCENT);
+        }
+        Ui.separator(g, X0 + 10, LB + ROW_H, CW - 20);
+        if (pinStep != 0) {
+            String hint = pinMsg != null ? tr(pinMsg) : tr("os.retrotech.lock.pin_hint");
+            text(g, hint, X0 + 10, LB + ROW_H + 8, pinMsg != null ? Theme.BAD : Theme.TEXT3, false, CW - 20);
+        } else if (has) {
+            boolean ov = in(X0, LB + ROW_H, CW, ROW_H, mx, my);
+            if (ov) rect(g, X0 + 1, LB + ROW_H + 1, CW - 2, ROW_H - 2, 2, Theme.HOVER);
+            text(g, tr("os.retrotech.lock.remove_pin"), X0 + 10, LB + ROW_H + 8, Theme.BAD, false, CW - 20);
+        } else {
+            text(g, tr("os.retrotech.lock.no_pin_hint"), X0 + 10, LB + ROW_H + 8, Theme.TEXT3, false, CW - 20);
+        }
+        // уведомления на экране блокировки
+        Ui.group(g, X0, LC, CW, ROW_H);
+        text(g, tr("os.retrotech.lock.show_notes"), X0 + 10, LC + 8, Theme.TEXT, false, CW - 50);
+        Ui.toggle(g, X0 + CW - 28, LC + 6, OsConfig.LOCK_NOTES.get());
+        // заблокировать сейчас
+        String now = tr("os.retrotech.lock.lock");
+        int bw = Ui.buttonWidth(now, OsAtlas.G_LOCK);
+        int by = LC + ROW_H + 10;
+        Ui.button(g, X0, by, now, OsAtlas.G_LOCK, true, 0xFF5E5CE6, in(X0, by, bw, Ui.BTN_H, mx, my));
+        text(g, "Ctrl+Shift+Q", X0 + bw + 8, by + 3, Theme.TEXT3, false, CW - bw - 10);
+    }
+
+    private boolean lockClick(int mx, int my) {
+        if (in(X0, LA, CW, ROW_H, mx, my)) { os.click(); set(OsConfig.LOCK_ON_OPEN, !OsConfig.LOCK_ON_OPEN.get()); return true; }
+        int k = Ui.segmentAt(X0 + CW - 118, LA + ROW_H + 4, 110, 14, IDLE.length, mx, my);
+        if (k >= 0) { os.click(); set(OsConfig.LOCK_IDLE, IDLE[k]); return true; }
+        boolean has = !OsConfig.LOCK_PIN.get().isEmpty();
+        if (pinStep == 0) {
+            String btn = tr(has ? "os.retrotech.lock.change" : "os.retrotech.lock.set");
+            int bw = Ui.buttonWidth(btn, null);
+            if (in(X0 + CW - 8 - bw, LB + 4, bw, Ui.BTN_H, mx, my)) {
+                os.click();
+                pinStep = 1;
+                pinBuf.setLength(0);
+                pinMsg = null;
+                return true;
+            }
+            if (has && in(X0, LB + ROW_H, CW, ROW_H, mx, my)) { os.click(); set(OsConfig.LOCK_PIN, ""); return true; }
+        }
+        if (in(X0, LC, CW, ROW_H, mx, my)) { os.click(); set(OsConfig.LOCK_NOTES, !OsConfig.LOCK_NOTES.get()); return true; }
+        String now = tr("os.retrotech.lock.lock");
+        int bw = Ui.buttonWidth(now, OsAtlas.G_LOCK);
+        if (in(X0, LC + ROW_H + 10, bw, Ui.BTN_H, mx, my)) { os.lockNow(); return true; }
+        return false;
+    }
+
+    @Override
+    public boolean key(int key, int mods) {
+        if (page != 5 || pinStep == 0) return false;
+        if (key == com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE) {
+            if (!pinBuf.isEmpty()) pinBuf.setLength(pinBuf.length() - 1);
+            return true;
+        }
+        if (key == com.mojang.blaze3d.platform.InputConstants.KEY_RETURN || key == com.mojang.blaze3d.platform.InputConstants.KEY_NUMPADENTER) {
+            if (pinBuf.length() < 4) {
+                pinMsg = "os.retrotech.lock.pin_short";
+                return true;
+            }
+            if (pinStep == 1) {
+                pinFirst = pinBuf.toString();
+                pinBuf.setLength(0);
+                pinStep = 2;
+                pinMsg = null;
+            } else if (pinBuf.toString().equals(pinFirst)) {
+                set(OsConfig.LOCK_PIN, com.retrotech.client.os.OsScreen.hashPin(pinFirst));
+                pinStep = 0;
+                pinBuf.setLength(0);
+                pinFirst = null;
+                pinMsg = null;
+                os.click();
+            } else {
+                pinBuf.setLength(0);
+                pinStep = 1;
+                pinMsg = "os.retrotech.lock.pin_mismatch";
+            }
+            return true;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean typed(char c) {
+        if (page != 5 || pinStep == 0) return false;
+        if (c >= '0' && c <= '9' && pinBuf.length() < 8) {
+            pinBuf.append(c);
+            if (pinMsg != null && pinMsg.equals("os.retrotech.lock.pin_short")) pinMsg = null;
+        }
+        return true;
+    }
+
+    @Override
+    public boolean back() {
+        if (pinStep != 0) {
+            pinStep = 0;
+            pinBuf.setLength(0);
+            pinMsg = null;
+            return true;
         }
         return false;
     }

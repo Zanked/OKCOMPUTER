@@ -15,6 +15,10 @@ public final class OsConfig {
     public static final ModConfigSpec.IntValue ACCENT;
     public static final ModConfigSpec.BooleanValue GLASS;
     public static final ModConfigSpec.IntValue GLASS_TINT;
+    public static final ModConfigSpec.BooleanValue LOCK_ON_OPEN;
+    public static final ModConfigSpec.IntValue LOCK_IDLE;
+    public static final ModConfigSpec.ConfigValue<String> LOCK_PIN;
+    public static final ModConfigSpec.BooleanValue LOCK_NOTES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -29,6 +33,10 @@ public final class OsConfig {
         ACCENT = b.comment("Accent colour: 0 blue, 1 purple, 2 pink, 3 red, 4 orange, 5 yellow, 6 green, 7 graphite").defineInRange("accent", 0, 0, 7);
         GLASS = b.comment("Liquid Glass: translucent widgets, dock, icons and sidebars").define("glass", false);
         GLASS_TINT = b.comment("Glass tint: 0 clear, 1 blue, 2 purple, 3 pink, 4 orange, 5 yellow, 6 green, 7 graphite").defineInRange("glassTint", 0, 0, 7);
+        LOCK_ON_OPEN = b.comment("Show the lock screen when you sit down at the computer").define("lockOnOpen", true);
+        LOCK_IDLE = b.comment("Lock after this many minutes without input (0 = never)").defineInRange("lockIdle", 0, 0, 60);
+        LOCK_PIN = b.comment("Lock screen passcode (hashed), empty = none").define("lockPin", "");
+        LOCK_NOTES = b.comment("Show notifications on the lock screen").define("lockNotes", true);
         b.pop();
         SPEC = b.build();
     }

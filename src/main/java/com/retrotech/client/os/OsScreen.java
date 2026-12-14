@@ -49,6 +49,8 @@ public class OsScreen extends Screen {
 
     final Widgets widgets = new Widgets(this);
     final Launchpad launchpad = new Launchpad(this);
+    final LockScreen lock = new LockScreen(this);
+    final NotifCenter nc = new NotifCenter(this);
     private final ShopApp food = new ShopApp(this, Catalog.FOOD, ShopApp.Brand.FOOD);
     private final ShopApp tools = new ShopApp(this, Catalog.TOOLS, ShopApp.Brand.TOOLS);
     private final MusicApp music = new MusicApp(this);
@@ -91,6 +93,30 @@ public class OsScreen extends Screen {
         if (!scannedOnce) {
             scannedOnce = true;
             Library.rescan();
+        }
+        if (OsConfig.LOCK_ON_OPEN.get()) lock.lockNow();
+    }
+
+    public static String hashPin(String pin) {
+        return LockScreen.hash(pin);
+    }
+
+    public void lockNow() {
+        lock.lock();
+    }
+
+    /** Название приложения по значку (для группировки уведомлений). */
+    String appNameFor(Sprite icon) {
+        for (int k = 0; k < ICONS.length; k++) if (ICONS[k] == icon) return all[k].title();
+        if (icon == OsAtlas.APP_LAUNCHPAD) return "ParanoidOS";
+        return OsDraw.tr("os.retrotech.name");
+    }
+
+    /** Открыть приложение по значку уведомления. */
+    void openByIcon(Sprite icon) {
+        for (int k = 0; k < ICONS.length; k++) if (ICONS[k] == icon && installed(IDS[k])) {
+            open(all[k]);
+            return;
         }
     }
 
@@ -361,6 +387,8 @@ public class OsScreen extends Screen {
 
         Theme.update();
         Glass.update(wallpaper());
+        int idle = OsConfig.LOCK_IDLE.get();
+        if (idle > 0 && !lock.locked() && System.nanoTime() - lock.lastInput > idle * 60_000_000_000L) lock.lock();
         GuiGraphics g = MonitorView.SCREEN.begin();
         if (t < 0) {
             OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
@@ -375,6 +403,12 @@ public class OsScreen extends Screen {
     }
 
     private void draw(GuiGraphics g, int mx, int my, float pt, float t) {
+        if (lock.opaque()) {                                 // заблокировано: стол под замком не рисуем вовсе
+            OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
+            lock.render(g, mx, my);
+            overlays(g, mx, my, t);
+            return;
+        }
         boolean popover = shell.popoverOpen();
         int hx = popover ? -999 : mx, hy = popover ? -999 : my;   // под открытым меню ничего не подсвечивается
         boolean overChrome = shell.overChrome(mx, my);
@@ -402,9 +436,19 @@ public class OsScreen extends Screen {
         g.pose().translate(0, 0, 300);
         shell.render(g, mx, my, pt);
         g.pose().popPose();
+        if (nc.visible()) nc.render(g, mx, my);
+        if (lock.visible()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 450);
+            lock.render(g, mx, my);
+            g.pose().popPose();
+        }
+        overlays(g, mx, my, t);
+    }
 
+    private void overlays(GuiGraphics g, int mx, int my, float t) {
         g.pose().pushPose();
-        g.pose().translate(0, 0, 400);
+        g.pose().translate(0, 0, 500);
         if (OsConfig.CRT.get()) OsDraw.image(g, SCAN, 0, 0, OsDraw.W, OsDraw.H);
         int dim = (int) ((100 - OsConfig.BRIGHTNESS.get()) * 0.0055F * 255);
         if (dim > 0) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, dim << 24);
@@ -415,7 +459,7 @@ public class OsScreen extends Screen {
 
     /** Пиксельный курсор: стрелка или стрелки изменения размера над краями окон. */
     private void cursor(GuiGraphics g, int x, int y) {
-        int kind = shell.popoverOpen() || shell.overChrome(x, y) ? Windows.CUR_ARROW : windows.cursorAt(x, y);
+        int kind = lock.locked() || shell.popoverOpen() || shell.overChrome(x, y) ? Windows.CUR_ARROW : windows.cursorAt(x, y);
         Sprite s = switch (kind) {
             case Windows.CUR_H -> OsAtlas.CUR_H;
             case Windows.CUR_V -> OsAtlas.CUR_V;
@@ -505,6 +549,11 @@ public class OsScreen extends Screen {
             return true;
         }
         int x = p[0], y = p[1];
+        lock.lastInput = System.nanoTime();
+        if (lock.locked()) {
+            if (button == 0) lock.click(x, y);
+            return true;
+        }
         if (button == 1) {
             rightClick(x, y);
             return true;
@@ -552,7 +601,7 @@ public class OsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double gx, double gy, int button, double dragX, double dragY) {
-        if (button != 0 || busy()) return true;
+        if (button != 0 || busy() || lock.locked()) return true;
         int[] p = at(gx, gy);
         if (p == null) return true;
         if (shell.drag(p[0], p[1])) return true;
@@ -576,8 +625,10 @@ public class OsScreen extends Screen {
     public boolean mouseScrolled(double gx, double gy, double scrollX, double scrollY) {
         if (busy() || shell.popoverOpen()) return true;
         int[] p = at(gx, gy);
-        if (p == null) return true;
-        if (launchpad.visible()) launchpad.scroll(scrollY);
+        if (p == null || lock.locked()) return true;
+        lock.lastInput = System.nanoTime();
+        if (nc.contains(p[0], p[1])) nc.scroll(scrollY);
+        else if (launchpad.visible()) launchpad.scroll(scrollY);
         else if (widgets.editing()) widgets.scroll(p[0], p[1], scrollY);
         else windows.scroll(p[0], p[1], scrollY);
         return true;
@@ -585,7 +636,21 @@ public class OsScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        lock.lastInput = System.nanoTime();
+        if (lock.locked() && closingAt < 0 && !busy()) {
+            if (lock.key(keyCode)) return true;
+            return super.keyPressed(keyCode, scanCode, modifiers);
+        }
+        // Ctrl+Shift+Q — заблокировать экран (как Ctrl+Cmd+Q на маке)
+        if (keyCode == InputConstants.KEY_Q && (modifiers & 2) != 0 && (modifiers & 1) != 0 && !busy()) {
+            lock.lock();
+            return true;
+        }
         if (keyCode == InputConstants.KEY_ESCAPE && closingAt < 0) {
+            if (nc.open()) {
+                nc.close();
+                return true;
+            }
             if (shell.popoverOpen()) {
                 shell.closePopover();
                 return true;
@@ -622,6 +687,10 @@ public class OsScreen extends Screen {
     @Override
     public boolean charTyped(char c, int modifiers) {
         if (busy()) return true;
+        if (lock.locked()) {
+            lock.typed(c);
+            return true;
+        }
         if (launchpad.visible()) return launchpad.typed(c);
         if (widgets.editing()) return true;
         OsApp f = front();

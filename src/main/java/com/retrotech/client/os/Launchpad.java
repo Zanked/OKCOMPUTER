@@ -123,11 +123,7 @@ final class Launchpad {
                 float dl = os.downloadProgress(app);
                 if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.9F);
                 // иконка 28 px, увеличенная до 40: экран монитора рисуется подробнее холста, так что без «лесенки»
-                g.pose().pushPose();
-                g.pose().translate(ix, iy, 0);
-                g.pose().scale(ICON / 28F, ICON / 28F, 1);
-                sprite(g, os.iconOf(app), 0, 0);
-                g.pose().popPose();
+                Glass.appIcon(g, os.iconOf(app), ix, iy, ICON / 28F);
                 if (dl >= 0) {
                     untint();
                     int hc = ICON / 2;

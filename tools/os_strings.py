@@ -582,3 +582,10 @@ S("os.retrotech.wg.health", "Здоровье", "Health", 108)
 S("os.retrotech.wg.food", "Сытость", "Hunger", 108)
 S("os.retrotech.wg.xp", "Опыт", "Experience", 108)
 S("os.retrotech.wg.lvl", "ур. %s", "level %s", 108, True)
+
+# ---- жидкое стекло
+S("os.retrotech.set.glass", "Liquid Glass", "Liquid Glass", 190, True)
+S("os.retrotech.set.glass_sub", "Стеклянные док, виджеты и иконки", "Glass Dock, widgets and icons", 190)
+for k, ru, en in (("clear", "Прозрачное", "Clear"), ("blue", "Синее", "Blue"), ("purple", "Фиолетовое", "Purple"), ("pink", "Розовое", "Pink"),
+                  ("orange", "Оранжевое", "Orange"), ("yellow", "Жёлтое", "Yellow"), ("green", "Зелёное", "Green"), ("graphite", "Графит", "Graphite")):
+    S(f"os.retrotech.glass.{k}", ru, en, 70)

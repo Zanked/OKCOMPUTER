@@ -241,7 +241,7 @@ public final class StoreApp implements OsApp {
 
     // ---- боковая панель
     private void sidebar(GuiGraphics g, int mx, int my) {
-        rect(g, 0, 0, SIDE, h, OsDraw.winR, Theme.dark ? 0xFF252528 : 0xFFEDEDF0, TL | BL);
+        if (!com.retrotech.client.os.Glass.ON) rect(g, 0, 0, SIDE, h, OsDraw.winR, Theme.dark ? 0xFF252528 : 0xFFEDEDF0, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.dark ? 0xFF000000 : 0x1A000000);
         int x = 6, sw = SIDE - 12;
         // поиск

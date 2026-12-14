@@ -360,6 +360,7 @@ public class OsScreen extends Screen {
         setCursorHidden(m != null);
 
         Theme.update();
+        Glass.update(wallpaper());
         GuiGraphics g = MonitorView.SCREEN.begin();
         if (t < 0) {
             OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);

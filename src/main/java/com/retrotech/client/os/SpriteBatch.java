@@ -26,11 +26,23 @@ public final class SpriteBatch {
         return builder != null;
     }
 
+    private static net.minecraft.resources.ResourceLocation tex = OsDraw.ATLAS;
+    private static float texW = OsAtlas.SIZE, texH = OsAtlas.SIZE;
+
     public static void add(GuiGraphics g, float x, float y, float w, float h, int u, int v, int uw, int vh, int color) {
+        add(g, OsDraw.ATLAS, OsAtlas.SIZE, OsAtlas.SIZE, x, y, w, h, u, v, uw, vh, color);
+    }
+
+    /** Кусок любой текстуры (атлас, размытые обои); смена текстуры сбрасывает накопленное. */
+    public static void add(GuiGraphics g, net.minecraft.resources.ResourceLocation t, int tw, int th, float x, float y, float w, float h,
+                           float u, float v, float uw, float vh, int color) {
+        if (builder != null && !t.equals(tex)) flush();
+        tex = t;
+        texW = tw;
+        texH = th;
         if (builder == null) builder = new BufferBuilder(BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         Matrix4f m = g.pose().last().pose();
-        float s = OsAtlas.SIZE;
-        float u0 = u / s, u1 = (u + uw) / s, v0 = v / s, v1 = (v + vh) / s;
+        float u0 = u / texW, u1 = (u + uw) / texW, v0 = v / texH, v1 = (v + vh) / texH;
         int a = color >>> 24, r = color >> 16 & 0xFF, gg = color >> 8 & 0xFF, b = color & 0xFF;
         builder.addVertex(m, x, y, 0).setUv(u0, v0).setColor(r, gg, b, a);
         builder.addVertex(m, x, y + h, 0).setUv(u0, v1).setColor(r, gg, b, a);
@@ -46,7 +58,7 @@ public final class SpriteBatch {
         MeshData mesh = b.build();
         if (mesh == null) return;
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
-        RenderSystem.setShaderTexture(0, OsDraw.ATLAS);
+        RenderSystem.setShaderTexture(0, tex);
         OsDraw.blend();
         BufferUploader.drawWithShader(mesh);
     }

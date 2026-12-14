@@ -123,6 +123,10 @@ public final class OsDraw {
 
     private static void shape(GuiGraphics g, int x, int y, int w, int h, int[] p, int color, int corners) {
         if ((color >>> 24) == 0) return;
+        if (color == Theme.SIDEBAR && Glass.ON && fade >= 1) {      // боковые панели приложений — матовое стекло
+            Glass.frost(g, x, y, w, h, p, corners);
+            return;
+        }
         int n = Math.min(p.length, h / 2);
         for (int i = 0; i < n; i++) {
             int top = y + i, bot = y + h - 1 - i;
@@ -165,9 +169,9 @@ public final class OsDraw {
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int c = faded(tint);
         if ((c >>> 24) == 0) return;
-        if (t == ATLAS) {                                  // спрайты атласа — в общий пакет, одним вызовом
+        if (t == ATLAS || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
             if (!SpriteBatch.pending()) g.flush();
-            SpriteBatch.add(g, x, y, w, h, u, v, uw, vh, c);
+            SpriteBatch.add(g, t, tw, th, x, y, w, h, u, v, uw, vh, c);
             return;
         }
         SpriteBatch.flush();

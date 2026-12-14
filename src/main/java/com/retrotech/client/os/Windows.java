@@ -298,7 +298,10 @@ final class Windows {
         try {
             lg.drawManaged(() -> {
                 OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
+                Glass.originX = rx;
+                Glass.originY = ry;
                 w.app.render(lg, mx - rx, my - ry, pt);
+                Glass.originX = Glass.originY = 0;
                 lights(lg, w, mx - rx, my - ry, focused);
                 SpriteBatch.flush();
             });

@@ -7,6 +7,7 @@ import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.Desk;
 import com.retrotech.client.os.Desk.Widget;
+import com.retrotech.client.os.Glass;
 import com.retrotech.client.os.MenuItem;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
@@ -71,6 +72,15 @@ public class Widgets {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
+        if (Glass.ON) Theme.glassText();
+        try {
+            renderAll(g, level, mx, my, pt);
+        } finally {
+            if (Glass.ON) Theme.update();
+        }
+    }
+
+    private void renderAll(GuiGraphics g, Level level, int mx, int my, float pt) {
         for (Widget w : Desk.widgets()) {
             if (w == drag) continue;
             draw(g, w, level, mx, my, pt);
@@ -97,8 +107,11 @@ public class Widgets {
         float a = Anim.easeOut((System.nanoTime() - editAt) / 2e8F);
         int y0 = GY + Math.round((1 - a) * 40);
         shadow(g, 4, y0, W - 8, GH, 6, 0x60);
-        rect(g, 4, y0, W - 8, GH, 6, Theme.dark ? 0xF0222226 : 0xF0F4F4F8);
-        outline(g, 4, y0, W - 8, GH, 6, Theme.dark ? 0x30FFFFFF : 0x22000000);
+        if (Glass.ON) Glass.frost(g, 4, y0, W - 8, GH, 6);
+        else {
+            rect(g, 4, y0, W - 8, GH, 6, Theme.dark ? 0xF0222226 : 0xF0F4F4F8);
+            outline(g, 4, y0, W - 8, GH, 6, Theme.dark ? 0x30FFFFFF : 0x22000000);
+        }
         text(g, tr("os.retrotech.wg.title"), 14, y0 + 7, Theme.TEXT, true, 200);
         String hint = tr("os.retrotech.wg.hint");
         text(g, hint, 14 + width(tr("os.retrotech.wg.title"), true) + 8, y0 + 7, Theme.TEXT3, false, W - 120 - width(tr("os.retrotech.wg.title"), true));
@@ -118,7 +131,7 @@ public class Widgets {
             if (x + w.w() > 4 && x < W - 4) {
                 boolean over = in(x, yy, w.w(), w.h() + 12, mx, my) && drag == null;
                 float hv = Anim.to(Anim.key(i, 0, 91), over, 1.4F);
-                draw(g, w, level, -999, -999, 0);
+                drawGlassAware(g, w, level, 0);
                 if (hv > 0.02F) outline(g, x - 1, yy - 1, w.w() + 2, w.h() + 2, 5, Theme.alpha(Theme.ACCENT, (int) (255 * hv)));
                 disc(g, x - 4, yy - 4, 12, Theme.OK);
                 fill(g, x - 1, yy + 1, 6, 2, Theme.WHITE);
@@ -148,7 +161,7 @@ public class Widgets {
                 rect(g, spot[0], spot[1], drag.w(), drag.h(), 4, 0x30FFFFFF);
                 outline(g, spot[0], spot[1], drag.w(), drag.h(), 4, 0x80FFFFFF);
             }
-            draw(g, drag, level, -999, -999, pt);
+            drawGlassAware(g, drag, level, pt);
             g.pose().popPose();
         }
     }
@@ -160,6 +173,16 @@ public class Widgets {
         shadow(g, x, y, 18, 18, 9, 0x40);
         disc(g, x, y, 18, over ? Theme.ACCENT : Theme.dark ? 0xFF3A3A3E : 0xFFFFFFFF);
         glyph(g, left ? OsAtlas.G_CHEV_L : OsAtlas.G_CHEV_R, x + 7, y + 5, over ? Theme.WHITE : Theme.TEXT);
+    }
+
+    /** Виджет вне основного прохода (галерея): со своей палитрой стекла. */
+    private void drawGlassAware(GuiGraphics g, Widget w, Level level, float pt) {
+        if (Glass.ON) Theme.glassText();
+        try {
+            draw(g, w, level, -999, -999, pt);
+        } finally {
+            if (Glass.ON) Theme.update();
+        }
     }
 
     private static boolean sizeChoice(String type) {
@@ -188,6 +211,11 @@ public class Widgets {
     }
 
     private static void base(GuiGraphics g, int[] r, int top, int bottom) {
+        if (Glass.ON) {
+            shadow(g, r[0], r[1], r[2], r[3], 4, 0x30);
+            Glass.clear(g, r[0], r[1], r[2], r[3], 6);
+            return;
+        }
         shadow(g, r[0], r[1], r[2], r[3], 4, Theme.dark ? 0x50 : 0x22);
         for (int y = 0; y < r[3]; y++) {
             int c = top == bottom ? top : Theme.mix(top, bottom, y / (float) (r[3] - 1));
@@ -275,7 +303,7 @@ public class Widgets {
         int bg = Theme.dark ? 0xFF1C1C1E : 0xFFFFFFFF;
         base(g, r, bg, bg);
         int cx = r[0] + r[2] / 2, cy = r[1] + r[3] / 2, d = 70;
-        disc(g, cx - d / 2, cy - d / 2, d, Theme.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
+        disc(g, cx - d / 2, cy - d / 2, d, Glass.ON ? 0x24FFFFFF : Theme.dark ? 0xFF2C2C2E : 0xFFF2F2F7);
         for (int i = 0; i < 12; i++) {
             double a = i * Math.PI / 6;
             int len = i % 3 == 0 ? 4 : 2;
@@ -293,7 +321,7 @@ public class Widgets {
         hand(g, cx, cy, min * Math.PI / 30, 24, 2, Theme.TEXT);
         hand(g, cx, cy, Math.floor(sec) * Math.PI / 30, 27, 1, 0xFFFF9500);
         disc(g, cx - 2, cy - 2, 5, 0xFFFF9500);
-        fill(g, cx, cy, 1, 1, bg);
+        if (!Glass.ON) fill(g, cx, cy, 1, 1, bg);
         String ampm = t.getHour() < 12 ? "AM" : "PM";
         text(g, ampm, r[0] + 6, r[1] + r[3] - 11, Theme.TEXT3, false, 20);
     }

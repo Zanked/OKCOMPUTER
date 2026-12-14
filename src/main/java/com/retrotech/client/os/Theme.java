@@ -26,6 +26,18 @@ public final class Theme {
     public static int MENUBAR, MENUTEXT, POPOVER, DOCK, DOCK_EDGE, TOOLTIP, TOOLTIP_TEXT;
     public static int ACCENT, ACCENT_SOFT;
 
+    /** Текст поверх прозрачного стекла на рабочем столе: белый (до следующего {@link #update()}). */
+    public static void glassText() {
+        TEXT = 0xFFFFFFFF;
+        TEXT2 = 0xE6FFFFFF;
+        TEXT3 = 0xB0FFFFFF;
+        CARD = 0x00000000;
+        SEP = 0x40FFFFFF;
+        CONTROL = 0x40FFFFFF;
+        CONTROL2 = 0x60FFFFFF;
+        ACCENT = mix(ACCENT, 0xFFFFFFFF, 0.3F);
+    }
+
     public static void update() {
         int mode = OsConfig.APPEARANCE.get();
         boolean d = mode == 1;

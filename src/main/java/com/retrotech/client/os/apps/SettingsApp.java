@@ -182,7 +182,27 @@ public class SettingsApp implements OsApp {
             if (k == acc) disc(g, x + 4, y + 4, 3, Theme.WHITE);
             else if (in(x - 1, y - 1, 13, 13, mx, my)) disc(g, x + 3, y + 3, 5, 0x66FFFFFF);
         }
-        text(g, tr("os.retrotech.set.auto_note"), X0 + 2, 162, Theme.TEXT3, false, CW);
+        // жидкое стекло: включатель и оттенок
+        boolean glass = OsConfig.GLASS.get();
+        Ui.group(g, X0, 160, CW, 48);
+        text(g, tr("os.retrotech.set.glass"), X0 + 10, 167, Theme.TEXT, true, CW - 50);
+        text(g, tr("os.retrotech.set.glass_sub"), X0 + 10, 177, Theme.TEXT2, false, CW - 50);
+        Ui.toggle(g, X0 + CW - 28, 168, glass);
+        int tint = OsConfig.GLASS_TINT.get();
+        for (int k = 0; k < com.retrotech.client.os.Glass.TINTS.length; k++) {
+            int x = X0 + 10 + k * 17, y = 190;
+            int c = k == 0 ? (Theme.dark ? 0xFFD8D8DE : 0xFFE2E2E8) : com.retrotech.client.os.Glass.TINTS[k];
+            if (k == tint && glass) disc(g, x - 2, y - 2, 15, Theme.alpha(k == 0 ? 0xFF8E8E93 : c, 0x66));
+            disc(g, x, y, 11, glass ? c : Theme.alpha(c, 0x55));
+            if (k == 0) {                                     // «прозрачное» — белый кружок с серым ободком
+                outline(g, x, y, 11, 11, 5, glass ? 0xFF9A9AA2 : 0x559A9AA2);
+                fill(g, x + 3, y + 2, 3, 1, 0xCCFFFFFF);
+            }
+            if (k == tint && glass) disc(g, x + 4, y + 4, 3, k == 0 || k == 5 ? 0xFF1D1D1F : Theme.WHITE);
+            else if (glass && in(x - 1, y - 1, 13, 13, mx, my)) disc(g, x + 3, y + 3, 5, 0x66FFFFFF);
+        }
+        if (glass) textRight(g, tr("os.retrotech.glass." + com.retrotech.client.os.Glass.TINT_KEYS[tint]), X0 + CW - 10, 192, Theme.TEXT2, false, CW - 150);
+        text(g, tr("os.retrotech.set.auto_note"), X0 + 2, 214, Theme.TEXT3, false, CW);
     }
 
     /** Мини-превью темы 56x36: обои, окно с боковой панелью и светофором. k: 0 светлая, 1 тёмная, 2 авто. */
@@ -306,6 +326,12 @@ public class SettingsApp implements OsApp {
                 }
                 for (int k = 0; k < Theme.ACCENTS.length; k++) {
                     if (in(X0 + 9 + k * 17, 138, 13, 13, mx, my)) { os.click(); set(OsConfig.ACCENT, k); return true; }
+                }
+                if (in(X0, 160, CW, 26, mx, my)) { os.click(); set(OsConfig.GLASS, !OsConfig.GLASS.get()); return true; }
+                if (OsConfig.GLASS.get()) {
+                    for (int k = 0; k < com.retrotech.client.os.Glass.TINTS.length; k++) {
+                        if (in(X0 + 9 + k * 17, 189, 13, 13, mx, my)) { os.click(); set(OsConfig.GLASS_TINT, k); return true; }
+                    }
                 }
             }
             case 2 -> {

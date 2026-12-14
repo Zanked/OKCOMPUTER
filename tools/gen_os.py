@@ -855,6 +855,50 @@ SPROUT = art("""
 ....YYYYYYYY..
 .....YYYYYY...""".strip("\n").split("\n"), {"G": (120, 220, 90, 255), "g": (80, 180, 70, 255), "S": (110, 70, 30, 255), "Y": (255, 255, 255, 255), "y": (220, 230, 255, 255)})
 C["app_store"] = icon28("4FB3FF", "1E5BD8", SPROUT)
+
+# ---- Liquid Glass: белые маски символов приложений (рисуются поверх стеклянной плитки и тонируются)
+def white_mask(motif, cut=0.22):
+    out = Image.new("RGBA", motif.size, (0, 0, 0, 0)); op = out.load(); mp = motif.load()
+    for y in range(motif.height):
+        for x in range(motif.width):
+            r, g, b, a = mp[x, y]
+            if not a: continue
+            lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255
+            if lum < cut: continue
+            op[x, y] = (255, 255, 255, int(a * min(1.0, 0.35 + 0.75 * lum)))
+    return out
+def shape_mask(icon, dark=True):
+    """Символ на светлой/серой плитке: всё яркое-цветное или тёмное — в белую маску 28x28."""
+    out = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); op = out.load(); ip = icon.load()
+    for y in range(28):
+        for x in range(28):
+            r, g, b, a = ip[x, y]
+            if a < 200 or not SQ[y][x]: continue
+            mx_, mn = max(r, g, b), min(r, g, b)
+            sat = (mx_ - mn) / max(1, mx_); lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255
+            if sat > 0.3 or (dark and lum < 0.45): op[x, y] = (255, 255, 255, 255 if lum < 0.45 else 235)
+    return out
+def framed(mask):
+    """Маску символа — в центр поля 28x28 (как на цветной иконке)."""
+    im = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); im.alpha_composite(mask, ((28 - mask.width) // 2, (28 - mask.height) // 2)); return im
+C["glass_food"] = framed(white_mask(CLOCHE))
+C["glass_tools"] = framed(white_mask(pick28()))
+C["glass_music"] = framed(white_mask(NOTE2))
+C["glass_tube"] = framed(white_mask(TUBE))
+C["glass_chat"] = framed(white_mask(BIRD))
+def notes_mask():
+    m = white_mask(NOTEPAD); p = m.load(); src = NOTEPAD.load()
+    for y in range(m.height):
+        for x in range(m.width):
+            r, g, b, a = src[x, y]
+            if a and abs(r - g) < 12 and r < 215: p[x, y] = (255, 255, 255, 70)   # серые строчки — «прорези»
+    return m
+C["glass_notes"] = framed(notes_mask())
+C["glass_calc"] = framed(white_mask(CALCI, 0.3))
+C["glass_store"] = framed(white_mask(SPROUT))
+C["glass_settings"] = framed(white_mask(gear28(), 0.15))
+C["glass_calendar"] = shape_mask(C["app_calendar"])
+C["glass_launchpad"] = shape_mask(C["app_launchpad"], False)
 glyph("cbox", """
 XXXXXXX
 X.....X
@@ -1507,6 +1551,12 @@ for name, spec, seed, stars in WALLS:
 
 for name, im in WALL_IMG.items():
     im.resize((72, 48), Image.LANCZOS).save(f"{TEX}/thumb_{name}.png")
+# размытые обои для «жидкого стекла»: стеклянные панели показывают сквозь себя размытый стол
+from PIL import ImageFilter, ImageEnhance
+for name, im in WALL_IMG.items():
+    bl = im.convert("RGB").resize((240, 160), Image.LANCZOS).filter(ImageFilter.GaussianBlur(5)).resize((480, 320), Image.BICUBIC)
+    bl = ImageEnhance.Color(bl).enhance(1.25)
+    bl.save(f"{TEX}/blur_{name}.png")
 
 
 # ===================================================================== banners

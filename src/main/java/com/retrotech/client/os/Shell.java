@@ -136,7 +136,7 @@ final class Shell {
 
     private void notificationBody(GuiGraphics g, int x, int y, int w, int h) {
         panel(g, x, y, w, h);
-        sprite(g, noteIcon, x + 5, y + 4);
+        Glass.appIcon(g, noteIcon, x + 5, y + 4, 1);
         String now = tr("os.retrotech.shell.now");
         textRight(g, now, x + w - 7, y + 7, Theme.TEXT3, false, 40);
         text(g, noteTitle, x + 35, y + 7, Theme.TEXT, true, w - 48 - width(now, false));
@@ -201,7 +201,8 @@ final class Shell {
     }
 
     private void menuBar(GuiGraphics g, int mx, int my) {
-        fill(g, 0, 0, W, MENU_H, Theme.MENUBAR);
+        if (Glass.ON) Glass.frost(g, 0, 0, W, MENU_H, new int[0], ALL);
+        else fill(g, 0, 0, W, MENU_H, Theme.MENUBAR);
         fill(g, 0, MENU_H, W, 1, Theme.dark ? 0x66000000 : 0x14000000);
         int fg = Theme.MENUTEXT;
         boolean overLogo = in(2, 0, 19, MENU_H, mx, my);
@@ -268,8 +269,11 @@ final class Shell {
 
     private void dockBody(GuiGraphics g, int mx, int my, int off) {
         int dy = DOCK_Y + off;
-        rect(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK);
-        outline(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK_EDGE);
+        if (Glass.ON) Glass.clear(g, DOCK_X, dy, DOCK_W, DOCK_H, 6);
+        else {
+            rect(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK);
+            outline(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK_EDGE);
+        }
         String tip = null;
         int tipX = 0;
         float tipA = 0;
@@ -301,7 +305,7 @@ final class Shell {
             float dl = app != null ? os.downloadProgress(app) : -1;
             if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.85F);
             Sprite icon = s == 0 ? OsAtlas.APP_LAUNCHPAD : app != null ? os.icons[k] : OsAtlas.APP_FOLDER;
-            sprite(g, icon, x, y);
+            Glass.appIcon(g, icon, x, y, 1);
             if (dl >= 0) {
                 untint();
                 disc(g, x + 6, y + 6, 16, 0x99000000);
@@ -330,7 +334,7 @@ final class Shell {
             g.pose().pushPose();
             g.pose().translate(0, 0, 30);
             if (out) tint(1, 1, 1, 0.6F);
-            sprite(g, os.icons[dragK], dragX - 14, dragY - 14);
+            Glass.appIcon(g, os.icons[dragK], dragX - 14, dragY - 14, 1);
             if (out) {
                 untint();
                 tooltip(g, tr("os.retrotech.dock.remove"), dragX, dragY - 16);
@@ -530,6 +534,10 @@ final class Shell {
 
     private static void panel(GuiGraphics g, int x, int y, int w, int h) {
         shadow(g, x, y, w, h, 4, Theme.dark ? 0x60 : 0x26);
+        if (Glass.ON) {
+            Glass.frost(g, x, y, w, h, 4);
+            return;
+        }
         rect(g, x, y, w, h, 4, Theme.POPOVER);
         if (Theme.dark) outline(g, x + 1, y + 1, w - 2, h - 2, 3, 0x14FFFFFF);
         outline(g, x, y, w, h, 4, Theme.dark ? 0xCC000000 : 0x2A000000);

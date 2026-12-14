@@ -45,10 +45,10 @@ public final class WebStore {
             data.history.removeIf(v -> v == null || v.url() == null);
             if (!data.seeded) {                      // избранное по умолчанию
                 data.seeded = true;
-                data.bookmarks.add(new Link("https://ru.minecraft.wiki/", "Minecraft Wiki"));
+                data.bookmarks.add(new Link("https://ru.wikipedia.org/wiki/Minecraft", "Minecraft"));
                 data.bookmarks.add(new Link("https://ru.wikipedia.org/", "Википедия"));
-                data.bookmarks.add(new Link("https://ru.minecraft.wiki/w/Крафт", "Рецепты крафта"));
-                data.bookmarks.add(new Link("https://text.npr.org/", "NPR Text"));
+                data.bookmarks.add(new Link("https://habr.com/ru/articles/", "Хабр"));
+                data.bookmarks.add(new Link("https://lite.cnn.com/", "CNN Lite"));
                 dirty = true;
             }
         }

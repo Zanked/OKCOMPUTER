@@ -127,6 +127,12 @@ public final class Web {
             body = readCapped(in);
         }
         if (code == 404 || code == 410) throw new WebError("404", "HTTP " + code);
+        // защита от ботов (Cloudflare и т. п.): сайт требует настоящий браузер со скриптами
+        if (code == 403 || code == 429 || code == 503) {
+            boolean shield = r.headers().firstValue("server").orElse("").toLowerCase(Locale.ROOT).contains("cloudflare")
+                    || r.headers().firstValue("cf-ray").isPresent() || code == 429;
+            throw new WebError(shield ? "blocked" : "http", "HTTP " + code);
+        }
         if (code >= 400) throw new WebError("http", "HTTP " + code);
         if (type.startsWith("image/")) {
             WebPage.Block b = new WebPage.Block(WebPage.Kind.IMG, List.of());

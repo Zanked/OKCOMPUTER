@@ -82,31 +82,25 @@ public final class TubeSmoke {
                 String t = wp.blocks.get(i).text();
                 System.out.println("  web block " + wp.blocks.get(i).kind + ": " + t.substring(0, Math.min(80, t.length())));
             }
-            com.retrotech.web.WebPage mw = com.retrotech.web.Web.load("https://minecraft.wiki/w/Creeper").get(60, TimeUnit.SECONDS);
+            com.retrotech.web.WebPage mw = com.retrotech.web.Web.load("https://habr.com/ru/articles/").get(60, TimeUnit.SECONDS);
             System.out.printf("web page 2: '%s' %d blocks%n", mw.title, mw.blocks.size());
+        } catch (Exception e) {
+            System.out.println("web failed: " + e);
+        }
+        try {
             com.retrotech.web.WebPage sr = com.retrotech.web.Web.load(com.retrotech.web.Web.searchUrl("minecraft beacon")).get(60, TimeUnit.SECONDS);
             System.out.printf("web search: %d results, first %s%n", sr.blocks.size(), sr.blocks.isEmpty() ? "-" : sr.blocks.get(0).src);
             System.out.println("web suggest: " + com.retrotech.web.Web.suggest("minecraft be").get(30, TimeUnit.SECONDS));
+        } catch (Exception e) {
+            System.out.println("web search failed: " + e);
+        }
+        try {
             byte[] webp = com.retrotech.tube.TubeHttp.bytes("https://www.gstatic.com/webp/gallery/1.webp", null, 20);
             java.awt.image.BufferedImage im = com.retrotech.web.ImageDecode.decode(webp);
             System.out.println("web webp: " + (im == null ? "null" : im.getWidth() + "x" + im.getHeight()));
         } catch (Exception e) {
             System.out.println("web failed: " + e);
             e.printStackTrace(System.out);
-        }
-        // диагностика: какие сайты пускают простой HTTP-клиент
-        for (String u : new String[] {"https://minecraft.wiki/w/Creeper", "https://ru.minecraft.wiki/w/Крипер", "https://minecraft.wiki/api.php?action=parse&page=Creeper&format=json&prop=text",
-                "https://en.wikipedia.org/wiki/Creeper_(Minecraft)", "https://html.duckduckgo.com/html/?q=minecraft", "https://text.npr.org/", "https://lite.cnn.com/", "https://habr.com/ru/articles/"}) {
-            for (String ua : new String[] {com.retrotech.tube.TubeHttp.BROWSER_UA, "Mozilla/5.0 (compatible; ParanoidOS-Compass/1.0)"}) {
-                try {
-                    var c = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
-                    var r = c.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(u)).header("User-Agent", ua).header("Accept", "text/html").GET().build(),
-                            java.net.http.HttpResponse.BodyHandlers.ofByteArray());
-                    System.out.printf("web probe %d %6d B %s [%s]%n", r.statusCode(), r.body().length, u, ua.startsWith("Mozilla/5.0 (Win") ? "ff" : "bot");
-                } catch (Exception e) {
-                    System.out.println("web probe fail " + u + " " + e);
-                }
-            }
         }
 
         Tube.Vid pick = feed.vids().stream().filter(v -> !v.live() && v.seconds() > 60).findFirst().orElseThrow();

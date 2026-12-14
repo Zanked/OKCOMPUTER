@@ -20,8 +20,15 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 final class Shell {
     static final int MENU_H = 12;
     /** Приложений в доке (до разделителя и папки). */
-    static final int APPS = 6;
-    static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
+    static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32;
+    /** Ширина дока зависит от числа приложений (их ставят и удаляют). */
+    static int APPS = 6, DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
+
+    static void layoutDock(int apps) {
+        APPS = apps;
+        DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4;
+        DOCK_X = (W - DOCK_W) / 2;
+    }
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
 
     private enum Pop { NONE, LOGO, CC }
@@ -245,7 +252,15 @@ final class Shell {
             int y = (int) Math.floor(yf);
             g.pose().pushPose();
             g.pose().translate(0, yf - y, 0);
+            float dl = app != null ? os.downloadProgress(app) : -1;
+            if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.85F);
             sprite(g, app != null ? os.icons[k] : OsAtlas.APP_FOLDER, x, y);
+            if (dl >= 0) {
+                untint();
+                // загрузка: тёмный круг с заполняющейся дугой
+                disc(g, x + 6, y + 6, 16, 0x99000000);
+                ring(g, x + 14, y + 14, 6, dl, Theme.WHITE);
+            }
             g.pose().popPose();
             if (app != null && os.running(app)) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
             int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : app == os.chat() ? com.retrotech.client.chat.ClientChat.unreadTotal() : 0;
@@ -263,6 +278,16 @@ final class Shell {
 
     private static void tooltip(GuiGraphics g, String s, int cx, int bottom) {
         Ui.tooltip(g, s, cx, bottom);
+    }
+
+    /** Дуга загрузки из пикселей: доля f по часовой от 12 часов. */
+    private static void ring(GuiGraphics g, int cx, int cy, int r, float f, int color) {
+        int steps = 48;
+        for (int i = 0; i < Math.round(steps * f); i++) {
+            double a = -Math.PI / 2 + i * 2 * Math.PI / steps;
+            int px = cx + (int) Math.round(Math.cos(a) * r) - 1, py = cy + (int) Math.round(Math.sin(a) * r) - 1;
+            fill(g, px, py, 2, 2, color);
+        }
     }
 
     private static int slotX(int k) {
@@ -484,6 +509,8 @@ final class Shell {
                 if (k == os.apps.length) {
                     os.click();
                     openFolder();
+                } else if (os.downloadProgress(os.apps[k]) >= 0) {
+                    os.click();                                 // ещё качается
                 } else if (os.front() == os.apps[k]) os.minimize();
                 else os.openApp(k);
                 return true;

@@ -773,6 +773,153 @@ WWWWwwwwWWWWW...
 .....o...o......
 ....oo..oo......""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (206, 226, 245, 255), "k": (24, 30, 44, 255), "o": (255, 170, 40, 255)})
 C["app_chat"] = icon28("5CC8FF", "1F7BE0", BIRD)
+
+# ---- Заметки, Калькулятор, Календарь, Магазин
+NOTEPAD = art("""
+.YYYYYYYYYYYY.
+YYYYYYYYYYYYYY
+YyyyyyyyyyyyyY
+WWWWWWWWWWWWWW
+WWWWWWWWWWWWWW
+WWggggggggggWW
+WWWWWWWWWWWWWW
+WWggggggggWWWW
+WWWWWWWWWWWWWW
+WWggggggggggWW
+WWWWWWWWWWWWWW
+WWggggggWWWWWW
+WWWWWWWWWWWWWW
+.WWWWWWWWWWWW.""".strip("\n").split("\n"), {"Y": (255, 204, 40, 255), "y": (230, 170, 20, 255), "W": (255, 255, 255, 255), "g": (196, 196, 204, 255)})
+C["app_notes"] = icon28("FFF4C8", "E8D9A0", NOTEPAD)
+CALCI = art("""
+.ddddddddddddd.
+ddWWWWWWWWWWWdd
+ddWWWWWWWWWWWdd
+ddddddddddddddd
+dgg.gg.gg.oo.dd
+dgg.gg.gg.oo.dd
+ddddddddddddddd
+dgg.gg.gg.oo.dd
+dgg.gg.gg.oo.dd
+ddddddddddddddd
+dgg.gg.gg.oo.dd
+dgg.gg.gg.oo.dd
+ddddddddddddddd
+.ddddddddddddd.""".strip("\n").split("\n"), {"d": (40, 40, 46, 255), ".": (40, 40, 46, 255), "W": (230, 236, 230, 255), "g": (120, 120, 130, 255), "o": (255, 149, 0, 255)})
+C["app_calc"] = icon28("5A5A64", "2A2A30", CALCI)
+def calendar_icon():
+    im = tile28("FFFFFF", "E6E6EC")
+    px = im.load()
+    for y in range(3, 10):                      # красная шапка
+        for x in range(3, 25):
+            if px[x, y][3]: px[x, y] = (238, 58, 58, 255)
+    digits = {"1": ["..X", ".XX", "..X", "..X", "..X", "..X", ".XXX"], "7": ["XXXX", "...X", "..X.", "..X.", ".X..", ".X..", ".X.."]}
+    ox = 8
+    for ch in "17":
+        rows = digits[ch]
+        for yy, row in enumerate(rows):
+            for xx, c in enumerate(row):
+                if c == "X":
+                    for dy in range(2):
+                        for dx in range(2):
+                            px[ox + xx * 2 + dx, 11 + yy * 2 + dy] = (36, 36, 44, 255)
+        ox += len(rows[0]) * 2 + 2
+    return im
+C["app_calendar"] = calendar_icon()
+SPROUT = art("""
+.......GG.....
+......GGGG.gg.
+......GGGGggg.
+.......GG.gg..
+........S.....
+......YYYY....
+.....YYYYYY...
+....YYYYYYYY..
+....YYYYYYYY..
+...YYYYYyYYYY.
+...YYYYYyyYYY.
+...YYYYYYyYYY.
+....YYYYYYYY..
+.....YYYYYY...""".strip("\n").split("\n"), {"G": (120, 220, 90, 255), "g": (80, 180, 70, 255), "S": (110, 70, 30, 255), "Y": (255, 255, 255, 255), "y": (220, 230, 255, 255)})
+C["app_store"] = icon28("4FB3FF", "1E5BD8", SPROUT)
+glyph("cbox", """
+XXXXXXX
+X.....X
+X.....X
+X.....X
+X.....X
+X.....X
+XXXXXXX""")
+glyph("cboxon", """
+XXXXXXX
+X.....X
+X....XX
+XX..X.X
+X.XX..X
+X..X..X
+XXXXXXX""")
+glyph("case", """
+..XXXXX..
+..X...X..
+XXXXXXXXX
+XXXXXXXXX
+XXXX.XXXX
+XXXXXXXXX
+XXXXXXXXX""")
+glyph("pad", """
+.XXXXXXXXX.
+XX.XXXXX.XX
+X...XXX.X.X
+XX.XXXXX.XX
+XXXXXXXXXXX
+XXX.....XXX
+.X.......X.""")
+glyph("wrench", """
+.....XX
+....X.X
+...XXX.
+..XXX..
+.XXX...
+XXX....
+XX.....""")
+glyph("down", """
+...X...
+...X...
+...X...
+XX.X.XX
+.XXXXX.
+..XXX..
+X..X..X
+XXXXXXX""")
+glyph("bell", """
+...X...
+..XXX..
+.XXXXX.
+.XXXXX.
+.XXXXX.
+XXXXXXX
+...X...""")
+glyph("bksp", """
+...XXXXXX
+..XX.....X
+.XX.X.X..X
+XX...X...X
+.XX.X.X..X
+..XX.....X
+...XXXXXX.""")
+glyph("sidebar", """
+XXXXXXXXX
+X..X....X
+X..X....X
+X..X....X
+X..X....X
+XXXXXXXXX""")
+glyph("star_s", """
+..X..
+.XXX.
+XXXXX
+.XXX.
+.X.X.""")
 glyph("pin", """
 .XXXXX.
 XXXXXXX
@@ -1421,7 +1568,7 @@ scan().save(f"{TEX}/scan.png")
 
 
 # ===================================================================== the in-world monitor: wallpaper + menu bar + dock
-DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_settings"]
+DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_store", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))

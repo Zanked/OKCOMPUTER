@@ -54,8 +54,19 @@ public class OsScreen extends Screen {
     private final SettingsApp settings = new SettingsApp(this);
     private final TubeApp tube = new TubeApp(this);
     private final com.retrotech.client.os.apps.ChatApp chat = new com.retrotech.client.os.apps.ChatApp(this);
-    final OsApp[] apps = {food, tools, music, tube, chat, settings};
-    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT, OsAtlas.APP_SETTINGS};
+    private final com.retrotech.client.os.apps.NotesApp notes = new com.retrotech.client.os.apps.NotesApp(this);
+    private final com.retrotech.client.os.apps.CalcApp calc = new com.retrotech.client.os.apps.CalcApp(this);
+    private final com.retrotech.client.os.apps.CalendarApp calendar = new com.retrotech.client.os.apps.CalendarApp(this);
+    private final com.retrotech.client.os.apps.StoreApp store = new com.retrotech.client.os.apps.StoreApp(this);
+    /** Все приложения ОС в порядке дока; системные стоят всегда, остальные — если установлены из магазина. */
+    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "notes", "calc", "calendar", "store", "settings"};
+    public static final java.util.Set<String> SYSTEM = java.util.Set.of("food", "tools", "music", "store", "settings");
+    private final OsApp[] all = {food, tools, music, tube, chat, notes, calc, calendar, store, settings};
+    public static final Sprite[] ICONS = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT,
+            OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_STORE, OsAtlas.APP_SETTINGS};
+    OsApp[] apps = all;
+    Sprite[] icons = ICONS;
+    private int appsVersion = -1;
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
 
@@ -96,6 +107,49 @@ public class OsScreen extends Screen {
         return -1;
     }
 
+    /** Док: системные + установленные + те, что сейчас качаются. Удалённые — окна закрываются. */
+    private void rebuildApps() {
+        if (appsVersion == Installed.version) return;
+        appsVersion = Installed.version;
+        java.util.List<OsApp> a = new java.util.ArrayList<>();
+        java.util.List<Sprite> ic = new java.util.ArrayList<>();
+        for (int k = 0; k < IDS.length; k++) {
+            String id = IDS[k];
+            if (SYSTEM.contains(id) || Installed.has(id) || Installed.downloading(id)) {
+                a.add(all[k]);
+                ic.add(ICONS[k]);
+            } else if (windows.find(all[k]) != null) windows.close(windows.find(all[k]));
+        }
+        apps = a.toArray(new OsApp[0]);
+        icons = ic.toArray(new Sprite[0]);
+        Shell.layoutDock(apps.length);
+    }
+
+    public String idOf(OsApp app) {
+        for (int k = 0; k < all.length; k++) if (all[k] == app) return IDS[k];
+        return "";
+    }
+
+    public OsApp app(String id) {
+        for (int k = 0; k < IDS.length; k++) if (IDS[k].equals(id)) return all[k];
+        return null;
+    }
+
+    /** Приложение ещё качается: 0..1, иначе −1. */
+    public float downloadProgress(OsApp app) {
+        return Installed.progress(idOf(app));
+    }
+
+    public boolean installed(String id) {
+        return SYSTEM.contains(id) || Installed.has(id);
+    }
+
+    /** Открыть по id (если установлено). */
+    public void openId(String id) {
+        OsApp a = app(id);
+        if (a != null && installed(id)) open(a);
+    }
+
     public boolean maximized(OsApp app) {
         return windows.maximized(app);
     }
@@ -123,7 +177,8 @@ public class OsScreen extends Screen {
     }
 
     public void openApp(int index) {
-        open(apps[index]);
+        rebuildApps();
+        if (index >= 0 && index < apps.length) open(apps[index]);
     }
 
     public void openSettings(int page) {
@@ -145,6 +200,11 @@ public class OsScreen extends Screen {
     public void notify(OsApp app, String title, String body) {
         int k = index(app);
         shell.notify(k >= 0 ? icons[k] : OsAtlas.APP_SETTINGS, title, body);
+    }
+
+    /** Уведомление с произвольным значком (напоминание календаря и т. п.). */
+    public void notifyIcon(Sprite icon, String title, String body) {
+        shell.notify(icon, title, body);
     }
 
     public com.retrotech.client.os.apps.ChatApp chat() {
@@ -234,6 +294,15 @@ public class OsScreen extends Screen {
     }
 
     private void renderAt(double gx, double gy, float partialTick, float t) {
+        String done = Installed.tick();
+        rebuildApps();
+        if (done != null) {                                   // докачалось — значок подпрыгивает, приходит уведомление
+            OsApp a = app(done);
+            if (a != null) {
+                shell.bounce(a);
+                shell.notify(ICONS[java.util.Arrays.asList(IDS).indexOf(done)], a.title(), OsDraw.tr("os.retrotech.store.installed"));
+            }
+        }
         double[] m = MonitorView.mapF(gx, gy);
         mouseX = m != null ? (int) Math.floor(m[0]) : -999;
         mouseY = m != null ? (int) Math.floor(m[1]) : -999;
@@ -456,6 +525,8 @@ public class OsScreen extends Screen {
         }
         music.dispose();
         tube.dispose();
+        notes.closed();
+        calendar.closed();
         CameraAnim.close();
         MonitorView.hide();
         setCursorHidden(false);

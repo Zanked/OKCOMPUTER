@@ -1,0 +1,181 @@
+package com.retrotech.client.os.apps;
+
+import java.util.List;
+import net.minecraft.client.Minecraft;
+
+/**
+ * Витрина «Грядки»: карточки приложений, описания и отзывы. Длинные тексты здесь (на двух языках), а не в
+ * lang-файлах: их всё равно переносит вёрстка, а проверять ширину одной строкой бессмысленно.
+ */
+final class StoreData {
+    /** Отзыв: ник, звёзды, заголовок, текст, сколько дней назад, ответ разработчика (или null). */
+    record Review(String nick, int stars, String title, String text, int daysAgo, String reply) {}
+
+    /**
+     * cat: 0 — работа, 1 — развлечения, 2 — утилиты. shot: вид «скриншотов». dist: сколько оценок 5..1.
+     */
+    record Info(String id, String dev, int cat, int sizeMb, String version, int shot, int accent, int[] dist,
+                String descRu, String descEn, String newRu, String newEn, List<Review> reviewsRu, List<Review> reviewsEn) {
+        String desc() {
+            return StoreData.ru() ? descRu : descEn;
+        }
+
+        String news() {
+            return StoreData.ru() ? newRu : newEn;
+        }
+
+        List<Review> reviews() {
+            return StoreData.ru() ? reviewsRu : reviewsEn;
+        }
+
+        int ratings() {
+            int n = 0;
+            for (int v : dist) n += v;
+            return n;
+        }
+
+        float rating() {
+            int n = 0, s = 0;
+            for (int i = 0; i < 5; i++) {
+                n += dist[i];
+                s += dist[i] * (5 - i);
+            }
+            return n == 0 ? 0 : s / (float) n;
+        }
+    }
+
+    static boolean ru() {
+        var o = Minecraft.getInstance().options;
+        return o == null || o.languageCode == null || o.languageCode.startsWith("ru") || o.languageCode.startsWith("uk")
+                || o.languageCode.startsWith("be");
+    }
+
+    private static Review r(String nick, int stars, String title, String text, int days) {
+        return new Review(nick, stars, title, text, days, null);
+    }
+
+    private static Review r(String nick, int stars, String title, String text, int days, String reply) {
+        return new Review(nick, stars, title, text, days, reply);
+    }
+
+    static final List<Info> APPS = List.of(
+            new Info("tube", "Pear Media", 1, 24, "2.4", 1, 0xFFFF3B30, new int[] {1874, 402, 96, 31, 58},
+                    "Настоящие видео в пиксельной обёртке. Подписки, шортсы, плейлисты и комментарии, субтитры и кликабельные таймкоды. Мини-плеер остаётся с вами, пока вы переписываетесь или считаете ресурсы.",
+                    "Real videos in a pixel shell. Subscriptions, Shorts, playlists, comments, subtitles and clickable timestamps. The mini player stays with you while you chat or count resources.",
+                    "Мини-плеер можно таскать по экрану. Громкость запоминается. Исправили зависание на длинных плейлистах.",
+                    "The mini player can be dragged around. Volume is remembered. Fixed a hang on long playlists.",
+                    List.of(r("kotletka_228", 5, "наконец то", "смотрю летсплеи прямо не выходя из мира, сижу у печки и жду пока плавится железо. мини-плеер вообще топ", 3),
+                            r("Анна С.", 4, "Хорошо, но", "Всё работает, субтитры есть. Не хватает только списка «смотреть позже», а так пользуюсь каждый день.", 9,
+                                    "Спасибо, Анна! «Смотреть позже» уже в планах."),
+                            r("dimon_kraft", 5, "шортсы залипательные", "хотел на 5 минут зайти, очнулся а уже ночь и меня взорвал крипер. рекомендую", 12),
+                            r("Lera_W", 3, "иногда долго грузит", "Видео норм, но первые секунды бывает крутится колёсико. Интернет у меня так себе, может из-за этого.", 20)),
+                    List.of(r("kotletka_228", 5, "finally", "watching lets plays without leaving my world, sitting by the furnace waiting for iron to smelt. mini player is the best", 3),
+                            r("Anna S.", 4, "Good, but", "Everything works, subtitles too. Only missing a watch later list, otherwise I use it every day.", 9,
+                                    "Thanks, Anna! Watch later is already planned."),
+                            r("dimon_kraft", 5, "shorts are addictive", "went in for 5 minutes, woke up and it was night and a creeper blew me up. recommend", 12),
+                            r("Lera_W", 3, "sometimes slow to load", "Videos are fine but the spinner shows for a few seconds sometimes. My internet isn't great, maybe that's why.", 20))),
+            new Info("chat", "Chirp Team", 1, 9, "1.3", 2, 0xFF1DA1F2, new int[] {1210, 233, 61, 12, 27},
+                    "Мессенджер для вашего сервера: личные чаты, группы и общий чат. Отправляйте координаты с маршрутом на экране, видео, стикеры и даже посылки — их доставит кот на самокате.",
+                    "A messenger for your server: direct chats, groups and a global chat. Send coordinates with an on-screen route, videos, stickers and even parcels, delivered by a cat on a scooter.",
+                    "Реакции на сообщения, «печатает…» и галочки прочтения. Новые стикеры.",
+                    "Reactions, typing indicator and read receipts. New stickers.",
+                    List.of(r("Mishanya", 5, "пишем всей деревней", "сделали группу на сервер, кидаем друг другу коорды и посылки котом. кот лучший", 1),
+                            r("steve_not_alex", 4, "норм", "стикеры смешные. верните пожалуйста возможность редактировать сообщения а то я написал глупость", 4,
+                                    "Записали! Спасибо, что пишете нам."),
+                            r("Ксюша", 5, "Галочки прочитано", "Теперь видно, что брат прочитал и игнорит. Очень полезная функция :)", 6)),
+                    List.of(r("Mishanya", 5, "whole village uses it", "made a group for the server, we send coords and parcels by cat. cat is the best", 1),
+                            r("steve_not_alex", 4, "ok", "stickers are funny. please add editing messages because i wrote something dumb", 4,
+                                    "Noted! Thanks for writing to us."),
+                            r("Ksenia", 5, "Read receipts", "Now I can see my brother read my message and ignored it. Very useful feature :)", 6))),
+            new Info("music", "Paranoid Labs", 1, 14, "3.1", 5, 0xFFFF2D55, new int[] {980, 160, 44, 9, 20},
+                    "Пластинки, ваша папка с музыкой и режим YouTube Music. Экран «Сейчас играет» с плавным переливающимся фоном. Музыка играет, даже когда компьютер выключен.",
+                    "Discs, your own music folder and a YouTube Music mode. A Now Playing screen with a smooth shifting background. Music keeps playing when the computer is off.",
+                    "Перемотка стала точной. Новый фон «Сейчас играет».",
+                    "Seeking is precise now. New Now Playing background.",
+                    List.of(r("BeatBlock", 5, "Фон переливается", "Включаю и просто смотрю на экран под C418. Атмосферно.", 9),
+                            r("vanya2011", 4, "", "добавьте пожалуйста свою музыку загружать... а, уже есть папка, сорян. 5 звёзд не поставлю из принципа", 15),
+                            r("Олег П.", 5, "Режим YouTube Music", "Нашёл всё, что обычно слушаю. Перемотка теперь работает нормально.", 30)),
+                    List.of(r("BeatBlock", 5, "The background shimmers", "I turn on C418 and just stare at the screen. So much atmosphere.", 9),
+                            r("vanya2011", 4, "", "please add uploading your own music... oh there's already a folder, sorry. not giving 5 stars on principle", 15),
+                            r("Oleg P.", 5, "YouTube Music mode", "Found everything I usually listen to. Seeking works fine now.", 30))),
+            new Info("notes", "Paranoid Labs", 0, 4, "1.0", 0, 0xFFE8A800, new int[] {640, 92, 18, 4, 7},
+                    "Записывайте идеи, списки ресурсов и планы построек. Флажки для дел, теги через #, закреплённые заметки, папки и поиск. Всё сохраняется само.",
+                    "Write down ideas, resource lists and build plans. Checklists, #tags, pinned notes, folders and search. Everything saves itself.",
+                    "Первая версия! Флажки, теги, вид сеткой и «Недавно удалённые».",
+                    "First release! Checklists, tags, gallery view and Recently Deleted.",
+                    List.of(r("Строитель_Гена", 5, "список ресурсов", "записываю сколько надо камня и стекла на башню, галочками отмечаю что уже накопал. удобно", 2),
+                            r("marina.k", 5, "Как на маке", "Даже теги есть. Сделала #рецепты и #сервер, всё разложено по полочкам.", 7),
+                            r("xXEnderXx", 4, "", "норм но можно было бы картинки вставлять", 10, "Подумаем над этим. Пока можно описать словами :)")),
+                    List.of(r("Builder_Gena", 5, "resource list", "i write how much stone and glass the tower needs and tick off what i already mined. handy", 2),
+                            r("marina.k", 5, "Just like on a Mac", "Even has tags. Made #recipes and #server, everything is sorted.", 7),
+                            r("xXEnderXx", 4, "", "ok but would be nice to paste pictures", 10, "We'll think about it. For now, describe it in words :)"))),
+            new Info("calc", "Paranoid Labs", 0, 2, "1.0", 3, 0xFFFF9500, new int[] {512, 61, 12, 3, 5},
+                    "Простой, когда нужно сложить, и научный, когда растянете окно. История, память, градусы и радианы. Под ответом — сколько это стаков и шалкеров.",
+                    "Simple for quick sums, scientific when you widen the window. History, memory, degrees and radians. Below the answer: how many stacks and shulkers that is.",
+                    "Первая версия! Научный режим и счёт в стаках.",
+                    "First release! Scientific mode and stack counting.",
+                    List.of(r("redstone_inzh", 5, "стаки!!", "он сам пишет сколько это стаков и шалкеров. я плакал", 4),
+                            r("Пётр Ильич", 4, "Удобно", "Научный режим открывается, если растянуть окно. Не сразу догадался, напишите об этом где-нибудь.", 11,
+                                    "Хорошая идея, спасибо! Добавим подсказку."),
+                            r("Sonya", 5, "", "считаю сколько золота на маяк. жизнь стала проще", 25)),
+                    List.of(r("redstone_eng", 5, "stacks!!", "it tells you how many stacks and shulkers it is. i cried", 4),
+                            r("Peter I.", 4, "Handy", "Scientific mode opens when you widen the window. Took me a while to figure out, please mention it somewhere.", 11,
+                                    "Good idea, thanks! We'll add a hint."),
+                            r("Sonya", 5, "", "counting gold for a beacon. life got easier", 25))),
+            new Info("calendar", "Paranoid Labs", 0, 5, "1.0", 4, 0xFFFF3B30, new int[] {433, 70, 22, 6, 4},
+                    "День, неделя и месяц. События с цветом и напоминаниями — они придут даже в игре. Слева — игровой день, время, фаза луны и сколько до заката.",
+                    "Day, week and month. Colored events with reminders that reach you even in game. On the left: game day, time, moon phase and time until dusk.",
+                    "Первая версия! Напоминания, праздники и карточка мира.",
+                    "First release! Reminders, holidays and the world card.",
+                    List.of(r("Алексей", 5, "Напоминалки работают", "Поставил «рейд на крепость в 20:00», в игре всплыло уведомление. Больше не пропускаю.", 1),
+                            r("lizaveta", 4, "Милота", "Показывает фазу луны и сколько до заката. Жду, когда можно будет приглашать друзей.", 5),
+                            r("kirill_bad_wifi", 3, "", "неделю листать колёсиком неудобно, а так норм", 14)),
+                    List.of(r("Alexey", 5, "Reminders work", "Set a fortress raid at 8 pm and got a notification right in the game. Not missing it anymore.", 1),
+                            r("lizaveta", 4, "Cute", "Shows the moon phase and time until dusk. Waiting for inviting friends.", 5),
+                            r("kirill_bad_wifi", 3, "", "scrolling weeks with the wheel is awkward, otherwise fine", 14))),
+            new Info("food", "Котокурьер", 2, 6, "2.0", 0, 0xFFFF9500, new int[] {1530, 210, 70, 25, 33},
+                    "Еда с доставкой прямо к вам. Курьер — кот на самокате: он найдёт вас где угодно и вручит коробку. Можно оставить чаевые.",
+                    "Food delivered right to you. The courier is a cat on a scooter: he'll find you anywhere and hand over the box. Tips welcome.",
+                    "Отслеживание кота на карте и бонусы за заказы.",
+                    "Track the cat on the map and earn order bonuses.",
+                    List.of(r("Бабушка_Зина", 5, "Котик!", "Привёз торт на самокате и так мило отдал коробку. Заказываю ещё.", 2),
+                            r("hungryboi", 4, "", "доставка долгая но кот милый так что прощаю", 6),
+                            r("Влад", 5, "Чаевые", "Оставил коту на чай изумруд. По-моему, он был доволен.", 19)),
+                    List.of(r("Grandma_Zina", 5, "Kitty!", "Brought a cake on a scooter and handed over the box so sweetly. Ordering again.", 2),
+                            r("hungryboi", 4, "", "delivery is slow but the cat is cute so i forgive it", 6),
+                            r("Vlad", 5, "Tips", "Tipped the cat an emerald. I think he was happy.", 19))),
+            new Info("tools", "Котокурьер", 2, 6, "2.0", 0, 0xFF5E8E3E, new int[] {880, 140, 40, 12, 18},
+                    "Кирки, мечи и броня с доставкой. Тот же кот, тот же самокат, только коробка тяжелее.",
+                    "Pickaxes, swords and armor delivered. Same cat, same scooter, just a heavier box.",
+                    "Незерит в каталоге. Быстрее оформление заказа.",
+                    "Netherite in stock. Faster checkout.",
+                    List.of(r("MinerMax", 5, "кирка в шахту", "заказал алмазную кирку пока сидел в шахте, кот нашёл меня под землёй. как??", 3),
+                            r("Дарья", 4, "Хороший выбор", "Иногда хочется скидок. Но приходит быстро.", 13, "Скидки бывают на выходных. Следите за баннерами!")),
+                    List.of(r("MinerMax", 5, "pickaxe to the mine", "ordered a diamond pickaxe while in a mine, the cat found me underground. how??", 3),
+                            r("Daria", 4, "Good selection", "Would love some discounts. But it arrives fast.", 13, "Discounts happen on weekends. Watch the banners!"))),
+            new Info("store", "Paranoid Labs", 2, 11, "1.0", 1, 0xFF34A853, new int[] {301, 44, 9, 2, 3},
+                    "Здесь живут приложения для ParanoidOS. Подборки, отзывы, загрузка и удаление в одно нажатие.",
+                    "This is where ParanoidOS apps live. Collections, reviews, one-click download and removal.",
+                    "Первая версия магазина.",
+                    "The store's first release.",
+                    List.of(r("nika", 5, "Красиво", "Баннеры как в настоящем магазине. Скачала всё, что было.", 3),
+                            r("Тёма", 4, "", "жду камеру и карту. нажал напомнить", 8)),
+                    List.of(r("nika", 5, "Pretty", "Banners like a real store. Downloaded everything there was.", 3),
+                            r("Tyoma", 4, "", "waiting for camera and maps. pressed remind me", 8))),
+            new Info("settings", "Paranoid Labs", 2, 3, "3.1", 0, 0xFF8E8E93, new int[] {402, 58, 11, 3, 6},
+                    "Обои, тёмная тема, цвет акцента, яркость, громкость и эффект ЭЛТ-монитора.",
+                    "Wallpapers, dark mode, accent color, brightness, volume and a CRT monitor effect.",
+                    "Новые обои и плитки оформления.",
+                    "New wallpapers and appearance tiles.",
+                    List.of(r("pixel_fan", 5, "обои", "поменял обои и тёмную тему, теперь как у взрослых", 10),
+                            r("Игорь", 4, "", "ЭЛТ режим огонь, но глаза к вечеру устают", 21)),
+                    List.of(r("pixel_fan", 5, "wallpapers", "changed wallpaper and dark mode, now it's like a grown-up computer", 10),
+                            r("Igor", 4, "", "CRT mode is fire but my eyes get tired by evening", 21))));
+
+    static Info get(String id) {
+        for (Info i : APPS) if (i.id().equals(id)) return i;
+        return APPS.get(0);
+    }
+
+    private StoreData() {}
+}

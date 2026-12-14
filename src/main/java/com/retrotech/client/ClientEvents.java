@@ -19,6 +19,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
         MusicPlayer.tick();
+        com.retrotech.client.os.apps.Events.tick();
     }
 
     private static boolean camera() {

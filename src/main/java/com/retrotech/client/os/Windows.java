@@ -46,7 +46,8 @@ final class Windows {
     private final GlLayer layer = new GlLayer(OsDraw.W, OsDraw.H, MonitorView.DETAIL);
     /** Снизу вверх: последнее окно — на переднем плане. */
     final List<Win> stack = new ArrayList<>();
-    private static final int[][] LAST = new int[8][];
+    /** Последнее место окна каждого приложения (по названию — переживает перезапуск ОС). */
+    private static final java.util.Map<String, int[]> LAST = new java.util.HashMap<>();
 
     // текущее действие мыши
     private Win dragWin;
@@ -109,7 +110,8 @@ final class Windows {
     }
 
     private int[] defaultRect(OsApp app, int index) {
-        if (LAST[index] != null) return LAST[index].clone();
+        int[] last = LAST.get(app.getClass().getName() + app.title());
+        if (last != null) return last.clone();
         int w = app.defaultWidth(), h = app.defaultHeight();
         int top = OsScreen.TOP, bottom = Shell.DOCK_Y - 4;
         return new int[] {(OsDraw.W - w) / 2, top + Math.max(0, (bottom - top - h) / 2), w, h};
@@ -132,7 +134,7 @@ final class Windows {
         raise(w);
         if (w.minimized) {
             w.minimized = false;
-            start(w, RESTORE, os.shell.slotRect(index), w.rect());
+            start(w, RESTORE, os.shell.slotRect(os.index(app)), w.rect());
         }
         app.opened();
     }
@@ -144,7 +146,7 @@ final class Windows {
 
     void minimize(Win w) {
         if (w == null || w.minimized || w.anim == MINIMIZE) return;
-        start(w, MINIMIZE, w.rect(), os.shell.slotRect(w.index));
+        start(w, MINIMIZE, w.rect(), os.shell.slotRect(os.index(w.app)));
     }
 
     void close(Win w) {
@@ -206,7 +208,7 @@ final class Windows {
     }
 
     private void remember(Win w) {
-        if (!w.maximized && !w.snapped) LAST[w.index] = w.rect();
+        if (!w.maximized && !w.snapped) LAST.put(w.app.getClass().getName() + w.app.title(), w.rect());
     }
 
     // ------------------------------------------------------------------ rendering

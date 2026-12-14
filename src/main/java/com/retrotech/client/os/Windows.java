@@ -95,6 +95,15 @@ final class Windows {
         return w != null && w.maximized && w.anim == NONE;
     }
 
+    /** Какое-нибудь открытое окно заходит на место дока — док прячется, чтобы не лежать поверх приложения. */
+    boolean overDock() {
+        for (Win w : stack) {
+            if (w.minimized || w.anim == CLOSE || w.anim == MINIMIZE) continue;
+            if (w.x < Shell.DOCK_X + Shell.DOCK_W && w.x + w.w > Shell.DOCK_X && w.y + w.h > Shell.DOCK_Y) return true;
+        }
+        return false;
+    }
+
     private static int[] maxRect() {
         return new int[] {0, MAX_Y, OsDraw.W, OsDraw.H - MAX_Y};
     }
@@ -188,8 +197,11 @@ final class Windows {
     private void set(Win w, int[] r) {
         w.x = r[0];
         w.y = r[1];
-        w.w = Math.max(w.app.minWidth(), r[2]);
-        w.h = Math.max(w.app.minHeight(), r[3]);
+        w.w = Math.min(OsDraw.W, Math.max(w.app.minWidth(), r[2]));
+        w.h = Math.min(OsDraw.H - MAX_Y, Math.max(w.app.minHeight(), r[3]));
+        // окно целиком на экране: за рамку монитора не уезжает
+        w.x = Mth.clamp(w.x, 0, OsDraw.W - w.w);
+        w.y = Mth.clamp(w.y, MAX_Y, OsDraw.H - w.h);
         w.app.setSize(w.w, w.h);
     }
 
@@ -440,8 +452,8 @@ final class Windows {
                     grabX = Math.min(n[2] - 50, Math.max(44, grabX * n[2] / Math.max(1, w.w)));
                     set(w, new int[] {x - grabX, y - grabY, n[2], n[3]});
                 }
-                w.x = Mth.clamp(x - grabX, 40 - w.w, OsDraw.W - 40);
-                w.y = Mth.clamp(y - grabY, OsScreen.TOP - 1, OsDraw.H - 30);
+                w.x = Mth.clamp(x - grabX, 0, OsDraw.W - w.w);
+                w.y = Mth.clamp(y - grabY, MAX_Y, OsDraw.H - w.h);
                 // как в Windows: к левому/правому краю — половина экрана, к строке меню — весь экран
                 int was = snap;
                 snap = x <= 2 ? 1 : x >= OsDraw.W - 3 ? 2 : y <= Shell.MENU_H ? 3 : 0;

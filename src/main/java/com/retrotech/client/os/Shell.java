@@ -129,7 +129,7 @@ final class Shell {
     // ------------------------------------------------------------------ render
     void render(GuiGraphics g, int mx, int my, float pt) {
         boolean reveal = my >= H - 8 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y - 14, DOCK_W, DOCK_H + 18, mx, my));
-        dockHide = Anim.value(Anim.key(9, 9, 99), os.windows.fullscreen() && !reveal ? 1 : 0, 0.7F);
+        dockHide = Anim.value(Anim.key(9, 9, 99), (os.windows.fullscreen() || os.windows.overDock()) && !reveal ? 1 : 0, 0.7F);
         menuBar(g, mx, my);
         dock(g, pop == Pop.NONE ? mx : -999, my);
         g.pose().pushPose();

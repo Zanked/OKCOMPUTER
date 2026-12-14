@@ -248,8 +248,11 @@ final class OrdersView {
             int k = i / 2, cx = x0 + 10 + (k % 5) * 26, cy = LOW_Y + 22 + (k / 5) * 22;
             item(g, new ItemStack(e.item()), cx, cy, 16);
             g.pose().pushPose();
-            g.pose().translate(0, 0, 200);     // число поверх предмета, как в инвентаре
-            textRight(g, String.valueOf(e.count() * l.get(i + 1)), cx + 19, cy + 10, Theme.TEXT, true, 20);
+            g.pose().translate(0, 0, 400);     // число поверх предмета (блоки вроде торта рисуются «толстыми»)
+            String n = String.valueOf(e.count() * l.get(i + 1));
+            int nw = OsDraw.width(n, true) + 4;
+            rect(g, cx + 20 - nw, cy + 9, nw, 9, 2, 0xEE2A2A2E);
+            textRight(g, n, cx + 18, cy + 10, Theme.WHITE, true, 20);
             g.pose().popPose();
             paid[e.currency()] += e.price() * l.get(i + 1);
         }

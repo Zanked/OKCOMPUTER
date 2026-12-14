@@ -150,13 +150,19 @@ public class SettingsApp implements OsApp {
         return new int[] {X0 + 130, 91, w, Ui.BTN_H};
     }
 
+    /** Плитки «Светлое / Тёмное / Авто» — поровну по ширине группы (в узком окне не вылезают). */
+    private int modeX(int k) {
+        int step = Math.min(74, (CW - 20 - 56) / 2);
+        return X0 + 10 + k * step;
+    }
+
     // ---- appearance
     private void appearance(GuiGraphics g, int mx, int my) {
         Ui.group(g, X0, 26, CW, 86);
         text(g, tr("os.retrotech.set.mode"), X0 + 10, 34, Theme.TEXT, true, CW - 20);
         int mode = OsConfig.APPEARANCE.get();
         for (int k = 0; k < 3; k++) {
-            int x = X0 + 10 + k * 74, y = 47;
+            int x = modeX(k), y = 47;
             miniWindow(g, x, y, k);
             if (k == mode) {
                 outline(g, x - 2, y - 2, 60, 40, 4, Theme.ACCENT);
@@ -296,7 +302,7 @@ public class SettingsApp implements OsApp {
             }
             case 1 -> {
                 for (int k = 0; k < 3; k++) {
-                    if (in(X0 + 10 + k * 74, 47, 56, 47, mx, my)) { os.click(); set(OsConfig.APPEARANCE, k); return true; }
+                    if (in(modeX(k), 47, 56, 47, mx, my)) { os.click(); set(OsConfig.APPEARANCE, k); return true; }
                 }
                 for (int k = 0; k < Theme.ACCENTS.length; k++) {
                     if (in(X0 + 9 + k * 17, 138, 13, 13, mx, my)) { os.click(); set(OsConfig.ACCENT, k); return true; }

@@ -1,6 +1,9 @@
 package com.retrotech.client.os.apps;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL12;
 import com.retrotech.RetroTech;
 import com.retrotech.client.os.OsDraw;
 import net.minecraft.client.Minecraft;
@@ -10,11 +13,10 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * Переливающийся фон из цветов обложки: несколько мягких пятен медленно плывут и смешиваются, на басах фон
- * чуть вспыхивает. Считается в половинном разрешении (пиксель фона = 2x2 пикселя экрана) и квантуется
- * с упорядоченным дизерингом — получается живой, но пиксельный градиент. Текстура обновляется каждый кадр.
+ * чуть вспыхивает. Считается в маленькой текстуре без квантования и растягивается с линейным сглаживанием —
+ * получается чистый плавный градиент без зерна. Текстура обновляется каждый кадр (и это дёшево: она крошечная).
  */
 final class Flow {
-    private static final int[] BAYER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
     private static int serial;
 
     private final ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "os_flow/" + serial++);
@@ -43,6 +45,10 @@ final class Flow {
             th = bh;
             tex = new DynamicTexture(new NativeImage(bw, bh, false));
             Minecraft.getInstance().getTextureManager().register(id, tex);
+            tex.setFilter(true, false);                                   // плавное растяжение
+            tex.bind();
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
+            RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
         }
         long now = System.nanoTime();
         float dt = Math.min(0.1F, (now - last) / 1e9F);
@@ -67,7 +73,7 @@ final class Flow {
         started = true;
         fill(bw, bh, energy);
         tex.upload();
-        OsDraw.blit(g, id, x, y, bw * cell, bh * cell, 0, 0, bw, bh, bw, bh);
+        OsDraw.blit(g, id, x, y, w, h, 0, 0, bw, bh, bw, bh);
     }
 
     private static int mixDark(int a, int b) {
@@ -108,19 +114,14 @@ final class Flow {
                     sw += wgt;
                 }
                 float k = (1 - dim) / sw;
-                float th = (BAYER[(py & 3) << 2 | (px & 3)] + 0.5F) / 16F;
-                int r = q(sr * k, th), gg = q(sg * k, th), b = q(sb * k, th);
+                int r = q(sr * k), gg = q(sg * k), b = q(sb * k);
                 img.setPixelRGBA(px, py, 0xFF000000 | b << 16 | gg << 8 | r);   // ABGR
             }
         }
     }
 
-    /** Квантование канала шагом 12 с упорядоченным дизерингом. */
-    private static int q(float v, float threshold) {
-        float s = v / 12F;
-        int base = (int) s;
-        int out = (s - base > threshold ? base + 1 : base) * 12;
-        return Math.max(0, Math.min(255, out));
+    private static int q(float v) {
+        return Math.max(0, Math.min(255, Math.round(v)));
     }
 
     void release() {

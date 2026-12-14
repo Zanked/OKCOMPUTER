@@ -22,7 +22,7 @@ import net.minecraft.client.gui.GuiGraphics;
 final class NowPlaying {
     private final OsScreen os;
     private final Runnable close;
-    private final Flow flow = new Flow(2, 0.36F);
+    private final Flow flow = new Flow(8, 0.36F);
     private final float[] bands = new float[3], smooth = new float[3];
     private float[] bars = new float[0];
     /** Что сейчас тянут: 1 — перемотка, 2 — громкость. */

@@ -52,7 +52,7 @@ public class MusicApp implements OsApp {
     private View beforeNow = View.HOME;
     private final NowPlaying now;
     /** Переливающийся фон баннера на главной, пока что-то играет. */
-    private final Flow bannerFlow = new Flow(2, 0.18F);
+    private final Flow bannerFlow = new Flow(6, 0.18F);
     private final float[] bands = new float[3];
     private float bass;
 

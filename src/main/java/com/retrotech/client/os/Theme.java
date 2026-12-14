@@ -4,7 +4,7 @@ import com.retrotech.config.OsConfig;
 import net.minecraft.client.Minecraft;
 
 /**
- * Палитра Lagoon OS: светлая и тёмная тема (или «авто» — по времени суток мира) и цвет акцента.
+ * Палитра ParanoidOS: светлая и тёмная тема (или «авто» — по времени суток мира) и цвет акцента.
  * Значения пересчитываются раз в кадр в {@link #update()}; все цвета ARGB.
  */
 public final class Theme {

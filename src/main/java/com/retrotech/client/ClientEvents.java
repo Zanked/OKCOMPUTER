@@ -50,6 +50,13 @@ public final class ClientEvents {
         event.setFOV(Mth.lerp(CameraAnim.value(), fov, Math.min(fov, target)));
     }
 
+    /** Матрицы кадра — чтобы переводить мышь в пиксели экрана монитора. */
+    @SubscribeEvent
+    public static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        com.retrotech.client.os.MonitorView.capture(event.getProjectionMatrix(), event.getModelViewMatrix(), event.getCamera().getPosition());
+    }
+
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
         if (camera()) event.setCanceled(true);

@@ -24,7 +24,8 @@ public final class Ui {
     public static int button(GuiGraphics g, int x, int y, String label, Sprite icon, boolean primary, int fill, boolean hover) {
         int w = buttonWidth(label, icon);
         int bg = primary ? fill : Theme.CONTROL;
-        if (hover) bg = Theme.mix(bg, primary ? 0xFF000000 : Theme.dark ? 0xFFFFFFFF : 0xFF000000, 0.1F);
+        float h = Anim.hover(x, y, 1, hover);
+        bg = Theme.mix(bg, primary ? 0xFF000000 : Theme.dark ? 0xFFFFFFFF : 0xFF000000, 0.1F * h);
         int fg = primary ? Theme.WHITE : Theme.TEXT;
         pill(g, x, y, w, BTN_H, bg);
         int cx = x + 8;
@@ -38,14 +39,16 @@ public final class Ui {
 
     /** Квадратная кнопка-значок h x h (прозрачная, подсветка при наведении). */
     public static void iconButton(GuiGraphics g, Sprite icon, int x, int y, int size, int color, boolean hover) {
-        if (hover) rect(g, x, y, size, size, 2, Theme.HOVER);
+        float h = Anim.hover(x, y, 2, hover);
+        if (h > 0.02F) rect(g, x, y, size, size, 2, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * h)));
         glyph(g, icon, x + (size - icon.w()) / 2, y + (size - icon.h()) / 2, color);
     }
 
     /** Переключатель 18x10. */
     public static void toggle(GuiGraphics g, int x, int y, boolean on) {
-        pill(g, x, y, 18, 10, on ? Theme.ACCENT : Theme.CONTROL2);
-        disc(g, on ? x + 9 : x + 1, y + 1, 8, Theme.WHITE);
+        float k = Anim.to(Anim.key(x, y, 3), on, 1.2F);
+        pill(g, x, y, 18, 10, Theme.mix(Theme.CONTROL2, Theme.ACCENT, k));
+        disc(g, x + 1 + Math.round(8 * k), y + 1, 8, Theme.WHITE);
     }
 
     /** Слайдер высотой 9: дорожка 3 px, ручка 9 px. */
@@ -71,10 +74,10 @@ public final class Ui {
             int sx = x + w * i / n, sw = x + w * (i + 1) / n - sx;
             boolean over = in(sx, y, sw, h, mx, my);
             if (over) hit = i;
-            if (i == sel) {
-                rect(g, sx + 1, y + 1, sw - 2, h - 2, 2, Theme.dark ? 0xFF636366 : Theme.WHITE);
-            } else if (over) rect(g, sx + 1, y + 1, sw - 2, h - 2, 2, Theme.HOVER);
-            else if (i > 0 && i != sel + 1) fill(g, sx, y + 3, 1, h - 6, Theme.CONTROL2);
+            float on = Anim.to(Anim.key(sx, y, 6), i == sel, 1.4F), hv = Anim.hover(sx, y, 7, over && i != sel);
+            if (on > 0.02F) rect(g, sx + 1, y + 1, sw - 2, h - 2, 2, Theme.alpha(Theme.dark ? 0xFF636366 : Theme.WHITE, (int) (255 * on)));
+            if (hv > 0.02F) rect(g, sx + 1, y + 1, sw - 2, h - 2, 2, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
+            if (i > 0 && i != sel && i != sel + 1) fill(g, sx, y + 3, 1, h - 6, Theme.CONTROL2);
             textCentered(g, labels[i], sx + sw / 2, ty(y, h), Theme.TEXT, i == sel, sw - 4);
         }
         return hit;
@@ -92,8 +95,9 @@ public final class Ui {
 
     /** Строка боковой панели: значок цвета акцента и подпись; выбранная — серая подложка. */
     public static void sideItem(GuiGraphics g, int x, int y, int w, Sprite icon, String label, boolean selected, boolean hover) {
-        if (selected) rect(g, x, y, w, SIDE_ROW, 2, Theme.SIDE_SEL);
-        else if (hover) rect(g, x, y, w, SIDE_ROW, 2, Theme.HOVER);
+        float h = Anim.hover(x, y, 4, hover && !selected), s = Anim.to(Anim.key(x, y, 5), selected, 1.4F);
+        if (s > 0.02F) rect(g, x, y, w, SIDE_ROW, 2, Theme.alpha(Theme.SIDE_SEL, (int) ((Theme.SIDE_SEL >>> 24) * s)));
+        if (h > 0.02F) rect(g, x, y, w, SIDE_ROW, 2, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * h)));
         if (icon != null) glyph(g, icon, x + 4 + (9 - icon.w()) / 2, y + (SIDE_ROW - icon.h()) / 2, Theme.ACCENT);
         text(g, label, x + 17, ty(y, SIDE_ROW), Theme.TEXT, false, w - 20);
     }
@@ -121,6 +125,19 @@ public final class Ui {
         int w = Math.max(9, width(s, false) + 4);
         pill(g, cx - w / 2, y, w, 9, bg);
         textCentered(g, s, cx, y + 1, fg, false, 40);
+    }
+
+    /**
+     * Плавная смена страницы: поверх нового содержимого гаснет заливка цветом фона (160 мс).
+     * since — System.nanoTime() момента смены.
+     */
+    public static void fadeIn(GuiGraphics g, int x, int y, int w, int h, long since, int bg) {
+        float t = (System.nanoTime() - since) / 1e9F / 0.16F;
+        if (t >= 1 || since == 0) return;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 250);
+        fill(g, x, y, w, h, Theme.alpha(bg, (int) (255 * (1 - Anim.easeOut(t)))));
+        g.pose().popPose();
     }
 
     /** Подсказка над точкой (cx, bottom). */

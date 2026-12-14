@@ -18,7 +18,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /** «Настройки» в духе системных настроек: боковая панель с цветными значками, справа — сгруппированные строки. */
 public class SettingsApp implements OsApp {
-    private static final int WIDTH = 372, HEIGHT = 248, SIDE = 116, X0 = 128, CW = 232, ROW_H = 22;
+    private static final int SIDE = 116, X0 = 128, ROW_H = 22;
+    private int w = 372, h = 248, CW = 232;
+    private long pageAt;
     private static final Sprite[] ICONS = {OsAtlas.G_IMAGE, OsAtlas.G_APPEARANCE, OsAtlas.G_SUN, OsAtlas.G_SPEAKER, OsAtlas.G_GEAR};
     private static final int[] COLORS = {0xFF32ADE6, 0xFF3A3A3F, 0xFF007AFF, 0xFFFF2D55, 0xFF8E8E93};
     private static final int SLIDER_W = 100;
@@ -43,20 +45,47 @@ public class SettingsApp implements OsApp {
 
     @Override
     public int width() {
-        return WIDTH;
+        return w;
+    }
+
+    @Override
+    public void setSize(int w, int h) {
+        this.w = w;
+        this.h = h;
+        CW = w - X0 - 12;
+    }
+
+    @Override
+    public int defaultWidth() {
+        return 372;
+    }
+
+    @Override
+    public int defaultHeight() {
+        return 248;
+    }
+
+    @Override
+    public int minWidth() {
+        return 340;
+    }
+
+    @Override
+    public int minHeight() {
+        return 200;
     }
 
     @Override
     public int height() {
-        return HEIGHT;
+        return h;
     }
 
     // ------------------------------------------------------------------ render
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        rect(g, 0, 0, SIDE, HEIGHT, 3, Theme.SIDEBAR, TL | BL);
-        fill(g, SIDE - 1, 0, 1, HEIGHT, Theme.dark ? 0xFF000000 : 0x1A000000);
-        rect(g, SIDE, 0, WIDTH - SIDE, HEIGHT, 3, Theme.BG2, TR | BR);
+        rect(g, 0, 0, SIDE, h, 3, Theme.SIDEBAR, TL | BL);
+        fill(g, SIDE - 1, 0, 1, h, Theme.dark ? 0xFF000000 : 0x1A000000);
+        rect(g, SIDE, 0, w - SIDE, h, 3, Theme.BG2, TR | BR);
 
         var player = Minecraft.getInstance().player;
         if (player != null) {
@@ -82,11 +111,13 @@ public class SettingsApp implements OsApp {
             case 3 -> sound(g, mx, my);
             default -> general(g, mx, my);
         }
+        Ui.fadeIn(g, SIDE, 0, w - SIDE, h, pageAt, Theme.BG2);
     }
 
     // ---- wallpapers
-    private static int[] thumb(int k) {
-        return new int[] {X0 + (k % 3) * 80, 116 + (k / 3) * 64, 72, 48};
+    private int[] thumb(int k) {
+        int c = Math.max(1, (CW + 8) / 80);
+        return new int[] {X0 + (k % c) * 80, 116 + (k / c) * 64, 72, 48};
     }
 
     private void wallpapers(GuiGraphics g, int mx, int my) {
@@ -172,12 +203,12 @@ public class SettingsApp implements OsApp {
     }
 
     // ---- rows
-    private static void rowLabel(GuiGraphics g, int i, String label, int color) {
+    private void rowLabel(GuiGraphics g, int i, String label, int color) {
         text(g, label, X0 + 10, 26 + i * ROW_H + 8, color, false, 120);
         if (i > 0) Ui.separator(g, X0 + 10, 26 + i * ROW_H, CW - 20);
     }
 
-    private static int sliderX() {
+    private int sliderX() {
         return X0 + CW - 10 - SLIDER_W;
     }
 
@@ -212,7 +243,7 @@ public class SettingsApp implements OsApp {
 
     private void general(GuiGraphics g, int mx, int my) {
         Ui.group(g, X0, 26, CW, 92);
-        glyph(g, OsAtlas.G_LOGO_BIG, X0 + 10, 48, Theme.ACCENT, 3);
+        sprite(g, OsAtlas.EYE, X0 + 10, 42);
         textBig(g, tr("os.retrotech.name"), X0 + 56, 36, Theme.TEXT, 2, true, CW - 62);
         text(g, tr("os.retrotech.version"), X0 + 56, 54, Theme.TEXT2, false, CW - 62);
         var level = Minecraft.getInstance().level;
@@ -231,8 +262,8 @@ public class SettingsApp implements OsApp {
         String[] seg = {tr("os.retrotech.set.h12"), tr("os.retrotech.set.h24")};
         Ui.segmented(g, X0 + CW - 80, y0 + 4, 70, 14, seg, OsConfig.CLOCK_24H.get() ? 1 : 0, mx, my);
         Ui.separator(g, X0 + 10, y0 + ROW_H, CW - 20);
-        boolean over = in(X0, y0 + ROW_H, CW, ROW_H, mx, my);
-        if (over) rect(g, X0 + 1, y0 + ROW_H + 1, CW - 2, ROW_H - 2, 2, Theme.HOVER);
+        float over = com.retrotech.client.os.Anim.hover(X0, y0 + ROW_H, 30, in(X0, y0 + ROW_H, CW, ROW_H, mx, my));
+        if (over > 0.02F) rect(g, X0 + 1, y0 + ROW_H + 1, CW - 2, ROW_H - 2, 2, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * over)));
         glyph(g, OsAtlas.G_POWER, X0 + 10, y0 + ROW_H + 6, Theme.BAD);
         text(g, tr("os.retrotech.set.power"), X0 + 24, y0 + ROW_H + 8, Theme.BAD, false, 150);
         glyph(g, OsAtlas.G_CHEV_R, X0 + CW - 14, y0 + ROW_H + 7, Theme.TEXT3);
@@ -244,6 +275,7 @@ public class SettingsApp implements OsApp {
         for (int k = 0; k < ICONS.length; k++) {
             if (in(5, 52 + k * 16, SIDE - 10, 14, mx, my)) {
                 os.click();
+                if (page != k) pageAt = System.nanoTime();
                 page = k;
                 return true;
             }

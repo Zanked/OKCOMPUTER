@@ -26,7 +26,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** Пакеты Lagoon OS. Всё, что меняет мир, проверяется на сервере: расстояние, блок, цены. */
+/** Пакеты ParanoidOS. Всё, что меняет мир, проверяется на сервере: расстояние, блок, цены. */
 public final class ModNetwork {
     private static final double MAX_DIST_SQ = 8 * 8;
 

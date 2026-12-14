@@ -23,8 +23,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * курьер (чаевые, оценка, отмена) и что лежит в посылке. Всё обновляется пакетами сервера, отсчёт идёт локально.
  */
 final class OrdersView {
-    private static final int CX = ShopApp.CX, CW = ShopApp.CW;
-    private static final int TRACK_Y = 42, TRACK_H = 104, LOW_Y = 152, LOW_H = 96, HALF = 152;
+    private static final int CX = ShopApp.CX;
+    /** Ширина содержимого текущего окна (задаётся перед отрисовкой и кликом). */
+    private static int CW = 312, HALF = 152;
+    private static final int TRACK_Y = 42, TRACK_H = 104, LOW_Y = 152, LOW_H = 96;
+
+    private static void layout(ShopApp app) {
+        CW = app.cw();
+        HALF = (CW - 8) / 2;
+    }
     private static final Sprite[] FACES = {OsAtlas.CAT_FACE_GINGER, OsAtlas.CAT_FACE_GREY, OsAtlas.CAT_FACE_CREAM, OsAtlas.CAT_FACE_TUXEDO};
     private static final Sprite[][] RIDE = {{OsAtlas.CAT_RIDE_GINGER_0, OsAtlas.CAT_RIDE_GINGER_1}, {OsAtlas.CAT_RIDE_GREY_0, OsAtlas.CAT_RIDE_GREY_1},
             {OsAtlas.CAT_RIDE_CREAM_0, OsAtlas.CAT_RIDE_CREAM_1}, {OsAtlas.CAT_RIDE_TUXEDO_0, OsAtlas.CAT_RIDE_TUXEDO_1}};
@@ -45,6 +52,7 @@ final class OrdersView {
 
     // ------------------------------------------------------------------ render
     static void render(ShopApp app, GuiGraphics g, int mx, int my) {
+        layout(app);
         List<OrderView> list = ClientOrders.forShop(app.shopIndex());
         OrderView v = selected(app, list);
         if (v == null) {
@@ -256,6 +264,7 @@ final class OrdersView {
 
     // ------------------------------------------------------------------ input
     static boolean click(ShopApp app, int mx, int my) {
+        layout(app);
         List<OrderView> list = ClientOrders.forShop(app.shopIndex());
         OrderView v = selected(app, list);
         if (v == null) {

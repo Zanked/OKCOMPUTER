@@ -57,7 +57,7 @@ public final class OsDraw {
         });
     }
 
-    private static int[] corner(int r) {
+    public static int[] corner(int r) {
         return r < CORNER.length ? CORNER[Math.max(0, r)] : circle(2 * r);
     }
 

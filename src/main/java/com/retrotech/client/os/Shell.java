@@ -13,13 +13,16 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Строка меню (логотип, приложение, часы, пункт управления), док и всплывающие меню. */
+/**
+ * Строка меню (фирменный глаз ParanoidOS слева, справа музыка, пункт управления и часы — без названий приложений),
+ * док (подпрыгивающие иконки, подсказки, прячется под развёрнутым окном) и всплывающие меню, которые проявляются.
+ */
 final class Shell {
     static final int MENU_H = 12;
-    static final int DOCK_Y = 284, DOCK_H = 32, SLOT = 28, DOCK_W = 4 + 4 * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
+    static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + 4 * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
 
-    private enum Pop { NONE, LOGO, APP, CC }
+    private enum Pop { NONE, LOGO, CC }
 
     private final OsScreen os;
     private Pop pop = Pop.NONE;
@@ -27,7 +30,13 @@ final class Shell {
     private long bounceAt;
     /** Слайдер пункта управления, который сейчас тянут: 0 — яркость, 1 — громкость. */
     private int dragging = -1;
-    private int ccIconX = W, noteX = W, appX, appW;
+    private int ccIconX = W, noteX = W;
+    /** Меню, которое сейчас гаснет (для плавного закрытия), и когда оно открылось / закрылось. */
+    private Pop fading = Pop.NONE;
+    private long popAt, fadeAt;
+    private final GlLayer fx = new GlLayer(W, H);
+    /** Насколько спрятан док (0 — на месте, 1 — уехал вниз). */
+    private float dockHide;
 
     private Sprite noteIcon;
     private String noteTitle, noteBody;
@@ -42,7 +51,27 @@ final class Shell {
     }
 
     void closePopover() {
+        if (pop != Pop.NONE) {
+            fading = pop;
+            fadeAt = System.nanoTime();
+        }
         pop = Pop.NONE;
+    }
+
+    private void openPopover(Pop p) {
+        pop = p;
+        popAt = System.nanoTime();
+        fading = Pop.NONE;
+    }
+
+    /** Сдвиг дока вниз в пикселях. */
+    int dockOffset() {
+        return Math.round(DOCK_H * 1.25F * dockHide);
+    }
+
+    /** Куда сворачивается окно приложения k (иконка в доке). */
+    int[] slotRect(int k) {
+        return new int[] {slotX(k), DOCK_Y + 4 + dockOffset(), 28, 28};
     }
 
     /** Уведомление в правом верхнем углу (как системные баннеры): значок приложения, заголовок, текст. */
@@ -77,7 +106,7 @@ final class Shell {
     }
 
     boolean overChrome(int x, int y) {
-        return y < MENU_H + 1 || in(DOCK_X, DOCK_Y, DOCK_W, DOCK_H, x, y) || (pop != Pop.NONE && inR(popRect(), x, y));
+        return y < MENU_H + 1 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y + dockOffset(), DOCK_W, DOCK_H, x, y)) || (pop != Pop.NONE && inR(popRect(pop), x, y));
     }
 
     private static boolean inR(int[] r, int x, int y) {
@@ -86,39 +115,47 @@ final class Shell {
 
     // ------------------------------------------------------------------ render
     void render(GuiGraphics g, int mx, int my, float pt) {
+        boolean reveal = my >= H - 8 || (dockHide < 0.5F && in(DOCK_X, DOCK_Y - 14, DOCK_W, DOCK_H + 18, mx, my));
+        dockHide = Anim.value(Anim.key(9, 9, 99), os.windows.fullscreen() && !reveal ? 1 : 0, 0.7F);
         menuBar(g, mx, my);
         dock(g, pop == Pop.NONE ? mx : -999, my);
         g.pose().pushPose();
         g.pose().translate(0, 0, 40);
         notification(g);
         g.pose().popPose();
-        if (pop != Pop.NONE) {
-            g.pose().pushPose();
-            g.pose().translate(0, 0, 50);
-            switch (pop) {
-                case LOGO -> menu(g, logoItems(), 4, MENU_H + 1, mx, my);
-                case APP -> menu(g, appItems(), appX - 4, MENU_H + 1, mx, my);
-                case CC -> controlCenter(g, mx, my, pt);
-                default -> {}
+        // меню проявляются и чуть съезжают вниз (120 мс), при закрытии — гаснут
+        Pop shown = pop != Pop.NONE ? pop : fading;
+        if (shown == Pop.NONE) return;
+        float a;
+        if (pop != Pop.NONE) a = Anim.easeOut((System.nanoTime() - popAt) / 1e9F / 0.12F);
+        else {
+            a = 1 - (System.nanoTime() - fadeAt) / 1e9F / 0.1F;
+            if (a <= 0) {
+                fading = Pop.NONE;
+                return;
             }
-            g.pose().popPose();
         }
+        GuiGraphics lg = fx.begin();
+        switch (shown) {
+            case LOGO -> menu(lg, logoItems(), 4, MENU_H + 1, pop != Pop.NONE ? mx : -999, my);
+            case CC -> controlCenter(lg, pop != Pop.NONE ? mx : -999, my, pt);
+            default -> {}
+        }
+        fx.end(lg);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 50);
+        fx.draw(g, 0, 0, W, H, 0, Math.round(-4 * (1 - a)), W, H, a);
+        g.pose().popPose();
     }
 
     private void menuBar(GuiGraphics g, int mx, int my) {
         fill(g, 0, 0, W, MENU_H, Theme.MENUBAR);
         fill(g, 0, MENU_H, W, 1, Theme.dark ? 0x66000000 : 0x14000000);
         int fg = Theme.MENUTEXT;
-        boolean overLogo = in(3, 0, 15, MENU_H, mx, my);
-        if (pop == Pop.LOGO || overLogo && pop == Pop.NONE) rect(g, 3, 1, 15, MENU_H - 2, 2, Theme.dark ? 0x33FFFFFF : 0x1F000000);
-        glyph(g, OsAtlas.G_LOGO, 7, 1, fg);
-        String name = os.front != null ? os.front.title() : tr("os.retrotech.shell.desktop");
-        appX = 24;
-        appW = width(name, true);
-        if (os.front != null && (pop == Pop.APP || in(appX - 4, 0, appW + 8, MENU_H, mx, my) && pop == Pop.NONE)) {
-            rect(g, appX - 4, 1, appW + 8, MENU_H - 2, 2, Theme.dark ? 0x33FFFFFF : 0x1F000000);
-        }
-        text(g, name, appX, 2, fg, true, 200);
+        boolean overLogo = in(2, 0, 19, MENU_H, mx, my);
+        float h = Anim.to(Anim.key(2, 0, 50), pop == Pop.LOGO || overLogo && pop == Pop.NONE, 1.5F);
+        if (h > 0.02F) rect(g, 2, 1, 19, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * h)));
+        glyph(g, OsAtlas.G_LOGO, 6, 2, fg);
 
         Level level = Minecraft.getInstance().level;
         int x = W - 8;
@@ -129,7 +166,8 @@ final class Shell {
             x -= width(clock, false) + 10;
         }
         ccIconX = x - 9;
-        if (pop == Pop.CC || in(ccIconX - 3, 0, 15, MENU_H, mx, my) && pop == Pop.NONE) rect(g, ccIconX - 3, 1, 15, MENU_H - 2, 2, Theme.dark ? 0x33FFFFFF : 0x1F000000);
+        float hc = Anim.to(Anim.key(3, 0, 50), pop == Pop.CC || in(ccIconX - 3, 0, 15, MENU_H, mx, my) && pop == Pop.NONE, 1.5F);
+        if (hc > 0.02F) rect(g, ccIconX - 3, 1, 15, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * hc)));
         glyph(g, OsAtlas.G_CC, ccIconX, 1, fg);
         x = ccIconX - 8;
         if (MusicPlayer.current() != null) {
@@ -151,31 +189,37 @@ final class Shell {
     }
 
     private void dock(GuiGraphics g, int mx, int my) {
-        rect(g, DOCK_X, DOCK_Y, DOCK_W, DOCK_H, 4, Theme.DOCK);
-        outline(g, DOCK_X, DOCK_Y, DOCK_W, DOCK_H, 4, Theme.DOCK_EDGE);
+        int off = dockOffset();
+        if (off >= DOCK_H + 6) return;
+        int dy = DOCK_Y + off;
+        rect(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK);
+        outline(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK_EDGE);
         String tip = null;
         int tipX = 0;
+        float tipA = 0;
         for (int k = 0; k <= os.apps.length; k++) {
-            int x = slotX(k), y = DOCK_Y + 4;
-            boolean over = in(x - 2, DOCK_Y, SLOT, DOCK_H, mx, my);
+            int x = slotX(k);
+            boolean over = in(x - 2, dy, SLOT, DOCK_H, mx, my);
+            float lift = Anim.to(Anim.key(k, 0, 60), over, 1.3F);
+            int y = dy + 4 - Math.round(4 * lift);
             OsApp app = k < os.apps.length ? os.apps[k] : null;
-            if (over) y -= 2;
             if (app != null && app == bounceApp) {
                 float age = (System.nanoTime() - bounceAt) / 1e9F;
-                if (age < 0.62F) y -= Math.round(6 * Math.abs(Math.sin(age * Math.PI / 0.31F)) * (1 - age / 0.62F));
+                if (age < 0.7F) y -= Math.round(7 * Math.abs(Math.sin(age * Math.PI / 0.35F)) * (1 - age / 0.7F));
             }
             sprite(g, app != null ? os.icons[k] : OsAtlas.APP_FOLDER, x, y);
-            if (app != null && os.running.contains(app)) fill(g, x + 11, DOCK_Y + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
+            if (app != null && os.running(app)) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
             int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : 0;
-            if (orders > 0) Ui.counter(g, x + 21, y - 2, orders, 0xFFFF3B30, Theme.WHITE);   // активные заказы
-            if (over) {
+            if (orders > 0) Ui.counter(g, x + 25, y - 2, orders, 0xFFFF3B30, Theme.WHITE);   // активные заказы
+            if (lift > tipA) {
+                tipA = lift;
                 tip = app != null ? app.title() : tr("os.retrotech.shell.folder");
-                tipX = x + 12;
+                tipX = x + 14;
             }
         }
         int sx = DOCK_X + 4 + 4 * SLOT + 4;
-        fill(g, sx, DOCK_Y + 5, 1, DOCK_H - 10, Theme.dark ? 0x33FFFFFF : 0x26000000);
-        if (tip != null) tooltip(g, tip, tipX, DOCK_Y - 4);
+        fill(g, sx, dy + 6, 1, DOCK_H - 12, Theme.dark ? 0x33FFFFFF : 0x26000000);
+        if (tip != null && tipA > 0.35F) tooltip(g, tip, tipX, dy - 4 - Math.round(3 * (1 - tipA)));
     }
 
     private static void tooltip(GuiGraphics g, String s, int cx, int bottom) {
@@ -199,14 +243,6 @@ final class Shell {
                 new Item(tr("os.retrotech.shell.shutdown"), os::shutdown)};
     }
 
-    private Item[] appItems() {
-        OsApp app = os.front;
-        if (app == null) return new Item[0];
-        return new Item[] {
-                new Item(tr("os.retrotech.shell.minimize"), os::minimize),
-                new Item(tr("os.retrotech.shell.quit", app.title()), () -> os.close(app))};
-    }
-
     static void openFolder() {
         Library.rescan();
         Util.getPlatform().openFile(Library.folder().toFile());
@@ -224,10 +260,9 @@ final class Shell {
         return h;
     }
 
-    private int[] popRect() {
-        return switch (pop) {
+    private int[] popRect(Pop p) {
+        return switch (p) {
             case LOGO -> new int[] {4, MENU_H + 1, menuWidth(logoItems()), menuHeight(logoItems())};
-            case APP -> new int[] {appX - 4, MENU_H + 1, menuWidth(appItems()), menuHeight(appItems())};
             case CC -> new int[] {CC_X, CC_Y, CC_W, CC_H};
             default -> new int[] {0, 0, 0, 0};
         };
@@ -266,7 +301,7 @@ final class Shell {
                 continue;
             }
             if (OsDraw.in(x + 3, iy, w - 6, 12, mx, my)) {
-                pop = Pop.NONE;
+                closePopover();
                 i.action.run();
                 return true;
             }
@@ -347,7 +382,7 @@ final class Shell {
         if (OsDraw.in(x + 38, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
         if (OsDraw.in(x + 67, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
         if (OsDraw.in(x + 96, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.next(); return true; }
-        if (OsDraw.in(x + 6, y + 106, CC_W - 12, 22, mx, my)) { pop = Pop.NONE; os.openApp(2); return true; }
+        if (OsDraw.in(x + 6, y + 106, CC_W - 12, 22, mx, my)) { closePopover(); os.openApp(2); return true; }
         return true;
     }
 
@@ -374,37 +409,35 @@ final class Shell {
     // ------------------------------------------------------------------ clicks
     boolean click(int mx, int my) {
         if (pop != Pop.NONE) {
-            int[] r = popRect();
+            int[] r = popRect(pop);
             if (inR(r, mx, my)) {
                 switch (pop) {
                     case LOGO -> clickMenu(logoItems(), r[0], r[1], mx, my);
-                    case APP -> clickMenu(appItems(), r[0], r[1], mx, my);
                     case CC -> clickControlCenter(mx, my);
                     default -> {}
                 }
                 return true;
             }
             Pop was = pop;
-            pop = Pop.NONE;
+            closePopover();
             if (my >= MENU_H + 1) return true;       // клик мимо меню только закрывает его
-            if (was == Pop.LOGO && in(3, 0, 15, MENU_H, mx, my)) return true;
+            if (was == Pop.LOGO && in(2, 0, 19, MENU_H, mx, my)) return true;
             if (was == Pop.CC && in(ccIconX - 3, 0, 15, MENU_H, mx, my)) return true;
-            if (was == Pop.APP && in(appX - 4, 0, appW + 8, MENU_H, mx, my)) return true;
         }
         if (my < MENU_H + 1) {
-            if (in(3, 0, 15, MENU_H, mx, my)) { os.click(); pop = Pop.LOGO; }
-            else if (os.front != null && in(appX - 4, 0, appW + 8, MENU_H, mx, my)) { os.click(); pop = Pop.APP; }
-            else if (in(ccIconX - 3, 0, 15, MENU_H, mx, my)) { os.click(); pop = Pop.CC; }
+            if (in(2, 0, 19, MENU_H, mx, my)) { os.click(); openPopover(Pop.LOGO); }
+            else if (in(ccIconX - 3, 0, 15, MENU_H, mx, my)) { os.click(); openPopover(Pop.CC); }
             else if (in(noteX - 3, 0, 15, MENU_H, mx, my)) { os.click(); MusicPlayer.toggle(); }
             return true;
         }
-        if (in(DOCK_X, DOCK_Y, DOCK_W, DOCK_H, mx, my)) {
+        int dy = DOCK_Y + dockOffset();
+        if (dockHide < 0.5F && in(DOCK_X, dy, DOCK_W, DOCK_H, mx, my)) {
             for (int k = 0; k <= os.apps.length; k++) {
-                if (!in(slotX(k) - 2, DOCK_Y, SLOT, DOCK_H, mx, my)) continue;
+                if (!in(slotX(k) - 2, dy, SLOT, DOCK_H, mx, my)) continue;
                 if (k == os.apps.length) {
                     os.click();
                     openFolder();
-                } else if (os.front == os.apps[k]) os.minimize();
+                } else if (os.front() == os.apps[k]) os.minimize();
                 else os.openApp(k);
                 return true;
             }

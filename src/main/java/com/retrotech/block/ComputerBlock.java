@@ -28,7 +28,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * Ретро-компьютер 80-х: ЭЛТ-монитор на плоском системном блоке, компактная клавиатура и мышь.
- * ПКМ включает его и открывает Lagoon OS; включённый экран рисует {@code ComputerRenderer}.
+ * ПКМ включает его и открывает ParanoidOS; включённый экран рисует {@code ComputerRenderer}.
  */
 public class ComputerBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);

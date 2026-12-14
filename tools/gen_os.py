@@ -1,4 +1,4 @@
-"""Lagoon OS 2 asset generator: pixel art at 1:1 with the 480x320 OS canvas.
+"""ParanoidOS asset generator: pixel art at 1:1 with the 480x320 OS canvas.
 
 Every texture here is drawn pixel by pixel (no anti-aliasing): one texture pixel is one OS pixel on screen,
 and the OS is shown with a whole number of physical pixels per OS pixel, so nothing is ever resampled.
@@ -84,28 +84,13 @@ G = {}
 def glyph(name, s): G[name] = [r for r in s.strip("\n").split("\n")]
 
 glyph("logo", """
-...X...
-..XXX..
-..XXX..
-.XXXXX.
-XXXXXXX
-X.XXXXX
-X.XXXXX
-.X.XXX.
-..XXX..""")
-glyph("logo_big", """
-....X....
-....X....
-...XXX...
-...XXX...
-..XXXXX..
-.XXXXXXX.
-.X.XXXXX.
-X.XXXXXXX
-X.XXXXXXX
-X.XXXXXXX
-.X.XXXXX.
-..XXXXX..""")
+...XXXXX...
+.XX.....XX.
+X...XXX...X
+X..XXX.X..X
+X...XXX...X
+.XX.....XX.
+...XXXXX...""")
 glyph("home", """
 ....X....
 ...XXX...
@@ -544,6 +529,187 @@ def folder_icon():
     return im
 C["app_folder"] = folder_icon()
 
+
+# ---- ParanoidOS dock icons, 28x28: superellipse tile, top-lit gradient, same-hue rim, white symbol with soft shadow
+def squircle(n=28, power=5.0):
+    r = n / 2; m = [[False] * n for _ in range(n)]
+    for y in range(n):
+        for x in range(n):
+            dx, dy = abs(x + 0.5 - r) / r, abs(y + 0.5 - r) / r
+            m[y][x] = dx ** power + dy ** power <= 1.0
+    return m
+SQ = squircle()
+def tile28(top, bottom, step=8):
+    im = gradient_shape(28, 28, SQ, hexc(top), hexc(bottom), step=step, hl=False); px = im.load()
+    for x in range(28):
+        ys = [y for y in range(28) if SQ[y][x]]
+        if not ys: continue
+        px[x, ys[0]] = mix(px[x, ys[0]], (255, 255, 255, 255), 0.45)
+        px[x, ys[0] + 1] = mix(px[x, ys[0] + 1], (255, 255, 255, 255), 0.15)
+        px[x, ys[-1]] = mix(px[x, ys[-1]], (0, 0, 0, 255), 0.22)
+    for y in range(28):
+        xs = [x for x in range(28) if SQ[y][x]]
+        if not xs: continue
+        for x in (xs[0], xs[-1]): px[x, y] = mix(px[x, y], (0, 0, 0, 255), 0.12)
+    return im
+def symbol(im, motif, x, y, shadow=70):
+    sh = Image.new("RGBA", motif.size, (0, 0, 0, 0)); sp = sh.load(); mp = motif.load()
+    for j in range(motif.height):
+        for i in range(motif.width):
+            if mp[i, j][3]: sp[i, j] = (0, 0, 0, shadow)
+    im.alpha_composite(sh, (x, y + 1)); im.alpha_composite(motif, (x, y))
+WH = {"W": (255, 255, 255, 255), "w": (232, 230, 240, 255), "g": (205, 202, 216, 255)}
+CLOCHE = art("""
+........WW........
+.......WWWW.......
+........WW........
+.....WWWWWWWW.....
+...WWWWWWWWWWwW...
+..WWWWWWWWWWWwwW..
+.WWgWWWWWWWWWWwwW.
+.WgWWWWWWWWWWWwwW.
+WWWWWWWWWWWWWWWwwW
+WWWWWWWWWWWWWWwwwW
+..................
+WWWWWWWWWWWWWWWWWW
+.wwwwwwwwwwwwwwww.""".strip("\n").split("\n"), WH)
+NOTE2 = art("""
+.......WWWWWWWW
+....WWWWWWWWWWW
+....WWWWWWWwwWW
+....WWWW....wWW
+....WW.......WW
+....WW.......WW
+....WW.......WW
+....WW.......WW
+....WW.......WW
+.WWWWW....WWWWW
+WWWWWW...WWWWWW
+WWWWWw...WWWWWw
+.WWWw.....WWWw.""".strip("\n").split("\n"), WH)
+def pick28():
+    im = Image.new("RGBA", (18, 18), (0, 0, 0, 0)); px = im.load(); cx, cy = 2.5, 15.5
+    for y in range(18):
+        for x in range(18):
+            dx, dy = x + 0.5 - cx, cy - (y + 0.5); r = math.hypot(dx, dy); a = math.degrees(math.atan2(dy, dx))
+            if 11.2 <= r <= 14.2 and 3 <= a <= 87: px[x, y] = WH["W"] if r > 12.6 else WH["w"]
+    for k in range(12):
+        x, y = 1 + k, 16 - k
+        for (xx, yy, c) in ((x, y, "W"), (x + 1, y, "W"), (x + 1, y + 1, "g")):
+            if xx < 18 and px[xx, yy][3] == 0: px[xx, yy] = WH[c]
+    return im
+def gear28():
+    n = 20; im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load(); c = n / 2
+    for y in range(n):
+        for x in range(n):
+            dx, dy = x + 0.5 - c, y + 0.5 - c; r = math.hypot(dx, dy); a = math.degrees(math.atan2(dy, dx)) % 30
+            tooth = min(a, 30 - a) < 7.5
+            if r <= 3.2: continue
+            if r <= 7.4 or (tooth and r <= 9.8):
+                base = (86, 92, 104) if r > 4.4 else (66, 70, 80)
+                k = 0.35 if dx + dy < -2 else 0.0 if dx + dy < 4 else -0.25
+                col = mix(base + (255,), (255, 255, 255, 255), k) if k > 0 else mix(base + (255,), (0, 0, 0, 255), -k)
+                px[x, y] = col
+    return im
+def icon28(top, bottom, motif):
+    im = tile28(top, bottom); symbol(im, motif, (28 - motif.width) // 2, (28 - motif.height) // 2); return im
+C["app_food"] = icon28("FF9A4A", "EE3A5E", CLOCHE)
+C["app_tools"] = icon28("3CC8D8", "1F6FD0", pick28())
+C["app_music"] = icon28("B67CFF", "F0509A", NOTE2)
+st = tile28("F2F3F6", "B8BCC6"); symbol(st, gear28(), 4, 4, 50); C["app_settings"] = st
+def folder28():
+    im = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
+    tab = gradient_shape(11, 5, rrect_mask(11, 5, 1), hexc("4AA6F2"), hexc("3D98EA"), hl=False)
+    back = gradient_shape(26, 18, rrect_mask(26, 18, 2), hexc("48A2F0"), hexc("2E82D8"), hl=False)
+    front = gradient_shape(26, 15, rrect_mask(26, 15, 2), hexc("94D3FF"), hexc("58B2F7"))
+    paste(im, tab, 1, 4); paste(im, back, 1, 7); paste(im, front, 1, 11)
+    note = mask(G["note"]).copy(); n = note.load()
+    for y in range(note.height):
+        for x in range(note.width):
+            if n[x, y][3]: n[x, y] = (40, 120, 205, 255)
+    paste(im, note, 10, 15)
+    return im
+C["app_folder"] = folder28()
+
+# ---- ParanoidOS brand: the all-seeing eye, colour, 27x17
+def eye_logo():
+    W_, H_ = 27, 17; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); px = im.load()
+    cx, cy, R, d = 13.0, 8.5, 14.97, 6.47
+    inside = lambda x, y: math.hypot(x - cx, y - (cy - d)) <= R and math.hypot(x - cx, y - (cy + d)) <= R
+    ink = (40, 30, 92, 255)
+    for y in range(H_):
+        for x in range(W_):
+            if not inside(x + 0.5, y + 0.5): continue
+            edge = any(not inside(x + 0.5 + ox, y + 0.5 + oy) for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            px[x, y] = ink if edge else mix((255, 255, 255, 255), (214, 210, 236, 255), max(0, (y - 6) / 10))
+    for x in range(W_):     # heavier upper lid
+        for y in range(H_):
+            if px[x, y][3] and px[x, y] != ink:
+                px[x, y] = ink; break
+    top, bot = hexc("8E6BFF"), hexc("3B2BD6")
+    for y in range(H_):
+        for x in range(W_):
+            r = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
+            if r <= 5.6 and px[x, y][3] and px[x, y] != ink:
+                c = mix(top, bot, y / H_)
+                if r > 4.6: c = mix(c, ink, 0.5)
+                if r <= 2.4: c = (20, 16, 40, 255)
+                px[x, y] = c
+    for (x, y) in ((11, 6), (12, 6), (11, 7)): px[x, y] = (255, 255, 255, 255)
+    px[15, 10] = (200, 190, 255, 255)
+    return im
+C["eye"] = eye_logo()
+
+# ---- pixel cursors: black body, white outline added automatically
+def cursor(rows):
+    body = [[ch == "B" for ch in r] for r in rows]
+    h, w = len(body) + 2, max(len(r) for r in rows) + 2
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    for y in range(h):
+        for x in range(w):
+            b = 0 <= y - 1 < len(body) and 0 <= x - 1 < len(body[y - 1]) and body[y - 1][x - 1]
+            if b: px[x, y] = (18, 18, 22, 255); continue
+            for oy in (-1, 0, 1):
+                for ox in (-1, 0, 1):
+                    yy, xx = y - 1 + oy, x - 1 + ox
+                    if 0 <= yy < len(body) and 0 <= xx < len(body[yy]) and body[yy][xx]: px[x, y] = (255, 255, 255, 255)
+    return im
+C["cur_arrow"] = cursor("""
+B.........
+BB........
+BBB.......
+BBBB......
+BBBBB.....
+BBBBBB....
+BBBBBBB...
+BBBBBBBB..
+BBBBBBBBB.
+BBBBBB....
+BB.BBB....
+B...BBB...
+....BBB...
+.....BB...""".strip("\n").split("\n"))
+H_ARROW = """
+..B.......B..
+.BB.......BB.
+BBBBBBBBBBBBB
+.BB.......BB.
+..B.......B..""".strip("\n").split("\n")
+C["cur_h"] = cursor(H_ARROW)
+C["cur_v"] = cursor(["".join(r[i] for r in H_ARROW) for i in range(len(H_ARROW[0]))])
+D_ARROW = """
+BBBB.....
+BB.......
+B.B......
+B..B.....
+....B....
+.....B..B
+......B.B
+.......BB
+.....BBBB""".strip("\n").split("\n")
+C["cur_d1"] = cursor(D_ARROW)
+C["cur_d2"] = cursor([r[::-1] for r in D_ARROW])
+
 # currencies, 9x9
 INGOT = """
 .........
@@ -830,7 +996,7 @@ WALLS = [
         (262, [(14, 420, 1.6), (6, 120, 0.2)], (250, 226, 170), (226, 190, 130), (255, 248, 220))]), 13, 0),
 ]
 WALL_NAMES = {"sky": ("Утро", "Morning"), "ocean": ("Океан", "Ocean"), "meadow": ("Холмы", "Hills"),
-              "sunset": ("Закат", "Sunset"), "night": ("Ночь", "Night"), "lagoon": ("Лагуна", "Lagoon")}
+              "sunset": ("Закат", "Sunset"), "night": ("Ночь", "Night"), "lagoon": ("Лагуна", "ParanoidOS")}
 WALL_IMG = {}
 TILT = {"sky": 0.08, "ocean": -0.12, "meadow": 0.07, "sunset": -0.2, "night": 0.1, "lagoon": -0.06}
 for name, spec, seed, stars in WALLS:
@@ -850,11 +1016,7 @@ def banner(w, h, c0, c1, deco, seed=1):
     for y in range(h):
         for x in range(w):
             c = buf[y][x]; px[x, y] = (dither_q(c[0], x, y, 8), dither_q(c[1], x, y, 8), dither_q(c[2], x, y, 8), 255)
-    m = rrect_mask(w, h, 4)
-    for y in range(h):
-        for x in range(w):
-            if not m[y][x]: px[x, y] = (0, 0, 0, 0)
-    return im
+    return im      # углы скругляет Java (баннер обрезается под ширину окна)
 
 def blob(buf, cx, cy, r, col, a):
     h, w = len(buf), len(buf[0])
@@ -896,9 +1058,9 @@ def deco_music(buf, w, h, R):
             for y in range(max(0, int(t)), h): buf[y][x] = mix(buf[y][x], (255, 255, 255), a)
     blob(buf, w * 0.82, h * 0.3, 40, (255, 210, 240), 0.35)
 
-BANNERS = {"food": banner(312, 64, (255, 128, 92), (239, 62, 92), deco_food, 3),
-           "tools": banner(312, 64, (22, 86, 118), (18, 128, 118), deco_tools, 5),
-           "music": banner(296, 72, (150, 96, 255), (255, 110, 160), deco_music, 7)}
+BANNERS = {"food": banner(420, 64, (255, 128, 92), (239, 62, 92), deco_food, 3),
+           "tools": banner(420, 64, (22, 86, 118), (18, 128, 118), deco_tools, 5),
+           "music": banner(420, 72, (150, 96, 255), (255, 110, 160), deco_music, 7)}
 for k, im in BANNERS.items(): im.save(f"{TEX}/banner_{k}.png")
 
 
@@ -922,21 +1084,21 @@ DOCK_APPS = ["app_food", "app_tools", "app_music", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))
-    lg = mask(G["logo"]); lp = lg.load()
+    lg = mask(G["logo"]); lp = lg.load()   # ParanoidOS eye
     for y in range(lg.height):
         for x in range(lg.width):
             if lp[x, y][3]: lp[x, y] = (30, 30, 34, 255)
-    im.alpha_composite(lg, (7, 1))
-    SLOT = 28; dw = 4 + 4 * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, 284   # = Shell.DOCK_*
-    m = rrect_mask(dw, 32, 4)
-    dock = Image.new("RGBA", (dw, 32)); dp = dock.load()
-    for y in range(32):
+    im.alpha_composite(lg, (7, 2))
+    SLOT = 32; DH = 36; dw = 4 + 4 * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, H - 4 - DH   # = Shell.DOCK_*
+    m = rrect_mask(dw, DH, 5)
+    dock = Image.new("RGBA", (dw, DH)); dp = dock.load()
+    for y in range(DH):
         for x in range(dw):
             if m[y][x]: dp[x, y] = (255, 255, 255, 102)
     im.alpha_composite(dock, (dx, dy))
     for k, a in enumerate(DOCK_APPS):
         im.alpha_composite(C[a], (dx + 4 + k * SLOT + 2, dy + 4))
-    for y in range(dy + 5, dy + 27): im.putpixel((dx + 4 + 4 * SLOT + 4, y), (200, 200, 205, 255))
+    for y in range(dy + 6, dy + DH - 6): im.putpixel((dx + 4 + 4 * SLOT + 4, y), (200, 200, 205, 255))
     im.alpha_composite(C["app_folder"], (dx + 4 + 4 * SLOT + 9 + 2, dy + 4))
     return im.convert("RGB")
 for name in WALL_IMG: idle(name).save(f"{TEX}/idle_{name}.png")
@@ -976,7 +1138,7 @@ with open(f"{JAVA}/OsAtlas.java", "w") as f:
     for name, (x, y, w, h) in sorted(POS.items()):
         f.write(f"    public static final Sprite {name.upper()} = new Sprite({x}, {y}, {w}, {h});\n")
     f.write("    public static final String[] WALLPAPERS = {" + ", ".join(f'"{n}"' for n, *_ in WALLS) + "};\n")
-    f.write("    public static final int[] BANNER_FOOD = {312, 64}, BANNER_TOOLS = {312, 64}, BANNER_MUSIC = {296, 72};\n")
+    f.write("    public static final int BANNER_W = 420;\n")
     f.write("}\n")
 
 print(f"sprites {len(POS)}, wallpapers {len(WALLS)}, strings {len(STRINGS)} (all fit in ru & en)")

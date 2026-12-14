@@ -1,0 +1,439 @@
+package com.retrotech.client.os;
+
+import com.retrotech.client.os.gen.OsAtlas;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+
+/**
+ * Оконный менеджер ParanoidOS. Несколько окон друг над другом; каждое можно двигать за заголовок, тянуть за края
+ * и углы (содержимое раскладывается под новый размер и обрезается по окну), разворачивать на весь экран
+ * (зелёная кнопка или двойной щелчок по заголовку), сворачивать в док и закрывать. Каждое окно рисуется в свой слой
+ * и накладывается со скруглёнными углами — поэтому открытие, закрытие, сворачивание и разворот анимированы.
+ */
+final class Windows {
+    static final int TITLE = 22, EDGE = 3, CORNER = 7;
+    /** Развёрнутое окно занимает всё под строкой меню; док прячется и выезжает, когда мышь у нижнего края. */
+    static final int MAX_Y = Shell.MENU_H + 1;
+    private static final float OPEN_S = 0.2F, CLOSE_S = 0.16F, MIN_S = 0.28F, MAX_S = 0.22F;
+    private static final int NONE = 0, OPEN = 1, CLOSE = 2, MINIMIZE = 3, RESTORE = 4, ZOOM = 5;
+    static final int CUR_ARROW = 0, CUR_H = 1, CUR_V = 2, CUR_D1 = 3, CUR_D2 = 4;
+    /** Края при растягивании. */
+    private static final int L = 1, R = 2, T = 4, B = 8;
+
+    static final class Win {
+        final OsApp app;
+        final int index;
+        int x, y, w, h;
+        int[] normal;
+        boolean maximized, minimized;
+        int anim = NONE;
+        long animAt;
+        float[] from, to;
+
+        Win(OsApp app, int index) {
+            this.app = app;
+            this.index = index;
+        }
+
+        int[] rect() {
+            return new int[] {x, y, w, h};
+        }
+    }
+
+    private final OsScreen os;
+    private final GlLayer layer = new GlLayer(OsDraw.W, OsDraw.H);
+    /** Снизу вверх: последнее окно — на переднем плане. */
+    final List<Win> stack = new ArrayList<>();
+    private static final int[][] LAST = new int[4][];
+
+    // текущее действие мыши
+    private Win dragWin;
+    private int dragMode, edges, grabX, grabY;
+    private int[] startRect;
+    private int startMX, startMY;
+    private long lastTitleClick;
+    private Win lastTitleWin;
+
+    Windows(OsScreen os) {
+        this.os = os;
+    }
+
+    // ------------------------------------------------------------------ queries
+    Win find(OsApp app) {
+        for (Win w : stack) if (w.app == app) return w;
+        return null;
+    }
+
+    boolean running(OsApp app) {
+        Win w = find(app);
+        return w != null && w.anim != CLOSE;
+    }
+
+    /** Окно на переднем плане (видимое, не закрывающееся), или null. */
+    Win front() {
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            Win w = stack.get(i);
+            if (!w.minimized && w.anim != CLOSE && w.anim != MINIMIZE) return w;
+        }
+        return null;
+    }
+
+    OsApp frontApp() {
+        Win w = front();
+        return w != null ? w.app : null;
+    }
+
+    /** Развёрнуто ли окно на переднем плане (тогда док прячется). */
+    boolean fullscreen() {
+        Win w = front();
+        return w != null && w.maximized && w.anim == NONE;
+    }
+
+    private static int[] maxRect() {
+        return new int[] {0, MAX_Y, OsDraw.W, OsDraw.H - MAX_Y};
+    }
+
+    private int[] defaultRect(OsApp app, int index) {
+        if (LAST[index] != null) return LAST[index].clone();
+        int w = app.defaultWidth(), h = app.defaultHeight();
+        int top = OsScreen.TOP, bottom = Shell.DOCK_Y - 4;
+        return new int[] {(OsDraw.W - w) / 2, top + Math.max(0, (bottom - top - h) / 2), w, h};
+    }
+
+    // ------------------------------------------------------------------ actions
+    void open(OsApp app, int index) {
+        Win w = find(app);
+        if (w == null || w.anim == CLOSE) {
+            if (w != null) stack.remove(w);
+            w = new Win(app, index);
+            int[] r = defaultRect(app, index);
+            set(w, r);
+            stack.add(w);
+            start(w, OPEN, scaled(r, 0.9F), r);
+            app.opened();
+            os.shell.bounce(app);
+            return;
+        }
+        raise(w);
+        if (w.minimized) {
+            w.minimized = false;
+            start(w, RESTORE, os.shell.slotRect(index), w.rect());
+        }
+        app.opened();
+    }
+
+    void raise(Win w) {
+        stack.remove(w);
+        stack.add(w);
+    }
+
+    void minimize(Win w) {
+        if (w == null || w.minimized || w.anim == MINIMIZE) return;
+        start(w, MINIMIZE, w.rect(), os.shell.slotRect(w.index));
+    }
+
+    void close(Win w) {
+        if (w == null || w.anim == CLOSE) return;
+        remember(w);
+        start(w, CLOSE, w.rect(), scaled(w.rect(), 0.94F));
+    }
+
+    void toggleMax(Win w) {
+        if (w == null) return;
+        int[] from = w.rect();
+        if (w.maximized) {
+            w.maximized = false;
+            int[] to = w.normal != null ? w.normal : defaultRect(w.app, w.index);
+            start(w, ZOOM, from, to);
+        } else {
+            w.normal = from;
+            w.maximized = true;
+            start(w, ZOOM, from, maxRect());
+        }
+    }
+
+    private void start(Win w, int kind, int[] from, int[] to) {
+        w.anim = kind;
+        w.animAt = System.nanoTime();
+        w.from = toF(from);
+        w.to = toF(to);
+        if (kind == ZOOM) set(w, to);
+    }
+
+    private static float[] toF(int[] r) {
+        return new float[] {r[0], r[1], r[2], r[3]};
+    }
+
+    private static int[] scaled(int[] r, float k) {
+        int w = Math.round(r[2] * k), h = Math.round(r[3] * k);
+        return new int[] {r[0] + (r[2] - w) / 2, r[1] + (r[3] - h) / 2, w, h};
+    }
+
+    private void set(Win w, int[] r) {
+        w.x = r[0];
+        w.y = r[1];
+        w.w = Math.max(w.app.minWidth(), r[2]);
+        w.h = Math.max(w.app.minHeight(), r[3]);
+        w.app.setSize(w.w, w.h);
+    }
+
+    private void remember(Win w) {
+        if (!w.maximized) LAST[w.index] = w.rect();
+    }
+
+    // ------------------------------------------------------------------ rendering
+    void render(GuiGraphics g, int mx, int my, float pt) {
+        Win front = front();
+        for (Win w : List.copyOf(stack)) {
+            if (w.minimized) continue;
+            float duration = switch (w.anim) {
+                case OPEN -> OPEN_S;
+                case CLOSE -> CLOSE_S;
+                case MINIMIZE, RESTORE -> MIN_S;
+                case ZOOM -> MAX_S;
+                default -> 0;
+            };
+            float t = w.anim == NONE ? 1 : Math.min(1, (System.nanoTime() - w.animAt) / 1e9F / duration);
+            float e = w.anim == MINIMIZE || w.anim == RESTORE || w.anim == ZOOM ? Anim.easeInOut(t) : Anim.easeOut(t);
+            float alpha = switch (w.anim) {
+                case OPEN -> e;
+                case CLOSE -> 1 - e;
+                case MINIMIZE -> 1 - e * 0.7F;
+                case RESTORE -> 0.3F + 0.7F * e;
+                default -> 1;
+            };
+            int[] r = w.anim == NONE || w.anim == ZOOM && t >= 1 ? w.rect() : lerp(w.from, w.to, e);
+            if (w.anim == ZOOM) {                       // разворот: содержимое раскладывается на ходу
+                w.app.setSize(Math.max(w.app.minWidth(), r[2]), Math.max(w.app.minHeight(), r[3]));
+            }
+            boolean interactive = w.anim == NONE && w == front;
+            drawWindow(g, w, r, alpha, interactive ? mx : -999, interactive ? my : -999, pt, w == front);
+            if (t >= 1 && w.anim != NONE) finish(w);
+        }
+    }
+
+    private void finish(Win w) {
+        switch (w.anim) {
+            case CLOSE -> {
+                stack.remove(w);
+                w.app.release();
+            }
+            case MINIMIZE -> w.minimized = true;
+            case ZOOM -> w.app.setSize(w.w, w.h);
+            default -> {}
+        }
+        w.anim = NONE;
+    }
+
+    private static int[] lerp(float[] a, float[] b, float t) {
+        int[] r = new int[4];
+        for (int i = 0; i < 4; i++) r[i] = Math.round(a[i] + (b[i] - a[i]) * t);
+        return r;
+    }
+
+    private void drawWindow(GuiGraphics g, Win w, int[] r, float alpha, int mx, int my, float pt, boolean focused) {
+        int cw = w.app.width(), ch = w.app.height();
+        boolean square = w.maximized && w.anim == NONE;
+        int radius = square ? 0 : 3;
+        // содержимое — в слой размером с окно
+        layer.resize(OsDraw.W, OsDraw.H);
+        GuiGraphics lg = layer.begin();
+        Anim.scope = w.index + 1;
+        OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
+        w.app.render(lg, mx - r[0], my - r[1], pt);
+        lights(lg, w, mx - r[0], my - r[1], focused);
+        Anim.scope = 0;
+        layer.end(lg);
+
+        if (!square) OsDraw.shadow(g, r[0], r[1], r[2], r[3], 3, (int) ((Theme.dark ? 0x70 : 0x2C) * alpha));
+        boolean oneToOne = r[2] == cw && r[3] == ch;
+        if (oneToOne) layer.drawRounded(g, 0, 0, cw, ch, r[0], r[1], radius, alpha);
+        else layer.draw(g, 0, 0, cw, ch, r[0], r[1], r[2], r[3], alpha);
+        if (!square) {
+            if (Theme.dark) OsDraw.outline(g, r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2, 2, Theme.alpha(0x18FFFFFF, (int) (0x18 * alpha)));
+            OsDraw.outline(g, r[0], r[1], r[2], r[3], 3, Theme.alpha(Theme.BORDER, (int) ((Theme.BORDER >>> 24) * alpha)));
+        }
+    }
+
+    /** Кнопки окна: закрыть, свернуть, развернуть. Значки проявляются при наведении; у окна не в фокусе — серые. */
+    private void lights(GuiGraphics g, Win w, int mx, int my, boolean focused) {
+        boolean over = OsDraw.in(5, 4, 34, 13, mx, my);
+        float a = Anim.to(Anim.key(1, 1, 7), over, 1.4F);
+        int[] colors = {Theme.RED, Theme.YELLOW, Theme.GREEN};
+        Sprite[] marks = {OsAtlas.G_TL_X, OsAtlas.G_TL_MIN, w.maximized ? OsAtlas.G_TL_MIN : OsAtlas.G_TL_PLUS};
+        for (int k = 0; k < 3; k++) {
+            int x = 8 + 10 * k;
+            int c = focused || over ? colors[k] : Theme.dark ? 0xFF55555A : 0xFFD3D3D8;
+            OsDraw.disc(g, x, 7, 7, Theme.mix(c, 0xFF000000, 0.18F));
+            OsDraw.disc(g, x + 1, 8, 5, c);
+            OsDraw.fill(g, x + 2, 8, 3, 1, Theme.mix(c, 0xFFFFFFFF, 0.3F));
+            if (a > 0.02F) OsDraw.glyph(g, marks[k], x + 2, 9, Theme.alpha(0x99000000, (int) (0x99 * a)));
+        }
+    }
+
+    // ------------------------------------------------------------------ hit testing
+    private Win topAt(int x, int y) {
+        for (int i = stack.size() - 1; i >= 0; i--) {
+            Win w = stack.get(i);
+            if (w.minimized || w.anim == CLOSE || w.anim == MINIMIZE) continue;
+            int m = w.maximized ? 0 : EDGE;
+            if (OsDraw.in(w.x - m, w.y - m, w.w + 2 * m, w.h + 2 * m, x, y)) return w;
+        }
+        return null;
+    }
+
+    boolean covers(int x, int y) {
+        return topAt(x, y) != null;
+    }
+
+    private static int edgesAt(Win w, int x, int y) {
+        if (w.maximized) return 0;
+        int e = 0;
+        boolean nearTop = y < w.y + EDGE, nearBottom = y >= w.y + w.h - EDGE;
+        boolean nearLeft = x < w.x + EDGE, nearRight = x >= w.x + w.w - EDGE;
+        // углы ловятся чуть шире, чтобы их было легко взять
+        if (x < w.x + CORNER && (y < w.y + CORNER || y >= w.y + w.h - CORNER)) nearLeft = true;
+        if (x >= w.x + w.w - CORNER && (y < w.y + CORNER || y >= w.y + w.h - CORNER)) nearRight = true;
+        if (y < w.y + CORNER && (x < w.x + CORNER || x >= w.x + w.w - CORNER)) nearTop = true;
+        if (y >= w.y + w.h - CORNER && (x < w.x + CORNER || x >= w.x + w.w - CORNER)) nearBottom = true;
+        if (nearLeft) e |= L;
+        if (nearRight) e |= R;
+        if (nearTop && !OsDraw.in(w.x + 5, w.y + 4, 34, 13, x, y)) e |= T;
+        if (nearBottom) e |= B;
+        boolean inside = OsDraw.in(w.x, w.y, w.w, w.h, x, y);
+        // внутри окна — только тонкая полоса у края, чтобы не мешать кнопкам
+        if (inside && !(x < w.x + EDGE || x >= w.x + w.w - EDGE || y < w.y + 2 || y >= w.y + w.h - EDGE)) {
+            boolean corner = (x < w.x + CORNER || x >= w.x + w.w - CORNER) && (y >= w.y + w.h - CORNER);
+            if (!corner) return 0;
+        }
+        return e;
+    }
+
+    /** Какой курсор показать над точкой. */
+    int cursorAt(int x, int y) {
+        int e = dragWin != null && dragMode == 2 ? edges : 0;
+        if (e == 0) {
+            Win w = topAt(x, y);
+            if (w != null && w.anim == NONE) e = edgesAt(w, x, y);
+        }
+        if (e == 0) return CUR_ARROW;
+        if ((e & (L | R)) != 0 && (e & (T | B)) != 0) return ((e & L) != 0) == ((e & T) != 0) ? CUR_D1 : CUR_D2;
+        return (e & (L | R)) != 0 ? CUR_H : CUR_V;
+    }
+
+    // ------------------------------------------------------------------ input
+    boolean click(int x, int y) {
+        Win w = topAt(x, y);
+        if (w == null) return false;
+        if (w.anim != NONE && w.anim != ZOOM) return true;
+        if (w != front()) raise(w);
+        int e = edgesAt(w, x, y);
+        if (e != 0) {
+            begin(w, 2, x, y);
+            edges = e;
+            return true;
+        }
+        int lx = x - w.x, ly = y - w.y;
+        if (OsDraw.in(5, 4, 34, 13, lx, ly)) {
+            int k = Mth.clamp((lx - 5) / 10, 0, 2);
+            os.click();
+            if (k == 0) close(w);
+            else if (k == 1) minimize(w);
+            else toggleMax(w);
+            return true;
+        }
+        if (w.app.click(lx, ly)) return true;
+        if (ly < TITLE) {
+            long now = System.currentTimeMillis();
+            if (lastTitleWin == w && now - lastTitleClick < 320) {   // двойной щелчок по заголовку — развернуть
+                lastTitleWin = null;
+                os.click();
+                toggleMax(w);
+                return true;
+            }
+            lastTitleClick = now;
+            lastTitleWin = w;
+            begin(w, 1, x, y);
+            grabX = lx;
+            grabY = ly;
+        } else {
+            dragWin = w;
+            dragMode = 3;                                            // перетаскивание внутри приложения
+        }
+        return true;
+    }
+
+    private void begin(Win w, int mode, int x, int y) {
+        dragWin = w;
+        dragMode = mode;
+        startRect = w.rect();
+        startMX = x;
+        startMY = y;
+    }
+
+    void drag(int x, int y) {
+        Win w = dragWin;
+        if (w == null || !stack.contains(w)) return;
+        switch (dragMode) {
+            case 1 -> {                                             // перенос
+                if (w.maximized) {                                  // утащили развёрнутое — возвращаем размер
+                    if (Math.abs(x - startMX) + Math.abs(y - startMY) < 4) return;
+                    w.maximized = false;
+                    int[] n = w.normal != null ? w.normal : defaultRect(w.app, w.index);
+                    grabX = Math.min(n[2] - 50, Math.max(44, grabX * n[2] / Math.max(1, w.w)));
+                    set(w, new int[] {x - grabX, y - grabY, n[2], n[3]});
+                }
+                w.x = Mth.clamp(x - grabX, 40 - w.w, OsDraw.W - 40);
+                w.y = Mth.clamp(y - grabY, OsScreen.TOP - 1, OsDraw.H - 30);
+            }
+            case 2 -> {                                             // растягивание за край или угол
+                int[] s = startRect;
+                int dx = x - startMX, dy = y - startMY;
+                int nx = s[0], ny = s[1], nw = s[2], nh = s[3];
+                int minW = w.app.minWidth(), minH = w.app.minHeight();
+                if ((edges & R) != 0) nw = Mth.clamp(s[2] + dx, minW, OsDraw.W - s[0]);
+                if ((edges & B) != 0) nh = Mth.clamp(s[3] + dy, minH, OsDraw.H - s[1]);
+                if ((edges & L) != 0) {
+                    nw = Mth.clamp(s[2] - dx, minW, s[0] + s[2]);
+                    nx = s[0] + s[2] - nw;
+                }
+                if ((edges & T) != 0) {
+                    nh = Mth.clamp(s[3] - dy, minH, s[1] + s[3] - MAX_Y);
+                    ny = s[1] + s[3] - nh;
+                }
+                set(w, new int[] {nx, ny, nw, nh});
+            }
+            case 3 -> w.app.drag(x - w.x, y - w.y);
+            default -> {}
+        }
+    }
+
+    void release() {
+        if (dragWin != null) {
+            if (dragMode == 1 || dragMode == 2) remember(dragWin);
+            dragWin.app.release();
+        }
+        dragWin = null;
+        dragMode = 0;
+    }
+
+    boolean scroll(int x, int y, double delta) {
+        Win w = topAt(x, y);
+        if (w == null || w.anim != NONE) return false;
+        return w.app.scroll(x - w.x, y - w.y, delta) || true;
+    }
+
+    /** Esc: шаг назад в приложении, иначе свернуть окно. */
+    boolean back() {
+        Win w = front();
+        if (w == null) return false;
+        if (!w.app.back()) minimize(w);
+        return true;
+    }
+
+    void releaseAll() {
+        for (Win w : stack) w.app.release();
+    }
+}

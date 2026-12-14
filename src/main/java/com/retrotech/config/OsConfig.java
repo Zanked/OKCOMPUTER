@@ -2,7 +2,7 @@ package com.retrotech.config;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-/** Клиентские настройки Lagoon OS (меняются в приложении «Настройки»). */
+/** Клиентские настройки ParanoidOS (меняются в приложении «Настройки»). */
 public final class OsConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.BooleanValue CRT;

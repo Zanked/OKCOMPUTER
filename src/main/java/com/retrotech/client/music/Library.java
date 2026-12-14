@@ -28,7 +28,7 @@ import org.lwjgl.system.MemoryUtil;
 import org.slf4j.Logger;
 
 /**
- * Музыкальная библиотека из папки {@code .minecraft/lagoon/music}: .ogg в корне и в подпапках (подпапка = плейлист).
+ * Музыкальная библиотека из папки {@code .minecraft/paranoid/music}: .ogg в корне и в подпапках (подпапка = плейлист).
  * Сканирование и декодирование обложек идут в фоне; текстуры создаются на потоке рендера.
  */
 public final class Library {
@@ -70,7 +70,17 @@ public final class Library {
     }
 
     public static Path folder() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("lagoon").resolve("music");
+        Path game = Minecraft.getInstance().gameDirectory.toPath();
+        Path now = game.resolve("paranoid").resolve("music"), old = game.resolve("lagoon").resolve("music");
+        if (!java.nio.file.Files.exists(now) && java.nio.file.Files.isDirectory(old)) {   // ОС переименовали: переносим музыку
+            try {
+                java.nio.file.Files.createDirectories(now.getParent());
+                java.nio.file.Files.move(old, now);
+            } catch (java.io.IOException e) {
+                return old;
+            }
+        }
+        return now;
     }
 
     /** Текстура обложки или null (тогда рисуется обложка по умолчанию). */
@@ -85,7 +95,7 @@ public final class Library {
                 .whenComplete((res, err) -> Minecraft.getInstance().execute(() -> {
                     scanning = false;
                     if (err != null) {
-                        LOG.warn("Lagoon OS: music scan failed", err);
+                        LOG.warn("ParanoidOS: music scan failed", err);
                         return;
                     }
                     apply(res);
@@ -99,7 +109,7 @@ public final class Library {
         try {
             Files.createDirectories(root);
         } catch (IOException e) {
-            LOG.warn("Lagoon OS: cannot create {}", root, e);
+            LOG.warn("ParanoidOS: cannot create {}", root, e);
         }
         List<Path> files;
         try (Stream<Path> s = Files.walk(root, 2)) {
@@ -116,7 +126,7 @@ public final class Library {
             try {
                 m = OggMeta.read(f);
             } catch (Exception e) {
-                LOG.warn("Lagoon OS: skipping {}: {}", f.getFileName(), e.getMessage());
+                LOG.warn("ParanoidOS: skipping {}: {}", f.getFileName(), e.getMessage());
                 continue;
             }
             String cover = null;

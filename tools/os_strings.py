@@ -1,8 +1,8 @@
-# Lagoon OS strings: S(key, ru, en, max_px, bold). Executed by gen_os.py; each string must fit its box
+# ParanoidOS strings: S(key, ru, en, max_px, bold). Executed by gen_os.py; each string must fit its box
 # (max_px = the narrowest place the string is drawn, in OS pixels = Minecraft font pixels).
 
-S("os.retrotech.name", "Lagoon OS", "Lagoon OS", 170, True)
-S("os.retrotech.version", "Версия 2.0 (пиксель)", "Version 2.0 (pixel)", 170)
+S("os.retrotech.name", "ParanoidOS", "ParanoidOS", 170, True)
+S("os.retrotech.version", "Версия 3.0 · на мониторе", "Version 3.0 · on the monitor", 170)
 
 # ---- shell: menu bar, menus, dock, control centre
 S("os.retrotech.shell.desktop", "Рабочий стол", "Desktop", 200, True)
@@ -105,7 +105,7 @@ S("os.retrotech.music.pause", "Пауза", "Pause", 90, True)
 S("os.retrotech.music.shuffle", "Перемешать", "Shuffle", 90, True)
 S("os.retrotech.music.open", "Открыть папку", "Open folder", 120, True)
 S("os.retrotech.music.all", "Все треки медиатеки", "Every track in your library", 214)
-S("os.retrotech.music.folder", "Подпапка lagoon/music", "A lagoon/music subfolder", 214)
+S("os.retrotech.music.folder", "Подпапка paranoid/music", "A paranoid/music subfolder", 214)
 S("os.retrotech.music.playlist", "Плейлист", "Playlist", 214, True)
 S("os.retrotech.music.album", "Альбом", "Album", 214, True)
 S("os.retrotech.music.artist", "Исполнитель", "Artist", 214, True)
@@ -116,7 +116,7 @@ S("os.retrotech.music.albumsn", "%s альб.", "%s alb.", 60)
 S("os.retrotech.music.unknown", "Неизвестен", "Unknown", 66)
 S("os.retrotech.music.singles", "Синглы", "Singles", 66, True)
 S("os.retrotech.music.nothing", "Тишина", "Silence", 66, True)
-S("os.retrotech.music.empty", "Положи .ogg в папку lagoon/music", "Put .ogg files into lagoon/music", 200)
+S("os.retrotech.music.empty", "Положи .ogg в папку paranoid/music", "Put .ogg files into paranoid/music", 200)
 S("os.retrotech.music.empty2", "Подпапки станут плейлистами", "Subfolders become playlists", 200)
 S("os.retrotech.music.col.title", "НАЗВАНИЕ", "TITLE", 100)
 S("os.retrotech.music.col.artist", "ИСПОЛНИТЕЛЬ", "ARTIST", 90)
@@ -124,7 +124,7 @@ S("os.retrotech.music.col.time", "ВРЕМЯ", "TIME", 50)
 
 # ---- settings
 S("os.retrotech.settings", "Настройки", "Settings", 200, True)
-S("os.retrotech.set.account", "Lagoon ID", "Lagoon ID", 80)
+S("os.retrotech.set.account", "Paranoid ID", "Paranoid ID", 80)
 for k, (ru, en) in enumerate((("Обои", "Wallpaper"), ("Оформление", "Appearance"), ("Экран", "Display"), ("Звук", "Sound"), ("Основные", "General"))):
     S(f"os.retrotech.set.nav{k}", ru, en, 84)
 S("os.retrotech.set.wall1", "Видны всем", "Everyone sees it", 102)
@@ -144,7 +144,7 @@ S("os.retrotech.set.camera", "Анимация камеры", "Camera animation"
 S("os.retrotech.set.crt_note", "ЭЛТ: строки развёртки и включение", "CRT: scanlines and power-on", 230)
 S("os.retrotech.set.volume", "Громкость музыки", "Music volume", 100)
 S("os.retrotech.set.clicks", "Звук нажатий", "Click sounds", 120)
-S("os.retrotech.set.music_note", "Музыка берётся из .minecraft/lagoon/music", "Music comes from .minecraft/lagoon/music", 230)
+S("os.retrotech.set.music_note", "Музыка берётся из .minecraft/paranoid/music", "Music comes from .minecraft/paranoid/music", 230)
 S("os.retrotech.set.clock", "Часы", "Clock", 120)
 S("os.retrotech.set.h12", "12 ч", "12 h", 31, True)
 S("os.retrotech.set.h24", "24 ч", "24 h", 31, True)

@@ -2,6 +2,7 @@ package com.retrotech.client.os.apps;
 
 import static com.retrotech.client.os.OsDraw.*;
 
+import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
@@ -44,10 +45,10 @@ public class ShopApp implements OsApp {
 
     private enum View { HOME, CATALOG, CART, ORDERS }
 
-    static final int WIDTH = 400, HEIGHT = 256, SIDE = 60, CX = 74, CW = 312, NAV_Y = 50, NAV_STEP = 27;
+    static final int SIDE = 60, CX = 74, NAV_Y = 50, NAV_STEP = 27;
     private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
     private static final int TILE_Y = 46, TILE_W = 58, TILE_H = 64;
-    private static final int LIST_W = 204, ROW_H = 27, SUM_X = CX + 212, SUM_W = 100, SUM_H = 142;
+    private static final int ROW_H = 27, SUM_W = 100, SUM_H = 142;
 
     private final OsScreen os;
     private final Catalog.Shop shop;
@@ -74,14 +75,76 @@ public class ShopApp implements OsApp {
         return tr(shop.titleKey());
     }
 
+    private int w = 400, h = 256, catScroll;
+    private long viewAt;
+
     @Override
     public int width() {
-        return WIDTH;
+        return w;
     }
 
     @Override
     public int height() {
-        return HEIGHT;
+        return h;
+    }
+
+    @Override
+    public void setSize(int w, int h) {
+        this.w = w;
+        this.h = h;
+    }
+
+    @Override
+    public int defaultWidth() {
+        return 400;
+    }
+
+    @Override
+    public int defaultHeight() {
+        return 256;
+    }
+
+    @Override
+    public int minWidth() {
+        return 330;
+    }
+
+    @Override
+    public int minHeight() {
+        return 200;
+    }
+
+    /** Ширина области содержимого (справа от боковой панели). */
+    int cw() {
+        return w - CX - 14;
+    }
+
+    private int listW() {
+        return cw() - SUM_W - 8;
+    }
+
+    private int sumX() {
+        return CX + cw() - SUM_W;
+    }
+
+    private int cardGap() {
+        return Math.max(4, (cw() - 4 * CARD_W) / 3);
+    }
+
+    private int cols() {
+        return Math.max(1, (cw() + 5) / (TILE_W + 5));
+    }
+
+    private int rows() {
+        return Math.max(1, (h - TILE_Y + 4) / (TILE_H + 4));
+    }
+
+    /** Позиция плитки каталога номер i с учётом прокрутки, или null — не видна. */
+    private int[] tile(int i) {
+        int c = cols(), row = i / c - catScroll;
+        if (row < 0 || row >= rows()) return null;
+        int gap = c > 1 ? (cw() - c * TILE_W) / (c - 1) : 0;
+        return new int[] {CX + (i % c) * (TILE_W + gap), TILE_Y + row * (TILE_H + 4)};
     }
 
     private static ItemStack stack(Catalog.Entry e) {
@@ -119,12 +182,13 @@ public class ShopApp implements OsApp {
             case CART -> cartView(g, mx, my);
             case ORDERS -> OrdersView.render(this, g, mx, my);
         }
+        Ui.fadeIn(g, SIDE, 22, w - SIDE, h - 22, viewAt, Theme.BG);
     }
 
     private int[] cartPill() {
         String n = String.valueOf(items());
         int w = 9 + 4 + OsDraw.width(n, true) + 14;
-        return new int[] {CX + CW - w, 6, w, 13};
+        return new int[] {CX + cw() - w, 6, w, 13};
     }
 
     private void cartButton(GuiGraphics g, int mx, int my) {
@@ -139,8 +203,8 @@ public class ShopApp implements OsApp {
     }
 
     private void sidebar(GuiGraphics g, int mx, int my) {
-        rect(g, 0, 0, SIDE, HEIGHT, 3, brand.color, TL | BL);
-        fill(g, SIDE - 1, 0, 1, HEIGHT, Theme.mix(brand.color, 0xFF000000, 0.12F));
+        rect(g, 0, 0, SIDE, h, 3, brand.color, TL | BL);
+        fill(g, SIDE - 1, 0, 1, h, Theme.mix(brand.color, 0xFF000000, 0.12F));
         var player = Minecraft.getInstance().player;
         rect(g, 20, 22, 20, 20, 3, 0x40FFFFFF);
         if (player != null) PlayerFaceRenderer.draw(g, player.getSkin(), 22, 24, 16);
@@ -175,7 +239,8 @@ public class ShopApp implements OsApp {
     }
 
     private void home(GuiGraphics g, int mx, int my) {
-        image(g, brand.banner, CX, BANNER_Y, 312, 64);
+        blit(g, brand.banner, CX, BANNER_Y, cw(), 64, OsAtlas.BANNER_W - cw(), 0, cw(), 64, OsAtlas.BANNER_W, 64);
+        roundCorners(g, CX, BANNER_Y, cw(), 64, Theme.BG);
         String k = "os.retrotech.shop." + brand.key;
         text(g, tr(k + ".kicker"), CX + 12, BANNER_Y + 8, 0xCCFFFFFF, true, 180);
         textBig(g, tr(k + ".title"), CX + 12, BANNER_Y + 18, Theme.WHITE, 2, true, 200);
@@ -184,7 +249,7 @@ public class ShopApp implements OsApp {
         boolean over = in(b[0], b[1], b[2], b[3], mx, my);
         pill(g, b[0], b[1], b[2], b[3], over ? 0xFFF2F2F2 : Theme.WHITE);
         textCentered(g, tr("os.retrotech.shop.add"), b[0] + b[2] / 2, b[1] + 3, brand.color, true, 120);
-        item(g, new ItemStack(Catalog.get(shop.bannerEntry()).item()), CX + 312 - 48 - 30, BANNER_Y + 8, 48);
+        item(g, new ItemStack(Catalog.get(shop.bannerEntry()).item()), CX + cw() - 78, BANNER_Y + 8, 48);
 
         text(g, tr("os.retrotech.shop.categories"), CX, 96, Theme.TEXT, true, 200);
         int x = CX;
@@ -200,12 +265,12 @@ public class ShopApp implements OsApp {
         }
 
         text(g, tr("os.retrotech.shop.popular"), CX, CARD_Y - 12, Theme.TEXT, true, 200);
-        boolean allOver = in(CX + CW - 80, CARD_Y - 14, 80, 11, mx, my);
+        boolean allOver = in(CX + cw() - 80, CARD_Y - 14, 80, 11, mx, my);
         int aw = OsDraw.width(tr("os.retrotech.shop.all"), false);
-        text(g, tr("os.retrotech.shop.all"), CX + CW - aw - 6, CARD_Y - 12, allOver ? brand.color : Theme.TEXT2, false, 80);
-        glyph(g, OsAtlas.G_CHEV_R_S, CX + CW - 3, CARD_Y - 11, allOver ? brand.color : Theme.TEXT2);
+        text(g, tr("os.retrotech.shop.all"), CX + cw() - aw - 6, CARD_Y - 12, allOver ? brand.color : Theme.TEXT2, false, 80);
+        glyph(g, OsAtlas.G_CHEV_R_S, CX + cw() - 3, CARD_Y - 11, allOver ? brand.color : Theme.TEXT2);
         int[] ids = shop.popular();
-        for (int i = 0; i < 4 && i < ids.length; i++) card(g, Catalog.get(ids[i]), CX + i * (CARD_W + 8), CARD_Y, mx, my);
+        for (int i = 0; i < 4 && i < ids.length; i++) card(g, Catalog.get(ids[i]), CX + i * (CARD_W + cardGap()), CARD_Y, mx, my);
     }
 
     private int chipWidth(int c) {
@@ -214,8 +279,9 @@ public class ShopApp implements OsApp {
 
     private void card(GuiGraphics g, Catalog.Entry e, int x, int y, int mx, int my) {
         boolean over = in(x, y, CARD_W, CARD_H, mx, my);
-        rect(g, x, y, CARD_W, CARD_H, 3, over ? Theme.mix(Theme.CARD, brand.color, 0.05F) : Theme.CARD);
-        outline(g, x, y, CARD_W, CARD_H, 3, over ? Theme.alpha(brand.color, 0x80) : Theme.dark ? 0x14FFFFFF : 0x12000000);
+        float hv = Anim.hover(x, y, 20, over);
+        rect(g, x, y, CARD_W, CARD_H, 3, Theme.mix(Theme.CARD, brand.color, 0.05F * hv));
+        outline(g, x, y, CARD_W, CARD_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
         int cat = categoryOf(e.id());
         rect(g, x + 3, y + 3, CARD_W - 6, 46, 2, pastel(cat));
         tile(g, OsAtlas.PATTERN, x + 3, y + 3, CARD_W - 6, 46, Theme.dark ? 0x1AFFFFFF : 0x80FFFFFF);
@@ -251,14 +317,18 @@ public class ShopApp implements OsApp {
     }
 
     private void catalog(GuiGraphics g, int mx, int my) {
-        Ui.segmented(g, CX, 24, CW, 14, filterLabels(), filter + 1, mx, my);
+        Ui.segmented(g, CX, 24, cw(), 14, filterLabels(), filter + 1, mx, my);
         int[] ids = shown();
-        for (int i = 0; i < ids.length && i < 15; i++) {
-            int x = CX + 1 + (i % 5) * (TILE_W + 5), y = TILE_Y + (i / 5) * (TILE_H + 4);
+        catScroll = Math.max(0, Math.min(catScroll, (ids.length + cols() - 1) / cols() - rows()));
+        for (int i = 0; i < ids.length; i++) {
+            int[] tp = tile(i);
+            if (tp == null) continue;
+            int x = tp[0], y = tp[1];
             Catalog.Entry e = Catalog.get(ids[i]);
             boolean over = in(x, y, TILE_W, TILE_H, mx, my);
-            rect(g, x, y, TILE_W, TILE_H, 3, over ? Theme.mix(Theme.CARD, brand.color, 0.06F) : Theme.CARD);
-            outline(g, x, y, TILE_W, TILE_H, 3, over ? Theme.alpha(brand.color, 0x80) : Theme.dark ? 0x14FFFFFF : 0x12000000);
+            float hv = Anim.hover(x, y, 21, over);
+            rect(g, x, y, TILE_W, TILE_H, 3, Theme.mix(Theme.CARD, brand.color, 0.06F * hv));
+            outline(g, x, y, TILE_W, TILE_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
             item(g, stack(e), x + TILE_W / 2 - 16, y + 5, 32);
             textCentered(g, name(e), x + TILE_W / 2, y + 41, Theme.TEXT, false, TILE_W - 4);
             int pw = Ui.priceWidth(e.price(), false);
@@ -277,12 +347,12 @@ public class ShopApp implements OsApp {
     }
 
     private void cartView(GuiGraphics g, int mx, int my) {
-        Ui.group(g, CX, 24, LIST_W, 224);
+        Ui.group(g, CX, 24, listW(), h - 32);
         if (cart.isEmpty()) {
-            int cx = CX + LIST_W / 2;
+            int cx = CX + listW() / 2;
             glyph(g, OsAtlas.G_CART, cx - 13, 84, Theme.TEXT3, 3);
-            textCentered(g, tr("os.retrotech.shop.empty"), cx, 120, Theme.TEXT, true, LIST_W - 16);
-            textCentered(g, tr("os.retrotech.shop.empty2"), cx, 131, Theme.TEXT2, false, LIST_W - 16);
+            textCentered(g, tr("os.retrotech.shop.empty"), cx, 120, Theme.TEXT, true, listW() - 16);
+            textCentered(g, tr("os.retrotech.shop.empty2"), cx, 131, Theme.TEXT2, false, listW() - 16);
             int[] b = emptyButton();
             Ui.button(g, b[0], b[1], tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID, true, brand.color, in(b[0], b[1], b[2], b[3], mx, my));
         }
@@ -292,32 +362,32 @@ public class ShopApp implements OsApp {
             int y = 26 + i * ROW_H;
             item(g, new ItemStack(e.item()), CX + 7, y + 5, 16);
             String n = name(e) + (e.count() > 1 ? " ×" + e.count() : "");
-            text(g, n, CX + 29, y + 5, Theme.TEXT, true, LIST_W - 29 - 56);
+            text(g, n, CX + 29, y + 5, Theme.TEXT, true, listW() - 29 - 56);
             Ui.price(g, e.price() * line[1], e.currency(), CX + 29, y + 14, Theme.TEXT2, false);
-            int sx = CX + LIST_W - 52, sy = y + 6;
+            int sx = CX + listW() - 52, sy = y + 6;
             rect(g, sx, sy, 44, 13, 2, Theme.CONTROL);
             if (in(sx, sy, 14, 13, mx, my)) rect(g, sx, sy, 14, 13, 2, Theme.HOVER);
             if (in(sx + 30, sy, 14, 13, mx, my)) rect(g, sx + 30, sy, 14, 13, 2, Theme.HOVER);
             glyph(g, OsAtlas.G_MINUS, sx + 4, sy + 6, Theme.TEXT);
             glyph(g, OsAtlas.G_PLUS, sx + 33, sy + 3, Theme.TEXT);
             textCentered(g, String.valueOf(line[1]), sx + 22, sy + 3, Theme.TEXT, true, 14);
-            if (i < cart.size() - 1) Ui.separator(g, CX + 29, y + ROW_H - 1, LIST_W - 35);
+            if (i < cart.size() - 1) Ui.separator(g, CX + 29, y + ROW_H - 1, listW() - 35);
         }
         summary(g, mx, my);
     }
 
     private int[] emptyButton() {
         int w = Ui.buttonWidth(tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID);
-        return new int[] {CX + LIST_W / 2 - w / 2, 146, w, Ui.BTN_H};
+        return new int[] {CX + listW() / 2 - w / 2, 146, w, Ui.BTN_H};
     }
 
     private int[] checkoutRect() {
-        return new int[] {SUM_X + 8, 24 + SUM_H - 21, SUM_W - 16, 13};
+        return new int[] {sumX() + 8, 24 + SUM_H - 21, SUM_W - 16, 13};
     }
 
     private void summary(GuiGraphics g, int mx, int my) {
-        Ui.group(g, SUM_X, 24, SUM_W, SUM_H);
-        text(g, tr("os.retrotech.shop.total"), SUM_X + 8, 32, Theme.TEXT, true, SUM_W - 16);
+        Ui.group(g, sumX(), 24, SUM_W, SUM_H);
+        text(g, tr("os.retrotech.shop.total"), sumX() + 8, 32, Theme.TEXT, true, SUM_W - 16);
         var player = Minecraft.getInstance().player;
         boolean creative = player != null && player.isCreative();
         int[] c = cost();
@@ -329,12 +399,12 @@ public class ShopApp implements OsApp {
             int have = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;
             boolean ok = creative || have >= c[k];
             enough &= ok;
-            Ui.price(g, c[k], k, SUM_X + 8, y, Theme.TEXT, true);
-            textRight(g, tr("os.retrotech.shop.have", have > 999 ? "999+" : have), SUM_X + SUM_W - 8, y + 1, ok ? Theme.TEXT2 : Theme.BAD, false, 50);
+            Ui.price(g, c[k], k, sumX() + 8, y, Theme.TEXT, true);
+            textRight(g, tr("os.retrotech.shop.have", have > 999 ? "999+" : have), sumX() + SUM_W - 8, y + 1, ok ? Theme.TEXT2 : Theme.BAD, false, 50);
         }
-        if (cart.isEmpty()) text(g, "—", SUM_X + 8, 46, Theme.TEXT3, false, 20);
-        if (creative) text(g, tr("os.retrotech.shop.free"), SUM_X + 8, 24 + SUM_H - 34, Theme.OK, false, SUM_W - 16);
-        else if (!enough) text(g, tr("os.retrotech.shop.poor"), SUM_X + 8, 24 + SUM_H - 34, Theme.BAD, false, SUM_W - 16);
+        if (cart.isEmpty()) text(g, "—", sumX() + 8, 46, Theme.TEXT3, false, 20);
+        if (creative) text(g, tr("os.retrotech.shop.free"), sumX() + 8, 24 + SUM_H - 34, Theme.OK, false, SUM_W - 16);
+        else if (!enough) text(g, tr("os.retrotech.shop.poor"), sumX() + 8, 24 + SUM_H - 34, Theme.BAD, false, SUM_W - 16);
 
         int[] b = checkoutRect();
         boolean result = System.currentTimeMillis() < resultUntil;
@@ -345,8 +415,8 @@ public class ShopApp implements OsApp {
         String label = result ? tr(resultCode == 2 ? "os.retrotech.shop.busy" : "os.retrotech.shop.fail") : tr("os.retrotech.shop.checkout");
         textCentered(g, label, b[0] + b[2] / 2, b[1] + 3, result || live ? Theme.WHITE : Theme.TEXT3, true, b[2] - 6);
 
-        text(g, tr("os.retrotech.shop.note1"), SUM_X + 2, 24 + SUM_H + 10, Theme.TEXT3, false, SUM_W + 8);
-        text(g, tr("os.retrotech.shop.note2"), SUM_X + 2, 24 + SUM_H + 20, Theme.TEXT3, false, SUM_W + 8);
+        text(g, tr("os.retrotech.shop.note1"), sumX() + 2, 24 + SUM_H + 10, Theme.TEXT3, false, SUM_W + 8);
+        text(g, tr("os.retrotech.shop.note2"), sumX() + 2, 24 + SUM_H + 20, Theme.TEXT3, false, SUM_W + 8);
     }
 
     // ------------------------------------------------------------------ input
@@ -365,7 +435,16 @@ public class ShopApp implements OsApp {
 
     private void go(View v) {
         os.click();
+        if (view != v) viewAt = System.nanoTime();
         view = v;
+        catScroll = 0;
+    }
+
+    @Override
+    public boolean scroll(int mx, int my, double delta) {
+        if (view != View.CATALOG) return false;
+        catScroll = Math.max(0, catScroll + (delta > 0 ? -1 : 1));
+        return true;
     }
 
     @Override
@@ -389,18 +468,20 @@ public class ShopApp implements OsApp {
                     if (in(x, CHIP_Y, w, 18, mx, my)) { filter = c; go(View.CATALOG); return true; }
                     x += w + 6;
                 }
-                if (in(CX + CW - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
+                if (in(CX + cw() - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
                 int[] ids = shop.popular();
                 for (int i = 0; i < 4 && i < ids.length; i++) {
-                    if (in(CX + i * (CARD_W + 8), CARD_Y, CARD_W, CARD_H, mx, my)) { add(ids[i]); return true; }
+                    if (in(CX + i * (CARD_W + cardGap()), CARD_Y, CARD_W, CARD_H, mx, my)) { add(ids[i]); return true; }
                 }
             }
             case CATALOG -> {
-                int seg = Ui.segmentAt(CX, 24, CW, 14, 5, mx, my);
+                int seg = Ui.segmentAt(CX, 24, cw(), 14, 5, mx, my);
                 if (seg >= 0) { os.click(); filter = seg - 1; return true; }
                 int[] ids = shown();
-                for (int i = 0; i < ids.length && i < 15; i++) {
-                    int x = CX + 1 + (i % 5) * (TILE_W + 5), y = TILE_Y + (i / 5) * (TILE_H + 4);
+                for (int i = 0; i < ids.length; i++) {
+                    int[] tp = tile(i);
+                    if (tp == null) continue;
+                    int x = tp[0], y = tp[1];
                     if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
                 }
             }
@@ -414,7 +495,7 @@ public class ShopApp implements OsApp {
                 }
                 for (int i = 0; i < cart.size(); i++) {
                     int[] line = cart.get(i);
-                    int sx = CX + LIST_W - 52, sy = 26 + i * ROW_H + 6;
+                    int sx = CX + listW() - 52, sy = 26 + i * ROW_H + 6;
                     if (in(sx, sy, 14, 13, mx, my)) {
                         os.click();
                         if (--line[1] <= 0) cart.remove(i);

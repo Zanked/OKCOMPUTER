@@ -3,16 +3,36 @@ package com.retrotech.client.os;
 import net.minecraft.client.gui.GuiGraphics;
 
 /**
- * Приложение Lagoon OS — одно окно. Координаты в методах — пиксели окна (0,0 — его левый верхний угол),
- * 1 пиксель окна = 1 пиксель холста 480x320. Рамку, тень и кнопки-светофоры рисует {@link OsScreen}.
+ * Приложение ParanoidOS — одно окно. Координаты в методах — пиксели окна (0,0 — его левый верхний угол),
+ * 1 пиксель окна = 1 пиксель экрана 480x320. Рамку, тень, кнопки окна, перетаскивание и изменение размера делает
+ * {@link Windows}; приложение раскладывает содержимое под текущие {@link #width()} x {@link #height()}.
  */
 public interface OsApp {
-    /** Название для строки меню и подсказки в доке. */
+    /** Название для подсказки в доке и уведомлений. */
     String title();
 
     int width();
 
     int height();
+
+    /** Новый размер окна (при растягивании или разворачивании). */
+    void setSize(int w, int h);
+
+    default int defaultWidth() {
+        return width();
+    }
+
+    default int defaultHeight() {
+        return height();
+    }
+
+    default int minWidth() {
+        return 260;
+    }
+
+    default int minHeight() {
+        return 170;
+    }
 
     void render(GuiGraphics g, int mx, int my, float partialTick);
 

@@ -61,9 +61,21 @@ public class OggSoundInstance extends AbstractTickableSoundInstance {
     public CompletableFuture<AudioStream> getStream(SoundBufferLibrary library, Sound sound, boolean looping) {
         return CompletableFuture.supplyAsync(() -> {
             try {
+                if (skipMs > 1500) {
+                    // перемотка: сразу со страницы Ogg рядом с нужным местом, декодируется только остаток
+                    try {
+                        OggSeek.Result r = OggSeek.open(file, skipMs);
+                        if (r != null) {
+                            AudioStream stream = new JOrbisAudioStream(r.stream());
+                            return new Meter.Stream(r.skipMs() > 0 ? new Skipping(stream, r.skipMs()) : stream, skipMs);
+                        }
+                    } catch (Exception e) {
+                        com.mojang.logging.LogUtils.getLogger().debug("ParanoidOS: fast seek failed, decoding from start", e);
+                    }
+                }
                 InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16);
                 AudioStream stream = new JOrbisAudioStream(in);
-                return skipMs > 0 ? new Skipping(stream, skipMs) : stream;
+                return new Meter.Stream(skipMs > 0 ? new Skipping(stream, skipMs) : stream, skipMs);
             } catch (IOException e) {
                 throw new CompletionException(e);
             }

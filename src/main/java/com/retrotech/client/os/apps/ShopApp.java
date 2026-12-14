@@ -203,7 +203,7 @@ public class ShopApp implements OsApp {
     }
 
     private void sidebar(GuiGraphics g, int mx, int my) {
-        rect(g, 0, 0, SIDE, h, 3, brand.color, TL | BL);
+        rect(g, 0, 0, SIDE, h, OsDraw.winR, brand.color, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.mix(brand.color, 0xFF000000, 0.12F));
         var player = Minecraft.getInstance().player;
         rect(g, 20, 22, 20, 20, 3, 0x40FFFFFF);

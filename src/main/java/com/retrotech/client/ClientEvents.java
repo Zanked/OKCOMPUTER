@@ -57,6 +57,15 @@ public final class ClientEvents {
         com.retrotech.client.os.MonitorView.capture(event.getProjectionMatrix(), event.getModelViewMatrix(), event.getCamera().getPosition());
     }
 
+    /** Кадр ОС рисуется в начале кадра игры — до мира, поэтому монитор показывает его без отставания. */
+    @SubscribeEvent
+    public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.screen instanceof com.retrotech.client.os.OsScreen os && mc.level != null) {
+            os.renderMonitor(event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        }
+    }
+
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
         if (camera()) event.setCanceled(true);

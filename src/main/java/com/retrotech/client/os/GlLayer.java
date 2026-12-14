@@ -31,10 +31,17 @@ public final class GlLayer {
     private final ResourceLocation id;
     private TextureTarget target;
     private int w, h;
+    /** Сколько пикселей буфера на единицу рисования (экран монитора рисуется с запасом — для плавного движения). */
+    private final int scale;
 
     public GlLayer(int w, int h) {
+        this(w, h, 1);
+    }
+
+    public GlLayer(int w, int h, int scale) {
         this.w = w;
         this.h = h;
+        this.scale = Math.max(1, scale);
         this.id = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "dynamic/os_layer_" + counter++);
     }
 
@@ -56,12 +63,13 @@ public final class GlLayer {
     }
 
     private void ensure() {
+        int pw = w * scale, ph = h * scale;
         if (target == null) {
-            target = new TextureTarget(w, h, true, Minecraft.ON_OSX);
+            target = new TextureTarget(pw, ph, true, Minecraft.ON_OSX);
             target.setFilterMode(GL11.GL_NEAREST);
             Minecraft.getInstance().getTextureManager().register(id, new LayerTexture());
-        } else if (target.width != w || target.height != h) {
-            target.resize(w, h, Minecraft.ON_OSX);
+        } else if (target.width != pw || target.height != ph) {
+            target.resize(pw, ph, Minecraft.ON_OSX);
             target.setFilterMode(GL11.GL_NEAREST);
         }
     }
@@ -79,13 +87,15 @@ public final class GlLayer {
         target.bindWrite(true);
         TARGETS.push(this);
         SAVED.push(new Saved(new Matrix4f(RenderSystem.getProjectionMatrix()), RenderSystem.getVertexSorting()));
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w, h, 0, 1000F, 21000F), VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(0, w * scale, h * scale, 0, 1000F, 21000F), VertexSorting.ORTHOGRAPHIC_Z);
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.pushMatrix();
         mv.translation(0, 0, -11000F);
         RenderSystem.applyModelViewMatrix();
         Minecraft mc = Minecraft.getInstance();
-        return new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
+        if (scale > 1) g.pose().scale(scale, scale, 1);
+        return g;
     }
 
     public void end(GuiGraphics g) {
@@ -110,14 +120,32 @@ public final class GlLayer {
         RenderSystem.colorMask(true, true, true, true);
     }
 
-    /** Наложить участок слоя (sx, sy, sw, sh) в прямоугольник (dx, dy, dw, dh) текущей цели с прозрачностью alpha. */
+    /**
+     * Наложить участок слоя (sx, sy, sw, sh) в прямоугольник (dx, dy, dw, dh) текущей цели с прозрачностью alpha.
+     * Содержимое слоя уже «предумножено» на альфу (так получается при рисовании в прозрачный буфер), поэтому
+     * накладываем как ONE, ONE_MINUS_SRC_ALPHA — без тёмной каймы и чёрных ореолов у полупрозрачных краёв.
+     */
     public void draw(GuiGraphics g, int sx, int sy, int sw, int sh, int dx, int dy, int dw, int dh, float alpha) {
         if (target == null || dw <= 0 || dh <= 0 || alpha <= 0.003F) return;
-        OsDraw.blend();
-        g.setColor(1, 1, 1, Math.min(1, alpha));
+        float a = Math.min(1, alpha);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(1, 0x0303, 1, 0x0303);
+        g.setColor(a, a, a, a);
+        int tw = w * scale, th = h * scale;
         // у буфера кадра строки идут снизу вверх — переворачиваем v
-        g.blit(id, dx, dy, dw, dh, sx, h - sy, sw, -sh, w, h);
+        g.blit(id, dx, dy, dw, dh, sx * scale, th - sy * scale, sw * scale, -sh * scale, tw, th);
         g.setColor(1, 1, 1, 1);
+        OsDraw.blend();
+    }
+
+    /** То же в дробный прямоугольник: окно во время анимации едет и растёт плавно, а не скачками по пикселю. */
+    public void drawF(GuiGraphics g, int sx, int sy, int sw, int sh, float dx, float dy, float dw, float dh, float alpha) {
+        if (dw <= 0.01F || dh <= 0.01F) return;
+        g.pose().pushPose();
+        g.pose().translate(dx, dy, 0);
+        g.pose().scale(dw / sw, dh / sh, 1);
+        draw(g, sx, sy, sw, sh, 0, 0, sw, sh, alpha);
+        g.pose().popPose();
     }
 
     /** То же 1:1, со скруглёнными углами радиуса r (угловые пиксели просто не переносятся). */

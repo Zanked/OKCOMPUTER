@@ -12,12 +12,35 @@ public final class MusicPlayer {
     private static List<Track> queue = List.of();
     private static int index = -1;
     private static boolean playing, shuffle, repeat;
-    private static long posMs;
+    /** Позиция в треке; идёт по реальному времени (а не по тикам), поэтому полоса перемотки едет плавно. */
+    private static double posMs;
+    private static long lastNanos = System.nanoTime();
     private static OggSoundInstance instance;
-    private static int grace;
+    private static int grace, quiet;
+
+    private static void advance() {
+        long now = System.nanoTime();
+        posMs += Math.min(250, (now - lastNanos) / 1e6);
+        lastNanos = now;
+    }
 
     public static Track current() {
         return index >= 0 && index < queue.size() ? queue.get(index) : null;
+    }
+
+    /** Следующие n треков очереди (с учётом повтора). */
+    public static List<Track> upNext(int n) {
+        List<Track> out = new ArrayList<>();
+        if (queue.isEmpty() || index < 0) return out;
+        for (int i = 1; i <= n && i < queue.size(); i++) {
+            int k = index + i;
+            if (k >= queue.size()) {
+                if (!repeat) break;
+                k %= queue.size();
+            }
+            out.add(queue.get(k));
+        }
+        return out;
     }
 
     public static boolean playing() {
@@ -34,8 +57,9 @@ public final class MusicPlayer {
 
     public static long positionMs(float partialTick) {
         Track t = current();
-        long p = posMs + (playing && !Minecraft.getInstance().isPaused() ? (long) (partialTick * 50) : 0);
-        return t != null && t.seconds() > 0 ? Math.min(p, t.seconds() * 1000L) : p;
+        double p = posMs + (playing && !Minecraft.getInstance().isPaused() ? Math.min(250, (System.nanoTime() - lastNanos) / 1e6) : 0);
+        long l = (long) p;
+        return t != null && t.seconds() > 0 ? Math.min(l, t.seconds() * 1000L) : l;
     }
 
     /** Играть список, начиная с трека start (с перемешиванием, если оно включено). */
@@ -64,11 +88,12 @@ public final class MusicPlayer {
             return;
         }
         if (playing) pause();
-        else startAt(posMs);
+        else startAt((long) posMs);
     }
 
     public static void pause() {
         if (!playing) return;
+        advance();
         playing = false;
         stopSound();
     }
@@ -128,8 +153,10 @@ public final class MusicPlayer {
         if (t == null) return;
         stopSound();
         posMs = ms;
+        lastNanos = System.nanoTime();
         playing = true;
         grace = 10;
+        Meter.track(t.path(), t.seconds());
         instance = new OggSoundInstance(t.path(), ms);
         Minecraft mc = Minecraft.getInstance();
         mc.getMusicManager().stopPlaying();
@@ -152,9 +179,12 @@ public final class MusicPlayer {
             instance = null;
             return;
         }
-        if (mc.isPaused()) return;
-        posMs += 50;
-        if (posMs % 2000 < 50) mc.getMusicManager().stopPlaying();   // фоновая музыка игры не накладывается
+        if (mc.isPaused()) {
+            lastNanos = System.nanoTime();
+            return;
+        }
+        advance();
+        if (++quiet % 40 == 0) mc.getMusicManager().stopPlaying();   // фоновая музыка игры не накладывается
         Track t = current();
         if (grace > 0) {
             grace--;

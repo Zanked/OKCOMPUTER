@@ -26,6 +26,19 @@ public final class OsDraw {
     private static final int[][] CORNER = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}, {5, 3, 2, 1, 1}};
     private static final Map<Integer, int[]> CIRCLES = new HashMap<>();
     public static final int TL = 1, TR = 2, BL = 4, BR = 8, ALL = 15;
+    /** Радиус углов текущего окна: 3, у развёрнутого на весь экран — 0 (боковые панели приложений тоже без скругления). */
+    public static int winR = 3;
+    /**
+     * Общая прозрачность всего, что рисуется сейчас (0..1): так меню проявляются и гаснут без отдельного буфера —
+     * прямо на экране, без ореолов полупрозрачности.
+     */
+    public static float fade = 1;
+
+    /** Цвет с учётом {@link #fade}. */
+    public static int faded(int color) {
+        if (fade >= 1) return color;
+        return (int) ((color >>> 24) * fade) << 24 | (color & 0xFFFFFF);
+    }
 
     public static ResourceLocation tex(String name) {
         return ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/os/" + name + ".png");
@@ -41,6 +54,7 @@ public final class OsDraw {
 
     // ------------------------------------------------------------------ shapes
     public static void fill(GuiGraphics g, int x, int y, int w, int h, int color) {
+        color = faded(color);
         if (w > 0 && h > 0 && (color >>> 24) != 0) g.fill(x, y, x + w, y + h, color);
     }
 
@@ -123,7 +137,13 @@ public final class OsDraw {
     // ------------------------------------------------------------------ textures
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         blend();
-        g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
+        if (fade < 1) {
+            float[] c = RenderSystem.getShaderColor();
+            float r = c[0], gg = c[1], b = c[2], a = c[3];
+            RenderSystem.setShaderColor(r, gg, b, a * fade);
+            g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
+            RenderSystem.setShaderColor(r, gg, b, a);
+        } else g.blit(t, x, y, w, h, u, v, uw, vh, tw, th);
     }
 
     /**
@@ -134,6 +154,26 @@ public final class OsDraw {
     public static void blend() {
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(0x0302, 0x0303, 1, 0x0303);
+    }
+
+    /**
+     * Делает углы прямоугольника (0,0,w,h) прозрачными по профилю радиуса r: всё, что приложение нарисовало
+     * до самого края окна (фон «Сейчас играет», баннеры), не вылезает за скругление.
+     */
+    public static void clipCorners(GuiGraphics g, int w, int h, int r) {
+        int[] p = corner(r);
+        if (p.length == 0) return;
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(0, 0, 0, 0);          // GL_ZERO: пиксели под квадом просто стираются
+        for (int i = 0; i < p.length && i < h / 2; i++) {
+            int c = p[i];
+            if (c <= 0) continue;
+            g.blit(ATLAS, 0, i, c, 1, 0, 0, 1, 1, OsAtlas.SIZE, OsAtlas.SIZE);
+            g.blit(ATLAS, w - c, i, c, 1, 0, 0, 1, 1, OsAtlas.SIZE, OsAtlas.SIZE);
+            g.blit(ATLAS, 0, h - 1 - i, c, 1, 0, 0, 1, 1, OsAtlas.SIZE, OsAtlas.SIZE);
+            g.blit(ATLAS, w - c, h - 1 - i, c, 1, 0, 0, 1, 1, OsAtlas.SIZE, OsAtlas.SIZE);
+        }
+        blend();
     }
 
     /** Картинка целиком, пиксель в пиксель. */
@@ -229,7 +269,8 @@ public final class OsDraw {
     public static int text(GuiGraphics g, String s, int x, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
         if (t.isEmpty()) return 0;
-        g.drawString(font(), comp(t, bold), x, y, color, false);
+        color = faded(color);
+        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), x, y, color, false);
         return width(t, bold);
     }
 
@@ -239,12 +280,14 @@ public final class OsDraw {
 
     public static void textCentered(GuiGraphics g, String s, int cx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
-        g.drawString(font(), comp(t, bold), cx - width(t, bold) / 2, y, color, false);
+        color = faded(color);
+        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), cx - width(t, bold) / 2, y, color, false);
     }
 
     public static void textRight(GuiGraphics g, String s, int rx, int y, int color, boolean bold, int maxPx) {
         String t = fit(s, maxPx, bold);
-        g.drawString(font(), comp(t, bold), rx - width(t, bold), y, color, false);
+        color = faded(color);
+        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), rx - width(t, bold), y, color, false);
     }
 
     /** Крупный текст: каждый пиксель шрифта — scale x scale. Возвращает ширину. */
@@ -253,7 +296,8 @@ public final class OsDraw {
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
-        g.drawString(font(), comp(t, bold), 0, 0, color, false);
+        color = faded(color);
+        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), 0, 0, color, false);
         g.pose().popPose();
         return width(t, bold) * scale;
     }

@@ -30,15 +30,79 @@ import org.joml.Matrix4f;
 public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity> {
     /** Квад стекла с двух сторон; vTop/vBottom — координата v вверху и внизу (у буфера кадра они переставлены). */
     private static void quad(VertexConsumer vc, Matrix4f m, int light, float vTop, float vBottom) {
+        quad(vc, m, light, X0, X1, Y0, Y1, Z, vTop, vBottom);
+    }
+
+    /** Квад [x0..x1] x [y0..y1] в плоскости z с полной текстурой (v сверху/снизу — как у источника). */
+    private static void quad(VertexConsumer vc, Matrix4f m, int light, float x0, float x1, float y0, float y1, float z, float vTop, float vBottom) {
         // лицевая сторона смотрит на север (-z); зритель видит x = X1 слева
-        vc.addVertex(m, X1, Y1, Z).setColor(255, 255, 255, 255).setUv(0, vTop).setLight(light);
-        vc.addVertex(m, X0, Y1, Z).setColor(255, 255, 255, 255).setUv(1, vTop).setLight(light);
-        vc.addVertex(m, X0, Y0, Z).setColor(255, 255, 255, 255).setUv(1, vBottom).setLight(light);
-        vc.addVertex(m, X1, Y0, Z).setColor(255, 255, 255, 255).setUv(0, vBottom).setLight(light);
-        vc.addVertex(m, X1, Y0, Z).setColor(255, 255, 255, 255).setUv(0, vBottom).setLight(light);
-        vc.addVertex(m, X0, Y0, Z).setColor(255, 255, 255, 255).setUv(1, vBottom).setLight(light);
-        vc.addVertex(m, X0, Y1, Z).setColor(255, 255, 255, 255).setUv(1, vTop).setLight(light);
-        vc.addVertex(m, X1, Y1, Z).setColor(255, 255, 255, 255).setUv(0, vTop).setLight(light);
+        vc.addVertex(m, x1, y1, z).setColor(255, 255, 255, 255).setUv(0, vTop).setLight(light);
+        vc.addVertex(m, x0, y1, z).setColor(255, 255, 255, 255).setUv(1, vTop).setLight(light);
+        vc.addVertex(m, x0, y0, z).setColor(255, 255, 255, 255).setUv(1, vBottom).setLight(light);
+        vc.addVertex(m, x1, y0, z).setColor(255, 255, 255, 255).setUv(0, vBottom).setLight(light);
+        vc.addVertex(m, x1, y0, z).setColor(255, 255, 255, 255).setUv(0, vBottom).setLight(light);
+        vc.addVertex(m, x0, y0, z).setColor(255, 255, 255, 255).setUv(1, vBottom).setLight(light);
+        vc.addVertex(m, x0, y1, z).setColor(255, 255, 255, 255).setUv(1, vTop).setLight(light);
+        vc.addVertex(m, x1, y1, z).setColor(255, 255, 255, 255).setUv(0, vTop).setLight(light);
+    }
+
+    /** Светящийся (аддитивный) прямоугольник — вспышка ЭЛТ при выключении. */
+    private static void glow(VertexConsumer vc, Matrix4f m, float x0, float x1, float y0, float y1, float z, int r, int g, int b, int a) {
+        vc.addVertex(m, x1, y1, z).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y1, z).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y0, z).setColor(r, g, b, a);
+        vc.addVertex(m, x0, y1, z).setColor(r, g, b, a);
+        vc.addVertex(m, x1, y1, z).setColor(r, g, b, a);
+    }
+
+    // ------------------------------------------------------------------ выключение: кадр схлопывается в линию и точку
+    private static final float OFF_S = 0.62F;
+    private static final java.util.Map<net.minecraft.core.BlockPos, Long> OFF_AT = new java.util.HashMap<>();
+    private static final java.util.Map<net.minecraft.core.BlockPos, Boolean> WAS_ON = new java.util.HashMap<>();
+
+    /** Компьютер выключили (у нас — сразу, не дожидаясь сервера): на стекле играет схлопывание кинескопа. */
+    public static void powerOff(net.minecraft.core.BlockPos pos) {
+        OFF_AT.put(pos.immutable(), System.nanoTime());
+    }
+
+    private static float offAge(net.minecraft.core.BlockPos pos) {
+        Long at = OFF_AT.get(pos);
+        if (at == null) return -1;
+        float age = (System.nanoTime() - at) / 1e9F;
+        if (age > OFF_S) {
+            OFF_AT.remove(pos);
+            return -1;
+        }
+        return age;
+    }
+
+    private void powerOffAnim(ComputerBlockEntity be, float age, Matrix4f m, MultiBufferSource buffers) {
+        int full = LightTexture.FULL_BRIGHT;
+        float cx = (X0 + X1) / 2, cy = (Y0 + Y1) / 2, fullW = X1 - X0, fullH = Y1 - Y0;
+        boolean live = MonitorView.lastShown(be.getBlockPos());
+        ResourceLocation img = live ? MonitorView.SCREEN.texture() : IDLE[Mth.clamp(be.wallpaper(), 0, IDLE.length - 1)];
+        VertexConsumer lightning = buffers.getBuffer(RenderType.lightning());
+        float line = 0.6F / 16F / 9F;                                   // ~ один пиксель экрана по высоте
+        if (age < 0.2F) {                                                // 1) кадр сплющивается к середине и светлеет
+            float k = age / 0.2F;
+            k = k * k;
+            float hh = Math.max(line, fullH * (1 - k)) / 2;
+            quad(buffers.getBuffer(RenderType.text(img)), m, full, X0, X1, cy - hh, cy + hh, Z, live ? 1 : 0, live ? 0 : 1);
+            glow(lightning, m, X0, X1, cy - hh, cy + hh, Z - 0.001F, 255, 255, 255, (int) (200 * k));
+        } else if (age < 0.42F) {                                        // 2) яркая линия стягивается в точку
+            float k = (age - 0.2F) / 0.22F;
+            float hw = Math.max(line, fullW * (1 - k * k)) / 2;
+            glow(lightning, m, cx - hw, cx + hw, cy - line, cy + line, Z - 0.001F, 235, 248, 255, 255);
+            glow(lightning, m, cx - hw * 0.8F, cx + hw * 0.8F, cy - line * 3, cy + line * 3, Z - 0.0012F, 120, 170, 255, 70);
+        } else {                                                         // 3) точка гаснет
+            float k = (age - 0.42F) / (OFF_S - 0.42F);
+            float r = line * (2.2F - 1.4F * k);
+            glow(lightning, m, cx - r, cx + r, cy - r, cy + r, Z - 0.001F, 235, 248, 255, (int) (255 * (1 - k)));
+            glow(lightning, m, cx - r * 3, cx + r * 3, cy - r * 3, cy + r * 3, Z - 0.0012F, 120, 170, 255, (int) (60 * (1 - k)));
+        }
     }
 
     private static final ResourceLocation[] IDLE = new ResourceLocation[OsAtlas.WALLPAPERS.length];
@@ -57,7 +121,13 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
     @Override
     public void render(ComputerBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof ComputerBlock) || !state.getValue(ComputerBlock.ON)) return;
+        if (!(state.getBlock() instanceof ComputerBlock)) return;
+        boolean on = state.getValue(ComputerBlock.ON);
+        var bp = be.getBlockPos();
+        Boolean was = WAS_ON.put(bp.immutable(), on);
+        if (was != null && was && !on && !OFF_AT.containsKey(bp) && !MonitorView.showing(bp)) powerOff(bp);  // выключил кто-то другой
+        float off = offAge(bp);
+        if (!on && off < 0) return;
         Direction facing = state.getValue(ComputerBlock.FACING);
         int times = Math.floorMod(facing.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
 
@@ -68,6 +138,11 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
 
         Matrix4f m = pose.last().pose();
         int full = LightTexture.FULL_BRIGHT;
+        if (off >= 0 && !MonitorView.showing(bp)) {
+            powerOffAnim(be, off, m, buffers);
+            pose.popPose();
+            return;
+        }
         if (MonitorView.showing(be.getBlockPos())) {
             // ОС открыта на этом компьютере: на стекле — живой кадр ParanoidOS (буфер кадра, строки снизу вверх)
             quad(buffers.getBuffer(RenderType.text(MonitorView.SCREEN.texture())), m, full, 1, 0);

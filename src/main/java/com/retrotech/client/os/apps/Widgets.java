@@ -121,7 +121,11 @@ public class Widgets {
         if (in(MP_X - 1, MP_Y, 13, 13, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
         if (in(MP_X + 21, MP_Y, 13, 13, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
         if (in(MP_X + 43, MP_Y, 13, 13, mx, my)) { os.click(); MusicPlayer.next(); return true; }
-        if (in(r[0], r[1], r[2], r[3], mx, my)) { os.openApp(2); return true; }
+        if (in(r[0], r[1], r[2], r[3], mx, my)) {             // виджет музыки открывает плеер во всё окно
+            os.openApp(2);
+            if (MusicPlayer.current() != null) os.music().showNow();
+            return true;
+        }
         if (in(DAY[0], DAY[1], DAY[2], DAY[3], mx, my)) { os.openSettings(4); return true; }
         return false;
     }

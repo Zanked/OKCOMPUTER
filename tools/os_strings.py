@@ -2,7 +2,7 @@
 # (max_px = the narrowest place the string is drawn, in OS pixels = Minecraft font pixels).
 
 S("os.retrotech.name", "ParanoidOS", "ParanoidOS", 170, True)
-S("os.retrotech.version", "Версия 3.0 · на мониторе", "Version 3.0 · on the monitor", 170)
+S("os.retrotech.version", "Версия 3.1 «Груша»", "Version 3.1 “Pear”", 170)
 
 # ---- shell: menu bar, menus, dock, control centre
 S("os.retrotech.shell.desktop", "Рабочий стол", "Desktop", 200, True)
@@ -96,6 +96,9 @@ for k, (ru, en) in enumerate((("Главная", "Home"), ("Альбомы", "Al
 S("os.retrotech.music.playlists", "Плейлисты", "Playlists", 70, True)
 S("os.retrotech.music.noplaylists", "Пока пусто", "None yet", 90)
 S("os.retrotech.music.now", "СЕЙЧАС ИГРАЕТ", "NOW PLAYING", 200, True)
+S("os.retrotech.music.paused", "НА ПАУЗЕ", "PAUSED", 120, True)
+S("os.retrotech.music.upnext", "Далее", "Up Next", 80, True)
+S("os.retrotech.music.open_now", "Открыть плеер", "Open Player", 100)
 S("os.retrotech.music.mine", "Моя музыка", "My music", 100, True)
 S("os.retrotech.music.none", "Нет музыки", "No music", 100, True)
 S("os.retrotech.music.stats", "%s треков · %s альбомов", "%s tracks · %s albums", 200)

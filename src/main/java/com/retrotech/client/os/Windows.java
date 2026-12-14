@@ -27,7 +27,7 @@ final class Windows {
         final int index;
         int x, y, w, h;
         int[] normal;
-        boolean maximized, minimized;
+        boolean maximized, minimized, snapped;
         int anim = NONE;
         long animAt;
         float[] from, to;
@@ -55,6 +55,10 @@ final class Windows {
     private int startMX, startMY;
     private long lastTitleClick;
     private Win lastTitleWin;
+    /** Прилипание при переносе за заголовок: 0 — нет, 1 — левая половина, 2 — правая, 3 — весь экран. */
+    private int snap;
+    private final float[] snapRect = new float[4];
+    private float snapA;
 
     Windows(OsScreen os) {
         this.os = os;
@@ -143,8 +147,9 @@ final class Windows {
     void toggleMax(Win w) {
         if (w == null) return;
         int[] from = w.rect();
-        if (w.maximized) {
+        if (w.maximized || w.snapped) {
             w.maximized = false;
+            w.snapped = false;
             int[] to = w.normal != null ? w.normal : defaultRect(w.app, w.index);
             start(w, ZOOM, from, to);
         } else {
@@ -180,14 +185,20 @@ final class Windows {
     }
 
     private void remember(Win w) {
-        if (!w.maximized) LAST[w.index] = w.rect();
+        if (!w.maximized && !w.snapped) LAST[w.index] = w.rect();
     }
 
     // ------------------------------------------------------------------ rendering
     void render(GuiGraphics g, int mx, int my, float pt) {
         Win front = front();
+        snapA = Anim.value(Anim.key(77, 77, 77), snap != 0 ? 1 : 0, 1.6F);
+        if (snap != 0) {                                  // рамка-подсказка плавно перетекает к цели
+            int[] t = snapTarget(snap);
+            for (int i = 0; i < 4; i++) snapRect[i] = snapA < 0.05F ? t[i] : snapRect[i] + (t[i] - snapRect[i]) * 0.35F;
+        }
         for (Win w : List.copyOf(stack)) {
             if (w.minimized) continue;
+            if (w == dragWin && snapA > 0.02F) snapPreview(g);
             float duration = switch (w.anim) {
                 case OPEN -> OPEN_S;
                 case CLOSE -> CLOSE_S;
@@ -204,14 +215,31 @@ final class Windows {
                 case RESTORE -> 0.3F + 0.7F * e;
                 default -> 1;
             };
-            int[] r = w.anim == NONE || w.anim == ZOOM && t >= 1 ? w.rect() : lerp(w.from, w.to, e);
+            float[] r = w.anim == NONE || w.anim == ZOOM && t >= 1 ? toF(w.rect()) : lerp(w.from, w.to, e);
             if (w.anim == ZOOM) {                       // разворот: содержимое раскладывается на ходу
-                w.app.setSize(Math.max(w.app.minWidth(), r[2]), Math.max(w.app.minHeight(), r[3]));
+                w.app.setSize(Math.max(w.app.minWidth(), Math.round(r[2])), Math.max(w.app.minHeight(), Math.round(r[3])));
             }
             boolean interactive = w.anim == NONE && w == front;
             drawWindow(g, w, r, alpha, interactive ? mx : -999, interactive ? my : -999, pt, w == front);
             if (t >= 1 && w.anim != NONE) finish(w);
         }
+    }
+
+    private void snapPreview(GuiGraphics g) {
+        int x = Math.round(snapRect[0]) + 4, y = Math.round(snapRect[1]) + 4, w = Math.round(snapRect[2]) - 8, h = Math.round(snapRect[3]) - 8;
+        int a = (int) (snapA * 255);
+        OsDraw.rect(g, x, y, w, h, 5, Theme.alpha(Theme.ACCENT, a * 0x30 / 255));
+        OsDraw.outline(g, x, y, w, h, 5, Theme.alpha(Theme.ACCENT, a * 0xB0 / 255));
+        OsDraw.outline(g, x + 1, y + 1, w - 2, h - 2, 4, Theme.alpha(0xFFFFFFFF, a * 0x40 / 255));
+    }
+
+    private static int[] snapTarget(int kind) {
+        int top = MAX_Y, hh = OsDraw.H - MAX_Y;
+        return switch (kind) {
+            case 1 -> new int[] {0, top, OsDraw.W / 2, hh};
+            case 2 -> new int[] {OsDraw.W / 2, top, OsDraw.W - OsDraw.W / 2, hh};
+            default -> maxRect();
+        };
     }
 
     private void finish(Win w) {
@@ -227,33 +255,43 @@ final class Windows {
         w.anim = NONE;
     }
 
-    private static int[] lerp(float[] a, float[] b, float t) {
-        int[] r = new int[4];
-        for (int i = 0; i < 4; i++) r[i] = Math.round(a[i] + (b[i] - a[i]) * t);
+    private static float[] lerp(float[] a, float[] b, float t) {
+        float[] r = new float[4];
+        for (int i = 0; i < 4; i++) r[i] = a[i] + (b[i] - a[i]) * t;
         return r;
     }
 
-    private void drawWindow(GuiGraphics g, Win w, int[] r, float alpha, int mx, int my, float pt, boolean focused) {
+    private void drawWindow(GuiGraphics g, Win w, float[] r, float alpha, int mx, int my, float pt, boolean focused) {
         int cw = w.app.width(), ch = w.app.height();
         boolean square = w.maximized && w.anim == NONE;
         int radius = square ? 0 : 3;
+        int rx = Math.round(r[0]), ry = Math.round(r[1]);
         // содержимое — в слой размером с окно
         layer.resize(OsDraw.W, OsDraw.H);
         GuiGraphics lg = layer.begin();
         Anim.scope = w.index + 1;
-        OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
-        w.app.render(lg, mx - r[0], my - r[1], pt);
-        lights(lg, w, mx - r[0], my - r[1], focused);
-        Anim.scope = 0;
+        OsDraw.winR = radius;
+        try {
+            OsDraw.rect(lg, 0, 0, cw, ch, radius, Theme.BG);
+            w.app.render(lg, mx - rx, my - ry, pt);
+            lights(lg, w, mx - rx, my - ry, focused);
+            lg.flush();
+            if (radius > 0) OsDraw.clipCorners(lg, cw, ch, radius);
+        } finally {
+            OsDraw.winR = 3;
+            Anim.scope = 0;
+        }
         layer.end(lg);
 
-        if (!square) OsDraw.shadow(g, r[0], r[1], r[2], r[3], 3, (int) ((Theme.dark ? 0x70 : 0x2C) * alpha));
-        boolean oneToOne = r[2] == cw && r[3] == ch;
-        if (oneToOne) layer.drawRounded(g, 0, 0, cw, ch, r[0], r[1], radius, alpha);
-        else layer.draw(g, 0, 0, cw, ch, r[0], r[1], r[2], r[3], alpha);
+        boolean still = w.anim == NONE;
+        int sx = Math.round(r[0]), sy = Math.round(r[1]), sw = Math.round(r[2]), sh = Math.round(r[3]);
+        if (!square) OsDraw.shadow(g, sx, sy, sw, sh, 3, (int) ((Theme.dark ? 0x70 : 0x2C) * alpha));
+        // в покое — пиксель в пиксель; в анимации — дробный прямоугольник (плавно, без рывков по пикселю)
+        if (still) layer.draw(g, 0, 0, cw, ch, rx, ry, cw, ch, alpha);
+        else layer.drawF(g, 0, 0, cw, ch, r[0], r[1], r[2], r[3], alpha);
         if (!square) {
-            if (Theme.dark) OsDraw.outline(g, r[0] + 1, r[1] + 1, r[2] - 2, r[3] - 2, 2, Theme.alpha(0x18FFFFFF, (int) (0x18 * alpha)));
-            OsDraw.outline(g, r[0], r[1], r[2], r[3], 3, Theme.alpha(Theme.BORDER, (int) ((Theme.BORDER >>> 24) * alpha)));
+            if (Theme.dark) OsDraw.outline(g, sx + 1, sy + 1, sw - 2, sh - 2, 2, Theme.alpha(0x18FFFFFF, (int) (0x18 * alpha)));
+            OsDraw.outline(g, sx, sy, sw, sh, 3, Theme.alpha(Theme.BORDER, (int) ((Theme.BORDER >>> 24) * alpha)));
         }
     }
 
@@ -344,7 +382,11 @@ final class Windows {
             else toggleMax(w);
             return true;
         }
-        if (w.app.click(lx, ly)) return true;
+        if (w.app.click(lx, ly)) {
+            dragWin = w;                                             // ползунки и перемотка тянутся дальше
+            dragMode = 3;
+            return true;
+        }
         if (ly < TITLE) {
             long now = System.currentTimeMillis();
             if (lastTitleWin == w && now - lastTitleClick < 320) {   // двойной щелчок по заголовку — развернуть
@@ -378,15 +420,23 @@ final class Windows {
         if (w == null || !stack.contains(w)) return;
         switch (dragMode) {
             case 1 -> {                                             // перенос
-                if (w.maximized) {                                  // утащили развёрнутое — возвращаем размер
+                if (w.maximized || w.snapped) {                     // утащили развёрнутое — возвращаем размер
                     if (Math.abs(x - startMX) + Math.abs(y - startMY) < 4) return;
                     w.maximized = false;
+                    w.snapped = false;
                     int[] n = w.normal != null ? w.normal : defaultRect(w.app, w.index);
                     grabX = Math.min(n[2] - 50, Math.max(44, grabX * n[2] / Math.max(1, w.w)));
                     set(w, new int[] {x - grabX, y - grabY, n[2], n[3]});
                 }
                 w.x = Mth.clamp(x - grabX, 40 - w.w, OsDraw.W - 40);
                 w.y = Mth.clamp(y - grabY, OsScreen.TOP - 1, OsDraw.H - 30);
+                // как в Windows: к левому/правому краю — половина экрана, к строке меню — весь экран
+                int was = snap;
+                snap = x <= 2 ? 1 : x >= OsDraw.W - 3 ? 2 : y <= Shell.MENU_H ? 3 : 0;
+                if (snap != 0 && was == 0) {
+                    int[] from = w.rect();
+                    for (int i = 0; i < 4; i++) snapRect[i] = from[i];
+                }
             }
             case 2 -> {                                             // растягивание за край или угол
                 int[] s = startRect;
@@ -412,11 +462,27 @@ final class Windows {
 
     void release() {
         if (dragWin != null) {
-            if (dragMode == 1 || dragMode == 2) remember(dragWin);
+            if (dragMode == 1 && snap != 0) applySnap(dragWin);
+            else if (dragMode == 1 || dragMode == 2) remember(dragWin);
             dragWin.app.release();
         }
+        snap = 0;
         dragWin = null;
         dragMode = 0;
+    }
+
+    private void applySnap(Win w) {
+        os.click();
+        int[] from = w.rect();
+        w.normal = startRect != null && !w.maximized && !w.snapped ? startRect : w.normal;
+        if (snap == 3) {
+            w.maximized = true;
+            w.snapped = false;
+        } else {
+            w.maximized = false;
+            w.snapped = true;
+        }
+        start(w, ZOOM, from, snapTarget(snap));
     }
 
     boolean scroll(int x, int y, double delta) {

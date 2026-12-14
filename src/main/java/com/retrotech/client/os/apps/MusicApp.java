@@ -7,6 +7,7 @@ import com.retrotech.client.music.Library.Album;
 import com.retrotech.client.music.Library.Artist;
 import com.retrotech.client.music.Library.Playlist;
 import com.retrotech.client.music.Library.Track;
+import com.retrotech.client.music.Meter;
 import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
@@ -27,7 +28,7 @@ import net.minecraft.resources.ResourceLocation;
  * Плеер — в панели инструментов, как у настольного медиаплеера: кнопки, «табло» с обложкой и громкость.
  */
 public class MusicApp implements OsApp {
-    private enum View { HOME, ALBUMS, ARTISTS, SONGS, ALBUM, ARTIST, PLAYLIST }
+    private enum View { HOME, ALBUMS, ARTISTS, SONGS, ALBUM, ARTIST, PLAYLIST, NOW }
 
     private static final int SIDE = 104, X0 = 116;
     private static final int LCD_Y = 5, LCD_W = 170, LCD_H = 21;
@@ -47,8 +48,36 @@ public class MusicApp implements OsApp {
     private int dragging;
     private double seekFrac;
 
+    /** Откуда открыли «Сейчас играет» — туда же и вернёмся. */
+    private View beforeNow = View.HOME;
+    private final NowPlaying now;
+    /** Переливающийся фон баннера на главной, пока что-то играет. */
+    private final Flow bannerFlow = new Flow(2, 0.18F);
+    private final float[] bands = new float[3];
+    private float bass;
+
     public MusicApp(OsScreen os) {
         this.os = os;
+        this.now = new NowPlaying(os, this::closeNow);
+    }
+
+    /** Экран ОС закрыт: отдаём текстуры переливающихся фонов. */
+    public void dispose() {
+        now.dispose();
+        bannerFlow.release();
+    }
+
+    /** Открыть «Сейчас играет» во всё окно. */
+    public void showNow() {
+        if (view == View.NOW) return;
+        beforeNow = view;
+        viewAt = System.nanoTime();
+        view = View.NOW;
+    }
+
+    private void closeNow() {
+        viewAt = System.nanoTime();
+        view = beforeNow == View.NOW ? View.HOME : beforeNow;
     }
 
     @Override
@@ -185,6 +214,11 @@ public class MusicApp implements OsApp {
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         validate();
+        if (view == View.NOW) {
+            now.render(g, w, h, mx, my, pt);
+            Ui.fadeIn(g, 0, 0, w, h, viewAt, 0xFF000000);
+            return;
+        }
         Library lib = Library.get();
         sidebar(g, mx, my, lib);
         toolbar(g, mx, my, pt);
@@ -198,7 +232,7 @@ public class MusicApp implements OsApp {
     }
 
     private void sidebar(GuiGraphics g, int mx, int my, Library lib) {
-        rect(g, 0, 0, SIDE, h, 3, Theme.SIDEBAR, TL | BL);
+        rect(g, 0, 0, SIDE, h, OsDraw.winR, Theme.SIDEBAR, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.dark ? 0xFF000000 : 0x1A000000);
         Ui.sideHeader(g, tr("os.retrotech.music.library"), 10, 24);
         Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_DISC, OsAtlas.G_PERSON, OsAtlas.G_NOTE};
@@ -257,9 +291,15 @@ public class MusicApp implements OsApp {
     private void home(GuiGraphics g, int mx, int my, Library lib) {
         int bx = 112, by = 38;
         int bw = cw() + 8;
-        blit(g, BANNER, bx, by, bw, 72, OsAtlas.BANNER_W - bw, 0, bw, 72, OsAtlas.BANNER_W, 72);
-        roundCorners(g, bx, by, bw, 72, Theme.BG);
         Track cur = MusicPlayer.current();
+        if (cur != null) {        // играет трек — баннер переливается цветами его обложки и дышит на басах
+            if (MusicPlayer.playing()) Meter.at(MusicPlayer.positionMs(0), bands);
+            else bands[0] = 0;
+            bass += (bands[0] - bass) * (bands[0] > bass ? 0.5F : 0.12F);
+            bannerFlow.render(g, bx, by, bw, 72, Library.palette(cur.cover()), bass, MusicPlayer.playing() ? 1 : 0);
+            fill(g, bx, by, bw, 72, 0x14000000);
+        } else blit(g, BANNER, bx, by, bw, 72, OsAtlas.BANNER_W - bw, 0, bw, 72, OsAtlas.BANNER_W, 72);
+        roundCorners(g, bx, by, bw, 72, Theme.BG);
         String kicker, title, sub;
         String cov;
         if (cur != null) {
@@ -497,6 +537,7 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean click(int mx, int my) {
+        if (view == View.NOW) return now.click(mx, my);
         Library lib = Library.get();
         for (int k = 0; k < 4; k++) {
             if (in(5, 34 + k * 15, SIDE - 10, 14, mx, my)) {
@@ -521,7 +562,10 @@ public class MusicApp implements OsApp {
             drag(mx, my);
             return true;
         }
-        if (in(lcdX(), LCD_Y, LCD_W, LCD_H, mx, my)) return true;
+        if (in(lcdX(), LCD_Y, LCD_W, LCD_H, mx, my)) {        // табло — открыть плеер во всё окно
+            if (MusicPlayer.current() != null) { os.click(); showNow(); }
+            return true;
+        }
         if (in(volX() - 4, 8, VOL_W + 8, 15, mx, my)) {
             dragging = 2;
             drag(mx, my);
@@ -537,6 +581,7 @@ public class MusicApp implements OsApp {
                     return true;
                 }
                 if (b[2] > 0 && in(b[0] + b[1] + 6, b[3], b[2], 13, mx, my)) { playList(lib.tracks, true); return true; }
+                if (MusicPlayer.current() != null && in(112 + cw() + 8 - 72, 42, 64, 64, mx, my)) { os.click(); showNow(); return true; }
                 if (!lib.albums.isEmpty() && in(X0 + cw() - 70, 118, 70, 11, mx, my)) { go(View.ALBUMS); return true; }
                 for (int i = 0; i < cols() && i < lib.albums.size(); i++) {
                     if (in(X0 + i * CELL - 2, 130, 68, 88, mx, my)) { album = lib.albums.get(i); go(View.ALBUM); return true; }
@@ -579,6 +624,10 @@ public class MusicApp implements OsApp {
 
     @Override
     public void drag(int mx, int my) {
+        if (view == View.NOW) {
+            now.drag(mx, my);
+            return;
+        }
         if (dragging == 1) seekFrac = Math.max(0, Math.min(1, (mx - lcdX() - 22) / (double) (LCD_W - 26)));
         else if (dragging == 2) OsConfig.VOLUME.set(Math.round(Ui.sliderValue(volX(), VOL_W, mx) * 100));
     }
@@ -586,6 +635,7 @@ public class MusicApp implements OsApp {
     /** Перемотка применяется при отпускании: поток перезапускается один раз. */
     @Override
     public void release() {
+        now.release();
         if (dragging == 1) MusicPlayer.seek(seekFrac);
         if (dragging == 2) OsConfig.SPEC.save();
         dragging = 0;
@@ -593,6 +643,10 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean back() {
+        if (view == View.NOW) {
+            closeNow();
+            return true;
+        }
         View up = switch (view) {
             case ALBUM -> View.ALBUMS;
             case ARTIST -> View.ARTISTS;
@@ -606,6 +660,7 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
+        if (view == View.NOW) return true;
         int d = delta > 0 ? -1 : delta < 0 ? 1 : 0;
         if (mx < SIDE) plScroll = Math.max(0, plScroll + d);
         else if (my > 30) scroll = Math.max(0, scroll + d);

@@ -37,7 +37,7 @@ public class OsScreen extends Screen {
     private static final ResourceLocation SCAN = OsDraw.tex("scan");
     /** Верх рабочей области (под строкой меню). */
     public static final int TOP = 14;
-    private static final float BOOT_S = 1.15F;
+    private static final float BOOT_S = 0.95F;
     private static boolean scannedOnce;
 
     public final BlockPos pos;
@@ -56,8 +56,10 @@ public class OsScreen extends Screen {
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
 
-    /** Мышь в пикселях экрана (или -999, если мимо стекла). */
+    /** Мышь в пикселях экрана (или -999, если мимо стекла) и она же с дробной частью — для плавного курсора. */
     private int mouseX = -999, mouseY = -999;
+    private double mouseFX, mouseFY;
+    private boolean leaving;
     private boolean cursorHidden;
 
     public OsScreen(BlockPos pos, boolean boot) {
@@ -89,6 +91,10 @@ public class OsScreen extends Screen {
     int index(OsApp app) {
         for (int k = 0; k < apps.length; k++) if (apps[k] == app) return k;
         return -1;
+    }
+
+    public MusicApp music() {
+        return music;
     }
 
     public OsApp front() {
@@ -174,16 +180,40 @@ public class OsScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {}
 
+    /** Сам Screen ничего не рисует: кадр ОС готовится в начале кадра игры ({@link #renderMonitor}). */
     @Override
-    public void render(GuiGraphics screen, int guiX, int guiY, float partialTick) {
+    public void render(GuiGraphics screen, int guiX, int guiY, float partialTick) {}
+
+    /**
+     * Кадр ОС — в самом начале кадра игры, до мира: монитор показывает свежий кадр без отставания, а мышь берётся
+     * точной (в пикселях окна, а не в округлённых единицах GUI) — курсор и перетаскивание идут плавно.
+     */
+    public void renderMonitor(float partialTick) {
         float t = (System.nanoTime() - openedAt) / 1e9F - delay;
-        if (closingAt >= 0 && (System.nanoTime() - closingAt) / 1e9F > 0.32F) {
-            onClose();
+        if (closingAt >= 0 && (System.nanoTime() - closingAt) / 1e9F > 0.05F) {
+            onClose();                                     // само схлопывание кинескопа играет на мониторе в мире
             return;
         }
-        int[] m = MonitorView.map(guiX, guiY);
-        mouseX = m != null ? m[0] : -999;
-        mouseY = m != null ? m[1] : -999;
+        var mc = Minecraft.getInstance();
+        var win = mc.getWindow();
+        double gx = mc.mouseHandler.xpos() * win.getGuiScaledWidth() / Math.max(1, win.getScreenWidth());
+        double gy = mc.mouseHandler.ypos() * win.getGuiScaledHeight() / Math.max(1, win.getScreenHeight());
+        renderAt(gx, gy, partialTick, t);
+    }
+
+    /** Кадр ОС при мыши в (gx, gy) единиц GUI. */
+    public void renderAt(double gx, double gy, float partialTick) {
+        renderAt(gx, gy, partialTick, (System.nanoTime() - openedAt) / 1e9F - delay);
+    }
+
+    private void renderAt(double gx, double gy, float partialTick, float t) {
+        double[] m = MonitorView.mapF(gx, gy);
+        mouseX = m != null ? (int) Math.floor(m[0]) : -999;
+        mouseY = m != null ? (int) Math.floor(m[1]) : -999;
+        if (m != null) {
+            mouseFX = m[0];
+            mouseFY = m[1];
+        }
         setCursorHidden(m != null);
 
         Theme.update();
@@ -233,8 +263,12 @@ public class OsScreen extends Screen {
             case Windows.CUR_D2 -> OsAtlas.CUR_D2;
             default -> OsAtlas.CUR_ARROW;
         };
+        // курсор стоит в точной позиции мыши (с долями пикселя): экран рисуется подробнее холста
+        g.pose().pushPose();
+        g.pose().translate((float) (mouseFX - x), (float) (mouseFY - y), 0);
         if (kind == Windows.CUR_ARROW) OsDraw.sprite(g, s, x - 1, y - 1);
         else OsDraw.sprite(g, s, x - s.w() / 2, y - s.h() / 2);
+        g.pose().popPose();
     }
 
     private void setCursorHidden(boolean hide) {
@@ -277,10 +311,13 @@ public class OsScreen extends Screen {
         if (a <= 0) return;
         int alpha = (int) (Mth.clamp(a, 0, 1) * 255);
         g.fill(0, 0, W, H, alpha << 24);
-        Sprite logo = OsAtlas.EYE;
+        Sprite logo = OsAtlas.BRAND;
         float rise = Anim.easeOut(Math.min(1, s / 0.45F));
         g.setColor(1, 1, 1, Mth.clamp(a * rise, 0, 1));
-        OsDraw.sprite(g, logo, W / 2 - logo.w() * 2, 110 + Math.round(6 * (1 - rise)), 4);
+        g.pose().pushPose();
+        g.pose().translate(0, 8 * (1 - rise), 0);
+        OsDraw.sprite(g, logo, W / 2 - logo.w() * 3 / 2, 92, 3);
+        g.pose().popPose();
         g.setColor(1, 1, 1, 1);
         int white = alpha << 24 | 0xFFFFFF;
         float p = Anim.easeInOut(Mth.clamp(s / (BOOT_S - 0.15F), 0, 1));
@@ -367,6 +404,16 @@ public class OsScreen extends Screen {
 
     @Override
     public void removed() {
+        // ушли от компьютера (Esc, отошли, открыли другое окно) — он выключается, как по кнопке «Выключить»
+        var mc = Minecraft.getInstance();
+        if (mc.level != null && mc.getConnection() != null && mc.level.getBlockState(pos).getBlock() instanceof ComputerBlock) {
+            if (closingAt < 0) {
+                MusicPlayer.stop();
+                PacketDistributor.sendToServer(new ModNetwork.Power(pos, false));
+            }
+            com.retrotech.client.ComputerRenderer.powerOff(pos);
+        }
+        music.dispose();
         CameraAnim.close();
         MonitorView.hide();
         setCursorHidden(false);

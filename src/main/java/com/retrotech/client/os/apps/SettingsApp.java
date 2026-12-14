@@ -83,9 +83,9 @@ public class SettingsApp implements OsApp {
     // ------------------------------------------------------------------ render
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
-        rect(g, 0, 0, SIDE, h, 3, Theme.SIDEBAR, TL | BL);
+        rect(g, 0, 0, SIDE, h, OsDraw.winR, Theme.SIDEBAR, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.dark ? 0xFF000000 : 0x1A000000);
-        rect(g, SIDE, 0, w - SIDE, h, 3, Theme.BG2, TR | BR);
+        rect(g, SIDE, 0, w - SIDE, h, OsDraw.winR, Theme.BG2, TR | BR);
 
         var player = Minecraft.getInstance().player;
         if (player != null) {
@@ -243,7 +243,7 @@ public class SettingsApp implements OsApp {
 
     private void general(GuiGraphics g, int mx, int my) {
         Ui.group(g, X0, 26, CW, 92);
-        sprite(g, OsAtlas.EYE, X0 + 10, 42);
+        sprite(g, OsAtlas.BRAND, X0 + 17, 40);
         textBig(g, tr("os.retrotech.name"), X0 + 56, 36, Theme.TEXT, 2, true, CW - 62);
         text(g, tr("os.retrotech.version"), X0 + 56, 54, Theme.TEXT2, false, CW - 62);
         var level = Minecraft.getInstance().level;

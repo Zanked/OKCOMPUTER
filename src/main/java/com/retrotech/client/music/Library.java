@@ -59,6 +59,9 @@ public final class Library {
     private static volatile Library current = EMPTY;
     private static volatile boolean scanning;
     private static final Map<String, ResourceLocation> COVERS = new HashMap<>();
+    private static final Map<String, int[]> PALETTES = new HashMap<>();
+    /** Цвета обложки по умолчанию (фиолетовый, розовый, оранжевый). */
+    public static final int[] DEFAULT_PALETTE = {0xFF7C4DFF, 0xFFFF4F8B, 0xFFFF9A3C};
     private static int coverSerial;
 
     public static Library get() {
@@ -86,6 +89,65 @@ public final class Library {
     /** Текстура обложки или null (тогда рисуется обложка по умолчанию). */
     public static ResourceLocation cover(String key) {
         return key == null ? null : COVERS.get(key);
+    }
+
+    /** Три характерных цвета обложки (ARGB) — для переливающегося фона «Сейчас играет». */
+    public static int[] palette(String key) {
+        int[] p = key == null ? null : PALETTES.get(key);
+        return p != null ? p : DEFAULT_PALETTE;
+    }
+
+    /**
+     * Самые «заметные» цвета картинки: цвета грубо квантуются, у каждого — вес (сколько пикселей × насыщенность),
+     * берутся три непохожих друг на друга. Слишком тёмные и слишком светлые подтягиваются к середине.
+     */
+    static int[] extractPalette(int[] abgr) {
+        Map<Integer, float[]> buckets = new HashMap<>();
+        for (int c : abgr) {
+            if ((c >>> 24) < 128) continue;
+            int r = c & 0xFF, g = c >> 8 & 0xFF, b = c >> 16 & 0xFF;
+            int key = (r >> 5) << 6 | (g >> 5) << 3 | (b >> 5);
+            float max = Math.max(r, Math.max(g, b)) / 255F, min = Math.min(r, Math.min(g, b)) / 255F;
+            float sat = max <= 0 ? 0 : (max - min) / max;
+            float[] acc = buckets.computeIfAbsent(key, k -> new float[5]);
+            acc[0] += r;
+            acc[1] += g;
+            acc[2] += b;
+            acc[3] += 1;
+            acc[4] += 0.15F + sat * (0.4F + max);
+        }
+        java.util.List<float[]> list = new java.util.ArrayList<>(buckets.values());
+        list.sort((a, b2) -> Float.compare(b2[4], a[4]));
+        int[] out = new int[3];
+        int n = 0;
+        for (float[] a : list) {
+            int r = (int) (a[0] / a[3]), g = (int) (a[1] / a[3]), b = (int) (a[2] / a[3]);
+            boolean distinct = true;
+            for (int i = 0; i < n; i++) {
+                int o = out[i];
+                int dr = (o >> 16 & 0xFF) - r, dg = (o >> 8 & 0xFF) - g, db = (o & 0xFF) - b;
+                if (dr * dr + dg * dg + db * db < 70 * 70) distinct = false;
+            }
+            if (!distinct) continue;
+            out[n++] = balance(r, g, b);
+            if (n == 3) break;
+        }
+        for (int i = n; i < 3; i++) out[i] = n == 0 ? DEFAULT_PALETTE[i] : shift(out[i - 1], i);
+        return out;
+    }
+
+    private static int balance(int r, int g, int b) {
+        float l = (0.3F * r + 0.59F * g + 0.11F * b) / 255F;
+        float t = l < 0.22F ? (0.22F - l) * 1.6F : l > 0.82F ? -(l - 0.82F) * 1.6F : 0;
+        int target = t > 0 ? 255 : 0;
+        float k = Math.abs(t);
+        return 0xFF000000 | (int) (r + (target - r) * k) << 16 | (int) (g + (target - g) * k) << 8 | (int) (b + (target - b) * k);
+    }
+
+    /** Ещё один цвет, если на обложке их мало: соседний по оттенку. */
+    private static int shift(int c, int i) {
+        int r = c >> 16 & 0xFF, g = c >> 8 & 0xFF, b = c & 0xFF;
+        return i == 1 ? 0xFF000000 | b << 16 | r << 8 | g : 0xFF000000 | (255 - r) / 2 + r / 3 << 16 | g / 2 << 8 | Math.min(255, b + 60);
     }
 
     public static void rescan() {
@@ -261,6 +323,7 @@ public final class Library {
         var tm = Minecraft.getInstance().getTextureManager();
         Map<String, ResourceLocation> keep = new HashMap<>();
         for (Map.Entry<String, int[]> e : res.images().entrySet()) {
+            PALETTES.computeIfAbsent(e.getKey(), k -> extractPalette(e.getValue()));
             ResourceLocation old = COVERS.remove(e.getKey());
             if (old != null) {
                 keep.put(e.getKey(), old);
@@ -278,6 +341,7 @@ public final class Library {
         for (ResourceLocation unused : COVERS.values()) tm.release(unused);
         COVERS.clear();
         COVERS.putAll(keep);
+        PALETTES.keySet().retainAll(keep.keySet());
         current = res.library();
         MusicPlayer.libraryChanged(res.library());
     }

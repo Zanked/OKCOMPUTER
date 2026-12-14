@@ -14,11 +14,13 @@ import org.joml.Vector4f;
  * и по четырём точкам строится перспективное преобразование — попадание точное под любым углом взгляда.
  */
 public final class MonitorView {
-    public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H);
+    /** Экран рисуется втрое подробнее холста: пиксель-арт остаётся пиксельным, а движение — плавным, по долям пикселя. */
+    public static final int DETAIL = 3;
+    public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H, DETAIL);
     /** Стекло в координатах блока (модель смотрит на север), как в ComputerRenderer. */
     public static final float X0 = 3.5F / 16, X1 = 12.5F / 16, Y0 = 6F / 16, Y1 = 12F / 16, Z = 4.97F / 16;
 
-    private static BlockPos active;
+    private static BlockPos active, last;
     private static Direction facing = Direction.NORTH;
     private static final Matrix4f PROJ = new Matrix4f(), VIEW = new Matrix4f();
     private static Vec3 cam = Vec3.ZERO;
@@ -26,11 +28,17 @@ public final class MonitorView {
 
     public static void show(BlockPos pos, Direction f) {
         active = pos.immutable();
+        last = active;
         facing = f;
     }
 
     public static void hide() {
         active = null;
+    }
+
+    /** Последний кадр в буфере экрана принадлежит этому компьютеру (для анимации выключения). */
+    public static boolean lastShown(BlockPos pos) {
+        return last != null && last.equals(pos);
     }
 
     public static boolean showing(BlockPos pos) {
@@ -47,6 +55,12 @@ public final class MonitorView {
 
     /** Мышь (в единицах GUI) → пиксель экрана ОС, или null, если мимо стекла. */
     public static int[] map(double mouseX, double mouseY) {
+        double[] f = mapF(mouseX, mouseY);
+        return f == null ? null : new int[] {(int) Math.floor(f[0]), (int) Math.floor(f[1])};
+    }
+
+    /** То же с дробной частью — для плавного курсора. */
+    public static double[] mapF(double mouseX, double mouseY) {
         if (active == null || !captured) return null;
         var win = Minecraft.getInstance().getWindow();
         double scale = win.getGuiScale();
@@ -69,7 +83,7 @@ public final class MonitorView {
         if (Math.abs(w) < 1e-9) return null;
         double u = (inv[0] * nx + inv[1] * ny + inv[2]) / w, t = (inv[3] * nx + inv[4] * ny + inv[5]) / w;
         if (u < -0.02 || u > 1.02 || t < -0.02 || t > 1.02) return null;
-        return new int[] {(int) Math.floor(u * OsDraw.W), (int) Math.floor(t * OsDraw.H)};
+        return new double[] {u * OsDraw.W, t * OsDraw.H};
     }
 
     /** Единичный квадрат → четырёхугольник q (Heckbert). Матрица 3x3 построчно. */

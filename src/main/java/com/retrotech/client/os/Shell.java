@@ -34,7 +34,6 @@ final class Shell {
     /** Меню, которое сейчас гаснет (для плавного закрытия), и когда оно открылось / закрылось. */
     private Pop fading = Pop.NONE;
     private long popAt, fadeAt;
-    private final GlLayer fx = new GlLayer(W, H);
     /** Насколько спрятан док (0 — на месте, 1 — уехал вниз). */
     private float dockHide;
 
@@ -66,7 +65,11 @@ final class Shell {
 
     /** Сдвиг дока вниз в пикселях. */
     int dockOffset() {
-        return Math.round(DOCK_H * 1.25F * dockHide);
+        return Math.round(dockOffsetF());
+    }
+
+    float dockOffsetF() {
+        return DOCK_H * 1.25F * dockHide;
     }
 
     /** Куда сворачивается окно приложения k (иконка в доке). */
@@ -91,7 +94,15 @@ final class Shell {
         }
         int w = 168, h = 32;
         float k = age < 0.2F ? 1 - age / 0.2F : age > 2.5F ? (age - 2.5F) / 0.3F : 0;
-        int x = W - w - 6 + Math.round((w + 12) * k * k), y = MENU_H + 4;
+        float xf = W - w - 6 + (w + 12) * k * k;
+        int x = (int) Math.floor(xf), y = MENU_H + 4;
+        g.pose().pushPose();
+        g.pose().translate(xf - x, 0, 0);
+        notificationBody(g, x, y, w, h);
+        g.pose().popPose();
+    }
+
+    private void notificationBody(GuiGraphics g, int x, int y, int w, int h) {
         panel(g, x, y, w, h);
         sprite(g, noteIcon, x + 5, y + 4);
         String now = tr("os.retrotech.shell.now");
@@ -135,16 +146,19 @@ final class Shell {
                 return;
             }
         }
-        GuiGraphics lg = fx.begin();
-        switch (shown) {
-            case LOGO -> menu(lg, logoItems(), 4, MENU_H + 1, pop != Pop.NONE ? mx : -999, my);
-            case CC -> controlCenter(lg, pop != Pop.NONE ? mx : -999, my, pt);
-            default -> {}
-        }
-        fx.end(lg);
+        // рисуем прямо на экран: общая прозрачность через OsDraw.fade, сдвиг — дробный (экран рисуется с запасом)
         g.pose().pushPose();
-        g.pose().translate(0, 0, 50);
-        fx.draw(g, 0, 0, W, H, 0, Math.round(-4 * (1 - a)), W, H, a);
+        g.pose().translate(0, -4 * (1 - a), 50);
+        OsDraw.fade = Math.max(0, Math.min(1, a));
+        try {
+            switch (shown) {
+                case LOGO -> menu(g, logoItems(), 4, MENU_H + 1, pop != Pop.NONE ? mx : -999, my);
+                case CC -> controlCenter(g, pop != Pop.NONE ? mx : -999, my, pt);
+                default -> {}
+            }
+        } finally {
+            OsDraw.fade = 1;
+        }
         g.pose().popPose();
     }
 
@@ -155,7 +169,7 @@ final class Shell {
         boolean overLogo = in(2, 0, 19, MENU_H, mx, my);
         float h = Anim.to(Anim.key(2, 0, 50), pop == Pop.LOGO || overLogo && pop == Pop.NONE, 1.5F);
         if (h > 0.02F) rect(g, 2, 1, 19, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * h)));
-        glyph(g, OsAtlas.G_LOGO, 6, 2, fg);
+        glyph(g, OsAtlas.G_LOGO, 7, 1, fg);
 
         Level level = Minecraft.getInstance().level;
         int x = W - 8;
@@ -189,8 +203,15 @@ final class Shell {
     }
 
     private void dock(GuiGraphics g, int mx, int my) {
-        int off = dockOffset();
-        if (off >= DOCK_H + 6) return;
+        float offF = dockOffsetF();
+        if (offF >= DOCK_H + 6) return;
+        g.pose().pushPose();
+        g.pose().translate(0, offF - (int) offF, 0);      // док выезжает плавно, по долям пикселя
+        dockBody(g, mx, my, (int) offF);
+        g.pose().popPose();
+    }
+
+    private void dockBody(GuiGraphics g, int mx, int my, int off) {
         int dy = DOCK_Y + off;
         rect(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK);
         outline(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK_EDGE);
@@ -201,13 +222,17 @@ final class Shell {
             int x = slotX(k);
             boolean over = in(x - 2, dy, SLOT, DOCK_H, mx, my);
             float lift = Anim.to(Anim.key(k, 0, 60), over, 1.3F);
-            int y = dy + 4 - Math.round(4 * lift);
+            float yf = dy + 4 - 4 * lift;
             OsApp app = k < os.apps.length ? os.apps[k] : null;
             if (app != null && app == bounceApp) {
                 float age = (System.nanoTime() - bounceAt) / 1e9F;
-                if (age < 0.7F) y -= Math.round(7 * Math.abs(Math.sin(age * Math.PI / 0.35F)) * (1 - age / 0.7F));
+                if (age < 0.7F) yf -= 7 * (float) Math.abs(Math.sin(age * Math.PI / 0.35F)) * (1 - age / 0.7F);
             }
+            int y = (int) Math.floor(yf);
+            g.pose().pushPose();
+            g.pose().translate(0, yf - y, 0);
             sprite(g, app != null ? os.icons[k] : OsAtlas.APP_FOLDER, x, y);
+            g.pose().popPose();
             if (app != null && os.running(app)) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
             int orders = k < 2 ? com.retrotech.client.ClientOrders.active(k) : 0;
             if (orders > 0) Ui.counter(g, x + 25, y - 2, orders, 0xFFFF3B30, Theme.WHITE);   // активные заказы

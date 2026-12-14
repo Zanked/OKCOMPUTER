@@ -84,13 +84,17 @@ G = {}
 def glyph(name, s): G[name] = [r for r in s.strip("\n").split("\n")]
 
 glyph("logo", """
-...XXXXX...
-.XX.....XX.
-X...XXX...X
-X..XXX.X..X
-X...XXX...X
-.XX.....XX.
-...XXXXX...""")
+.....XX..
+....XX...
+....X....
+...XXX...
+..XXXXX..
+..XXXXX..
+.XXXXXXX.
+XXXXXXXXX
+XXXXXXXXX
+.XXXXXXX.
+..XXXXX..""")
 glyph("home", """
 ....X....
 ...XXX...
@@ -631,34 +635,37 @@ def folder28():
     return im
 C["app_folder"] = folder28()
 
-# ---- ParanoidOS brand: the all-seeing eye, colour, 27x17
-def eye_logo():
-    W_, H_ = 27, 17; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); px = im.load()
-    cx, cy, R, d = 13.0, 8.5, 14.97, 6.47
-    inside = lambda x, y: math.hypot(x - cx, y - (cy - d)) <= R and math.hypot(x - cx, y - (cy + d)) <= R
-    ink = (40, 30, 92, 255)
+# ---- ParanoidOS brand: the pear, colour, 22x28 (стебель, лист, грушевидное тело с бликом)
+def pear_logo():
+    W_, H_ = 22, 28; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); px = im.load()
+    cx = 11.0
+    y1, r1, y2, r2 = 11.5, 4.6, 19.5, 8.3          # верхняя «шейка» и нижняя часть
+    def radius(y):
+        if y <= y1: return math.sqrt(max(0.0, r1 * r1 - (y - y1) ** 2))
+        if y >= y2: return math.sqrt(max(0.0, r2 * r2 - (y - y2) ** 2))
+        t = (y - y1) / (y2 - y1); t = t * t * (3 - 2 * t)
+        return r1 + (r2 - r1) * t
+    inside = lambda x, y: abs(x - cx) <= radius(y)
+    ink = hexc("1F3A14")
+    hi, mid, lo = hexc("D7F05A"), hexc("8CCB2E"), hexc("3F8A22")
     for y in range(H_):
         for x in range(W_):
-            if not inside(x + 0.5, y + 0.5): continue
-            edge = any(not inside(x + 0.5 + ox, y + 0.5 + oy) for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
-            px[x, y] = ink if edge else mix((255, 255, 255, 255), (214, 210, 236, 255), max(0, (y - 6) / 10))
-    for x in range(W_):     # heavier upper lid
-        for y in range(H_):
-            if px[x, y][3] and px[x, y] != ink:
-                px[x, y] = ink; break
-    top, bot = hexc("8E6BFF"), hexc("3B2BD6")
-    for y in range(H_):
-        for x in range(W_):
-            r = math.hypot(x + 0.5 - cx, y + 0.5 - cy)
-            if r <= 5.6 and px[x, y][3] and px[x, y] != ink:
-                c = mix(top, bot, y / H_)
-                if r > 4.6: c = mix(c, ink, 0.5)
-                if r <= 2.4: c = (20, 16, 40, 255)
-                px[x, y] = c
-    for (x, y) in ((11, 6), (12, 6), (11, 7)): px[x, y] = (255, 255, 255, 255)
-    px[15, 10] = (200, 190, 255, 255)
+            X, Y = x + 0.5, y + 0.5
+            if not inside(X, Y): continue
+            edge = any(not inside(X + ox, Y + oy) for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            if edge: px[x, y] = ink; continue
+            # свет сверху слева: чем дальше от него, тем темнее
+            d = math.hypot(X - (cx - 4), Y - 13) / 13
+            c = mix(hi, mid, min(1, d * 1.3)) if d < 0.75 else mix(mid, lo, min(1, (d - 0.75) * 2.2))
+            px[x, y] = c
+    for (x, y) in ((7, 15), (7, 16), (8, 14), (6, 17)): px[x, y] = (250, 255, 210, 255)     # блик
+    for (x, y) in ((11, 3), (11, 4), (11, 5), (10, 6), (10, 7)): px[x, y] = hexc("5A3A1E")  # стебель
+    leaf = [(12, 3), (13, 3), (14, 3), (12, 4), (13, 4), (14, 4), (15, 4), (16, 3), (15, 3), (13, 2), (14, 2), (15, 2)]
+    for (x, y) in leaf: px[x, y] = hexc("4DB33A")
+    for (x, y) in ((13, 2), (16, 3), (15, 2)): px[x, y] = hexc("2E7D28")
+    px[14, 3] = hexc("8EE06A")
     return im
-C["eye"] = eye_logo()
+C["brand"] = pear_logo()
 
 # ---- pixel cursors: black body, white outline added automatically
 def cursor(rows):
@@ -1084,11 +1091,11 @@ DOCK_APPS = ["app_food", "app_tools", "app_music", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))
-    lg = mask(G["logo"]); lp = lg.load()   # ParanoidOS eye
+    lg = mask(G["logo"]); lp = lg.load()   # ParanoidOS pear
     for y in range(lg.height):
         for x in range(lg.width):
             if lp[x, y][3]: lp[x, y] = (30, 30, 34, 255)
-    im.alpha_composite(lg, (7, 2))
+    im.alpha_composite(lg, (7, 1))
     SLOT = 32; DH = 36; dw = 4 + 4 * SLOT + 9 + SLOT + 4; dx, dy = (W - dw) // 2, H - 4 - DH   # = Shell.DOCK_*
     m = rrect_mask(dw, DH, 5)
     dock = Image.new("RGBA", (dw, DH)); dp = dock.load()

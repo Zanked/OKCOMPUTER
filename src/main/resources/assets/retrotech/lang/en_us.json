@@ -461,6 +461,7 @@
   "os.retrotech.web.err.empty": "This site needs scripts",
   "os.retrotech.web.err.url": "Invalid address",
   "os.retrotech.web.err.nothing": "Nothing found",
+  "os.retrotech.web.err.blocked": "Site blocks Compass",
   "os.retrotech.web.err.parse": "Couldn't read the page",
   "os.retrotech.wall.sky": "Morning",
   "os.retrotech.wall.ocean": "Ocean",

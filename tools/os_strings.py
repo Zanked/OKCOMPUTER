@@ -385,5 +385,5 @@ S("os.retrotech.web.clear_history", "Очистить историю", "Clear hi
 for k, (ru, en) in (("net", ("Нет связи с сайтом", "Can't reach the site")), ("404", ("Страница не найдена", "Page not found")),
                     ("http", ("Сайт ответил ошибкой", "The site returned an error")), ("type", ("Такой файл Компас не показывает", "Compass can't show this file")),
                     ("empty", ("Сайт не работает без скриптов", "This site needs scripts")), ("url", ("Неправильный адрес", "Invalid address")),
-                    ("nothing", ("Ничего не нашлось", "Nothing found")), ("blocked", ("Сайт пускает только обычные браузеры", "Site blocks simple browsers")), ("parse", ("Не получилось разобрать страницу", "Couldn't read the page"))):
+                    ("nothing", ("Ничего не нашлось", "Nothing found")), ("blocked", ("Сайт не пускает Компас", "Site blocks Compass")), ("parse", ("Не получилось разобрать страницу", "Couldn't read the page"))):
     S(f"os.retrotech.web.err.{k}", ru, en, 220, True)

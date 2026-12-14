@@ -461,6 +461,7 @@
   "os.retrotech.web.err.empty": "Сайт не работает без скриптов",
   "os.retrotech.web.err.url": "Неправильный адрес",
   "os.retrotech.web.err.nothing": "Ничего не нашлось",
+  "os.retrotech.web.err.blocked": "Сайт не пускает Компас",
   "os.retrotech.web.err.parse": "Не получилось разобрать страницу",
   "os.retrotech.wall.sky": "Утро",
   "os.retrotech.wall.ocean": "Океан",

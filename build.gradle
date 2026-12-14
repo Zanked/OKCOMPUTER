@@ -3,6 +3,7 @@ plugins {
     id 'maven-publish'
     id 'net.neoforged.moddev' version '2.0.150'
     id 'idea'
+    id 'com.gradleup.shadow' version '9.6.1'
 }
 
 tasks.named('wrapper', Wrapper).configure {
@@ -27,8 +28,35 @@ sourceSets.main.resources {
 }
 
 repositories {
-    // Add here additional repositories if required by some of the dependencies below.
+    mavenCentral()
+    // NewPipe Extractor (YouTube для «Груши.Видео») публикуется через JitPack
+    maven {
+        url = 'https://jitpack.io'
+        content { includeGroupByRegex 'com\\.github\\..*' }
+    }
 }
+
+// Библиотеки, которые кладутся прямо внутрь jar мода (ничего не докачивается при запуске)
+configurations {
+    shade
+    implementation.extendsFrom shade
+}
+
+// smoke-тест видеоконвейера на CI (Linux): те же библиотеки + нативный ffmpeg под Linux
+sourceSets {
+    tubeSmoke {
+        java.srcDir 'src/tubeSmoke/java'
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+configurations {
+    tubeSmokeImplementation.extendsFrom shade
+}
+
+def bytedeco = '1.5.14'
+def ffmpegVersion = "8.1.2-${bytedeco}"
+def videoNatives = (project.findProperty('videoNatives') ?: 'windows-x86_64').toString().split(',')
 
 base {
     archivesName = mod_id
@@ -116,6 +144,20 @@ configurations {
 }
 
 dependencies {
+    // Видео: YouTube через NewPipe Extractor, декодирование через FFmpeg (JavaCV / JavaCPP)
+    shade('com.github.TeamNewPipe:NewPipeExtractor:v0.27.1') {
+        exclude group: 'com.google.code.findbugs'
+    }
+    shade("org.bytedeco:javacv:${bytedeco}") { transitive = false }
+    shade "org.bytedeco:javacpp:${bytedeco}"
+    shade("org.bytedeco:ffmpeg:${ffmpegVersion}") { transitive = false }
+    videoNatives.each { platform ->
+        shade "org.bytedeco:javacpp:${bytedeco}:${platform}"
+        shade("org.bytedeco:ffmpeg:${ffmpegVersion}:${platform}") { transitive = false }
+    }
+    tubeSmokeRuntimeOnly "org.bytedeco:javacpp:${bytedeco}:linux-x86_64"
+    tubeSmokeRuntimeOnly("org.bytedeco:ffmpeg:${ffmpegVersion}:linux-x86_64") { transitive = false }
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -175,6 +217,34 @@ publishing {
             url "file://${project.projectDir}/repo"
         }
     }
+}
+
+// Мод собирается одним jar: свой код + библиотеки видео. Чтобы не конфликтовать с другими модами, общие
+// библиотеки переименовываются в свой пакет. JavaCPP/FFmpeg не трогаем: у них нативные методы привязаны к именам классов.
+tasks.named('jar') {
+    archiveClassifier = 'slim'
+}
+tasks.named('shadowJar') {
+    archiveClassifier = ''
+    configurations = [project.configurations.shade]
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
+    exclude 'META-INF/maven/**', 'META-INF/proguard/**', 'META-INF/native-image/**'
+    def lib = 'com.retrotech.lib'
+    relocate 'kotlin', "${lib}.kotlin"
+    relocate 'org.intellij', "${lib}.intellij"
+    relocate 'org.jetbrains.annotations', "${lib}.jetbrains.annotations"
+    relocate 'org.jsoup', "${lib}.jsoup"
+    relocate 'com.google.protobuf', "${lib}.protobuf"
+    relocate 'com.grack.nanojson', "${lib}.nanojson"
+    mergeServiceFiles()
+}
+tasks.named('assemble') { dependsOn 'shadowJar' }
+
+// Проверка конвейера видео на CI: поиск, ссылки на потоки, декодирование кадров и звука
+tasks.register('tubeSmoke', JavaExec) {
+    classpath = sourceSets.tubeSmoke.runtimeClasspath
+    mainClass = 'com.retrotech.tubesmoke.TubeSmoke'
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }
 
 tasks.withType(JavaCompile).configureEach {

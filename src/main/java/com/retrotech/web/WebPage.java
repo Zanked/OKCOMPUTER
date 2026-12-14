@@ -115,7 +115,18 @@ public final class WebPage {
 
     /** Основное содержимое: вики (MediaWiki), article/main, иначе блок с наибольшим количеством текста в абзацах. */
     static Element mainContent(Document doc) {
-        Element mw = doc.selectFirst(".mw-parser-output");
+        // MediaWiki (Википедия, Minecraft Wiki): текст статьи — самый большой .mw-parser-output (бывают мелкие в значках)
+        Element mw = doc.selectFirst("#mw-content-text > .mw-parser-output");
+        if (mw == null) {
+            int best = 0;
+            for (Element e : doc.select(".mw-parser-output")) {
+                int n = e.text().length();
+                if (n > best) {
+                    best = n;
+                    mw = e;
+                }
+            }
+        }
         if (mw != null) {
             Element h = doc.selectFirst("#firstHeading");
             if (h != null) mw.prependChild(new Element("h1").text(h.text()));

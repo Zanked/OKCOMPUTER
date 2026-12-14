@@ -93,7 +93,20 @@ public final class TubeSmoke {
         } catch (Exception e) {
             System.out.println("web failed: " + e);
             e.printStackTrace(System.out);
-            e.printStackTrace(System.out);
+        }
+        // диагностика: какие сайты пускают простой HTTP-клиент
+        for (String u : new String[] {"https://minecraft.wiki/w/Creeper", "https://ru.minecraft.wiki/w/Крипер", "https://minecraft.wiki/api.php?action=parse&page=Creeper&format=json&prop=text",
+                "https://en.wikipedia.org/wiki/Creeper_(Minecraft)", "https://html.duckduckgo.com/html/?q=minecraft", "https://text.npr.org/", "https://lite.cnn.com/", "https://habr.com/ru/articles/"}) {
+            for (String ua : new String[] {com.retrotech.tube.TubeHttp.BROWSER_UA, "Mozilla/5.0 (compatible; ParanoidOS-Compass/1.0)"}) {
+                try {
+                    var c = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NORMAL).build();
+                    var r = c.send(java.net.http.HttpRequest.newBuilder(java.net.URI.create(u)).header("User-Agent", ua).header("Accept", "text/html").GET().build(),
+                            java.net.http.HttpResponse.BodyHandlers.ofByteArray());
+                    System.out.printf("web probe %d %6d B %s [%s]%n", r.statusCode(), r.body().length, u, ua.startsWith("Mozilla/5.0 (Win") ? "ff" : "bot");
+                } catch (Exception e) {
+                    System.out.println("web probe fail " + u + " " + e);
+                }
+            }
         }
 
         Tube.Vid pick = feed.vids().stream().filter(v -> !v.live() && v.seconds() > 60).findFirst().orElseThrow();

@@ -54,9 +54,8 @@ public class OsScreen extends Screen {
     private final SettingsApp settings = new SettingsApp(this);
     private final TubeApp tube = new TubeApp(this);
     private final com.retrotech.client.os.apps.ChatApp chat = new com.retrotech.client.os.apps.ChatApp(this);
-    private final com.retrotech.client.os.apps.BrowserApp browser = new com.retrotech.client.os.apps.BrowserApp(this);
-    final OsApp[] apps = {food, tools, music, tube, chat, browser, settings};
-    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT, OsAtlas.APP_WEB, OsAtlas.APP_SETTINGS};
+    final OsApp[] apps = {food, tools, music, tube, chat, settings};
+    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT, OsAtlas.APP_SETTINGS};
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
 
@@ -154,12 +153,6 @@ public class OsScreen extends Screen {
 
     public TubeApp tube() {
         return tube;
-    }
-
-    /** Открыть ссылку в «Компасе». */
-    public void browse(String url) {
-        browser.openUrl(url);
-        open(browser);
     }
 
     /** Новое сообщение в «Чирике»: щелчок по баннеру открывает беседу. */

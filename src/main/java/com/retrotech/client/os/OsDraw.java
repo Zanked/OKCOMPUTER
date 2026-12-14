@@ -312,18 +312,6 @@ public final class OsDraw {
         return width(t, bold);
     }
 
-    /** Текст как есть (без обрезки и кэша) — для страниц браузера, где слова уже разложены по строкам. */
-    public static void textRaw(GuiGraphics g, String s, int x, int y, int color, boolean bold, boolean italic) {
-        if (s.isEmpty()) return;
-        color = faded(color);
-        if ((color >>> 24) <= 4) return;
-        SpriteBatch.flush();
-        MutableComponent c = Component.literal(s);
-        if (bold) c = c.withStyle(ChatFormatting.BOLD);
-        if (italic) c = c.withStyle(ChatFormatting.ITALIC);
-        g.drawString(font(), c, x, y, color, false);
-    }
-
     public static int text(GuiGraphics g, String s, int x, int y, int color) {
         return text(g, s, x, y, color, false, 9999);
     }

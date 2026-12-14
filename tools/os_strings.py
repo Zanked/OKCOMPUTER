@@ -360,30 +360,3 @@ S("os.retrotech.chat.sys.created", "%s создал(а) группу «%s»", "%
 S("os.retrotech.chat.sys.renamed", "%s назвал(а) группу «%s»", "%s renamed the group to “%s”", 200)
 S("os.retrotech.chat.sys.added", "%s добавил(а) %s", "%s added %s", 200)
 S("os.retrotech.chat.sys.left", "%s вышел(ла) из группы", "%s left the group", 200)
-
-# ---- «Компас»
-S("os.retrotech.app.web", "Компас", "Compass", 200, True)
-S("os.retrotech.web.newtab", "Новая вкладка", "New tab", 100, True)
-S("os.retrotech.web.err_short", "Ошибка", "Error", 100)
-S("os.retrotech.web.address", "Поиск или адрес сайта", "Search or enter address", 200)
-S("os.retrotech.web.start_hint", "Найти в интернете или ввести адрес", "Search the web or type an address", 232)
-S("os.retrotech.web.recent", "НЕДАВНИЕ", "RECENT", 120, True)
-S("os.retrotech.web.toc", "СОДЕРЖАНИЕ", "CONTENTS", 76, True)
-S("os.retrotech.web.find", "Найти на странице", "Find on page", 110)
-S("os.retrotech.web.loading", "Загрузка… %s", "Loading… %s", 300)
-S("os.retrotech.web.loaded", "Загружено за %s с · %s КБ · без скриптов", "Loaded in %s s · %s KB · no scripts", 300)
-S("os.retrotech.web.results_n", "Результатов: %s", "%s results", 300)
-S("os.retrotech.web.search_title", "Поиск: %s", "Search: %s", 300)
-S("os.retrotech.web.video", "Видео YouTube", "YouTube video", 140, True)
-S("os.retrotech.web.video_open", "Открыть в PearTube", "Open in PearTube", 140)
-S("os.retrotech.web.retry", "Повторить", "Retry", 80, True)
-S("os.retrotech.web.bookmarks", "ЗАКЛАДКИ", "BOOKMARKS", 180, True)
-S("os.retrotech.web.history", "ИСТОРИЯ", "HISTORY", 180, True)
-S("os.retrotech.web.no_bookmarks", "Звёздочка в адресной строке", "Use the star in the address bar", 180)
-S("os.retrotech.web.no_history", "Пока пусто", "Nothing yet", 180)
-S("os.retrotech.web.clear_history", "Очистить историю", "Clear history", 180)
-for k, (ru, en) in (("net", ("Нет связи с сайтом", "Can't reach the site")), ("404", ("Страница не найдена", "Page not found")),
-                    ("http", ("Сайт ответил ошибкой", "The site returned an error")), ("type", ("Такой файл Компас не показывает", "Compass can't show this file")),
-                    ("empty", ("Сайт не работает без скриптов", "This site needs scripts")), ("url", ("Неправильный адрес", "Invalid address")),
-                    ("nothing", ("Ничего не нашлось", "Nothing found")), ("blocked", ("Сайт не пускает Компас", "Site blocks Compass")), ("parse", ("Не получилось разобрать страницу", "Couldn't read the page"))):
-    S(f"os.retrotech.web.err.{k}", ru, en, 220, True)

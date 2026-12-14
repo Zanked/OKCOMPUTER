@@ -148,10 +148,6 @@ dependencies {
     shade('com.github.TeamNewPipe:NewPipeExtractor:v0.27.1') {
         exclude group: 'com.google.code.findbugs'
     }
-    // Браузер «Компас»: картинки WebP
-    shade 'com.twelvemonkeys.imageio:imageio-webp:3.12.0'
-    shade 'org.jsoup:jsoup:1.21.1'
-    tubeSmokeRuntimeOnly 'com.google.code.gson:gson:2.11.0'
     shade("org.bytedeco:javacv:${bytedeco}") { transitive = false }
     shade "org.bytedeco:javacpp:${bytedeco}"
     shade("org.bytedeco:ffmpeg:${ffmpegVersion}") { transitive = false }
@@ -243,7 +239,6 @@ tasks.named('shadowJar') {
     relocate 'org.jsoup', "${lib}.jsoup"
     relocate 'com.google.protobuf', "${lib}.protobuf"
     relocate 'com.grack.nanojson', "${lib}.nanojson"
-    relocate 'com.twelvemonkeys', "${lib}.twelvemonkeys"
     mergeServiceFiles()
 }
 tasks.named('assemble') { dependsOn 'shadowJar' }

@@ -773,50 +773,6 @@ WWWWwwwwWWWWW...
 .....o...o......
 ....oo..oo......""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (206, 226, 245, 255), "k": (24, 30, 44, 255), "o": (255, 170, 40, 255)})
 C["app_chat"] = icon28("5CC8FF", "1F7BE0", BIRD)
-
-# ---- «Компас» (браузер)
-COMPASS = art("""
-......WWWW......
-....WWWWWWWW....
-...WW......WW...
-..WW...rr...WW..
-.WW....rr....WW.
-.WW...rrr....WW.
-WW....rrr.....WW
-WW.....kk.....WW
-WW.....kk.....WW
-WW....sss.....WW
-.WW...sss....WW.
-.WW....ss....WW.
-..WW...ss...WW..
-...WW......WW...
-....WWWWWWWW....
-......WWWW......""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "r": (255, 74, 74, 255), "k": (40, 44, 60, 255), "s": (210, 222, 240, 255)})
-C["app_web"] = icon28("4FA3FF", "2B5FD9", COMPASS)
-glyph("reload", """
-.XXXX.X
-X....XX
-X...XXX
-X......
-X.....X
-.X...X.
-..XXX..""")
-glyph("lock", """
-.XXXX.
-.X..X.
-.X..X.
-XXXXXX
-XXX.XX
-XXX.XX
-XXXXXX""")
-glyph("bird", """
-....XX...
-...XXXX..
-...XX.XXX
-XXXXXXX..
-.XXXXXX..
-..XXXX...
-...X.X...""")
 glyph("pin", """
 .XXXXX.
 XXXXXXX
@@ -1465,7 +1421,7 @@ scan().save(f"{TEX}/scan.png")
 
 
 # ===================================================================== the in-world monitor: wallpaper + menu bar + dock
-DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_web", "app_settings"]
+DOCK_APPS = ["app_food", "app_tools", "app_music", "app_tube", "app_chat", "app_settings"]
 def idle(name):
     im = WALL_IMG[name].convert("RGBA")
     bar = Image.new("RGBA", (W, 12), (244, 244, 248, 204)); im.alpha_composite(bar, (0, 0))

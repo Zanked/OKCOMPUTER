@@ -20,7 +20,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 final class Shell {
     static final int MENU_H = 12;
     /** Приложений в доке (до разделителя и папки). */
-    static final int APPS = 7;
+    static final int APPS = 6;
     static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
 

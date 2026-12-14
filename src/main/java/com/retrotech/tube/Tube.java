@@ -476,7 +476,7 @@ public final class Tube {
             if (!m.find()) continue;
             long a = ms(m.group(1), m.group(2), m.group(3), m.group(4)), b = ms(m.group(5), m.group(6), m.group(7), m.group(8));
             StringBuilder text = new StringBuilder();
-            while (i + 1 < lines.length && !lines[i + 1].isBlank()) {
+            while (i + 1 < lines.length && !lines[i + 1].isEmpty()) {     // у автосубтитров первая строка — пробел
                 String t = lines[++i].replaceAll("<[^>]+>", "").trim();
                 if (t.isEmpty()) continue;
                 if (text.length() > 0) text.append('\n');

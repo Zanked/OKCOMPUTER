@@ -1453,11 +1453,8 @@ public final class TubeApp implements OsApp {
 
     private void playQueue(List<Tube.Vid> list, int idx, String name) {
         if (list.isEmpty()) return;
-        List<Tube.Vid> q = new ArrayList<>();
-        for (Tube.Vid v : list) if (!v.shorts() || list.size() == 1) q.add(v);
-        if (q.isEmpty()) q.addAll(list);
-        idx = Math.max(0, Math.min(q.size() - 1, q.indexOf(list.get(Math.max(0, Math.min(idx, list.size() - 1))))));
-        if (idx < 0) idx = 0;
+        List<Tube.Vid> q = new ArrayList<>(list);
+        idx = Math.max(0, Math.min(q.size() - 1, idx));
         openVideo0(q.get(idx), 0);
         queue = q;
         queueIdx = idx;
@@ -2245,7 +2242,13 @@ public final class TubeApp implements OsApp {
         }
         savePopover = false;
         ccMenu = false;
+        // вернулись к видео, которое остановили (например, после Shorts) — продолжаем с того же места
+        if (v == View.WATCH && !openingVideo && session.phase() == TubeSession.Phase.IDLE && session.vid() != null) {
+            session.open(session.vid(), -1);
+        }
     }
+
+    private boolean openingVideo;
 
     private void goBack() {
         if (back.isEmpty()) return;
@@ -2268,7 +2271,12 @@ public final class TubeApp implements OsApp {
     private void openVideo0(Tube.Vid v, long startMs) {
         if (view != View.WATCH) pushBack();
         os.click();
-        enter(View.WATCH, null, 0);
+        openingVideo = true;
+        try {
+            enter(View.WATCH, null, 0);
+        } finally {
+            openingVideo = false;
+        }
         descOpen = false;
         endedAt = 0;
         autoplayCancelled = false;

@@ -315,7 +315,13 @@ public final class TubeSession {
         }
         if (found < 0) return null;
         Tube.Cue c = cues.get(found);
-        return pos <= c.endMs() ? c.text() : null;
+        if (pos > c.endMs()) return null;
+        // автосубтитры «катятся» строками: показываем и предыдущую, если она шла вплотную
+        if (caption.auto() && found > 0) {
+            Tube.Cue prev = cues.get(found - 1);
+            if (prev.endMs() >= c.startMs() - 150) return prev.text() + "\n" + c.text();
+        }
+        return c.text();
     }
 
     public boolean captionsLoading() {

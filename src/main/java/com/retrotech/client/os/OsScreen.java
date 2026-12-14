@@ -8,6 +8,7 @@ import com.retrotech.client.music.Library;
 import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.apps.MusicApp;
 import com.retrotech.client.os.apps.SettingsApp;
+import com.retrotech.client.os.apps.TubeApp;
 import com.retrotech.client.os.apps.ShopApp;
 import com.retrotech.client.os.apps.Widgets;
 import com.retrotech.client.os.gen.OsAtlas;
@@ -51,8 +52,9 @@ public class OsScreen extends Screen {
     private final ShopApp tools = new ShopApp(this, Catalog.TOOLS, ShopApp.Brand.TOOLS);
     private final MusicApp music = new MusicApp(this);
     private final SettingsApp settings = new SettingsApp(this);
-    final OsApp[] apps = {food, tools, music, settings};
-    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_SETTINGS};
+    private final TubeApp tube = new TubeApp(this);
+    final OsApp[] apps = {food, tools, music, tube, settings};
+    final Sprite[] icons = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_SETTINGS};
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
 
@@ -91,6 +93,14 @@ public class OsScreen extends Screen {
     int index(OsApp app) {
         for (int k = 0; k < apps.length; k++) if (apps[k] == app) return k;
         return -1;
+    }
+
+    public boolean maximized(OsApp app) {
+        return windows.maximized(app);
+    }
+
+    public void toggleMaximize(OsApp app) {
+        windows.toggleMax(app);
     }
 
     public MusicApp music() {
@@ -388,11 +398,22 @@ public class OsScreen extends Screen {
             }
             if (windows.back()) return true;
         }
+        if (!busy() && !shell.popoverOpen()) {
+            OsApp f = front();
+            if (f != null && f.key(keyCode, modifiers)) return true;
+        }
         if (keyCode == InputConstants.KEY_SPACE && !busy()) {
             MusicPlayer.toggle();
             return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public boolean charTyped(char c, int modifiers) {
+        if (busy()) return true;
+        OsApp f = front();
+        return f != null && f.typed(c) || super.charTyped(c, modifiers);
     }
 
     @Override
@@ -417,6 +438,7 @@ public class OsScreen extends Screen {
             com.retrotech.client.ComputerRenderer.powerOff(pos);
         }
         music.dispose();
+        tube.dispose();
         CameraAnim.close();
         MonitorView.hide();
         setCursorHidden(false);

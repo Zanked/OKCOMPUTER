@@ -49,6 +49,19 @@ public interface OsApp {
 
     default void opened() {}
 
+    /** Клавиша (коды GLFW); true — обработано приложением. */
+    default boolean key(int key, int mods) {
+        return false;
+    }
+
+    /** Введённый символ (для полей ввода); true — обработано. */
+    default boolean typed(char c) {
+        return false;
+    }
+
+    /** Окно приложения закрыли (не свернули). */
+    default void closed() {}
+
     /** Esc внутри приложения: true — обработано (например, шаг назад), иначе окно сворачивается. */
     default boolean back() {
         return false;

@@ -19,7 +19,9 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 final class Shell {
     static final int MENU_H = 12;
-    static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + 4 * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
+    /** Приложений в доке (до разделителя и папки). */
+    static final int APPS = 5;
+    static final int DOCK_H = 36, DOCK_Y = H - 4 - DOCK_H, SLOT = 32, DOCK_W = 4 + APPS * SLOT + 9 + SLOT + 4, DOCK_X = (W - DOCK_W) / 2;
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 150;
 
     private enum Pop { NONE, LOGO, CC }
@@ -242,7 +244,7 @@ final class Shell {
                 tipX = x + 14;
             }
         }
-        int sx = DOCK_X + 4 + 4 * SLOT + 4;
+        int sx = DOCK_X + 4 + APPS * SLOT + 4;
         fill(g, sx, dy + 6, 1, DOCK_H - 12, Theme.dark ? 0x33FFFFFF : 0x26000000);
         if (tip != null && tipA > 0.35F) tooltip(g, tip, tipX, dy - 4 - Math.round(3 * (1 - tipA)));
     }
@@ -252,7 +254,7 @@ final class Shell {
     }
 
     private static int slotX(int k) {
-        return DOCK_X + 4 + k * SLOT + (k >= 4 ? 9 : 0) + 2;
+        return DOCK_X + 4 + k * SLOT + (k >= APPS ? 9 : 0) + 2;
     }
 
     // ------------------------------------------------------------------ menus

@@ -130,6 +130,11 @@ public final class TubeStore {
         return 0;
     }
 
+    public static void forget(String id) {
+        d().history.removeIf(s -> s.vid().id().equals(id));
+        changed();
+    }
+
     public static void clearHistory() {
         d().history.clear();
         changed();

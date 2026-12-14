@@ -43,10 +43,10 @@ final class Windows {
     }
 
     private final OsScreen os;
-    private final GlLayer layer = new GlLayer(OsDraw.W, OsDraw.H);
+    private final GlLayer layer = new GlLayer(OsDraw.W, OsDraw.H, MonitorView.DETAIL);
     /** Снизу вверх: последнее окно — на переднем плане. */
     final List<Win> stack = new ArrayList<>();
-    private static final int[][] LAST = new int[4][];
+    private static final int[][] LAST = new int[8][];
 
     // текущее действие мыши
     private Win dragWin;
@@ -142,6 +142,15 @@ final class Windows {
         if (w == null || w.anim == CLOSE) return;
         remember(w);
         start(w, CLOSE, w.rect(), scaled(w.rect(), 0.94F));
+    }
+
+    boolean maximized(OsApp app) {
+        Win w = find(app);
+        return w != null && w.maximized;
+    }
+
+    void toggleMax(OsApp app) {
+        toggleMax(find(app));
     }
 
     void toggleMax(Win w) {
@@ -247,6 +256,7 @@ final class Windows {
             case CLOSE -> {
                 stack.remove(w);
                 w.app.release();
+                w.app.closed();
             }
             case MINIMIZE -> w.minimized = true;
             case ZOOM -> w.app.setSize(w.w, w.h);

@@ -158,6 +158,9 @@ public final class TubeSession {
         while (c.getCause() != null && c.getCause() != c) c = c.getCause();
         String n = c.getClass().getSimpleName();
         if (n.contains("NotBot") || n.contains("ReCaptcha")) return "bot";
+        if (n.contains("AgeRestricted")) return "age";
+        // «Сделано для детей» и подобное: YouTube не отдаёт потоки без входа в аккаунт (UNPLAYABLE)
+        if (n.contains("ContentNotAvailable") || n.contains("Unavailable")) return "locked";
         if (c instanceof java.io.IOException) return "net";
         return "video";
     }

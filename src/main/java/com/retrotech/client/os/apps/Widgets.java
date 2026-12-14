@@ -37,12 +37,11 @@ public class Widgets {
     private static final String[] TYPES = {"weather", "day", "clock", "calendar", "calendar", "notes", "notes", "coords", "activity", "music"};
     private static final int[] SIZES = {0, 0, 0, 0, 1, 0, 1, 0, 1, 1};
     /** Галерея при редактировании: панель внизу экрана. */
-    private static final int GY = H - 122, GH = 118;
+    private static final int GY = H - 128, GH = 124;
 
     private final OsScreen os;
     private boolean editing;
     private long editAt;
-    private float galleryScroll, galleryTarget;
 
     // нажатие и перетаскивание
     private Widget press, drag;
@@ -60,7 +59,7 @@ public class Widgets {
     public void startEditing() {
         editing = true;
         editAt = System.nanoTime();
-        galleryScroll = galleryTarget = 0;
+        galleryFirst = 0;
     }
 
     public void stopEditing() {
@@ -120,39 +119,30 @@ public class Widgets {
         boolean od = in(dx, y0 + 4, dw, 13, mx, my);
         pill(g, dx, y0 + 4, dw, 13, od ? Theme.mix(Theme.ACCENT, 0xFF000000, 0.15F) : Theme.ACCENT);
         textCentered(g, done, dx + dw / 2, y0 + 7, Theme.WHITE, true, dw);
-        // лента виджетов
-        galleryScroll += (galleryTarget - galleryScroll) * 0.3F;
-        int x = 14 - Math.round(galleryScroll), yy = y0 + 22;
-        int total = 0;
-        for (int i = 0; i < TYPES.length; i++) total += (SIZES[i] == 1 ? 200 : 96) + 12;
-        galleryTarget = Math.max(0, Math.min(Math.max(0, total - (W - 28)), galleryTarget));
-        for (int i = 0; i < TYPES.length; i++) {
+        // лента виджетов: страница из тех, что помещаются целиком (ничего не вылезает за панель)
+        int yy = y0 + 22;
+        float t = Math.min(1, (System.nanoTime() - pageAt) / 2.2e8F);
+        int slide = Math.round((1 - Anim.easeOut(t)) * 16 * pageDir);
+        for (int[] it : galleryPage()) {
+            int i = it[0], x = it[1] + slide;
             Widget w = new Widget(TYPES[i], x, yy, SIZES[i]);
-            if (x + w.w() > 4 && x < W - 4) {
-                boolean over = in(x, yy, w.w(), w.h() + 12, mx, my) && drag == null;
-                float hv = Anim.to(Anim.key(i, 0, 91), over, 1.4F);
-                drawGlassAware(g, w, level, 0);
-                if (hv > 0.02F) outline(g, x - 1, yy - 1, w.w() + 2, w.h() + 2, 5, Theme.alpha(Theme.ACCENT, (int) (255 * hv)));
-                disc(g, x - 4, yy - 4, 12, Theme.OK);
-                fill(g, x - 1, yy + 1, 6, 2, Theme.WHITE);
-                fill(g, x + 1, yy - 1, 2, 6, Theme.WHITE);
-                String label = tr("os.retrotech.wg." + TYPES[i]);
-                textCentered(g, label, x + w.w() / 2, yy + w.h() + 4, Theme.TEXT2, false, w.w());
-            }
-            x += w.w() + 12;
+            boolean over = in(x, yy, w.w(), w.h() + 12, mx, my) && drag == null;
+            float hv = Anim.to(Anim.key(i, 0, 91), over, 1.4F);
+            drawGlassAware(g, w, level, 0);
+            if (hv > 0.02F) outline(g, x - 1, yy - 1, w.w() + 2, w.h() + 2, 5, Theme.alpha(Theme.ACCENT, (int) (255 * hv)));
+            disc(g, x - 4, yy - 4, 12, Theme.OK);
+            fill(g, x - 1, yy + 1, 6, 2, Theme.WHITE);
+            fill(g, x + 1, yy - 1, 2, 6, Theme.WHITE);
+            textCentered(g, tr("os.retrotech.wg." + TYPES[i]), x + w.w() / 2, yy + w.h() + 4, Theme.TEXT2, false, w.w());
         }
-        // края ленты гаснут
-        // края ленты: виджеты уходят под мягкую кромку панели, а не торчат за неё
-        int pc = Theme.dark ? 0xFF222226 : 0xFFF4F4F8;
-        fill(g, 0, yy - 6, 4, 98, 0);
-        fill(g, 4, yy - 6, 6, 98, pc);
-        fill(g, 10, yy - 6, 4, 98, Theme.alpha(pc, 0x99));
-        fill(g, W - 10, yy - 6, 6, 98, pc);
-        fill(g, W - 14, yy - 6, 4, 98, Theme.alpha(pc, 0x99));
-        // стрелки: в ленту влезают не все виджеты — листаем кнопками или колесом
-        galleryMax = Math.max(0, total - (W - 28));
-        if (galleryTarget > 0) arrow(g, 8, yy + 32, true, mx, my);
-        if (galleryTarget < galleryMax) arrow(g, W - 26, yy + 32, false, mx, my);
+        // стрелки и точки страниц
+        if (galleryFirst > 0) arrow(g, 8, yy + 32, true, mx, my);
+        if (galleryLast() < TYPES.length - 1) arrow(g, W - 26, yy + 32, false, mx, my);
+        int pages = galleryPages(), cur = galleryPageIndex();
+        for (int pIdx = 0; pIdx < pages && pages > 1; pIdx++) {
+            int dx2 = W / 2 - pages * 4 + pIdx * 8;
+            disc(g, dx2, y0 + GH - 6, 4, pIdx == cur ? Theme.TEXT : Theme.alpha(Theme.TEXT3, 0x80));
+        }
         if (fromGallery && drag != null) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 30);
@@ -166,7 +156,6 @@ public class Widgets {
         }
     }
 
-    private int galleryMax;
 
     private static void arrow(GuiGraphics g, int x, int y, boolean left, int mx, int my) {
         boolean over = in(x, y, 18, 18, mx, my);
@@ -569,18 +558,19 @@ public class Widgets {
             stopEditing();
             return;
         }
-        int x = 14 - Math.round(galleryScroll), yy = GY + 22;
-        if (galleryTarget > 0 && in(8, yy + 32, 18, 18, mx, my)) {
+        int yy = GY + 22;
+        if (galleryFirst > 0 && in(8, yy + 32, 18, 18, mx, my)) {
             os.click();
-            galleryTarget = Math.max(0, galleryTarget - 220);
+            pageBack();
             return;
         }
-        if (galleryTarget < galleryMax && in(W - 26, yy + 32, 18, 18, mx, my)) {
+        if (galleryLast() < TYPES.length - 1 && in(W - 26, yy + 32, 18, 18, mx, my)) {
             os.click();
-            galleryTarget = Math.min(galleryMax, galleryTarget + 220);
+            pageForward();
             return;
         }
-        for (int i = 0; i < TYPES.length; i++) {
+        for (int[] it : galleryPage()) {
+            int i = it[0], x = it[1];
             Widget w = new Widget(TYPES[i], x, yy, SIZES[i]);
             if (in(x - 5, yy - 5, w.w() + 5, w.h() + 17, mx, my)) {
                 press = w;
@@ -591,7 +581,81 @@ public class Widgets {
                 offY = my - yy;
                 return;
             }
-            x += w.w() + 12;
+        }
+    }
+
+    // ---- страницы галереи
+    private static final int G_LEFT = 32, G_RIGHT = W - 32, G_GAP = 12;
+    private int galleryFirst, pageDir;
+    private long pageAt;
+
+    private static int gw(int i) {
+        return SIZES[i] == 1 ? 200 : 96;
+    }
+
+    /** Сколько виджетов влезает, начиная с first. */
+    private static int fit(int first) {
+        int used = 0, n = 0;
+        for (int i = first; i < TYPES.length; i++) {
+            int add = gw(i) + (n > 0 ? G_GAP : 0);
+            if (used + add > G_RIGHT - G_LEFT) break;
+            used += add;
+            n++;
+        }
+        return Math.max(1, n);
+    }
+
+    /** {индекс, x} виджетов текущей страницы — по центру ленты. */
+    private List<int[]> galleryPage() {
+        int n = fit(galleryFirst), used = 0;
+        for (int i = galleryFirst; i < galleryFirst + n; i++) used += gw(i) + (i > galleryFirst ? G_GAP : 0);
+        int x = G_LEFT + (G_RIGHT - G_LEFT - used) / 2;
+        List<int[]> out = new ArrayList<>();
+        for (int i = galleryFirst; i < galleryFirst + n; i++) {
+            out.add(new int[] {i, x});
+            x += gw(i) + G_GAP;
+        }
+        return out;
+    }
+
+    private int galleryLast() {
+        return galleryFirst + fit(galleryFirst) - 1;
+    }
+
+    private static int[] pageStarts() {
+        List<Integer> st = new ArrayList<>();
+        for (int f = 0; f < TYPES.length; f += fit(f)) st.add(f);
+        return st.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    private int galleryPages() {
+        return pageStarts().length;
+    }
+
+    private int galleryPageIndex() {
+        int[] st = pageStarts();
+        int k = 0;
+        for (int i = 0; i < st.length; i++) if (st[i] <= galleryFirst) k = i;
+        return k;
+    }
+
+    private void pageForward() {
+        int[] st = pageStarts();
+        int k = galleryPageIndex();
+        if (k + 1 < st.length) {
+            galleryFirst = st[k + 1];
+            pageDir = 1;
+            pageAt = System.nanoTime();
+        }
+    }
+
+    private void pageBack() {
+        int[] st = pageStarts();
+        int k = galleryPageIndex();
+        if (k > 0) {
+            galleryFirst = st[k - 1];
+            pageDir = -1;
+            pageAt = System.nanoTime();
         }
     }
 
@@ -656,7 +720,9 @@ public class Widgets {
     }
 
     public void scroll(int mx, int my, double delta) {
-        if (my >= GY) galleryTarget -= (float) delta * 40;
+        if (my < GY) return;
+        if (delta < 0) pageForward();
+        else pageBack();
     }
 
     private void action(Widget w, int mx, int my) {

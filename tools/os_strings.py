@@ -591,3 +591,8 @@ for k, ru, en in (("clear", "Прозрачное", "Clear"), ("blue", "Сине
     S(f"os.retrotech.glass.{k}", ru, en, 70)
 S("os.retrotech.set.walls_classic", "Пиксельные", "Pixel", 200, True)
 S("os.retrotech.set.walls_glass", "Liquid Glass", "Liquid Glass", 200, True)
+
+S("os.retrotech.tube.err.locked_title", "YouTube не отдаёт это видео", "YouTube won't serve this video", 260, True)
+S("os.retrotech.tube.err.locked", "Мультики и детские каналы — только в браузере", "Kids videos play only in a browser", 260)
+S("os.retrotech.tube.err.age", "Видео 18+ — нужен вход в аккаунт", "Age-restricted: sign-in required", 260)
+S("os.retrotech.tube.open_browser", "В браузере", "In browser", 90)

@@ -9,12 +9,12 @@ import java.util.concurrent.TimeUnit;
 public final class TubeSmoke {
     public static void main(String[] args) throws Exception {
         // разбор «не играющих» видео: мультики и т.п.
-        for (String q : new String[] {"губка боб квадратные штаны", "барбоскины", "spongebob full episode"}) {
+        for (String q : new String[] {"губка боб квадратные штаны"}) {
             try {
                 Tube.Feed f = Tube.search(q, false, null).get(60, TimeUnit.SECONDS);
                 int n = 0;
                 for (Tube.Vid v : f.vids()) {
-                    if (v.live() || n >= 3) continue;
+                    if (v.live() || n >= 1) continue;
                     n++;
                     diag(v);
                 }

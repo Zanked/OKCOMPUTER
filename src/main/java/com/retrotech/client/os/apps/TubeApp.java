@@ -649,12 +649,7 @@ public final class TubeApp implements OsApp {
         int cx = x0 + cw / 2;
         glyph(g, OsAtlas.G_TV, cx - 9, y + 18, Theme.TEXT3, 2);
         textCentered(g, tr("os.retrotech.tube.err.title"), cx, y + 42, Theme.TEXT, true, cw - 10);
-        String why = switch (reason) {
-            case "bot" -> "os.retrotech.tube.err.bot";
-            case "net" -> "os.retrotech.tube.err.net";
-            default -> "os.retrotech.tube.err.video";
-        };
-        textCentered(g, tr(why), cx, y + 54, Theme.TEXT2, false, cw - 10);
+        textCentered(g, tr(whyKey(reason)), cx, y + 54, Theme.TEXT2, false, cw - 10);
         if (reason.equals("bot")) textCentered(g, tr("os.retrotech.tube.err.later"), cx, y + 64, Theme.TEXT3, false, cw - 10);
         String label = tr("os.retrotech.tube.retry");
         int bw = Ui.buttonWidth(label, null);
@@ -1092,7 +1087,7 @@ public final class TubeApp implements OsApp {
             float sa = Math.max(a, session.paused() || err ? 0.85F : 0);
             fill(g, vx, vy, vw, vh - 2, Theme.alpha(0x70000000, (int) (0x70 * sa)));
             int ca = (int) (255 * sa);
-            if (err) textCentered(g, tr("os.retrotech.tube.err.video"), vx + vw / 2, vy + vh / 2 - 4, Theme.alpha(Theme.WHITE, ca), false, vw - 8);
+            if (err) textCentered(g, tr(whyKey(session.error() != null ? session.error() : "video")), vx + vw / 2, vy + vh / 2 - 4, Theme.alpha(Theme.WHITE, ca), false, vw - 8);
             else if (!session.buffering()) {
                 int cx = vx + vw / 2, cy = vy + vh / 2;
                 boolean overPlay = in(cx - 11, cy - 11, 22, 22, mx, my);
@@ -1205,20 +1200,55 @@ public final class TubeApp implements OsApp {
         hitIn0(cx - tw / 2, cy - 18, tw, th, () -> playNext(n), full);
     }
 
-    private void errorOverlay(GuiGraphics g, int px, int py, int pw, int ph) {
-        int cx = px + pw / 2, cy = py + ph / 2;
-        String why = switch (session.error() != null ? session.error() : "video") {
+    private static String whyKey(String reason) {
+        return switch (reason) {
             case "bot" -> "os.retrotech.tube.err.bot";
             case "net" -> "os.retrotech.tube.err.net";
+            case "locked" -> "os.retrotech.tube.err.locked";
+            case "age" -> "os.retrotech.tube.err.age";
             default -> "os.retrotech.tube.err.video";
         };
-        textCentered(g, tr("os.retrotech.tube.err.title"), cx, cy - 18, Theme.WHITE, true, pw - 10);
-        textCentered(g, tr(why), cx, cy - 6, 0xCCFFFFFF, false, pw - 10);
-        String label = tr("os.retrotech.tube.retry");
-        int bw = Ui.buttonWidth(label, null);
-        Ui.button(g, cx - bw / 2, cy + 8, label, null, true, RED, in(cx - bw / 2, cy + 8, bw, Ui.BTN_H, lastMx, lastMy));
+    }
+
+    /** Видео, которое YouTube не отдаёт без аккаунта (детское, 18+): предлагаем открыть его в обычном браузере. */
+    private static boolean browserOnly(String reason) {
+        return reason.equals("locked") || reason.equals("age");
+    }
+
+    private static void openInBrowser(Tube.Vid v) {
+        if (v == null) return;
+        try {
+            net.minecraft.Util.getPlatform().openUri(v.url());
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void errorOverlay(GuiGraphics g, int px, int py, int pw, int ph) {
+        int cx = px + pw / 2, cy = py + ph / 2;
+        String reason = session.error() != null ? session.error() : "video";
+        String title = tr(browserOnly(reason) ? "os.retrotech.tube.err.locked_title" : "os.retrotech.tube.err.title");
+        textCentered(g, title, cx, cy - 20, Theme.WHITE, true, pw - 10);
+        textCentered(g, tr(whyKey(reason)), cx, cy - 8, 0xCCFFFFFF, false, pw - 10);
         Tube.Vid v = session.vid();
-        hitIn0(cx - bw / 2, cy + 8, bw, Ui.BTN_H, () -> {
+        String retry = tr("os.retrotech.tube.retry"), open = tr("os.retrotech.tube.open_browser");
+        int rw = Ui.buttonWidth(retry, null), ow = Ui.buttonWidth(open, OsAtlas.G_GLOBE);
+        int by = cy + 6;
+        if (browserOnly(reason)) {
+            boolean both = ow + rw + 6 <= pw - 12;
+            int x = both ? cx - (ow + rw + 6) / 2 : cx - ow / 2;
+            Ui.button(g, x, by, open, OsAtlas.G_GLOBE, true, RED, in(x, by, ow, Ui.BTN_H, lastMx, lastMy));
+            hitIn0(x, by, ow, Ui.BTN_H, () -> openInBrowser(v), full);
+            if (both) {
+                int rx = x + ow + 6;
+                Ui.button(g, rx, by, retry, null, false, 0, in(rx, by, rw, Ui.BTN_H, lastMx, lastMy));
+                hitIn0(rx, by, rw, Ui.BTN_H, () -> {
+                    if (v != null) session.open(v, session.positionMs());
+                }, full);
+            }
+            return;
+        }
+        Ui.button(g, cx - rw / 2, by, retry, null, true, RED, in(cx - rw / 2, by, rw, Ui.BTN_H, lastMx, lastMy));
+        hitIn0(cx - rw / 2, by, rw, Ui.BTN_H, () -> {
             if (v != null) session.open(v, session.positionMs());
         }, full);
     }
@@ -2015,7 +2045,7 @@ public final class TubeApp implements OsApp {
         }
         if (session.phase() == TubeSession.Phase.ERROR) {
             fill(g, px, py, pw, ph, 0xB0000000);
-            textCentered(g, tr("os.retrotech.tube.err.video"), px + pw / 2, py + ph / 2 - 4, Theme.WHITE, false, pw - 10);
+            textCentered(g, tr(whyKey(session.error() != null ? session.error() : "video")), px + pw / 2, py + ph / 2 - 4, Theme.WHITE, false, pw - 10);
         }
         // звук: кнопка в правом верхнем углу ролика
         boolean overMute = in(px + pw - 20, py + 5, 15, 13, mx, my);

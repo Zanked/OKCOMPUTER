@@ -129,7 +129,17 @@ public class Widgets {
             x += w.w() + 12;
         }
         // края ленты гаснут
-        if (galleryScroll > 1) fill(g, 4, yy - 6, 10, 96, Theme.dark ? 0xC0222226 : 0xC0F4F4F8);
+        // края ленты: виджеты уходят под мягкую кромку панели, а не торчат за неё
+        int pc = Theme.dark ? 0xFF222226 : 0xFFF4F4F8;
+        fill(g, 0, yy - 6, 4, 98, 0);
+        fill(g, 4, yy - 6, 6, 98, pc);
+        fill(g, 10, yy - 6, 4, 98, Theme.alpha(pc, 0x99));
+        fill(g, W - 10, yy - 6, 6, 98, pc);
+        fill(g, W - 14, yy - 6, 4, 98, Theme.alpha(pc, 0x99));
+        // стрелки: в ленту влезают не все виджеты — листаем кнопками или колесом
+        galleryMax = Math.max(0, total - (W - 28));
+        if (galleryTarget > 0) arrow(g, 8, yy + 32, true, mx, my);
+        if (galleryTarget < galleryMax) arrow(g, W - 26, yy + 32, false, mx, my);
         if (fromGallery && drag != null) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 30);
@@ -141,6 +151,15 @@ public class Widgets {
             draw(g, drag, level, -999, -999, pt);
             g.pose().popPose();
         }
+    }
+
+    private int galleryMax;
+
+    private static void arrow(GuiGraphics g, int x, int y, boolean left, int mx, int my) {
+        boolean over = in(x, y, 18, 18, mx, my);
+        shadow(g, x, y, 18, 18, 9, 0x40);
+        disc(g, x, y, 18, over ? Theme.ACCENT : Theme.dark ? 0xFF3A3A3E : 0xFFFFFFFF);
+        glyph(g, left ? OsAtlas.G_CHEV_L : OsAtlas.G_CHEV_R, x + 7, y + 5, over ? Theme.WHITE : Theme.TEXT);
     }
 
     private static boolean sizeChoice(String type) {
@@ -523,6 +542,16 @@ public class Widgets {
             return;
         }
         int x = 14 - Math.round(galleryScroll), yy = GY + 22;
+        if (galleryTarget > 0 && in(8, yy + 32, 18, 18, mx, my)) {
+            os.click();
+            galleryTarget = Math.max(0, galleryTarget - 220);
+            return;
+        }
+        if (galleryTarget < galleryMax && in(W - 26, yy + 32, 18, 18, mx, my)) {
+            os.click();
+            galleryTarget = Math.min(galleryMax, galleryTarget + 220);
+            return;
+        }
         for (int i = 0; i < TYPES.length; i++) {
             Widget w = new Widget(TYPES[i], x, yy, SIZES[i]);
             if (in(x - 5, yy - 5, w.w() + 5, w.h() + 17, mx, my)) {

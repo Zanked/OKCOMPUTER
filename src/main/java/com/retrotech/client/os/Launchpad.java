@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * страницы (колесо), правая кнопка — то же меню, что в доке. Esc, щелчок мимо или F4 — закрыть.
  */
 final class Launchpad {
-    private static final int COLS = 6, ROWS = 3, CELL_W = 72, CELL_H = 74, TOP = 50;
+    private static final int COLS = 6, ROWS = 3, CELL_W = 72, CELL_H = 64, TOP = 58, ICON = 40;
 
     private final OsScreen os;
     private boolean visible;
@@ -118,22 +118,28 @@ final class Launchpad {
                 OsApp app = list.get(i);
                 boolean over = visible && in(x + 4, y, CELL_W - 8, CELL_H - 4, mx, my);
                 float hv = Anim.to(Anim.key(x, y, 81), over, 1.5F);
-                int ix = x + (CELL_W - 56) / 2, iy = y + 2 - Math.round(2 * hv);
-                shadow(g, ix + 4, iy + 6, 48, 48, 10, (int) (40 + 40 * hv));
+                int ix = x + (CELL_W - ICON) / 2, iy = y + 2 - Math.round(2 * hv);
+                shadow(g, ix + 3, iy + 4, ICON - 6, ICON - 6, 8, (int) (40 + 40 * hv));
                 float dl = os.downloadProgress(app);
                 if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.9F);
-                sprite(g, os.iconOf(app), ix, iy, 2);
+                // иконка 28 px, увеличенная до 40: экран монитора рисуется подробнее холста, так что без «лесенки»
+                g.pose().pushPose();
+                g.pose().translate(ix, iy, 0);
+                g.pose().scale(ICON / 28F, ICON / 28F, 1);
+                sprite(g, os.iconOf(app), 0, 0);
+                g.pose().popPose();
                 if (dl >= 0) {
                     untint();
-                    disc(g, ix + 14, iy + 14, 28, 0x99000000);
-                    int steps = 64;
+                    int hc = ICON / 2;
+                    disc(g, ix + hc - 10, iy + hc - 10, 20, 0x99000000);
+                    int steps = 48;
                     for (int s = 0; s < Math.round(steps * dl); s++) {
                         double ang = -Math.PI / 2 + s * 2 * Math.PI / steps;
-                        fill(g, ix + 28 + (int) Math.round(Math.cos(ang) * 11) - 1, iy + 28 + (int) Math.round(Math.sin(ang) * 11) - 1, 2, 2, Theme.WHITE);
+                        fill(g, ix + hc + (int) Math.round(Math.cos(ang) * 7) - 1, iy + hc + (int) Math.round(Math.sin(ang) * 7) - 1, 2, 2, Theme.WHITE);
                     }
                 }
-                if (os.running(app)) disc(g, x + CELL_W / 2 - 1, y + 59, 3, 0xCCFFFFFF);
-                textCentered(g, app.title(), x + CELL_W / 2, y + 62, Theme.WHITE, false, CELL_W - 4);
+                if (os.running(app)) disc(g, x + CELL_W / 2 - 1, y + ICON + 3, 3, 0xCCFFFFFF);
+                textCentered(g, app.title(), x + CELL_W / 2, y + ICON + 8, Theme.WHITE, false, CELL_W - 4);
                 cells.add(new Cell(app, x, y));
             }
             g.pose().popPose();

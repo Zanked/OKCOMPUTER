@@ -96,7 +96,7 @@ public final class Player {
         this.outH = Math.max(16, Math.round(sh * k) & ~1);
         this.startUs = Math.max(0, startMs) * 1000;
         this.clockBaseUs = startUs;
-        for (int i = 0; i < 6; i++) free.add(new VideoFrame(outW, outH));
+        for (int i = 0; i < 5; i++) free.add(new VideoFrame(outW, outH));
     }
 
     public int width() {
@@ -125,7 +125,7 @@ public final class Player {
         videoThread.setDaemon(true);
         videoThread.setPriority(Thread.NORM_PRIORITY + 1);
         videoThread.start();
-        if (!live && src.audioUrl() != null && sink != null) {
+        if ((live || src.audioUrl() != null) && sink != null) {
             audioClock = true;
             audioThread = new Thread(this::runAudio, "PearTube-audio");
             audioThread.setDaemon(true);
@@ -281,16 +281,21 @@ public final class Player {
     private void runAudio() {
         FFmpegFrameGrabber g = null;
         try {
-            aIn = src.audioUrl().equals(src.videoUrl())
-                    ? new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 1 << 20, 2)
-                    : new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 256 << 10, 2);
-            g = new FFmpegFrameGrabber(aIn, Integer.MAX_VALUE);
+            if (src.hlsUrl() != null) {                 // трансляция: звук из того же HLS
+                g = new FFmpegFrameGrabber(src.hlsUrl());
+                g.setOption("user_agent", src.userAgent());
+            } else {
+                aIn = src.audioUrl().equals(src.videoUrl())
+                        ? new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 1 << 20, 2)
+                        : new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 256 << 10, 2);
+                g = new FFmpegFrameGrabber(aIn, Integer.MAX_VALUE);
+            }
             g.setSampleMode(FrameGrabber.SampleMode.SHORT);
             g.setAudioChannels(2);
             g.setSampleRate(48000);
             g.start();
             durationUs = Math.max(durationUs, g.getLengthInTime());
-            if (startUs > 0) g.setAudioTimestamp(startUs);
+            if (startUs > 0 && src.hlsUrl() == null) g.setAudioTimestamp(startUs);
             sink.open(48000, 2);
             if (paused) sink.pause(true);
             boolean first = true;

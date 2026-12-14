@@ -1017,7 +1017,10 @@ public final class TubeApp implements OsApp {
                     subsFeed.error = TubeSessionErrors.reason(e);
                 }
             }
-            for (int i = 0; i < 30; i++) for (List<Tube.Vid> l : lists) if (i < l.size()) subsFeed.vids.add(l.get(i));
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (int i = 0; i < 30; i++) {
+                for (List<Tube.Vid> l : lists) if (i < l.size() && seen.add(l.get(i).id())) subsFeed.vids.add(l.get(i));
+            }
             subsFeed.loaded = true;
             subsLoads = null;
         }

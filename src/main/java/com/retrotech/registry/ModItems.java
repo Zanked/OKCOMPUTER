@@ -21,7 +21,16 @@ public final class ModItems {
     public static final DeferredItem<ParcelItem> PARCEL_TOOLS = ITEMS.register("parcel_tools",
             () -> new ParcelItem(ModBlocks.PARCEL_TOOLS.get(), new Item.Properties().stacksTo(1)));
 
-    public static final DeferredItem<PhoneItem> PHONE = ITEMS.register("phone", () -> new PhoneItem(new Item.Properties().stacksTo(1)));
+    /** Телефоны четырёх расцветок; «phone» — сакура (так он назывался с самого начала). */
+    public static final DeferredItem<PhoneItem> PHONE = phone("phone", "sakura");
+    public static final DeferredItem<PhoneItem> PHONE_SKY = phone("phone_sky", "sky");
+    public static final DeferredItem<PhoneItem> PHONE_HONEY = phone("phone_honey", "honey");
+    public static final DeferredItem<PhoneItem> PHONE_CREAM = phone("phone_cream", "cream");
+    public static final List<DeferredItem<PhoneItem>> PHONES = List.of(PHONE, PHONE_SKY, PHONE_HONEY, PHONE_CREAM);
+
+    private static DeferredItem<PhoneItem> phone(String id, String color) {
+        return ITEMS.register(id, () -> new PhoneItem(color, new Item.Properties().stacksTo(1)));
+    }
 
     static {
         for (DeferredBlock<ComputerBlock> block : ModBlocks.COMPUTERS) {

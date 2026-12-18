@@ -24,7 +24,6 @@ import net.minecraft.resources.ResourceLocation;
  */
 final class PhoneOs {
     static final int W = PhoneView.W, H = PhoneView.H;
-    private static final ResourceLocation WALL = tex("wall_g_amethyst");
     private static final String[] MOONS = {"full", "waning_gibbous", "third_quarter", "waning_crescent", "new", "waxing_crescent", "first_quarter", "waxing_gibbous"};
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xD9FFFFFF, DIM = 0xA6FFFFFF;
     private static final int PINK = 0xFFFF6FAE, BLUE = 0xFF0A84FF, PURPLE = 0xFF8E6CF0, ORANGE = 0xFFFF9F0A;
@@ -32,12 +31,24 @@ final class PhoneOs {
     private record Hit(int x, int y, int w, int h, Runnable run) {}
 
     private final List<Hit> hits = new ArrayList<>();
+    private final String color;
+    private final PhoneMusic music = new PhoneMusic();
+    private final PhoneSettings settings;
+    /** Открытое приложение и анимация: из значка в весь экран и обратно. */
+    private PhoneApp app, closingApp;
+    private long appAt = -1;
+    private int[] appFrom = {W / 2 - 10, H - 24, 20, 20};
     private boolean locked = true;
     private long unlockAt = -1, ccAt = -1, ccCloseAt = -1, openedAt = System.nanoTime();
     private boolean cc;
     /** Перетаскивание: откуда начали (для смахиваний) и какой ползунок тянем (0 — нет, 1 — яркость, 2 — громкость). */
     private int downX, downY, slider;
     private boolean down;
+
+    PhoneOs(String color) {
+        this.color = color;
+        this.settings = new PhoneSettings(color);
+    }
 
     // ------------------------------------------------------------------ кадр
     void render(GuiGraphics g, int mx, int my, double fx, double fy) {
@@ -47,12 +58,96 @@ final class PhoneOs {
         Theme.update();
         wallpaper(g);
         float u = unlockAt < 0 ? 0 : Anim.easeOut(Math.min(1, (System.nanoTime() - unlockAt) / 3.5e8F));
-        if (!locked || u > 0) home(g, locked ? -999 : mx, my, u);
-        if (locked || u < 1) lock(g, u, locked ? mx : -999, my);
+        float a = appValue();
+        boolean appFull = a > 0.99F && app != null && !locked;
         float c = ccValue();
+        int hx = c > 0 || appFull ? -999 : mx;
+        if (!appFull && (!locked || u > 0)) home(g, locked ? -999 : hx, my, u);
+        PhoneApp shown = app != null ? app : closingApp;
+        if (shown != null && a > 0 && (!locked || u > 0)) appFrame(g, shown, a, appFull && c <= 0 ? mx : -999, my);
+        if (locked || u < 1) lock(g, u, locked ? mx : -999, my);
         if (c > 0) controlCenter(g, mx, my, c);
-        statusBar(g, mx, my, c);
+        boolean dark = shown != null && a > 0.5F && shown.lightStatus() && c < 0.5F && !locked;
+        statusBar(g, mx, my, c, dark);
+        if (!locked && shown != null && a > 0.5F) homeIndicator(g, dark);
         touch(g, fx, fy);
+    }
+
+    // ------------------------------------------------------------------ приложения
+    private float appValue() {
+        if (appAt < 0) return 0;
+        float k = Math.min(1, (System.nanoTime() - appAt) / 3.2e8F);
+        if (app != null) return Anim.easeOut(k);
+        float v = 1 - Anim.easeOut(k);
+        if (v <= 0) {
+            closingApp = null;
+            appAt = -1;
+        }
+        return Math.max(0, v);
+    }
+
+    private void openApp(PhoneApp a, int x, int y, int w, int h) {
+        if (app != null) return;
+        app = a;
+        closingApp = null;
+        appFrom = new int[] {x, y, w, h};
+        appAt = System.nanoTime();
+        click(1.5F);
+    }
+
+    void goHome() {
+        if (app == null) return;
+        closingApp = app;
+        app = null;
+        appAt = System.nanoTime();
+        click(1.2F);
+    }
+
+    /** Приложение растёт из своего значка во весь экран (и сжимается обратно). */
+    private void appFrame(GuiGraphics g, PhoneApp a, float t, int mx, int my) {
+        float sx = appFrom[2] / (float) W, sy = appFrom[3] / (float) H;
+        float s = sx + (1 - sx) * t, sv = sy + (1 - sy) * t;
+        float cx = appFrom[0] + appFrom[2] / 2F, cy = appFrom[1] + appFrom[3] / 2F;
+        float x = (cx - W / 2F * s) * (1 - t), y = (cy - H / 2F * sv) * (1 - t);
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(s, sv, 1);
+        float was = com.retrotech.client.os.OsDraw.fade;
+        com.retrotech.client.os.OsDraw.fade = Math.min(1, t * 1.6F);
+        try {
+            a.render(g, t > 0.99F ? mx : -999, my);
+        } finally {
+            com.retrotech.client.os.OsDraw.fade = was;
+            g.pose().popPose();
+        }
+    }
+
+    private void homeIndicator(GuiGraphics g, boolean dark) {
+        pill(g, W / 2 - 20, H - 4, 40, 2, dark ? 0xFF1D1D1F : WHITE);
+    }
+
+    boolean back() {
+        if (cc) {
+            setCc(false);
+            return true;
+        }
+        if (app != null) {
+            if (!app.back()) goHome();
+            return true;
+        }
+        return false;
+    }
+
+    boolean wantsText() {
+        return app != null && !cc && !locked && app.wantsText();
+    }
+
+    void scroll(double delta) {
+        if (app != null && !cc && !locked) app.scroll(delta);
+    }
+
+    void typed(char c) {
+        if (app != null && !cc && !locked) app.typed(c);
     }
 
     private float ccValue() {
@@ -65,31 +160,31 @@ final class PhoneOs {
 
     private void wallpaper(GuiGraphics g) {
         // портретный кусок обоев компьютера (480x320): середина 248x320 → 124x160
-        blit(g, WALL, 0, 0, W, H, 116, 0, 248, 320, 480, 320);
+        blit(g, tex("wall_" + PhonePrefs.wallpaper(color)), 0, 0, W, H, 116, 0, 248, 320, 480, 320);
     }
 
     // ------------------------------------------------------------------ строка состояния
-    private void statusBar(GuiGraphics g, int mx, int my, float c) {
+    private void statusBar(GuiGraphics g, int mx, int my, float c, boolean dark) {
         var level = Minecraft.getInstance().level;
-        if (locked && unlockAt < 0) text(g, "PearNet", 6, 3, SOFT, false, 50);
-        else text(g, WorldInfo.clock(level), 6, 3, WHITE, true, 50);
+        int fg = dark ? 0xFF1D1D1F : WHITE, soft = dark ? 0x991D1D1F : SOFT;
+        if (locked && unlockAt < 0) text(g, "PearNet", 6, 3, soft, false, 50);
+        else text(g, WorldInfo.clock(level), 6, 3, fg, true, 50);
         // справа: сигнал, Wi-Fi, батарея
         int x = W - 6 - 15;
-        battery(g, x, 3);
+        battery(g, x, 3, fg);
         x -= 14;
-        if (!Desk.wifiOff()) glyph(g, OsAtlas.G_WIFI, x, 4, WHITE);
-        else glyph(g, OsAtlas.G_WIFI, x, 4, 0x55FFFFFF);
+        glyph(g, OsAtlas.G_WIFI, x, 4, Desk.wifiOff() ? (fg & 0x55FFFFFF) : fg);
         x -= 13;
-        for (int i = 0; i < 4; i++) fill(g, x + i * 3, 9 - (i + 1) * 2 + 1, 2, (i + 1) * 2, i < 4 ? WHITE : 0x55FFFFFF);
+        for (int i = 0; i < 4; i++) fill(g, x + i * 3, 9 - (i + 1) * 2 + 1, 2, (i + 1) * 2, fg);
         if (!locked) {                                                     // правый верх — пункт управления
-            hits.add(new Hit(W - 50, 0, 50, 14, () -> setCc(!cc)));
+            hits.add(new Hit(W - 50, 0, 50, 13, () -> setCc(!cc)));
         }
     }
 
-    private void battery(GuiGraphics g, int x, int y) {
-        outline(g, x, y, 13, 7, 2, 0xCCFFFFFF);
-        fill(g, x + 13, y + 2, 1, 3, 0xCCFFFFFF);
-        fill(g, x + 2, y + 2, 9, 3, WHITE);
+    private void battery(GuiGraphics g, int x, int y, int fg) {
+        outline(g, x, y, 13, 7, 2, (fg & 0xCCFFFFFF));
+        fill(g, x + 13, y + 2, 1, 3, (fg & 0xCCFFFFFF));
+        fill(g, x + 2, y + 2, 9, 3, fg);
     }
 
     // ------------------------------------------------------------------ экран блокировки
@@ -142,6 +237,7 @@ final class PhoneOs {
 
     void lockNow() {
         locked = true;
+        openedAt = System.nanoTime();
         unlockAt = -1;
         setCc(false);
         ccAt = -1;
@@ -160,15 +256,35 @@ final class PhoneOs {
         g.pose().scale(s, s, 1);
         g.pose().translate(-W / 2F, -H / 2F, 0);
         try {
-            clockWidget(g, 5, 15, W - 10, 38);
-            weatherWidget(g, 5, 57, 55, 52, level);
-            calendarWidget(g, 64, 57, 55, 52, level);
-            musicWidget(g, 5, 113, W - 10, 33, mx, my);
-            pill(g, W / 2 - 20, H - 6, 40, 2, WHITE);
+            weatherWidget(g, 5, 15, 55, 52, level);
+            calendarWidget(g, 64, 15, 55, 52, level);
+            clockWidget(g, 5, 71, W - 10, 28);
+            musicWidget(g, 5, 103, W - 10, 21, mx, my);
+            disc(g, W / 2 - 2, 127, 3, WHITE);                                  // одна страница
+            dock(g, mx, my);
+            pill(g, W / 2 - 20, H - 4, 40, 2, WHITE);
         } finally {
             g.pose().popPose();
             com.retrotech.client.os.OsDraw.fade = 1;
         }
+    }
+
+    /** Док: стеклянная полка с приложениями. */
+    private void dock(GuiGraphics g, int mx, int my) {
+        int y = 132, h = 24;
+        rect(g, 5, y + 1, W - 10, h, 9, 0x1A000000);
+        rect(g, 5, y, W - 10, h, 9, 0x40FFFFFF);
+        outline(g, 5, y, W - 10, h, 9, 0x4DFFFFFF);
+        fill(g, 14, y, W - 28, 1, 0x66FFFFFF);
+        icon(g, OsAtlas.APP_MUSIC, W / 2 - 24, y + 2, mx, my, music);
+        icon(g, OsAtlas.APP_SETTINGS, W / 2 + 4, y + 2, mx, my, settings);
+    }
+
+    private void icon(GuiGraphics g, com.retrotech.client.os.Sprite s, int x, int y, int mx, int my, PhoneApp a) {
+        boolean over = in(x, y, 20, 20, mx, my);
+        int lift = over ? 1 : 0;
+        com.retrotech.client.os.Glass.appIcon(g, s, x, y - lift, 20 / 28F);
+        hits.add(new Hit(x, y, 20, 20, () -> openApp(a, x, y, 20, 20)));
     }
 
     private void glassCard(GuiGraphics g, int x, int y, int w, int h) {
@@ -196,8 +312,7 @@ final class PhoneOs {
         fill(g, cx, cy, 1, 1, PINK);
         // справа — цифрами и день
         String time = WorldInfo.clock(level);
-        textBig(g, time, x + d + 12, y + 7, WHITE, 2, true, w - d - 16);
-        text(g, tr("os.retrotech.shell.day", t[2]), x + d + 12, y + 25, SOFT, false, w - d - 16);
+        textBig(g, time, x + d + 12, y + (h - 14) / 2, WHITE, 2, true, w - d - 16);
     }
 
     private static void hand(GuiGraphics g, int cx, int cy, double ang, int len, int color) {
@@ -254,19 +369,21 @@ final class PhoneOs {
     private void musicWidget(GuiGraphics g, int x, int y, int w, int h, int mx, int my) {
         glassCard(g, x, y, w, h);
         Library.Track tr = MusicPlayer.current();
-        // обложка — градиентный квадрат с нотой
-        rect(g, x + 4, y + 4, h - 8, h - 8, 5, PINK);
-        rect(g, x + 4, y + 4 + (h - 8) / 2, h - 8, (h - 8) - (h - 8) / 2, 5, PURPLE, BL | BR);
-        glyphCentered(g, OsAtlas.G_NOTE, x + 4 + (h - 8) / 2, y + h / 2, WHITE);
-        int tx = x + h + 1, tw = w - h - 40;
+        int cs = h - 6;
+        if (tr != null) com.retrotech.client.os.apps.MusicApp.cover(g, tr.cover(), x + 3, y + 3, cs);
+        else {                                                            // без песни — градиентный квадрат с нотой
+            rect(g, x + 3, y + 3, cs, cs, 4, PINK);
+            rect(g, x + 3, y + 3 + cs / 2, cs, cs - cs / 2, 4, PURPLE, BL | BR);
+            glyphCentered(g, OsAtlas.G_NOTE, x + 3 + cs / 2, y + h / 2, WHITE);
+        }
+        int tx = x + cs + 7, tw = w - cs - 46;
+        hits.add(new Hit(x, y, w - 40, h, () -> openApp(music, x, y, w, h)));
         if (tr == null) {
-            text(g, tr("os.retrotech.phone.music.none"), tx, y + 7, WHITE, true, w - h - 6);
-            text(g, tr("os.retrotech.phone.music.hint"), tx, y + 18, SOFT, false, w - h - 6);
+            text(g, tr("os.retrotech.phone.music.none"), tx, y + h / 2 - 4, WHITE, true, w - cs - 12);
             return;
         }
-        text(g, tr.title(), tx, y + 7, WHITE, true, tw);
-        text(g, tr.artist(), tx, y + 18, SOFT, false, tw);
-        int bx = x + w - 36, by = y + h / 2 - 6;
+        text(g, tr.title(), tx, y + h / 2 - 4, WHITE, true, tw);
+        int bx = x + w - 38, by = y + h / 2 - 6;
         button(g, OsAtlas.G_PREV, bx, by, mx, my, MusicPlayer::prev);
         button(g, MusicPlayer.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, bx + 12, by, mx, my, MusicPlayer::toggle);
         button(g, OsAtlas.G_NEXT, bx + 24, by, mx, my, MusicPlayer::next);
@@ -373,6 +490,20 @@ final class PhoneOs {
         downX = mx;
         downY = my;
         slider = 0;
+        appTouch = false;
+        if (app != null && appValue() > 0.99F && !cc && !locked) {
+            if (my < 13 && mx >= W - 50) {                                  // строка состояния справа — пункт управления
+                setCc(true);
+                return;
+            }
+            if (my >= H - 6) {                                              // полоска «домой»
+                homeSwipe = true;
+                return;
+            }
+            appTouch = true;
+            app.press(mx, my);
+            return;
+        }
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (in(h.x, h.y, h.w, h.h, mx, my)) {
@@ -384,6 +515,17 @@ final class PhoneOs {
     }
 
     void drag(int mx, int my) {
+        if (appTouch && app != null) {
+            app.drag(mx, my);
+            return;
+        }
+        if (homeSwipe) {
+            if (downY - my > 12) {
+                homeSwipe = false;
+                goHome();
+            }
+            return;
+        }
         if (slider != 0 && sliderBox[slider] != null) {
             int[] b = sliderBox[slider];
             float v = 1 - (my - b[1]) / (float) b[3];
@@ -406,17 +548,23 @@ final class PhoneOs {
         }
     }
 
-    void release() {
+    void release(int mx, int my) {
+        if (appTouch && app != null) app.release(mx, my);
+        else if (homeSwipe) goHome();                                       // нажатие по полоске — тоже домой
+        appTouch = homeSwipe = false;
         if (slider != 0) OsConfig.saveSoon();
         slider = 0;
         down = false;
     }
 
+    private boolean appTouch, homeSwipe;
+
     boolean key(int key) {
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE || key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) {
-            if (locked) unlock();
+        if (locked && (key == org.lwjgl.glfw.GLFW.GLFW_KEY_SPACE || key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER)) {
+            unlock();
             return true;
         }
+        if (app != null && !cc && !locked) return app.key(key);
         return false;
     }
 
@@ -448,7 +596,7 @@ final class PhoneOs {
         return (Math.max(0, Math.min(255, a)) << 24) | (c & 0xFFFFFF);
     }
 
-    private static void click(float pitch) {
+    static void click(float pitch) {
         if (!OsConfig.CLICKS.get()) return;
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), pitch, 0.18F));

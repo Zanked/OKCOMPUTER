@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "retrotech_phone_dye",
+  "ingredients": [
+    {
+      "tag": "retrotech:phones"
+    },
+    {
+      "item": "minecraft:light_blue_dye"
+    }
+  ],
+  "result": {
+    "id": "retrotech:phone_sky",
+    "count": 1
+  }
+}

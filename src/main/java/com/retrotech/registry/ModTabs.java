@@ -17,7 +17,7 @@ public final class ModTabs {
                     .icon(() -> new ItemStack(ModBlocks.COMPUTER_HONEY.get()))
                     .displayItems((params, out) -> {
                         ModItems.COMPUTERS.forEach(item -> out.accept(item.get()));
-                        out.accept(ModItems.PHONE.get());
+                        ModItems.PHONES.forEach(item -> out.accept(item.get()));
                     })
                     .build());
 

@@ -11,7 +11,6 @@ import java.nio.ByteOrder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -19,7 +18,12 @@ import net.minecraft.resources.ResourceLocation;
  * 128x64 и нормалями. Координаты — единицы Blender, центр закрытого телефона в нуле; X вправо, Y к шарниру, Z к лицу.
  */
 public final class PhoneMesh {
-    public static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/item/phone.png");
+    private static final java.util.Map<String, ResourceLocation> TEX = new java.util.HashMap<>();
+
+    /** Атлас расцветки: sakura, sky, honey, cream. */
+    public static ResourceLocation texture(String color) {
+        return TEX.computeIfAbsent(color, c -> ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/item/phone_" + c + ".png"));
+    }
     private static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "models/phone/phone.mesh");
     /** Ось шарнира крышки (параллельна X) и угол раскрытия, как в анимации модели. */
     public static final float HINGE_Y = 0.48F, HINGE_Z = 0.005F, OPEN = 2.531F;
@@ -58,9 +62,9 @@ public final class PhoneMesh {
      * Нарисовать телефон в текущей позе (единицы Blender). lid — угол раскрытия (рад), screenTex — живой кадр ОС
      * (null — экран погашен), glow 0..1 — яркость экрана.
      */
-    public static void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay, float lid, ResourceLocation screenTex, float glow) {
+    public static void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay, String color, float lid, ResourceLocation screenTex, float glow) {
         if (!load()) return;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEX));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(color)));
         tris(vc, pose.last(), base, light, overlay, 255);
         pose.pushPose();
         lidTransform(pose, lid);

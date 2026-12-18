@@ -12,7 +12,7 @@ MAT2T = {"Mat_Body_Lilac_32x": "BodyLilac", "Mat_Base_Inner_32x": "BaseInner", "
 atlas = Image.new("RGBA", (128, 64))
 for i, t in enumerate(TEXS):
     atlas.paste(Image.open(os.path.join(HERE, "tex", f"Tex_{t}_32x32.png")).convert("RGBA"), ((i % 4) * 32, (i // 4) * 32))
-atlas.save(os.path.join(OUT, "textures", "item", "phone.png"))
+# атласы расцветок собирает tools/phone/colors.py
 
 def collect(frame):
     sc.frame_set(frame)

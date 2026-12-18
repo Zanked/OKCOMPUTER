@@ -27,10 +27,15 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         pose.pushPose();
         pose.translate(0.5F, 0.5F, 0.5F);
         pose.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
+        String color = colorOf(stack);
         boolean mine = (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) && ownOpen(stack);
-        if (mine) PhoneMesh.render(pose, buffers, light, overlay, Phone.lid(), PhoneView.LAYER.texture(), Phone.glow());
-        else PhoneMesh.render(pose, buffers, light, overlay, 0, null, 0);
+        if (mine) PhoneMesh.render(pose, buffers, light, overlay, color, Phone.lid(), PhoneView.LAYER.texture(), Phone.glow());
+        else PhoneMesh.render(pose, buffers, light, overlay, color, 0, null, 0);
         pose.popPose();
+    }
+
+    static String colorOf(ItemStack stack) {
+        return stack.getItem() instanceof com.retrotech.item.PhoneItem p ? p.color : "sakura";
     }
 
     private static boolean ownOpen(ItemStack stack) {
@@ -70,7 +75,7 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(x, y, z);
         pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, 0));
         pose.scale(sc, sc, sc);
-        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, lid, PhoneView.LAYER.texture(), Phone.glow());
+        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, Phone.color(), lid, PhoneView.LAYER.texture(), Phone.glow());
         pose.pushPose();
         PhoneMesh.lidTransform(pose, lid);
         PhoneView.capture(RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), pose.last().pose());

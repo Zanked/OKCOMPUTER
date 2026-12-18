@@ -12,13 +12,17 @@ import org.lwjgl.glfw.GLFW;
  * экрана, а телефон у лица показывает его на дисплее. Сам Screen ловит мышь и клавиши; ПКМ или Esc — закрыть.
  */
 public class PhoneScreen extends Screen {
-    private final PhoneOs os = new PhoneOs();
+    /** Система живёт между открытиями (открытое приложение и страница остаются), своя для каждой расцветки. */
+    private static final java.util.Map<String, PhoneOs> SYSTEMS = new java.util.HashMap<>();
+    private final PhoneOs os;
     private int mouseX = -999, mouseY = -999;
     private double fx = -999, fy = -999;
     private boolean cursorHidden, pressed, finished;
 
     PhoneScreen() {
         super(Component.translatable("item.retrotech.phone"));
+        os = SYSTEMS.computeIfAbsent(Phone.color(), PhoneOs::new);
+        os.lockNow();
         PhoneView.LAYER.prepare();
         PhoneView.invalidate();
     }
@@ -80,17 +84,30 @@ public class PhoneScreen extends Screen {
     @Override
     public boolean mouseReleased(double x, double y, int button) {
         pressed = false;
-        os.release();
+        os.release(mouseX, mouseY);
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        os.scroll(dy);
+        return true;
+    }
+
+    @Override
+    public boolean charTyped(char c, int mods) {
+        os.typed(c);
         return true;
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_ESCAPE) {
-            Phone.close();
+            if (!os.back()) Phone.close();                              // сначала назад в приложении / домой
             return true;
         }
         if (os.key(key)) return true;
+        if (os.wantsText()) return true;                                // идёт набор текста — клавиши только в поле
         // клавиша «использовать» (ПКМ на клавиатуре не бывает) и инвентарь тоже закрывают телефон
         if (Minecraft.getInstance().options.keyInventory.matches(key, scan)) {
             Phone.close();

@@ -47,6 +47,13 @@ public final class Phone {
         opened = closing = false;
     }
 
+    /** Расцветка телефона в руке. */
+    public static String color() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return "sakura";
+        return p.getItemInHand(hand).getItem() instanceof com.retrotech.item.PhoneItem ph ? ph.color : "sakura";
+    }
+
     public static InteractionHand hand() {
         return hand;
     }

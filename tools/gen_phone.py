@@ -21,23 +21,35 @@ model = {
         "firstperson_lefthand": {"rotation": [-10, 15, 0], "translation": [-2, 3.5, -1], "scale": [0.8, 0.8, 0.8]},
     },
 }
-json.dump(model, open(os.path.join(A, "models", "item", "phone.json"), "w"), indent=2)
+COLORS = [("phone", "sakura", "pink_dye", "сакура", "sakura"), ("phone_sky", "sky", "light_blue_dye", "голубой", "sky"),
+          ("phone_honey", "honey", "yellow_dye", "мёд", "honey"), ("phone_cream", "cream", "white_dye", "классика", "classic")]
+for item, color, dye, ru, en in COLORS:
+    m = dict(model); m["textures"] = {"particle": f"retrotech:item/phone_{color}"}
+    json.dump(m, open(os.path.join(A, "models", "item", f"{item}.json"), "w"), indent=2)
 
 os.makedirs(os.path.join(D, "recipe"), exist_ok=True)
-recipe = {
-    "type": "minecraft:crafting_shaped",
-    "category": "misc",
-    "pattern": ["AGA", "PRP", "III"],
-    "key": {"A": {"item": "minecraft:amethyst_shard"}, "G": {"item": "minecraft:glass_pane"}, "P": {"item": "minecraft:pink_dye"},
-            "R": {"item": "minecraft:redstone"}, "I": {"item": "minecraft:iron_ingot"}},
-    "result": {"id": "retrotech:phone", "count": 1},
-}
-json.dump(recipe, open(os.path.join(D, "recipe", "phone.json"), "w"), indent=2)
+os.makedirs(os.path.join(D, "tags", "item"), exist_ok=True)
+json.dump({"values": [f"retrotech:{c[0]}" for c in COLORS]}, open(os.path.join(D, "tags", "item", "phones.json"), "w"), indent=2)
+for item, color, dye, ru, en in COLORS:
+    recipe = {
+        "type": "minecraft:crafting_shaped", "category": "misc", "group": "retrotech_phone",
+        "pattern": ["AGA", "PRP", "III"],
+        "key": {"A": {"item": "minecraft:amethyst_shard"}, "G": {"item": "minecraft:glass_pane"}, "P": {"item": f"minecraft:{dye}"},
+                "R": {"item": "minecraft:redstone"}, "I": {"item": "minecraft:iron_ingot"}},
+        "result": {"id": f"retrotech:{item}", "count": 1},
+    }
+    json.dump(recipe, open(os.path.join(D, "recipe", f"{item}.json"), "w"), indent=2)
+    # перекраска: любой телефон + краситель
+    json.dump({"type": "minecraft:crafting_shapeless", "category": "misc", "group": "retrotech_phone_dye",
+               "ingredients": [{"tag": "retrotech:phones"}, {"item": f"minecraft:{dye}"}],
+               "result": {"id": f"retrotech:{item}", "count": 1}},
+              open(os.path.join(D, "recipe", f"{item}_dye.json"), "w"), indent=2)
 
 LANG = {
-    "item.retrotech.phone": ("Телефон-раскладушка", "Flip phone"),
     "tooltip.retrotech.phone.hint": ("ПКМ — открыть", "Right-click to open"),
 }
+for item, color, dye, ru, en in COLORS:
+    LANG[f"item.retrotech.{item}"] = (f"Телефон-раскладушка ({ru})", f"Flip phone ({en})")
 for lang, idx in (("ru_ru", 0), ("en_us", 1)):
     p = os.path.join(A, "lang", f"{lang}.json")
     d = json.load(open(p, encoding="utf-8"))

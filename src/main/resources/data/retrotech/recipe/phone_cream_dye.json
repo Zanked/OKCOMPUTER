@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "retrotech_phone_dye",
+  "ingredients": [
+    {
+      "tag": "retrotech:phones"
+    },
+    {
+      "item": "minecraft:white_dye"
+    }
+  ],
+  "result": {
+    "id": "retrotech:phone_cream",
+    "count": 1
+  }
+}

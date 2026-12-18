@@ -34,7 +34,7 @@ public final class ClientModEvents {
                 if (renderer == null) renderer = new com.retrotech.client.phone.PhoneRenderer();
                 return renderer;
             }
-        }, com.retrotech.registry.ModItems.PHONE.get());
+        }, com.retrotech.registry.ModItems.PHONES.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
     private ClientModEvents() {}

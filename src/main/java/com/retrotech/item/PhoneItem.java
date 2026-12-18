@@ -13,8 +13,12 @@ import net.minecraft.world.level.Level;
 
 /** Телефон-раскладушка: в руке — 3D-модель, по ПКМ поднимается к лицу, раскрывается и показывает свою ОС. */
 public class PhoneItem extends Item {
-    public PhoneItem(Properties props) {
+    /** Расцветка, как у компьютеров: sakura, sky, honey, cream. */
+    public final String color;
+
+    public PhoneItem(String color, Properties props) {
         super(props);
+        this.color = color;
     }
 
     @Override

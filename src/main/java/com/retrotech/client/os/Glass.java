@@ -27,7 +27,21 @@ public final class Glass {
     private static final ResourceLocation[] BLURS = new ResourceLocation[OsAtlas.WALLPAPERS.length];
 
     /** Раз в кадр: включено ли стекло, какой оттенок и какие обои под ним. */
+    private static boolean warmed;
+
     public static void update(int wallpaper) {
+        if (!warmed) {                 // размытые обои — заранее и в фоне: включение стекла без подвисания
+            warmed = true;
+            var tm = net.minecraft.client.Minecraft.getInstance().getTextureManager();
+            for (int i = 0; i < BLURS.length; i++) {
+                BLURS[i] = tex("blur_" + OsAtlas.WALLPAPERS[i]);
+                try {
+                    tm.preload(BLURS[i], net.minecraft.Util.backgroundExecutor());
+                } catch (Throwable ignored) {
+                    // подгрузится при первом показе
+                }
+            }
+        }
         ON = OsConfig.GLASS.get();
         tintIndex = Math.floorMod(OsConfig.GLASS_TINT.get(), TINTS.length);
         TINT = TINTS[tintIndex];

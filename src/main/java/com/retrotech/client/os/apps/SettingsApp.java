@@ -575,12 +575,12 @@ public class SettingsApp implements OsApp {
     public void release() {
         if (dragging >= 0) {
             dragging = -1;
-            OsConfig.SPEC.save();
+            OsConfig.saveSoon();
         }
     }
 
     private static <T> void set(ModConfigSpec.ConfigValue<T> v, T value) {
         v.set(value);
-        OsConfig.SPEC.save();
+        OsConfig.saveSoon();
     }
 }

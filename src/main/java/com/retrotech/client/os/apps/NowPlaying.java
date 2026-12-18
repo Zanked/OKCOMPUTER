@@ -231,7 +231,7 @@ final class NowPlaying {
 
     void release() {
         if (dragging == 1) MusicPlayer.seek(seekFrac);
-        if (dragging == 2) OsConfig.SPEC.save();
+        if (dragging == 2) OsConfig.saveSoon();
         dragging = 0;
     }
 

@@ -22,7 +22,8 @@ public final class RangeStream extends InputStream {
     });
 
     private final String url, ua;
-    private final long length;
+    private volatile long length;
+    private boolean verified;
     private final int chunk;
     private final int ahead;
     private long pos;
@@ -92,6 +93,7 @@ public final class RangeStream extends InputStream {
         for (int attempt = 0; attempt < 4 && !closed; attempt++) {
             try {
                 byte[] b = Http.bytes(u, ua, 20, header);
+                if (b.length < end - start + 1) throw new IOException("short chunk " + b.length + "/" + (end - start + 1));   // сервер оборвал — ещё раз
                 received += b.length;
                 return b;
             } catch (Http.HttpStatus e) {
@@ -146,7 +148,7 @@ public final class RangeStream extends InputStream {
     @Override
     public int read(byte[] b, int off, int len) throws IOException {
         if (len == 0) return 0;
-        if (pos >= length) return -1;
+        if (pos >= length && !grow()) return -1;
         long index = pos / chunk;
         byte[] c = chunkAt(index);
         int inChunk = (int) (pos - index * chunk);
@@ -155,6 +157,27 @@ public final class RangeStream extends InputStream {
         System.arraycopy(c, inChunk, b, off, n);
         pos += n;
         return n;
+    }
+
+    /**
+     * Дошли до «конца» по размеру из ссылки: один раз спрашиваем у сервера настоящий размер. Если файл больше
+     * (размер в ссылке бывает неверным) — читаем дальше, иначе песня оборвалась бы на одной и той же минуте.
+     */
+    private boolean grow() {
+        if (verified || closed) return false;
+        verified = true;
+        try {
+            long real = probeLength();
+            if (real <= length) return false;
+            long oldLast = (length - 1) / chunk;
+            synchronized (this) {
+                chunks.keySet().removeIf(i -> i >= oldLast);     // последний кусок был обрезан по старому размеру
+            }
+            length = real;
+            return pos < length;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     @Override

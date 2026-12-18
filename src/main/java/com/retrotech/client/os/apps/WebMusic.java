@@ -170,20 +170,27 @@ final class WebMusic {
             if (blink) fill(g, tx + end + 1, y + 3, 1, 9, Theme.ACCENT);
             boolean overX = in(x + sw - 14, y + 1, 12, 13, mx, my);
             glyph(g, OsAtlas.G_X, x + sw - 11, y + 4, overX ? Theme.TEXT : Theme.TEXT3);
-            hit(x + sw - 14, y + 1, 12, 13, () -> {
-                input.setLength(0);
-                suggestions = List.of();
-                if (!focused) {
-                    query = "";
-                    shownAt = System.nanoTime();
-                }
-            });
         }
         hit(x, y, sw, 15, () -> {
             focused = true;
             suggestSel = -1;
             typedAt = System.nanoTime();
         });
+        if (!shown.isEmpty()) {                                       // крестик — после поля: щелчки проверяются с конца
+            hit(x + sw - 15, y, 14, 15, () -> {
+                input.setLength(0);
+                suggestions = List.of();
+                suggestLoad = null;
+                suggestSel = -1;
+                if (!query.isEmpty()) {
+                    query = "";
+                    scroll = 0;
+                    shownAt = System.nanoTime();
+                }
+                focused = true;
+                typedAt = 0;
+            });
+        }
     }
 
     private void suggestionsList(GuiGraphics g, int mx, int my) {

@@ -649,7 +649,7 @@ public class MusicApp implements OsApp {
     public void release() {
         now.release();
         if (dragging == 1) MusicPlayer.seek(seekFrac);
-        if (dragging == 2) OsConfig.SPEC.save();
+        if (dragging == 2) OsConfig.saveSoon();
         dragging = 0;
     }
 

@@ -439,7 +439,7 @@ public final class TubeApp implements OsApp {
         }
         glyph(g, OsAtlas.G_SEARCH, x + 6, 9, Theme.TEXT3);
         String shown = input.toString();
-        int tx = x + 18, maxPx = sw - 24;
+        int tx = x + 18, maxPx = sw - 32;
         if (shown.isEmpty()) {
             text(g, tr(focused ? "os.retrotech.tube.paste" : "os.retrotech.tube.search"), tx, 9, Theme.TEXT3, false, maxPx);
         } else {
@@ -448,11 +448,8 @@ public final class TubeApp implements OsApp {
             while (OsDraw.width(vis, false) > maxPx - 3 && vis.length() > 1) vis = vis.substring(1);
             int end = text(g, vis, tx, 9, Theme.TEXT, false, maxPx);
             if (focused && (System.nanoTime() / 500_000_000L) % 2 == 0) fill(g, tx + end + 1, 8, 1, 9, RED);
-            if (!focused) {
-                boolean overX = in(x + sw - 14, 6, 12, 13, mx, my);
-                glyph(g, OsAtlas.G_X, x + sw - 11, 9, overX ? Theme.TEXT : Theme.TEXT3);
-                hit(x + sw - 14, 6, 12, 13, () -> input.setLength(0));
-            }
+            boolean overX = in(x + sw - 14, 6, 12, 13, mx, my);
+            glyph(g, OsAtlas.G_X, x + sw - 11, 9, overX ? Theme.TEXT : Theme.TEXT3);
         }
         if (focused && shown.isEmpty() && (System.nanoTime() / 500_000_000L) % 2 == 0) fill(g, tx, 8, 1, 9, RED);
         int fx = x;
@@ -460,6 +457,12 @@ public final class TubeApp implements OsApp {
             focused = true;
             suggestSel = -1;
             typedAt = System.nanoTime();
+        });
+        if (!shown.isEmpty()) hit(x + sw - 15, 5, 14, 15, () -> {     // крестик — после поля: щелчки проверяются с конца
+            input.setLength(0);
+            suggestions = List.of();
+            suggestSel = -1;
+            focused = true;
         });
         searchBox = new int[] {fx, 5, sw, 15};
     }

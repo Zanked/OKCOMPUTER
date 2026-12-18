@@ -272,6 +272,10 @@ public final class Player {
                 }
                 if (vIn != null && vIn.length() > 0) bufferedFrac = (float) Math.min(1, vIn.received / (double) vIn.length());
             }
+            if (!stopped && !live && cutShort(lastTs, vIn)) {             // поток оборвался посреди видео — не «конец»
+                fail(new java.io.IOException("cut at " + lastTs / 1000 + " ms"), vIn, true);
+                return;
+            }
             videoEnded = true;
             if (!stopped) {
                 while (!stopped && (!ready.isEmpty() || (audioClock && !audioEnded))) TimeUnit.MILLISECONDS.sleep(30);
@@ -332,10 +336,12 @@ public final class Player {
             sink.open(48000, 2);
             if (paused) sink.pause(true);
             boolean first = true;
+            long lastTs = -1;
             while (!stopped) {
                 Frame f = g.grabSamples();
                 if (f == null) break;
                 if (f.samples == null || !(f.samples[0] instanceof ShortBuffer sb)) continue;
+                lastTs = f.timestamp;
                 if (first) {
                     clockBaseUs = Math.max(0, g.getTimestamp());
                     first = false;
@@ -346,6 +352,12 @@ public final class Player {
                 audioStarted = true;
                 if (state == State.LOADING || state == State.BUFFERING) state = paused ? State.PAUSED : State.PLAYING;
                 if (audioOnly && aIn.length() > 0) bufferedFrac = (float) Math.min(1, aIn.received / (double) aIn.length());
+            }
+            if (!stopped && src.hlsUrl() == null && cutShort(lastTs, aIn)) {   // звук оборвался раньше конца песни
+                if (audioOnly) {
+                    fail(new java.io.IOException("cut at " + lastTs / 1000 + " ms"), aIn, true);
+                    return;
+                }
             }
             if (!stopped) sink.flush();
             audioEnded = true;
@@ -382,11 +394,22 @@ public final class Player {
         return state == State.PLAYING && ((vIn != null && vIn.waiting && ready.isEmpty()) || (aIn != null && aIn.waiting));
     }
 
+    /** Поток кончился заметно раньше длительности файла (обрыв сети, просроченная ссылка)? */
+    private boolean cutShort(long lastTs, RangeStream in) {
+        if (durationUs <= 0 || lastTs < 0) return in != null && in.failure() != null;
+        return lastTs < durationUs - 3_000_000L;
+    }
+
     private void fail(Throwable t, RangeStream in) {
+        fail(t, in, false);
+    }
+
+    /** resumable — обрыв посреди воспроизведения: сессия возьмёт свежую ссылку и продолжит с того же места. */
+    private void fail(Throwable t, RangeStream in, boolean resumable) {
         System.err.println("[PearTube] playback failed: " + t);
-        t.printStackTrace();
+        if (!resumable) t.printStackTrace();
         String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
-        if (in != null && in.failure() instanceof Http.HttpStatus hs && hs.code == 403) msg = "expired";
+        if (resumable || in != null && in.failure() instanceof Http.HttpStatus hs && hs.code == 403) msg = "expired";
         error = msg;
         state = State.ERROR;
     }

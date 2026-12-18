@@ -49,8 +49,9 @@ public final class StreamAudio {
             }
         }
         if (player != null) {
+            if (player.state() == Player.State.PLAYING && positionMs() - startMs > 30_000) retries = 0;   // играет — счётчик сначала
             if (player.state() == Player.State.ERROR) {
-                if ("expired".equals(player.error()) && retries++ < 2) {
+                if ("expired".equals(player.error()) && retries++ < 3) {
                     startMs = positionMs();
                     player.stop();
                     player = null;

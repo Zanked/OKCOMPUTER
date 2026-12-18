@@ -818,13 +818,13 @@ final class Shell {
         }
         if (dragging >= 0) {
             dragging = -1;
-            OsConfig.SPEC.save();
+            OsConfig.saveSoon();
         }
     }
 
     static <T> void set(ModConfigSpec.ConfigValue<T> v, T value) {
         v.set(value);
-        OsConfig.SPEC.save();
+        OsConfig.saveSoon();
     }
 
     // ------------------------------------------------------------------ clicks

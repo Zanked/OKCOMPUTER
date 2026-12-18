@@ -42,4 +42,24 @@ public final class OsConfig {
     }
 
     private OsConfig() {}
+
+    private static final java.util.concurrent.ScheduledExecutorService SAVER =
+            java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "RetroTech-config");
+                t.setDaemon(true);
+                return t;
+            });
+    private static java.util.concurrent.ScheduledFuture<?> pending;
+
+    /** Записать настройки на диск в фоне (через 0,3 с, несколько изменений подряд — одной записью): без подвисаний. */
+    public static synchronized void saveSoon() {
+        if (pending != null) pending.cancel(false);
+        pending = SAVER.schedule(() -> {
+            try {
+                SPEC.save();
+            } catch (Throwable ignored) {
+                // не записалось — запишется при следующем изменении
+            }
+        }, 300, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
 }

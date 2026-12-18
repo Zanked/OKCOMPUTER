@@ -105,7 +105,8 @@ final class PhoneBank implements PhoneApp {
             glyph(g, OsAtlas.G_CHEV_L, 5, TOP + 2, ob ? Theme.mix(GREEN, Theme.BG2, 0.35F) : GREEN);
             text(g, tr("os.retrotech.bank.brand"), 12, TOP + 2, ob ? Theme.mix(GREEN, Theme.BG2, 0.35F) : GREEN, false, 60);
             hits.add(new Hit(0, TOP, 70, 11, this::back));
-        }
+            if (scroll > 2) fill(g, 0, TOP + 11, W, 1, Theme.SEP);
+        } else if (scroll > 2) fill(g, 0, TOP, W, 1, Theme.SEP);
     }
 
     private int title(GuiGraphics g, String s, int y) {
@@ -349,6 +350,12 @@ final class PhoneBank implements PhoneApp {
     @Override
     public void release(int x, int y) {
         if (pressed && !moved) {
+            // под шапкой (статус-бар и «назад») прокрученные строки не нажимаются
+            if (y < TOP + (page != Page.HOME ? 11 : 0)) {
+                if (page != Page.HOME && !hits.isEmpty() && y >= TOP) hits.get(hits.size() - 1).run.run();
+                pressed = false;
+                return;
+            }
             for (int i = hits.size() - 1; i >= 0; i--) {
                 Hit h = hits.get(i);
                 if (in(h.x, h.y, h.w, h.h, x, y)) {

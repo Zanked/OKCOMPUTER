@@ -308,7 +308,7 @@ final class PhoneCalls implements PhoneApp {
 
     @Override
     public void release(int x, int y) {
-        if (pressed && !moved) {
+        if (pressed && !moved && y >= TOP) {
             for (int i = hits.size() - 1; i >= 0; i--) {
                 Hit h = hits.get(i);
                 if (in(h.x, h.y, h.w, h.h, x, y)) {

@@ -89,7 +89,7 @@ public class SettingsApp implements OsApp {
 
         var player = Minecraft.getInstance().player;
         if (player != null) {
-            PlayerFaceRenderer.draw(g, player.getSkin(), 9, 24, 16);
+            OsDraw.playerFace(g, player.getSkin(), 9, 24, 16);
             text(g, player.getGameProfile().getName(), 30, 25, Theme.TEXT, true, SIDE - 36);
         }
         text(g, tr("os.retrotech.set.account"), 30, 34, Theme.TEXT2, false, SIDE - 36);

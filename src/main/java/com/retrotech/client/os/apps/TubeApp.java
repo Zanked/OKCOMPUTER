@@ -2519,7 +2519,7 @@ public final class TubeApp implements OsApp {
 
     private static void face(GuiGraphics g, int x, int y, int size) {
         var p = Minecraft.getInstance().player;
-        if (p != null) PlayerFaceRenderer.draw(g, p.getSkin(), x, y, size);
+        if (p != null) OsDraw.playerFace(g, p.getSkin(), x, y, size);
         else glyph(g, OsAtlas.G_PERSON, x + (size - OsAtlas.G_PERSON.w()) / 2, y + (size - OsAtlas.G_PERSON.h()) / 2, Theme.TEXT2);
     }
 

@@ -241,7 +241,7 @@ public final class BankApp implements OsApp {
         var p = Minecraft.getInstance().player;
         if (p != null) {
             disc(g, 9, by + 1, 18, Theme.CONTROL);
-            PlayerFaceRenderer.draw(g, p.getSkin(), 12, by + 4, 12);
+            OsDraw.playerFace(g, p.getSkin(), 12, by + 4, 12);
             text(g, p.getGameProfile().getName(), 31, by + 1, Theme.TEXT, true, SIDE - 38);
         }
         text(g, "•• " + (bank.card() > 0 ? bank.card() : "····"), 31, by + 11, Theme.TEXT3, false, SIDE - 38);

@@ -280,7 +280,7 @@ final class LockScreen {
         // аватар в светлом кольце
         disc(g, W / 2 - 16, cy - 2, 32, 0x55FFFFFF);
         if (player != null) {
-            PlayerFaceRenderer.draw(g, player.getSkin(), W / 2 - 12, cy + 2, 24);
+            OsDraw.playerFace(g, player.getSkin(), W / 2 - 12, cy + 2, 24);
             textCentered(g, player.getGameProfile().getName(), W / 2, cy + 34, Theme.WHITE, true, 200);
         }
         int fy = cy + 47;

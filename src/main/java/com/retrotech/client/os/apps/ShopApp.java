@@ -207,7 +207,7 @@ public class ShopApp implements OsApp {
         fill(g, SIDE - 1, 0, 1, h, Theme.mix(brand.color, 0xFF000000, 0.12F));
         var player = Minecraft.getInstance().player;
         rect(g, 20, 22, 20, 20, 3, 0x40FFFFFF);
-        if (player != null) PlayerFaceRenderer.draw(g, player.getSkin(), 22, 24, 16);
+        if (player != null) OsDraw.playerFace(g, player.getSkin(), 22, 24, 16);
         String[] labels = {tr("os.retrotech.shop.nav.home"), tr("os.retrotech.shop.nav.catalog"), tr("os.retrotech.shop.nav.cart"), tr("os.retrotech.shop.nav.orders")};
         Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID, OsAtlas.G_CART, OsAtlas.G_BOX};
         for (int k = 0; k < 4; k++) {

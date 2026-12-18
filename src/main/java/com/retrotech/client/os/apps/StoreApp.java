@@ -201,7 +201,7 @@ public final class StoreApp implements OsApp {
     private void topBar(GuiGraphics g, int mx, int my) {
         boolean scrolled = scroll > 4;
         if (detail == null && !scrolled) return;
-        int a = detail != null ? 0xF2 : (int) (0xF2 * Math.min(1, scroll / 20f));
+        int a = detail != null ? 0xFF : (int) (0xFF * Math.min(1, scroll / 20f));          // непрозрачная: под ней не просвечивает большой заголовок
         fill(g, SIDE, 0, w - SIDE, 22, Theme.alpha(Theme.BG, a));
         if (scrolled) fill(g, SIDE, 22, w - SIDE, 1, Theme.SEP);
         if (detail != null) {
@@ -225,8 +225,9 @@ public final class StoreApp implements OsApp {
                 text(g, n, ix - nw / 2, 7, Theme.TEXT, true, nw);
             }
         } else {
-            String t = pageTitle();
-            textCentered(g, t, SIDE + (w - SIDE) / 2, 7, Theme.TEXT, true, w - SIDE - 20);
+            // маленький заголовок появляется, только когда большой уехал под полосу — двух «Главных» сразу не видно
+            float ta = Math.max(0, Math.min(1, (scroll - 36) / 14f));
+            if (ta > 0.02F) textCentered(g, pageTitle(), SIDE + (w - SIDE) / 2, 7, Theme.alpha(Theme.TEXT, (int) (0xFF * ta)), true, w - SIDE - 20);
         }
     }
 
@@ -284,7 +285,7 @@ public final class StoreApp implements OsApp {
         var player = Minecraft.getInstance().player;
         if (player != null && h > 150) {
             fill(g, x, h - 30, sw, 1, Theme.SEP);
-            PlayerFaceRenderer.draw(g, player.getSkin(), x + 2, h - 23, 14);
+            OsDraw.playerFace(g, player.getSkin(), x + 2, h - 23, 14);
             text(g, player.getGameProfile().getName(), x + 21, h - 23, Theme.TEXT, true, sw - 23);
             int n = 0;
             for (Info i : StoreData.APPS) if (os.installed(i.id())) n++;
@@ -715,8 +716,8 @@ public final class StoreApp implements OsApp {
                     boolean ot = in(right - 16, y + 9, 16, 16, mx, my);
                     Ui.iconButton(g, OsAtlas.G_TRASH, right - 16, y + 9, 16, ot ? Theme.BAD : Theme.TEXT3, ot);
                     hits.add(new Hit(right - 16, y + 9, 16, 16, () -> askRemove(id)));
-                    right -= 20;
                 }
+                right -= 20;                                    // место под корзину есть всегда — кнопки в одну колонку
                 int aw = actionWidth(id);
                 action(g, info, right - aw, y + 10, 13, mx, my, false);
                 int tw = right - aw - 8 - (x + 34);

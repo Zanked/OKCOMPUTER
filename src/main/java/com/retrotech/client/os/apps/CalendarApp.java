@@ -325,7 +325,7 @@ public final class CalendarApp implements OsApp {
             y += 12;
         }
         // карточка мира
-        if (h - y > 52) minecraftCard(g, x - 2, h - 50, sw + 4);
+        if (h - y > 60) minecraftCard(g, x - 2, h - 58, sw + 4);
     }
 
     private boolean hasEvents(LocalDate d) {
@@ -343,7 +343,7 @@ public final class CalendarApp implements OsApp {
         int hh = clock / 1000, mm = clock % 1000 * 60 / 1000;
         boolean night = tod >= 13000 && tod < 23000;
         int bg = night ? 0xFF1B2140 : 0xFF4A90D9, bg2 = night ? 0xFF2B3566 : 0xFF7DB8EE;
-        rect(g, x, y, cw, 44, 4, bg);
+        rect(g, x, y, cw, 52, 4, bg);
         fill(g, x + 3, y, cw - 6, 1, bg2);
         // луна или солнце
         int phase = level.getMoonPhase();
@@ -362,15 +362,15 @@ public final class CalendarApp implements OsApp {
                 default -> -10;
             };
             if (shift != 99) disc(g, sx + shift, sy, 15, bg);
-            fill(g, x + 10, y + 34, 1, 1, 0xCCFFFFFF);
+            fill(g, x + 10, y + 42, 1, 1, 0xCCFFFFFF);
             fill(g, x + cw - 40, y + 30, 1, 1, 0x99FFFFFF);
             fill(g, x + cw / 2, y + 6, 1, 1, 0xAAFFFFFF);
         } else {
             disc(g, sx - 1, sy - 1, 17, 0x55FFE27A);
             disc(g, sx + 1, sy + 1, 13, 0xFFFFD84A);
         }
-        text(g, tr("os.retrotech.cal.mc_day", day), x + 6, y + 5, Theme.WHITE, true, cw - 32);
-        text(g, String.format(Locale.ROOT, "%d:%02d", hh, mm), x + 6, y + 16, 0xE6FFFFFF, false, cw - 32);
+        text(g, tr("os.retrotech.cal.mc_day", day), x + 6, y + 6, Theme.WHITE, true, cw - 32);
+        text(g, String.format(Locale.ROOT, "%d:%02d", hh, mm), x + 6, y + 17, 0xE6FFFFFF, false, cw - 32);
         String hint;
         if (night) {
             int left = 23000 - tod;
@@ -379,8 +379,8 @@ public final class CalendarApp implements OsApp {
             int left = (13000 - tod + 24000) % 24000;
             hint = tr("os.retrotech.cal.dusk_in", Math.max(1, left / 1200));
         }
-        text(g, hint, x + 6, y + 26, 0xCCFFFFFF, false, cw - 12);
-        text(g, tr("os.retrotech.moon." + MOONS[Math.floorMod(phase, 8)]), x + 6, y + 35, 0x99FFFFFF, false, cw - 12);
+        text(g, hint, x + 6, y + 28, 0xCCFFFFFF, false, cw - 12);
+        text(g, tr("os.retrotech.moon." + MOONS[Math.floorMod(phase, 8)]), x + 6, y + 39, 0x99FFFFFF, false, cw - 12);
     }
 
     // ---- месяц
@@ -548,7 +548,7 @@ public final class CalendarApp implements OsApp {
         int nowY = base + (LocalTime.now().getHour() * 60 + LocalTime.now().getMinute()) * HOUR / 60;
         for (int hr = 0; hr <= 24; hr++) {
             int y = base + hr * HOUR;
-            if (nowShown && Math.abs(y - nowY) < 8) {               // подпись часа не наезжает на «сейчас»
+            if (nowShown && Math.abs(y - nowY) < 12) {               // подпись часа не наезжает на «сейчас»
                 if (y >= top && y <= h - 1) fill(g, gx, y, colW * days, 1, Theme.SEP);
                 continue;
             }
@@ -597,7 +597,10 @@ public final class CalendarApp implements OsApp {
                 int txtCol = Theme.dark ? Theme.mix(col, 0xFFFFFFFF, 0.55F) : Theme.mix(col, 0xFF000000, 0.45F);
                 if (ty >= top && ty + 8 <= y1) {
                     String title = e.title.isBlank() ? tr("os.retrotech.cal.untitled") : e.title;
-                    List<String> ls = Wrap.clamp(title, lw - 7, true, Math.max(1, (y1 - ty - (eh >= 28 ? 9 : 0)) / 9));
+                    // узкая колонка: одна строка с «…», слова не рвутся пополам
+                    boolean narrow = lw < 70;
+                    List<String> ls = narrow ? List.of(OsDraw.fit(title, lw - 7, true))
+                            : Wrap.clamp(title, lw - 7, true, Math.max(1, (y1 - ty - (eh >= 28 ? 9 : 0)) / 9));
                     for (String l : ls) {
                         if (ty + 8 > y1) break;
                         text(g, l, ex + 4, ty, txtCol, true, lw - 6);

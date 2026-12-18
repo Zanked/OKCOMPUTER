@@ -202,6 +202,16 @@ final class Shell {
         g.pose().popPose();
     }
 
+    /** Сила «сигнала» 1–3 по задержке до сервера; 0 — не в сети. */
+    private static int wifiBars() {
+        var mc = Minecraft.getInstance();
+        var conn = mc.getConnection();
+        if (conn == null || mc.player == null) return 0;
+        var info = conn.getPlayerInfo(mc.player.getUUID());
+        int ping = info != null ? info.getLatency() : 0;
+        return ping < 150 ? 3 : ping < 400 ? 2 : 1;
+    }
+
     private void menuBar(GuiGraphics g, int mx, int my) {
         if (Glass.ON) Glass.frost(g, 0, 0, W, MENU_H, new int[0], ALL);
         else fill(g, 0, 0, W, MENU_H, Theme.MENUBAR);
@@ -210,7 +220,7 @@ final class Shell {
         boolean overLogo = in(2, 0, 19, MENU_H, mx, my);
         float h = Anim.to(Anim.key(2, 0, 50), pop == Pop.LOGO || overLogo && pop == Pop.NONE, 1.5F);
         if (h > 0.02F) rect(g, 2, 1, 19, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * h)));
-        glyph(g, OsAtlas.G_LOGO, 7, 1, fg);
+        glyph(g, OsAtlas.G_LOGO_S, 9, 1, fg);
 
         Level level = Minecraft.getInstance().level;
         int x = W - 8;
@@ -239,6 +249,14 @@ final class Shell {
         if (hc > 0.02F) rect(g, ccIconX - 3, 1, 15, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * hc)));
         glyph(g, OsAtlas.G_CC, ccIconX, 1, fg);
         x = ccIconX - 8;
+        // Wi-Fi: дуги по пингу до сервера (в одиночной игре — всегда полный сигнал)
+        int bars = wifiBars();
+        if (bars > 0) {
+            int wx = x - 11;
+            glyph(g, OsAtlas.G_WIFI, wx, 3, Theme.alpha(fg, 0x40));
+            glyph(g, bars >= 3 ? OsAtlas.G_WIFI : bars == 2 ? OsAtlas.G_WIFI2 : OsAtlas.G_WIFI1, wx, 3, fg);
+            x -= 16;
+        }
         if (MusicPlayer.current() != null) {
             noteX = x - 9;
             boolean over = in(noteX - 3, 0, 15, MENU_H, mx, my) && pop == Pop.NONE;

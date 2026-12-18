@@ -228,6 +228,12 @@ public final class OsDraw {
     }
 
     /** Белая маска из атласа, окрашенная в color (с его альфой). */
+    /** Лицо скина игрока. Сначала дорисовываем накопленные спрайты, иначе они лягут поверх лица. */
+    public static void playerFace(GuiGraphics g, net.minecraft.client.resources.PlayerSkin skin, int x, int y, int size) {
+        SpriteBatch.flush();
+        net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, skin, x, y, size);
+    }
+
     public static void glyph(GuiGraphics g, Sprite s, int x, int y, int color) {
         glyph(g, s, x, y, color, 1);
     }

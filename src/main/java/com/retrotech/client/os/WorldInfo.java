@@ -64,10 +64,8 @@ public final class WorldInfo {
         else if (level.isRaining() && pr == Biome.Precipitation.RAIN) sky = Sky.RAIN;
         else if (night(level)) sky = Sky.NIGHT;
         else sky = Sky.CLEAR;
-        float base = biome.value().getBaseTemperature();
-        int temp = Math.round(base * 22 - 2);
-        if (sky == Sky.NIGHT) temp -= 6;
-        if (sky == Sky.RAIN || sky == Sky.THUNDER) temp -= 4;
+        boolean wet = sky == Sky.RAIN || sky == Sky.THUNDER || sky == Sky.SNOW;
+        int temp = WeatherModel.temp(biome.value().getBaseTemperature(), level.getDayTime(), wet, sky == Sky.THUNDER, at.getY());
         String name = biome.unwrapKey().map(k -> OsDraw.tr(Util.makeDescriptionId("biome", k.location()))).orElse("");
         return new Weather(sky, name, temp);
     }

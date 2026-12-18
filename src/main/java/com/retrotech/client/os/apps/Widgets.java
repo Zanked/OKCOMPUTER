@@ -737,6 +737,7 @@ public class Widgets {
             }
             case "day" -> os.openSettings(4);
             case "calendar" -> openOrStore("calendar");
+            case "weather" -> openOrStore("weather");
             case "notes" -> openOrStore("notes");
             case "coords" -> {
                 var p = Minecraft.getInstance().player;

@@ -29,7 +29,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
  */
 public final class StoreApp implements OsApp {
     private static final int SIDE = 120, BLUE = 0xFF0A84FF, PAD = 14;
-    private static final String[] REMOVABLE = {"tube", "chat", "notes", "calc", "calendar"};
+    private static final String[] REMOVABLE = {"tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank"};
     private static final String[] SOON = {"arcade", "camera", "maps"};
     private static final int[] SOON_COLORS = {0xFF8E44EC, 0xFF3A3A3F, 0xFF2FB36B};
     private static final Sprite[] SOON_ICONS = {OsAtlas.G_CREEPER, OsAtlas.G_IMAGE, OsAtlas.G_NAVI};
@@ -1059,6 +1059,31 @@ public final class StoreApp implements OsApp {
                 fill(g, cx + s + 12, cy + 13, (cw2 - s - 20) / 2, 1, 0x99FFFFFF);
                 fill(g, cx + 6, cy + chh - 5, cw2 - 12, 1, 0x55FFFFFF);
                 fill(g, cx + 6, cy + chh - 5, (cw2 - 12) * (v + 1) / 4, 1, 0xFFFFFFFF);
+            }
+            case 6 -> {                                     // погода: небо, температура, плитки
+                for (int i = 0; i < chh; i += 2) fill(g, cx - 4, cy - 2 + i, cw2 + 8, 2, Theme.mix(0xFF2F7DE1, 0xFF8CC6FF, i / (float) chh));
+                pill(g, cx + 6 + v * 7, cy + 3, 22, 6, 0x40FFFFFF);
+                textCentered(g, v == 1 ? "-4°" : "+18°", cx + cw2 / 2, cy + 6, 0xFFFFFFFF, true, cw2);
+                int tw2 = (cw2 - 3) / 2;
+                for (int i = 0; i < 4; i++) {
+                    int tx = cx + (i % 2) * (tw2 + 3), ty = cy + 18 + (i / 2) * 12;
+                    if (ty + 10 > cy + chh) break;
+                    rect(g, tx, ty, tw2, 10, 2, 0x38102A55);
+                    fill(g, tx + 2, ty + 4, tw2 / 2, 1, 0x99FFFFFF);
+                }
+            }
+            case 7 -> {                                     // банк: зелёная карта и операции
+                int cwc = Math.min(cw2 / 2, 40);
+                rect(g, cx, cy, cwc, Math.min(24, chh / 2), 3, 0xFF10B26C);
+                fill(g, cx + 3, cy + Math.min(24, chh / 2) - 6, cwc / 2, 2, 0xCCFFFFFF);
+                rect(g, cx + cwc + 4, cy, cw2 - cwc - 4, Math.min(24, chh / 2), 3, card);
+                for (int i = 0; i < 4; i++) {
+                    int ly = cy + Math.min(24, chh / 2) + 4 + i * 7;
+                    if (ly + 5 > cy + chh) break;
+                    disc(g, cx, ly, 5, fg);
+                    fill(g, cx + 8, ly + 2, cw2 / 2, 1, fg);
+                    fill(g, cx + cw2 - 10, ly + 2, 10, 1, i == v ? 0xFF10B26C : fg);
+                }
             }
             default -> {                                    // список с боковой панелью
                 int side = cw2 / 4;

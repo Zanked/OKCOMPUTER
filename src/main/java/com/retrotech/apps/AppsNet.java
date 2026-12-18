@@ -29,7 +29,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Пакеты банка, почты и погоды. Сервер проверяет всё сам: расстояние до компьютера, суммы, предметы, частоту. */
 @EventBusSubscriber(modid = RetroTech.MODID)
 public final class AppsNet {
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String name) {
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> key(String name) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, name));
     }
 
@@ -38,8 +38,9 @@ public final class AppsNet {
 
     // ================================================================== банк
     public record BankOpP(int op, long amount, UUID to, String note, BlockPos pos) implements CustomPacketPayload {
-        public static final int SYNC = 0, DEPOSIT = 1, WITHDRAW = 2, SEND = 3, TO_SAVINGS = 4, FROM_SAVINGS = 5;
-        public static final Type<BankOpP> TYPE = id("bank_op");
+        public static final int SYNC = AppData.B_SYNC, DEPOSIT = AppData.B_DEPOSIT, WITHDRAW = AppData.B_WITHDRAW, SEND = AppData.B_SEND,
+                TO_SAVINGS = AppData.B_TO_SAVINGS, FROM_SAVINGS = AppData.B_FROM_SAVINGS;
+        public static final Type<BankOpP> TYPE = key("bank_op");
         public static final StreamCodec<FriendlyByteBuf, BankOpP> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.op);
             b.writeVarLong(p.amount);
@@ -57,7 +58,7 @@ public final class AppsNet {
 
     /** Счёт; result/op — ответ на последнее действие (−1 — просто обновление). */
     public record BankSyncP(AppData.Bank bank, int result, int op) implements CustomPacketPayload {
-        public static final Type<BankSyncP> TYPE = id("bank_sync");
+        public static final Type<BankSyncP> TYPE = key("bank_sync");
         public static final StreamCodec<FriendlyByteBuf, BankSyncP> CODEC = StreamCodec.of((b, p) -> {
             AppData.Bank k = p.bank;
             b.writeVarLong(k.balance());
@@ -104,7 +105,7 @@ public final class AppsNet {
 
     // ================================================================== почта
     public record MailSendP(List<String> to, String subject, String body, long replyTo, List<Integer> slots) implements CustomPacketPayload {
-        public static final Type<MailSendP> TYPE = id("mail_send");
+        public static final Type<MailSendP> TYPE = key("mail_send");
         public static final StreamCodec<FriendlyByteBuf, MailSendP> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.to.size());
             for (String s : p.to) b.writeUtf(s, 32);
@@ -129,7 +130,7 @@ public final class AppsNet {
 
     /** op — MailStore.OP_*, 0 — обновить; sent — над своей копией в «Отправленных». */
     public record MailOpP(long id, int op, int arg, boolean sent) implements CustomPacketPayload {
-        public static final Type<MailOpP> TYPE = id("mail_op");
+        public static final Type<MailOpP> TYPE = key("mail_op");
         public static final StreamCodec<FriendlyByteBuf, MailOpP> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarLong(p.id);
             b.writeVarInt(p.op);
@@ -141,7 +142,7 @@ public final class AppsNet {
 
     /** Письма игрока; result/arg — ответ на отправку (−1 — просто обновление). */
     public record MailSyncP(List<Letter> letters, int result, String arg) implements CustomPacketPayload {
-        public static final Type<MailSyncP> TYPE = id("mail_sync");
+        public static final Type<MailSyncP> TYPE = key("mail_sync");
         public static final StreamCodec<RegistryFriendlyByteBuf, MailSyncP> CODEC = StreamCodec.of((b, p) -> {
             b.writeVarInt(p.letters.size());
             for (Letter l : p.letters) {
@@ -195,13 +196,13 @@ public final class AppsNet {
 
     // ================================================================== погода
     public record SkyAskP() implements CustomPacketPayload {
-        public static final Type<SkyAskP> TYPE = id("sky_ask");
+        public static final Type<SkyAskP> TYPE = key("sky_ask");
         public static final StreamCodec<FriendlyByteBuf, SkyAskP> CODEC = StreamCodec.unit(new SkyAskP());
         @Override public Type<SkyAskP> type() { return TYPE; }
     }
 
     public record SkyP(AppData.Sky sky) implements CustomPacketPayload {
-        public static final Type<SkyP> TYPE = id("sky");
+        public static final Type<SkyP> TYPE = key("sky");
         public static final StreamCodec<FriendlyByteBuf, SkyP> CODEC = StreamCodec.of((b, p) -> {
             AppData.Sky s = p.sky;
             b.writeBoolean(s.raining());

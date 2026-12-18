@@ -306,7 +306,8 @@ public final class MailStore extends SavedData {
     }
 
     // ------------------------------------------------------------------ действия
-    public static final int OP_READ = 1, OP_STAR = 2, OP_TRASH = 3, OP_RESTORE = 4, OP_DELETE = 5, OP_CLAIM = 6, OP_EMPTY_TRASH = 7;
+    public static final int OP_READ = AppData.M_READ, OP_STAR = AppData.M_STAR, OP_TRASH = AppData.M_TRASH, OP_RESTORE = AppData.M_RESTORE,
+            OP_DELETE = AppData.M_DELETE, OP_CLAIM = AppData.M_CLAIM, OP_EMPTY_TRASH = AppData.M_EMPTY_TRASH;
 
     /** sent — действие над своей копией в «Отправленных». */
     public int op(ServerPlayer p, long id, int op, int arg, boolean sent) {

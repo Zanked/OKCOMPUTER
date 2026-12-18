@@ -856,6 +856,157 @@ SPROUT = art("""
 .....YYYYYY...""".strip("\n").split("\n"), {"G": (120, 220, 90, 255), "g": (80, 180, 70, 255), "S": (110, 70, 30, 255), "Y": (255, 255, 255, 255), "y": (220, 230, 255, 255)})
 C["app_store"] = icon28("4FB3FF", "1E5BD8", SPROUT)
 
+# ---- Погода, Почта, Банк
+WXI = art("""
+...Y..........
+.Y.YYY........
+..YYYYY.......
+YYYYYYY.......
+..YYYWWWW.....
+.YYYWWWWWW....
+...WWWWWWWWWW.
+..WWWWWWWWWWWW
+.WWWWWWWWWWWWW
+.WWWWWWWWWWWWw
+..wwwwwwwwwww.""".strip("\n").split("\n"), {"Y": (255, 214, 64, 255), "W": (255, 255, 255, 255), "w": (214, 230, 248, 255)})
+C["app_weather"] = icon28("4FB0FF", "1F62D6", WXI)
+MAILI = art("""
+WWWWWWWWWWWWWWWW
+WbWWWWWWWWWWWWbW
+WWbbWWWWWWWWbbWW
+WWWWbbWWWWbbWWWW
+WWWWWWbbbbWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+wwwwwwwwwwwwwwww""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (214, 228, 246, 255), "b": (120, 170, 235, 255)})
+C["app_mail"] = icon28("5AB4FF", "1F6AE0", MAILI)
+BANKI = art("""
+.WWWWWWWWWWWWWWW.
+WWWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWWW
+kkkkkkkkkkkkkkkkk
+WWWWWWWWWWWWWWWWW
+WWyyyWWWWWWWWgGWW
+WWyYyWWWWWWWgGGgW
+WWyyyWWWWWWWWgGWW
+WWWWWWWWWWWWWWWWW
+.wwwwwwwwwwwwwww.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (210, 236, 222, 255), "k": (30, 70, 52, 255),
+    "y": (255, 204, 64, 255), "Y": (230, 160, 30, 255), "g": (60, 210, 120, 255), "G": (20, 150, 80, 255)})
+C["app_bank"] = icon28("34D17E", "0E8A52", BANKI)
+glyph("wind", """
+.....XX
+XXXXX..
+.......
+XXXXXXX
+.......
+XXXX...
+....XX.""")
+glyph("drop", """
+..X..
+..X..
+.XXX.
+XXXXX
+XXXXX
+XXXXX
+.XXX.""")
+glyph("card", """
+XXXXXXXXX
+XXXXXXXXX
+.........
+XXXXXXXXX
+XX...XXXX
+XXXXXXXXX""")
+glyph("inbox", """
+XXXXXXX
+X.....X
+X.....X
+XXX.XXX
+X.XXX.X
+XXXXXXX""")
+glyph("reply", """
+..X....
+.XX....
+XXXXXX.
+.XX...X
+..X...X
+......X""")
+glyph("reply_all", """
+..X.X....
+.XX.XX...
+XXXXXXXX.
+.XX.XX..X
+..X.X...X
+........X""")
+glyph("forward", """
+....X..
+....XX.
+.XXXXXX
+X...XX.
+X...X..
+X......""")
+glyph("clip", """
+.XXX.
+X...X
+X.X.X
+X.X.X
+X.X.X
+X...X
+.XXX.""")
+glyph("envelope", """
+XXXXXXXXX
+XX.....XX
+X.X...X.X
+X..XXX..X
+X.......X
+XXXXXXXXX""")
+glyph("bank", """
+....X....
+..XXXXX..
+XXXXXXXXX
+.X.X.X.X.
+.X.X.X.X.
+.X.X.X.X.
+XXXXXXXXX""")
+glyph("in", """
+...X...
+...X...
+.X.X.X.
+..XXX..
+...X...
+X.....X
+XXXXXXX""")
+glyph("out", """
+...X...
+..XXX..
+.X.X.X.
+...X...
+...X...
+X.....X
+XXXXXXX""")
+glyph("swap", """
+....X..
+XXXXXX.
+....X..
+..X....
+.XXXXXX
+..X....""")
+glyph("piggy", """
+...XXXX..
+XXXXXXXXX
+.XXXXXX.X
+.XXXXXXXX
+..XXXXXX.
+..X...X..""")
+glyph("percent", """
+XX...X
+XX..X.
+...X..
+..X...
+.X..XX
+X...XX""")
+
 # ---- Liquid Glass: белые маски символов приложений (рисуются поверх стеклянной плитки и тонируются)
 def white_mask(motif, cut=0.22):
     out = Image.new("RGBA", motif.size, (0, 0, 0, 0)); op = out.load(); mp = motif.load()
@@ -897,6 +1048,9 @@ C["glass_notes"] = framed(notes_mask())
 C["glass_calc"] = framed(white_mask(CALCI, 0.3))
 C["glass_store"] = framed(white_mask(SPROUT))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
+C["glass_weather"] = framed(white_mask(WXI))
+C["glass_mail"] = framed(white_mask(MAILI))
+C["glass_bank"] = framed(white_mask(BANKI))
 C["glass_calendar"] = shape_mask(C["app_calendar"])
 C["glass_launchpad"] = shape_mask(C["app_launchpad"], False)
 glyph("cbox", """

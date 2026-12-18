@@ -28,12 +28,16 @@ public final class AppData {
         public static final Bank EMPTY = new Bank(0, 0, 0, 0, 0, 0, List.of());
     }
 
+    /** Действия с банком (клиент → сервер). */
+    public static final int B_SYNC = 0, B_DEPOSIT = 1, B_WITHDRAW = 2, B_SEND = 3, B_TO_SAVINGS = 4, B_FROM_SAVINGS = 5;
     /** Ответ на действие в банке. */
     public static final int OK = 0, POOR = 1, NO_ITEMS = 2, FAR = 3, NO_PLAYER = 4, LIMIT = 5, SELF = 6;
 
     // ================================================================== почта
     /** Ящики. */
     public static final int INBOX = 0, SENT = 1, TRASH = 2;
+    /** Действия с письмом (клиент → сервер); 0 — просто обновить. */
+    public static final int M_SYNC = 0, M_READ = 1, M_STAR = 2, M_TRASH = 3, M_RESTORE = 4, M_DELETE = 5, M_CLAIM = 6, M_EMPTY_TRASH = 7;
     public static final int MAX_SUBJECT = 80, MAX_BODY = 1000, MAX_TO = 8, MAX_ITEMS = 3;
 
     /**

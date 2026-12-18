@@ -44,6 +44,8 @@ public final class TubeStore {
         int volume = 100;
         boolean muted;
         List<Tube.Vid> songs = new ArrayList<>();
+        /** «Для вас»: похожие видео из того, что смотрели (свежие — в начале). */
+        List<Tube.Vid> recs = new ArrayList<>();
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -83,6 +85,9 @@ public final class TubeStore {
             if (data.songs == null) data.songs = new ArrayList<>();
             data.songs.removeIf(v -> v == null || v.id() == null || v.url() == null);
             data.volume = Math.max(0, Math.min(100, data.volume));
+            if (data.recs == null) data.recs = new ArrayList<>();
+            data.recs.removeIf(v -> v == null || v.id() == null || v.url() == null);
+            data.subs.removeIf(x -> x == null || x.url() == null);
         }
         return data;
     }
@@ -120,6 +125,167 @@ public final class TubeStore {
         if (url == null) return;
         if (!d().subs.removeIf(s -> s.url().equals(url))) d().subs.add(0, new Sub(url, name, avatar));
         changed();
+    }
+
+    /** Канал открыли — обновить имя и аватарку подписки (у импортированных их не было). */
+    public static void refreshSub(String url, String name, String avatar) {
+        if (url == null) return;
+        List<Sub> subs = d().subs;
+        for (int i = 0; i < subs.size(); i++) {
+            Sub x = subs.get(i);
+            if (!x.url().equals(url)) continue;
+            String n = name != null && !name.isEmpty() ? name : x.name();
+            String a = avatar != null ? avatar : x.avatar();
+            if (java.util.Objects.equals(n, x.name()) && java.util.Objects.equals(a, x.avatar())) return;
+            subs.set(i, new Sub(x.url(), n, a));
+            changed();
+            return;
+        }
+    }
+
+    // ------------------------------------------------------------------ «Для вас»
+    private static final int RECS_MAX = 80;
+
+    /** Похожие видео со страницы просмотренного: попадают в «Для вас» на главной. */
+    public static void addRecs(List<Tube.Vid> related) {
+        if (related == null || related.isEmpty()) return;
+        List<Tube.Vid> recs = d().recs;
+        int added = 0;
+        for (int i = Math.min(related.size(), 10) - 1; i >= 0; i--) {     // первые похожие — самые подходящие
+            Tube.Vid v = related.get(i);
+            if (v == null || v.id() == null || v.url() == null || v.live() || v.shorts()) continue;
+            recs.removeIf(x -> x.id().equals(v.id()));
+            recs.add(0, v);
+            added++;
+        }
+        while (recs.size() > RECS_MAX) recs.remove(recs.size() - 1);
+        if (added > 0) changed();
+    }
+
+    /** До n рекомендаций: без уже просмотренных, по одному-два видео с канала подряд. */
+    public static List<Tube.Vid> recs(int n) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        for (Seen s : d().history) seen.add(s.vid().id());
+        List<Tube.Vid> out = new ArrayList<>();
+        java.util.Map<String, Integer> perChannel = new java.util.HashMap<>();
+        for (Tube.Vid v : d().recs) {
+            if (out.size() >= n) break;
+            if (seen.contains(v.id())) continue;
+            String ch = v.channel() != null ? v.channel() : "";
+            int c = perChannel.getOrDefault(ch, 0);
+            if (c >= 2) continue;
+            perChannel.put(ch, c + 1);
+            out.add(v);
+        }
+        return out;
+    }
+
+    public static void clearRecs() {
+        d().recs.clear();
+        changed();
+    }
+
+    // ------------------------------------------------------------------ импорт (Google Takeout, NewPipe)
+    /** Сколько добавилось при импорте. */
+    public record Added(int subs, int lists, int vids, int later, int history) {
+        public boolean any() {
+            return subs + lists + vids + later + history > 0;
+        }
+    }
+
+    /** Влить импортированное, не трогая того, что уже есть. Только из потока игры. */
+    public static Added merge(TubeImport.Result r) {
+        Data d = d();
+        int subs = 0, lists = 0, vids = 0, later = 0, hist = 0;
+        for (Sub x : r.subs()) {
+            if (x.url() == null || subscribed(x.url())) continue;
+            d.subs.add(x);
+            subs++;
+        }
+        for (var e : r.playlists().entrySet()) {
+            Own o = null;
+            for (Own x : d.playlists) if (x.name.equalsIgnoreCase(e.getKey())) o = x;
+            boolean fresh = o == null;
+            if (fresh) {
+                o = new Own(Long.toString(System.nanoTime(), 36), e.getKey());
+                d.playlists.add(o);
+            }
+            int before = o.vids.size();
+            for (Tube.Vid v : e.getValue()) {
+                String id = v.id();
+                if (o.vids.stream().noneMatch(x -> x.id().equals(id))) o.vids.add(v);
+            }
+            vids += o.vids.size() - before;
+            if (fresh || o.vids.size() > before) lists++;
+        }
+        for (Tube.Vid v : r.later()) {
+            if (inLater(v.id())) continue;
+            d.later.add(v);
+            later++;
+        }
+        java.util.Set<String> have = new java.util.HashSet<>();
+        for (Seen x : d.history) have.add(x.vid().id());
+        for (Seen x : r.history()) {
+            if (!have.add(x.vid().id())) continue;
+            d.history.add(x);
+            hist++;
+        }
+        d.history.sort((a, b) -> Long.compare(b.at(), a.at()));
+        while (d.history.size() > 200) d.history.remove(d.history.size() - 1);
+        Added a = new Added(subs, lists, vids, later, Math.min(hist, 200));
+        if (a.any()) {
+            changed();
+            flush(true);
+        }
+        return a;
+    }
+
+    /** Подставить название (и канал), когда оно пришло: во всех списках, где лежит это видео. */
+    public static void retitle(String id, String title, String channel, String channelUrl) {
+        boolean ch = false;
+        for (Own o : d().playlists) ch |= retitle(o.vids, id, title, channel, channelUrl);
+        ch |= retitle(d().later, id, title, channel, channelUrl);
+        List<Seen> h = d().history;
+        for (int i = 0; i < h.size(); i++) {
+            Seen x = h.get(i);
+            if (!x.vid().id().equals(id)) continue;
+            Tube.Vid nv = retitled(x.vid(), title, channel, channelUrl);
+            if (nv != x.vid()) {
+                h.set(i, new Seen(nv, x.posMs(), x.at()));
+                ch = true;
+            }
+        }
+        if (ch) changed();
+    }
+
+    private static boolean retitle(List<Tube.Vid> list, String id, String title, String channel, String channelUrl) {
+        boolean ch = false;
+        for (int i = 0; i < list.size(); i++) {
+            Tube.Vid v = list.get(i);
+            if (!v.id().equals(id)) continue;
+            Tube.Vid nv = retitled(v, title, channel, channelUrl);
+            if (nv != v) {
+                list.set(i, nv);
+                ch = true;
+            }
+        }
+        return ch;
+    }
+
+    private static Tube.Vid retitled(Tube.Vid v, String title, String channel, String channelUrl) {
+        if (v.title() != null && !v.title().isEmpty()) return v;
+        return new Tube.Vid(v.id(), v.url(), title, v.channel() != null ? v.channel() : channel,
+                v.channelUrl() != null ? v.channelUrl() : channelUrl, v.seconds(), v.views(), v.ago(), v.thumb(), v.live(), v.avatar(), v.shorts());
+    }
+
+    /** Видео без названия (из Takeout): для фоновой подгрузки. */
+    public static List<String> untitled(int max) {
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        for (Own o : d().playlists) for (Tube.Vid v : o.vids) if (v.title() == null || v.title().isEmpty()) ids.add(v.id());
+        for (Tube.Vid v : d().later) if (v.title() == null || v.title().isEmpty()) ids.add(v.id());
+        for (Seen x : d().history) if (x.vid().title() == null || x.vid().title().isEmpty()) ids.add(x.vid().id());
+        List<String> out = new ArrayList<>(ids);
+        return out.size() > max ? out.subList(0, max) : out;
     }
 
     // ------------------------------------------------------------------ смотреть позже

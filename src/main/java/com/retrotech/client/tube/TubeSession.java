@@ -85,6 +85,7 @@ public final class TubeSession {
             try {
                 video = f.join();
                 autoCaption();
+                TubeStore.addRecs(video.related());
                 if (video.source().videoUrl() == null && video.source().hlsUrl() == null) {
                     fail("video");
                 } else {

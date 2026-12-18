@@ -1129,7 +1129,7 @@ public final class ChatApp implements OsApp {
             ResourceLocation t = Thumbs.get(s.vid().thumb(), false);
             fill(g, p[0] + 6, ry + 2, 34, 19, 0xFF000000);
             if (t != null) blit(g, t, p[0] + 6, ry + 2, 34, 19, 0, 0, 320, 180, 320, 180);
-            text(g, s.vid().title(), p[0] + 45, ry + 3, Theme.TEXT, false, pw - 52);
+            text(g, TubeApp.title(s.vid()), p[0] + 45, ry + 3, Theme.TEXT, false, pw - 52);
             text(g, s.vid().channel() != null ? s.vid().channel() : "", p[0] + 45, ry + 13, Theme.TEXT3, false, pw - 52);
             topHits.add(new Hit(p[0] + 3, ry, pw - 6, 23, () -> {
                 os.click();

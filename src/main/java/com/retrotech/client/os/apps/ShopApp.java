@@ -397,6 +397,8 @@ public class ShopApp implements OsApp {
             if (c[k] == 0) continue;
             int y = 46 + row++ * 14;
             int have = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;
+            if (k == Catalog.EMERALD && os.installed("bank"))                  // не хватит в кармане — доплатит карта «Изумруд»
+                have = (int) Math.min(Integer.MAX_VALUE, have + com.retrotech.client.apps.ClientApps.bank().balance());
             boolean ok = creative || have >= c[k];
             enough &= ok;
             Ui.price(g, c[k], k, sumX() + 8, y, Theme.TEXT, true);

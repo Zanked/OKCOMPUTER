@@ -13,6 +13,7 @@ import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.client.tube.Thumbs;
 import com.retrotech.client.tube.TubeSession;
+import com.retrotech.tube.VideoLib;
 import com.retrotech.client.tube.TubeStore;
 import com.retrotech.tube.Tube;
 import java.util.ArrayDeque;
@@ -37,6 +38,7 @@ public final class TubeApp implements OsApp {
     private final OsScreen os;
     private int w = 440, h = 268;
     private final TubeSession session = new TubeSession();
+    private final VideoLibPanel noLib = new VideoLibPanel(RED);
 
     private enum View { HOME, SEARCH, WATCH, CHANNEL, SUBS, LATER, HISTORY, SHORTS, PLAYLISTS, PLAYLIST }
 
@@ -188,6 +190,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void opened() {
+        if (!VideoLib.ok()) return;
         try {
             if (view == View.HOME) feed(homeQuery()).load();
         } catch (Throwable t) {
@@ -257,6 +260,13 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
+        if (!VideoLib.ok()) {
+            hits.clear();
+            topHits.clear();
+            rect(g, 0, 0, w, h, 0, Theme.BG);
+            noLib.render(g, 0, 0, w, h, mx, my);
+            return;
+        }
         if (crashed != null) {
             hits.clear();
             topHits.clear();
@@ -2515,6 +2525,10 @@ public final class TubeApp implements OsApp {
 
     /** Видео из «Чирика» («смотреть вместе»): окно PearTube открывается сразу на нужном месте. */
     public void openShared(Tube.Vid v, long startMs) {
+        if (!VideoLib.ok()) {
+            os.open(this);
+            return;
+        }
         try {
             if (crashed != null) crashed = null;
             if (shortsPlaying != null) {
@@ -2610,6 +2624,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean click(int mx, int my) {
+        if (!VideoLib.ok()) return noLib.click(mx, my);
         try {
             return clickSafe(mx, my);
         } catch (Throwable t) {
@@ -2657,6 +2672,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void drag(int mx, int my) {
+        if (!VideoLib.ok()) return;
         lastMx = mx;
         lastMy = my;
         lastMove = System.nanoTime();
@@ -2673,6 +2689,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public void release() {
+        if (!VideoLib.ok()) return;
         try {
             if (dragging == 1) {
                 long dur = session.durationMs();
@@ -2694,6 +2711,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
+        if (!VideoLib.ok()) return false;
         if (full || ((view == View.WATCH || view == View.SHORTS) && in(volArea[0], volArea[1], volArea[2], volArea[3], mx, my))) {
             nudgeVolume(delta > 0 ? 5 : -5);           // колесо над громкостью (во весь экран — где угодно)
             return true;
@@ -2709,6 +2727,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean back() {
+        if (!VideoLib.ok()) return false;
         if (dialog != 0) {
             dialog = 0;
             return true;
@@ -2737,6 +2756,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean key(int key, int mods) {
+        if (!VideoLib.ok()) return false;
         try {
             return keySafe(key, mods);
         } catch (Throwable t) {
@@ -2850,6 +2870,7 @@ public final class TubeApp implements OsApp {
 
     @Override
     public boolean typed(char c) {
+        if (!VideoLib.ok()) return false;
         if (dialog != 0) {
             if (c >= ' ' && c != 127 && dialogText.length() < 60) dialogText.append(c);
             return true;

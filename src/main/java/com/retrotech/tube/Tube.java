@@ -594,7 +594,7 @@ public final class Tube {
     // ------------------------------------------------------------------ субтитры
     /** Скачать и разобрать WebVTT в список реплик. */
     public static CompletableFuture<List<Cue>> cues(String url) {
-        return async(() -> parseVtt(new String(TubeHttp.bytes(url, null, 20), java.nio.charset.StandardCharsets.UTF_8)));
+        return async(() -> parseVtt(new String(Http.bytes(url, null, 20), java.nio.charset.StandardCharsets.UTF_8)));
     }
 
     private static final Pattern VTT_TIME = Pattern.compile("(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{3})\\s*-->\\s*(?:(\\d+):)?(\\d{1,2}):(\\d{2})[.,](\\d{3})");

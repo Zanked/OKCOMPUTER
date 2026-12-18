@@ -57,6 +57,8 @@ final class WebMusic {
     private final List<Object[]> hits = new ArrayList<>();          // {x, y, w, h, Runnable}
     private final List<Object[]> topHits = new ArrayList<>();
 
+    private final VideoLibPanel noLib = new VideoLibPanel(0xFFFA2D55);
+
     WebMusic(OsScreen os, int x0) {
         this.os = os;
         this.x0 = x0;
@@ -136,6 +138,10 @@ final class WebMusic {
         this.cw = w - x0 - 12;
         hits.clear();
         topHits.clear();
+        if (!com.retrotech.tube.VideoLib.ok()) {
+            noLib.render(g, x0, 30, w - x0, h - 30, mx, my);
+            return;
+        }
         poll();
         TubeStore.flush(false);
         searchBar(g, mx, my);
@@ -337,6 +343,7 @@ final class WebMusic {
 
     // ------------------------------------------------------------------ ввод
     boolean click(int mx, int my) {
+        if (!com.retrotech.tube.VideoLib.ok()) return noLib.click(mx, my);
         for (Object[] o : List.copyOf(topHits)) {
             if (in((int) o[0], (int) o[1], (int) o[2], (int) o[3], mx, my)) {
                 ((Runnable) o[4]).run();
@@ -359,12 +366,14 @@ final class WebMusic {
     }
 
     boolean scroll(double delta) {
+        if (!com.retrotech.tube.VideoLib.ok()) return false;
         int d = delta > 0 ? -1 : delta < 0 ? 1 : 0;
         scroll = Math.max(0, scroll + d * 2);
         return true;
     }
 
     boolean back() {
+        if (!com.retrotech.tube.VideoLib.ok()) return false;
         if (focused) {
             focused = false;
             suggestions = List.of();
@@ -381,6 +390,7 @@ final class WebMusic {
     }
 
     boolean key(int key, int mods) {
+        if (!com.retrotech.tube.VideoLib.ok()) return false;
         boolean ctrl = (mods & 2) != 0 || (mods & 8) != 0;
         if (!focused) {
             if (key == InputConstants.KEY_SLASH || (ctrl && key == InputConstants.KEY_F)) {
@@ -417,6 +427,7 @@ final class WebMusic {
     }
 
     boolean typed(char c) {
+        if (!com.retrotech.tube.VideoLib.ok()) return false;
         if (!focused) return false;
         if (c >= ' ' && c != 127 && input.length() < 120) {
             input.append(c);

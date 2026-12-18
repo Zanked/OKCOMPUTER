@@ -127,6 +127,11 @@
 ./gradlew build        # jar в build/libs
 ./gradlew runClient    # запуск игры с модом
 ```
+В `build/libs` два файла:
+* `retrotech-1.0.0.jar` — сам мод, лёгкий;
+* `retrotech-video-1.0.0.jar` — необязательная библиотека видео (NewPipe Extractor + FFmpeg) для PearTube и
+  YouTube Music. Кладётся в `mods` рядом с модом. Без неё эти два раздела показывают «Нужна библиотека видео»
+  с кнопкой «Открыть папку mods», всё остальное работает.
 Нужен JDK 21. На каждый push GitHub Actions собирает мод автоматически.
 
 ## Перегенерация текстур и моделей

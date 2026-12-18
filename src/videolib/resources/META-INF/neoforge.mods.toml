@@ -1,0 +1,20 @@
+# Мод-библиотека для RetroTech: без кода, только библиотеки видео для PearTube и YouTube Music.
+modLoader="lowcodefml"
+loaderVersion="[1,)"
+license="GPL-3.0 (NewPipe Extractor), Apache-2.0 / GPL-2.0+CE (JavaCV, JavaCPP), LGPL-2.1+ / GPL (FFmpeg)"
+
+[[mods]]
+modId="retrotech_video"
+version="${version}"
+displayName="RetroTech Video Library"
+description='''
+Video library for RetroTech: YouTube via NewPipe Extractor, decoding via FFmpeg (JavaCV).
+Needed only for PearTube and YouTube Music on the in-game computer.
+'''
+
+[[dependencies.retrotech_video]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="CLIENT"

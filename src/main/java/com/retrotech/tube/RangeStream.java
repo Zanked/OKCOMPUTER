@@ -91,10 +91,10 @@ public final class RangeStream extends InputStream {
         IOException last = null;
         for (int attempt = 0; attempt < 4 && !closed; attempt++) {
             try {
-                byte[] b = TubeHttp.bytes(u, ua, 20, header);
+                byte[] b = Http.bytes(u, ua, 20, header);
                 received += b.length;
                 return b;
-            } catch (TubeHttp.HttpStatus e) {
+            } catch (Http.HttpStatus e) {
                 last = e;
                 if (e.code == 403 || e.code == 404 || e.code == 410) break;   // ссылка устарела — повторять бессмысленно
             } catch (IOException e) {

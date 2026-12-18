@@ -48,9 +48,15 @@ public final class Library {
         }
     }
 
+    /** «Имя - Topic» (авто-каналы YouTube Music) → «Имя». Тут, а не в Tube, чтобы не грузить библиотеку видео. */
+    private static String topicless(String name) {
+        if (name == null) return null;
+        return name.endsWith(" - Topic") ? name.substring(0, name.length() - 8) : name;
+    }
+
     /** Песня из YouTube как трек медиатеки: обложка грузится из сети при первом показе. */
     public static Track stream(com.retrotech.tube.Tube.Vid v) {
-        return new Track(Path.of("youtube", v.id()), v.title(), com.retrotech.tube.Tube.artist(v.channel()), null, null, 0,
+        return new Track(Path.of("youtube", v.id()), v.title(), topicless(v.channel()), null, null, 0,
                 (int) Math.max(0, Math.min(v.seconds(), 359999)), null, v.thumb() != null ? WEB + v.thumb() : null, v.url());
     }
 
@@ -69,7 +75,7 @@ public final class Library {
         String url = key.substring(WEB.length());
         CompletableFuture.supplyAsync(() -> {
             try {
-                byte[] data = com.retrotech.tube.TubeHttp.bytes(url, com.retrotech.tube.TubeHttp.BROWSER_UA, 15);
+                byte[] data = com.retrotech.tube.Http.bytes(url, com.retrotech.tube.Http.BROWSER_UA, 15);
                 Map<String, int[]> one = new HashMap<>();
                 String k = decodeCover(data, one);
                 return k != null ? one.get(k) : null;

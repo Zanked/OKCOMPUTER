@@ -2,7 +2,7 @@ package com.retrotech.client.tube;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.retrotech.RetroTech;
-import com.retrotech.tube.TubeHttp;
+import com.retrotech.tube.Http;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.util.LinkedHashMap;
@@ -76,7 +76,7 @@ public final class Thumbs {
     private static void load(String url, boolean circle, Entry e) {
         CompletableFuture.runAsync(() -> {
             try {
-                byte[] bytes = TubeHttp.bytes(url, null, 15);
+                byte[] bytes = Http.bytes(url, null, 15);
                 BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
                 if (img == null) throw new IllegalStateException("unsupported image");
                 NativeImage ni = toNative(img, circle);

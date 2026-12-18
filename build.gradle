@@ -219,29 +219,66 @@ publishing {
     }
 }
 
-// Мод собирается одним jar: свой код + библиотеки видео. Чтобы не конфликтовать с другими модами, общие
-// библиотеки переименовываются в свой пакет. JavaCPP/FFmpeg не трогаем: у них нативные методы привязаны к именам классов.
-// «Тонкий» jar без библиотек нужен только как промежуточный — кладём его не в build/libs, чтобы его случайно
-// не поставили в игру (без библиотек PearTube падает с NoClassDefFoundError)
+// Мод собирается в два jar:
+//  * retrotech-<версия>.jar — сам мод, без библиотек (лёгкий);
+//  * retrotech-video-<версия>.jar — отдельный мод-библиотека: NewPipe Extractor + JavaCV/FFmpeg (с нативным кодом).
+// Без второго PearTube и YouTube Music показывают экран «Нужна библиотека видео», остальное работает.
+// Общие библиотеки переименовываются в свой пакет (чтобы не конфликтовать с другими модами) одинаково в обоих jar.
+// JavaCPP/FFmpeg не трогаем: у них нативные методы привязаны к именам классов.
+// «Тонкий» jar — промежуточный, кладём его не в build/libs.
 tasks.named('jar') {
     archiveClassifier = 'slim'
     destinationDirectory = layout.buildDirectory.dir('tmp/slim')
 }
+def lib = 'com.retrotech.lib'
+def relocations = { task ->
+    task.relocate 'kotlin', "${lib}.kotlin"
+    task.relocate 'org.intellij', "${lib}.intellij"
+    task.relocate 'org.jetbrains.annotations', "${lib}.jetbrains.annotations"
+    task.relocate 'org.jsoup', "${lib}.jsoup"
+    task.relocate 'com.google.protobuf', "${lib}.protobuf"
+    task.relocate 'com.grack.nanojson', "${lib}.nanojson"
+}
 tasks.named('shadowJar') {
     archiveClassifier = ''
+    configurations = []
+    exclude 'module-info.class', 'META-INF/versions/*/module-info.class'
+    relocations(it)
+}
+def videoJar = tasks.register('videoJar', com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar) {
+    group = 'build'
+    description = 'Мод-библиотека видео для PearTube (NewPipe Extractor + FFmpeg)'
+    archiveBaseName = "${mod_id}-video"
+    archiveVersion = mod_version
+    archiveClassifier = ''
+    destinationDirectory = layout.buildDirectory.dir('libs')
     configurations = [project.configurations.shade]
+    from('src/videolib/resources') {
+        filesMatching('META-INF/neoforge.mods.toml') {
+            expand(version: mod_version, minecraft_version_range: minecraft_version_range, neo_version: neo_version)
+        }
+    }
     exclude 'module-info.class', 'META-INF/versions/*/module-info.class', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'
     exclude 'META-INF/maven/**', 'META-INF/proguard/**', 'META-INF/native-image/**'
-    def lib = 'com.retrotech.lib'
-    relocate 'kotlin', "${lib}.kotlin"
-    relocate 'org.intellij', "${lib}.intellij"
-    relocate 'org.jetbrains.annotations', "${lib}.jetbrains.annotations"
-    relocate 'org.jsoup', "${lib}.jsoup"
-    relocate 'com.google.protobuf', "${lib}.protobuf"
-    relocate 'com.grack.nanojson', "${lib}.nanojson"
+    relocations(it)
     mergeServiceFiles()
+    manifest {
+        attributes('Implementation-Title': 'RetroTech Video Library', 'Implementation-Version': mod_version)
+    }
 }
-tasks.named('assemble') { dependsOn 'shadowJar' }
+// Сам мод не должен тащить библиотеки: ловим это на сборке
+tasks.register('checkSlimMod') {
+    dependsOn 'shadowJar'
+    def modJar = tasks.named('shadowJar').flatMap { it.archiveFile }
+    doLast {
+        def bad = new java.util.zip.ZipFile(modJar.get().asFile).withCloseable { z ->
+            z.entries().toList().collect { it.name }.findAll { it.startsWith('org/bytedeco/') || it.startsWith('org/schabi/') || it.startsWith('com/retrotech/lib/') }
+        }
+        if (!bad.isEmpty()) throw new GradleException("В jar мода попали библиотеки видео: ${bad.take(5)}")
+        println "retrotech jar: ${modJar.get().asFile.length() >> 10} KB, без библиотек видео"
+    }
+}
+tasks.named('assemble') { dependsOn 'shadowJar', videoJar, 'checkSlimMod' }
 
 // Проверка конвейера видео на CI: поиск, ссылки на потоки, декодирование кадров и звука
 tasks.register('tubeSmoke', JavaExec) {
@@ -257,8 +294,8 @@ dependencies {
     tubeSmokeNatives("org.bytedeco:ffmpeg:${ffmpegVersion}:linux-x86_64") { transitive = false }
 }
 tasks.register('tubeSmokeShaded', JavaExec) {
-    dependsOn 'shadowJar', 'tubeSmokeClasses'
-    classpath = files(tasks.named('shadowJar').flatMap { it.archiveFile }) + sourceSets.tubeSmoke.output + configurations.tubeSmokeNatives
+    dependsOn 'shadowJar', videoJar, 'tubeSmokeClasses'
+    classpath = files(tasks.named('shadowJar').flatMap { it.archiveFile }, videoJar.flatMap { it.archiveFile }) + sourceSets.tubeSmoke.output + configurations.tubeSmokeNatives
     mainClass = 'com.retrotech.tubesmoke.TubeSmoke'
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
 }

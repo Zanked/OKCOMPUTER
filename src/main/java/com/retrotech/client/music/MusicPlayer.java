@@ -212,6 +212,11 @@ public final class MusicPlayer {
         Minecraft mc = Minecraft.getInstance();
         mc.getMusicManager().stopPlaying();
         if (t.stream()) {
+            if (!com.retrotech.tube.VideoLib.ok()) {
+                error = "lib";
+                playing = false;
+                return;
+            }
             stream = new com.retrotech.client.tube.StreamAudio(t.url(), ms, t.path(), t.seconds());
             return;
         }

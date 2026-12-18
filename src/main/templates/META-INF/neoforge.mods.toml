@@ -91,3 +91,11 @@ Retro decor & electronics in a cosy miniature style.\nRetro computers in 6 color
 # stop your mod loading on the server for example.
 #[features.${mod_id}]
 #openGLVersion="[3.2,)"
+
+# Библиотека видео (PearTube, YouTube Music) — отдельный мод retrotech-video, необязательный
+[[dependencies.${mod_id}]]
+    modId="retrotech_video"
+    type="optional"
+    versionRange="[${mod_version},)"
+    ordering="NONE"
+    side="CLIENT"

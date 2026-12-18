@@ -366,7 +366,7 @@ public final class Player {
         System.err.println("[PearTube] playback failed: " + t);
         t.printStackTrace();
         String msg = t.getMessage() != null ? t.getMessage() : t.getClass().getSimpleName();
-        if (in != null && in.failure() instanceof TubeHttp.HttpStatus hs && hs.code == 403) msg = "expired";
+        if (in != null && in.failure() instanceof Http.HttpStatus hs && hs.code == 403) msg = "expired";
         error = msg;
         state = State.ERROR;
     }

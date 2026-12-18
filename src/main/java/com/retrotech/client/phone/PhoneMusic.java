@@ -7,13 +7,11 @@ import com.retrotech.client.music.Library.Album;
 import com.retrotech.client.music.Library.Artist;
 import com.retrotech.client.music.Library.Playlist;
 import com.retrotech.client.music.Library.Track;
-import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.Sprite;
 import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.apps.MusicApp;
 import com.retrotech.client.os.gen.OsAtlas;
-import com.retrotech.config.OsConfig;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -123,7 +121,7 @@ final class PhoneMusic implements PhoneApp {
         g.pose().pushPose();
         g.pose().translate(Math.round(18 * (1 - in)), 0, 0);
         fade = 0.4F + 0.6F * in;
-        int bottom = H - (MusicPlayer.current() != null ? 38 : 21);
+        int bottom = H - (Tunes.current() != null ? 38 : 21);
         int y0 = TOP + (stack.size() > 1 ? 12 : 1);
         int contentH;
         try {
@@ -245,14 +243,14 @@ final class PhoneMusic implements PhoneApp {
         text(g, sh, W / 2 - tw / 2 + 12, y + 3, can ? RED : Theme.TEXT3, true, W - 30);
         if (can && visible(y, 14, bottom)) hits.add(new Hit(6, y, W - 12, 14, () -> shuffle(lib.tracks)));
         y += 20;
-        Track cur = MusicPlayer.current();
+        Track cur = Tunes.current();
         if (cur != null) {
             rect(g, 6, y, W - 12, 34, 6, Theme.CARD);
             outline(g, 6, y, W - 12, 34, 6, Theme.SEP);
             MusicApp.cover(g, cur.cover(), 9, y + 3, 28);
             text(g, cur.title(), 41, y + 7, Theme.TEXT, true, W - 70);
             text(g, artistName(cur.artist()), 41, y + 18, Theme.TEXT2, false, W - 70);
-            iconBtn(g, MusicPlayer.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, W - 24, y + 11, RED, mx, my, bottom, MusicPlayer::toggle);
+            iconBtn(g, Tunes.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, W - 24, y + 11, RED, mx, my, bottom, Tunes::toggle);
             if (visible(y, 34, bottom)) hits.add(new Hit(6, y, W - 36, 34, () -> setNp(true)));
             y += 40;
         }
@@ -399,7 +397,7 @@ final class PhoneMusic implements PhoneApp {
             Track t = tracks.get(i);
             int rh = 14;
             if (visible(y, rh, bottom)) {
-                boolean cur = t.equals(MusicPlayer.current());
+                boolean cur = t.equals(Tunes.current());
                 boolean over = in(0, y, W, rh, mx, my);
                 if (over) fill(g, 0, y, W, rh, Theme.HOVER);
                 if (cur) bars(g, 8, y + 4);
@@ -461,7 +459,7 @@ final class PhoneMusic implements PhoneApp {
         int rh = 20;
         if (visible(y, rh, bottom)) {
             Track t = list.get(i);
-            boolean cur = t.equals(MusicPlayer.current());
+            boolean cur = t.equals(Tunes.current());
             boolean over = in(0, y, W, rh, mx, my);
             if (over) fill(g, 0, y, W, rh, Theme.HOVER);
             MusicApp.cover(g, t.cover(), 7, y + 2, 16);
@@ -517,7 +515,7 @@ final class PhoneMusic implements PhoneApp {
         glyph(g, OsAtlas.G_PLAY, 6 + bw / 2 - tw / 2, y + 4, RED);
         text(g, label, 6 + bw / 2 - tw / 2 + 10, y + 3, RED, true, bw - 14);
         if (vis) hits.add(new Hit(6, y, bw, 14, () -> {
-            MusicPlayer.setShuffle(false);
+            Tunes.setShuffle(false);
             play(tracks, 0);
         }));
         int sx = W - 20;
@@ -542,14 +540,14 @@ final class PhoneMusic implements PhoneApp {
     private static void bars(GuiGraphics g, int x, int y) {
         long t = System.nanoTime() / 90_000_000L;
         for (int i = 0; i < 3; i++) {
-            int h = MusicPlayer.playing() ? 2 + (int) ((t * (i + 2) + i * 3) % 5) : 2;
+            int h = Tunes.playing() ? 2 + (int) ((t * (i + 2) + i * 3) % 5) : 2;
             fill(g, x + i * 2, y + 6 - h, 1, h, RED);
         }
     }
 
     // ------------------------------------------------------------------ мини-плеер и вкладки
     private void miniPlayer(GuiGraphics g, int mx, int my) {
-        Track cur = MusicPlayer.current();
+        Track cur = Tunes.current();
         if (cur == null) return;
         int x = 6, y = H - 36, w = W - 12, h = 16;
         rect(g, x, y + 1, w, h, 8, 0x22000000);
@@ -558,8 +556,8 @@ final class PhoneMusic implements PhoneApp {
         MusicApp.cover(g, cur.cover(), x + 3, y + 2, 12);
         text(g, cur.title(), x + 19, y + 4, Theme.TEXT, true, w - 52);
         int bx = x + w - 30;
-        mini(g, MusicPlayer.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, bx, y + 2, mx, my, MusicPlayer::toggle);
-        mini(g, OsAtlas.G_NEXT, bx + 14, y + 2, mx, my, MusicPlayer::next);
+        mini(g, Tunes.playing() ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, bx, y + 2, mx, my, Tunes::toggle);
+        mini(g, OsAtlas.G_NEXT, bx + 14, y + 2, mx, my, Tunes::next);
         hits.add(new Hit(x, y, w - 32, h, () -> setNp(true)));        // добавлен после содержимого — проверяется раньше
     }
 
@@ -609,7 +607,7 @@ final class PhoneMusic implements PhoneApp {
 
     // ------------------------------------------------------------------ «Сейчас играет»
     private void setNp(boolean on) {
-        if (on && MusicPlayer.current() == null) return;
+        if (on && Tunes.current() == null) return;
         if (np == on) return;
         np = on;
         npAt = System.nanoTime();
@@ -623,7 +621,7 @@ final class PhoneMusic implements PhoneApp {
     }
 
     private void nowPlaying(GuiGraphics g, int mx, int my, float n) {
-        Track cur = MusicPlayer.current();
+        Track cur = Tunes.current();
         if (cur == null) {
             np = false;
             return;
@@ -641,7 +639,7 @@ final class PhoneMusic implements PhoneApp {
         pill(g, W / 2 - 9, 15, 18, 3, 0x80FFFFFF);
         if (live) hits.add(new Hit(W / 2 - 24, 11, 48, 10, () -> setNp(false)));
         int cs = 72, cx = W / 2 - cs / 2, cy = 21;
-        boolean playing = MusicPlayer.playing();
+        boolean playing = Tunes.playing();
         int shrink = playing ? 0 : 6;                                    // на паузе обложка чуть уменьшается (как в iOS)
         shadow(g, cx + shrink, cy + shrink, cs - 2 * shrink, cs - 2 * shrink, 4, 60);
         MusicApp.cover(g, cur.cover(), cx + shrink, cy + shrink, cs - 2 * shrink);
@@ -650,7 +648,7 @@ final class PhoneMusic implements PhoneApp {
         text(g, artistName(cur.artist()), 8, y + 9, 0xB3FFFFFF, false, W - 16);
         // перемотка
         int py = y + 22, bx = 8, bw = W - 16;
-        float frac = cur.seconds() > 0 ? Math.min(1, MusicPlayer.positionMs(0) / (cur.seconds() * 1000F)) : 0;
+        float frac = cur.seconds() > 0 ? Math.min(1, Tunes.positionMs(0) / (cur.seconds() * 1000F)) : 0;
         if (seeking) frac = seekFrac;
         int th = seeking ? 3 : 2;
         rect(g, bx, py - th / 2, bw, th, 1, 0x40FFFFFF);
@@ -662,14 +660,14 @@ final class PhoneMusic implements PhoneApp {
         }
         // кнопки
         int cyb = py + 18;
-        npBtn(g, OsAtlas.G_PREV, W / 2 - 34, cyb, ix, iy, MusicPlayer::prev, 1);
-        npBtn(g, playing ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, W / 2, cyb, ix, iy, MusicPlayer::toggle, 2);
-        npBtn(g, OsAtlas.G_NEXT, W / 2 + 34, cyb, ix, iy, MusicPlayer::next, 1);
+        npBtn(g, OsAtlas.G_PREV, W / 2 - 34, cyb, ix, iy, Tunes::prev, 1);
+        npBtn(g, playing ? OsAtlas.G_PAUSE : OsAtlas.G_PLAY, W / 2, cyb, ix, iy, Tunes::toggle, 2);
+        npBtn(g, OsAtlas.G_NEXT, W / 2 + 34, cyb, ix, iy, Tunes::next, 1);
         // громкость
         int vy = cyb + 16;
         glyph(g, OsAtlas.G_SPEAKER_S, 6, vy - 3, 0x99FFFFFF);
         int vx = 16, vw = W - 32;
-        float v = OsConfig.VOLUME.get() / 100F;
+        float v = PhonePrefs.volume() / 100F;
         rect(g, vx, vy - 1, vw, volume ? 3 : 2, 1, 0x40FFFFFF);
         rect(g, vx, vy - 1, Math.round(vw * v), volume ? 3 : 2, 1, 0xE6FFFFFF);
         glyph(g, OsAtlas.G_SPEAKER, W - 13, vy - 3, 0x99FFFFFF);
@@ -736,10 +734,10 @@ final class PhoneMusic implements PhoneApp {
     public void release(int x, int y) {
         if (seeking) {
             seeking = false;
-            MusicPlayer.seek(seekFrac);
+            Tunes.seek(seekFrac);
         } else if (volume) {
             volume = false;
-            OsConfig.saveSoon();
+            PhonePrefs.save();
         } else if (pressed && !moved) {
             for (int i = hits.size() - 1; i >= 0; i--) {
                 Hit h = hits.get(i);
@@ -754,7 +752,8 @@ final class PhoneMusic implements PhoneApp {
 
     private void setVolume(int x) {
         float v = Math.max(0, Math.min(1, (x - npVol[0]) / (float) npVol[2]));
-        OsConfig.VOLUME.set(Math.round(v * 100));
+        PhonePrefs.setVolume(Math.round(v * 100));
+        com.retrotech.client.music.MusicPlayer.phoneVolume = PhonePrefs.volume();
     }
 
     @Override
@@ -782,14 +781,14 @@ final class PhoneMusic implements PhoneApp {
     // ------------------------------------------------------------------ разное
     private void play(List<Track> list, int i) {
         click(1.3F);
-        MusicPlayer.play(list, i);
+        Tunes.play(list, i);
     }
 
     private void shuffle(List<Track> list) {
         if (list.isEmpty()) return;
         click(1.3F);
-        MusicPlayer.setShuffle(true);
-        MusicPlayer.play(list, new java.util.Random().nextInt(list.size()));
+        Tunes.setShuffle(true);
+        Tunes.play(list, new java.util.Random().nextInt(list.size()));
     }
 
     private static String artistName(String a) {

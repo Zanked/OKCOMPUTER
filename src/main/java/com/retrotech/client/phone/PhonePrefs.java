@@ -1,21 +1,84 @@
 package com.retrotech.client.phone;
 
 import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.retrotech.client.os.gen.OsAtlas;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.Minecraft;
 
-/** Настройки телефона на этом компьютере игрока: обои для каждой расцветки (paranoid/phone.json). */
+/**
+ * Настройки телефона — свои, отдельно от компьютера (paranoid/phone.json): у каждой расцветки свои обои, тема,
+ * акцент, стекло, звуки, яркость и раскладка экрана «Домой»; громкость музыки телефона — общая.
+ */
 final class PhonePrefs {
-    private static final Gson GSON = new Gson();
-    private static Map<String, String> walls;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
-    /** Обои по умолчанию — в тон корпусу. */
+    /** Сетка экрана «Домой»: 4 колонки x 4 ряда. */
+    static final int COLS = 4, ROWS = 4, DOCK_MAX = 4;
+
+    /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
+    static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
+    static final String[] APPS = {"a:phone", "a:music", "a:bank", "a:settings"};
+
+    static final class Item {
+        String id;
+        int c, r;
+
+        Item() {}
+
+        Item(String id, int c, int r) {
+            this.id = id;
+            this.c = c;
+            this.r = r;
+        }
+    }
+
+    /** Настройки одного телефона. */
+    static final class P {
+        String wall;
+        int appearance;                 // 0 светлая, 1 тёмная, 2 авто
+        int accent;
+        boolean glass;
+        int tint;
+        boolean clicks = true, lockNotes = true, wifi = true;
+        int brightness = 100;
+        List<Item> home;
+        List<String> dock;
+    }
+
+    private static final class Root {
+        Map<String, P> phones = new HashMap<>();
+        int volume = 80;
+    }
+
+    private static Root root;
+
+    /** Размер в клетках: {колонки, ряды}. */
+    static int[] size(String id) {
+        return switch (id) {
+            case "w:weather", "w:calendar", "w:analog", "w:bank" -> new int[] {2, 2};
+            case "w:clock", "w:music" -> new int[] {4, 1};
+            default -> new int[] {1, 1};
+        };
+    }
+
+    static boolean known(String id) {
+        for (String s : WIDGETS) if (s.equals(id)) return true;
+        for (String s : APPS) if (s.equals(id)) return true;
+        return false;
+    }
+
     private static String byColor(String color) {
         return switch (color) {
             case "sky" -> "g_ice";
@@ -25,40 +88,181 @@ final class PhonePrefs {
         };
     }
 
+    private static int accentBy(String color) {
+        return switch (color) {
+            case "sky" -> 0;
+            case "honey" -> 4;
+            case "cream" -> 2;
+            default -> 2;
+        };
+    }
+
     private static Path file() {
         return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("phone.json");
     }
 
-    private static Map<String, String> walls() {
-        if (walls != null) return walls;
-        walls = new HashMap<>();
+    private static Root root() {
+        if (root != null) return root;
+        root = new Root();
         try {
             Path f = file();
             if (Files.exists(f)) {
-                Map<String, String> m = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), new TypeToken<Map<String, String>>() {}.getType());
-                if (m != null) walls.putAll(m);
+                JsonElement e = JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8));
+                if (e.isJsonObject()) {
+                    JsonObject o = e.getAsJsonObject();
+                    if (o.has("phones")) {
+                        Root r = GSON.fromJson(o, Root.class);
+                        if (r != null && r.phones != null) root = r;
+                    } else {                                            // старый файл: только обои по расцветке
+                        for (var en : o.entrySet()) {
+                            if (!en.getValue().isJsonPrimitive()) continue;
+                            P p = new P();
+                            p.wall = en.getValue().getAsString();
+                            root.phones.put(en.getKey(), p);
+                        }
+                    }
+                }
             }
         } catch (Exception ignored) {
-            // испорченный файл — начнём с умолчаний
+            root = new Root();                                          // испорченный файл — с умолчаний
         }
-        return walls;
+        if (root.phones == null) root.phones = new HashMap<>();
+        return root;
     }
 
+    /** Настройки телефона этой расцветки (с умолчаниями и проверкой раскладки). */
+    private static final Set<String> CHECKED = new HashSet<>();
+
+    static P get(String color) {
+        P p = root().phones.computeIfAbsent(color, k -> new P());
+        if (CHECKED.contains(color)) return p;                         // проверено при первом чтении
+        CHECKED.add(color);
+        if (p.wall == null) p.wall = byColor(color);
+        boolean okWall = false;
+        for (String n : OsAtlas.WALLPAPERS) if (n.equals(p.wall)) okWall = true;
+        if (!okWall) p.wall = byColor(color);
+        if (p.home == null || p.dock == null) {
+            if (p.home == null && p.dock == null) p.accent = accentBy(color);
+            p.home = defaultHome();
+            p.dock = new ArrayList<>(List.of("a:phone", "a:music", "a:bank", "a:settings"));
+        }
+        p.appearance = Math.floorMod(p.appearance, 3);
+        p.accent = Math.floorMod(p.accent, 8);
+        p.tint = Math.floorMod(p.tint, 8);
+        p.brightness = Math.max(40, Math.min(100, p.brightness));
+        sanitize(p);
+        return p;
+    }
+
+    private static List<Item> defaultHome() {
+        List<Item> l = new ArrayList<>();
+        l.add(new Item("w:weather", 0, 0));
+        l.add(new Item("w:calendar", 2, 0));
+        l.add(new Item("w:clock", 0, 2));
+        l.add(new Item("w:music", 0, 3));
+        return l;
+    }
+
+    /** Убирает неизвестное, повторы и то, что не влезает или наезжает на другое. */
+    private static void sanitize(P p) {
+        Set<String> seen = new HashSet<>();
+        List<String> dock = new ArrayList<>();
+        for (String d : p.dock) if (d != null && d.startsWith("a:") && known(d) && seen.add(d) && dock.size() < DOCK_MAX) dock.add(d);
+        p.dock = dock;
+        boolean[][] used = new boolean[COLS][ROWS];
+        List<Item> home = new ArrayList<>();
+        for (Item it : p.home) {
+            if (it == null || it.id == null || !known(it.id) || !seen.add(it.id)) continue;
+            if (!fits(used, it.id, it.c, it.r)) continue;
+            mark(used, it.id, it.c, it.r);
+            home.add(it);
+        }
+        p.home = home;
+    }
+
+    static boolean fits(boolean[][] used, String id, int c, int r) {
+        int[] s = size(id);
+        if (c < 0 || r < 0 || c + s[0] > COLS || r + s[1] > ROWS) return false;
+        for (int i = c; i < c + s[0]; i++) for (int j = r; j < r + s[1]; j++) if (used[i][j]) return false;
+        return true;
+    }
+
+    static void mark(boolean[][] used, String id, int c, int r) {
+        int[] s = size(id);
+        for (int i = c; i < c + s[0]; i++) for (int j = r; j < r + s[1]; j++) used[i][j] = true;
+    }
+
+    /** Занятые клетки, кроме skip. */
+    static boolean[][] used(P p, Item skip) {
+        boolean[][] u = new boolean[COLS][ROWS];
+        for (Item it : p.home) if (it != skip) mark(u, it.id, it.c, it.r);
+        return u;
+    }
+
+    /** Первое свободное место под id или null. */
+    static int[] freeSpot(P p, String id) {
+        boolean[][] u = used(p, null);
+        for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) if (fits(u, id, c, r)) return new int[] {c, r};
+        return null;
+    }
+
+    static boolean placed(P p, String id) {
+        if (p.dock.contains(id)) return true;
+        for (Item it : p.home) if (it.id.equals(id)) return true;
+        return false;
+    }
+
+    static int volume() {
+        return Math.max(0, Math.min(100, root().volume));
+    }
+
+    static void setVolume(int v) {
+        root().volume = Math.max(0, Math.min(100, v));
+    }
+
+    private static long saveAt;
+
+    /** Сохранить чуть позже (ползунки шлют много изменений) — запись в фоне. */
+    static void save() {
+        saveAt = System.currentTimeMillis() + 400;
+    }
+
+    /** Из кадра телефона: пора ли записать файл. */
+    static void tick() {
+        if (saveAt == 0 || System.currentTimeMillis() < saveAt) return;
+        saveAt = 0;
+        String json = GSON.toJson(root());
+        Path f = file();
+        Runnable w = () -> {
+            try {
+                Files.createDirectories(f.getParent());
+                Files.writeString(f, json, StandardCharsets.UTF_8);
+            } catch (Exception ignored) {
+                // не записалось — останется в памяти до выхода
+            }
+        };
+        try {
+            net.minecraft.Util.backgroundExecutor().execute(w);
+        } catch (Throwable t) {
+            w.run();
+        }
+    }
+
+    /** Записать сразу, если что-то ждёт записи (телефон убрали). */
+    static void flush() {
+        if (saveAt == 0) return;
+        saveAt = 1;
+        tick();
+    }
+
+    /** Совместимость: обои этой расцветки. */
     static String wallpaper(String color) {
-        String w = walls().get(color);
-        for (String n : OsAtlas.WALLPAPERS) if (n.equals(w)) return w;
-        return byColor(color);
+        return get(color).wall;
     }
 
     static void setWallpaper(String color, String wall) {
-        walls().put(color, wall);
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, GSON.toJson(walls), StandardCharsets.UTF_8);
-        } catch (Exception ignored) {
-            // не записалось — останутся в памяти до выхода
-        }
+        get(color).wall = wall;
+        save();
     }
 
     private PhonePrefs() {}

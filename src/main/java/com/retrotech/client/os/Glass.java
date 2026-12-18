@@ -43,12 +43,43 @@ public final class Glass {
             }
         }
         ON = OsConfig.GLASS.get();
+        sampleScale = 1;
+        sampleU = 0;
         tintIndex = Math.floorMod(OsConfig.GLASS_TINT.get(), TINTS.length);
         TINT = TINTS[tintIndex];
         int w = Math.max(0, Math.min(BLURS.length - 1, wallpaper));
         if (BLURS[w] == null) BLURS[w] = tex("blur_" + OsAtlas.WALLPAPERS[w]);
         blur = BLURS[w];
         originX = originY = 0;
+    }
+
+    /** Выборка размытых обоев: масштаб и сдвиг по u (телефон берёт середину обоев 248x320 в половинном размере). */
+    private static int sampleScale = 1, sampleU;
+
+    /**
+     * Стекло телефона: свои настройки (вкл., оттенок, обои), не трогая компьютер. Возвращает прежнее состояние —
+     * его отдают в {@link #restore(Object[])} после кадра телефона.
+     */
+    public static Object[] phone(boolean on, int tint, int wallpaper) {
+        Object[] was = {ON, tintIndex, blur, sampleScale, sampleU, originX, originY};
+        update(wallpaper);
+        ON = on;
+        tintIndex = Math.floorMod(tint, TINTS.length);
+        TINT = TINTS[tintIndex];
+        sampleScale = 2;
+        sampleU = 116;
+        return was;
+    }
+
+    public static void restore(Object[] s) {
+        ON = (Boolean) s[0];
+        tintIndex = (Integer) s[1];
+        TINT = TINTS[tintIndex];
+        blur = (ResourceLocation) s[2];
+        sampleScale = (Integer) s[3];
+        sampleU = (Integer) s[4];
+        originX = (Integer) s[5];
+        originY = (Integer) s[6];
     }
 
     /** Размытые текущие обои (экран блокировки). */
@@ -81,8 +112,9 @@ public final class Glass {
     private static void row(GuiGraphics g, int x, int y, int w, int h, int u, int v) {
         if (w <= 0 || h <= 0) return;
         // за краем экрана обои не продолжаются — прижимаем выборку
-        int cu = Math.max(0, Math.min(W - w, u)), cv = Math.max(0, Math.min(H - h, v));
-        blit(g, blur, x, y, w, h, cu, cv, Math.min(w, W), Math.min(h, H), W, H);
+        int sw = Math.min(w * sampleScale, W), sh = Math.min(h * sampleScale, H);
+        int cu = Math.max(0, Math.min(W - sw, sampleU + u * sampleScale)), cv = Math.max(0, Math.min(H - sh, v * sampleScale));
+        blit(g, blur, x, y, w, h, cu, cv, sw, sh, W, H);
     }
 
     /** Прозрачное стекло на рабочем столе (виджеты, док, плитки Launchpad): под ним белый текст. */

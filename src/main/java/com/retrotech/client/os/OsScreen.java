@@ -331,7 +331,7 @@ public class OsScreen extends Screen {
     public void shutdown() {
         if (closingAt >= 0) return;
         click();
-        MusicPlayer.stop();
+        if (!MusicPlayer.phone) MusicPlayer.stop();      // музыка с телефона играет дальше
         PacketDistributor.sendToServer(new ModNetwork.Power(pos, false));
         closingAt = System.nanoTime();
     }
@@ -741,7 +741,7 @@ public class OsScreen extends Screen {
         var mc = Minecraft.getInstance();
         if (mc.level != null && mc.getConnection() != null && mc.level.getBlockState(pos).getBlock() instanceof ComputerBlock) {
             if (closingAt < 0) {
-                MusicPlayer.stop();
+                if (!MusicPlayer.phone) MusicPlayer.stop();      // музыка с телефона играет дальше
                 PacketDistributor.sendToServer(new ModNetwork.Power(pos, false));
             }
             com.retrotech.client.ComputerRenderer.powerOff(pos);

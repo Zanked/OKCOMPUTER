@@ -24,6 +24,15 @@ public final class MusicPlayer {
     /** Кто-то ещё играет звук (видео) — ставим его на паузу, когда стартует музыка. */
     public static Runnable onStart;
     private static int grace, quiet;
+    /** Музыку включил телефон: у него своя громкость, и выключение компьютера её не останавливает. */
+    public static boolean phone;
+    /** Громкость телефона, проценты (её ставит телефон из своих настроек). */
+    public static int phoneVolume = 80;
+
+    /** Текущая громкость плеера, проценты: телефона или компьютера — смотря кто играет. */
+    public static int volume() {
+        return phone ? Math.max(0, Math.min(100, phoneVolume)) : com.retrotech.config.OsConfig.VOLUME.get();
+    }
 
     private static void advance() {
         long now = System.nanoTime();
@@ -76,6 +85,7 @@ public final class MusicPlayer {
     /** Играть список, начиная с трека start (с перемешиванием, если оно включено). */
     public static void play(List<Track> list, int start) {
         if (list.isEmpty()) return;
+        phone = false;                                   // кто включает — тот и владелец (телефон выставит после)
         base = List.copyOf(list);
         start = Math.max(0, Math.min(start, base.size() - 1));
         Track first = base.get(start);

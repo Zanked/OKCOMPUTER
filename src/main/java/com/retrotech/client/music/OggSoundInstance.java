@@ -1,7 +1,6 @@
 package com.retrotech.client.music;
 
 import com.retrotech.RetroTech;
-import com.retrotech.config.OsConfig;
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +43,7 @@ public class OggSoundInstance extends AbstractTickableSoundInstance {
     }
 
     private static float volumeSetting() {
-        return Math.max(0.0001F, OsConfig.VOLUME.get() / 100F);
+        return Math.max(0.0001F, MusicPlayer.volume() / 100F);
     }
 
     @Override

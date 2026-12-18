@@ -121,7 +121,7 @@ public final class StreamAudio {
 
     static double volume() {
         var mc = Minecraft.getInstance();
-        return mc.options.getSoundSourceVolume(SoundSource.MASTER) * Math.max(0, Math.min(100, OsConfig.VOLUME.get())) / 100.0;
+        return mc.options.getSoundSourceVolume(SoundSource.MASTER) * Math.max(0, Math.min(100, com.retrotech.client.music.MusicPlayer.volume())) / 100.0;
     }
 
     public void setPaused(boolean p) {

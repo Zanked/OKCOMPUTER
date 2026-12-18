@@ -254,8 +254,9 @@ def videoJar = tasks.register('videoJar', com.github.jengelman.gradle.plugins.sh
     destinationDirectory = layout.buildDirectory.dir('libs')
     configurations = [project.configurations.shade]
     from('src/videolib/resources') {
+        def v = mod_version.toString(), mc = minecraft_version_range.toString()
         filesMatching('META-INF/neoforge.mods.toml') {
-            expand(version: mod_version, minecraft_version_range: minecraft_version_range, neo_version: neo_version)
+            filter { String line -> line.replace('@VERSION@', v).replace('@MC_RANGE@', mc) }
         }
     }
     exclude 'module-info.class', 'META-INF/versions/*/module-info.class', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA'

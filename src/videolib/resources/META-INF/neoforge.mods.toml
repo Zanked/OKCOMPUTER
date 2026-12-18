@@ -5,7 +5,7 @@ license="GPL-3.0 (NewPipe Extractor), Apache-2.0 / GPL-2.0+CE (JavaCV, JavaCPP),
 
 [[mods]]
 modId="retrotech_video"
-version="${version}"
+version="@VERSION@"
 displayName="RetroTech Video Library"
 description='''
 Video library for RetroTech: YouTube via NewPipe Extractor, decoding via FFmpeg (JavaCV).
@@ -15,6 +15,6 @@ Needed only for PearTube and YouTube Music on the in-game computer.
 [[dependencies.retrotech_video]]
     modId="minecraft"
     type="required"
-    versionRange="${minecraft_version_range}"
+    versionRange="@MC_RANGE@"
     ordering="NONE"
     side="CLIENT"

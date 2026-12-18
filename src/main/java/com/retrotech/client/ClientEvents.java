@@ -86,6 +86,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.retrotech.client.chat.ClientChat.reset();
+        com.retrotech.client.apps.ClientApps.reset();
         com.retrotech.client.chat.Waypoint.clear();
     }
 

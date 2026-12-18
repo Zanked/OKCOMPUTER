@@ -120,6 +120,7 @@ public final class ModNetwork {
         r.playToServer(OrderAction.TYPE, OrderAction.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onOrderAction(p, ctx)));
         r.playToClient(OrdersSync.TYPE, OrdersSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.orders(p.orders())));
         com.retrotech.chat.ChatNet.register(r);
+        com.retrotech.apps.AppsNet.register(r);
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */
@@ -160,18 +161,31 @@ public final class ModNetwork {
         }
         boolean free = player.getAbilities().instabuild;
         if (!free) {
+            // изумрудов в инвентаре не хватает — остаток списывается с карты банка «Изумруд»
+            com.retrotech.apps.BankStore bank = com.retrotech.apps.BankStore.get(player.server);
+            int fromCard = 0;
             for (int c = 0; c < cost.length; c++) {
-                if (player.getInventory().countItem(Catalog.CURRENCIES.get(c)) < cost[c]) {
-                    PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.POOR));
-                    return;
+                int have = player.getInventory().countItem(Catalog.CURRENCIES.get(c));
+                if (have >= cost[c]) continue;
+                if (c == Catalog.EMERALD && have + bank.balance(player.server, player.getUUID()) >= cost[c]) {
+                    fromCard = cost[c] - have;
+                    continue;
                 }
+                PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.POOR));
+                return;
+            }
+            if (fromCard > 0 && !bank.pay(player, fromCard, "delivery")) {
+                PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.POOR));
+                return;
             }
             for (int c = 0; c < cost.length; c++) {
-                if (cost[c] == 0) continue;
+                int take = c == Catalog.EMERALD ? cost[c] - fromCard : cost[c];
+                if (take <= 0) continue;
                 Item cur = Catalog.CURRENCIES.get(c);
-                player.getInventory().clearOrCountMatchingItems(s -> s.is(cur), cost[c], player.inventoryMenu.getCraftSlots());
+                player.getInventory().clearOrCountMatchingItems(s -> s.is(cur), take, player.inventoryMenu.getCraftSlots());
             }
             player.containerMenu.broadcastChanges();
+            if (fromCard > 0) com.retrotech.apps.AppsNet.bankSync(player, -1, -1);
         }
         List<int[]> lines = new ArrayList<>();
         for (int i = 0; i < l.size(); i += 2) lines.add(new int[] {l.get(i), l.get(i + 1)});

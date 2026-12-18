@@ -178,6 +178,18 @@ public final class Chats extends SavedData {
         return names.getOrDefault(u, "?");
     }
 
+    /** Игрок уже заходил на сервер (есть имя). */
+    public boolean known(UUID u) {
+        return u != null && names.containsKey(u);
+    }
+
+    /** Игрок по имени без учёта регистра (или null). */
+    public UUID byName(String name) {
+        if (name == null) return null;
+        for (Map.Entry<UUID, String> e : names.entrySet()) if (e.getValue().equalsIgnoreCase(name.strip())) return e.getKey();
+        return null;
+    }
+
     // ------------------------------------------------------------------ рассылка
     private static List<ServerPlayer> online(MinecraftServer s, Conversation cv) {
         if (cv.kind == ChatData.K_GLOBAL) return s.getPlayerList().getPlayers();

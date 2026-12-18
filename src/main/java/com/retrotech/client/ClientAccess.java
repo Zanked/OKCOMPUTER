@@ -36,5 +36,17 @@ public final class ClientAccess {
         com.retrotech.client.chat.ClientChat.event(p);
     }
 
+    public static void bank(com.retrotech.apps.AppsNet.BankSyncP p) {
+        com.retrotech.client.apps.ClientApps.bank(p.bank(), p.result(), p.op());
+    }
+
+    public static void mail(com.retrotech.apps.AppsNet.MailSyncP p) {
+        com.retrotech.client.apps.ClientApps.mail(p.letters(), p.result(), p.arg());
+    }
+
+    public static void sky(com.retrotech.apps.AppsNet.SkyP p) {
+        com.retrotech.client.apps.ClientApps.sky(p.sky());
+    }
+
     private ClientAccess() {}
 }

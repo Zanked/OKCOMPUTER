@@ -66,4 +66,9 @@ public interface OsApp {
     default boolean back() {
         return false;
     }
+
+    /** Приложение тянет свой ползунок (громкость, перемотка): окно в этот момент не двигаем. */
+    default boolean grabbing() {
+        return false;
+    }
 }

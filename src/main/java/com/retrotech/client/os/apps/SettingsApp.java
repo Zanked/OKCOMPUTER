@@ -165,19 +165,36 @@ public class SettingsApp implements OsApp {
             int vh = h - GRID_TOP, barH = Math.max(14, vh * vh / (int) (vh + max));
             pill(g, w - 4, GRID_TOP + Math.round((vh - barH) * (wallScroll / max)), 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
         }
+        // миниатюры, уехавшие под превью, обрезаются по краю сетки, а не пропадают целиком
         for (int k = 0; k < OsAtlas.WALLPAPERS.length; k++) {
             int[] r = thumb(k);
-            if (r[1] < GRID_TOP || r[1] > h) continue;
+            if (r[1] + r[3] + 12 <= GRID_TOP || r[1] > h) continue;
             String n = OsAtlas.WALLPAPERS[k];
-            boolean over = in(r[0], r[1], r[2], r[3] + 11, mx, my);
-            image(g, tex("thumb_" + n), r[0], r[1], r[2], r[3]);
-            roundCorners(g, r[0], r[1], r[2], r[3], Theme.BG2);
-            if (k == sel) {
-                outline(g, r[0] - 2, r[1] - 2, r[2] + 4, r[3] + 4, 4, Theme.ACCENT);
-                outline(g, r[0] - 1, r[1] - 1, r[2] + 2, r[3] + 2, 3, Theme.ACCENT);
-            } else outline(g, r[0], r[1], r[2], r[3], 3, over ? Theme.alpha(Theme.ACCENT, 0x99) : Theme.dark ? 0x26FFFFFF : 0x1F000000);
-            textCentered(g, tr("os.retrotech.wall." + n), r[0] + r[2] / 2, r[1] + r[3] + 4, k == sel ? Theme.TEXT : Theme.TEXT2, k == sel, r[2] + 6);
+            boolean over = my >= GRID_TOP && in(r[0], r[1], r[2], r[3] + 11, mx, my);
+            int cut = Math.max(0, GRID_TOP - r[1]);
+            int bx = r[0], by = r[1], bw = r[2], bh = r[3];
+            int edge = k == sel ? Theme.ACCENT : over ? Theme.alpha(Theme.ACCENT, 0x99) : Theme.dark ? 0x26FFFFFF : 0x1F000000;
+            if (cut == 0) {
+                image(g, tex("thumb_" + n), bx, by, bw, bh);
+                roundCorners(g, bx, by, bw, bh, Theme.BG2);
+                if (k == sel) {
+                    outline(g, bx - 2, by - 2, bw + 4, bh + 4, 4, Theme.ACCENT);
+                    outline(g, bx - 1, by - 1, bw + 2, bh + 2, 3, Theme.ACCENT);
+                } else outline(g, bx, by, bw, bh, 3, edge);
+            } else if (cut < bh) {
+                blit(g, tex("thumb_" + n), bx, GRID_TOP, bw, bh - cut, 0, cut, bw, bh - cut, bw, bh);
+                glyph(g, OsAtlas.G_CORNER_BL, bx, by + bh - 3, Theme.BG2);
+                glyph(g, OsAtlas.G_CORNER_BR, bx + bw - 3, by + bh - 3, Theme.BG2);
+                int t = k == sel ? 2 : 1, vis = bh - cut;
+                fill(g, bx - t + 1 - (k == sel ? 1 : 0), GRID_TOP, t, vis - 2, edge);
+                fill(g, bx + bw - 1 + (k == sel ? 1 : 0), GRID_TOP, t, vis - 2, edge);
+                if (vis > 2) fill(g, bx + 3, by + bh - 1 + (k == sel ? 1 : 0), bw - 6, t, edge);
+            }
+            int ly = by + bh + 4;
+            if (ly >= GRID_TOP) textCentered(g, tr("os.retrotech.wall." + n), bx + bw / 2, ly, k == sel ? Theme.TEXT : Theme.TEXT2, k == sel, bw + 6);
         }
+        // мягкая кромка сверху сетки: уезжающие миниатюры растворяются
+        for (int i = 0; i < 6; i++) fill(g, SIDE, GRID_TOP + i, w - SIDE - 6, 1, Theme.alpha(Theme.BG2, (int) (0xFF * (1 - (i + 1) / 7F) * 0.9F)));
     }
 
     private int[] randomButton() {
@@ -345,7 +362,7 @@ public class SettingsApp implements OsApp {
             case 0 -> {
                 for (int k = 0; k < OsAtlas.WALLPAPERS.length; k++) {
                     int[] r = thumb(k);
-                    if (r[1] < GRID_TOP) continue;
+                    if (my < GRID_TOP) break;
                     if (in(r[0], r[1], r[2], r[3] + 11, mx, my)) { os.click(); os.setWallpaper(k); return true; }
                 }
                 int[] b = randomButton();

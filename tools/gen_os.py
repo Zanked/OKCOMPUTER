@@ -808,22 +808,29 @@ ddddddddddddddd
 .ddddddddddddd.""".strip("\n").split("\n"), {"d": (40, 40, 46, 255), ".": (40, 40, 46, 255), "W": (230, 236, 230, 255), "g": (120, 120, 130, 255), "o": (255, 149, 0, 255)})
 C["app_calc"] = icon28("5A5A64", "2A2A30", CALCI)
 def calendar_icon():
-    im = tile28("FFFFFF", "E6E6EC")
+    """Отрывной календарь: красная шапка с кольцами, крупное «17» чистым пикселем, под листом — стопка страниц."""
+    im = tile28("FFFFFF", "ECECF1")
     px = im.load()
-    for y in range(3, 10):                      # красная шапка
-        for x in range(3, 25):
-            if px[x, y][3]: px[x, y] = (238, 58, 58, 255)
-    digits = {"1": ["..X", ".XX", "..X", "..X", "..X", "..X", ".XXX"], "7": ["XXXX", "...X", "..X.", "..X.", ".X..", ".X..", ".X.."]}
-    ox = 8
-    for ch in "17":
-        rows = digits[ch]
+    R1, R2 = hexc("FF5E57"), hexc("E2332C")
+    for y in range(0, 9):                       # красная шапка (в форме плитки)
+        for x in range(28):
+            if px[x, y][3]: px[x, y] = mix(R1, R2, y / 8)
+    for x in range(28):                         # блик и тень на краю шапки
+        if px[x, 9][3]: px[x, 9] = (205, 40, 36, 255)
+    for rx in (8, 18):                          # кольца-скрепки
+        for (dx, dy) in ((0, 2), (0, 3), (0, 4), (1, 1), (2, 1), (3, 2), (3, 3), (3, 4)):
+            px[rx + dx, dy] = (255, 255, 255, 255)
+        px[rx + 1, 5] = (150, 30, 28, 255); px[rx + 2, 5] = (150, 30, 28, 255)
+    ONE = ["..XX..", ".XXX..", "XXXX..", "..XX..", "..XX..", "..XX..", "..XX..", "..XX..", "..XX..", "XXXXXX", "XXXXXX"]
+    SEVEN = ["XXXXXX", "XXXXXX", "....XX", "...XX.", "...XX.", "..XX..", "..XX..", "..XX..", ".XX...", ".XX...", ".XX..."]
+    ink = (32, 32, 40, 255)
+    for ox, rows in ((7, ONE), (15, SEVEN)):
         for yy, row in enumerate(rows):
             for xx, c in enumerate(row):
-                if c == "X":
-                    for dy in range(2):
-                        for dx in range(2):
-                            px[ox + xx * 2 + dx, 11 + yy * 2 + dy] = (36, 36, 44, 255)
-        ox += len(rows[0]) * 2 + 2
+                if c == "X": px[ox + xx, 12 + yy] = ink
+    for x in range(4, 24):                      # стопка листов внизу
+        if px[x, 24][3]: px[x, 24] = (214, 214, 222, 255)
+        if px[x, 26][3] and 5 <= x <= 22: px[x, 26] = (200, 200, 210, 255)
     return im
 C["app_calendar"] = calendar_icon()
 def launchpad_icon():
@@ -839,21 +846,25 @@ def launchpad_icon():
                 px[gx + xx, gy + yy] = cc if len(cc) == 4 else cc + (255,)
     return im
 C["app_launchpad"] = launchpad_icon()
-SPROUT = art("""
-.......GG.....
-......GGGG.gg.
-......GGGGggg.
-.......GG.gg..
-........S.....
-......YYYY....
-.....YYYYYY...
-....YYYYYYYY..
-....YYYYYYYY..
-...YYYYYyYYYY.
-...YYYYYyyYYY.
-...YYYYYYyYYY.
-....YYYYYYYY..
-.....YYYYYY...""".strip("\n").split("\n"), {"G": (120, 220, 90, 255), "g": (80, 180, 70, 255), "S": (110, 70, 30, 255), "Y": (255, 255, 255, 255), "y": (220, 230, 255, 255)})
+# PearStore: белая сумка с вырезанной грушей (вырез — цвета плитки)
+BAG_ROWS = """
+.....WWWWWWW.....
+....WW.....WW....
+....W.......W....
+..WWWWWWWWWWWWW..
+..WgggggggggggW..
+..WWWWWWWSGWWWW..
+..WWWWWWWSGGWWW..
+..WWWWWWbbbWWWW..
+..WWWWWbbbbbWWW..
+..WWWWbbbbbbbWW..
+..WWWWbbbbbbbWW..
+..WWWWbbbbbbbWW..
+..WWWWWbbbbbWWW..
+..WWWWWWbbbWWWW..
+..WWWWWWWWWWWWW..""".strip("\n").split("\n")
+SPROUT = art(BAG_ROWS, {"W": (255, 255, 255, 255), "g": (214, 228, 248, 255), "b": (38, 116, 226, 255), "S": (120, 76, 36, 255), "G": (110, 214, 90, 255)})
+SPROUT_GLASS = art(BAG_ROWS, {"W": (255, 255, 255, 255), "g": (255, 255, 255, 150), "b": (0, 0, 0, 0), "S": (0, 0, 0, 0), "G": (0, 0, 0, 0)})
 C["app_store"] = icon28("4FB3FF", "1E5BD8", SPROUT)
 
 # ---- Погода, Почта, Банк
@@ -1077,13 +1088,42 @@ def notes_mask():
     return m
 C["glass_notes"] = framed(notes_mask())
 C["glass_calc"] = framed(white_mask(CALCI, 0.3))
-C["glass_store"] = framed(white_mask(SPROUT))
+C["glass_store"] = framed(white_mask(SPROUT_GLASS))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))
 C["glass_bank"] = framed(white_mask(BANKI))
 C["glass_calendar"] = shape_mask(C["app_calendar"])
 C["glass_launchpad"] = shape_mask(C["app_launchpad"], False)
+def glass_trash(full):
+    """Корзина для стекла: белый контур ведра с мягкой заливкой (тонируется как остальные символы)."""
+    im = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); px = im.load()
+    cx, top, bot, rt, rb, ry = 14.0, 9.5, 22.5, 7.5, 5.5, 2.2
+    def half(Y): return rt + (rb - rt) * (Y - top) / (bot - top)
+    def body(x, y):
+        X, Y = x + .5, y + .5
+        return top <= Y <= bot and abs(X - cx) <= half(Y)
+    def ell(x, y, r, k):
+        X, Y = x + .5, y + .5
+        return ((X - cx) / r) ** 2 + ((Y - top) / k) ** 2 <= 1
+    for y in range(28):
+        for x in range(28):
+            if body(x, y): px[x, y] = (255, 255, 255, 120)
+            if ell(x, y, rt, ry): px[x, y] = (255, 255, 255, 70)
+    for y in range(28):
+        for x in range(28):
+            edge_body = body(x, y) and (not body(x - 1, y) or not body(x + 1, y) or not body(x, y + 1))
+            rim = ell(x, y, rt, ry) and not ell(x, y, rt - 1.1, ry - 0.9)
+            if edge_body or rim: px[x, y] = (255, 255, 255, 255)
+    if full:
+        for (bx, by, r) in ((10.5, 7.2, 2.6), (14.5, 6.0, 2.9), (18.0, 7.4, 2.4)):
+            for y in range(28):
+                for x in range(28):
+                    d = ((x + .5 - bx) ** 2 + ((y + .5 - by) * 1.2) ** 2) ** .5
+                    if d <= r and y + .5 < top + .5: px[x, y] = (255, 255, 255, 255 if d > r - 1 else 170)
+    return im
+C["glass_trash"] = glass_trash(False)
+C["glass_trash_full"] = glass_trash(True)
 glyph("cbox", """
 XXXXXXX
 X.....X

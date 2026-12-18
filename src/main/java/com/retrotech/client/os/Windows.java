@@ -56,6 +56,7 @@ final class Windows {
     private int startMX, startMY;
     private long lastTitleClick;
     private Win lastTitleWin;
+    private int lastTitleX, lastTitleY;
     /** Прилипание при переносе за заголовок: 0 — нет, 1 — левая половина, 2 — правая, 3 — весь экран. */
     private int snap;
     private final float[] snapRect = new float[4];
@@ -411,28 +412,32 @@ final class Windows {
             else toggleMax(w);
             return true;
         }
-        if (w.app.click(lx, ly)) {
-            dragWin = w;                                             // ползунки и перемотка тянутся дальше
-            dragMode = 3;
+        boolean title = ly < TITLE;
+        long now = System.currentTimeMillis();
+        // двойной щелчок по заголовку — развернуть (у любого приложения, даже если оно само ловит щелчки сверху)
+        if (title && lastTitleWin == w && now - lastTitleClick < 350 && Math.abs(x - lastTitleX) < 5 && Math.abs(y - lastTitleY) < 5) {
+            lastTitleWin = null;
+            os.click();
+            toggleMax(w);
             return true;
         }
-        if (ly < TITLE) {
-            long now = System.currentTimeMillis();
-            if (lastTitleWin == w && now - lastTitleClick < 320) {   // двойной щелчок по заголовку — развернуть
-                lastTitleWin = null;
-                os.click();
-                toggleMax(w);
-                return true;
-            }
+        int before = os.clicks;
+        w.app.click(lx, ly);
+        boolean pressed = os.clicks != before;                       // приложение нажало кнопку
+        if (title && !pressed && !w.app.grabbing()) {
             lastTitleClick = now;
             lastTitleWin = w;
+            lastTitleX = x;
+            lastTitleY = y;
+        } else lastTitleWin = null;
+        if (title && !pressed && !w.app.grabbing()) {                // пустое место заголовка — тащим окно
             begin(w, 1, x, y);
             grabX = lx;
             grabY = ly;
-        } else {
-            dragWin = w;
-            dragMode = 3;                                            // перетаскивание внутри приложения
+            return true;
         }
+        dragWin = w;
+        dragMode = 3;                                                // ползунки, перемотка и перетаскивание внутри приложения
         return true;
     }
 

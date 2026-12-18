@@ -692,4 +692,9 @@ public class MusicApp implements OsApp {
     public boolean typed(char c) {
         return view == View.WEB && web.typed(c);
     }
+
+    @Override
+    public boolean grabbing() {
+        return dragging != 0;
+    }
 }

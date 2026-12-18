@@ -24,7 +24,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 
 /**
- * «Грядка» — магазин приложений: витрина с меняющимися баннерами, подборки, категории, страница приложения со
+ * PearStore — магазин приложений: витрина с меняющимися баннерами, подборки, категории, страница приложения со
  * «скриншотами», оценками и отзывами, загрузка (с кольцом прогресса и в доке) и удаление.
  */
 public final class StoreApp implements OsApp {

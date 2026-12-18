@@ -1481,6 +1481,7 @@ public final class TubeApp implements OsApp {
         for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), tx, y + 2 + i * 10, Theme.TEXT, true, tw2);
         text(g, v.channel() != null ? v.channel() : "", tx, y + 24, Theme.TEXT2, false, tw2);
         text(g, meta(v), tx, y + 34, Theme.TEXT3, false, tw2);
+        hitIn(x, y, cw, th, () -> openVideo(v, -1));              // строка — раньше крестика: щелчки проверяются с конца
         if (hv > 0.3F) {
             boolean overX = in(x + cw - 14, y + 2, 13, 13, mx, my);
             Ui.iconButton(g, OsAtlas.G_X, x + cw - 14, y + 2, 13, Theme.TEXT2, overX);
@@ -1489,7 +1490,6 @@ public final class TubeApp implements OsApp {
                 remove.run();
             });
         }
-        hitIn(x, y, cw, th, () -> openVideo(v, -1));
         return y + th;
     }
 

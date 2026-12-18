@@ -377,13 +377,14 @@ public final class WeatherApp implements OsApp {
             textRight(g, tr("os.retrotech.weather.hl", WorldInfo.degrees(hl[1]), WorldInfo.degrees(hl[0])), cx + cw - 5, cy + ch - 11, DIM, false,
                     cw - 16 - condW);
             int k = i;
+            hits.add(new Hit(cx, Math.max(cy, top - 2), cw, ch, () -> select(k)));      // карточка — раньше крестика
             if (!v.mine() && over) {                                   // убрать место
-                boolean overX = in(cx + cw - 12, cy - 3, 13, 13, mx, my);
-                disc(g, cx + cw - 11, cy - 3, 12, overX ? 0xFFFF453A : 0xCC000000);
-                glyph(g, OsAtlas.G_X, cx + cw - 8, cy, WHITE);
-                hits.add(new Hit(cx + cw - 12, cy - 3, 13, 13, () -> remove(k)));
+                int bx = cx + cw - 14, by = cy + 3;
+                boolean overX = in(bx, by, 11, 11, mx, my);
+                disc(g, bx, by, 11, overX ? 0xFFFF453A : 0x99000000);
+                glyph(g, OsAtlas.G_X, bx + (11 - OsAtlas.G_X.w()) / 2, by + (11 - OsAtlas.G_X.h()) / 2, WHITE);
+                hits.add(new Hit(bx - 1, by - 1, 13, 13, () -> remove(k)));
             }
-            hits.add(new Hit(cx, Math.max(cy, top - 2), cw, ch, () -> select(k)));
         }
     }
 

@@ -191,7 +191,7 @@ public class OsScreen extends Screen {
         return !SYSTEM.contains(id) && Installed.has(id);
     }
 
-    /** Страница приложения в «Грядке» (remove — сразу спросить об удалении). */
+    /** Страница приложения в PearStore (remove — сразу спросить об удалении). */
     public void showInStore(String id, boolean remove) {
         if (remove) store.askRemoveFromOutside(id);
         else store.show(id);
@@ -305,7 +305,13 @@ public class OsScreen extends Screen {
         notify(shop == 1 ? tools : food, title, body);
     }
 
+    /** Сколько раз приложения «нажали кнопку» (по звуку щелчка): по нему окно отличает кнопку от пустого заголовка. */
+    int clicks;
+    private int shownWall = -1, fromWall = -1;
+    private long wallAt;
+
     public void click() {
+        clicks++;
         if (OsConfig.CLICKS.get()) {
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.8F, 0.18F));
         }
@@ -420,7 +426,24 @@ public class OsScreen extends Screen {
 
         OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
         int wall = Mth.clamp(wallpaper(), 0, OsAtlas.WALLPAPERS.length - 1);
-        OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);
+        // смена обоев — плавный переход (0,5 с), потом снова одна картинка
+        if (wall != shownWall) {
+            if (shownWall >= 0) {
+                fromWall = shownWall;
+                wallAt = System.nanoTime();
+            }
+            shownWall = wall;
+        }
+        float wa = fromWall >= 0 ? (System.nanoTime() - wallAt) / 5e8F : 1;
+        if (wa < 1) {
+            OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[fromWall]), 0, 0, OsDraw.W, OsDraw.H);
+            OsDraw.tint(1, 1, 1, Anim.easeOut(wa));
+            OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);
+            OsDraw.untint();
+        } else {
+            fromWall = -1;
+            OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);
+        }
         boolean edit = widgets.editing(), lp = launchpad.visible();
         if (!lp) widgets.render(g, (!edit && covered(mx, my)) || overChrome ? -999 : hx, hy, pt);
         if (!edit) windows.render(g, overChrome || lp ? -999 : hx, hy, pt);

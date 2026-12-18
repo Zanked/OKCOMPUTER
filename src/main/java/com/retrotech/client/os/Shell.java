@@ -294,6 +294,8 @@ final class Shell {
             float hw = Anim.to(Anim.key(4, 0, 50), pop == Pop.WIFI || in(wx - 3, 0, 17, MENU_H, mx, my) && pop == Pop.NONE, 1.5F);
             if (hw > 0.02F) rect(g, wx - 3, 1, 17, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * hw)));
             glyph(g, OsAtlas.G_WIFI, wx, 3, Theme.alpha(fg, 0x40));
+            float ca = (System.nanoTime() - Desk.wifiOnAt) / 1e9F;              // включили — дуги «ищут сеть» 0,9 с
+            if (!Desk.wifiOff() && ca < 0.9F) bars = 1 + (int) (ca / 0.15F) % 3;
             if (!Desk.wifiOff()) glyph(g, bars >= 3 ? OsAtlas.G_WIFI : bars == 2 ? OsAtlas.G_WIFI2 : OsAtlas.G_WIFI1, wx, 3, fg);
             x -= 18;
         } else wifiX = W;
@@ -327,7 +329,7 @@ final class Shell {
     // ------------------------------------------------------------------ dock: перетаскивание иконок
     /** Нажали на приложение k (ещё не ясно — щелчок или перенос); тащат приложение dragK. */
     private int pressK = -1, dragK = -1, pressX, pressY, dragX, dragY;
-    private long poofAt;
+    private long poofAt, trashAt;
     private int poofX, poofY;
 
     /** Вытащили из дока выше этой линии — отпустишь, и иконка уберётся. */
@@ -343,16 +345,34 @@ final class Shell {
 
     private void dockBody(GuiGraphics g, int mx, int my, int off) {
         int dy = DOCK_Y + off;
-        if (Glass.ON) Glass.clear(g, DOCK_X, dy, DOCK_W, DOCK_H, 6);
+        int n = os.apps.length;
+        boolean dragging = dragK >= 0 && dragK < n;
+        // увеличение под курсором, как в macOS: значки растут и раздвигают соседей, док растягивается
+        boolean magOn = !dragging && pop == Pop.NONE && dockHide < 0.5F && in(DOCK_X - 6, dy - 10, DOCK_W + 12, DOCK_H + 12, mx, my);
+        float[] mag = new float[n + 2], ext = new float[n + 2];
+        float extra = 0;
+        for (int s = 0; s <= n + 1; s++) {
+            float d = Math.abs(mx - (slotX(s) + 14)) / 46F;
+            float t = magOn && d < 1 ? 1 + 0.30F * (float) (0.5 + 0.5 * Math.cos(d * Math.PI)) : 1;
+            mag[s] = Anim.value(Anim.key(s, 3, 64), t, 2.2F);
+            ext[s] = 28 * (mag[s] - 1);
+            extra += ext[s];
+        }
+        float[] shift = new float[n + 2];
+        float acc = -extra / 2;
+        for (int s = 0; s <= n + 1; s++) {
+            shift[s] = acc + ext[s] / 2;
+            acc += ext[s];
+        }
+        int ex = Math.round(extra / 2);
+        if (Glass.ON) Glass.clear(g, DOCK_X - ex, dy, DOCK_W + 2 * ex, DOCK_H, 6);
         else {
-            rect(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK);
-            outline(g, DOCK_X, dy, DOCK_W, DOCK_H, 5, Theme.DOCK_EDGE);
+            rect(g, DOCK_X - ex, dy, DOCK_W + 2 * ex, DOCK_H, 5, Theme.DOCK);
+            outline(g, DOCK_X - ex, dy, DOCK_W + 2 * ex, DOCK_H, 5, Theme.DOCK_EDGE);
         }
         String tip = null;
         int tipX = 0;
         float tipA = 0;
-        int n = os.apps.length;
-        boolean dragging = dragK >= 0 && dragK < n;
         boolean overTrash = dragging && overTrash(dragX, dragY, dy);
         boolean inside = dragging && !outOfDock(dragY) && !overTrash;
         int gap = inside ? insertAt(n) : -1;
@@ -369,41 +389,46 @@ final class Shell {
             int x = app != null ? Math.round(Anim.value(Anim.key(os.idOf(app).hashCode(), 7, 61), target, 1.4F)) : target;
             boolean over = dragK < 0 && in(slotX(s) - 2, dy, SLOT, DOCK_H, mx, my) || s == n + 1 && (overTrash || pop == Pop.TRASH);
             float lift = Anim.to(Anim.key(s, 0, 60), over, 1.3F);
-            float yf = dy + 4 - 4 * lift;
-            if (app != null && app == bounceApp) {
-                float age = (System.nanoTime() - bounceAt) / 1e9F;
-                if (age < 0.7F) yf -= 7 * (float) Math.abs(Math.sin(age * Math.PI / 0.35F)) * (1 - age / 0.7F);
-            }
-            int y = (int) Math.floor(yf);
+            float sc = mag[s];
+            float yf = dy + 4 - (magOn ? 0 : 4 * lift);
+            float bAge = -1;
+            if (app != null && app == bounceApp) bAge = (System.nanoTime() - bounceAt) / 1e9F;
+            if (s == n + 1 && trashAt > 0) bAge = (System.nanoTime() - trashAt) / 1e9F * 1.4F;   // корзина «глотает»
+            if (bAge >= 0 && bAge < 0.7F) yf -= 7 * (float) Math.abs(Math.sin(bAge * Math.PI / 0.35F)) * (1 - bAge / 0.7F);
+            float xf = x + shift[s] - 14 * (sc - 1);           // растём от центра вверх: низ значка на месте
+            yf -= 28 * (sc - 1);
+            int y = (int) Math.floor(yf), ix = (int) Math.floor(xf);
             g.pose().pushPose();
-            g.pose().translate(0, yf - y, 0);
+            g.pose().translate(xf - ix, yf - y, 0);
             float dl = app != null ? os.downloadProgress(app) : -1;
             if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.85F);
             Sprite icon = s == 0 ? OsAtlas.APP_LAUNCHPAD : app != null ? os.icons[k]
                     : Desk.trash().isEmpty() && !overTrash ? OsAtlas.APP_TRASH : OsAtlas.APP_TRASH_FULL;
-            Glass.appIcon(g, icon, x, y, 1);
+            Glass.appIcon(g, icon, ix, y, sc);
             if (dl >= 0) {
                 untint();
-                disc(g, x + 6, y + 6, 16, 0x99000000);
-                ring(g, x + 14, y + 14, 6, dl, Theme.WHITE);
+                int c = Math.round(14 * sc);
+                disc(g, ix + c - 8, y + c - 8, 16, 0x99000000);
+                ring(g, ix + c, y + c, 6, dl, Theme.WHITE);
             }
             g.pose().popPose();
+            x = Math.round(x + shift[s]);                     // дальше — центр значка с учётом раздвижки
             boolean on = app != null ? os.running(app) : s == 0 && os.launchpad.visible();
             if (on) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
             int badge = app == null ? 0 : os.idOf(app).equals("food") ? com.retrotech.client.ClientOrders.active(0)
                     : os.idOf(app).equals("tools") ? com.retrotech.client.ClientOrders.active(1)
                     : app == os.chat() ? com.retrotech.client.chat.ClientChat.unreadTotal()
                     : os.idOf(app).equals("mail") ? com.retrotech.client.apps.ClientApps.unreadMail() : 0;
-            if (badge > 0) Ui.counter(g, x + 25, y - 2, badge, 0xFFFF3B30, Theme.WHITE);
+            if (badge > 0) Ui.counter(g, x + 14 + Math.round(11 * sc), y - 2, badge, 0xFFFF3B30, Theme.WHITE);
             if (lift > tipA && pop == Pop.NONE && !dragging) {
                 tipA = lift;
                 tip = s == 0 ? "Launchpad" : app != null ? app.title() : tr("os.retrotech.shell.trash");
                 tipX = x + 14;
             }
         }
-        int sx = DOCK_X + 4 + APPS * SLOT + 4;
+        int sx = DOCK_X + 4 + APPS * SLOT + 4 + Math.round(shift[Math.min(APPS, n + 1)] - ext[Math.min(APPS, n + 1)] / 2);
         fill(g, sx, dy + 6, 1, DOCK_H - 12, Theme.dark ? 0x33FFFFFF : 0x26000000);
-        if (tip != null && tipA > 0.35F) tooltip(g, tip, tipX, dy - 4 - Math.round(3 * (1 - tipA)));
+        if (tip != null && tipA > 0.35F) tooltip(g, tip, tipX, dy - 4 - (magOn ? 9 : 0) - Math.round(3 * (1 - tipA)));
         // перетаскиваемая иконка — под мышью; вытащили из дока — полупрозрачная с подписью «Убрать» / «В корзину»
         if (dragging) {
             OsApp app = os.apps[dragK];
@@ -867,6 +892,7 @@ final class Shell {
             Installed.remove(id);
             Desk.toTrash(id);
         } else Desk.unpin(id);
+        trashAt = System.nanoTime();
         Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
                 net.minecraft.sounds.SoundEvents.BUNDLE_INSERT, 0.9F, 0.6F));
     }

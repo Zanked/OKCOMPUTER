@@ -140,8 +140,12 @@ public final class Desk {
         return d().wifiOff;
     }
 
+    /** Когда Wi-Fi включили (для анимации поиска сети). */
+    public static long wifiOnAt;
+
     public static void wifi(boolean on) {
         if (d().wifiOff == !on) return;
+        if (on) wifiOnAt = System.nanoTime();
         d().wifiOff = !on;
         changed();
     }

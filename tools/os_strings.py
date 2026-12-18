@@ -371,7 +371,9 @@ for k, ru, en in (("food", "Еда с доставкой котом", "Food deli
                   ("music", "Пластинки, папка и радио", "Discs, folder and radio"), ("tube", "Видео без конца", "Endless videos"),
                   ("chat", "Пиши друзьям на сервере", "Chat with server friends"), ("notes", "Идеи, списки и планы", "Ideas, lists and plans"),
                   ("calc", "Считает стаки и не только", "Counts stacks and more"), ("calendar", "Планы, напоминания, луна", "Plans, reminders, moon"),
-                  ("store", "Приложения для ParanoidOS", "Apps for ParanoidOS"), ("settings", "Обои, тема и звук", "Wallpaper, theme, sound")):
+                  ("store", "Приложения для ParanoidOS", "Apps for ParanoidOS"), ("settings", "Обои, тема и звук", "Wallpaper, theme, sound"),
+                  ("mail", "Письма и посылки друзьям", "Letters and parcels"), ("weather", "Прогноз по таймерам мира", "Forecast from world timers"),
+                  ("bank", "Изумруды на карте", "Emeralds on a card")):
     S(f"os.retrotech.store.sub.{k}", ru, en, 150)
 for k, ru, en in ((0, "Главная", "Discover"), (1, "Работа", "Work"), (2, "Развлечения", "Fun"), (3, "Утилиты", "Utilities"), (4, "Мои приложения", "My Apps")):
     S(f"os.retrotech.store.nav{k}", ru, en, 88)
@@ -558,6 +560,29 @@ S("os.retrotech.ctx.edit_widgets", "Изменить виджеты…", "Edit W
 S("os.retrotech.ctx.next_wall", "Следующие обои", "Next Wallpaper", 170)
 S("os.retrotech.ctx.wallpapers", "Обои и оформление…", "Wallpaper & Appearance…", 170)
 S("os.retrotech.dock.remove", "Убрать", "Remove", 80)
+S("os.retrotech.shell.trash", "Корзина", "Trash", 120)
+S("os.retrotech.trash.title", "Корзина", "Trash", 90, True)
+S("os.retrotech.trash.empty", "Корзина пуста", "Trash is empty", 160, True)
+S("os.retrotech.trash.drop", "Перетащи сюда значок из дока", "Drag a Dock icon here", 164)
+S("os.retrotech.trash.clear", "Очистить", "Empty", 60)
+S("os.retrotech.trash.hint", "Нажми на значок, и он вернётся", "Click an icon to put it back", 170)
+S("os.retrotech.trash.to", "В корзину", "Move to Trash", 90)
+S("os.retrotech.trash.back", "Вернулось из корзины", "Back from the Trash", 125)
+S("os.retrotech.dock.full", "Док заполнен", "Dock is full", 120, True)
+S("os.retrotech.dock.full_body", "Убери лишний значок", "Remove an icon first", 125)
+S("os.retrotech.wifi.connected", "Подключено", "Connected", 150, True)
+S("os.retrotech.wifi.net", "Сеть", "Network", 120, True)
+S("os.retrotech.wifi.sub", "%s мс · %s в сети", "%s ms · %s online", 118)
+S("os.retrotech.wifi.ping", "Задержка", "Latency", 80)
+S("os.retrotech.wifi.max", "до %s мс", "up to %s ms", 70)
+S("os.retrotech.wifi.signal3", "Сигнал отличный", "Excellent signal", 150)
+S("os.retrotech.wifi.signal2", "Сигнал хороший", "Good signal", 150)
+S("os.retrotech.wifi.signal1", "Сигнал слабый", "Weak signal", 150)
+S("os.retrotech.wifi.off", "Wi-Fi выключен", "Wi-Fi is off", 150)
+S("os.retrotech.wifi.off_hint", "PearTube не грузит видео", "PearTube can't load videos", 150)
+S("os.retrotech.tube.offline.title", "Нет подключения", "No connection", 220, True)
+S("os.retrotech.tube.offline.line", "Wi-Fi выключен в строке меню", "Wi-Fi is turned off in the menu bar", 220)
+S("os.retrotech.tube.offline.on", "Включить Wi-Fi", "Turn Wi-Fi On", 120)
 S("os.retrotech.lp.search", "Поиск", "Search", 100)
 S("os.retrotech.lp.none", "Ничего не нашлось", "No results", 300)
 S("os.retrotech.lp.close", "Закрыть Launchpad", "Close Launchpad", 170)

@@ -40,6 +40,8 @@ public final class TubeApp implements OsApp {
     private int w = 440, h = 268;
     private final TubeSession session = new TubeSession();
     private final VideoLibPanel noLib = new VideoLibPanel(RED);
+    private final OfflinePanel noNet = new OfflinePanel(RED);
+    private boolean offline;
 
     private enum View { HOME, SEARCH, WATCH, CHANNEL, SUBS, LATER, HISTORY, SHORTS, PLAYLISTS, PLAYLIST, ACCOUNT }
 
@@ -268,6 +270,22 @@ public final class TubeApp implements OsApp {
             noLib.render(g, 0, 0, w, h, mx, my);
             return;
         }
+        if (com.retrotech.client.os.Desk.wifiOff()) {           // Wi-Fi выключен в строке меню — сети нет
+            if (!offline) {
+                offline = true;
+                try {
+                    session.stop();
+                } catch (Throwable ignored) {
+                    // остановили как смогли
+                }
+            }
+            hits.clear();
+            topHits.clear();
+            rect(g, 0, 0, w, h, 0, Theme.BG);
+            noNet.render(g, 0, 0, w, h, mx, my);
+            return;
+        }
+        offline = false;
         if (crashed != null) {
             hits.clear();
             topHits.clear();
@@ -2756,6 +2774,7 @@ public final class TubeApp implements OsApp {
     @Override
     public boolean click(int mx, int my) {
         if (!VideoLib.ok()) return noLib.click(mx, my);
+        if (com.retrotech.client.os.Desk.wifiOff()) return noNet.click(mx, my);
         try {
             return clickSafe(mx, my);
         } catch (Throwable t) {

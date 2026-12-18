@@ -108,6 +108,15 @@ public final class Installed {
         return done;
     }
 
+    /** Вернуть из корзины — сразу, без скачивания. */
+    public static void restore(String id) {
+        if (!has(id)) {
+            d().installed.add(id);
+            version++;
+            save();
+        }
+    }
+
     public static void remove(String id) {
         if (d().installed.remove(id)) {
             version++;

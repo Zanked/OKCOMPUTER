@@ -156,14 +156,14 @@ public class OsScreen extends Screen {
         java.util.List<Sprite> ic = new java.util.ArrayList<>();
         for (String id : Desk.dock()) {
             int k = java.util.Arrays.asList(IDS).indexOf(id);
-            if (k < 0 || a.contains(all[k])) continue;
+            if (k < 0 || a.contains(all[k]) || a.size() >= Desk.MAX_DOCK) continue;
             if (installed(id) || Installed.downloading(id)) {
                 a.add(all[k]);
                 ic.add(ICONS[k]);
             }
         }
         for (int k = 0; k < IDS.length; k++) {
-            if (!a.contains(all[k]) && windows.running(all[k])) {
+            if (!a.contains(all[k]) && windows.running(all[k]) && a.size() < Desk.MAX_DOCK) {
                 a.add(all[k]);
                 ic.add(ICONS[k]);
             }

@@ -1165,6 +1165,7 @@ public final class StoreApp implements OsApp {
             os.click();
             Installed.cancel(id);
             Installed.remove(id);
+            com.retrotech.client.os.Desk.toTrash(id);
             confirmRemove = null;
         }));
         g.pose().popPose();
@@ -1339,6 +1340,7 @@ public final class StoreApp implements OsApp {
             if (key == InputConstants.KEY_RETURN) {
                 Installed.cancel(confirmRemove);
                 Installed.remove(confirmRemove);
+                com.retrotech.client.os.Desk.toTrash(confirmRemove);
                 confirmRemove = null;
             }
             return key != InputConstants.KEY_ESCAPE;

@@ -1374,6 +1374,49 @@ def folder28():
     return im
 C["app_folder"] = folder28()
 
+# ---- корзина в доке (как в macOS: серебристое ведро с решёткой; полная — с мятыми листами)
+def trash28(full):
+    im = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); px = im.load()
+    ink, rim = hexc("7E8594"), hexc("FDFEFF")
+    top_c, bot_c, rib = hexc("EEF1F6"), hexc("B7BDC9"), hexc("9EA5B3")
+    y0, y1 = 9, 25                                   # корпус: сверху 18 px, книзу сужается до 14
+    for y in range(y0, y1 + 1):
+        t = (y - y0) / (y1 - y0)
+        half = 9 - round(2 * t)
+        xl, xr = 14 - half, 13 + half
+        col = mix(top_c, bot_c, t)
+        for x in range(xl, xr + 1):
+            c = (dither_q(col[0], x, y, 8), dither_q(col[1], x, y, 8), dither_q(col[2], x, y, 8), 255)
+            if (x - xl) % 3 == 2 and xl < x < xr and y0 + 2 <= y <= y1 - 2: c = mix(c, rib, 0.55)   # решётка
+            if x in (xl, xr) or y == y1: c = ink
+            px[x, y] = c
+        if y == y0 + 1:
+            for x in range(xl + 1, xr): px[x, y] = rim
+    for x in range(5, 23): px[x, y0] = ink                     # кромка
+    def lid(top):
+        for x in range(4, 24): px[x, top] = ink; px[x, top + 2] = ink
+        for x in range(5, 23): px[x, top + 1] = mix(hexc("F4F6F9"), hexc("CDD2DB"), (x - 5) / 17)
+        px[4, top + 1] = ink; px[23, top + 1] = ink
+        for x in range(11, 17): px[x, top - 2] = ink
+        px[11, top - 1] = ink; px[16, top - 1] = ink
+    if full:                                         # листы торчат из ведра, крышка приподнята
+        W_ = (250, 250, 252, 255); S_ = (196, 202, 214, 255)
+        for (cx, cy, r) in ((9.5, 7.5, 2.6), (14, 6.6, 3.2), (18.5, 7.8, 2.5)):
+            for y in range(28):
+                for x in range(28):
+                    d = (x + .5 - cx) ** 2 + (y + .5 - cy) ** 2
+                    if d <= r * r and 4 < y < y0:
+                        px[x, y] = S_ if d > (r - 1) ** 2 or (x * 3 + y) % 5 == 0 else W_
+        lid(2)
+    else:
+        lid(5)
+    # мягкая тень под ведром
+    for x in range(7, 21): 
+        if px[x, 26][3] == 0: px[x, 26] = (0, 0, 0, 40)
+    return im
+C["app_trash"] = trash28(False)
+C["app_trash_full"] = trash28(True)
+
 # ---- ParanoidOS brand: the pear, colour, 22x28 (стебель, лист, грушевидное тело с бликом)
 def pear_logo():
     W_, H_ = 22, 28; im = Image.new("RGBA", (W_, H_), (0, 0, 0, 0)); px = im.load()

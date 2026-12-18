@@ -32,7 +32,7 @@ final class Shell {
     }
     private static final int CC_W = 150, CC_X = W - CC_W - 4, CC_Y = 14, CC_H = 184;
 
-    private enum Pop { NONE, LOGO, CC, CONTEXT }
+    private enum Pop { NONE, LOGO, CC, CONTEXT, WIFI, TRASH }
 
     private final OsScreen os;
     private Pop pop = Pop.NONE;
@@ -40,7 +40,7 @@ final class Shell {
     private long bounceAt;
     /** Слайдер пункта управления, который сейчас тянут: 0 — яркость, 1 — громкость. */
     private int dragging = -1;
-    private int ccIconX = W, noteX = W, clockX = W, clockW;
+    private int ccIconX = W, noteX = W, clockX = W, clockW, wifiX = W;
     /** Меню, которое сейчас гаснет (для плавного закрытия), и когда оно открылось / закрылось. */
     private Pop fading = Pop.NONE;
     private long popAt, fadeAt;
@@ -194,6 +194,8 @@ final class Shell {
                 case LOGO -> menu(g, logoItems(), 4, MENU_H + 1, pop != Pop.NONE ? mx : -999, my);
                 case CONTEXT -> menu(g, ctxItems, ctxX, ctxY, pop != Pop.NONE ? mx : -999, my);
                 case CC -> controlCenter(g, pop != Pop.NONE ? mx : -999, my, pt);
+                case WIFI -> wifiMenu(g, pop != Pop.NONE ? mx : -999, my);
+                case TRASH -> trashStack(g, pop != Pop.NONE ? mx : -999, my);
                 default -> {}
             }
         } finally {
@@ -202,14 +204,48 @@ final class Shell {
         g.pose().popPose();
     }
 
-    /** Сила «сигнала» 1–3 по задержке до сервера; 0 — не в сети. */
-    private static int wifiBars() {
+    /** Задержка до сервера в мс; −1 — не в сети. */
+    private static int ping() {
         var mc = Minecraft.getInstance();
         var conn = mc.getConnection();
-        if (conn == null || mc.player == null) return 0;
+        if (conn == null || mc.player == null) return -1;
         var info = conn.getPlayerInfo(mc.player.getUUID());
-        int ping = info != null ? info.getLatency() : 0;
-        return ping < 150 ? 3 : ping < 400 ? 2 : 1;
+        return info != null ? Math.max(0, info.getLatency()) : 0;
+    }
+
+    /** Сила «сигнала» 1–3 по задержке до сервера; 0 — не в сети. */
+    private static int wifiBars() {
+        int ping = ping();
+        return ping < 0 ? 0 : ping < 150 ? 3 : ping < 400 ? 2 : 1;
+    }
+
+    /** Задержка за последние 48 секунд (по замеру в секунду) — для графика в меню Wi-Fi. */
+    private static final int[] PINGS = new int[48];
+    private static int pingN;
+    private static long pingAt;
+
+    private static void samplePing() {
+        long now = System.nanoTime();
+        if (now - pingAt < 1_000_000_000L) return;
+        pingAt = now;
+        int p = ping();
+        if (p < 0) return;
+        PINGS[pingN % PINGS.length] = p;
+        pingN++;
+    }
+
+    private static String netName() {
+        var mc = Minecraft.getInstance();
+        var sd = mc.getCurrentServer();
+        if (sd != null && sd.name != null && !sd.name.isBlank()) return sd.name;
+        var sp = mc.getSingleplayerServer();
+        if (sp != null) return sp.getWorldData().getLevelName();
+        return tr("os.retrotech.wifi.net");
+    }
+
+    private static int online() {
+        var conn = Minecraft.getInstance().getConnection();
+        return conn != null ? Math.max(1, conn.getOnlinePlayers().size()) : 1;
     }
 
     private void menuBar(GuiGraphics g, int mx, int my) {
@@ -249,14 +285,18 @@ final class Shell {
         if (hc > 0.02F) rect(g, ccIconX - 3, 1, 15, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * hc)));
         glyph(g, OsAtlas.G_CC, ccIconX, 1, fg);
         x = ccIconX - 8;
-        // Wi-Fi: дуги по пингу до сервера (в одиночной игре — всегда полный сигнал)
+        // Wi-Fi: дуги по пингу до сервера (в одиночной игре — всегда полный сигнал); щелчок — меню сети
+        samplePing();
         int bars = wifiBars();
         if (bars > 0) {
             int wx = x - 11;
+            wifiX = wx;
+            float hw = Anim.to(Anim.key(4, 0, 50), pop == Pop.WIFI || in(wx - 3, 0, 17, MENU_H, mx, my) && pop == Pop.NONE, 1.5F);
+            if (hw > 0.02F) rect(g, wx - 3, 1, 17, MENU_H - 2, 2, Theme.alpha(Theme.dark ? 0x33FFFFFF : 0x1F000000, (int) ((Theme.dark ? 0x33 : 0x1F) * hw)));
             glyph(g, OsAtlas.G_WIFI, wx, 3, Theme.alpha(fg, 0x40));
-            glyph(g, bars >= 3 ? OsAtlas.G_WIFI : bars == 2 ? OsAtlas.G_WIFI2 : OsAtlas.G_WIFI1, wx, 3, fg);
-            x -= 16;
-        }
+            if (!Desk.wifiOff()) glyph(g, bars >= 3 ? OsAtlas.G_WIFI : bars == 2 ? OsAtlas.G_WIFI2 : OsAtlas.G_WIFI1, wx, 3, fg);
+            x -= 18;
+        } else wifiX = W;
         if (MusicPlayer.current() != null) {
             noteX = x - 9;
             boolean over = in(noteX - 3, 0, 15, MENU_H, mx, my) && pop == Pop.NONE;
@@ -313,9 +353,10 @@ final class Shell {
         float tipA = 0;
         int n = os.apps.length;
         boolean dragging = dragK >= 0 && dragK < n;
-        boolean inside = dragging && !outOfDock(dragY);
+        boolean overTrash = dragging && overTrash(dragX, dragY, dy);
+        boolean inside = dragging && !outOfDock(dragY) && !overTrash;
         int gap = inside ? insertAt(n) : -1;
-        // слот 0 — Launchpad, 1..n — приложения, n+1 — папка с музыкой
+        // слот 0 — Launchpad, 1..n — приложения, n+1 — корзина
         for (int s = 0; s <= n + 1; s++) {
             int k = s - 1;
             OsApp app = k >= 0 && k < n ? os.apps[k] : null;
@@ -326,7 +367,7 @@ final class Shell {
                 target = slotX(v + (v >= gap ? 1 : 0) + 1);
             }
             int x = app != null ? Math.round(Anim.value(Anim.key(os.idOf(app).hashCode(), 7, 61), target, 1.4F)) : target;
-            boolean over = dragK < 0 && in(slotX(s) - 2, dy, SLOT, DOCK_H, mx, my);
+            boolean over = dragK < 0 && in(slotX(s) - 2, dy, SLOT, DOCK_H, mx, my) || s == n + 1 && (overTrash || pop == Pop.TRASH);
             float lift = Anim.to(Anim.key(s, 0, 60), over, 1.3F);
             float yf = dy + 4 - 4 * lift;
             if (app != null && app == bounceApp) {
@@ -338,7 +379,8 @@ final class Shell {
             g.pose().translate(0, yf - y, 0);
             float dl = app != null ? os.downloadProgress(app) : -1;
             if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.85F);
-            Sprite icon = s == 0 ? OsAtlas.APP_LAUNCHPAD : app != null ? os.icons[k] : OsAtlas.APP_FOLDER;
+            Sprite icon = s == 0 ? OsAtlas.APP_LAUNCHPAD : app != null ? os.icons[k]
+                    : Desk.trash().isEmpty() && !overTrash ? OsAtlas.APP_TRASH : OsAtlas.APP_TRASH_FULL;
             Glass.appIcon(g, icon, x, y, 1);
             if (dl >= 0) {
                 untint();
@@ -353,26 +395,26 @@ final class Shell {
                     : app == os.chat() ? com.retrotech.client.chat.ClientChat.unreadTotal()
                     : os.idOf(app).equals("mail") ? com.retrotech.client.apps.ClientApps.unreadMail() : 0;
             if (badge > 0) Ui.counter(g, x + 25, y - 2, badge, 0xFFFF3B30, Theme.WHITE);
-            if (lift > tipA && pop == Pop.NONE) {
+            if (lift > tipA && pop == Pop.NONE && !dragging) {
                 tipA = lift;
-                tip = s == 0 ? "Launchpad" : app != null ? app.title() : tr("os.retrotech.shell.folder");
+                tip = s == 0 ? "Launchpad" : app != null ? app.title() : tr("os.retrotech.shell.trash");
                 tipX = x + 14;
             }
         }
         int sx = DOCK_X + 4 + APPS * SLOT + 4;
         fill(g, sx, dy + 6, 1, DOCK_H - 12, Theme.dark ? 0x33FFFFFF : 0x26000000);
         if (tip != null && tipA > 0.35F) tooltip(g, tip, tipX, dy - 4 - Math.round(3 * (1 - tipA)));
-        // перетаскиваемая иконка — под мышью; вытащили из дока — полупрозрачная с подписью «Убрать»
+        // перетаскиваемая иконка — под мышью; вытащили из дока — полупрозрачная с подписью «Убрать» / «В корзину»
         if (dragging) {
             OsApp app = os.apps[dragK];
-            boolean out = outOfDock(dragY);
+            boolean out = outOfDock(dragY) || overTrash;
             g.pose().pushPose();
             g.pose().translate(0, 0, 30);
             if (out) tint(1, 1, 1, 0.6F);
             Glass.appIcon(g, os.icons[dragK], dragX - 14, dragY - 14, 1);
             if (out) {
                 untint();
-                tooltip(g, tr("os.retrotech.dock.remove"), dragX, dragY - 16);
+                tooltip(g, tr(overTrash && os.removable(os.idOf(app)) ? "os.retrotech.trash.to" : "os.retrotech.dock.remove"), dragX, dragY - 16);
             }
             g.pose().popPose();
             if (app == null) dragK = -1;
@@ -403,7 +445,8 @@ final class Shell {
                 os.launchpad.toggle();
             } else if (s == n + 1) {
                 os.click();
-                openFolder();
+                if (pop == Pop.TRASH) closePopover();
+                else openPopover(Pop.TRASH);
             } else {
                 pressK = s - 1;
                 pressX = dragX = mx;
@@ -431,6 +474,13 @@ final class Shell {
         if (k < 0 || k >= os.apps.length) return;
         OsApp app = os.apps[k];
         String id = os.idOf(app);
+        if (overTrash(dragX, dragY, DOCK_Y + dockOffset())) {
+            trashApp(id);
+            poofAt = System.nanoTime();
+            poofX = dragX;
+            poofY = dragY;
+            return;
+        }
         if (outOfDock(dragY)) {
             if (Desk.pinned(id)) {
                 Desk.unpin(id);
@@ -467,7 +517,11 @@ final class Shell {
                 items.add(MenuItem.of(tr("os.retrotech.ctx.open"), OsAtlas.G_GRID, os.launchpad::toggle));
                 items.add(MenuItem.of(tr("os.retrotech.ctx.edit_widgets"), OsAtlas.G_APPEARANCE, os.widgets::startEditing));
             } else if (s == n + 1) {
-                items.add(MenuItem.of(tr("os.retrotech.ctx.open"), OsAtlas.G_FOLDER, Shell::openFolder));
+                items.add(MenuItem.of(tr("os.retrotech.ctx.open"), OsAtlas.G_TRASH, () -> openPopover(Pop.TRASH)));
+                if (!Desk.trash().isEmpty()) {
+                    items.add(MenuItem.SEP);
+                    items.add(MenuItem.danger(tr("os.retrotech.trash.clear"), OsAtlas.G_X, this::emptyTrash));
+                }
             } else {
                 appMenu(items, os.apps[s - 1]);
             }
@@ -491,17 +545,16 @@ final class Shell {
         if (running) items.add(MenuItem.of(tr("os.retrotech.ctx.quit"), OsAtlas.G_X, () -> os.close(app)));
         items.add(MenuItem.SEP);
         if (Desk.pinned(id)) items.add(MenuItem.of(tr("os.retrotech.ctx.unpin"), OsAtlas.G_MINUS, () -> Desk.unpin(id)));
-        else items.add(MenuItem.of(tr("os.retrotech.ctx.pin"), OsAtlas.G_PIN, () -> Desk.pin(id)));
+        else items.add(MenuItem.of(tr("os.retrotech.ctx.pin"), OsAtlas.G_PIN, () -> {
+            if (!Desk.pin(id)) notify(OsAtlas.APP_LAUNCHPAD, tr("os.retrotech.dock.full"), tr("os.retrotech.dock.full_body"));
+        }));
         items.add(MenuItem.of(tr("os.retrotech.ctx.in_store"), OsAtlas.G_STAR, () -> {
             os.launchpad.close();
             os.showInStore(id, false);
         }));
         if (os.removable(id)) {
             items.add(MenuItem.SEP);
-            items.add(MenuItem.danger(tr("os.retrotech.ctx.uninstall"), OsAtlas.G_TRASH, () -> {
-                os.launchpad.close();
-                os.showInStore(id, true);
-            }));
+            items.add(MenuItem.danger(tr("os.retrotech.trash.to"), OsAtlas.G_TRASH, () -> trashApp(id)));
         }
     }
 
@@ -564,6 +617,8 @@ final class Shell {
             case LOGO -> new int[] {4, MENU_H + 1, menuWidth(logoItems()), menuHeight(logoItems())};
             case CONTEXT -> new int[] {ctxX, ctxY, menuWidth(ctxItems), menuHeight(ctxItems)};
             case CC -> new int[] {CC_X, CC_Y, CC_W, CC_H};
+            case WIFI -> wifiRect();
+            case TRASH -> trashRect();
             default -> new int[] {0, 0, 0, 0};
         };
     }
@@ -773,24 +828,200 @@ final class Shell {
                     case LOGO -> clickMenu(logoItems(), r[0], r[1], mx, my);
                     case CONTEXT -> clickMenu(ctxItems, r[0], r[1], mx, my);
                     case CC -> clickControlCenter(mx, my);
+                    case WIFI -> clickWifi(mx, my);
+                    case TRASH -> clickTrash(mx, my);
                     default -> {}
                 }
                 return true;
             }
             Pop was = pop;
             closePopover();
-            if (my >= MENU_H + 1) return true;       // клик мимо меню только закрывает его
+            if (my >= MENU_H + 1 && was != Pop.TRASH) return true;       // клик мимо меню только закрывает его
             if (was == Pop.LOGO && in(2, 0, 19, MENU_H, mx, my)) return true;
             if (was == Pop.CC && in(ccIconX - 3, 0, 15, MENU_H, mx, my)) return true;
+            if (was == Pop.WIFI && in(wifiX - 3, 0, 17, MENU_H, mx, my)) return true;
+            if (was == Pop.TRASH && my >= DOCK_Y + dockOffset() && in(slotX(os.apps.length + 1) - 2, DOCK_Y + dockOffset(), SLOT, DOCK_H, mx, my)) return true;
             if (was == Pop.CONTEXT) return true;
         }
         if (my < MENU_H + 1) {
             if (in(2, 0, 19, MENU_H, mx, my)) { os.click(); openPopover(Pop.LOGO); }
             else if (in(ccIconX - 3, 0, 15, MENU_H, mx, my)) { os.click(); openPopover(Pop.CC); }
+            else if (wifiX < W && in(wifiX - 3, 0, 17, MENU_H, mx, my)) { os.click(); openPopover(Pop.WIFI); }
             else if (in(noteX - 3, 0, 15, MENU_H, mx, my)) { os.click(); MusicPlayer.toggle(); }
             else if (clockW > 0 && in(clockX, 0, clockW, MENU_H, mx, my)) { os.click(); closePopover(); os.nc.toggle(); }
             return true;
         }
         return pressDock(mx, my);
+    }
+
+    // ------------------------------------------------------------------ корзина
+    private boolean overTrash(int x, int y, int dy) {
+        return in(slotX(os.apps.length + 1) - 4, dy - 8, SLOT + 4, DOCK_H + 8, x, y);
+    }
+
+    /** Приложение — в корзину: удаляемое уходит туда целиком (его можно вернуть), системное просто убирается из дока. */
+    void trashApp(String id) {
+        os.launchpad.close();
+        if (os.removable(id)) {
+            Installed.cancel(id);
+            Installed.remove(id);
+            Desk.toTrash(id);
+        } else Desk.unpin(id);
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.BUNDLE_INSERT, 0.9F, 0.6F));
+    }
+
+    private void emptyTrash() {
+        if (Desk.trash().isEmpty()) return;
+        Desk.emptyTrash();
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.BOOK_PAGE_TURN, 1.2F, 0.9F));
+    }
+
+    private static final int TR_COLS = 4, TR_CELL = 44, TR_W = TR_COLS * TR_CELL + 12;
+
+    private int[] trashRect() {
+        int n = Desk.trash().size();
+        int rows = (n + TR_COLS - 1) / TR_COLS;
+        int h = n == 0 ? 64 : 26 + rows * 46 + 16;
+        int cx = slotX(os.apps.length + 1) + 14;
+        int x = Math.max(4, Math.min(W - TR_W - 4, cx - TR_W / 2));
+        return new int[] {x, DOCK_Y + dockOffset() - h - 7, TR_W, h};
+    }
+
+    private void trashStack(GuiGraphics g, int mx, int my) {
+        int[] r = trashRect();
+        int x = r[0], y = r[1], w = r[2], h = r[3];
+        panel(g, x, y, w, h);
+        // хвостик к значку корзины
+        int cx = slotX(os.apps.length + 1) + 14, col = Glass.ON ? 0xCCF2F2F6 : Theme.POPOVER;
+        for (int i = 0; i < 5; i++) fill(g, cx - 4 + i, y + h + i, 9 - 2 * i, 1, col);
+        java.util.List<String> items = Desk.trash();
+        if (items.isEmpty()) {
+            int iy = y + 12;
+            glyphCentered(g, OsAtlas.G_TRASH, x + w / 2, iy + 4, Theme.TEXT3);
+            textCentered(g, tr("os.retrotech.trash.empty"), x + w / 2, iy + 16, Theme.TEXT, true, w - 12);
+            textCentered(g, tr("os.retrotech.trash.drop"), x + w / 2, iy + 28, Theme.TEXT2, false, w - 12);
+            return;
+        }
+        text(g, tr("os.retrotech.trash.title"), x + 9, y + 8, Theme.TEXT, true, 90);
+        String clear = tr("os.retrotech.trash.clear");
+        int cw = width(clear, false) + 12, bx = x + w - cw - 6;
+        boolean oc = in(bx, y + 5, cw, 13, mx, my);
+        pill(g, bx, y + 5, cw, 13, oc ? Theme.BAD : Theme.dark ? 0x22FFFFFF : 0x12000000);
+        textCentered(g, clear, bx + cw / 2, y + 8, oc ? Theme.WHITE : Theme.BAD, false, cw);
+        fill(g, x + 6, y + 22, w - 12, 1, Theme.SEP);
+        for (int i = 0; i < items.size(); i++) {
+            String id = items.get(i);
+            int k = java.util.Arrays.asList(OsScreen.IDS).indexOf(id);
+            if (k < 0) continue;
+            int ix = x + 6 + (i % TR_COLS) * TR_CELL, iy = y + 26 + (i / TR_COLS) * 46;
+            boolean over = in(ix, iy, TR_CELL, 44, mx, my);
+            if (over) rect(g, ix, iy, TR_CELL, 44, 4, Theme.dark ? 0x22FFFFFF : 0x14000000);
+            Glass.appIcon(g, OsScreen.ICONS[k], ix + 8, iy + 3, 1);
+            OsApp a = os.app(id);
+            textCentered(g, a != null ? a.title() : id, ix + TR_CELL / 2, iy + 33, over ? Theme.TEXT : Theme.TEXT2, false, TR_CELL - 2);
+        }
+        textCentered(g, tr("os.retrotech.trash.hint"), x + w / 2, y + h - 12, Theme.TEXT3, false, w - 10);
+    }
+
+    private boolean clickTrash(int mx, int my) {
+        int[] r = trashRect();
+        int x = r[0], y = r[1], w = r[2];
+        java.util.List<String> items = Desk.trash();
+        if (items.isEmpty()) return true;
+        String clear = tr("os.retrotech.trash.clear");
+        int cw = width(clear, false) + 12, bx = x + w - cw - 6;
+        if (in(bx, y + 5, cw, 13, mx, my)) {
+            os.click();
+            emptyTrash();
+            return true;
+        }
+        for (int i = 0; i < items.size(); i++) {
+            int ix = x + 6 + (i % TR_COLS) * TR_CELL, iy = y + 26 + (i / TR_COLS) * 46;
+            if (!in(ix, iy, TR_CELL, 44, mx, my)) continue;
+            String id = items.get(i);
+            Desk.untrash(id);
+            Installed.restore(id);
+            Desk.pin(id);
+            int k = java.util.Arrays.asList(OsScreen.IDS).indexOf(id);
+            OsApp a = os.app(id);
+            if (k >= 0 && a != null) {
+                bounce(a);
+                notify(OsScreen.ICONS[k], a.title(), tr("os.retrotech.trash.back"));
+            }
+            os.click();
+            if (Desk.trash().isEmpty()) closePopover();
+            return true;
+        }
+        return true;
+    }
+
+    // ------------------------------------------------------------------ меню Wi-Fi
+    private static final int WF_W = 176;
+
+    private int[] wifiRect() {
+        int h = Desk.wifiOff() ? 50 : 134;
+        int x = Math.max(4, Math.min(W - WF_W - 4, wifiX + 14 - WF_W + 12));
+        return new int[] {x, MENU_H + 2, WF_W, h};
+    }
+
+    private void wifiMenu(GuiGraphics g, int mx, int my) {
+        int[] r = wifiRect();
+        int x = r[0], y = r[1], w = r[2], h = r[3];
+        panel(g, x, y, w, h);
+        boolean on = !Desk.wifiOff();
+        text(g, "Wi-Fi", x + 10, y + 8, Theme.TEXT, true, 80);
+        Ui.toggle(g, x + w - 28, y + 7, on);
+        fill(g, x + 6, y + 22, w - 12, 1, Theme.SEP);
+        if (!on) {
+            glyph(g, OsAtlas.G_WIFI, x + 10, y + 30, Theme.TEXT3);
+            text(g, tr("os.retrotech.wifi.off"), x + 27, y + 28, Theme.TEXT2, false, w - 34);
+            text(g, tr("os.retrotech.wifi.off_hint"), x + 27, y + 38, Theme.TEXT3, false, w - 34);
+            return;
+        }
+        int tile = Theme.dark ? 0x14FFFFFF : 0x0F000000;
+        text(g, tr("os.retrotech.wifi.connected"), x + 10, y + 27, Theme.TEXT3, true, w - 20);
+        // текущая сеть: синий кружок с дугами, имя мира/сервера, задержка и кто в сети
+        int ry = y + 38;
+        rect(g, x + 6, ry, w - 12, 26, 3, tile);
+        disc(g, x + 10, ry + 4, 18, Theme.ACCENT);
+        int bars = wifiBars();
+        glyph(g, bars >= 3 ? OsAtlas.G_WIFI : bars == 2 ? OsAtlas.G_WIFI2 : OsAtlas.G_WIFI1, x + 14, ry + 10, Theme.WHITE);
+        text(g, netName(), x + 33, ry + 4, Theme.TEXT, true, w - 56);
+        text(g, tr("os.retrotech.wifi.sub", Math.max(0, ping()), online()), x + 33, ry + 14, Theme.TEXT2, false, w - 56);
+        glyph(g, OsAtlas.G_LOCK, x + w - 12 - OsAtlas.G_LOCK.w() - 4, ry + 13 - OsAtlas.G_LOCK.h() / 2, Theme.TEXT3);
+        // график задержки за последние 48 секунд
+        int gy = ry + 30;
+        rect(g, x + 6, gy, w - 12, 40, 3, tile);
+        int cnt = Math.min(pingN, PINGS.length), max = 50;
+        for (int i = 0; i < cnt; i++) max = Math.max(max, PINGS[(pingN - 1 - i + PINGS.length * 2) % PINGS.length]);
+        max = (max + 49) / 50 * 50;
+        text(g, tr("os.retrotech.wifi.ping"), x + 12, gy + 4, Theme.TEXT2, false, 80);
+        textRight(g, tr("os.retrotech.wifi.max", max), x + w - 12, gy + 4, Theme.TEXT3, false, 70);
+        int bx0 = x + 12, bw = w - 24, base = gy + 35, bh = 18;
+        fill(g, bx0, base, bw, 1, Theme.SEP);
+        int step = bw / PINGS.length;
+        for (int i = 0; i < cnt; i++) {
+            int v = PINGS[(pingN - 1 - i + PINGS.length * 2) % PINGS.length];
+            int hh = Math.max(1, Math.round(bh * v / (float) max));
+            int c = v < 150 ? 0xFF34C759 : v < 400 ? 0xFFFF9F0A : 0xFFFF3B30;
+            int bx = bx0 + bw - (i + 1) * step;
+            fill(g, bx, base - hh, step - 1, hh, Theme.alpha(c, i == 0 ? 0xFF : 0xB0));
+        }
+        fill(g, x + 6, gy + 46, w - 12, 1, Theme.SEP);
+        String sig = tr("os.retrotech.wifi.signal" + Math.max(1, bars));
+        int sc = bars >= 3 ? 0xFF34C759 : bars == 2 ? 0xFFFF9F0A : 0xFFFF3B30;
+        disc(g, x + 11, gy + 53, 5, sc);
+        text(g, sig, x + 20, gy + 52, Theme.TEXT2, false, w - 30);
+    }
+
+    private boolean clickWifi(int mx, int my) {
+        int[] r = wifiRect();
+        if (in(r[0] + r[2] - 34, r[1] + 3, 30, 16, mx, my)) {
+            os.click();
+            Desk.wifi(Desk.wifiOff());
+        }
+        return true;
     }
 }

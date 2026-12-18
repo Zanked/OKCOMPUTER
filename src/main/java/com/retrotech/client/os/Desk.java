@@ -40,7 +40,9 @@ public final class Desk {
     private static final class Data {
         List<String> dock = new ArrayList<>();
         List<Widget> widgets = new ArrayList<>();
-        boolean seeded;
+        /** Корзина: убранные в неё приложения (их можно вернуть). */
+        List<String> trash = new ArrayList<>();
+        boolean seeded, wifiOff;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -61,6 +63,7 @@ public final class Desk {
             if (data == null) data = new Data();
             if (data.dock == null) data.dock = new ArrayList<>();
             if (data.widgets == null) data.widgets = new ArrayList<>();
+            if (data.trash == null) data.trash = new ArrayList<>();
             data.widgets.removeIf(w -> w == null || w.type == null);
             for (Widget w : data.widgets) {
                 w.size = w.size == 1 ? 1 : 0;
@@ -86,11 +89,61 @@ public final class Desk {
         return d().dock.contains(id);
     }
 
-    public static void pin(String id) {
-        if (!d().dock.contains(id)) {
-            d().dock.add(id);
+    /** Больше значков приложений в доке не помещается (экран 480 px). */
+    public static final int MAX_DOCK = 12;
+
+    /** Сколько закреплённых значков реально в доке (установленные или качающиеся). */
+    public static int pinnedCount() {
+        int n = 0;
+        for (String id : d().dock) if (OsScreen.SYSTEM.contains(id) || Installed.has(id) || Installed.downloading(id)) n++;
+        return n;
+    }
+
+    public static boolean dockFull() {
+        return pinnedCount() >= MAX_DOCK;
+    }
+
+    /** Закрепить в доке; false — места нет. */
+    public static boolean pin(String id) {
+        if (d().dock.contains(id)) return true;
+        if (dockFull()) return false;
+        d().dock.add(id);
+        changed();
+        return true;
+    }
+
+    // ---- корзина
+    public static List<String> trash() {
+        return d().trash;
+    }
+
+    public static void toTrash(String id) {
+        d().trash.remove(id);
+        d().trash.add(0, id);
+        d().dock.remove(id);
+        changed();
+    }
+
+    public static void untrash(String id) {
+        if (d().trash.remove(id)) changed();
+    }
+
+    public static void emptyTrash() {
+        if (!d().trash.isEmpty()) {
+            d().trash.clear();
             changed();
         }
+    }
+
+    // ---- Wi-Fi
+    public static boolean wifiOff() {
+        return d().wifiOff;
+    }
+
+    public static void wifi(boolean on) {
+        if (d().wifiOff == !on) return;
+        d().wifiOff = !on;
+        changed();
     }
 
     public static void unpin(String id) {

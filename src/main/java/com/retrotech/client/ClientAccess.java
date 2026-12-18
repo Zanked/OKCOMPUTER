@@ -12,6 +12,10 @@ public final class ClientAccess {
         mc.setScreen(new OsScreen(pos, boot));
     }
 
+    public static void openPhone(net.minecraft.world.InteractionHand hand) {
+        com.retrotech.client.phone.Phone.open(hand);
+    }
+
     public static void checkoutResult(int code) {
         if (Minecraft.getInstance().screen instanceof OsScreen s) s.checkoutResult(code);
     }

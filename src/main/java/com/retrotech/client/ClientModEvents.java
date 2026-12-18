@@ -23,5 +23,19 @@ public final class ClientModEvents {
         event.registerLayerDefinition(CourierModel.LAYER, CourierMesh::create);
     }
 
+    /** Телефон рисуется кодом: 3D-модель из Blender с раскрывающейся крышкой и живым экраном. */
+    @SubscribeEvent
+    public static void onClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private com.retrotech.client.phone.PhoneRenderer renderer;
+
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new com.retrotech.client.phone.PhoneRenderer();
+                return renderer;
+            }
+        }, com.retrotech.registry.ModItems.PHONE.get());
+    }
+
     private ClientModEvents() {}
 }

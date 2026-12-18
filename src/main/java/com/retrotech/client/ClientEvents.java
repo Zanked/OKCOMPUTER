@@ -65,11 +65,29 @@ public final class ClientEvents {
         if (mc.screen instanceof com.retrotech.client.os.OsScreen os && mc.level != null) {
             os.renderMonitor(event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
+        if (mc.screen instanceof com.retrotech.client.phone.PhoneScreen phone && mc.level != null) phone.renderFrame();
     }
 
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
-        if (camera()) event.setCanceled(true);
+        if (camera()) {
+            event.setCanceled(true);
+            return;
+        }
+        // открытый телефон: рисуем его сами — он поднимается к лицу и раскрывается
+        if (com.retrotech.client.phone.Phone.active() && event.getHand() == com.retrotech.client.phone.Phone.hand()
+                && event.getItemStack().getItem() instanceof com.retrotech.item.PhoneItem) {
+            event.setCanceled(true);
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            boolean right = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+            com.retrotech.client.phone.PhoneRenderer.renderRaised(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), right ? 1 : -1);
+        }
+    }
+
+    /** Пока телефон у лица — без прицела. */
+    @SubscribeEvent
+    public static void onHudLayer(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        if (com.retrotech.client.phone.Phone.active() && event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) event.setCanceled(true);
     }
 
     @SubscribeEvent

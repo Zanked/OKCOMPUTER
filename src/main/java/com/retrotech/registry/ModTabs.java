@@ -15,7 +15,10 @@ public final class ModTabs {
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.retrotech"))
                     .icon(() -> new ItemStack(ModBlocks.COMPUTER_HONEY.get()))
-                    .displayItems((params, out) -> ModItems.COMPUTERS.forEach(item -> out.accept(item.get())))
+                    .displayItems((params, out) -> {
+                        ModItems.COMPUTERS.forEach(item -> out.accept(item.get()));
+                        out.accept(ModItems.PHONE.get());
+                    })
                     .build());
 
     private ModTabs() {}

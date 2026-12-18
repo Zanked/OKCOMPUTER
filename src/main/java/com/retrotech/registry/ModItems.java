@@ -3,6 +3,7 @@ package com.retrotech.registry;
 import com.retrotech.RetroTech;
 import com.retrotech.block.ComputerBlock;
 import com.retrotech.item.ParcelItem;
+import com.retrotech.item.PhoneItem;
 import net.minecraft.world.item.Item;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,6 +20,8 @@ public final class ModItems {
             () -> new ParcelItem(ModBlocks.PARCEL_FOOD.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredItem<ParcelItem> PARCEL_TOOLS = ITEMS.register("parcel_tools",
             () -> new ParcelItem(ModBlocks.PARCEL_TOOLS.get(), new Item.Properties().stacksTo(1)));
+
+    public static final DeferredItem<PhoneItem> PHONE = ITEMS.register("phone", () -> new PhoneItem(new Item.Properties().stacksTo(1)));
 
     static {
         for (DeferredBlock<ComputerBlock> block : ModBlocks.COMPUTERS) {

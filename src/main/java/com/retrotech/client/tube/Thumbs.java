@@ -35,11 +35,16 @@ public final class Thumbs {
 
     private static final Map<String, Entry> CACHE = new LinkedHashMap<>(64, 0.75F, true);
     private static int serial;
+    /** Готовые картинки ждут отправки в видеокарту: по чуть-чуть за кадр, чтобы лента не дёргалась. */
+    private record Ready(String url, Entry e, NativeImage img) {}
+    private static final java.util.concurrent.ConcurrentLinkedQueue<Ready> READY = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private static long lastUpload;
 
     private Thumbs() {}
 
     /** Текстура для адреса (или null, пока грузится / если не вышло). */
     public static ResourceLocation get(String url, boolean circle) {
+        upload();
         if (url == null) return null;
         Entry e;
         synchronized (CACHE) {
@@ -79,19 +84,29 @@ public final class Thumbs {
                 byte[] bytes = Http.bytes(url, null, 15);
                 BufferedImage img = ImageIO.read(new ByteArrayInputStream(bytes));
                 if (img == null) throw new IllegalStateException("unsupported image");
-                NativeImage ni = toNative(img, circle);
-                Minecraft.getInstance().execute(() -> {
-                    try {
-                        register(url, e, ni);
-                    } catch (Throwable t) {
-                        e.failed = true;
-                        ni.close();
-                    }
-                });
+                READY.add(new Ready(url, e, toNative(img, circle)));
             } catch (Throwable t) {
                 e.failed = true;
             }
         }, POOL);
+    }
+
+    /** Не больше двух текстур раз в ~4 мс (вызывается из потока отрисовки при каждом get). */
+    private static void upload() {
+        if (READY.isEmpty()) return;
+        long now = System.nanoTime();
+        if (now - lastUpload < 4_000_000L) return;
+        lastUpload = now;
+        for (int i = 0; i < 2; i++) {
+            Ready r = READY.poll();
+            if (r == null) return;
+            try {
+                register(r.url(), r.e(), r.img());
+            } catch (Throwable t) {
+                r.e().failed = true;
+                r.img().close();
+            }
+        }
     }
 
     private static void register(String url, Entry e, NativeImage ni) {
@@ -114,8 +129,9 @@ public final class Thumbs {
     /** BufferedImage → NativeImage (ABGR); у аватарок — круглая маска с мягким краем. */
     private static NativeImage toNative(BufferedImage img, boolean circle) {
         int w = img.getWidth(), h = img.getHeight();
-        if (w > 480) {                     // крупные картинки уменьшаем заранее (меньше памяти видеокарты)
-            int nw = 480, nh = Math.max(1, h * 480 / w);
+        int cap = circle ? 96 : 480;       // аватарки на экране крошечные; обложки — до 480 по ширине
+        if (w > cap) {                     // крупные картинки уменьшаем заранее (меньше памяти видеокарты)
+            int nw = cap, nh = Math.max(1, h * cap / w);
             BufferedImage small = new BufferedImage(nw, nh, BufferedImage.TYPE_INT_ARGB);
             var g = small.createGraphics();
             g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);

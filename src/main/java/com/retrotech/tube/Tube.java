@@ -3,8 +3,10 @@ package com.retrotech.tube;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -47,7 +49,8 @@ import org.schabi.newpipe.extractor.stream.VideoStream;
  * Не зависит от Minecraft (проверяется отдельно, smoke-тестом на CI).
  */
 public final class Tube {
-    private static final YoutubeService YT = ServiceList.YouTube;
+    /** Заполняется в init() (в фоновом потоке): ServiceList поднимает все сервисы NewPipe, это заметная пауза. */
+    private static volatile YoutubeService YT;
     private static final Localization LOC = new Localization("ru", "RU");
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3, r -> {
         Thread t = new Thread(r, "PearTube-net");
@@ -109,7 +112,63 @@ public final class Tube {
     public static synchronized void init() {
         if (ready) return;
         NewPipe.init(new TubeHttp(), LOC, new ContentCountry("RU"));
+        YT = ServiceList.YouTube;
         ready = true;
+    }
+
+    public static boolean ready() {
+        return ready;
+    }
+
+    // ------------------------------------------------------------------ кэш страниц видео
+    /** Страница видео живёт ~6 ч (ссылки на потоки подписаны), берём с запасом 2 ч. */
+    private static final long INFO_TTL_MS = 2 * 3600_000L;
+    private static final int INFO_MAX = 24;
+    private record Cached(CompletableFuture<StreamInfo> info, long at) {}
+    private static final Map<String, Cached> INFOS = new LinkedHashMap<>(32, 0.75F, true);
+
+    /** Страница видео из кэша или из сети (одна загрузка на видео, даже если просят сразу несколько раз). */
+    private static CompletableFuture<StreamInfo> info(String url, boolean fresh) {
+        String id = videoId(url);
+        String key = id != null ? id : url;
+        synchronized (INFOS) {
+            Cached c = INFOS.get(key);
+            long now = System.currentTimeMillis();
+            boolean stale = c == null || now - c.at() > INFO_TTL_MS || c.info().isCompletedExceptionally()
+                    || fresh && c.info().isDone();
+            if (!stale) return c.info();
+            CompletableFuture<StreamInfo> f = async(() -> StreamInfo.getInfo(YT, url));
+            INFOS.put(key, new Cached(f, now));
+            while (INFOS.size() > INFO_MAX) {
+                var it = INFOS.entrySet().iterator();
+                it.next();
+                it.remove();
+            }
+            return f;
+        }
+    }
+
+    /** Заранее загрузить страницу видео (наведение на превью): клик потом открывает видео почти сразу. */
+    public static void prefetch(String url) {
+        if (url == null || videoId(url) == null) return;
+        synchronized (INFOS) {
+            String id = videoId(url);
+            Cached c = INFOS.get(id);
+            if (c != null && System.currentTimeMillis() - c.at() < INFO_TTL_MS && !c.info().isCompletedExceptionally()) return;
+            long busy = INFOS.values().stream().filter(x -> !x.info().isDone()).count();
+            if (busy >= 2) return;                // не забиваем сеть: не больше двух предзагрузок сразу
+        }
+        info(url, false);
+    }
+
+    /** Есть ли готовая страница видео (для отладки и подсказок). */
+    public static boolean cached(String url) {
+        String id = videoId(url);
+        if (id == null) return false;
+        synchronized (INFOS) {
+            Cached c = INFOS.get(id);
+            return c != null && c.info().isDone() && !c.info().isCompletedExceptionally();
+        }
     }
 
     private static <T> CompletableFuture<T> async(Call<T> c) {
@@ -258,8 +317,11 @@ public final class Tube {
 
     /** Только звук песни (без картинки) и похожие треки. */
     public static CompletableFuture<Audio> audio(String url) {
-        return async(() -> {
-            StreamInfo info = StreamInfo.getInfo(YT, url);
+        return audio(url, false);
+    }
+
+    public static CompletableFuture<Audio> audio(String url, boolean fresh) {
+        return info(url, fresh).thenApplyAsync(info -> {
             String ua = YoutubeParsingHelper.getVisionOsUserAgent(LOC);
             AudioStream best = null;
             int bestScore = Integer.MIN_VALUE;
@@ -282,7 +344,7 @@ public final class Tube {
                         break;
                     }
                 }
-                if (muxed == null) throw new IOException("no audio stream");
+                if (muxed == null) throw new java.util.concurrent.CompletionException(new IOException("no audio stream"));
             }
             String au = best != null ? best.getContent() : muxed;
             Source src = new Source(null, 0, 0, 0, 0, null, au, clen(au), ua, null, List.of(), 0);
@@ -294,7 +356,7 @@ public final class Tube {
                 }
             }
             return new Audio(src, info.getDuration(), related);
-        });
+        }, POOL);
     }
 
     public static CompletableFuture<List<String>> suggest(String query) {
@@ -307,8 +369,12 @@ public final class Tube {
     // ------------------------------------------------------------------ видео
     /** Страница видео; maxHeight — желаемое качество (360/480/720/1080). */
     public static CompletableFuture<Video> video(String url, int maxHeight) {
-        return async(() -> {
-            StreamInfo info = StreamInfo.getInfo(YT, url);
+        return video(url, maxHeight, false);
+    }
+
+    /** fresh — ссылки на потоки устарели (403): страницу берём заново, мимо кэша. */
+    public static CompletableFuture<Video> video(String url, int maxHeight, boolean fresh) {
+        return info(url, fresh).thenApplyAsync(info -> {
             Source src = source(info, maxHeight);
             boolean vertical = src.height() > src.width() && src.width() > 0;
             Vid v = new Vid(info.getId(), info.getUrl(), info.getName(), info.getUploaderName(), info.getUploaderUrl(),
@@ -331,7 +397,7 @@ public final class Tube {
             }
             caps.sort(Comparator.comparing(Caption::auto).thenComparing(Caption::name));
             return new Video(v, desc, info.getLikeCount(), info.getUploaderSubscriberCount(), src, related, caps);
-        });
+        }, POOL);
     }
 
     /**

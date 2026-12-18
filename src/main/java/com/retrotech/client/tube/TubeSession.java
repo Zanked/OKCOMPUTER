@@ -46,6 +46,10 @@ public final class TubeSession {
     }
 
     public void open(Tube.Vid v, long startMs, boolean loop) {
+        open(v, startMs, loop, false);
+    }
+
+    private void open(Tube.Vid v, long startMs, boolean loop, boolean fresh) {
         stop();
         this.loop = loop;
         caption = null;
@@ -59,7 +63,7 @@ public final class TubeSession {
         wantPaused = false;
         this.startMs = startMs < 0 ? TubeStore.resumeMs(v.id()) : startMs;
         phase = Phase.LOADING;
-        loading = Tube.video(v.url(), TubeStore.quality());
+        loading = Tube.video(v.url(), TubeStore.quality(), fresh);
     }
 
     /** Поменять качество: страница видео запрашивается заново, просмотр продолжается с того же места. */
@@ -69,13 +73,13 @@ public final class TubeSession {
         long pos = positionMs();
         boolean p = paused();
         Tube.Vid v = pending;
-        open(v, pos);
+        open(v, pos, loop, false);
         wantPaused = p;
     }
 
     /** Каждый кадр: дождаться страницы, запустить проигрыватель, следить за ошибками. */
     public void tick() {
-        if (loading != null && loading.isDone()) {
+        if (loading != null && loading.isDone() && VideoWarm.ready()) {   // FFmpeg ещё грузится — ждём, не подвешивая игру
             CompletableFuture<Tube.Video> f = loading;
             loading = null;
             try {
@@ -99,7 +103,7 @@ public final class TubeSession {
                     boolean p = paused();
                     Tube.Vid v = pending;
                     int r = retries;
-                    open(v, pos);
+                    open(v, pos, loop, true);
                     retries = r;
                     wantPaused = p;
                 } else {

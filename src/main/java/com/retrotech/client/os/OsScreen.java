@@ -95,6 +95,7 @@ public class OsScreen extends Screen {
             Library.rescan();
         }
         if (OsConfig.LOCK_ON_OPEN.get()) lock.lockNow();
+        com.retrotech.client.tube.VideoWarm.start();      // NewPipe и FFmpeg грузятся в фоне, пока на рабочем столе
     }
 
     public static String hashPin(String pin) {

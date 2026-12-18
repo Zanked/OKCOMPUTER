@@ -513,6 +513,7 @@ public final class TubeApp implements OsApp {
     private int continueCard(GuiGraphics g, TubeStore.Seen s, int x, int y, int cw, int mx, int my) {
         int ch = 58;
         boolean over = in(x, y, cw, ch, mx, my);
+        hoverPrefetch(s.vid(), over);
         float hv = Anim.hover(x, y, 66, over);
         rect(g, x, y, cw, ch, 4, Theme.mix(0xFF1C1B2A, 0xFF2A2840, hv));
         int tw = 88, th = 50;
@@ -567,6 +568,7 @@ public final class TubeApp implements OsApp {
 
     private void card(GuiGraphics g, Tube.Vid v, int x, int y, int cw, int th, int mx, int my, int salt) {
         boolean over = in(x, y, cw, th + 42, mx, my) && my >= TOP;
+        if (!v.shorts()) hoverPrefetch(v, over);
         float hv = Anim.hover(x, y, 67, over);
         if (hv > 0.02F) rect(g, x - 3, y - 3, cw + 6, th + 46, 4, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
         thumb(g, v, x, y, cw, th, Theme.mix(Theme.BG, Theme.HOVER | 0xFF000000, (Theme.HOVER >>> 24) / 255F * hv));
@@ -580,6 +582,23 @@ public final class TubeApp implements OsApp {
             if (v.shorts()) openShorts(List.of(v), 0);
             else openVideo(v, -1);
         });
+    }
+
+    // ------------------------------------------------------------------ предзагрузка при наведении
+    private String hoverId;
+    private long hoverSince;
+
+    /** Курсор задержался на видео ~0,3 с — страница видео грузится заранее, клик открывает почти сразу. */
+    private void hoverPrefetch(Tube.Vid v, boolean over) {
+        if (!over || v == null || v.id() == null || v.live()) return;
+        long now = System.nanoTime();
+        if (!v.id().equals(hoverId)) {
+            hoverId = v.id();
+            hoverSince = now;
+        } else if (now - hoverSince > 300_000_000L) {
+            hoverSince = Long.MAX_VALUE / 2;      // один раз за наведение
+            Tube.prefetch(v.url());
+        }
     }
 
     private static String meta(Tube.Vid v) {
@@ -755,6 +774,7 @@ public final class TubeApp implements OsApp {
     private int relatedRow(GuiGraphics g, Tube.Vid v, int x, int y, int rw, int mx, int my) {
         int tw = rw >= 220 ? 96 : 64, th = tw * 9 / 16;
         boolean over = in(x, y, rw, th, mx, my) && my >= TOP;
+        hoverPrefetch(v, over);
         float hv = Anim.hover(x, y, 69, over);
         if (hv > 0.02F) rect(g, x - 2, y - 2, rw + 4, th + 4, 3, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
         thumb(g, v, x, y, tw, th, Theme.BG);
@@ -1422,6 +1442,7 @@ public final class TubeApp implements OsApp {
         int tw = cw >= 300 ? 112 : 80, th = tw * 9 / 16;
         if (y > h || y + th < TOP) return y + th;
         boolean over = in(x, y, cw, th, mx, my) && my >= TOP;
+        hoverPrefetch(v, over);
         float hv = Anim.hover(x, y, 73, over);
         if (hv > 0.02F) rect(g, x - 3, y - 3, cw + 6, th + 6, 4, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
         thumb(g, v, x, y, tw, th, Theme.BG);

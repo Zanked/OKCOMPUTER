@@ -38,7 +38,7 @@ public final class StreamAudio {
 
     /** Каждый тик: дождаться ссылки, запустить звук, следить за ошибками. */
     public void tick() {
-        if (loading != null && loading.isDone()) {
+        if (loading != null && loading.isDone() && VideoWarm.ready()) {
             CompletableFuture<Tube.Audio> f = loading;
             loading = null;
             try {
@@ -54,7 +54,7 @@ public final class StreamAudio {
                     startMs = positionMs();
                     player.stop();
                     player = null;
-                    loading = Tube.audio(url);
+                    loading = Tube.audio(url, true);
                 } else {
                     error = "video";
                     player.stop();

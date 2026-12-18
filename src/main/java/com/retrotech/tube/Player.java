@@ -93,6 +93,24 @@ public final class Player {
     }
 
     /**
+     * Загрузить нативный FFmpeg заранее (в фоновом потоке): иначе первая загрузка библиотек — десятки мегабайт —
+     * случается при первом видео. Безопасно вызывать сколько угодно раз.
+     */
+    public static void warm() {
+        try {
+            FFmpegFrameGrabber.tryLoad();
+        } catch (Throwable ignored) {
+            // не вышло — загрузится при первом видео, там и будет понятная ошибка
+        }
+    }
+
+    /** Меньше «прощупывания» потока перед первым кадром: формат и кодек YouTube известны сразу из заголовка. */
+    private static void fastStart(FFmpegFrameGrabber g) {
+        g.setOption("probesize", "262144");
+        g.setOption("analyzeduration", "700000");
+    }
+
+    /**
      * @param maxW,maxH — в какой размер вписать картинку (кадры масштабирует FFmpeg)
      * @param startMs   — с какого места
      */
@@ -215,8 +233,9 @@ public final class Player {
                 g = new FFmpegFrameGrabber(src.hlsUrl());
                 g.setOption("user_agent", src.userAgent());
             } else {
-                vIn = new RangeStream(src.videoUrl(), src.videoLength(), src.userAgent(), 1 << 20, 3);
+                vIn = new RangeStream(src.videoUrl(), src.videoLength(), src.userAgent(), 512 << 10, 6);
                 g = new FFmpegFrameGrabber(vIn, Integer.MAX_VALUE);
+                fastStart(g);
             }
             g.setImageMode(FrameGrabber.ImageMode.COLOR);
             g.setPixelFormat(avutil.AV_PIX_FMT_RGBA);
@@ -302,6 +321,7 @@ public final class Player {
                         ? new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 1 << 20, 2)
                         : new RangeStream(src.audioUrl(), src.audioLength(), src.userAgent(), 256 << 10, 2);
                 g = new FFmpegFrameGrabber(aIn, Integer.MAX_VALUE);
+                fastStart(g);
             }
             g.setSampleMode(FrameGrabber.SampleMode.SHORT);
             g.setAudioChannels(2);

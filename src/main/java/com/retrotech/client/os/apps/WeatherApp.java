@@ -371,9 +371,11 @@ public final class WeatherApp implements OsApp {
             String name = v.mine() ? tr("os.retrotech.wx.my_place") : v.name();
             text(g, name, cx + 5, cy + 4, WHITE, true, cw - 10);
             text(g, v.mine() ? v.name() : WeatherModel.clockAt(now), cx + 5, cy + 15, SOFT, false, cw - dw - 13);
-            text(g, tr(condKey(v, s)), cx + 5, cy + ch - 11, SOFT, false, cw / 2);
+            String cond = tr(condKey(v, s));
+            int condW = text(g, cond, cx + 5, cy + ch - 11, SOFT, false, cw / 2);
             int[] hl = dayRange(v, model, now, 0);
-            textRight(g, tr("os.retrotech.weather.hl", WorldInfo.degrees(hl[1]), WorldInfo.degrees(hl[0])), cx + cw - 5, cy + ch - 11, DIM, false, cw / 2 - 6);
+            textRight(g, tr("os.retrotech.weather.hl", WorldInfo.degrees(hl[1]), WorldInfo.degrees(hl[0])), cx + cw - 5, cy + ch - 11, DIM, false,
+                    cw - 16 - condW);
             int k = i;
             if (!v.mine() && over) {                                   // убрать место
                 boolean overX = in(cx + cw - 12, cy - 3, 13, 13, mx, my);
@@ -431,7 +433,7 @@ public final class WeatherApp implements OsApp {
                 hits.add(new Hit(x0 + cw - 21, 4, 15, 15, () -> addHere(level)));
             }
         }
-        if (v.mine()) textCentered(g, tr("os.retrotech.wx.my_place").toUpperCase(), cx, y, SOFT, true, cw - 20);
+        if (v.mine()) textCentered(g, caps(tr("os.retrotech.wx.my_place")), cx, y, SOFT, true, cw - 20);
         else textCentered(g, v.sub(), cx, y, SOFT, false, cw - 20);
         y += 11;
         textCentered(g, v.name(), cx, y, WHITE, true, cw - 20);
@@ -483,7 +485,12 @@ public final class WeatherApp implements OsApp {
         rect(g, x, y, tw, th, 7, bg);
         fill(g, x + 7, y, tw - 14, 1, 0x1FFFFFFF);
         if (icon != null) glyph(g, icon, x + 7, y + 6, DIM);
-        text(g, label.toUpperCase(), x + (icon != null ? 18 : 7), y + 6, DIM, true, tw - 25);
+        text(g, caps(label), x + (icon != null ? 18 : 7), y + 6, DIM, true, tw - 25);
+    }
+
+    /** Заглавными (у пиксельного шрифта нет заглавной «Ё»). */
+    static String caps(String s) {
+        return s.toUpperCase(java.util.Locale.ROOT).replace('Ё', 'Е');
     }
 
     /** Мин. и макс. температура дня (через dayOffset дней от сегодняшнего). */
@@ -547,9 +554,10 @@ public final class WeatherApp implements OsApp {
         int rf = model.rainFlipIn(), tf = model.thunderFlipIn();
         StringBuilder sb = new StringBuilder();
         if (a.rain()) {
-            if (rf > 0) sb.append(tr(snow ? "os.retrotech.wx.h.snow_end" : "os.retrotech.wx.h.rain_end", when(now, rf)));
-            if (!snow && a.thunder() && tf > 0 && (rf < 0 || tf < rf)) sb.append(' ').append(tr("os.retrotech.wx.h.storm_end", when(now, tf)));
-            else if (!snow && !a.thunder() && tf > 0 && (rf < 0 || tf < rf)) sb.append(' ').append(tr("os.retrotech.wx.h.storm_start", when(now, tf)));
+            String storm = !snow && tf > 0 && (rf < 0 || tf < rf)
+                    ? tr(a.thunder() ? "os.retrotech.wx.h.storm_end" : "os.retrotech.wx.h.storm_start", when(now, tf)) : null;
+            if (storm != null) sb.append(storm);                     // гроза раньше конца дождя — о ней первой
+            if (rf > 0) sb.append(' ').append(tr(snow ? "os.retrotech.wx.h.snow_end" : "os.retrotech.wx.h.rain_end", when(now, rf)));
             if (sb.length() == 0) sb.append(tr(snow ? "os.retrotech.wx.h.snow_now" : "os.retrotech.wx.h.rain_now"));
         } else {
             if (rf > 0 && rf <= 24000) {
@@ -583,7 +591,7 @@ public final class WeatherApp implements OsApp {
             lo = Math.min(lo, ranges[d][0]);
             hi = Math.max(hi, ranges[d][1]);
         }
-        int labelW = Math.min(58, tw / 4), barX = x + 8 + labelW + 20 + 24, barW = Math.max(16, tw - (barX - x) - 30);
+        int labelW = Math.min(58, tw / 4), barX = x + 8 + labelW + 20 + 30, barW = Math.max(16, tw - (barX - x) - 38);
         long today = now / 24000L;
         for (int d = 0; d < rows; d++) {
             int ry = y + 20 + d * rh;
@@ -607,8 +615,8 @@ public final class WeatherApp implements OsApp {
             if (v.special() == 0) sprite(g, icon(s), ix, ry - 1);
             if (!sureRain && p >= 0.25F && v.precip() != 0) textCentered(g, Math.round(p * 100) + "%", ix + 8, ry + 10, 0xFF8FD3FF, true, 24);
             int[] r = ranges[d];
-            textRight(g, WorldInfo.degrees(r[0]), barX - 3, ry + 3, SOFT, false, 26);
-            text(g, WorldInfo.degrees(r[1]), barX + barW + 3, ry + 3, WHITE, true, 26);
+            textRight(g, WorldInfo.degrees(r[0]), barX - 4, ry + 3, SOFT, false, 30);
+            text(g, WorldInfo.degrees(r[1]), barX + barW + 4, ry + 3, WHITE, true, 32);
             pill(g, barX, ry + 5, barW, 3, 0x33000000);
             float a0 = (r[0] - lo) / (float) Math.max(1, hi - lo), a1 = (r[1] - lo) / (float) Math.max(1, hi - lo);
             int bx = barX + Math.round(a0 * (barW - 3)), bw2 = Math.max(3, Math.round((a1 - a0) * barW));
@@ -694,17 +702,19 @@ public final class WeatherApp implements OsApp {
         textCentered(g, dirs[1], cx + r - 7, cy - 3, DIM, true, 12);
         textCentered(g, dirs[2], cx, cy + r - 10, DIM, true, 12);
         textCentered(g, dirs[3], cx - r + 7, cy - 3, DIM, true, 12);
-        // стрелка: куда дует (с направления dir)
+        // стрелка: куда дует (с направления dir); хвост — кружок, нос — наконечник
         double ang = Math.toRadians(wv[1] + 180);
-        for (int k = -r + 6; k <= r - 6; k++) {
-            if (Math.abs(k) < 9) continue;
+        for (int k = -r + 9; k <= r - 9; k++) {
             int px = cx + (int) Math.round(Math.sin(ang) * k), py = cy - (int) Math.round(Math.cos(ang) * k);
             fill(g, px, py, 1, 1, WHITE);
         }
-        int hx = cx + (int) Math.round(Math.sin(ang) * (r - 6)), hy = cy - (int) Math.round(Math.cos(ang) * (r - 6));
+        int hx = cx + (int) Math.round(Math.sin(ang) * (r - 9)), hy = cy - (int) Math.round(Math.cos(ang) * (r - 9));
+        int tx = cx - (int) Math.round(Math.sin(ang) * (r - 9)), ty = cy + (int) Math.round(Math.cos(ang) * (r - 9));
         disc(g, hx - 2, hy - 2, 5, WHITE);
-        textCentered(g, String.valueOf(wv[0]), cx, cy - 7, WHITE, true, 24);
-        textCentered(g, tr("os.retrotech.wx.kmh"), cx, cy + 2, DIM, false, 26);
+        disc(g, tx - 1, ty - 1, 3, WHITE);
+        disc(g, cx - 2, cy - 2, 5, 0xFF1C2A44);
+        disc(g, cx - 1, cy - 1, 3, WHITE);
+        if (tw < 130) textCentered(g, wv[0] + " " + tr("os.retrotech.wx.kmh"), cx, y + th - 12, WHITE, true, tw - 16);
         if (tw >= 130) {
             int lx = x + 8, lw = tw - 2 * r - 24;
             textBig(g, String.valueOf(wv[0]), lx, y + 22, WHITE, 2, true, lw);

@@ -329,7 +329,7 @@ public final class MailApp implements OsApp {
             icons += 10;
         }
         if (!l.items().isEmpty()) {
-            glyph(g, OsAtlas.G_CLIP, x + rw - 13 - icons, y + 16, fg3);
+            glyph(g, OsAtlas.G_BOX, x + rw - 14 - icons, y + 16, fg3);
             icons += 9;
         }
         text(g, ClientApps.subject(l), nx, y + 16, fg, !read(l), rw - (nx - x) - 8 - icons);
@@ -589,7 +589,8 @@ public final class MailApp implements OsApp {
         int dw = Math.min(360, w - 16), dh = Math.min(240, h - 16);
         int x = (w - dw) / 2, y = (h - dh) / 2 + Math.round((1 - Anim.easeOut(a)) * 10);
         shadow(g, x, y, dw, dh, 8, 0x60);
-        rect(g, x, y, dw, dh, 8, Theme.POPOVER);
+        rect(g, x, y, dw, dh, 8, Theme.dark ? 0xFF2A2A2E : 0xFFFFFFFF);
+        outline(g, x, y, dw, dh, 8, Theme.dark ? 0x26FFFFFF : 0x14000000);
         topHits.add(new Hit(0, 0, w, h, () -> {
             toField.focused = subject.focused = body.focused = false;
         }));
@@ -673,9 +674,9 @@ public final class MailApp implements OsApp {
         fill(g, x, by - 4, dw, 1, Theme.SEP);
         boolean canAttach = to.size() == 1;
         String al = tr("os.retrotech.mail.attach");
-        int abw = Ui.buttonWidth(al, OsAtlas.G_CLIP);
+        int abw = Ui.buttonWidth(al, OsAtlas.G_BOX);
         boolean oa = canAttach && in(x + 12, by + 2, abw, Ui.BTN_H, mx, my);
-        Ui.button(g, x + 12, by + 2, al, OsAtlas.G_CLIP, false, 0, oa);
+        Ui.button(g, x + 12, by + 2, al, OsAtlas.G_BOX, false, 0, oa);
         if (canAttach) topHits.add(new Hit(x + 12, by + 2, abw, Ui.BTN_H, () -> {
             os.click();
             picker = !picker;
@@ -712,7 +713,7 @@ public final class MailApp implements OsApp {
                 int sx = tfx, sw2 = 130, sh = sug.size() * 14 + 4, sy2 = fy + 17;
                 sx = Math.min(sx, x + dw - sw2 - 6);
                 shadow(g, sx, sy2, sw2, sh, 4, 0x40);
-                rect(g, sx, sy2, sw2, sh, 4, Theme.POPOVER);
+                rect(g, sx, sy2, sw2, sh, 4, Theme.dark ? 0xFF333338 : 0xFFFFFFFF);
                 outline(g, sx, sy2, sw2, sh, 4, Theme.SEP);
                 suggestSel = Math.max(0, Math.min(suggestSel, sug.size() - 1));
                 for (int i = 0; i < sug.size(); i++) {
@@ -772,7 +773,8 @@ public final class MailApp implements OsApp {
         int cell = 18, pw = 9 * cell + 12, ph = 4 * cell + 4 + 46;
         int x = (w - pw) / 2, y = Math.max(4, (h - ph) / 2);
         shadow(g, x, y, pw, ph, 6, 0x60);
-        rect(g, x, y, pw, ph, 6, Theme.POPOVER);
+        rect(g, x, y, pw, ph, 6, Theme.dark ? 0xFF2A2A2E : 0xFFFFFFFF);
+        outline(g, x, y, pw, ph, 6, Theme.dark ? 0x26FFFFFF : 0x14000000);
         topHits.add(new Hit(x, y, pw, ph, () -> {}));
         text(g, tr("os.retrotech.mail.pick"), x + 7, y + 6, Theme.TEXT, true, pw - 50);
         textRight(g, attach.size() + "/" + AppData.MAX_ITEMS, x + pw - 7, y + 6, attach.size() >= AppData.MAX_ITEMS ? Theme.BAD : Theme.TEXT3, false, 30);

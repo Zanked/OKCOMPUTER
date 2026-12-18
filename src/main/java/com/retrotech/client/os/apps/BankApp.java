@@ -195,8 +195,7 @@ public final class BankApp implements OsApp {
         if (scroll > 1) fill(g, x0, TOP - 1, mw, 1, Theme.SEP);
         int tx = side() ? x0 + 12 : x0 + 50;
         String t = tr("os.retrotech.bank.page." + page.name().toLowerCase(java.util.Locale.ROOT));
-        int tw = text(g, t, tx, 9, Theme.TEXT, true, mw - (tx - x0) - 70);
-        if (page == Page.HOME || page == Page.HISTORY) text(g, String.valueOf(bank.txns().size()), tx + tw + 4, 11, Theme.TEXT3, false, 30);
+        text(g, t, tx, 9, Theme.TEXT, true, mw - (tx - x0) - 70);
         if (!side()) {                                                  // узкое окно: страницы — кнопками вверху справа
             Page[] ps = Page.values();
             Sprite[] ic = {OsAtlas.G_WALLET, OsAtlas.G_SWAP, OsAtlas.G_PIGGY, OsAtlas.G_LIST};
@@ -228,12 +227,11 @@ public final class BankApp implements OsApp {
             if (hv > 0.02F) rect(g, 6, y, SIDE - 12, 15, 4, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
             if (s > 0.02F) rect(g, 6, y, SIDE - 12, 15, 4, Theme.alpha(GREEN, (int) (0xFF * s)));
             glyph(g, ic[i], 12, y + (15 - ic[i].h()) / 2, Theme.mix(Theme.TEXT2, Theme.WHITE, s));
-            text(g, tr("os.retrotech.bank.page." + ps[i].name().toLowerCase(java.util.Locale.ROOT)), 25, Ui.ty(y, 15), Theme.mix(Theme.TEXT, Theme.WHITE, s), on, SIDE - 34);
-            if (ps[i] == Page.SEND) {
-                int pend = 0;
-                for (AppData.Txn t : bank.txns()) if (t.kind() == AppData.SEND && t.stage() < AppData.ST_DONE) pend++;
-                if (pend > 0) Ui.counter(g, SIDE - 16, y + 3, pend, on ? Theme.WHITE : GREEN, on ? GREEN : Theme.WHITE);
-            }
+            int pend = 0;
+            if (ps[i] == Page.SEND) for (AppData.Txn t : bank.txns()) if (t.kind() == AppData.SEND && t.stage() < AppData.ST_DONE) pend++;
+            text(g, tr("os.retrotech.bank.page." + ps[i].name().toLowerCase(java.util.Locale.ROOT)), 25, Ui.ty(y, 15), Theme.mix(Theme.TEXT, Theme.WHITE, s), on,
+                    SIDE - 34 - (pend > 0 ? 14 : 0));
+            if (pend > 0) Ui.counter(g, SIDE - 15, y + 3, pend, on ? Theme.WHITE : GREEN, on ? GREEN : Theme.WHITE);
             Page p = ps[i];
             hits.add(new Hit(6, y, SIDE - 12, 15, () -> go(p)));
         }
@@ -326,7 +324,7 @@ public final class BankApp implements OsApp {
                 if (sel) fill(g, x0, y, cw + (x - x0) * 2, rh, GREEN);
                 else if (hv > 0.02F) fill(g, x0, y, cw + (x - x0) * 2, rh, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
                 int fg = sel ? Theme.WHITE : Theme.TEXT, fg2 = sel ? 0xCCFFFFFF : Theme.TEXT3;
-                text(g, WeatherModel.clockAt(t.tod()), x, y + 9, fg2, false, 38);
+                if (cw >= 260) text(g, WeatherModel.clockAt(t.tod()), x, y + 9, fg2, false, 38);
                 int ix = x + (cw >= 260 ? 44 : 0);
                 disc(g, ix, y + 4, 18, sel ? Theme.WHITE : Theme.CONTROL);
                 Sprite ic = icon(t);
@@ -630,25 +628,22 @@ public final class BankApp implements OsApp {
         text(g, tr("os.retrotech.bank.d.fee"), x, y, 0x99FFFFFF, false, iw / 2);
         text(g, "0%", x + iw / 2, y, Theme.WHITE, true, iw / 2);
         y += 16;
-        // стадии перевода
+        // стадии перевода — столбиком: точка, линия, подпись
         if (t.kind() == AppData.SEND || t.kind() == AppData.RECEIVE) {
             int st = t.kind() == AppData.RECEIVE ? AppData.ST_DONE : t.stage();
-            int sy = Math.max(y + 4, h - 34), sx = x + 4, sw = iw - 8;
             String[] names = {tr("os.retrotech.bank.st.sent"), tr("os.retrotech.bank.st.pending"), tr("os.retrotech.bank.st.done")};
-            fill(g, sx, sy + 3, sw, 1, 0x40FFFFFF);
-            int doneW = Math.round(sw * Math.min(2, st) / 2F);
-            fill(g, sx, sy + 3, doneW, 1, GREEN);
+            int sy = Math.max(y + 2, h - 50);
             for (int i = 0; i < 3; i++) {
-                int cx = sx + Math.round(sw * i / 2F);
+                int dy = sy + i * 15;
                 boolean reached = i <= st;
+                if (i < 2) fill(g, x + 3, dy + 7, 1, 8, i < st ? GREEN : 0xFF55555E);
                 if (i == st && st < AppData.ST_DONE) {
                     float pulse = 0.5F + 0.5F * (float) Math.sin(System.nanoTime() / 1.6e8);
-                    disc(g, cx - 6, sy - 3, 13, Theme.alpha(GREEN, (int) (0x30 + 0x50 * pulse)));
+                    disc(g, x - 3, dy - 3, 13, Theme.alpha(GREEN, (int) (0x30 + 0x50 * pulse)));
                 }
-                disc(g, cx - 3, sy, 7, reached ? GREEN : 0xFF55555E);
-                if (i == st) disc(g, cx - 1, sy + 2, 3, Theme.WHITE);
-                int lx = i == 0 ? sx - 2 : i == 2 ? cx - OsDraw.width(names[i], false) + 2 : cx - OsDraw.width(names[i], false) / 2;
-                text(g, names[i], Math.max(px + 4, lx), sy + 10, i == st ? Theme.WHITE : 0x80FFFFFF, false, sw / 3 + 14);
+                disc(g, x, dy, 7, reached ? GREEN : 0xFF55555E);
+                if (i == st) disc(g, x + 2, dy + 2, 3, Theme.WHITE);
+                text(g, names[i], x + 12, dy, i == st ? Theme.WHITE : reached ? 0xB3FFFFFF : 0x66FFFFFF, i == st, iw - 12);
             }
         }
         g.pose().popPose();
@@ -679,7 +674,7 @@ public final class BankApp implements OsApp {
         float a = Math.min(1, (System.nanoTime() - dialogAt) / 1.4e8F);
         int x = (w - dw) / 2, y = (h - dh) / 2 + Math.round((1 - Anim.easeOut(a)) * 6);
         shadow(g, x, y, dw, dh, 6, 0x50);
-        rect(g, x, y, dw, dh, 8, Theme.POPOVER);
+        rect(g, x, y, dw, dh, 8, Theme.dark ? 0xFF2A2A2E : 0xFFFFFFFF);
         topHits.add(new Hit(0, 0, w, h, () -> {}));
         String title = switch (dialog) {
             case AppData.B_DEPOSIT -> tr("os.retrotech.bank.a.deposit");

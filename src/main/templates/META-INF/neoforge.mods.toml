@@ -99,3 +99,11 @@ Retro decor & electronics in a cosy miniature style.\nRetro computers in 6 color
     versionRange="[${mod_version},)"
     ordering="NONE"
     side="CLIENT"
+
+# Голос в звонках телефона — если стоит Simple Voice Chat
+[[dependencies.${mod_id}]]
+    modId="voicechat"
+    type="optional"
+    versionRange="*"
+    ordering="NONE"
+    side="BOTH"

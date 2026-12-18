@@ -34,6 +34,11 @@ repositories {
         url = 'https://jitpack.io'
         content { includeGroupByRegex 'com\\.github\\..*' }
     }
+    // Simple Voice Chat API — голос в звонках телефона (мод необязателен: без него звонки текстовые)
+    maven {
+        url = 'https://maven.maxhenkel.de/repository/public'
+        content { includeGroup 'de.maxhenkel.voicechat' }
+    }
 }
 
 // Библиотеки, которые кладутся прямо внутрь jar мода (ничего не докачивается при запуске)
@@ -144,6 +149,7 @@ configurations {
 }
 
 dependencies {
+    compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
     // Видео: YouTube через NewPipe Extractor, декодирование через FFmpeg (JavaCV / JavaCPP)
     shade('com.github.TeamNewPipe:NewPipeExtractor:v0.27.1') {
         exclude group: 'com.google.code.findbugs'

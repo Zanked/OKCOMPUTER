@@ -16,6 +16,14 @@ public final class ClientAccess {
         com.retrotech.client.phone.Phone.open(hand);
     }
 
+    public static void callState(com.retrotech.calls.CallNet.CallStateP p) {
+        com.retrotech.client.phone.ClientCalls.state(p);
+    }
+
+    public static void callText(com.retrotech.calls.CallNet.CallTextP p) {
+        com.retrotech.client.phone.ClientCalls.text(p);
+    }
+
     public static void checkoutResult(int code) {
         if (Minecraft.getInstance().screen instanceof OsScreen s) s.checkoutResult(code);
     }

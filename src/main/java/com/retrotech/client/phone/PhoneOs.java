@@ -33,6 +33,8 @@ final class PhoneOs {
     private final List<Hit> hits = new ArrayList<>();
     private final String color;
     private final PhoneMusic music = new PhoneMusic();
+    private final PhoneCalls calls = new PhoneCalls();
+    private final PhoneBank bank = new PhoneBank();
     private final PhoneSettings settings;
     /** Открытое приложение и анимация: из значка в весь экран и обратно. */
     private PhoneApp app, closingApp;
@@ -50,11 +52,25 @@ final class PhoneOs {
         this.settings = new PhoneSettings(color);
     }
 
+    /** Идёт вызов — сразу экран звонка (как в iOS: поверх блокировки и любого приложения). */
+    private void callTakeover() {
+        if (!ClientCalls.busy() || app == calls) return;
+        locked = false;
+        unlockAt = System.nanoTime() - 1_000_000_000L;
+        cc = false;
+        ccAt = -1;
+        app = calls;
+        closingApp = null;
+        appFrom = new int[] {0, 0, W, H};
+        appAt = System.nanoTime();
+    }
+
     // ------------------------------------------------------------------ кадр
     void render(GuiGraphics g, int mx, int my, double fx, double fy) {
         hits.clear();
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        callTakeover();
         Theme.update();
         wallpaper(g);
         float u = unlockAt < 0 ? 0 : Anim.easeOut(Math.min(1, (System.nanoTime() - unlockAt) / 3.5e8F));
@@ -276,8 +292,11 @@ final class PhoneOs {
         rect(g, 5, y, W - 10, h, 9, 0x40FFFFFF);
         outline(g, 5, y, W - 10, h, 9, 0x4DFFFFFF);
         fill(g, 14, y, W - 28, 1, 0x66FFFFFF);
-        icon(g, OsAtlas.APP_MUSIC, W / 2 - 24, y + 2, mx, my, music);
-        icon(g, OsAtlas.APP_SETTINGS, W / 2 + 4, y + 2, mx, my, settings);
+        // четыре приложения поровну по ширине дока
+        com.retrotech.client.os.Sprite[] icons = {OsAtlas.APP_PHONE, OsAtlas.APP_MUSIC, OsAtlas.APP_BANK, OsAtlas.APP_SETTINGS};
+        PhoneApp[] apps = {calls, music, bank, settings};
+        int gap = 7, total = 4 * 20 + 3 * gap, x0 = W / 2 - total / 2;
+        for (int i = 0; i < 4; i++) icon(g, icons[i], x0 + i * (20 + gap), y + 2, mx, my, apps[i]);
     }
 
     private void icon(GuiGraphics g, com.retrotech.client.os.Sprite s, int x, int y, int mx, int my, PhoneApp a) {

@@ -906,6 +906,21 @@ WWWWWWWWWWWWWWWWW
 .wwwwwwwwwwwwwww.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255), "w": (210, 236, 222, 255), "k": (30, 70, 52, 255),
     "y": (255, 204, 64, 255), "Y": (230, 160, 30, 255), "g": (60, 210, 120, 255), "G": (20, 150, 80, 255)})
 C["app_bank"] = icon28("34D17E", "0E8A52", BANKI)
+# ---- телефон: трубка (иконка приложения «Телефон» и глиф)
+PHONEI = art("""
+.WWW..........
+WWWWW.........
+WWWWW.........
+WWWW..........
+.WWW..........
+.WWWW.........
+..WWWW........
+...WWWW...WW..
+....WWWWWWWWW.
+.....WWWWWWWWW
+.......WWWWWWW
+.........WWWW.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255)})
+C["app_phone"] = icon28("6EF08A", "1FB84F", PHONEI)
 glyph("logo_s", """
 ....XX.
 ...XX..
@@ -916,6 +931,16 @@ glyph("logo_s", """
 XXXXXXX
 XXXXXXX
 .XXXXX.""")
+glyph("phone", """
+XX.......
+XXX......
+XXX......
+.XX......
+.XXX.....
+..XXX..XX
+...XXXXXX
+....XXXXX
+......XX.""")
 glyph("wifi", """
 ..XXXXXXX..
 XX.......XX
@@ -1089,6 +1114,7 @@ def notes_mask():
 C["glass_notes"] = framed(notes_mask())
 C["glass_calc"] = framed(white_mask(CALCI, 0.3))
 C["glass_store"] = framed(white_mask(SPROUT_GLASS))
+C["glass_phone"] = framed(white_mask(PHONEI))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

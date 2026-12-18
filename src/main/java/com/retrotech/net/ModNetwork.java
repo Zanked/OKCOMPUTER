@@ -121,6 +121,7 @@ public final class ModNetwork {
         r.playToClient(OrdersSync.TYPE, OrdersSync.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.orders(p.orders())));
         com.retrotech.chat.ChatNet.register(r);
         com.retrotech.apps.AppsNet.register(r);
+        com.retrotech.calls.CallNet.register(r);
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */

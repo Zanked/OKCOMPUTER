@@ -20,6 +20,7 @@ public final class ClientEvents {
     public static void onTick(ClientTickEvent.Post event) {
         MusicPlayer.tick();
         com.retrotech.client.os.apps.Events.tick();
+        com.retrotech.client.phone.ClientCalls.tick();
     }
 
     private static boolean camera() {
@@ -99,12 +100,14 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onHudPost(RenderGuiEvent.Post event) {
         com.retrotech.client.chat.Waypoint.render(event.getGuiGraphics());
+        com.retrotech.client.phone.ClientCalls.hud(event.getGuiGraphics());
     }
 
     @SubscribeEvent
     public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.retrotech.client.chat.ClientChat.reset();
         com.retrotech.client.apps.ClientApps.reset();
+        com.retrotech.client.phone.ClientCalls.reset();
         com.retrotech.client.chat.Waypoint.clear();
     }
 

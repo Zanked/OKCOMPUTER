@@ -69,7 +69,12 @@ public class PhoneScreen extends Screen {
             Phone.close();
             return true;
         }
-        if (Phone.closing() || mouseX < -100) return true;
+        if (Phone.closing()) return true;
+        if (Phone.raise() > 0.98F && PhoneView.overButton(x, y)) {          // кнопка-сердечко под экраном — «Домой»
+            os.homeButton();
+            return true;
+        }
+        if (mouseX < -100) return true;
         pressed = true;
         os.press(mouseX, mouseY);
         return true;

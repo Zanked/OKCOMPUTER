@@ -135,6 +135,8 @@ S("os.retrotech.music.empty", "Положи .ogg в папку paranoid/music", 
 S("os.retrotech.music.empty2", "Подпапки станут плейлистами", "Subfolders become playlists", 200)
 S("os.retrotech.music.col.title", "НАЗВАНИЕ", "TITLE", 100)
 S("os.retrotech.music.col.artist", "ИСПОЛНИТЕЛЬ", "ARTIST", 90)
+S("os.retrotech.music.col.disc", "ДИСК", "DISC", 90)
+S("os.retrotech.music.disc", "Диск %s", "Disc %s", 60)
 S("os.retrotech.music.col.time", "ВРЕМЯ", "TIME", 50)
 
 # ---- settings
@@ -899,6 +901,7 @@ S("os.retrotech.pm.playlists", "Плейлисты", "Playlists", 94, True)
 S("os.retrotech.pm.artists", "Исполнители", "Artists", 94, True)
 S("os.retrotech.pm.albums", "Альбомы", "Albums", 94, True)
 S("os.retrotech.pm.songs", "Песни", "Songs", 94, True)
+S("os.retrotech.pm.disc", "Диск %s", "Disc %s", 98, True)
 S("os.retrotech.pm.recent", "Недавние", "Recently added", 110, True)
 S("os.retrotech.pm.foryou", "Для вас", "For you", 110, True)
 S("os.retrotech.pm.play", "Слушать", "Play", 74, True)

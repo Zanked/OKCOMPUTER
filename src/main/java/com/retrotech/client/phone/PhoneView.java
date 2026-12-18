@@ -39,6 +39,28 @@ public final class PhoneView {
 
     /** Мышь (единицы GUI) → пиксель экрана телефона с дробной частью, или null, если мимо. */
     public static double[] map(double mouseX, double mouseY) {
+        double[] r = raw(mouseX, mouseY);
+        if (r == null) return null;
+        double u = r[0], t = r[1];
+        if (u < -0.03 || u > 1.03 || t < -0.03 || t > 1.03) return null;
+        return new double[] {u * W, t * H};
+    }
+
+    /**
+     * Мышь над кнопкой-сердечком под дисплеем (крылатое сердце на крышке: x ±0.14, y 0.27..0.37 в модели).
+     * Плоскость дисплея продолжаем вниз — сердечко почти в ней (выступает на 0.02).
+     */
+    public static boolean overButton(double mouseX, double mouseY) {
+        double[] r = raw(mouseX, mouseY);
+        if (r == null) return false;
+        double u0 = (-0.14 + PhoneMesh.SX) / (2 * PhoneMesh.SX), u1 = (0.14 + PhoneMesh.SX) / (2 * PhoneMesh.SX);
+        double h = PhoneMesh.SY_BOTTOM - PhoneMesh.SY_TOP;
+        double t0 = (0.262 - PhoneMesh.SY_TOP) / h, t1 = (0.385 - PhoneMesh.SY_TOP) / h;
+        return r[0] >= u0 && r[0] <= u1 && r[1] >= t0 && r[1] <= t1;
+    }
+
+    /** Мышь → доли дисплея (u, t) без проверки границ, или null. */
+    private static double[] raw(double mouseX, double mouseY) {
         if (!valid) return null;
         var win = Minecraft.getInstance().getWindow();
         double scale = win.getGuiScale();
@@ -49,9 +71,7 @@ public final class PhoneView {
         if (inv == null) return null;
         double w = inv[6] * nx + inv[7] * ny + inv[8];
         if (Math.abs(w) < 1e-9) return null;
-        double u = (inv[0] * nx + inv[1] * ny + inv[2]) / w, t = (inv[3] * nx + inv[4] * ny + inv[5]) / w;
-        if (u < -0.03 || u > 1.03 || t < -0.03 || t > 1.03) return null;
-        return new double[] {u * W, t * H};
+        return new double[] {(inv[0] * nx + inv[1] * ny + inv[2]) / w, (inv[3] * nx + inv[4] * ny + inv[5]) / w};
     }
 
     private static double[] homography(double[][] q) {

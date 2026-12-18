@@ -141,7 +141,6 @@ final class PhoneOs {
         if (c > 0) controlCenter(g, mx, my, c);
         boolean dark = shown != null && a > 0.5F && shown.lightStatus() && c < 0.5F && !locked;
         if (!(homeScreen.editing && shown == null && !locked)) statusBar(g, mx, my, c, dark);
-        if (!locked && shown != null && a > 0.5F) homeIndicator(g, dark);
         // яркость телефона — затемнение поверх всего
         int dim = (int) ((100 - p.brightness) * 0.0055F * 255);
         if (dim > 0) fill(g, 0, 0, W, H, alphaOf(0xFF000000, dim));
@@ -197,8 +196,24 @@ final class PhoneOs {
         }
     }
 
-    private void homeIndicator(GuiGraphics g, boolean dark) {
-        pill(g, W / 2 - 20, H - 4, 40, 2, dark ? 0xFF1D1D1F : WHITE);
+    /** Кнопка-сердечко на корпусе: разбудить, закрыть пункт управления, выйти из приложения или из правки. */
+    void homeButton() {
+        var mc = Minecraft.getInstance();
+        mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(
+                net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.8F, 0.25F));
+        if (locked) {
+            unlock();
+            return;
+        }
+        if (cc) {
+            setCc(false);
+            return;
+        }
+        if (app != null) {
+            goHome();
+            return;
+        }
+        homeScreen.back();
     }
 
     boolean back() {
@@ -247,21 +262,23 @@ final class PhoneOs {
         if (locked && unlockAt < 0) text(g, "PearNet", 6, 3, soft, false, 50);
         else text(g, WorldInfo.clock(level), 6, 3, fg, true, 50);
         // справа: сигнал, Wi-Fi, батарея
-        int x = W - 6 - 15;
-        battery(g, x, 3, fg);
-        x -= 14;
+        // три значка с равными промежутками; сеть и Wi-Fi одной высоты (строки 4..9), батарея по центру той же линии
+        int x = W - 6 - 14;
+        battery(g, x, 4, fg);
+        x -= 4 + OsAtlas.G_WIFI.w();
         glyph(g, OsAtlas.G_WIFI, x, 4, prefs().wifi ? fg : (fg & 0x55FFFFFF));
-        x -= 13;
-        for (int i = 0; i < 4; i++) fill(g, x + i * 3, 9 - (i + 1) * 2 + 1, 2, (i + 1) * 2, fg);
+        x -= 4 + 11;
+        for (int i = 0; i < 4; i++) fill(g, x + i * 3, 10 - (3 + i), 2, 3 + i, fg);
         if (!locked) {                                                     // правый верх — пункт управления
             hits.add(new Hit(W - 50, 0, 50, 13, () -> setCc(!cc)));
         }
     }
 
+    /** Батарея 14x6 — той же высоты, что сеть и Wi-Fi. */
     private void battery(GuiGraphics g, int x, int y, int fg) {
-        outline(g, x, y, 13, 7, 2, (fg & 0xCCFFFFFF));
-        fill(g, x + 13, y + 2, 1, 3, (fg & 0xCCFFFFFF));
-        fill(g, x + 2, y + 2, 9, 3, fg);
+        outline(g, x, y, 13, 6, 2, (fg & 0xCCFFFFFF));
+        fill(g, x + 13, y + 2, 1, 2, (fg & 0xCCFFFFFF));
+        fill(g, x + 2, y + 2, 9, 2, fg);
     }
 
     // ------------------------------------------------------------------ экран блокировки
@@ -298,7 +315,6 @@ final class PhoneOs {
             // подсказка и полоска «домой»
             float pulse = 0.6F + 0.4F * (float) Math.sin((System.nanoTime() - openedAt) / 4e8);
             textCentered(g, tr("os.retrotech.phone.unlock"), W / 2, dy + H - 20, alphaOf(WHITE, (int) (0xCC * pulse)), false, W - 10);
-            pill(g, W / 2 - 20, dy + H - 6, 40, 2, WHITE);
         } finally {
             com.retrotech.client.os.OsDraw.fade = 1;
         }
@@ -333,7 +349,6 @@ final class PhoneOs {
         g.pose().translate(-W / 2F, -H / 2F, 0);
         try {
             homeScreen.render(g, mx, my);
-            if (!homeScreen.editing) pill(g, W / 2 - 20, H - 4, 40, 2, WHITE);
         } finally {
             g.pose().popPose();
             com.retrotech.client.os.OsDraw.fade = 1;
@@ -461,10 +476,6 @@ final class PhoneOs {
         if (app != null && appValue() > 0.99F && !cc && !locked) {
             if (my < 13 && mx >= W - 50) {                                  // строка состояния справа — пункт управления
                 setCc(true);
-                return;
-            }
-            if (my >= H - 6) {                                              // полоска «домой»
-                homeSwipe = true;
                 return;
             }
             appTouch = true;

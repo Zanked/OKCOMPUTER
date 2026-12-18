@@ -16,7 +16,7 @@ public final class OggMeta {
     private static final int MAX_COMMENT = 24 << 20;
 
     public String title, artist, album, year;
-    public int number;
+    public int number, disc;
     public int sampleRate, channels;
     public long seconds;
     public byte[] picture;
@@ -65,6 +65,7 @@ public final class OggMeta {
                     case "ALBUMARTIST" -> { if (artist == null) artist = text(b, vo, vl, null); }
                     case "ALBUM" -> album = text(b, vo, vl, album);
                     case "DATE", "YEAR" -> { String d = text(b, vo, vl, null); if (d != null && year == null) year = d.length() > 4 ? d.substring(0, 4) : d; }
+                    case "DISCNUMBER", "DISC" -> { String t = text(b, vo, vl, null); if (t != null && disc == 0) disc = Math.min(99, leadingInt(t)); }
                     case "TRACKNUMBER" -> { String t = text(b, vo, vl, null); if (t != null && number == 0) number = leadingInt(t); }
                     case "METADATA_BLOCK_PICTURE" -> { if (picture == null) picture = flacPicture(base64(b, vo, vl)); }
                     case "COVERART" -> { if (picture == null) picture = base64(b, vo, vl); }

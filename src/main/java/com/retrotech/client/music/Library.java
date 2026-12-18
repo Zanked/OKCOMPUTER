@@ -37,10 +37,15 @@ public final class Library {
     private static final int MAX_TRACKS = 2000;
 
     /** url — песня из YouTube (играет из сети), у локальных null. */
+    /** disc — номер диска в альбоме (0 — не указан). */
     public record Track(Path path, String title, String artist, String album, String year, int number, int seconds,
-                        String playlist, String cover, String url) {
+                        String playlist, String cover, String url, int disc) {
         public Track(Path path, String title, String artist, String album, String year, int number, int seconds, String playlist, String cover) {
-            this(path, title, artist, album, year, number, seconds, playlist, cover, null);
+            this(path, title, artist, album, year, number, seconds, playlist, cover, null, 0);
+        }
+
+        public Track(Path path, String title, String artist, String album, String year, int number, int seconds, String playlist, String cover, String url) {
+            this(path, title, artist, album, year, number, seconds, playlist, cover, url, 0);
         }
 
         public boolean stream() {
@@ -111,7 +116,18 @@ public final class Library {
         }));
         return null;
     }
-    public record Album(String title, String artist, String year, List<Track> tracks, String cover) {}
+    public record Album(String title, String artist, String year, List<Track> tracks, String cover) {
+        /** В альбоме несколько дисков (по тегу DISCNUMBER) — тогда треки делятся на «Диск 1», «Диск 2»… */
+        public boolean multiDisc() {
+            int first = -1;
+            for (Track t : tracks) {
+                int d = Math.max(1, t.disc());
+                if (first < 0) first = d;
+                else if (d != first) return true;
+            }
+            return false;
+        }
+    }
     public record Artist(String name, List<Album> albums, List<Track> tracks, String cover) {}
     public record Playlist(String name, List<Track> tracks, String cover) {}
 
@@ -272,7 +288,7 @@ public final class Library {
             String name = f.getFileName().toString();
             String title = m.title != null ? m.title : name.substring(0, name.length() - 4).replace('_', ' ');
             String playlist = f.getParent().equals(root) ? null : f.getParent().getFileName().toString();
-            tracks.add(new Track(f, title, m.artist, m.album, m.year, m.number, (int) Math.min(m.seconds, 359999), playlist, cover));
+            tracks.add(new Track(f, title, m.artist, m.album, m.year, m.number, (int) Math.min(m.seconds, 359999), playlist, cover, null, m.disc));
         }
         return new ScanResult(build(tracks), images);
     }
@@ -298,10 +314,10 @@ public final class Library {
     private static Library build(List<Track> raw) {
         List<Track> tracks = new ArrayList<>();
         for (Track t : raw) tracks.add(t.cover() != null && t.cover().isEmpty()
-                ? new Track(t.path(), t.title(), t.artist(), t.album(), t.year(), t.number(), t.seconds(), t.playlist(), null) : t);
+                ? new Track(t.path(), t.title(), t.artist(), t.album(), t.year(), t.number(), t.seconds(), t.playlist(), null, t.url(), t.disc()) : t);
         List<Track> sorted = new ArrayList<>(tracks);
         sorted.sort(Comparator.comparing(Track::artist, CI).thenComparing(Track::album, CI)
-                .thenComparingInt(Track::number).thenComparing(Track::title, CI));
+                .thenComparingInt(t -> Math.max(1, t.disc())).thenComparingInt(Track::number).thenComparing(Track::title, CI));
 
         Map<String, List<Track>> byAlbum = new LinkedHashMap<>();
         for (Track t : sorted) byAlbum.computeIfAbsent(key(t.artist()) + "\u0000" + key(t.album()), k -> new ArrayList<>()).add(t);

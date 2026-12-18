@@ -106,6 +106,9 @@ final class PhoneMusic implements PhoneApp {
         return !Theme.dark && npValue() < 0.5F;
     }
 
+    /** Рисуем альбом из нескольких дисков (заголовки дисков в списке). */
+    private boolean discs;
+
     // ------------------------------------------------------------------ кадр
     @Override
     public void render(GuiGraphics g, int mx, int my) {
@@ -353,7 +356,12 @@ final class PhoneMusic implements PhoneApp {
 
     private int album(GuiGraphics g, int y0, int mx, int my, int bottom) {
         Album a = (Album) page().data;
-        return collection(g, y0, a.cover(), albumName(a.title()), artistName(a.artist()), a.year(), a.tracks(), mx, my, bottom, true);
+        discs = a.multiDisc();
+        try {
+            return collection(g, y0, a.cover(), albumName(a.title()), artistName(a.artist()), a.year(), a.tracks(), mx, my, bottom, true);
+        } finally {
+            discs = false;
+        }
     }
 
     private int playlist(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -393,9 +401,20 @@ final class PhoneMusic implements PhoneApp {
             y += 10;
         }
         y = playButtons(g, y + 2, tracks, mx, my, bottom);
+        int lastDisc = -1;
         for (int i = 0; i < tracks.size(); i++) {
             Track t = tracks.get(i);
             int rh = 14;
+            int disc = Math.max(1, t.disc());
+            if (discs && disc != lastDisc) {                            // «Диск 1», «Диск 2» — как в Apple Music
+                lastDisc = disc;
+                if (visible(y, 16, bottom)) {
+                    glyph(g, OsAtlas.G_DISC, 7, y + 4, Theme.TEXT3);
+                    text(g, tr("os.retrotech.pm.disc", disc), 18, y + 5, Theme.TEXT, true, W - 26);
+                    fill(g, 7, y + 15, W - 7, 1, Theme.SEP);
+                }
+                y += 16;
+            }
             if (visible(y, rh, bottom)) {
                 boolean cur = t.equals(Tunes.current());
                 boolean over = in(0, y, W, rh, mx, my);

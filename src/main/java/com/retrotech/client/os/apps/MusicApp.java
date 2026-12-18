@@ -479,7 +479,9 @@ public class MusicApp implements OsApp {
         boolean album = view == View.ALBUM;
         textRight(g, "#", X0 + 10, 110, Theme.TEXT3, false, 20);
         text(g, tr("os.retrotech.music.col.title"), X0 + 18, 110, Theme.TEXT3, false, 100);
+        boolean discs = album && this.album.multiDisc();
         if (!album) text(g, tr("os.retrotech.music.col.artist"), col2(), 110, Theme.TEXT3, false, 90);
+        else if (discs) text(g, tr("os.retrotech.music.col.disc"), col2(), 110, Theme.TEXT3, false, 90);
         textRight(g, tr("os.retrotech.music.col.time"), X0 + cw(), 110, Theme.TEXT3, false, 50);
         fill(g, X0 - 4, 119, cw() + 8, 1, Theme.SEP);
 
@@ -501,8 +503,8 @@ public class MusicApp implements OsApp {
             int fg = isCur ? Theme.WHITE : Theme.TEXT, fg2 = isCur ? 0xD9FFFFFF : Theme.TEXT2;
             if (isCur && MusicPlayer.playing()) eq(g, X0 + 4, y + 2, Theme.WHITE);
             else textRight(g, String.valueOf(album && t.number() > 0 ? t.number() : scroll + i + 1), X0 + 10, y + 2, fg2, false, 20);
-            text(g, t.title(), X0 + 18, y + 2, fg, isCur, (album ? X0 + cw() - 46 : col2() - 6) - X0 - 18);
-            String second = album ? "" : artistName(t.artist());
+            text(g, t.title(), X0 + 18, y + 2, fg, isCur, (album && !discs ? X0 + cw() - 46 : col2() - 6) - X0 - 18);
+            String second = discs ? tr("os.retrotech.music.disc", Math.max(1, t.disc())) : album ? "" : artistName(t.artist());
             text(g, second, col2(), y + 2, fg2, false, X0 + cw() - 46 - col2());
             textRight(g, Library.time(t.seconds()), X0 + cw(), y + 2, fg2, false, 40);
         }

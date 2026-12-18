@@ -37,10 +37,15 @@ final class PhoneHome {
 
     private record Hit(int x, int y, int w, int h, Runnable run) {}
 
-    /** Что под пальцем: 0 — пусто, 1 — на экране, 2 — в доке. */
+    /** Что под пальцем: 0 — пусто, 1 — на экране, 2 — в доке, 3 — из листа «Добавить» (id в dockId). */
     private record Target(int kind, Item item, String dockId, int x, int y, int w, int h) {
         String id() {
             return kind == 1 ? item.id : dockId;
+        }
+
+        /** Держим за центр (значок из дока или новое из листа). */
+        boolean centered() {
+            return kind >= 2;
         }
     }
 
@@ -67,6 +72,9 @@ final class PhoneHome {
     private String toast;
     private long toastAt;
     private static boolean bankAsked;
+    /** Строки листа «Добавить» в этом кадре: id и прямоугольник — для перетаскивания на стол. */
+    private final List<Object[]> galleryRows = new ArrayList<>();
+    private String gDownId;
     /** В этом кадре поверх открыто меню или лист — нижние кнопки не нажимаются. */
     private boolean overlayNow;
 
@@ -160,6 +168,20 @@ final class PhoneHome {
             overlay = true;
             imx = imy = -999;
         }
+        if (gallery && down && !moved && gDownId != null && drag == null && now - downAt > 350_000_000L) {
+            String id = gDownId;
+            gDownId = null;
+            gallery = false;
+            galleryCloseAt = now;
+            if (!editing) {
+                editing = true;
+                editAt = now;
+            }
+            startDrag(new Target(3, null, id, curX, curY, 0, 0));
+            overlay = menu != null;
+            imx = overlay ? -999 : mx;
+            imy = overlay ? -999 : my;
+        }
         overlayNow = overlay;
         float e = editing ? Anim.easeOut(Math.min(1, (now - editAt) / 2.0e8F)) : 0;
         // виджеты и значки
@@ -189,13 +211,19 @@ final class PhoneHome {
         if (drag != null) {
             String id = drag.id();
             int w = drag.kind == 1 ? drag.w : 20, h = drag.kind == 1 ? drag.h : 20;
-            int x = curX - dragDX, y = curY - dragDY;
+            boolean icon = drag.kind == 2 || drag.kind == 3 && id.startsWith("a:");
+            if (drag.kind == 3 && !icon) {
+                int[] sz = PhonePrefs.size(id);
+                w = sz[0] * CELL - 2;
+                h = sz[1] * CELL - 2;
+            }
+            int x = drag.centered() ? curX - w / 2 : curX - dragDX, y = drag.centered() ? curY - h / 2 : curY - dragDY;
             g.pose().pushPose();
             g.pose().translate(x + w / 2F, y + h / 2F, 0);
             g.pose().scale(1.06F, 1.06F, 1);
             g.pose().translate(-w / 2F, -h / 2F, 0);
             rect(g, 1, 3, w, h, 8, 0x33000000);
-            if (drag.kind == 2) Glass.appIcon(g, appIcon(id), 0, 0, 20 / 28F);
+            if (icon) Glass.appIcon(g, appIcon(id), 0, 0, 20 / 28F);
             else drawItem(g, id, 0, 0, w, h, -999, -999, false);
             g.pose().popPose();
         }
@@ -288,7 +316,7 @@ final class PhoneHome {
         int[] s = PhonePrefs.size(id);
         int w = s[0] * CELL - 2, h = s[1] * CELL - 2;
         int px = curX - dragDX, py = curY - dragDY;
-        if (drag.kind == 2) {                                           // из дока значок держим за центр
+        if (drag.centered()) {                                          // из дока и из листа держим за центр
             px = curX - w / 2;
             py = curY - h / 2;
         }
@@ -298,7 +326,7 @@ final class PhoneHome {
         Item self = drag.kind == 1 ? drag.item : null;
         if (PhonePrefs.fits(PhonePrefs.used(p, self), id, c, r)) return new int[] {c, r};
         Item occ = occupant(p, self, c, r, s);
-        if (occ != null && (self != null || occ.id.startsWith("a:"))) return new int[] {c, r};
+        if (occ != null && drag.kind != 3 && (self != null || occ.id.startsWith("a:"))) return new int[] {c, r};
         return null;
     }
 
@@ -323,6 +351,14 @@ final class PhoneHome {
             if (drag.kind == 2) {
                 others.add(idx, id);
                 p.dock = others;
+            } else if (drag.kind == 3) {                                // из листа — только если в доке есть место
+                if (others.size() >= PhonePrefs.DOCK_MAX || PhonePrefs.placed(p, id)) {
+                    showToast(tr("os.retrotech.phone.edit.full"));
+                    PhoneOs.click(0.8F);
+                    return;
+                }
+                others.add(idx, id);
+                p.dock = others;
             } else if (others.size() < PhonePrefs.DOCK_MAX) {
                 p.home.remove(drag.item);
                 others.add(idx, id);
@@ -339,15 +375,19 @@ final class PhoneHome {
         }
         int[] at = dropCell(p);
         if (at == null) {
+            if (drag.kind == 3) showToast(tr("os.retrotech.phone.edit.full"));
             PhoneOs.click(0.8F);
             return;
         }
+        if (drag.kind == 3 && PhonePrefs.placed(p, id)) return;
         Item self = drag.kind == 1 ? drag.item : null;
         int[] s = PhonePrefs.size(id);
         if (PhonePrefs.fits(PhonePrefs.used(p, self), id, at[0], at[1])) {
             if (self != null) {
                 self.c = at[0];
                 self.r = at[1];
+            } else if (drag.kind == 3) {
+                p.home.add(new Item(id, at[0], at[1]));
             } else {
                 p.dock.remove(id);
                 p.home.add(new Item(id, at[0], at[1]));
@@ -705,6 +745,7 @@ final class PhoneHome {
         for (String id : PhonePrefs.WIDGETS) if (!PhonePrefs.placed(p, id)) ws.add(id);
         for (String id : PhonePrefs.APPS) if (!PhonePrefs.placed(p, id)) as.add(id);
         int y = clipTop + 2 - Math.round(gScroll), start = y;
+        galleryRows.clear();
         {
             if (ws.isEmpty() && as.isEmpty()) {
                 textCentered(g, tr("os.retrotech.phone.edit.all"), W / 2, clipTop + 24, Theme.TEXT2, false, W - 16);
@@ -752,6 +793,7 @@ final class PhoneHome {
             glyphCentered(g, OsAtlas.G_PLUS, bx + 5, by + 5, WHITE);
             if (sep) fill(g, tx, y + rh - 1, W - 6 - tx, 1, Theme.SEP);
             if (my >= clipTop) hits.add(new Hit(6, Math.max(y, clipTop), W - 12, y + rh - Math.max(y, clipTop), () -> add(id)));
+            if (y + rh > clipTop) galleryRows.add(new Object[] {id, new int[] {6, Math.max(y, clipTop), W - 12, y + rh - Math.max(y, clipTop)}});
         }
         return y + rh;
     }
@@ -822,6 +864,13 @@ final class PhoneHome {
         downAt = System.nanoTime();
         downTarget = menu == null && !gallery ? targetAt(x, y) : null;
         gStart = gTarget;
+        gDownId = null;
+        if (gallery && galleryAt > 0 && System.nanoTime() - galleryAt > 2.6e8) {
+            for (Object[] r : galleryRows) {
+                int[] b = (int[]) r[1];
+                if (in(b[0], b[1], b[2], b[3], x, y)) gDownId = (String) r[0];
+            }
+        }
     }
 
     void drag(int x, int y) {
@@ -829,6 +878,7 @@ final class PhoneHome {
         curX = x;
         curY = y;
         if (Math.abs(x - downX) > 2 || Math.abs(y - downY) > 2) moved = true;
+        if (drag != null && drag.kind == 3) return;                    // тащим из листа — просто следуем
         if (gallery) {
             if (moved) gTarget = Math.max(0, Math.min(gMax, gStart - (y - downY)));
             return;
@@ -869,6 +919,7 @@ final class PhoneHome {
         if (drag != null) {
             drop();
             drag = null;
+            gDownId = null;
         } else if (!moved && !longFired) tap(x, y);
         else if (longFired && menu == null && !moved) tap(x, y);
         down = false;

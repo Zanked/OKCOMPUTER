@@ -12,8 +12,6 @@ import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.client.tube.Thumbs;
-import com.retrotech.client.tube.TubeImport;
-import com.retrotech.client.tube.TubeTitles;
 import com.retrotech.client.tube.TubeSession;
 import com.retrotech.tube.VideoLib;
 import com.retrotech.client.tube.TubeStore;
@@ -195,7 +193,6 @@ public final class TubeApp implements OsApp {
     public void opened() {
         if (!VideoLib.ok()) return;
         try {
-            TubeTitles.fill(tr("os.retrotech.tube.unavailable"));
             if (view == View.HOME) feed(homeQuery()).load();
         } catch (Throwable t) {
             crash(t);
@@ -313,7 +310,6 @@ public final class TubeApp implements OsApp {
             lastMy = my;
         }
         session.tick();
-        TubeTitles.apply();
         TubeStore.flush(false);
         pollSuggestions();
 
@@ -387,7 +383,7 @@ public final class TubeApp implements OsApp {
                 boolean over = in(5, y, sw - 10, 13, mx, my);
                 float hv = Anim.hover(5, y, 61, over);
                 if (hv > 0.02F) rect(g, 5, y, sw - 10, 13, 2, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
-                avatar(g, s.avatar(), s.name(), 9, y + 2, 9);
+                avatar(g, chanAvatar(s.url(), s.avatar()), s.name(), 9, y + 2, 9);
                 text(g, s.name(), 22, Ui.ty(y, 13), Theme.TEXT, false, sw - 30);
                 String url = s.url();
                 hit(5, y, sw - 10, 13, () -> openChannel(url));
@@ -810,7 +806,7 @@ public final class TubeApp implements OsApp {
         text(g, meta(v), x, y, Theme.TEXT3, false, pw);
         y += 13;
         // канал
-        avatar(g, v.avatar(), v.channel(), x, y, 18);
+        avatar(g, chanAvatar(v.channelUrl(), v.avatar()), v.channel(), x, y, 18);
         int nx = x + 23;
         boolean overName = in(x, y, Math.min(pw / 2, OsDraw.width(v.channel() != null ? v.channel() : "", true) + 24), 18, mx, my);
         text(g, v.channel() != null ? v.channel() : "", nx, y + 1, overName ? RED : Theme.TEXT, true, pw / 2 - 26);
@@ -827,7 +823,7 @@ public final class TubeApp implements OsApp {
         Ui.button(g, bx, y + 2, subL, null, !subd, subd ? Theme.CONTROL : RED, overSub);
         hitIn(bx, y + 2, sw, Ui.BTN_H, () -> {
             os.click();
-            TubeStore.toggleSub(curl, v.channel(), v.avatar());
+            TubeStore.toggleSub(curl, v.channel(), chanAvatar(curl, v.avatar()));
         });
         y += 22;
         // второй ряд: лайки, «Сохранить в…», «Позже»
@@ -1378,7 +1374,7 @@ public final class TubeApp implements OsApp {
             boolean over = in(ax, y, 34, 44, mx, my);
             float hv = Anim.hover(ax, y, 72, over);
             if (hv > 0.02F) rect(g, ax, y, 34, 44, 3, Theme.alpha(Theme.HOVER, (int) ((Theme.HOVER >>> 24) * hv)));
-            avatar(g, s.avatar(), s.name(), ax + 5, y + 3, 24);
+            avatar(g, chanAvatar(s.url(), s.avatar()), s.name(), ax + 5, y + 3, 24);
             textCentered(g, s.name(), ax + 17, y + 31, Theme.TEXT2, false, 32);
             String url = s.url();
             hitIn(ax, y, 34, 44, () -> openChannel(url));
@@ -2076,7 +2072,7 @@ public final class TubeApp implements OsApp {
         // низ: затемнение, канал, название, тонкая полоса прогресса
         for (int i = 0; i < 40; i++) fill(g, px, py + ph - 40 + i, pw, 1, (int) (i * 4.5F) << 24);
         int ty = py + ph - 30;
-        avatar(g, v.avatar(), v.channel(), px + 6, ty - 2, 12);
+        avatar(g, chanAvatar(v.channelUrl(), v.avatar()), v.channel(), px + 6, ty - 2, 12);
         text(g, v.channel() != null ? v.channel() : "", px + 22, ty, Theme.WHITE, true, pw - 28);
         String curl = v.channelUrl();
         hit(px + 6, ty - 2, Math.min(pw - 12, 16 + OsDraw.width(v.channel() != null ? v.channel() : "", true)), 12, () -> openChannel(curl));
@@ -2484,6 +2480,19 @@ public final class TubeApp implements OsApp {
     }
 
     // ------------------------------------------------------------------ аватарки
+    /** Аватарки каналов, которых нет в данных (подписка с карточки, страница видео): грузятся один раз за сессию. */
+    private final Map<String, CompletableFuture<Tube.ChanMeta>> chanMeta = new HashMap<>();
+
+    private String chanAvatar(String channelUrl, String known) {
+        if (known != null || channelUrl == null) return known;
+        for (TubeStore.Sub s : TubeStore.subs()) if (s.url().equals(channelUrl) && s.avatar() != null) return s.avatar();
+        CompletableFuture<Tube.ChanMeta> f = chanMeta.computeIfAbsent(channelUrl, Tube::channelMeta);
+        if (!f.isDone() || f.isCompletedExceptionally()) return null;
+        Tube.ChanMeta m = f.join();
+        if (m.avatar() != null) TubeStore.refreshSub(channelUrl, null, m.avatar());    // в подписках — запомнить насовсем
+        return m.avatar();
+    }
+
     private static void avatar(GuiGraphics g, String url, String name, int x, int y, int d) {
         ResourceLocation tex = Thumbs.get(url, true);
         if (tex != null) {
@@ -2533,77 +2542,8 @@ public final class TubeApp implements OsApp {
         return cards(g, recs, x0, y, cw, mx, my, false, () -> {}, false) + 6;
     }
 
-    private CompletableFuture<TubeImport.Result> importJob;
-    private TubeStore.Added imported;
-    /** 0 — ничего, 1 — в папке пусто, 2 — ошибка чтения. */
-    private int importProblem;
-    private CompletableFuture<Integer> importCount;
-    private int importFiles = -1;
-    private long importCountAt;
-
-    private static java.nio.file.Path importDir() {
-        return TubeImport.dir(Minecraft.getInstance().gameDirectory.toPath());
-    }
-
-    private void pollImport() {
-        if (importJob != null && importJob.isDone()) {
-            try {
-                TubeImport.Result r = importJob.join();
-                if (r.empty()) importProblem = 1;
-                else {
-                    imported = TubeStore.merge(r);
-                    TubeTitles.fill(tr("os.retrotech.tube.unavailable"));
-                    os.notify(this, tr("os.retrotech.tube.acc.import_done"), importSummary(imported));
-                }
-            } catch (Exception e) {
-                importProblem = 2;
-            }
-            importJob = null;
-            importCountAt = 0;
-        }
-        if (importCount != null && importCount.isDone()) {
-            importFiles = importCount.getNow(0);
-            importCount = null;
-        }
-        long now = System.nanoTime();
-        if (importCount == null && importJob == null && now - importCountAt > 2_000_000_000L) {     // папку смотрим в фоне раз в 2 с
-            importCountAt = now;
-            java.nio.file.Path dir = importDir();
-            importCount = CompletableFuture.supplyAsync(() -> TubeImport.count(dir));
-        }
-    }
-
-    private static String importSummary(TubeStore.Added a) {
-        if (!a.any()) return tr("os.retrotech.tube.acc.nothing_new");
-        List<String> parts = new ArrayList<>();
-        if (a.subs() > 0) parts.add(tr("os.retrotech.tube.acc.n_subs", a.subs()));
-        if (a.lists() > 0) parts.add(tr("os.retrotech.tube.acc.n_lists", a.lists()));
-        if (a.vids() + a.later() > 0) parts.add(tr("os.retrotech.tube.acc.n_vids", a.vids() + a.later()));
-        if (a.history() > 0) parts.add(tr("os.retrotech.tube.acc.n_hist", a.history()));
-        String out = String.join(" · ", parts);
-        return out.isEmpty() ? out : Character.toUpperCase(out.charAt(0)) + out.substring(1);
-    }
-
-    private void startImport() {
-        if (importJob != null) return;
-        os.click();
-        imported = null;
-        importProblem = 0;
-        importJob = TubeImport.run(importDir());
-    }
-
-    private static void openFolder(java.nio.file.Path dir) {
-        try {
-            java.nio.file.Files.createDirectories(dir);
-            net.minecraft.Util.getPlatform().openFile(dir.toFile());
-        } catch (Exception ignored) {
-            // нет проводника — путь виден на экране
-        }
-    }
-
     private int account(GuiGraphics g, int y0, int mx, int my) {
         int x0 = cx0(), cw = cw();
-        pollImport();
         int y = y0 + 4;
         // шапка: скин, имя, где хранится
         int hh = 46;
@@ -2632,66 +2572,6 @@ public final class TubeApp implements OsApp {
             hitIn(tx, ty, tw, th, () -> go(v, null, true));
         }
         y += (4 / cols) * (th + gap) + 8;
-        // перенос из YouTube
-        glyph(g, OsAtlas.G_DOWN, x0, y + 1, RED);
-        text(g, tr("os.retrotech.tube.acc.import"), x0 + 11, y, Theme.TEXT, true, cw - 11);
-        y += 14;
-        int cy = y, ix = x0 + 10, iw = cw - 20;
-        y += 8;
-        for (String line : wrap(tr("os.retrotech.tube.acc.import_about"), iw, 2, false)) {
-            text(g, line, ix, y, Theme.TEXT2, false, iw);
-            y += 10;
-        }
-        y += 6;
-        y = step(g, 1, tr("os.retrotech.tube.acc.step1"), tr("os.retrotech.tube.acc.open"),
-                () -> openLink("https://takeout.google.com/"), ix, y, iw, mx, my);
-        y = step(g, 2, tr("os.retrotech.tube.acc.step2"), null, null, ix, y, iw, mx, my);
-        java.nio.file.Path dir = importDir();
-        y = step(g, 3, tr("os.retrotech.tube.acc.step3"), tr("os.retrotech.tube.acc.folder"), () -> openFolder(dir), ix, y, iw, mx, my);
-        y += 2;
-        fill(g, ix, y, iw, 1, Theme.SEP);
-        y += 8;
-        // кнопка и состояние
-        String label = tr("os.retrotech.tube.acc.do_import");
-        int bw = Ui.buttonWidth(label, OsAtlas.G_DOWN), bx = ix + iw - bw;
-        boolean busy = importJob != null;
-        boolean overB = in(bx, y, bw, Ui.BTN_H, mx, my) && my >= TOP && !busy;
-        Ui.button(g, bx, y, label, OsAtlas.G_DOWN, !busy, RED, overB);
-        if (!busy) hitIn(bx, y, bw, Ui.BTN_H, this::startImport);
-        int sw = iw - bw - 8;
-        String status;
-        int color = Theme.TEXT2;
-        if (busy) {
-            spinner(g, ix + 5, y + 6, Theme.TEXT2);
-            status = tr("os.retrotech.tube.acc.importing");
-        } else if (imported != null) {
-            status = importSummary(imported);
-            color = imported.any() ? 0xFF34C759 : Theme.TEXT2;
-        } else if (importProblem == 1) {
-            status = tr("os.retrotech.tube.acc.no_files");
-        } else if (importProblem == 2) {
-            status = tr("os.retrotech.tube.acc.failed");
-            color = RED;
-        } else if (importFiles > 0) {
-            status = tr("os.retrotech.tube.acc.files", importFiles);
-        } else {
-            status = tr("os.retrotech.tube.acc.empty");
-        }
-        int sx = busy ? ix + 14 : ix;
-        List<String> st = wrap(status, sw - (sx - ix), 2, false);
-        int sy = st.size() > 1 ? y - 3 : y + 3;
-        for (String line : st) {
-            text(g, line, sx, sy, color, false, sw - (sx - ix));
-            sy += 10;
-        }
-        y += Math.max(Ui.BTN_H, sy - y) + 8;
-        for (String line : wrap(tr("os.retrotech.tube.acc.newpipe"), iw, 2, false)) {
-            text(g, line, ix, y, Theme.TEXT3, false, iw);
-            y += 10;
-        }
-        y += 4;
-        outline(g, x0, cy, cw, y - cy, 6, Theme.SEP);
-        y += 12;
         // рекомендации
         glyph(g, OsAtlas.G_STAR_S, x0, y + 1, RED);
         text(g, tr("os.retrotech.tube.foryou"), x0 + 11, y, Theme.TEXT, true, cw - 11);
@@ -2709,39 +2589,6 @@ public final class TubeApp implements OsApp {
         });
         y += Math.max(Ui.BTN_H, about.size() * 10) + 10;
         return y - y0;
-    }
-
-    /** Шаг инструкции: номер в кружке, текст (до 2 строк), кнопка справа. */
-    private int step(GuiGraphics g, int n, String label, String button, Runnable action, int x, int y, int w, int mx, int my) {
-        int bw = button != null ? Ui.buttonWidth(button, null) : 0;
-        int tw = w - 18 - (bw > 0 ? bw + 8 : 0);
-        List<String> lines = wrap(label, tw, 2, false);
-        int hgt = Math.max(Ui.BTN_H, lines.size() * 10 + 2);
-        disc(g, x, y + (hgt - 12) / 2, 12, RED);
-        textCentered(g, Integer.toString(n), x + 6, y + (hgt - 12) / 2 + 3, Theme.WHITE, true, 12);
-        int ty = y + (hgt - lines.size() * 10) / 2 + 1;
-        for (String line : lines) {
-            text(g, line, x + 18, ty, Theme.TEXT, false, tw);
-            ty += 10;
-        }
-        if (button != null) {
-            int bx = x + w - bw, by = y + (hgt - Ui.BTN_H) / 2;
-            boolean over = in(bx, by, bw, Ui.BTN_H, mx, my) && my >= TOP;
-            Ui.button(g, bx, by, button, null, false, 0, over);
-            hitIn(bx, by, bw, Ui.BTN_H, () -> {
-                os.click();
-                action.run();
-            });
-        }
-        return y + hgt + 6;
-    }
-
-    private static void openLink(String url) {
-        try {
-            net.minecraft.Util.getPlatform().openUri(url);
-        } catch (Exception ignored) {
-            // нет браузера — адрес написан на экране
-        }
     }
 
     // ------------------------------------------------------------------ навигация

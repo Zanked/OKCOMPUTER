@@ -481,6 +481,16 @@ public final class Tube {
     }
 
     // ------------------------------------------------------------------ каналы
+    /** Имя и аватарка канала: одна загрузка страницы канала, без списка видео. */
+    public record ChanMeta(String url, String name, String avatar) {}
+
+    public static CompletableFuture<ChanMeta> channelMeta(String url) {
+        return async(() -> {
+            ChannelInfo info = ChannelInfo.getInfo(YT, url);
+            return new ChanMeta(info.getUrl(), info.getName(), best(info.getAvatars(), 88));
+        });
+    }
+
     public static CompletableFuture<Channel> channel(String url, Object more) {
         return async(() -> {
             ChannelInfo info = ChannelInfo.getInfo(YT, url);

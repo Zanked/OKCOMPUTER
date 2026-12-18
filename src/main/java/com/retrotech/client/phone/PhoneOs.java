@@ -54,6 +54,18 @@ final class PhoneOs {
         this.color = color;
         this.settings = new PhoneSettings(color, this);
         this.homeScreen = new PhoneHome(this, color);
+        scanMusic();
+    }
+
+    /** Медиатека телефона читается сама (папка .minecraft/paranoid/music) — компьютер включать не нужно. */
+    private static boolean scanned;
+
+    static void scanMusic() {
+        if (Library.scanning()) return;
+        if (!scanned || Library.get().tracks.isEmpty()) {
+            scanned = true;
+            Library.rescan();
+        }
     }
 
     private PhonePrefs.P prefs() {
@@ -162,6 +174,7 @@ final class PhoneOs {
 
     private void openApp(PhoneApp a, int x, int y, int w, int h) {
         if (app != null) return;
+        if (a == music) scanMusic();                                    // добавили песни — подхватим
         app = a;
         closingApp = null;
         appFrom = new int[] {x, y, w, h};
@@ -179,15 +192,18 @@ final class PhoneOs {
 
     /** Приложение растёт из своего значка во весь экран (и сжимается обратно). */
     private void appFrame(GuiGraphics g, PhoneApp a, float t, int mx, int my) {
-        float sx = appFrom[2] / (float) W, sy = appFrom[3] / (float) H;
-        float s = sx + (1 - sx) * t, sv = sy + (1 - sy) * t;
+        // один масштаб по обеим осям (без сплющивания), центр плавно едет от значка к центру экрана
+        float s0 = Math.min(appFrom[2] / (float) W, appFrom[3] / (float) H);
+        float s = s0 + (1 - s0) * t;
         float cx = appFrom[0] + appFrom[2] / 2F, cy = appFrom[1] + appFrom[3] / 2F;
-        float x = (cx - W / 2F * s) * (1 - t), y = (cy - H / 2F * sv) * (1 - t);
+        float ccx = cx + (W / 2F - cx) * t, ccy = cy + (H / 2F - cy) * t;
+        float x = ccx - W * s / 2, y = ccy - H * s / 2;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
-        g.pose().scale(s, sv, 1);
+        g.pose().scale(s, s, 1);
         float was = com.retrotech.client.os.OsDraw.fade;
-        com.retrotech.client.os.OsDraw.fade = Math.min(1, t * 1.6F);
+        // при закрытии приложение тает быстрее, чем сжимается — под ним проступает значок
+        com.retrotech.client.os.OsDraw.fade = app != null ? Math.min(1, t * 1.6F) : Math.max(0, Math.min(1, (t - 0.25F) / 0.6F));
         try {
             a.render(g, t > 0.99F ? mx : -999, my);
         } finally {

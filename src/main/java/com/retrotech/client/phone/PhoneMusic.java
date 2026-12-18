@@ -123,7 +123,8 @@ final class PhoneMusic implements PhoneApp {
         float in = Anim.easeOut(Math.min(1, (System.nanoTime() - pageAt) / 2.2e8F));
         g.pose().pushPose();
         g.pose().translate(Math.round(18 * (1 - in)), 0, 0);
-        fade = 0.4F + 0.6F * in;
+        float baseFade = fade;                                       // поверх затухания при открытии/закрытии
+        fade = baseFade * (0.4F + 0.6F * in);
         int bottom = H - (Tunes.current() != null ? 38 : 21);
         int y0 = TOP + (stack.size() > 1 ? 12 : 1);
         int contentH;
@@ -141,7 +142,7 @@ final class PhoneMusic implements PhoneApp {
                 case PLAYLIST -> playlist(g, y0, cmx, cmy, bottom);
             };
         } finally {
-            fade = 1;
+            fade = baseFade;
             g.pose().popPose();
         }
         p.max = Math.max(0, contentH - (bottom - y0) + 6);

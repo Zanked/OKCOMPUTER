@@ -259,7 +259,7 @@ final class PhoneSettings implements PhoneApp {
         y = header(g, tr("os.retrotech.phone.s.tint"), y);
         rect(g, 6, y, W - 12, 30, 6, Theme.CARD);
         float was = fade;
-        if (!p.glass) fade = 0.4F;
+        if (!p.glass) fade = was * 0.4F;
         try {
             y = swatches(g, y, Glass.TINTS, p.tint, p.glass ? mx : -999, my, k -> {
                 if (!p.glass) return;                               // без стекла цвет не выбирается

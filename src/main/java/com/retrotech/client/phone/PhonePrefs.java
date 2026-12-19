@@ -29,7 +29,7 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:store", "a:settings"};
+    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:cat", "a:store", "a:settings"};
     /** Встроены только «Настройки» и PearStore — остальное скачивают в нём. */
     static final List<String> BUILTIN = List.of("a:settings", "a:store");
 
@@ -59,6 +59,9 @@ final class PhonePrefs {
         List<String> dock;
         /** Скачанные приложения (кроме встроенных). */
         List<String> installed;
+        /** Игра «Рыжик»: сытость и радость (0..100) и когда считали в последний раз. */
+        int catFood = 70, catJoy = 70;
+        long catAt;
     }
 
     static boolean installed(P p, String id) {

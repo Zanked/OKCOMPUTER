@@ -916,6 +916,14 @@ S("os.retrotech.pm.count", "Песен: %s", "%s songs", 82)
 S("os.retrotech.phone.app.phone", "Телефон", "Phone", 94, True)
 # ---- phone: Messages (iMessage style) and Notes (iOS style, phone-only)
 S("os.retrotech.phone.app.msgs", "Сообщения", "Messages", 94, True)
+S("os.retrotech.phone.app.cat", "Рыжик", "Ginger", 94, True)
+S("os.retrotech.phone.store.cat4", "Игры", "Games", 60)
+S("os.retrotech.phone.cat.field", "Скажи что-нибудь", "Say something", 104)
+for k, ru, en in (("hi", "Мяу! Я Рыжик", "Meow! I'm Ginger"), ("ouch", "Ай!", "Ouch!"), ("ears", "Не трогай уши!", "Not my ears!"),
+                  ("tail", "Хвост не трогать!", "Hands off my tail!"), ("giggle", "Хи-хи!", "Hee-hee!"), ("full", "Я сыт!", "I'm full!"),
+                  ("yum", "Вкусно!", "Yummy!"), ("hungry", "Хочу рыбку…", "Fish, please…"), ("bored", "Погладь меня", "Pet me"),
+                  ("purr", "Мурр…", "Purr…"), ("idle0", "Мяу!", "Meow!"), ("idle1", "Мур-мур", "Purr-purr"), ("idle2", "Поиграем?", "Let's play?")):
+    S(f"os.retrotech.phone.cat.{k}", ru, en, 100)
 S("os.retrotech.phone.store.today", "Сегодня", "Today", 94, True)
 S("os.retrotech.phone.store.apps", "Приложения", "Apps", 94, True)
 S("os.retrotech.phone.store.aotd", "ПРИЛОЖЕНИЕ ДНЯ", "APP OF THE DAY", 100, True)

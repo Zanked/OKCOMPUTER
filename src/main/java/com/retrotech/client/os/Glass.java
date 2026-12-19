@@ -203,6 +203,7 @@ public final class Glass {
         if (appIcon == OsAtlas.APP_STORE) return OsAtlas.GLASS_STORE;
         if (appIcon == OsAtlas.APP_PHONE) return OsAtlas.GLASS_PHONE;
         if (appIcon == OsAtlas.APP_MSGS) return OsAtlas.GLASS_MSGS;
+        if (appIcon == OsAtlas.APP_CAT) return OsAtlas.GLASS_CAT;
         if (appIcon == OsAtlas.APP_SETTINGS) return OsAtlas.GLASS_SETTINGS;
         if (appIcon == OsAtlas.APP_LAUNCHPAD) return OsAtlas.GLASS_LAUNCHPAD;
         if (appIcon == OsAtlas.APP_TRASH) return OsAtlas.GLASS_TRASH;

@@ -485,6 +485,7 @@ final class PhoneHome {
             case "a:msgs" -> OsAtlas.APP_MSGS;
             case "a:notes" -> OsAtlas.APP_NOTES;
             case "a:store" -> OsAtlas.APP_STORE;
+            case "a:cat" -> OsAtlas.APP_CAT;
             default -> OsAtlas.APP_SETTINGS;
         };
     }
@@ -512,6 +513,7 @@ final class PhoneHome {
             case "a:msgs" -> tr("os.retrotech.phone.app.msgs");
             case "a:notes" -> tr("os.retrotech.phone.app.notes");
             case "a:store" -> tr("os.retrotech.app.store");
+            case "a:cat" -> tr("os.retrotech.phone.app.cat");
             default -> tr("os.retrotech.phone.w." + id.substring(2));
         };
     }
@@ -1063,7 +1065,7 @@ final class PhoneHome {
 
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
-            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music"}, {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
+            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music", "a:cat"}, {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();

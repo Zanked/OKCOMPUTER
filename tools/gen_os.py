@@ -935,6 +935,34 @@ WWWWWWWWWWWWWWWW
 .WWWWWWWWWWW....
 WWWW............""".strip("\n").split("\n"), {"W": (255, 255, 255, 255)})
 C["app_msgs"] = icon28("7CF28C", "22C04A", BUBBLEI)
+# ---- телефон: игра «Рыжик» — мордочка из текстуры кота (лицевая сторона головы u 6..26, v 7..25) и ушки
+def cat_icon():
+    im = tile28("FFE1B0", "FFB36B")
+    face = Image.open(f"{ASSETS}/textures/phone/cat/normal.png").convert("RGBA").crop((6, 7, 26, 25))
+    ear = (236, 140, 62, 255); inner = (255, 182, 193, 255)
+    px = im.load()
+    for k, x0 in enumerate((5, 17)):
+        for j in range(5):
+            for i in range(6 - j):
+                xx = x0 + (i + j // 2 if k == 0 else i + (j + 1) // 2)
+                px[xx, 4 + (4 - j)] = ear
+        px[x0 + 2, 7] = inner; px[x0 + 3, 7] = inner
+    sh = Image.new("RGBA", (20, 18), (0, 0, 0, 60))
+    im.alpha_composite(sh, (4, 9)); im.alpha_composite(face, (4, 8))
+    return im
+C["app_cat"] = cat_icon()
+CATI = art("""
+.W.........W..
+.WW.......WW..
+.WWW.....WWW..
+.WWWWWWWWWWW..
+WWWWWWWWWWWWW.
+WWW..WWW..WWW.
+WWW..WWW..WWW.
+WWWWWWWWWWWWW.
+WWWWW...WWWWW.
+.WWWWWWWWWWW..
+..WWWWWWWWW...""".strip("\n").split("\n"), {"W": (255, 255, 255, 255)})
 glyph("logo_s", """
 ....XX.
 ...XX..
@@ -1130,6 +1158,7 @@ C["glass_calc"] = framed(white_mask(CALCI, 0.3))
 C["glass_store"] = framed(white_mask(SPROUT_GLASS))
 C["glass_phone"] = framed(white_mask(PHONEI))
 C["glass_msgs"] = framed(white_mask(BUBBLEI))
+C["glass_cat"] = framed(white_mask(CATI))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

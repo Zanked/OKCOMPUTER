@@ -38,6 +38,7 @@ final class PhoneOs {
     private final PhoneMessages msgs = new PhoneMessages();
     private final PhoneNotes notes = new PhoneNotes();
     private final PhoneStore store;
+    private final PhoneCat cat;
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
     /** Щелчки включены (из настроек этого телефона; обновляется каждый кадр). */
@@ -58,6 +59,7 @@ final class PhoneOs {
         this.settings = new PhoneSettings(color, this);
         this.homeScreen = new PhoneHome(this, color);
         this.store = new PhoneStore(color, this);
+        this.cat = new PhoneCat(color);
         scanMusic();
     }
 
@@ -90,6 +92,7 @@ final class PhoneOs {
             case "a:msgs" -> msgs;
             case "a:notes" -> notes;
             case "a:store" -> store;
+            case "a:cat" -> cat;
             case "a:settings" -> settings;
             default -> null;
         };

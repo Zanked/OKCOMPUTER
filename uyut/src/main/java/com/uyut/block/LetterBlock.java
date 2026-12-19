@@ -75,6 +75,7 @@ public class LetterBlock extends HorizontalDirectionalBlock {
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
                                               InteractionHand hand, BlockHitResult hit) {
+        if (stack.getItem() instanceof com.uyut.kit.SignKitItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // слово — дальше набору
         if (!(stack.getItem() instanceof DyeItem dye)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         int c = dye.getDyeColor().getId();
         if (state.getValue(COLOR) == c) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

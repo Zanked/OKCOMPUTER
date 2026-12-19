@@ -154,7 +154,7 @@ def runs(flags):
 U = 16 / SW; V = 16 / SH       # uv-единицы на px листа
 def uv(x0, y0, x1, y1): return [round(x0 * U, 4), round(y0 * V, 4), round(x1 * U, 4), round(y1 * V, 4)]
 
-def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, back=True, name="g"):
+def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, back=True, name="g", cell=1.0):
     """Выдавленная форма: лицо (north, z=zf) со своей картинкой front=(x,y) на листе, тыл (south, z=zb) — зеркально,
     торцы — полосами side_v (для east/west) и side_h (для up/down). ox, oy — где левый верх сетки в единицах блока (слева, сверху)."""
     H, W = mask.shape
@@ -170,7 +170,7 @@ def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, 
         els.append(e)
     fx, fy = front
     for (i0, j0, i1, j1) in rects(mask):
-        u0, u1, v0, v1 = ox + i0, ox + i1, oy + j0, oy + j1
+        u0, u1, v0, v1 = ox + i0 * cell, ox + i1 * cell, oy + j0 * cell, oy + j1 * cell
         x0, x1, y0, y1 = 16 - u1, 16 - u0, 16 - v1, 16 - v0
         el([x0, y0, zf], [x1, y1, zf], {"north": face(uv(fx + u0 * PX, fy + v0 * PX, fx + u1 * PX, fy + v1 * PX))})
         if back:
@@ -182,19 +182,19 @@ def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, 
     for i in range(W + 1):
         left = [(mask[j, i] if i < W else False) and not (mask[j, i - 1] if i > 0 else False) for j in range(H)]
         right = [(mask[j, i - 1] if i > 0 else False) and not (mask[j, i] if i < W else False) for j in range(H)]
-        x = 16 - (ox + i)
+        x = 16 - (ox + i * cell)
         for (a, b) in runs(left):
-            el([x, 16 - (oy + b), zf], [x, 16 - (oy + a), zb], {"east": face(uv(sx, sy + a * sh / H, sx + sw, sy + b * sh / H))})
+            el([x, 16 - (oy + b * cell), zf], [x, 16 - (oy + a * cell), zb], {"east": face(uv(sx, sy + a * sh / H, sx + sw, sy + b * sh / H))})
         for (a, b) in runs(right):
-            el([x, 16 - (oy + b), zf], [x, 16 - (oy + a), zb], {"west": face(uv(sx, sy + a * sh / H, sx + sw, sy + b * sh / H))})
+            el([x, 16 - (oy + b * cell), zf], [x, 16 - (oy + a * cell), zb], {"west": face(uv(sx, sy + a * sh / H, sx + sw, sy + b * sh / H))})
     for j in range(H + 1):
         top = [(mask[j, i] if j < H else False) and not (mask[j - 1, i] if j > 0 else False) for i in range(W)]
         bot = [(mask[j - 1, i] if j > 0 else False) and not (mask[j, i] if j < H else False) for i in range(W)]
-        y = 16 - (oy + j)
+        y = 16 - (oy + j * cell)
         for (a, b) in runs(top):
-            el([16 - (ox + b), y, zf], [16 - (ox + a), y, zb], {"up": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
+            el([16 - (ox + b * cell), y, zf], [16 - (ox + a * cell), y, zb], {"up": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
         for (a, b) in runs(bot):
-            el([16 - (ox + b), y, zf], [16 - (ox + a), y, zb], {"down": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
+            el([16 - (ox + b * cell), y, zf], [16 - (ox + a * cell), y, zb], {"down": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
     return els
 
 def box(fr, to, faces, name="box", glow=False):
@@ -428,6 +428,197 @@ def build(style, key, mask, icon=False):
             models[(wall, lit)] = els
     return tex, models
 
+
+# ===================================================================== неон v2: одноштриховой шрифт, сетка в полъединицы
+import cv2
+from HersheyFonts import HersheyFonts           # pip install Hershey-Fonts (только для генератора)
+_HF = HersheyFonts(); _HF.load_default_font("futural")
+SS = 8                                          # сглаживание при отрисовке трубки
+TUBE = 2.0                                      # толщина трубки, px (= 1 единица модели)
+
+def _canvas(): return np.zeros((32 * SS, 32 * SS), np.uint8)
+def _thr(C): return cv2.resize(C, (32, 32), interpolation=cv2.INTER_AREA) >= 128
+
+def tube_lines(polys, tw=TUBE):
+    """Полилинии в px листа 32x32 → маска трубки: ровная, 2 px."""
+    C = _canvas(); t = max(1, int(round(tw * SS)))
+    for pl in polys:
+        p = np.round(np.array(pl, np.float64) * SS).astype(np.int32)
+        cv2.polylines(C, [p], False, 255, t, cv2.LINE_AA)
+        for q in p: cv2.circle(C, (int(q[0]), int(q[1])), t // 2, 255, -1, cv2.LINE_AA)
+    return _thr(C)
+
+def tube_outline(fill_fn, tw=TUBE):
+    """Контур залитой фигуры (облако, месяц): fill_fn(C, s) рисует заливку в масштабе s → кольцо в 2 px."""
+    C = _canvas(); fill_fn(C, SS)
+    k = int(round(tw * SS))
+    inner = cv2.erode(C, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
+    return _thr(cv2.subtract(C, inner))
+
+def heart_poly(cx, cy, r, n=44):
+    t = np.linspace(0, 2 * np.pi, n + 1)
+    x = 16 * np.sin(t) ** 3; y = -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t))
+    return list(zip(cx + x * r / 16, cy + (y + 2.5) * r / 16))
+
+def star_poly(cx, cy, r, ri=0.45):
+    a = -np.pi / 2 + np.arange(11) * np.pi / 5
+    rr = np.where(np.arange(11) % 2 == 0, r, r * ri)
+    return list(zip(cx + rr * np.cos(a), cy + rr * np.sin(a)))
+
+def neon_tube(ch):
+    """Трубка буквы 32x32 px: Futura в одну линию, заглавная 24 px (12 единиц), по центру блока; хвостики (Q, запятая) влезают."""
+    if ch == "♥": polys = [heart_poly(16, 15.5, 12.5)]
+    elif ch == "★": polys = [star_poly(16, 16.5, 13.0)]
+    else:
+        ss = [list(q) for q in _HF.strokes_for_text(ch)]
+        pts = np.array([q for s_ in ss for q in s_], float)
+        lo, hi = min(-12, pts[:, 1].min()), max(9, pts[:, 1].max())       # у Hershey: верх заглавной −12, строка 9
+        k = min(24 / 21, 24 / (hi - lo))
+        w = (pts[:, 0].max() - pts[:, 0].min()) * k
+        kx = k * min(1, 27 / max(w, 1e-6))
+        ox = 16 - (pts[:, 0].max() - pts[:, 0].min()) * kx / 2
+        x0 = pts[:, 0].min()
+        polys = [[(ox + (x - x0) * kx, 3.5 + (y - lo) * k) for x, y in s_] for s_ in ss]
+    polys = [[(round(x), round(y)) for x, y in pl] for pl in polys]       # вершины по сетке — прямые ровно в 2 px
+    return tube_lines(polys)
+
+def _arc(cx, cy, rx, ry, a0, a1, n=24):
+    a = np.radians(np.linspace(a0, a1, n))
+    return list(zip(cx + rx * np.cos(a), cy + ry * np.sin(a)))
+
+def _wave(x, y0, y1, amp=1.3, n=12):
+    ys = np.linspace(y0, y1, n)
+    return list(zip(x + amp * np.sin((ys - y0) / (y1 - y0) * 2 * np.pi), ys))
+
+def _moon(C, s):
+    cv2.circle(C, (int(15 * s), int(16 * s)), int(12.5 * s), 255, -1, cv2.LINE_AA)
+    cv2.circle(C, (int(21 * s), int(12 * s)), int(10.5 * s), 0, -1, cv2.LINE_AA)
+
+def _cloud(C, s):
+    for (x, y, r) in ((10, 19, 5.5), (17, 14, 7.5), (24, 19, 5.0)):
+        cv2.circle(C, (int(x * s), int(y * s)), int(r * s), 255, -1, cv2.LINE_AA)
+    cv2.rectangle(C, (int(10 * s), int(16 * s)), (int(24 * s), int(24.5 * s)), 255, -1)
+
+NEON_ICONS = {
+    "coffee": ("Кофе", "Coffee", lambda: tube_lines([
+        [(6, 13), (6, 21), (9, 25), (19, 25), (22, 21), (22, 13), (6, 13)],
+        _arc(23, 17, 3.5, 3.5, -90, 90), [(3, 28), (25, 28)],
+        _wave(11, 3, 10), _wave(17, 3, 10)])),
+    "cocktail": ("Коктейль", "Cocktail", lambda: tube_lines([
+        [(5, 6), (27, 6), (16, 17), (5, 6)], [(16, 17), (16, 26)], [(10, 27), (22, 27)],
+        [(19, 11), (25, 2)], _arc(12, 9, 1.6, 1.6, 0, 360, 10)])),
+    "note": ("Нота", "Music Note", lambda: tube_lines([
+        _arc(9, 24, 3.6, 2.6, 0, 360), _arc(22, 21, 3.6, 2.6, 0, 360),
+        [(12, 24), (12, 7), (25, 4), (25, 21)], [(12, 11), (25, 8)]])),
+    "moon": ("Месяц", "Moon", lambda: tube_outline(_moon) | tube_lines([[(25, 20), (25, 26)], [(22, 23), (28, 23)]])),
+    "arrow": ("Стрелка", "Arrow", lambda: tube_lines([[(4, 13), (17, 13), (17, 7), (28, 16), (17, 25), (17, 19), (4, 19), (4, 13)]])),
+    "icecream": ("Мороженое", "Ice Cream", lambda: tube_lines([
+        _arc(16, 14, 8, 8, 180, 360), [(8, 14), (10, 16), (12, 14), (14, 16), (16, 14), (18, 16), (20, 14), (22, 16), (24, 14)],
+        [(9, 17), (16, 29), (23, 17)], [(12, 20), (19, 24)], _arc(16, 4, 1.6, 1.6, 0, 360, 10)])),
+    "cat": ("Котик", "Cat", lambda: tube_lines([
+        [(7, 15), (8, 5), (13, 10), (19, 10), (24, 5), (25, 15), (25, 20), (22, 25), (16, 27), (10, 25), (7, 20), (7, 15)],
+        [(12, 16), (12, 17)], [(20, 16), (20, 17)], [(14, 21), (16, 22), (18, 21)],
+        [(2, 19), (7, 20)], [(2, 23), (7, 22)], [(30, 19), (25, 20)], [(30, 23), (25, 22)]])),
+    "flower": ("Тюльпан", "Tulip", lambda: tube_lines([
+        [(8, 5), (12, 10), (16, 4), (20, 10), (24, 5), (24, 13), (21, 18), (11, 18), (8, 13), (8, 5)],
+        [(16, 18), (16, 29)], [(16, 27), (11, 24), (8, 20), (12, 21), (16, 25)], [(16, 26), (21, 23), (24, 19), (20, 20), (16, 24)]])),
+    "cloud": ("Облачко", "Cloud", lambda: tube_outline(_cloud) | tube_lines([[(11, 27), (10, 29)], [(17, 27), (16, 29)], [(23, 27), (22, 29)]])),
+    "heart": ("Сердце", "Heart", lambda: tube_lines([heart_poly(16, 15.5, 12.5)])),
+}
+
+def paint_tube(t, mask, x0, y0, lit):
+    """Трубка на листе: горит — светлая с бликом по верхней/левой кромке; выключена — тёмное стекло."""
+    px = t.load()
+    for y in range(32):
+        for x in range(32):
+            if not mask[y, x]: continue
+            edge = (y == 0 or not mask[y - 1, x]) or (x == 0 or not mask[y, x - 1])
+            if lit: v = 255 if edge else 236
+            else: v = 150 if edge else 112 + 8 * (_h(x, y, 5) - 0.5)
+            px[x0 + x, y0 + y] = gray(v)
+
+def paint_glow(t, mask, x0, y0):
+    """Свечение на стене: размытая трубка, к краям блока гаснет (соседние буквы не дают ступенек)."""
+    m = mask.astype(np.float32)
+    a = np.maximum(cv2.GaussianBlur(m, (0, 0), 1.6) * 0.9, cv2.GaussianBlur(m, (0, 0), 4.0) * 1.6)
+    ramp = np.clip(np.minimum(np.arange(32), 31 - np.arange(32)) / 3.5, 0, 1)
+    a = a * ramp[None, :] * ramp[:, None]
+    a = np.clip(a * 255 * 0.75, 0, 150)
+    px = t.load()
+    for y in range(32):
+        for x in range(32):
+            px[x0 + x, y0 + y] = (255, 255, 255, int(a[y, x]))
+
+def paint_clear(t, x0, y0, w, h):
+    px = t.load()
+    for y in range(h):
+        for x in range(w):
+            edge = x == 0 or y == 0 or x == w - 1 or y == h - 1
+            shine = abs((x - y * 0.6) - w * 0.35) < 0.8
+            px[x0 + x, y0 + y] = (236, 244, 250, 110 if edge else (48 if shine else 22))
+
+def standoff_points(mask):
+    """Две стойки-держателя: у трубки слева сверху и справа снизу."""
+    ys, xs = np.nonzero(mask)
+    pts = list(zip(xs, ys))
+    a = min(pts, key=lambda p: p[0] + p[1]); b = max(pts, key=lambda p: p[0] + p[1])
+    return [a, b] if a != b else [a]
+
+def build_neon(mask):
+    """Неон: трубка (сетка 0,5 единицы) в 1 единице от стены на двух стойках, свечение ложится на стену.
+    На полу — на прозрачной подложке с подставкой."""
+    tex = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
+    L = LAYOUT
+    paint_tube(tex, mask, *L["front"], True)
+    paint_tube(tex, mask, *L["front_off"], False)
+    paint_glow(tex, mask, *L["halo"])
+    paint_clear(tex, *L["acrylic"], 32, 32)
+    paint_strip(tex, *L["side_v"], 246, 214, True)
+    paint_strip(tex, *L["side_v_off"], 118, 96, True)
+    paint_strip(tex, *L["side_h"], 246, 214, False)
+    paint_strip(tex, *L["side_h_off"], 118, 96, False)
+    paint_material(tex, *L["base"], "metal")
+    paint_material(tex, *L["base_top"], "metal")
+    xs = np.nonzero(mask.any(axis=0))[0]
+    gx0, gx1 = xs.min() / 2, (xs.max() + 1) / 2                            # ширина трубки, единицы (слева для смотрящего)
+    bxu, byu, bw, bh = L["base"]; tx_, ty_, tw_, th_ = L["base_top"]
+    metal = uv(bxu, byu, bxu + 2, byu + 2)
+    models = {}
+    for wall in (True, False):
+        for lit in (True, False):
+            els = []
+            fr = L["front"] if lit else L["front_off"]
+            sv = L["side_v"] if lit else L["side_v_off"]
+            shh = L["side_h"] if lit else L["side_h_off"]
+            if wall:
+                zf, zb = 14, 15
+                for (i, j) in standoff_points(mask):                       # стойки к стене
+                    cx, cy = 16 - (i + 0.5) / 2, 16 - (j + 0.5) / 2
+                    els.append(box([cx - 0.3, cy - 0.3, zb], [cx + 0.3, cy + 0.3, 16],
+                                   {f: fc(metal) for f in ("east", "west", "up", "down")}, "standoff"))
+                if lit:
+                    hx, hy = L["halo"]
+                    els.append(box([0, 0, 15.9], [16, 16, 15.9], {"north": fc(uv(hx, hy, hx + 32, hy + 32), tint=True, shade=False)}, "glow", glow=True))
+            else:
+                zf, zb = 6.6, 7.6
+                pw0, pw1 = max(0.5, gx0 - 1.0), min(15.5, gx1 + 1.0)
+                ax, ay = L["acrylic"]
+                els.append(box([16 - pw1, 1, 7.75], [16 - pw0, 15.5, 8.25],
+                               {"north": fc(uv(ax, ay, ax + 32, ay + 32)), "south": fc(uv(ax + 32, ay, ax, ay + 32)),
+                                "east": fc(uv(ax, ay, ax + 1, ay + 32)), "west": fc(uv(ax, ay, ax + 1, ay + 32)),
+                                "up": fc(uv(ax, ay, ax + 32, ay + 1))}, "acrylic"))
+                if lit:
+                    hx, hy = L["halo"]
+                    els.append(box([0, 1, 7.7], [16, 16, 7.7], {"north": fc(uv(hx, hy + 2, hx + 32, hy + 32), tint=True, shade=False)}, "glow", glow=True))
+                    els.append(box([0, 1, 8.3], [16, 16, 8.3], {"south": fc(uv(hx + 32, hy + 2, hx, hy + 32), tint=True, shade=False)}, "glow_back", glow=True))
+                els.append(box([16 - pw1 - 0.25, 0, 6], [16 - pw0 + 0.25, 1, 10],
+                               {"north": fc(uv(bxu, byu, bxu + bw, byu + 2)), "south": fc(uv(bxu, byu, bxu + bw, byu + 2)),
+                                "east": fc(uv(bxu, byu, bxu + 4, byu + 2)), "west": fc(uv(bxu, byu, bxu + 4, byu + 2)),
+                                "up": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_)), "down": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_), cull="down")}, "base"))
+            els += extrude(mask, 0, 0, zf, zb, fr, sv, shh, glow=lit, back=not wall, cell=0.5)
+            models[(wall, lit)] = els
+    return tex, models
+
 # ===================================================================== подвесные вывески
 HANG = {
     "bread": ("Хлеб", "Bread"), "coffee": ("Кофе", "Coffee"), "cake": ("Торт", "Cake"), "scissors": ("Ножницы", "Scissors"),
@@ -549,12 +740,12 @@ specs = []        # (set, style, key, name, default color)
 lang = {"en_us": {}, "ru_ru": {}}
 quads = 0
 STYLES = [("block", "letters", "Цветная буква", "Color Letter"), ("marquee", "letters", "Лампочная буква", "Marquee Letter"),
-          ("neon", "neon", "Неоновая буква", "Neon Letter")]
+          ("neon", "letters", "Неоновая буква", "Neon Letter")]
 for style, set_, ru_t, en_t in STYLES:
     for k, (key, ch) in enumerate(CHARS):
         mask = glyph_cells(ch)
         name = f"{style}_{key}"
-        tex, models = build(style, key, mask)
+        tex, models = build_neon(neon_tube(ch)) if style == "neon" else build(style, key, mask)
         tex.save(f"{A_}/textures/block/{name}.png")
         render = "minecraft:translucent" if style == "neon" else "minecraft:solid"
         variants = {}
@@ -576,12 +767,9 @@ for style, set_, ru_t, en_t in STYLES:
         lang["en_us"][f"block.{MOD}.{name}"] = f"{en_t} {ch}" if len(key) == 1 else f"{en_t}: {label_en}"
         specs.append((set_, style, name, RAINBOW[k % len(RAINBOW)]))
 # неоновые картинки
-for k, (key, (ru, en, rows)) in enumerate(ICONS.items()):
-    mask = art(rows)
-    cols = np.where(mask.any(axis=0))[0]                               # обрезать пустые края по ширине — знак встанет по центру
-    mask = mask[:, cols.min():cols.max() + 1]
+for k, (key, (ru, en, draw)) in enumerate(NEON_ICONS.items()):
     name = f"neon_icon_{key}"
-    tex, models = build("neon", key, mask, icon=True)
+    tex, models = build_neon(draw())
     tex.save(f"{A_}/textures/block/{name}.png")
     variants = {}
     for (wall, lit), els in models.items():
@@ -596,29 +784,35 @@ for k, (key, (ru, en, rows)) in enumerate(ICONS.items()):
     json.dump({"parent": f"{MOD}:block/{name}_wall_on"}, open(f"{A_}/models/item/{name}.json", "w"), indent=2)
     lang["ru_ru"][f"block.{MOD}.{name}"] = f"Неоновая вывеска «{ru}»"
     lang["en_us"][f"block.{MOD}.{name}"] = f"Neon Sign: {en}"
-    specs.append(("neon", "neon", name, RAINBOW[k % len(RAINBOW)]))
-# подвесные вывески
-for key, (ru, en) in HANG.items():
-    name = f"hang_{key}"
-    tex, els = build_hanging(key)
-    tex.save(f"{A_}/textures/block/{name}.png")
-    json.dump(model_json(name, els, "minecraft:cutout"), open(f"{A_}/models/block/{name}.json", "w"), separators=(",", ":"))
-    variants = {}
-    for f, r in ROT.items():
-        v = {"model": f"{MOD}:block/{name}"}
-        if r: v["y"] = r
-        variants[f"facing={f}"] = v
-    json.dump({"variants": variants}, open(f"{A_}/blockstates/{name}.json", "w"), indent=1)
-    json.dump({"parent": f"{MOD}:block/{name}"}, open(f"{A_}/models/item/{name}.json", "w"), indent=2)
-    lang["ru_ru"][f"block.{MOD}.{name}"] = f"Подвесная вывеска «{ru}»"
-    lang["en_us"][f"block.{MOD}.{name}"] = f"Hanging Sign: {en}"
-    specs.append(("signs", "hang", name, 0))
-
-TITLES = {"letters": ("Uyut · Letters", "Уют · Буквы"), "neon": ("Uyut · Neon", "Уют · Неон"), "signs": ("Uyut · Signs", "Уют · Вывески")}
+    specs.append(("signs", "neon", name, RAINBOW[k % len(RAINBOW)]))
+KIT_LANG = ({
+    "item.uyut.sign_kit": "Sign Kit",
+    "item.uyut.sign_kit.desc": "Type a word — it goes up letter by letter",
+    "item.uyut.sign_kit.use": "Right-click a wall or floor: place · Shift+right-click / air: edit",
+    "gui.uyut.kit.title": "Sign Kit", "gui.uyut.kit.hint": "Letters, digits, & ! ? . , - + @ # %",
+    "gui.uyut.kit.placeholder": "Type a word…", "gui.uyut.kit.style.block": "Color", "gui.uyut.kit.style.marquee": "Bulbs",
+    "gui.uyut.kit.style.neon": "Neon", "gui.uyut.kit.rainbow": "Rainbow", "gui.uyut.kit.align.left": "From click",
+    "gui.uyut.kit.align.center": "Centered", "gui.uyut.kit.done": "Done", "gui.uyut.kit.empty": "Type a word first",
+    "gui.uyut.kit.noroom": "Not enough room for the word", "gui.uyut.kit.placed": "Placed: %s",
+    "gui.uyut.kit.letters": "%s letters",
+}, {
+    "item.uyut.sign_kit": "Набор вывесок",
+    "item.uyut.sign_kit.desc": "Напиши слово — встанет буква за буквой",
+    "item.uyut.sign_kit.use": "ПКМ по стене или полу — поставить · Shift+ПКМ или в воздух — изменить",
+    "gui.uyut.kit.title": "Набор вывесок", "gui.uyut.kit.hint": "Буквы A–Z, цифры, & ! ? . , - + @ # %",
+    "gui.uyut.kit.placeholder": "Напиши слово…", "gui.uyut.kit.style.block": "Цветные", "gui.uyut.kit.style.marquee": "Лампочки",
+    "gui.uyut.kit.style.neon": "Неон", "gui.uyut.kit.rainbow": "Радуга", "gui.uyut.kit.align.left": "От клика",
+    "gui.uyut.kit.align.center": "По центру", "gui.uyut.kit.done": "Готово", "gui.uyut.kit.empty": "Сначала напиши слово",
+    "gui.uyut.kit.noroom": "Не хватает места для слова", "gui.uyut.kit.placed": "Поставлено: %s",
+    "gui.uyut.kit.letters": "букв: %s",
+})
+TITLES = {"signs": ("Uyut · Signs", "Уют · Вывески")}
 for lg, idx in (("en_us", 0), ("ru_ru", 1)):
     lp = f"{A_}/lang/{lg}.json"
     d = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
-    d = {k: v for k, v in d.items() if not any(k.startswith(f"block.{MOD}.{p}") for p in PREFIXES)}
+    d = {k: v for k, v in d.items() if not any(k.startswith(f"block.{MOD}.{p}") for p in PREFIXES)
+         and k not in ("itemGroup.uyut.letters", "itemGroup.uyut.neon") and not k.startswith(("gui.uyut.kit", "item.uyut.sign_kit"))}
+    d.update(KIT_LANG[idx])
     d.update({f"itemGroup.uyut.{k}": v[idx] for k, v in TITLES.items()})
     d.update(lang[lg])
     d["tooltip.uyut.dye"] = ("Right-click with a dye to recolor" if idx == 0 else "ПКМ красителем — перекрасить")
@@ -638,6 +832,41 @@ vals = json.load(open(tp))["values"] if os.path.exists(tp) else []
 vals = [v for v in vals if not v.split(":")[1].startswith(PREFIXES)] + [f"{MOD}:{n}" for (_, _, n, _) in specs]
 json.dump({"values": vals}, open(tp, "w"), indent=2)
 
+# набор вывесок: иконка 32x32 — тёмная табличка с неоновой «A» и звёздочкой
+def kit_icon():
+    im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    px = im.load()
+    def rr(x0, y0, x1, y1, c):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                cut = (x in (x0, x1 - 1)) + (y in (y0, y1 - 1))
+                if cut == 2: continue
+                px[x, y] = c
+    rr(2, 4, 31, 31, (40, 26, 46, 255))                   # тень/обводка
+    rr(1, 3, 30, 29, (59, 51, 70, 255))
+    rr(2, 4, 29, 28, (40, 34, 50, 255))
+    for x in range(4, 27): px[x, 5] = (62, 54, 74, 255)   # блик по верху
+    a = neon_tube("A")
+    a = a[2:30, :]                                        # 28 строк → вписать в табличку
+    m = np.zeros((32, 32), bool)
+    small = cv2.resize(a.astype(np.uint8) * 255, (22, 22), interpolation=cv2.INTER_AREA) >= 100
+    m[5:27, 4:26] = small
+    glow = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 1.4)
+    pink = np.array([255, 112, 168])
+    for y in range(4, 28):
+        for x in range(2, 29):
+            r, g, b, al = px[x, y]
+            k = min(1.0, glow[y, x] * 1.3) * 0.75
+            if m[y, x]: px[x, y] = (255, 214, 232, 255) if (y > 0 and not m[y - 1, x]) else tuple(int(v) for v in pink) + (255,)
+            elif k > 0.04: px[x, y] = tuple(int(c * (1 - k) + p * k) for c, p in zip((r, g, b), pink)) + (255,)
+    for (x, y, c) in ((26, 1, (255, 227, 76)), (25, 2, (255, 227, 76)), (26, 2, (255, 250, 210)), (27, 2, (255, 227, 76)), (26, 3, (255, 227, 76)),
+                      (24, 7, (82, 216, 255)), (21, 2, (255, 227, 76))):
+        px[x, y] = c + (255,)
+    return im
+os.makedirs(f"{A_}/textures/item", exist_ok=True)
+kit_icon().save(f"{A_}/textures/item/sign_kit.png")
+json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/sign_kit"}}, open(f"{A_}/models/item/sign_kit.json", "w"), indent=2)
+
 # список для Java
 J = f"{root}/src/main/java/com/uyut/gen"
 with open(f"{J}/SignSpecs.java", "w") as f:
@@ -645,11 +874,15 @@ with open(f"{J}/SignSpecs.java", "w") as f:
     f.write("public final class SignSpecs {\n    private SignSpecs() {}\n\n")
     f.write("    /** set (вкладка), style (block, marquee, neon, hang), имя блока, цвет по умолчанию (номер красителя). */\n")
     f.write("    public record Spec(String set, String style, String name, int color) {}\n\n")
-    f.write("    public static final List<String> SETS = List.of(\"letters\", \"neon\", \"signs\");\n")
+    f.write("    public static final List<String> SETS = List.of(\"signs\");\n")
     def ints(a): return ", ".join(f"0x{c:06X}" for c in a)
     f.write(f"    public static final int[] PASTEL = {{{ints(PASTEL)}}};\n")
     f.write(f"    public static final int[] NEON = {{{ints(NEON)}}};\n")
     f.write(f"    public static final int[] MARQUEE = {{{ints(MARQUEE)}}};\n")
+    f.write(f"    public static final int[] RAINBOW = {{{', '.join(map(str, RAINBOW))}}};\n")
+    f.write("    /** Знаки набора и ключи блоков (block_<ключ>, marquee_<ключ>, neon_<ключ>). */\n")
+    f.write('    public static final String CHARS = "' + "".join(c if ord(c) < 128 else f"\\u{ord(c):04X}" for _, c in CHARS) + '";\n')
+    f.write("    public static final List<String> KEYS = List.of(" + ", ".join(f'"{k}"' for k, _ in CHARS) + ");\n")
     f.write("    public static final List<Spec> ITEMS = List.of(\n")
     f.write(",\n".join(f'            new Spec("{s}", "{st}", "{n}", {c})' for (s, st, n, c) in specs) + ");\n}\n")
 print("signs:", len(specs), "blocks,", quads, "quads total")

@@ -224,25 +224,15 @@
     "uyut:neon_at",
     "uyut:neon_hash",
     "uyut:neon_percent",
-    "uyut:neon_icon_heart",
-    "uyut:neon_icon_star",
     "uyut:neon_icon_coffee",
+    "uyut:neon_icon_cocktail",
     "uyut:neon_icon_note",
     "uyut:neon_icon_moon",
     "uyut:neon_icon_arrow",
     "uyut:neon_icon_icecream",
     "uyut:neon_icon_cat",
     "uyut:neon_icon_flower",
-    "uyut:neon_icon_open",
-    "uyut:neon_icon_cafe",
-    "uyut:neon_icon_bar",
-    "uyut:hang_bread",
-    "uyut:hang_coffee",
-    "uyut:hang_cake",
-    "uyut:hang_scissors",
-    "uyut:hang_key",
-    "uyut:hang_book",
-    "uyut:hang_flower",
-    "uyut:hang_fish"
+    "uyut:neon_icon_cloud",
+    "uyut:neon_icon_heart"
   ]
 }

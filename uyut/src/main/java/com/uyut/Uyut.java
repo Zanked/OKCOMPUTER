@@ -6,7 +6,19 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.uyut.block.LetterBlock;
+import com.uyut.block.LetterItem;
+import com.uyut.block.LitLetterBlock;
+import com.uyut.gen.SignSpecs;
+import com.uyut.kit.SignKitItem;
+import com.uyut.kit.SignText;
+import java.util.HashMap;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -81,48 +93,72 @@ public class Uyut {
     }
 
     // ------------------------------------------------------------------ буквы и вывески
-    /** Блоки букв и вывесок по вкладкам: letters, neon, signs. */
-    public static final Map<String, List<DeferredBlock<? extends net.minecraft.world.level.block.Block>>> SIGN_SETS = new LinkedHashMap<>();
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    /** Слово, стиль и цвет в наборе вывесок. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SignText>> SIGN_TEXT = COMPONENTS.registerComponentType("sign_text",
+            b -> b.persistent(SignText.CODEC).networkSynchronized(SignText.STREAM_CODEC));
+
+    /** Все блоки букв по имени (block_a, neon_heart, …) — набор ставит их сам, во вкладке их нет. */
+    private static final Map<String, DeferredBlock<? extends Block>> LETTERS = new HashMap<>();
+    /** Вкладка «Вывески»: неоновые картинки. */
+    public static final List<DeferredBlock<? extends Block>> SIGNS = new ArrayList<>();
     /** Стиль каждого блока букв — клиенту для палитры. */
-    public static final Map<String, String> STYLE = new java.util.HashMap<>();
+    public static final Map<String, String> STYLE = new HashMap<>();
+    /** Все буквы и картинки — для раскраски на клиенте. */
+    public static final List<DeferredBlock<? extends Block>> TINTED = new ArrayList<>();
+
+    public static final DeferredItem<SignKitItem> SIGN_KIT = ITEMS.register("sign_kit", () -> new SignKitItem(new Item.Properties().stacksTo(1)));
 
     static {
-        for (com.uyut.gen.SignSpecs.Spec spec : com.uyut.gen.SignSpecs.ITEMS) {
+        for (SignSpecs.Spec spec : SignSpecs.ITEMS) {
             String style = spec.style();
             int color = spec.color();
-            DeferredBlock<? extends net.minecraft.world.level.block.Block> block = switch (style) {
-                case "hang" -> BLOCKS.register(spec.name(), () -> new com.uyut.block.HangSignBlock(BlockBehaviour.Properties.of()
-                        .mapColor(MapColor.WOOD).strength(1.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()));
-                case "block" -> BLOCKS.register(spec.name(), () -> new com.uyut.block.LetterBlock(BlockBehaviour.Properties.of()
+            DeferredBlock<? extends Block> block;
+            if (style.equals("block")) {
+                block = BLOCKS.register(spec.name(), () -> new LetterBlock(BlockBehaviour.Properties.of()
                         .mapColor(MapColor.SNOW).strength(0.8F, 3.0F).sound(SoundType.WOOD).noOcclusion(), color));
-                default -> {
-                    int light = style.equals("neon") ? 9 : 12;
-                    yield BLOCKS.register(spec.name(), () -> new com.uyut.block.LitLetterBlock(BlockBehaviour.Properties.of()
-                            .mapColor(MapColor.SNOW).strength(0.8F, 3.0F)
-                            .sound(style.equals("neon") ? SoundType.GLASS : SoundType.METAL).noOcclusion()
-                            .lightLevel(st -> st.getValue(com.uyut.block.LitLetterBlock.LIT) ? light : 0), color));
-                }
-            };
-            if (style.equals("hang")) ITEMS.registerSimpleBlockItem(block);
-            else ITEMS.register(spec.name(), () -> new com.uyut.block.LetterItem(block.get(), new net.minecraft.world.item.Item.Properties()));
-            SIGN_SETS.computeIfAbsent(spec.set(), k -> new ArrayList<>()).add(block);
+            } else {
+                int light = style.equals("neon") ? 9 : 12;
+                block = BLOCKS.register(spec.name(), () -> new LitLetterBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.SNOW).strength(0.8F, 3.0F)
+                        .sound(style.equals("neon") ? SoundType.GLASS : SoundType.METAL).noOcclusion()
+                        .lightLevel(st -> st.getValue(LitLetterBlock.LIT) ? light : 0), color));
+            }
+            DeferredBlock<? extends Block> b = block;
+            ITEMS.register(spec.name(), () -> new LetterItem(b.get(), new Item.Properties()));
+            if (spec.set().equals("signs")) SIGNS.add(block);
+            else LETTERS.put(spec.name(), block);
             STYLE.put(spec.name(), style);
+            TINTED.add(block);
         }
-        Map<String, String> icons = Map.of("letters", "marquee_a", "neon", "neon_icon_heart", "signs", "hang_coffee");
-        for (String set : com.uyut.gen.SignSpecs.SETS) {
-            List<DeferredBlock<? extends net.minecraft.world.level.block.Block>> blocks = SIGN_SETS.get(set);
-            TABS.register(set, () -> CreativeModeTab.builder()
-                    .title(Component.translatable("itemGroup.uyut." + set))
-                    .icon(() -> new ItemStack(blocks.stream().filter(b -> b.getId().getPath().equals(icons.get(set)))
-                            .findFirst().orElse(blocks.get(0)).get()))
-                    .displayItems((params, out) -> blocks.forEach(b -> out.accept(b.get())))
-                    .build());
-        }
+        TABS.register("signs", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.uyut.signs"))
+                .icon(() -> new ItemStack(SIGN_KIT.get()))
+                .displayItems((params, out) -> {
+                    for (String st : SignText.STYLES) {                    // набор — сразу в трёх стилях
+                        ItemStack kit = new ItemStack(SIGN_KIT.get());
+                        kit.set(SIGN_TEXT.get(), switch (st) {
+                            case "block" -> new SignText("HELLO", st, SignText.RAINBOW, true);
+                            case "marquee" -> new SignText("BAR", st, 4, true);
+                            default -> SignText.DEFAULT;
+                        });
+                        out.accept(kit);
+                    }
+                    SIGNS.forEach(s -> out.accept(s.get()));
+                })
+                .build());
+    }
+
+    /** Блок буквы по имени или null. */
+    public static Block letter(String name) {
+        DeferredBlock<? extends Block> b = LETTERS.get(name);
+        return b == null ? null : b.get();
     }
 
     public Uyut(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
+        COMPONENTS.register(modBus);
     }
 }

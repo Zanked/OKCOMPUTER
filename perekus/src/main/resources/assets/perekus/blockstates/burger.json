@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/burger"
+  },
+  "facing=east": {
+   "model": "perekus:block/burger",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/burger",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/burger",
+   "y": 270
+  }
+ }
+}

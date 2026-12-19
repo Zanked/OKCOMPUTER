@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "perekus:pizza_margherita"
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "perekus:pizza_margherita",
+          "properties": {
+            "open": "false"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -17,11 +17,18 @@ import net.minecraft.world.level.block.Block;
 public class DrinkItem extends BlockItem {
     private final String effect;
     private final boolean cure;
+    private final boolean drink;
 
     public DrinkItem(Block block, Properties props, String effect, boolean cure) {
+        this(block, props, effect, cure, true);
+    }
+
+    /** drink=false — еда: обычная анимация и звук поедания. */
+    public DrinkItem(Block block, Properties props, String effect, boolean cure, boolean drink) {
         super(block, props);
         this.effect = effect;
         this.cure = cure;
+        this.drink = drink;
     }
 
     /** Молоко снимает эффекты, как ведро молока. */
@@ -39,7 +46,7 @@ public class DrinkItem extends BlockItem {
 
     @Override
     public UseAnim getUseAnimation(ItemStack stack) {
-        return UseAnim.DRINK;
+        return drink ? UseAnim.DRINK : UseAnim.EAT;
     }
 
     @Override
@@ -49,12 +56,16 @@ public class DrinkItem extends BlockItem {
 
     @Override
     public SoundEvent getEatingSound() {
-        return SoundEvents.GENERIC_DRINK;
+        return drink ? SoundEvents.GENERIC_DRINK : SoundEvents.GENERIC_EAT;
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.perekus.effect." + effect).withStyle(ChatFormatting.BLUE));
-        tooltip.add(Component.translatable("tooltip.perekus.can").withStyle(ChatFormatting.DARK_GRAY));
+        if (drink) {
+            tooltip.add(Component.translatable("tooltip.perekus.effect." + effect).withStyle(ChatFormatting.BLUE));
+            tooltip.add(Component.translatable("tooltip.perekus.can").withStyle(ChatFormatting.DARK_GRAY));
+        } else {
+            tooltip.add(Component.translatable("tooltip.perekus.food").withStyle(ChatFormatting.DARK_GRAY));
+        }
     }
 }

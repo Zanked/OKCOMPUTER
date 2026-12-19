@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/fries"
+  },
+  "facing=east": {
+   "model": "perekus:block/fries",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/fries",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/fries",
+   "y": 270
+  }
+ }
+}

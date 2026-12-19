@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/ramen"
+  },
+  "facing=east": {
+   "model": "perekus:block/ramen",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/ramen",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/ramen",
+   "y": 270
+  }
+ }
+}

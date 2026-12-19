@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/chicken_bucket"
+  },
+  "facing=east": {
+   "model": "perekus:block/chicken_bucket",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/chicken_bucket",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/chicken_bucket",
+   "y": 270
+  }
+ }
+}

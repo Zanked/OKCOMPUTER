@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/hotdog"
+  },
+  "facing=east": {
+   "model": "perekus:block/hotdog",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/hotdog",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/hotdog",
+   "y": 270
+  }
+ }
+}

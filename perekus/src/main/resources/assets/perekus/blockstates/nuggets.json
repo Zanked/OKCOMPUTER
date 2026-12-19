@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/nuggets"
+  },
+  "facing=east": {
+   "model": "perekus:block/nuggets",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/nuggets",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/nuggets",
+   "y": 270
+  }
+ }
+}

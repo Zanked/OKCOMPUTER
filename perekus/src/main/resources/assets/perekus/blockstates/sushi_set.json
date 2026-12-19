@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "perekus:block/sushi_set"
+  },
+  "facing=east": {
+   "model": "perekus:block/sushi_set",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "perekus:block/sushi_set",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "perekus:block/sushi_set",
+   "y": 270
+  }
+ }
+}

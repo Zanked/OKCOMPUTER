@@ -973,6 +973,17 @@ glyph("logo_s", """
 XXXXXXX
 XXXXXXX
 .XXXXX.""")
+glyph("mic", """
+..XXX..
+.XXXXX.
+.XXXXX.
+.XXXXX.
+.XXXXX.
+X.XXX.X
+X.....X
+.XXXXX.
+...X...
+.XXXXX.""")
 glyph("phone", """
 XX.......
 XXX......

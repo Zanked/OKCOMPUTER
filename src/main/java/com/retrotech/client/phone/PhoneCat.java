@@ -27,6 +27,9 @@ final class PhoneCat implements PhoneApp {
     private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13;
     private static final ItemStack FISH = new ItemStack(Items.COD);
     private static final float BLEND = 0.18F;
+    /** Камера: чуть справа и сверху, смотрит на кота и угол комнаты. */
+    private static final float[] CAM_EYE = {0.5F, -2.7F, 1.2F}, CAM_AT = {-0.12F, 0.4F, 0.62F};
+    private static final float CAM_F = 178, CAM_Y = 68;
 
     private record Hit(int x, int y, int w, int h, Runnable run) {}
 
@@ -48,8 +51,9 @@ final class PhoneCat implements PhoneApp {
     // речь
     private String say;
     private float sayStart, sayEnd;
-    private boolean sayTyped;                       // повторяет за игроком (голосок), а не своя фраза
-    private float nextBabble;
+    private boolean sayTyped;                       // печатается по мере голоса (за игроком), а не сразу
+    private int sayMood;                            // настроение голоса: 0 обычный, 1 радостный, 2 сердитый
+    private float micPulse;
     private final StringBuilder input = new StringBuilder();
     private boolean typing;
     // еда
@@ -61,7 +65,7 @@ final class PhoneCat implements PhoneApp {
     private int pressX, pressY, lastX, lastY, pressPart = -1;
     private float stroke, petUntil, nextPurr, joyTick;
     private float nextIdle = 6;
-    private boolean greeted;
+    private boolean greeted, micErrorShown;
     private long t0 = System.nanoTime();
     // экранные рамки деталей (для попадания пальцем)
     private float[] headBox, bodyBox, tailBox, earLBox, earRBox;
@@ -130,24 +134,52 @@ final class PhoneCat implements PhoneApp {
         Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, pitch, vol));
     }
 
-    /** Своя фраза (облачко и «мяу»). */
-    private void speak(String text, float seconds) {
+    private float volume() {
+        return PhonePrefs.volume() / 100F * CatGl.masterVolume();
+    }
+
+    /** Своя фраза: облачко и милый синтезированный голосок (mood: 0 обычный, 1 радостный, 2 сердитый). */
+    private void speak(String text, float seconds, int mood) {
+        say = text;
+        sayStart = now();
+        sayTyped = false;
+        sayMood = mood;
+        short[] v = CatAudio.voice(text, mood);
+        CatAudio.play(v, volume());
+        sayEnd = now() + Math.max(seconds, CatAudio.seconds(v) + 0.8F);
+    }
+
+    /** Облачко без голоса (мурлыканье поверх звука мурчания). */
+    private void think(String text, float seconds) {
         say = text;
         sayStart = now();
         sayEnd = now() + seconds;
         sayTyped = false;
     }
 
-    /** Повторить за игроком: облачко печатается, кот болтает голоском (короткие писки на каждую букву). */
+    /** Повторить написанное: облачко печатается по мере голоса, губы двигаются в такт. */
     private void repeat(String text) {
         say = text;
-        sayStart = now();
+        sayStart = now() + 0.06F;
         sayTyped = true;
-        sayEnd = now() + 0.6F + text.length() * 0.06F + 1.2F;
-        nextBabble = now();
+        sayMood = 1;
+        short[] v = CatAudio.voice(text, 1);
+        CatAudio.play(v, volume());
+        sayEnd = sayStart + CatAudio.seconds(v) + 1.2F;
         play(CatModel.TALK, true);
-        sound(SoundEvents.CAT_AMBIENT, 1.55F, 0.5F);
         addJoy(2);
+    }
+
+    /** Повторить услышанное в микрофон — ускоренным милым голосом. */
+    private void repeatVoice(short[] pcm) {
+        short[] v = CatAudio.chipmunk(pcm, 1.6F);
+        if (v.length == 0) return;
+        CatAudio.play(v, volume());
+        say = null;
+        sayMood = 1;
+        play(CatModel.TALK, true);
+        addJoy(2);
+        nextIdle = Math.max(nextIdle, now() + 8);
     }
 
     // ------------------------------------------------------------------ кадр
@@ -169,9 +201,10 @@ final class PhoneCat implements PhoneApp {
         float t = now();
         decay();
         PhonePrefs.P p = prefs();
-        room(g, t);
+        boolean n = night();
+        fill(g, 0, 0, W, H, n ? 0xFF1E2040 : 0xFFFFDCC0);
         CatModel m = CatModel.get();
-        view = new CatModel.View(W / 2F, 130, 84);
+        if (view == null) view = new CatModel.View(W / 2F, CAM_Y, CAM_F, CAM_EYE, CAM_AT);
         if (m != null) {
             if (pose == null) {
                 pose = new float[m.parts * 12];
@@ -179,9 +212,7 @@ final class PhoneCat implements PhoneApp {
                 poseB = new float[pose.length];
             }
             update(m, t);
-            // тень и коврик под котом
-            ellipse(g, W / 2, 131, 36, 6, night() ? 0x33000000 : 0x26000000);
-            CatGl.draw(g, m, pose, expr(m, t), view, fade);
+            CatGl.draw(g, CatRoom.get(), m, pose, expr(m, t), view, n, fade);
             headBox = m.box(pose, CatModel.HEAD, view);
             bodyBox = m.box(pose, CatModel.BODY, view);
             tailBox = union(m.box(pose, CatModel.TAIL_A, view), m.box(pose, CatModel.TAIL_B, view));
@@ -189,6 +220,10 @@ final class PhoneCat implements PhoneApp {
             earRBox = m.box(pose, CatModel.EAR_R, view);
         } else {
             textCentered(g, "…", W / 2, H / 2, Theme.TEXT2, true, W - 20);
+        }
+        if (CatAudio.micError() != null && !micErrorShown) {
+            micErrorShown = true;
+            think(tr("os.retrotech.phone.cat.no_mic"), 3);
         }
         hearts(g, t);
         fishFlight(g, t);
@@ -198,8 +233,7 @@ final class PhoneCat implements PhoneApp {
         else buttons(g, mx, my);
         if (!greeted && m != null) {
             greeted = true;
-            speak(tr("os.retrotech.phone.cat.hi"), 2.6F);
-            sound(SoundEvents.CAT_AMBIENT, 1.3F, 0.6F);
+            speak(tr("os.retrotech.phone.cat.hi"), 2.6F, 1);
         }
     }
 
@@ -208,11 +242,11 @@ final class PhoneCat implements PhoneApp {
     }
 
     private int expr(CatModel m, float t) {
-        if (exprOverride >= 0 && t < exprUntil) {
-            if (exprOverride == CatModel.EXPR_HAPPY && cur == CatModel.TALK && say != null && t < sayEnd && sayTyped)
-                return m.exprAt(cur, t - curStart, curLoop);
-            return exprOverride;
+        if (CatAudio.playing() && sayMood != 2) {                       // рот открывается в такт голосу
+            if (CatAudio.level() > 0.18F) return CatModel.EXPR_TALK;
+            return exprOverride == CatModel.EXPR_HAPPY && t < exprUntil ? CatModel.EXPR_HAPPY : CatModel.EXPR_NORMAL;
         }
+        if (exprOverride >= 0 && t < exprUntil) return exprOverride;
         exprOverride = -1;
         return m.exprAt(cur, t - curStart, curLoop);
     }
@@ -221,21 +255,17 @@ final class PhoneCat implements PhoneApp {
     private void update(CatModel m, float t) {
         // разовые анимации кончаются — назад к покою (или болтовня, пока говорит)
         if (!curLoop && t - curStart >= m.seconds(cur)) play(CatModel.IDLE, true);
-        boolean talking = say != null && sayTyped && t < sayEnd - 0.9F;
+        boolean talking = CatAudio.playing() && sayMood != 2;
         boolean chewing = t < chewUntil;
         if (cur == CatModel.TALK && curLoop && !talking && !chewing) play(CatModel.IDLE, true);
         if (pressPart >= 0 && pressed && t < petUntil && cur != CatModel.PET) play(CatModel.PET, true);
         if (cur == CatModel.PET && curLoop && t >= petUntil) play(CatModel.IDLE, true);
-        // болтовня: писк на букву
-        if (talking && t >= nextBabble) {
-            int i = Math.min(say.length() - 1, (int) ((t - sayStart) / 0.06F));
-            char c = say.charAt(Math.max(0, i));
-            if (Character.isLetterOrDigit(c)) {
-                boolean vowel = "аеёиоуыэюяaeiouy".indexOf(Character.toLowerCase(c)) >= 0;
-                float pitch = (vowel ? 1.75F : 1.45F) + (Character.toLowerCase(c) % 7) * 0.04F;
-                sound(SoundEvents.NOTE_BLOCK_BIT.value(), pitch, 0.32F);
-            }
-            nextBabble = t + 0.06F;
+        if (talking && cur != CatModel.TALK && cur != CatModel.PET && curLoop) play(CatModel.TALK, true);
+        // микрофон: услышали фразу — повторяем
+        if (CatAudio.micOn()) {
+            CatAudio.ping();
+            short[] h = CatAudio.takeHeard();
+            if (h != null) repeatVoice(h);
         }
         if (chewing && t >= nextChew) {
             sound(SoundEvents.CAT_EAT, 1.1F + rnd.nextFloat() * 0.2F, 0.6F);
@@ -243,7 +273,7 @@ final class PhoneCat implements PhoneApp {
         }
         // мурлыканье и радость, пока гладят
         if (t < petUntil && t >= nextPurr) {
-            sound(SoundEvents.CAT_PURR, 1.0F, 0.7F);
+            sound(SoundEvents.CAT_PURR, 1.15F, 0.7F);
             nextPurr = t + 1.1F;
         }
         if (t < petUntil && t >= joyTick) {
@@ -257,11 +287,11 @@ final class PhoneCat implements PhoneApp {
             hearts.add(h);
         }
         // сам по себе: мяукнет и скажет, чего хочет
-        if (t > nextIdle && (say == null || t > sayEnd) && !pressed && !typing) {
+        if (t > nextIdle && (say == null || t > sayEnd) && !pressed && !typing && !CatAudio.playing() && !CatAudio.hearing()) {
             PhonePrefs.P p = prefs();
             String key = p.catFood < 30 ? "hungry" : p.catJoy < 30 ? "bored" : "idle" + rnd.nextInt(3);
-            speak(tr("os.retrotech.phone.cat." + key), 2.4F);
-            sound(p.catFood < 30 ? SoundEvents.CAT_BEG_FOR_FOOD : SoundEvents.CAT_AMBIENT, 1.0F + rnd.nextFloat() * 0.3F, 0.55F);
+            if (rnd.nextInt(3) == 0) sound(p.catFood < 30 ? SoundEvents.CAT_BEG_FOR_FOOD : SoundEvents.CAT_AMBIENT, 1.45F + rnd.nextFloat() * 0.2F, 0.5F);
+            else speak(tr("os.retrotech.phone.cat." + key), 2.4F, p.catJoy < 30 ? 0 : 1);
             if (p.catJoy < 30 && rnd.nextBoolean()) play(CatModel.ANGRY_TAIL, false);
             nextIdle = t + 10 + rnd.nextInt(10);
         }
@@ -272,55 +302,9 @@ final class PhoneCat implements PhoneApp {
             m.pose(prev, t - prevStart, prevLoop, poseA);
             CatModel.mix(poseA, poseB, Anim.easeOut(Math.max(0, k)), pose);
         } else System.arraycopy(poseB, 0, pose, 0, pose.length);
-    }
-
-    // ------------------------------------------------------------------ комната
-    private void room(GuiGraphics g, float t) {
-        boolean n = night();
-        int wallTop = n ? 0xFF2B2D52 : 0xFFFFE2C2, wallBot = n ? 0xFF3C3A66 : 0xFFFFCFA6;
-        for (int y = 0; y < 118; y += 2) fill(g, 0, y, W, 2, Theme.mix(wallTop, wallBot, y / 118F));
-        for (int x = 6; x < W; x += 14) fill(g, x, TOP, 1, 105, n ? 0x10FFFFFF : 0x14FFFFFF);       // обои в полоску
-        // окно с небом
-        int wx = 82, wy = 30, ww = 32, wh = 30;
-        rect(g, wx - 2, wy - 2, ww + 4, wh + 4, 3, n ? 0xFF8C86B8 : 0xFFFFFFFF);
-        int skyTop = n ? 0xFF101436 : 0xFF6EC1FF, skyBot = n ? 0xFF262C64 : 0xFFBFE6FF;
-        for (int y = 0; y < wh; y++) fill(g, wx, wy + y, ww, 1, Theme.mix(skyTop, skyBot, y / (float) wh));
-        if (n) {
-            disc(g, wx + 20, wy + 5, 8, 0xFFFFF4C8);
-            disc(g, wx + 22, wy + 4, 7, skyTop);
-            for (int i = 0; i < 6; i++) fill(g, wx + 3 + (i * 11) % (ww - 5), wy + 4 + (i * 7) % (wh - 8), 1, 1, 0xCCFFFFFF);
-        } else {
-            disc(g, wx + 4, wy + 4, 8, 0xFFFFE070);
-            int cx = (int) ((t * 3) % (ww + 20)) - 10;
-            for (int i = 0; i < 3; i++) disc(g, wx + cx + i * 4, wy + 16 - (i % 2) * 2, 7, 0xE6FFFFFF);
-        }
-        fill(g, wx + ww / 2, wy, 1, wh, n ? 0xFF8C86B8 : 0xFFFFFFFF);
-        fill(g, wx, wy + wh / 2, ww, 1, n ? 0xFF8C86B8 : 0xFFFFFFFF);
-        fill(g, wx - 4, wy + wh + 2, ww + 8, 3, n ? 0xFF6B6596 : 0xFFE8C9A6);                      // подоконник
-        // плинтус и пол из досок
-        fill(g, 0, 116, W, 3, n ? 0xFF4E4A7A : 0xFFE8B98C);
-        for (int y = 119; y < H; y++) fill(g, 0, y, W, 1, Theme.mix(n ? 0xFF5A4A44 : 0xFFC98A55, n ? 0xFF3E332F : 0xFFA86A3A, (y - 119) / 41F));
-        for (int r = 0; r < 4; r++) {
-            int y = 121 + r * 10;
-            fill(g, 0, y, W, 1, 0x1A000000);
-            for (int x = (r % 2) * 18; x < W; x += 36) fill(g, x, y + 1, 1, 9, 0x14000000);
-        }
-        // круглый коврик
-        ellipse(g, W / 2, 131, 44, 9, n ? 0xFF8A4F7A : 0xFFFF8FA3);
-        ellipse(g, W / 2, 131, 38, 7, n ? 0xFF9C5D8C : 0xFFFFA9B8);
-        // лампа ночью
-        if (n) {
-            fill(g, 14, 70, 2, 46, 0xFF3A3550);
-            rect(g, 7, 62, 16, 10, 3, 0xFFFFD98A);
-            ellipse(g, 15, 72, 18, 12, 0x14FFE9A8);
-        }
-    }
-
-    /** Закрашенный эллипс по строкам. */
-    private static void ellipse(GuiGraphics g, int cx, int cy, int rx, int ry, int color) {
-        for (int j = -ry; j <= ry; j++) {
-            int half = (int) Math.round(rx * Math.sqrt(Math.max(0, 1 - (j * j) / (float) (ry * ry))));
-            if (half > 0) fill(g, cx - half, cy + j, half * 2, 1, color);
+        for (int q = 0; q < pose.length; q += 12) {                       // кот стоит на коврике ближе к камере
+            pose[q + 3] += CatRoom.CAT_X;
+            pose[q + 7] += CatRoom.CAT_Y;
         }
     }
 
@@ -344,12 +328,41 @@ final class PhoneCat implements PhoneApp {
 
     private void buttons(GuiGraphics g, int mx, int my) {
         int y = H - 24;
-        roundButton(g, W / 2 - 30, y, mx, my, () -> feed(), true);
-        roundButton(g, W / 2 + 10, y, mx, my, () -> {
+        roundButton(g, W / 2 - 42, y, mx, my, () -> feed(), true);
+        micButton(g, W / 2 - 12, y - 2, mx, my);
+        roundButton(g, W / 2 + 22, y, mx, my, () -> {
             typing = true;
             input.setLength(0);
             PhoneOs.click(1.3F);
         }, false);
+        // под котом: «слушаю», уровень голоса или ошибка микрофона
+        if (CatAudio.micOn()) {
+            boolean h = CatAudio.hearing();
+            String s = tr(h ? "os.retrotech.phone.cat.hearing" : "os.retrotech.phone.cat.listening");
+            int tw = width(s, false) + 22, x = W / 2 - tw / 2, cy = y - 15;
+            pill(g, x, cy, tw, 11, 0xCC000000);
+            disc(g, x + 4, cy + 3, 5, h ? 0xFFFF3B30 : 0xFF34C759);
+            text(g, s, x + 12, cy + 2, 0xFFFFFFFF, false, tw - 14);
+        }
+    }
+
+    private void micButton(GuiGraphics g, int x, int y, int mx, int my) {
+        boolean on = CatAudio.micOn(), over = in(x, y, 24, 24, mx, my);
+        float lvl = CatAudio.micLevel();
+        micPulse += (lvl - micPulse) * 0.3F;
+        if (on) disc(g, x - 2 - Math.round(micPulse * 3), y - 2 - Math.round(micPulse * 3), 28 + Math.round(micPulse * 6), 0x40FF3B30);
+        disc(g, x, y + 1, 24, 0x33000000);
+        disc(g, x, y, 24, on ? 0xFFFF3B30 : over ? 0xFFFFFFFF : 0xE6FFFFFF);
+        glyphCentered(g, OsAtlas.G_MIC, x + 12, y + 12, on ? 0xFFFFFFFF : 0xFFFF8A3D);
+        hits.add(new Hit(x - 2, y - 2, 28, 28, () -> {
+            PhoneOs.click(1.3F);
+            if (CatAudio.micOn()) CatAudio.stopMic();
+            else {
+                micErrorShown = false;
+                CatAudio.startMic();
+                think(tr("os.retrotech.phone.cat.say_hi"), 2.2F);
+            }
+        }));
     }
 
     private void roundButton(GuiGraphics g, int x, int y, int mx, int my, Runnable r, boolean fish) {
@@ -392,7 +405,8 @@ final class PhoneCat implements PhoneApp {
     private void bubble(GuiGraphics g, float t) {
         if (say == null || t > sayEnd) return;
         float a = Math.min(1, (t - sayStart) / 0.15F) * Math.min(1, (sayEnd - t) / 0.25F);
-        String shown = sayTyped ? say.substring(0, Math.min(say.length(), Math.max(1, (int) ((t - sayStart) / 0.06F) + 1))) : say;
+        float voiceLen = Math.max(0.3F, sayEnd - sayStart - 1.2F);
+        String shown = sayTyped ? say.substring(0, Math.min(say.length(), Math.max(1, Math.round(say.length() * Math.min(1, (t - sayStart) / voiceLen)) + 1))) : say;
         List<String> lines = Wrap.clamp(shown, W - 22, false, 3);
         int bw = 0;
         for (String l : Wrap.clamp(say, W - 22, false, 3)) bw = Math.max(bw, width(l, false));
@@ -435,8 +449,7 @@ final class PhoneCat implements PhoneApp {
         PhoneOs.click(1.3F);
         if (prefs().catFood >= 95) {                                    // сыт — фыркает
             play(CatModel.ANGRY_TAIL, false);
-            speak(tr("os.retrotech.phone.cat.full"), 1.8F);
-            sound(SoundEvents.CAT_AMBIENT, 0.8F, 0.5F);
+            speak(tr("os.retrotech.phone.cat.full"), 1.8F, 0);
             return;
         }
         fishStart = t;
@@ -454,7 +467,7 @@ final class PhoneCat implements PhoneApp {
                 face(CatModel.EXPR_HAPPY, 1.6F);
                 addFood(25);
                 addJoy(3);
-                speak(tr("os.retrotech.phone.cat.yum"), 1.6F);
+                speak(tr("os.retrotech.phone.cat.yum"), 1.6F, 1);
             }
             return;
         }
@@ -485,27 +498,23 @@ final class PhoneCat implements PhoneApp {
         switch (part) {
             case 0 -> {
                 play(CatModel.ANGRY_FACE, false);
-                speak(tr("os.retrotech.phone.cat.ears"), 1.6F);
-                sound(SoundEvents.CAT_HISS, 1.2F, 0.5F);
+                speak(tr("os.retrotech.phone.cat.ears"), 1.6F, 2);
                 addJoy(-2);
             }
             case 1 -> {
                 play(CatModel.ANGRY_FACE, false);
-                speak(tr("os.retrotech.phone.cat.ouch"), 1.3F);
-                sound(SoundEvents.CAT_PURREOW, 1.3F, 0.6F);
+                speak(tr("os.retrotech.phone.cat.ouch"), 1.3F, 2);
                 addJoy(-2);
             }
             case 3 -> {
                 play(CatModel.ANGRY_TAIL, false);
-                speak(tr("os.retrotech.phone.cat.tail"), 1.6F);
-                sound(SoundEvents.CAT_HISS, 1.0F, 0.6F);
+                speak(tr("os.retrotech.phone.cat.tail"), 1.6F, 2);
                 addJoy(-3);
             }
             default -> {
                 play(CatModel.TALK, false);
                 face(CatModel.EXPR_HAPPY, 1.2F);
-                speak(tr("os.retrotech.phone.cat.giggle"), 1.3F);
-                sound(SoundEvents.CAT_AMBIENT, 1.7F, 0.5F);
+                speak(tr("os.retrotech.phone.cat.giggle"), 1.3F, 1);
                 addJoy(2);
             }
         }
@@ -537,7 +546,7 @@ final class PhoneCat implements PhoneApp {
                 }
                 petUntil = t + 0.7F;
                 face(CatModel.EXPR_HAPPY, 0.8F);
-                if (say == null || t > sayEnd) speak(tr("os.retrotech.phone.cat.purr"), 1.2F);
+                if (say == null || t > sayEnd) think(tr("os.retrotech.phone.cat.purr"), 1.2F);
                 nextIdle = Math.max(nextIdle, t + 6);
             }
         }

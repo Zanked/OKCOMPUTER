@@ -104,33 +104,66 @@ final class CatModel {
     }
 
     /**
-     * Проекция в экран телефона: x вправо, z Blender — вверх (экранный y вниз), −y Blender — к зрителю.
-     * cx, cy — где окажется начало координат (точка между лап), s — пикселей на единицу Blender.
+     * Камера с перспективой: глаз eye смотрит на target (z Blender — вверх), f — фокус в пикселях, (cx, cy) — куда
+     * на экране попадает target. Глубина для буфера — K / расстояние (больше — ближе): её линейная интерполяция
+     * по экрану как раз верна для перспективы.
      */
-    record View(float cx, float cy, float s) {
-        float sx(float wx) {
-            return cx + wx * s;
+    static final class View {
+        final float cx, cy, f, ex, ey, ez, rx, ry, rz, ux, uy, uz, fx, fy, fz;
+
+        View(float cx, float cy, float f, float[] eye, float[] target) {
+            this.cx = cx;
+            this.cy = cy;
+            this.f = f;
+            ex = eye[0];
+            ey = eye[1];
+            ez = eye[2];
+            float dx = target[0] - ex, dy = target[1] - ey, dz = target[2] - ez;
+            float l = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+            fx = dx / l;
+            fy = dy / l;
+            fz = dz / l;
+            // right = forward x up(0,0,1)
+            float r0 = fy, r1 = -fx;
+            float rl = (float) Math.sqrt(r0 * r0 + r1 * r1);
+            rx = r0 / rl;
+            ry = r1 / rl;
+            rz = 0;
+            // up = right x forward
+            ux = ry * fz - rz * fy;
+            uy = rz * fx - rx * fz;
+            uz = rx * fy - ry * fx;
         }
 
-        float sy(float wz) {
-            return cy - wz * s;
+        /** Точка мира → out = {экранный x, экранный y, глубина для буфера}. */
+        void project(float x, float y, float z, float[] out) {
+            float dx = x - ex, dy = y - ey, dz = z - ez;
+            float d = Math.max(0.05F, dx * fx + dy * fy + dz * fz);
+            out[0] = cx + f * (dx * rx + dy * ry + dz * rz) / d;
+            out[1] = cy - f * (dx * ux + dy * uy + dz * uz) / d;
+            out[2] = 3000 / d;
         }
 
-        float sz(float wy) {
-            return 100 - wy * s;
+        /** Нормаль мира → в координаты экрана (x вправо, y вниз, z к зрителю) для освещения. */
+        void normal(float nx, float ny, float nz, float[] out) {
+            out[0] = nx * rx + ny * ry + nz * rz;
+            out[1] = -(nx * ux + ny * uy + nz * uz);
+            out[2] = -(nx * fx + ny * fy + nz * fz);
         }
     }
 
     /** Прямоугольник детали на экране {x0, y0, x1, y1} в позе pose. */
     float[] box(float[] pose, int part, View v) {
         float x0 = Float.MAX_VALUE, y0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, y1 = -Float.MAX_VALUE;
-        float[] t = tris[part];
+        float[] t = tris[part], s = new float[3];
         int o = part * 12;
         for (int i = 0; i < t.length; i += 5) {
             float x = t[i], y = t[i + 1], z = t[i + 2];
             float wx = pose[o] * x + pose[o + 1] * y + pose[o + 2] * z + pose[o + 3];
+            float wy = pose[o + 4] * x + pose[o + 5] * y + pose[o + 6] * z + pose[o + 7];
             float wz = pose[o + 8] * x + pose[o + 9] * y + pose[o + 10] * z + pose[o + 11];
-            float sx = v.sx(wx), sy = v.sy(wz);
+            v.project(wx, wy, wz, s);
+            float sx = s[0], sy = s[1];
             x0 = Math.min(x0, sx);
             y0 = Math.min(y0, sy);
             x1 = Math.max(x1, sx);

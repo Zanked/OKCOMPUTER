@@ -919,6 +919,10 @@ S("os.retrotech.phone.app.msgs", "Сообщения", "Messages", 94, True)
 S("os.retrotech.phone.app.cat", "Рыжик", "Ginger", 94, True)
 S("os.retrotech.phone.store.cat4", "Игры", "Games", 60)
 S("os.retrotech.phone.cat.field", "Скажи что-нибудь", "Say something", 104)
+S("os.retrotech.phone.cat.listening", "Слушаю…", "Listening…", 80)
+S("os.retrotech.phone.cat.hearing", "Говори!", "Go on!", 80)
+S("os.retrotech.phone.cat.say_hi", "Скажи мне что-нибудь!", "Say something to me!", 200)
+S("os.retrotech.phone.cat.no_mic", "Не слышу… микрофона нет", "Can’t hear… no mic", 200)
 for k, ru, en in (("hi", "Мяу! Я Рыжик", "Meow! I'm Ginger"), ("ouch", "Ай!", "Ouch!"), ("ears", "Не трогай уши!", "Not my ears!"),
                   ("tail", "Хвост не трогать!", "Hands off my tail!"), ("giggle", "Хи-хи!", "Hee-hee!"), ("full", "Я сыт!", "I'm full!"),
                   ("yum", "Вкусно!", "Yummy!"), ("hungry", "Хочу рыбку…", "Fish, please…"), ("bored", "Погладь меня", "Pet me"),

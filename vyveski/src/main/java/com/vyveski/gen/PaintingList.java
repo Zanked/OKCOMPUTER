@@ -7,5 +7,5 @@ public final class PaintingList {
     private PaintingList() {}
 
     /** Картины мода (painting_variant vyveski:<имя>), в порядке вкладки. */
-    public static final List<String> NAMES = List.of("klimt_kiss", "klimt_life", "klimt_malcesine", "klimt_fulfillment", "klimt_kiss_detail", "klimt_mother");
+    public static final List<String> NAMES = List.of("klimt_kiss", "klimt_life", "klimt_malcesine", "klimt_fulfillment", "klimt_kiss_detail", "klimt_mother", "vangogh_cafe", "leonardo_mona_lisa", "wood_american_gothic", "own_abstract_warm", "own_abstract_cool", "own_mountains", "own_sun_arch", "own_lemon", "own_watermelon", "own_peach", "own_pop_cherry");
 }

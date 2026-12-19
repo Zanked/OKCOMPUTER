@@ -349,7 +349,7 @@ public final class Photos {
 
     /** Квадратик для сетки (до 192 px по большей стороне). */
     public static Tex thumb(Item i) {
-        return get(THUMBS, 220, i.key() + "@" + i.time(), i.file(), 192, -1);
+        return get(THUMBS, 160, i.key() + "@" + i.time(), i.file(), 192, -1);
     }
 
     /** Для просмотра (до 1280 px). */

@@ -29,7 +29,7 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = {"a:phone", "a:music", "a:bank", "a:settings"};
+    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:settings"};
 
     static final class Item {
         String id;
@@ -144,7 +144,7 @@ final class PhonePrefs {
         if (p.home == null || p.dock == null) {
             if (p.home == null && p.dock == null) p.accent = accentBy(color);
             p.home = defaultHome();
-            p.dock = new ArrayList<>(List.of("a:phone", "a:music", "a:bank", "a:settings"));
+            p.dock = new ArrayList<>(List.of("a:phone", "a:msgs", "a:music", "a:settings"));
         }
         p.appearance = Math.floorMod(p.appearance, 3);
         p.accent = Math.floorMod(p.accent, 8);
@@ -158,8 +158,9 @@ final class PhonePrefs {
         List<Item> l = new ArrayList<>();
         l.add(new Item("w:weather", 0, 0));
         l.add(new Item("w:calendar", 2, 0));
-        l.add(new Item("w:clock", 0, 2));
-        l.add(new Item("w:music", 0, 3));
+        l.add(new Item("w:music", 0, 2));
+        l.add(new Item("a:notes", 0, 3));
+        l.add(new Item("a:bank", 1, 3));
         return l;
     }
 

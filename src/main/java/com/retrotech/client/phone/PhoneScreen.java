@@ -137,6 +137,7 @@ public class PhoneScreen extends Screen {
     public void removed() {
         setCursorHidden(false);
         PhonePrefs.flush();
+        PhoneNotes.flush();
         if (!finished) Phone.reset();                                   // экран сменили чем-то другим (смерть, чат)
         PhoneView.invalidate();
     }

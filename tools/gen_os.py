@@ -921,6 +921,20 @@ WWWW..........
 .......WWWWWWW
 .........WWWW.""".strip("\n").split("\n"), {"W": (255, 255, 255, 255)})
 C["app_phone"] = icon28("6EF08A", "1FB84F", PHONEI)
+# ---- телефон: «Сообщения» — белое облачко с хвостиком, как в iOS
+BUBBLEI = art("""
+....WWWWWWWW....
+..WWWWWWWWWWWW..
+.WWWWWWWWWWWWWW.
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+WWWWWWWWWWWWWWWW
+.WWWWWWWWWWWWWW.
+..WWWWWWWWWWWW..
+.WWWWWWWWWWW....
+WWWW............""".strip("\n").split("\n"), {"W": (255, 255, 255, 255)})
+C["app_msgs"] = icon28("7CF28C", "22C04A", BUBBLEI)
 glyph("logo_s", """
 ....XX.
 ...XX..
@@ -1115,6 +1129,7 @@ C["glass_notes"] = framed(notes_mask())
 C["glass_calc"] = framed(white_mask(CALCI, 0.3))
 C["glass_store"] = framed(white_mask(SPROUT_GLASS))
 C["glass_phone"] = framed(white_mask(PHONEI))
+C["glass_msgs"] = framed(white_mask(BUBBLEI))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

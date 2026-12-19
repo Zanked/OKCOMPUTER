@@ -35,6 +35,8 @@ final class PhoneOs {
     private final PhoneMusic music = new PhoneMusic();
     private final PhoneCalls calls = new PhoneCalls();
     private final PhoneBank bank = new PhoneBank();
+    private final PhoneMessages msgs = new PhoneMessages();
+    private final PhoneNotes notes = new PhoneNotes();
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
     /** Щелчки включены (из настроек этого телефона; обновляется каждый кадр). */
@@ -78,6 +80,8 @@ final class PhoneOs {
             case "a:phone" -> calls;
             case "a:music" -> music;
             case "a:bank" -> bank;
+            case "a:msgs" -> msgs;
+            case "a:notes" -> notes;
             case "a:settings" -> settings;
             default -> null;
         };

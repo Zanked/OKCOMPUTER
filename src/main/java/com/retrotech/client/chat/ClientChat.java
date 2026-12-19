@@ -242,7 +242,7 @@ public final class ClientChat {
     }
 
     private static boolean watching(int conv) {
-        return conv == viewing && System.nanoTime() - seenAt < 400_000_000L && Minecraft.getInstance().screen instanceof OsScreen;
+        return conv == viewing && System.nanoTime() - seenAt < 400_000_000L && (Minecraft.getInstance().screen instanceof OsScreen || Minecraft.getInstance().screen instanceof com.retrotech.client.phone.PhoneScreen);
     }
 
     public static void loadOlder(Room r) {

@@ -284,7 +284,7 @@ final class PhoneHome {
             g.pose().scale(1.06F, 1.06F, 1);
             g.pose().translate(-w / 2F, -h / 2F, 0);
             rect(g, 1, 3, w, h, 8, 0x33000000);
-            if (icon) Glass.appIcon(g, appIcon(id), 0, 0, 20 / 28F);
+            if (icon) icon(g, id, 0, 0, 20 / 28F);
             else drawItem(g, id, 0, 0, w, h, -999, -999, false);
             g.pose().popPose();
         }
@@ -352,7 +352,7 @@ final class PhoneHome {
             int x = x0 + i * 27, iy = y + 2;
             boolean over = !editing && in(x, iy, 20, 20, mx, my);
             int k = 10 + i;
-            wiggled(g, k, () -> Glass.appIcon(g, appIcon(id), x, iy - (over ? 1 : 0), 20 / 28F));
+            wiggled(g, k, () -> icon(g, id, x, iy - (over ? 1 : 0), 20 / 28F));
             if (editing) badge(g, x - 3, iy - 3, () -> {
                 p.dock.remove(id);
                 changed();
@@ -482,8 +482,24 @@ final class PhoneHome {
             case "a:phone" -> OsAtlas.APP_PHONE;
             case "a:music" -> OsAtlas.APP_MUSIC;
             case "a:bank" -> OsAtlas.APP_BANK;
+            case "a:msgs" -> OsAtlas.APP_MSGS;
+            case "a:notes" -> OsAtlas.APP_NOTES;
             default -> OsAtlas.APP_SETTINGS;
         };
+    }
+
+    /** Значок приложения (стекло — по настройкам) и красный кружок непрочитанных у «Сообщений». */
+    static void icon(GuiGraphics g, String id, int x, int y, float scale) {
+        Glass.appIcon(g, appIcon(id), x, y, scale);
+        if (!id.equals("a:msgs")) return;
+        int n = 0;
+        for (var r : com.retrotech.client.chat.ClientChat.rooms()) if (r.conv.kind() != com.retrotech.chat.ChatData.K_GLOBAL) n += r.unread;
+        if (n <= 0) return;
+        int size = Math.round(28 * scale);
+        String t = n > 9 ? "9+" : String.valueOf(n);
+        int w = Math.max(9, width(t, false) + 4);
+        pill(g, x + size - w + 3, y - 3, w, 9, 0xFFFF3B30);
+        textCentered(g, t, x + size - w / 2 + 3, y - 2, WHITE, false, w);
     }
 
     static String name(String id) {
@@ -492,6 +508,8 @@ final class PhoneHome {
             case "a:music" -> tr("os.retrotech.phone.music");
             case "a:bank" -> tr("os.retrotech.bank.brand");
             case "a:settings" -> tr("os.retrotech.phone.settings");
+            case "a:msgs" -> tr("os.retrotech.phone.app.msgs");
+            case "a:notes" -> tr("os.retrotech.phone.app.notes");
             default -> tr("os.retrotech.phone.w." + id.substring(2));
         };
     }
@@ -515,7 +533,7 @@ final class PhoneHome {
             default -> {
                 int ix = x + (w - 20) / 2, iy = y + (h - 20) / 2;
                 boolean over = live && in(ix, iy, 20, 20, mx, my);
-                Glass.appIcon(g, appIcon(id), ix, iy - (over ? 1 : 0), 20 / 28F);
+                icon(g, id, ix, iy - (over ? 1 : 0), 20 / 28F);
                 if (live) hits.add(new Hit(ix, iy, 20, 20, () -> open(id, ix, iy, 20, 20)));
             }
         }
@@ -728,7 +746,7 @@ final class PhoneHome {
             drawItem(g, t.item.id, 0, 0, t.w, t.h, -999, -999, false);
             g.pose().popPose();
         } else if (t.kind == 2) {
-            Glass.appIcon(g, appIcon(t.dockId), t.x, t.y - 1, 20 / 28F);
+            icon(g, t.dockId, t.x, t.y - 1, 20 / 28F);
         }
         int mw = 80, rh = 13, mh = rows.size() * rh;
         int mxp = Math.max(4, Math.min(W - 4 - mw, t.x));
@@ -845,7 +863,7 @@ final class PhoneHome {
     private int galleryRow(GuiGraphics g, String id, int y, int rh, boolean sep, int mx, int my, int clipTop) {
         boolean vis = y + rh > clipTop - 21 && y < H;
         if (vis) {
-            if (id.startsWith("a:")) Glass.appIcon(g, appIcon(id), 11, y + 2, 14 / 28F);
+            if (id.startsWith("a:")) icon(g, id, 11, y + 2, 14 / 28F);
             else preview(g, id, 10, y + 3, 30, rh - 6);
             int tx = id.startsWith("a:") ? 31 : 45;
             int[] s = PhonePrefs.size(id);
@@ -1038,7 +1056,7 @@ final class PhoneHome {
 
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
-            {"recent"}, {"social", "a:phone"}, {"media", "a:music"}, {"utils", "a:bank", "a:settings"}};
+            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music"}, {"utils", "a:notes", "a:bank", "a:settings"}};
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();
@@ -1067,7 +1085,7 @@ final class PhoneHome {
                 String id = all.get(i);
                 int ry = y + i * rh;
                 if (live && in(6, ry, W - 12, rh, mx, my)) fill(g, 6, ry, W - 12, rh, 0x1AFFFFFF);
-                Glass.appIcon(g, appIcon(id), 11, ry + 3, 14 / 28F);
+                icon(g, id, 11, ry + 3, 14 / 28F);
                 text(g, name(id), 31, ry + 6, WHITE, false, W - 42);
                 if (i < all.size() - 1) fill(g, 31, ry + rh - 1, W - 37, 1, 0x33FFFFFF);
                 libIcons.add(new Object[] {id, new int[] {6, ry, W - 12, rh}});
@@ -1087,7 +1105,7 @@ final class PhoneHome {
                 String id = apps.get(i);
                 int ix = cx + 5 + (i % 2) * 22, iy = cy + 5 + (i / 2) * 22;
                 boolean over = live && in(ix, iy, 18, 18, mx, my);
-                Glass.appIcon(g, appIcon(id), ix, iy - (over ? 1 : 0), 18 / 28F);
+                icon(g, id, ix, iy - (over ? 1 : 0), 18 / 28F);
                 libIcons.add(new Object[] {id, new int[] {ix, iy, 18, 18}});
                 if (live) hits.add(new Hit(ix - 1, iy - 1, 20, 20, () -> open(id, ix, iy, 18, 18)));
             }

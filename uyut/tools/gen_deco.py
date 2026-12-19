@@ -811,9 +811,12 @@ def check_coplanar(item):
 # ===================================================================== output
 root = sys.argv[1]
 A_ = f"{root}/src/main/resources/assets/{MOD}"
+# удаляем только свои файлы (буквы и вывески пишет tools/gen_signs.py — их не трогаем)
+OWN = tuple(f"{n}_" for n in ITEMS)
 for d in ("textures/block", "models/block", "models/item", "blockstates"):
     os.makedirs(f"{A_}/{d}", exist_ok=True)
-    for f_ in os.listdir(f"{A_}/{d}"): os.remove(f"{A_}/{d}/{f_}")
+    for f_ in os.listdir(f"{A_}/{d}"):
+        if f_.startswith(OWN): os.remove(f"{A_}/{d}/{f_}")
 
 blocks = []
 for item in ITEMS.values():
@@ -880,7 +883,9 @@ with open(f"{J}/DecoShapes.java", "w") as f:
 
 # language
 for lang, idx in (("en_us", 0), ("ru_ru", 1)):
-    d = {f"itemGroup.uyut.{k}": v[idx] for k, v in SET_TITLES.items()}
+    lp = f"{A_}/lang/{lang}.json"
+    d = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
+    d.update({f"itemGroup.uyut.{k}": v[idx] for k, v in SET_TITLES.items()})
     for item, var, name in blocks:
         cn = NAMES[var][idx]
         d[f"block.{MOD}.{name}"] = f"{item.en} ({cn})" if idx == 0 else f"{item.ru} ({cn})"
@@ -895,7 +900,10 @@ for item, var, name in blocks:
                "conditions": [{"condition": "minecraft:survives_explosion"}]}]}, open(f"{L}/{name}.json", "w"), indent=2)
 tag = f"{root}/src/main/resources/data/minecraft/tags/block/mineable"
 os.makedirs(tag, exist_ok=True)
-json.dump({"values": [f"{MOD}:{n}" for _, _, n in blocks]}, open(f"{tag}/pickaxe.json", "w"), indent=2)
+tp = f"{tag}/pickaxe.json"
+vals = json.load(open(tp))["values"] if os.path.exists(tp) else []
+vals = [v for v in vals if not v.split(":")[1].startswith(OWN)] + [f"{MOD}:{n}" for _, _, n in blocks]
+json.dump({"values": vals}, open(tp, "w"), indent=2)
 
 for item in ITEMS.values():
     print(f"{item.name:8s} elements {len(item.G):2d}  quads {sum(len(e['faces']) for e in item.G):3d}")

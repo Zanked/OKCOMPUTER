@@ -80,6 +80,46 @@ public class Uyut {
         };
     }
 
+    // ------------------------------------------------------------------ буквы и вывески
+    /** Блоки букв и вывесок по вкладкам: letters, neon, signs. */
+    public static final Map<String, List<DeferredBlock<? extends net.minecraft.world.level.block.Block>>> SIGN_SETS = new LinkedHashMap<>();
+    /** Стиль каждого блока букв — клиенту для палитры. */
+    public static final Map<String, String> STYLE = new java.util.HashMap<>();
+
+    static {
+        for (com.uyut.gen.SignSpecs.Spec spec : com.uyut.gen.SignSpecs.ITEMS) {
+            String style = spec.style();
+            int color = spec.color();
+            DeferredBlock<? extends net.minecraft.world.level.block.Block> block = switch (style) {
+                case "hang" -> BLOCKS.register(spec.name(), () -> new com.uyut.block.HangSignBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.WOOD).strength(1.0F, 3.0F).sound(SoundType.WOOD).noOcclusion()));
+                case "block" -> BLOCKS.register(spec.name(), () -> new com.uyut.block.LetterBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.SNOW).strength(0.8F, 3.0F).sound(SoundType.WOOD).noOcclusion(), color));
+                default -> {
+                    int light = style.equals("neon") ? 9 : 12;
+                    yield BLOCKS.register(spec.name(), () -> new com.uyut.block.LitLetterBlock(BlockBehaviour.Properties.of()
+                            .mapColor(MapColor.SNOW).strength(0.8F, 3.0F)
+                            .sound(style.equals("neon") ? SoundType.GLASS : SoundType.METAL).noOcclusion()
+                            .lightLevel(st -> st.getValue(com.uyut.block.LitLetterBlock.LIT) ? light : 0), color));
+                }
+            };
+            if (style.equals("hang")) ITEMS.registerSimpleBlockItem(block);
+            else ITEMS.register(spec.name(), () -> new com.uyut.block.LetterItem(block.get(), new net.minecraft.world.item.Item.Properties()));
+            SIGN_SETS.computeIfAbsent(spec.set(), k -> new ArrayList<>()).add(block);
+            STYLE.put(spec.name(), style);
+        }
+        Map<String, String> icons = Map.of("letters", "marquee_a", "neon", "neon_icon_heart", "signs", "hang_coffee");
+        for (String set : com.uyut.gen.SignSpecs.SETS) {
+            List<DeferredBlock<? extends net.minecraft.world.level.block.Block>> blocks = SIGN_SETS.get(set);
+            TABS.register(set, () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.uyut." + set))
+                    .icon(() -> new ItemStack(blocks.stream().filter(b -> b.getId().getPath().equals(icons.get(set)))
+                            .findFirst().orElse(blocks.get(0)).get()))
+                    .displayItems((params, out) -> blocks.forEach(b -> out.accept(b.get())))
+                    .build());
+        }
+    }
+
     public Uyut(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);

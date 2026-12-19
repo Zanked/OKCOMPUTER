@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "uyut:block/hang_key"
+  },
+  "facing=east": {
+   "model": "uyut:block/hang_key",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "uyut:block/hang_key",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "uyut:block/hang_key",
+   "y": 270
+  }
+ }
+}

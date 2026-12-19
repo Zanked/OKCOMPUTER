@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=north": {
+   "model": "uyut:block/hang_fish"
+  },
+  "facing=east": {
+   "model": "uyut:block/hang_fish",
+   "y": 90
+  },
+  "facing=south": {
+   "model": "uyut:block/hang_fish",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "uyut:block/hang_fish",
+   "y": 270
+  }
+ }
+}

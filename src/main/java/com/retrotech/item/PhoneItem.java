@@ -21,6 +21,16 @@ public class PhoneItem extends Item {
         this.color = color;
     }
 
+    /** У каждого телефона свой номер — выдаёт сервер, когда телефон впервые оказался у игрока. */
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, net.minecraft.world.entity.Entity entity, int slot, boolean selected) {
+        if (!level.isClientSide && !stack.has(com.retrotech.registry.ModComponents.PHONE_ID.get())) {
+            int id;
+            do id = level.getRandom().nextInt(); while (id == 0);
+            stack.set(com.retrotech.registry.ModComponents.PHONE_ID.get(), id);
+        }
+    }
+
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);

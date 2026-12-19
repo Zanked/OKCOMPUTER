@@ -262,11 +262,16 @@ public final class Photos {
     // ------------------------------------------------------------------ обои с фото
     /** Обои компьютера с этим снимком (ключ «x,y,z» блока) или null. */
     public static String pcWall(net.minecraft.core.BlockPos pos) {
-        return store().pcWalls.get(pos.getX() + "," + pos.getY() + "," + pos.getZ());
+        return store().pcWalls.get(wallKey(pos));
+    }
+
+    /** Компьютер в этом мире: «мир|x,y,z» (в разных мирах на тех же координатах — разные компьютеры). */
+    private static String wallKey(net.minecraft.core.BlockPos pos) {
+        return com.retrotech.client.Profile.key() + "|" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
     }
 
     public static void setPcWall(net.minecraft.core.BlockPos pos, String key) {
-        String k = pos.getX() + "," + pos.getY() + "," + pos.getZ();
+        String k = wallKey(pos);
         if (key == null) {
             if (store().pcWalls.remove(k) == null) return;
         } else store().pcWalls.put(k, key);

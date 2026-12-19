@@ -82,7 +82,7 @@ public final class Events {
     static int version;
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("calendar.json");
+        return com.retrotech.client.Profile.file("calendar.json");
     }
 
     private static Data d() {
@@ -189,6 +189,18 @@ public final class Events {
         for (Ev e : d().events) if (e.date.equals(key) && !hidden(e.cal)) out.add(e);
         out.sort((a, b) -> Integer.compare(a.start, b.start));
         return out;
+    }
+
+    /** Перед сменой мира: дописать заметки и календарь в папку прежнего мира. */
+    public static void flushForSwitch() {
+        Notes.flushNow();
+        save();
+    }
+
+    public static void reload() {
+        Notes.reload();
+        data = null;
+        version++;
     }
 
     static void save() {

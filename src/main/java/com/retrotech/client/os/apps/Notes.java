@@ -78,7 +78,7 @@ final class Notes {
     static int version;
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("notes.json");
+        return com.retrotech.client.Profile.file("notes.json");
     }
 
     static Data d() {
@@ -140,6 +140,16 @@ final class Notes {
     static void touch() {
         dirty = true;
         dirtyAt = System.nanoTime();
+        version++;
+    }
+
+    static void flushNow() {
+        if (dirty) save();
+    }
+
+    static void reload() {
+        data = null;
+        dirty = false;
         version++;
     }
 

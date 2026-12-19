@@ -18,6 +18,7 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class ClientEvents {
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
+        Profile.tick();
         MusicPlayer.tick();
         com.retrotech.client.os.apps.Events.tick();
         com.retrotech.client.phone.ClientCalls.tick();

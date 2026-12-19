@@ -4,6 +4,8 @@ import com.retrotech.config.OsConfig;
 import com.retrotech.net.ModNetwork;
 import com.retrotech.registry.ModBlockEntities;
 import com.retrotech.registry.ModBlocks;
+import com.retrotech.registry.ModComponents;
+import com.retrotech.registry.ModRecipes;
 import com.retrotech.registry.ModEntities;
 import com.retrotech.registry.ModItems;
 import com.retrotech.registry.ModTabs;
@@ -18,7 +20,9 @@ public class RetroTech {
 
     public RetroTech(IEventBus modBus, ModContainer container) {
         ModBlocks.BLOCKS.register(modBus);
+        ModComponents.COMPONENTS.register(modBus);
         ModItems.ITEMS.register(modBus);
+        ModRecipes.SERIALIZERS.register(modBus);
         ModBlockEntities.BLOCK_ENTITIES.register(modBus);
         ModEntities.ENTITIES.register(modBus);
         modBus.addListener(ModEntities::attributes);

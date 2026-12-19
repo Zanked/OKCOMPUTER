@@ -178,7 +178,11 @@ public final class ClientCalls {
     private static final Gson GSON = new Gson();
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("calls.json");
+        return com.retrotech.client.Profile.file("calls.json");
+    }
+
+    public static void reload() {
+        recents = null;
     }
 
     public static List<Recent> recents() {

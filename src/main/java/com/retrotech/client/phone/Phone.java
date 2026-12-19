@@ -47,6 +47,28 @@ public final class Phone {
         opened = closing = false;
     }
 
+    /** Чьи это данные: «цвет@номер» (номер у каждого телефона свой, хранится в самом предмете). */
+    public static String key() {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return "sakura";
+        ItemStack s = p.getItemInHand(hand);
+        if (!(s.getItem() instanceof com.retrotech.item.PhoneItem ph)) return "sakura";
+        Integer id = s.get(com.retrotech.registry.ModComponents.PHONE_ID.get());
+        return id == null || id == 0 ? ph.color : ph.color + "@" + Integer.toUnsignedString(id, 36);
+    }
+
+    /** Смена мира: дописать файлы телефона в папку прежнего мира. */
+    public static void flushForSwitch() {
+        PhoneNotes.flush();
+        PhonePrefs.flush();
+    }
+
+    public static void reloadForSwitch() {
+        PhoneNotes.reload();
+        PhonePrefs.reload();
+        PhoneScreen.clearSystems();
+    }
+
     /** Расцветка телефона в руке. */
     public static String color() {
         var p = Minecraft.getInstance().player;

@@ -84,7 +84,7 @@ public final class WeatherApp implements OsApp {
 
     // ================================================================== места
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("weather.json");
+        return com.retrotech.client.Profile.file("weather.json");
     }
 
     private List<Place> places() {

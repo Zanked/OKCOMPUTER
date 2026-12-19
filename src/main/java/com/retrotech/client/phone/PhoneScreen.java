@@ -19,9 +19,14 @@ public class PhoneScreen extends Screen {
     private double fx = -999, fy = -999;
     private boolean cursorHidden, pressed, finished;
 
+    /** Другой мир — системы телефонов собираются заново со своими данными. */
+    static void clearSystems() {
+        SYSTEMS.clear();
+    }
+
     PhoneScreen() {
         super(Component.translatable("item.retrotech.phone"));
-        os = SYSTEMS.computeIfAbsent(Phone.color(), PhoneOs::new);
+        os = SYSTEMS.computeIfAbsent(Phone.key(), PhoneOs::new);
         os.lockNow();
         PhoneView.LAYER.prepare();
         PhoneView.invalidate();

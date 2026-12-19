@@ -39,11 +39,10 @@ for item, color, dye, ru, en in COLORS:
         "result": {"id": f"retrotech:{item}", "count": 1},
     }
     json.dump(recipe, open(os.path.join(D, "recipe", f"{item}.json"), "w"), indent=2)
-    # перекраска: любой телефон + краситель
-    json.dump({"type": "minecraft:crafting_shapeless", "category": "misc", "group": "retrotech_phone_dye",
-               "ingredients": [{"tag": "retrotech:phones"}, {"item": f"minecraft:{dye}"}],
-               "result": {"id": f"retrotech:{item}", "count": 1}},
-              open(os.path.join(D, "recipe", f"{item}_dye.json"), "w"), indent=2)
+    # перекраска — особый рецепт (сохраняет номер телефона и его данные), старые файлы убираем
+    old = os.path.join(D, "recipe", f"{item}_dye.json")
+    if os.path.exists(old): os.remove(old)
+json.dump({"type": "retrotech:phone_dye", "category": "misc"}, open(os.path.join(D, "recipe", "phone_dye.json"), "w"), indent=2)
 
 LANG = {
     "tooltip.retrotech.phone.hint": ("ПКМ — открыть", "Right-click to open"),

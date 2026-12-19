@@ -49,7 +49,7 @@ final class PhoneNotes implements PhoneApp {
     private static long saveAt;
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("phone_notes.json");
+        return com.retrotech.client.Profile.file("phone_notes.json");
     }
 
     private static Store store() {
@@ -90,6 +90,11 @@ final class PhoneNotes implements PhoneApp {
         } catch (Throwable t) {
             w.run();
         }
+    }
+
+    static void reload() {
+        flushIfDue(true);
+        store = null;
     }
 
     static void flush() {

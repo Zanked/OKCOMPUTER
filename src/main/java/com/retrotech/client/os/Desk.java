@@ -50,7 +50,7 @@ public final class Desk {
     public static int version;
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("desktop.json");
+        return com.retrotech.client.Profile.file("desktop.json");
     }
 
     private static Data d() {
@@ -211,6 +211,11 @@ public final class Desk {
             }
         }
         return out;
+    }
+
+    public static void reload() {
+        data = null;
+        version++;
     }
 
     public static void changed() {

@@ -39,7 +39,7 @@ public final class Installed {
     public static int version;
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("apps.json");
+        return com.retrotech.client.Profile.file("apps.json");
     }
 
     private static Data d() {
@@ -59,6 +59,13 @@ public final class Installed {
             }
         }
         return data;
+    }
+
+    /** Другой мир — свой список приложений. */
+    public static void reload() {
+        data = null;
+        downloads.clear();
+        version++;
     }
 
     public static boolean has(String id) {

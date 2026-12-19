@@ -122,7 +122,7 @@ final class PhonePrefs {
     }
 
     private static Path file() {
-        return Minecraft.getInstance().gameDirectory.toPath().resolve("paranoid").resolve("phone.json");
+        return com.retrotech.client.Profile.file("phone.json");
     }
 
     private static Root root() {
@@ -157,10 +157,21 @@ final class PhonePrefs {
     /** Настройки телефона этой расцветки (с умолчаниями и проверкой раскладки). */
     private static final Set<String> CHECKED = new HashSet<>();
 
-    static P get(String color) {
-        P p = root().phones.computeIfAbsent(color, k -> new P());
-        if (CHECKED.contains(color)) return p;                         // проверено при первом чтении
-        CHECKED.add(color);
+    static P get(String key) {
+        if (CHECKED.contains(key)) {
+            P hit = root().phones.get(key);
+            if (hit != null) return hit;
+        }
+        // ключ — «цвет@номер телефона»; у прежних данных ключом был цвет: первый телефон этого цвета забирает их себе
+        String color = key.contains("@") ? key.substring(0, key.indexOf('@')) : key;
+        P p = root().phones.get(key);
+        if (p == null && !key.equals(color)) {
+            p = root().phones.remove(color);
+            if (p != null) save();
+        }
+        if (p == null) p = new P();
+        root().phones.put(key, p);
+        CHECKED.add(key);
         if (p.wall == null) p.wall = byColor(color);
         boolean okWall = false;
         for (String n : OsAtlas.WALLPAPERS) if (n.equals(p.wall)) okWall = true;
@@ -320,6 +331,13 @@ final class PhonePrefs {
         } catch (Throwable t) {
             w.run();
         }
+    }
+
+    /** Другой мир: дописать и забыть — следующее чтение возьмёт файл нового мира. */
+    static void reload() {
+        flush();
+        root = null;
+        CHECKED.clear();
     }
 
     /** Записать сразу, если что-то ждёт записи (телефон убрали). */

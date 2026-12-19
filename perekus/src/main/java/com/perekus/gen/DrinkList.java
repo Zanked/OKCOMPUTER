@@ -6,8 +6,8 @@ import java.util.List;
 public final class DrinkList {
     private DrinkList() {}
 
-    /** Имя напитка и эффект. */
-    public record Drink(String name, String effect) {}
+    /** Имя; эффекты «эффект:тики,…» или cure; тара, что остаётся (can, bottle, glass, none); высота хитбокса. */
+    public record Drink(String name, String effects, String leaves, double height) {}
 
     public static final List<Drink> DRINKS = List.of(new Drink("rubi_cola", "speed:400", "can", 11.5), new Drink("polar_cola", "haste:400", "can", 11.5), new Drink("sunny_soda", "regeneration:100", "can", 11.5), new Drink("lime_pop", "jump:400", "can", 11.5), new Drink("hop_beer", "strength:300,nausea:100", "can", 11.5), new Drink("spring_water", "", "bottle", 13.0), new Drink("kiwi_fizz", "night_vision:600", "bottle", 13.0), new Drink("old_oak", "resistance:400,nausea:160", "glass", 13.6), new Drink("milk_carton", "cure", "none", 13.8));
 }

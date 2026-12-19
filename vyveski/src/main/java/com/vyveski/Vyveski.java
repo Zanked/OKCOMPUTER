@@ -1,0 +1,107 @@
+package com.vyveski;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import com.vyveski.block.LetterBlock;
+import com.vyveski.block.LetterItem;
+import com.vyveski.block.LitLetterBlock;
+import com.vyveski.gen.SignSpecs;
+import com.vyveski.kit.SignKitItem;
+import com.vyveski.kit.SignText;
+import java.util.HashMap;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Вывески: буквы и неон. Набор вывесок пишет слово целиком — цветными, лампочными или неоновыми буквами; плюс неоновые картинки. */
+@Mod(Vyveski.MODID)
+public class Vyveski {
+    public static final String MODID = "vyveski";
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
+
+    // ------------------------------------------------------------------ буквы и вывески
+    public static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, MODID);
+    /** Слово, стиль и цвет в наборе вывесок. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<SignText>> SIGN_TEXT = COMPONENTS.registerComponentType("sign_text",
+            b -> b.persistent(SignText.CODEC).networkSynchronized(SignText.STREAM_CODEC));
+
+    /** Все блоки букв по имени (block_a, neon_heart, …) — набор ставит их сам, во вкладке их нет. */
+    private static final Map<String, DeferredBlock<? extends Block>> LETTERS = new HashMap<>();
+    /** Вкладка «Вывески»: неоновые картинки. */
+    public static final List<DeferredBlock<? extends Block>> SIGNS = new ArrayList<>();
+    /** Стиль каждого блока букв — клиенту для палитры. */
+    public static final Map<String, String> STYLE = new HashMap<>();
+    /** Все буквы и картинки — для раскраски на клиенте. */
+    public static final List<DeferredBlock<? extends Block>> TINTED = new ArrayList<>();
+
+    public static final DeferredItem<SignKitItem> SIGN_KIT = ITEMS.register("sign_kit", () -> new SignKitItem(new Item.Properties().stacksTo(1)));
+
+    static {
+        for (SignSpecs.Spec spec : SignSpecs.ITEMS) {
+            String style = spec.style();
+            int color = spec.color();
+            DeferredBlock<? extends Block> block;
+            if (style.equals("block")) {
+                block = BLOCKS.register(spec.name(), () -> new LetterBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.SNOW).strength(0.8F, 3.0F).sound(SoundType.WOOD).noOcclusion(), color));
+            } else {
+                int light = style.equals("neon") ? 9 : 12;
+                block = BLOCKS.register(spec.name(), () -> new LitLetterBlock(BlockBehaviour.Properties.of()
+                        .mapColor(MapColor.SNOW).strength(0.8F, 3.0F)
+                        .sound(style.equals("neon") ? SoundType.GLASS : SoundType.METAL).noOcclusion()
+                        .lightLevel(st -> st.getValue(LitLetterBlock.LIT) ? light : 0), color));
+            }
+            DeferredBlock<? extends Block> b = block;
+            ITEMS.register(spec.name(), () -> new LetterItem(b.get(), new Item.Properties()));
+            if (spec.set().equals("signs")) SIGNS.add(block);
+            else LETTERS.put(spec.name(), block);
+            STYLE.put(spec.name(), style);
+            TINTED.add(block);
+        }
+        TABS.register("signs", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.vyveski.signs"))
+                .icon(() -> new ItemStack(SIGN_KIT.get()))
+                .displayItems((params, out) -> {
+                    for (String st : SignText.STYLES) {                    // набор — сразу в трёх стилях
+                        ItemStack kit = new ItemStack(SIGN_KIT.get());
+                        kit.set(SIGN_TEXT.get(), switch (st) {
+                            case "block" -> new SignText("HELLO", st, SignText.RAINBOW, true);
+                            case "marquee" -> new SignText("BAR", st, 4, true);
+                            default -> SignText.DEFAULT;
+                        });
+                        out.accept(kit);
+                    }
+                    SIGNS.forEach(s -> out.accept(s.get()));
+                })
+                .build());
+    }
+
+    /** Блок буквы по имени или null. */
+    public static Block letter(String name) {
+        DeferredBlock<? extends Block> b = LETTERS.get(name);
+        return b == null ? null : b.get();
+    }
+
+    public Vyveski(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        TABS.register(modBus);
+        COMPONENTS.register(modBus);
+    }
+}

@@ -76,11 +76,11 @@ jobs:
           print("::warning title=tube smoke::" + msg)
           PY
 
-  uyut:
+  vyveski:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: uyut
+        working-directory: vyveski
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -94,10 +94,10 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Uyut
+      - name: Build Vyveski
         run: ./gradlew build
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
-          name: uyut-jar
-          path: uyut/build/libs/*.jar
+          name: vyveski-jar
+          path: vyveski/build/libs/*.jar

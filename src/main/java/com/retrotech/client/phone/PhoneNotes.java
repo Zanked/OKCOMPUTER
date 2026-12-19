@@ -261,7 +261,7 @@ final class PhoneNotes implements PhoneApp {
         }
         if (!pinned.isEmpty()) y = section(g, y, tr("os.retrotech.phone.notes.pinned"), pinned, true, mx, my);
         if (!rest.isEmpty()) y = section(g, y, pinned.isEmpty() ? "" : tr("os.retrotech.phone.app.notes"), rest, false, mx, my);
-        max = Math.max(0, y + Math.round(scroll) - start - (H - BAR - 4 - y0));
+        max = Math.max(0, y - start - (H - BAR - 4 - y0));
         target = Math.max(0, Math.min(max, target));
         if (scroll > 18) {
             fill(g, 0, TOP, W, 11, Theme.BG2);

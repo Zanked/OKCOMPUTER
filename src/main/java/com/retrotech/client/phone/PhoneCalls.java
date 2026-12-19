@@ -58,7 +58,7 @@ final class PhoneCalls implements PhoneApp {
         y += 18;
         int bottom = H - 21;
         y = contacts ? contactList(g, y, mx, my, bottom) : recentList(g, y, mx, my, bottom);
-        max = Math.max(0, y + Math.round(scroll) - start - (bottom - TOP - 4));
+        max = Math.max(0, y - start - (bottom - TOP - 4));
         target = Math.max(0, Math.min(max, target));
         fill(g, 0, 0, W, TOP, Theme.BG);
         if (scroll > 2) fill(g, 0, TOP, W, 1, Theme.SEP);

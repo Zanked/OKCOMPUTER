@@ -211,7 +211,7 @@ final class PhoneMessages implements PhoneApp {
             }
             y += rh;
         }
-        lMax = Math.max(0, y + Math.round(lScroll) - start - (H - 4 - y0));
+        lMax = Math.max(0, y - start - (H - 4 - y0));
         lTarget = Math.max(0, Math.min(lMax, lTarget));
         if (lScroll > 18) {                                            // маленький заголовок, когда большой уехал
             fill(g, 0, TOP, W, 11, Theme.BG2);
@@ -303,7 +303,7 @@ final class PhoneMessages implements PhoneApp {
             }
             yy += rh;
         }
-        lMax = Math.max(0, yy + Math.round(lScroll) - start - (H - y - 18));
+        lMax = Math.max(0, yy - start - (H - y - 18));
         lTarget = Math.max(0, Math.min(lMax, lTarget));
         // шапка и «Кому:»
         fill(g, 0, TOP, W, 26, Theme.BG2);

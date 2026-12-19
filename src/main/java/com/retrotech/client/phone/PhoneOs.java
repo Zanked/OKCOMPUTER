@@ -37,6 +37,7 @@ final class PhoneOs {
     private final PhoneBank bank = new PhoneBank();
     private final PhoneMessages msgs = new PhoneMessages();
     private final PhoneNotes notes = new PhoneNotes();
+    private final PhoneStore store;
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
     /** Щелчки включены (из настроек этого телефона; обновляется каждый кадр). */
@@ -56,6 +57,7 @@ final class PhoneOs {
         this.color = color;
         this.settings = new PhoneSettings(color, this);
         this.homeScreen = new PhoneHome(this, color);
+        this.store = new PhoneStore(color, this);
         scanMusic();
     }
 
@@ -76,16 +78,31 @@ final class PhoneOs {
 
     /** Открыть приложение по id из раскладки («a:music» и т. п.), вырастая из прямоугольника. */
     void openById(String id, int x, int y, int w, int h) {
+        if (!PhonePrefs.installed(prefs(), id)) {                       // приложения ещё нет — его страница в PearStore
+            store.show(id);
+            openApp(store, x, y, w, h);
+            return;
+        }
         PhoneApp a = switch (id) {
             case "a:phone" -> calls;
             case "a:music" -> music;
             case "a:bank" -> bank;
             case "a:msgs" -> msgs;
             case "a:notes" -> notes;
+            case "a:store" -> store;
             case "a:settings" -> settings;
             default -> null;
         };
         if (a != null) openApp(a, x, y, w, h);
+    }
+
+    /** «Открыть» в PearStore: магазин закрывается, приложение вырастает из центра. */
+    void launchFromStore(String id) {
+        if (app == null) return;
+        app = null;
+        closingApp = null;
+        appAt = -1;
+        openById(id, W / 2 - 10, H / 2 - 10, 20, 20);
     }
 
     /** Из меню экрана «Домой»: сразу в «Настройки» → «Обои». */
@@ -119,6 +136,7 @@ final class PhoneOs {
         var mc = Minecraft.getInstance();
         if (mc.level == null) return;
         callTakeover();
+        store.tick();
         PhonePrefs.P p = prefs();
         boolean d = p.appearance == 1;
         if (p.appearance == 2) {

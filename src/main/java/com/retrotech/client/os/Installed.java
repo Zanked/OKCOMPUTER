@@ -53,10 +53,8 @@ public final class Installed {
             if (data.installed == null) data.installed = new LinkedHashSet<>();
             if (data.reviews == null) data.reviews = new LinkedHashMap<>();
             if (data.remind == null) data.remind = new LinkedHashSet<>();
-            if (!data.seeded) {                         // то, что было в ОС до магазина, остаётся установленным
+            if (!data.seeded) {                         // новый компьютер: только встроенное, остальное — из PearStore
                 data.seeded = true;
-                data.installed.add("tube");
-                data.installed.add("chat");
                 save();
             }
         }

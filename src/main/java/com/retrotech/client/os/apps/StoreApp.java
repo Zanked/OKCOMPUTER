@@ -29,7 +29,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
  */
 public final class StoreApp implements OsApp {
     private static final int SIDE = 120, BLUE = 0xFF0A84FF, PAD = 14;
-    private static final String[] REMOVABLE = {"tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank"};
+    private static final String[] REMOVABLE = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank"};
     private static final String[] SOON = {"arcade", "camera", "maps"};
     private static final int[] SOON_COLORS = {0xFF8E44EC, 0xFF3A3A3F, 0xFF2FB36B};
     private static final Sprite[] SOON_ICONS = {OsAtlas.G_CREEPER, OsAtlas.G_IMAGE, OsAtlas.G_NAVI};

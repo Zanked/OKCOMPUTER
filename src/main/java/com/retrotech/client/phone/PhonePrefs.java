@@ -29,7 +29,9 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:settings"};
+    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:store", "a:settings"};
+    /** Встроены только «Настройки» и PearStore — остальное скачивают в нём. */
+    static final List<String> BUILTIN = List.of("a:settings", "a:store");
 
     static final class Item {
         String id;
@@ -55,6 +57,12 @@ final class PhonePrefs {
         int brightness = 100;
         List<Item> home;
         List<String> dock;
+        /** Скачанные приложения (кроме встроенных). */
+        List<String> installed;
+    }
+
+    static boolean installed(P p, String id) {
+        return !id.startsWith("a:") || BUILTIN.contains(id) || p.installed.contains(id);
     }
 
     private static final class Root {
@@ -144,8 +152,9 @@ final class PhonePrefs {
         if (p.home == null || p.dock == null) {
             if (p.home == null && p.dock == null) p.accent = accentBy(color);
             p.home = defaultHome();
-            p.dock = new ArrayList<>(List.of("a:phone", "a:msgs", "a:music", "a:settings"));
+            p.dock = new ArrayList<>(List.of("a:store", "a:settings"));
         }
+        if (p.installed == null) p.installed = new ArrayList<>();      // новый (или прежний) телефон — только встроенное
         p.appearance = Math.floorMod(p.appearance, 3);
         p.accent = Math.floorMod(p.accent, 8);
         p.tint = Math.floorMod(p.tint, 8);
@@ -158,22 +167,21 @@ final class PhonePrefs {
         List<Item> l = new ArrayList<>();
         l.add(new Item("w:weather", 0, 0));
         l.add(new Item("w:calendar", 2, 0));
-        l.add(new Item("w:music", 0, 2));
-        l.add(new Item("a:notes", 0, 3));
-        l.add(new Item("a:bank", 1, 3));
+        l.add(new Item("w:clock", 0, 2));
         return l;
     }
 
     /** Убирает неизвестное, повторы и то, что не влезает или наезжает на другое. */
-    private static void sanitize(P p) {
+    static void sanitize(P p) {
         Set<String> seen = new HashSet<>();
         List<String> dock = new ArrayList<>();
-        for (String d : p.dock) if (d != null && d.startsWith("a:") && known(d) && seen.add(d) && dock.size() < DOCK_MAX) dock.add(d);
+        p.installed.removeIf(i -> i == null || !known(i) || BUILTIN.contains(i));
+        for (String d : p.dock) if (d != null && d.startsWith("a:") && known(d) && installed(p, d) && seen.add(d) && dock.size() < DOCK_MAX) dock.add(d);
         p.dock = dock;
         boolean[][] used = new boolean[COLS][ROWS];
         List<Item> home = new ArrayList<>();
         for (Item it : p.home) {
-            if (it == null || it.id == null || !known(it.id) || !seen.add(it.id)) continue;
+            if (it == null || it.id == null || !known(it.id) || !installed(p, it.id) || !seen.add(it.id)) continue;
             if (!fits(used, it.id, it.c, it.r)) continue;
             mark(used, it.id, it.c, it.r);
             home.add(it);
@@ -211,6 +219,26 @@ final class PhonePrefs {
         if (p.dock.contains(id)) return true;
         for (Item it : p.home) if (it.id.equals(id)) return true;
         return false;
+    }
+
+    /** Скачалось: в список и на первое свободное место (или в док, или только в библиотеку). */
+    static void install(P p, String id) {
+        if (installed(p, id)) return;
+        p.installed.add(id);
+        if (!placed(p, id)) {
+            int[] at = freeSpot(p, id);
+            if (at != null) p.home.add(new Item(id, at[0], at[1]));
+            else if (p.dock.size() < DOCK_MAX) p.dock.add(id);
+        }
+        save();
+    }
+
+    static void uninstall(P p, String id) {
+        if (BUILTIN.contains(id)) return;
+        p.installed.remove(id);
+        p.dock.remove(id);
+        p.home.removeIf(it -> it.id.equals(id));
+        save();
     }
 
     static int volume() {

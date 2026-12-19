@@ -1,0 +1,624 @@
+package com.retrotech.client.phone;
+
+import static com.retrotech.client.os.OsDraw.*;
+
+import com.retrotech.client.os.Anim;
+import com.retrotech.client.os.Notifs;
+import com.retrotech.client.os.Theme;
+import com.retrotech.client.os.apps.Wrap;
+import com.retrotech.client.os.gen.OsAtlas;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.TextStyle;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+
+/**
+ * PearStore на телефоне, как App Store в iOS: «Сегодня» с приложением дня, список всех приложений, страница
+ * приложения с оценками и живыми отзывами. На новом телефоне есть только «Настройки» и PearStore — остальное
+ * скачивается здесь (кружок загрузки), удаляется тут же или долгим нажатием на значок.
+ */
+final class PhoneStore implements PhoneApp {
+    private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13, BAR = 20;
+    private static final int BLUE = 0xFF0A84FF;
+
+    record Rev(String nick, int stars, String title, String text, int days) {}
+
+    /** cat: 0 общение, 1 развлечения, 2 финансы, 3 утилиты. */
+    record App(String id, String dev, int cat, int size, int accent, int[] dist, String tagRu, String tagEn,
+               String descRu, String descEn, List<Rev> ru, List<Rev> en) {
+        String tag() {
+            return PhoneStore.ru() ? tagRu : tagEn;
+        }
+
+        String desc() {
+            return PhoneStore.ru() ? descRu : descEn;
+        }
+
+        List<Rev> reviews() {
+            return PhoneStore.ru() ? ru : en;
+        }
+
+        int ratings() {
+            int n = 0;
+            for (int v : dist) n += v;
+            return n;
+        }
+
+        float rating() {
+            int n = 0, s = 0;
+            for (int i = 0; i < 5; i++) {
+                n += dist[i];
+                s += dist[i] * (5 - i);
+            }
+            return n == 0 ? 0 : s / (float) n;
+        }
+    }
+
+    static boolean ru() {
+        var o = Minecraft.getInstance().options;
+        return o == null || o.languageCode == null || o.languageCode.startsWith("ru") || o.languageCode.startsWith("uk")
+                || o.languageCode.startsWith("be");
+    }
+
+    private static Rev r(String nick, int stars, String title, String text, int days) {
+        return new Rev(nick, stars, title, text, days);
+    }
+
+    static final List<App> APPS = List.of(
+            new App("a:msgs", "Chirp Team", 0, 6, 0xFF2DC653, new int[] {1420, 260, 58, 14, 21},
+                    "Чирик теперь и в кармане", "Chirp, now in your pocket",
+                    "Вся переписка с компьютера — на телефоне. Облачка, реакции, «печатает…», стикеры и метки на карте: отправь своё место, и друг увидит маршрут.",
+                    "All your Chirp chats from the computer, on the phone. Bubbles, reactions, typing, stickers and map pins: send your spot and a friend gets directions.",
+                    List.of(r("Шипучка", 5, "наконец-то", "сидела в шахте и ответила другу не вылезая. это любовь", 2),
+                            r("Noob228", 4, "норм", "стикер с котом лучший. сделайте ещё стикер с крипером пж", 5),
+                            r("ГрибнойДождь", 5, "Маршрут спас", "кинули место деревни, нажал маршрут и дошёл сам. раньше бы заблудился ночью", 11)),
+                    List.of(r("fizzy", 5, "finally", "answered my friend from a mine without going home. love it", 2),
+                            r("Noob228", 4, "pretty good", "the cat sticker is the best. please add a creeper one", 5),
+                            r("MushroomRain", 5, "Directions saved me", "got a village pin, tapped directions and made it at night on my own", 11))),
+            new App("a:phone", "Paranoid Labs", 0, 3, 0xFF34C759, new int[] {980, 150, 40, 12, 9},
+                    "Позвони тому, кто далеко", "Call someone far away",
+                    "Звонки игрокам: с голосом, если стоит Simple Voice Chat, или сообщениями. Недавние, контакты онлайн и пропущенные — всё как надо.",
+                    "Call other players: by voice with Simple Voice Chat, or by text. Recents, online contacts and missed calls.",
+                    List.of(r("Alex", 5, "Голос огонь", "с войс чатом прям как настоящий телефон. позвонила другу из незера", 3),
+                            r("Steve", 4, "", "иногда друг без телефона и не дозвонишься. но это честно наверное", 8)),
+                    List.of(r("Alex", 5, "Voice is great", "with voice chat it feels like a real phone. called a friend from the Nether", 3),
+                            r("Steve", 4, "", "sometimes my friend has no phone on him and I can't get through. fair I guess", 8))),
+            new App("a:music", "Paranoid Labs", 1, 12, 0xFFFF2D55, new int[] {1210, 190, 51, 10, 17},
+                    "Своя медиатека в руке", "Your library in your hand",
+                    "Твои песни из папки paranoid/music: альбомы, исполнители, плейлисты и «Сейчас играет» с перемоткой. Играет, даже когда телефон убран.",
+                    "Your songs from the paranoid/music folder: albums, artists, playlists and Now Playing with seeking. Keeps playing with the phone put away.",
+                    List.of(r("Кексик", 5, "копаю под музыку", "закинула свои песни и копаю алмазы под них. телефон убрала, а музыка играет", 1),
+                            r("Rohan", 4, "Красиво", "обложки и диски в альбомах как у взрослых. хочу эквалайзер", 6),
+                            r("ТихийКрот", 3, "", "не сразу понял куда класть файлы. потом нашёл, работает", 14)),
+                    List.of(r("Cupcake", 5, "mining with music", "dropped my songs in and now I dig for diamonds to them. phone away, music still on", 1),
+                            r("Rohan", 4, "Looks great", "covers and disc numbers like a grown-up app. want an equalizer", 6),
+                            r("QuietMole", 3, "", "took me a while to find where the files go. works after that", 14))),
+            new App("a:notes", "Paranoid Labs", 3, 2, 0xFFE8A800, new int[] {760, 120, 22, 5, 6},
+                    "Список дел перед вылазкой", "A checklist before you go",
+                    "Заметки только на этом телефоне. Первая строка — заголовок, списки с кружками, закрепление важного.",
+                    "Notes that live on this phone. The first line is the title, round checklists, pin what matters.",
+                    List.of(r("Строитель_Петя", 5, "для стройки топ", "записал сколько блоков на мост и отмечаю кружочками. удобно", 4),
+                            r("Мята", 5, "", "закрепила список ресурсов для портала. всегда под рукой", 9)),
+                    List.of(r("BuilderPete", 5, "great for builds", "wrote how many blocks the bridge needs and tick them off. handy", 4),
+                            r("Mint", 5, "", "pinned the portal materials list. always at hand", 9))),
+            new App("a:bank", "Изумруд", 2, 8, 0xFF10B26C, new int[] {1105, 230, 66, 20, 28},
+                    "Изумруды без лишних шагов", "Emeralds without the walk",
+                    "Тот же счёт, что на компьютере: баланс, переводы игрокам онлайн, копилка и история. Пополнять — у компьютера.",
+                    "The same account as on the computer: balance, transfers to online players, savings and history. Deposit at the computer.",
+                    List.of(r("Торговец_Вася", 5, "перевёл за кирку", "друг продал кирку, перевёл ему прямо в шахте. быстро", 2),
+                            r("Пиксель", 4, "", "жаль что пополнить нельзя с телефона, но перевод удобный", 7),
+                            r("Злой_Голем", 2, "копилка", "положил всё в копилку и забыл. это не баг это я", 12)),
+                    List.of(r("TraderVasya", 5, "paid for a pickaxe", "a friend sold me a pickaxe, paid him right in the mine. fast", 2),
+                            r("Pixel", 4, "", "wish I could deposit from the phone, but transfers are handy", 7),
+                            r("GrumpyGolem", 2, "savings", "put everything in savings and forgot. not a bug, that's me", 12))),
+            new App("a:store", "Paranoid Labs", 3, 5, 0xFF0A84FF, new int[] {402, 61, 12, 3, 4},
+                    "Здесь всё начинается", "Where it all starts",
+                    "Магазин приложений телефона. Всё бесплатно и работает без интернета.",
+                    "The phone's app store. Everything is free and works offline.",
+                    List.of(), List.of()),
+            new App("a:settings", "Paranoid Labs", 3, 3, 0xFF8E8E93, new int[] {512, 70, 14, 3, 6},
+                    "Сделай телефон своим", "Make the phone yours",
+                    "Обои, тема, Liquid Glass, яркость, звуки и экран «Домой».",
+                    "Wallpaper, theme, Liquid Glass, brightness, sounds and the Home Screen.",
+                    List.of(), List.of()));
+
+    static App find(String id) {
+        for (App a : APPS) if (a.id.equals(id)) return a;
+        return null;
+    }
+
+    private record Hit(int x, int y, int w, int h, Runnable run) {}
+
+    private enum Page { TODAY, APPS, DETAIL }
+
+    private final String color;
+    private final PhoneOs os;
+    private final List<Hit> hits = new ArrayList<>();
+    private Page page = Page.TODAY, back = Page.TODAY;
+    private App detail;
+    private long pageAt;
+    private boolean forward = true;
+    private float scroll, target, max;
+    private boolean pressed, moved;
+    private int pressY;
+    private float scrollStart;
+    /** Шапка: её низ и с какого номера в hits идут её кнопки (под шапкой содержимое не нажимается). */
+    private int headerBottom = TOP, headerHits;
+    /** Загрузки: id → {начало, длительность} в нс. */
+    private final Map<String, long[]> downloads = new HashMap<>();
+
+    PhoneStore(String color, PhoneOs os) {
+        this.color = color;
+        this.os = os;
+    }
+
+    private PhonePrefs.P prefs() {
+        return PhonePrefs.get(color);
+    }
+
+    // ------------------------------------------------------------------ загрузки
+    private float progress(String id) {
+        long[] d = downloads.get(id);
+        if (d == null) return -1;
+        return Math.max(0, Math.min(1, (System.nanoTime() - d[0]) / (float) d[1]));
+    }
+
+    private void get(App a) {
+        if (PhonePrefs.installed(prefs(), a.id) || downloads.containsKey(a.id)) return;
+        long dur = (long) ((1.4 + Math.min(2.6, a.size * 0.22)) * 1e9);
+        downloads.put(a.id, new long[] {System.nanoTime(), dur});
+        PhoneOs.click(1.5F);
+    }
+
+    private void cancel(String id) {
+        if (downloads.remove(id) != null) PhoneOs.click(0.9F);
+    }
+
+    /** Из кадра телефона: докачанное — ставим (даже если магазин закрыт). */
+    void tick() {
+        if (downloads.isEmpty()) return;
+        var it = downloads.entrySet().iterator();
+        while (it.hasNext()) {
+            var e = it.next();
+            if (System.nanoTime() - e.getValue()[0] < e.getValue()[1]) continue;
+            it.remove();
+            PhonePrefs.install(prefs(), e.getKey());
+            String name = PhoneHome.name(e.getKey());
+            Notifs.add(PhoneHome.appIcon(e.getKey()), tr("os.retrotech.app.store"), name, tr("os.retrotech.store.installed"), null);
+        }
+    }
+
+    /** Открыть страницу приложения (из значка, которого ещё нет). */
+    void show(String id) {
+        App a = find(id);
+        if (a == null) return;
+        detail = a;
+        back = page == Page.DETAIL ? back : page;
+        page = Page.DETAIL;
+        pageAt = System.nanoTime() - 1_000_000_000L;
+        scroll = target = 0;
+    }
+
+    private void go(Page p, boolean fwd) {
+        if (p == Page.DETAIL) back = page;
+        page = p;
+        forward = fwd;
+        pageAt = System.nanoTime();
+        scroll = target = 0;
+        PhoneOs.click(1.3F);
+    }
+
+    private void open(App a) {
+        detail = a;
+        go(Page.DETAIL, true);
+    }
+
+    @Override
+    public boolean back() {
+        if (page != Page.DETAIL) return false;
+        go(back, false);
+        return true;
+    }
+
+    @Override
+    public boolean lightStatus() {
+        return !Theme.dark;
+    }
+
+    // ------------------------------------------------------------------ кадр
+    @Override
+    public void render(GuiGraphics g, int mx, int my) {
+        hits.clear();
+        fill(g, 0, 0, W, H, Theme.BG);
+        scroll += (target - scroll) * 0.35F;
+        if (Math.abs(target - scroll) < 0.05F) scroll = target;
+        float in = Anim.easeOut(Math.min(1, (System.nanoTime() - pageAt) / 2.2e8F));
+        int bottom = page == Page.DETAIL ? H : H - BAR;
+        int y0 = page == Page.DETAIL ? TOP + 12 : TOP + 1, y = y0 - Math.round(scroll), start = y;
+        int imx = my < bottom ? mx : -999;
+        g.pose().pushPose();
+        g.pose().translate(Math.round((forward ? 16 : -16) * (1 - in)), 0, 0);
+        try {
+            y = switch (page) {
+                case TODAY -> today(g, y, imx, my);
+                case APPS -> apps(g, y, imx, my);
+                case DETAIL -> detail(g, y, imx, my);
+            };
+        } finally {
+            g.pose().popPose();
+        }
+        max = Math.max(0, y - start - (bottom - 4 - y0));
+        target = Math.max(0, Math.min(max, target));
+        fill(g, 0, 0, W, TOP, Theme.BG);
+        headerHits = hits.size();
+        headerBottom = page == Page.DETAIL ? TOP + 12 : scroll > 18 ? TOP + 11 : TOP;
+        if (page == Page.DETAIL) {
+            fill(g, 0, TOP, W, 12, Theme.BG);
+            boolean ob = in(0, TOP, 60, 11, mx, my);
+            int c = ob ? Theme.mix(BLUE, Theme.BG, 0.35F) : BLUE;
+            glyph(g, OsAtlas.G_CHEV_L, 4, TOP + 2, c);
+            text(g, tr("os.retrotech.phone.msg.back"), 11, TOP + 2, c, false, 40);
+            hits.add(new Hit(0, TOP, 60, 12, this::back));
+            if (scroll > 30 && detail != null) {                       // маленький значок и кнопка в шапке, как в iOS
+                button(g, detail, W - 6, TOP + 1, mx, my, true);
+            }
+            if (scroll > 2) fill(g, 0, TOP + 12, W, 1, Theme.SEP);
+        } else {
+            if (scroll > 18) {
+                fill(g, 0, TOP, W, 11, Theme.BG2);
+                textCentered(g, tr(page == Page.TODAY ? "os.retrotech.phone.store.today" : "os.retrotech.phone.store.apps"), W / 2, TOP + 2, Theme.TEXT, true, W - 20);
+                fill(g, 0, TOP + 11, W, 1, Theme.SEP);
+            }
+            tabBar(g, mx, my);
+        }
+    }
+
+    /** Значок приложения: тот же, что на экране «Домой» (со стеклом). */
+    private static final class Glass2 {
+        static void icon(GuiGraphics g, String id, int x, int y, float scale) {
+            com.retrotech.client.os.Glass.appIcon(g, PhoneHome.appIcon(id), x, y, scale);
+        }
+    }
+
+    private void tabBar(GuiGraphics g, int mx, int my) {
+        int y = H - BAR;
+        fill(g, 0, y, W, BAR, Theme.BG2);
+        fill(g, 0, y, W, 1, Theme.SEP);
+        tab(g, 0, y, OsAtlas.G_STAR, page == Page.TODAY, mx, my, () -> {
+            if (page != Page.TODAY) go(Page.TODAY, false);
+        });
+        tab(g, W / 2, y, OsAtlas.G_GRID, page == Page.APPS, mx, my, () -> {
+            if (page != Page.APPS) go(Page.APPS, true);
+        });
+    }
+
+    private void tab(GuiGraphics g, int x, int y, com.retrotech.client.os.Sprite icon, boolean on, int mx, int my, Runnable r) {
+        int w = W / 2;
+        boolean over = in(x, y, w, BAR, mx, my);
+        if (on) pill(g, x + w / 2 - 14, y + 4, 28, 12, Theme.alpha(BLUE, 0x26));
+        else if (over) pill(g, x + w / 2 - 14, y + 4, 28, 12, Theme.HOVER);
+        glyphCentered(g, icon, x + w / 2, y + 10, on ? BLUE : Theme.TEXT3);
+        hits.add(new Hit(x, y, w, BAR, r));
+    }
+
+    private int bigTitle(GuiGraphics g, String s, int y, boolean face) {
+        text(g, s, 7, y + 3, Theme.TEXT, true, W - 30);
+        if (face) {
+            var p = Minecraft.getInstance().player;
+            if (p != null) {
+                disc(g, W - 19, y + 1, 13, Theme.CONTROL);
+                playerFace(g, p.getSkin(), W - 17, y + 3, 9);
+            }
+        }
+        return y + 18;
+    }
+
+    // ------------------------------------------------------------------ «Сегодня»
+    private int today(GuiGraphics g, int y, int mx, int my) {
+        LocalDate d = LocalDate.now();
+        Locale loc = ru() ? Locale.forLanguageTag("ru") : Locale.ENGLISH;
+        String date = d.getDayOfWeek().getDisplayName(TextStyle.FULL, loc) + ", " + d.format(DateTimeFormatter.ofPattern("d MMMM", loc));
+        text(g, date.toUpperCase(loc), 7, y + 2, Theme.TEXT3, false, W - 14);
+        y = bigTitle(g, tr("os.retrotech.phone.store.today"), y + 9, true);
+        // приложение дня: меняется каждый день, сначала из тех, что ещё не стоят
+        List<App> pool = new ArrayList<>();
+        for (App a : APPS) if (!PhonePrefs.BUILTIN.contains(a.id)) pool.add(a);
+        List<App> fresh = new ArrayList<>();
+        for (App a : pool) if (!PhonePrefs.installed(prefs(), a.id)) fresh.add(a);
+        List<App> from = fresh.isEmpty() ? pool : fresh;
+        App day = from.get(Math.floorMod(d.getDayOfYear(), from.size()));
+        y = feature(g, day, y, mx, my);
+        y += 8;
+        // «Самое нужное»: три других
+        List<App> must = new ArrayList<>(pool);
+        must.remove(day);
+        int rh = 24, n = Math.min(3, must.size());
+        rect(g, 6, y, W - 12, 15 + n * rh + 3, 8, Theme.CARD);
+        text(g, tr("os.retrotech.phone.store.must"), 11, y + 5, Theme.TEXT, true, W - 22);
+        int ry = y + 15;
+        for (int i = 0; i < n; i++) {
+            appRow(g, must.get(i), 6, ry, W - 12, rh, mx, my, i < n - 1);
+            ry += rh;
+        }
+        y = ry + 3 + 10;
+        text(g, tr("os.retrotech.phone.store.footer"), 7, y, Theme.TEXT3, false, W - 14);
+        return y + 12;
+    }
+
+    private int feature(GuiGraphics g, App a, int y, int mx, int my) {
+        int x = 6, w = W - 12, h = 86;
+        boolean over = in(x, y, w, h, mx, my);
+        int top = a.accent, bottom = Theme.mix(a.accent, 0xFF000000, 0.35F);
+        int[] c = corner(8);
+        for (int i = 0; i < h; i++) {
+            int cut = i < c.length ? c[i] : i >= h - c.length ? c[h - 1 - i] : 0;
+            fill(g, x + cut, y + i, w - 2 * cut, 1, Theme.mix(top, bottom, i / (float) h));
+        }
+        // пиксельный узор: крупные полупрозрачные клетки
+        for (int i = 0; i < 6; i++) fill(g, x + w - 44 + (i % 3) * 13, y + 18 + (i / 3) * 13, 11, 11, 0x14FFFFFF);
+        rect(g, x + w - 38, y + 25, 28, 28, 7, 0x26000000);
+        Glass2.icon(g, a.id, x + w - 38, y + 22, 1);
+        text(g, tr("os.retrotech.phone.store.aotd"), x + 6, y + 6, 0xCCFFFFFF, true, w - 12);
+        text(g, PhoneHome.name(a.id), x + 6, y + 18, Theme.WHITE, true, w - 50);
+        List<String> tag = Wrap.clamp(a.tag(), w - 50, false, 3);
+        for (int i = 0; i < tag.size(); i++) text(g, tag.get(i), x + 6, y + 29 + i * 9, 0xE6FFFFFF, false, w - 50);
+        hits.add(new Hit(x, y, w, h, () -> open(a)));
+        button(g, a, x + w - 6, y + h - 16, mx, my, true);
+        if (over) outline(g, x, y, w, h, 8, 0x40FFFFFF);
+        return y + h;
+    }
+
+    // ------------------------------------------------------------------ «Приложения»
+    private int apps(GuiGraphics g, int y, int mx, int my) {
+        y = bigTitle(g, tr("os.retrotech.phone.store.apps"), y, true);
+        int rh = 24;
+        List<App> list = new ArrayList<>();
+        for (App a : APPS) if (!PhonePrefs.BUILTIN.contains(a.id)) list.add(a);
+        for (App a : APPS) if (PhonePrefs.BUILTIN.contains(a.id)) list.add(a);
+        rect(g, 6, y, W - 12, list.size() * rh, 8, Theme.CARD);
+        for (int i = 0; i < list.size(); i++) appRow(g, list.get(i), 6, y + i * rh, W - 12, rh, mx, my, i < list.size() - 1);
+        return y + list.size() * rh + 8;
+    }
+
+    /** Строка приложения: значок, название, категория, круглая кнопка (загрузить / кольцо / открыть). */
+    private void appRow(GuiGraphics g, App a, int x, int y, int w, int rh, int mx, int my, boolean sep) {
+        if (y + rh < TOP || y > H) return;
+        if (in(x, y, w - 20, rh, mx, my)) fill(g, x, y + 1, w, rh - 2, Theme.HOVER);
+        Glass2.icon(g, a.id, x + 5, y + 3, 18 / 28F);
+        text(g, PhoneHome.name(a.id), x + 28, y + 4, Theme.TEXT, true, w - 47);
+        boolean builtin = PhonePrefs.BUILTIN.contains(a.id);
+        String sub = builtin ? tr("os.retrotech.store.builtin") : tr("os.retrotech.phone.store.cat" + a.cat);
+        text(g, sub, x + 28, y + 13, Theme.TEXT3, false, w - 52);
+        if (sep) fill(g, x + 28, y + rh - 1, w - 28, 1, Theme.SEP);
+        hits.add(new Hit(x, Math.max(y, TOP), w - 20, rh, () -> open(a)));
+        roundButton(g, a, x + w - 18, y + (rh - 13) / 2, mx, my);
+    }
+
+    /** Круглая кнопка в строке списка. */
+    private void roundButton(GuiGraphics g, App a, int x, int y, int mx, int my) {
+        boolean inst = PhonePrefs.installed(prefs(), a.id);
+        float p = progress(a.id);
+        boolean over = in(x - 2, y - 2, 17, 17, mx, my);
+        if (p >= 0) {
+            ring(g, x, y, p);
+            hits.add(new Hit(x - 2, y - 2, 17, 17, () -> cancel(a.id)));
+        } else if (inst) {
+            disc(g, x, y, 13, over ? Theme.CONTROL2 : Theme.CONTROL);
+            glyphCentered(g, OsAtlas.G_CHEV_R, x + 7, y + 6, BLUE);
+            hits.add(new Hit(x - 2, y - 2, 17, 17, () -> launch(a)));
+        } else {
+            disc(g, x, y, 13, over ? Theme.alpha(BLUE, 0x40) : Theme.alpha(BLUE, 0x26));
+            glyphCentered(g, OsAtlas.G_DOWN, x + 6, y + 6, BLUE);
+            hits.add(new Hit(x - 2, y - 2, 17, 17, () -> get(a)));
+        }
+    }
+
+    /** Кольцо загрузки 13 px со «стоп» в середине. */
+    private static void ring(GuiGraphics g, int x, int y, float p) {
+        int cx = x + 6, cy = y + 6;
+        for (int i = 0; i < 32; i++) {
+            double ang = i / 32.0 * Math.PI * 2;
+            int px = cx + (int) Math.round(Math.sin(ang) * 5.5), py = cy - (int) Math.round(Math.cos(ang) * 5.5);
+            fill(g, px, py, 1, 1, i / 32F <= p ? BLUE : Theme.CONTROL2);
+        }
+        fill(g, cx - 1, cy - 1, 3, 3, BLUE);
+    }
+
+    private void launch(App a) {
+        PhoneOs.click(1.3F);
+        os.launchFromStore(a.id);
+    }
+
+    /** Кнопка-«пилюля» (Загрузить / Открыть / кольцо), прижатая правым краем к right. */
+    private void button(GuiGraphics g, App a, int right, int y, int mx, int my, boolean onColor) {
+        boolean inst = PhonePrefs.installed(prefs(), a.id);
+        float p = progress(a.id);
+        if (p >= 0) {
+            ring(g, right - 13, y - 1, p);
+            hits.add(new Hit(right - 16, y - 3, 19, 17, () -> cancel(a.id)));
+            return;
+        }
+        String s = tr(inst ? "os.retrotech.store.open" : "os.retrotech.store.get");
+        int w = width(s, true) + 10, x = right - w;
+        boolean over = in(x, y, w, 11, mx, my);
+        int bg = onColor && page != Page.DETAIL ? (over ? 0xFFFFFFFF : 0xF2FFFFFF) : over ? Theme.mix(BLUE, 0xFF000000, 0.15F) : BLUE;
+        int fg = onColor && page != Page.DETAIL ? BLUE : Theme.WHITE;
+        if (page == Page.DETAIL && inst) {
+            bg = over ? Theme.CONTROL2 : Theme.CONTROL;
+            fg = BLUE;
+        }
+        pill(g, x, y, w, 11, bg);
+        text(g, s, x + 5, y + 2, fg, true, w - 8);
+        hits.add(new Hit(x - 2, y - 2, w + 4, 15, () -> {
+            if (inst) launch(a);
+            else get(a);
+        }));
+    }
+
+    // ------------------------------------------------------------------ страница приложения
+    private int detail(GuiGraphics g, int y, int mx, int my) {
+        App a = detail;
+        if (a == null) return y;
+        boolean builtin = PhonePrefs.BUILTIN.contains(a.id);
+        Glass2.icon(g, a.id, 7, y + 2, 32 / 28F);
+        text(g, PhoneHome.name(a.id), 45, y + 3, Theme.TEXT, true, W - 51);
+        text(g, a.dev, 45, y + 12, Theme.TEXT3, false, W - 51);
+        button(g, a, W - 6, y + 23, mx, my, false);
+        y += 42;
+        fill(g, 7, y, W - 14, 1, Theme.SEP);
+        // три колонки: рейтинг, размер, возраст
+        int cw = (W - 14) / 3;
+        String[] vals = {String.format(Locale.ROOT, "%.1f", a.rating()), String.valueOf(a.size), "4+"};
+        String[] subs = {"", tr("os.retrotech.store.f.mb"), tr("os.retrotech.phone.store.years")};
+        for (int i = 0; i < 3; i++) {
+            int cx = 7 + i * cw + cw / 2;
+            textCentered(g, vals[i], cx, y + 5, Theme.TEXT2, true, cw - 2);
+            if (i == 0) starRow(g, cx - 12, y + 15, a.rating());
+            else textCentered(g, subs[i], cx, y + 15, Theme.TEXT3, false, cw - 2);
+            if (i > 0) fill(g, 7 + i * cw, y + 5, 1, 16, Theme.SEP);
+        }
+        y += 26;
+        fill(g, 7, y, W - 14, 1, Theme.SEP);
+        y += 6;
+        // «скриншоты»: три маленьких экрана в цветах приложения
+        for (int i = 0; i < 3; i++) shot(g, a, 7 + i * 38, y, i);
+        y += 66;
+        for (String l : Wrap.lines(a.desc(), W - 14, false)) {
+            text(g, l, 7, y, Theme.TEXT, false, W - 14);
+            y += 9;
+        }
+        y += 6;
+        if (!a.reviews().isEmpty()) {
+            text(g, tr("os.retrotech.phone.store.reviews"), 7, y, Theme.TEXT, true, W - 14);
+            y += 11;
+            textBig(g, String.format(Locale.ROOT, "%.1f", a.rating()), 7, y, Theme.TEXT, 2, true, 40);
+            text(g, tr("os.retrotech.store.of5"), 7, y + 16, Theme.TEXT3, true, 40);
+            bars(g, a, 46, y + 1);
+            String n = tr("os.retrotech.phone.store.n", a.ratings());
+            text(g, n, W - 7 - Math.min(76, width(n, false)), y + 22, Theme.TEXT3, false, 76);
+            y += 33;
+            for (Rev r : a.reviews()) y = review(g, r, y) + 5;
+        }
+        if (!builtin && PhonePrefs.installed(prefs(), a.id)) {
+            boolean ov = in(6, y, W - 12, 15, mx, my);
+            rect(g, 6, y, W - 12, 15, 6, ov ? Theme.HOVER : Theme.CARD);
+            textCentered(g, tr("os.retrotech.phone.store.remove"), W / 2, y + 4, 0xFFFF3B30, false, W - 14);
+            hits.add(new Hit(6, y, W - 12, 15, () -> {
+                PhonePrefs.uninstall(prefs(), a.id);
+                PhoneOs.click(1.0F);
+            }));
+            y += 21;
+        }
+        return y + 4;
+    }
+
+    /** Пять звёздочек (заполненные по рейтингу). */
+    private static void starRow(GuiGraphics g, int x, int y, float rating) {
+        for (int i = 0; i < 5; i++) glyph(g, rating >= i + 0.5F ? OsAtlas.G_STAR_S : OsAtlas.G_STAR_O, x + i * 5, y, Theme.TEXT3);
+    }
+
+    private static void bars(GuiGraphics g, App a, int x, int y) {
+        int total = Math.max(1, a.ratings()), bw = W - 7 - x;
+        for (int i = 0; i < 5; i++) {
+            int by = y + i * 4;
+            fill(g, x, by, bw, 2, Theme.CONTROL);
+            fill(g, x, by, Math.max(1, Math.round(bw * a.dist[i] / (float) total)), 2, Theme.TEXT3);
+        }
+    }
+
+    private int review(GuiGraphics g, Rev r, int y) {
+        List<String> lines = Wrap.clamp(r.text, W - 22, false, 4);
+        int h = 26 + lines.size() * 9;
+        rect(g, 6, y, W - 12, h, 6, Theme.CARD);
+        String title = r.title.isEmpty() ? r.nick : r.title;
+        text(g, title, 11, y + 4, Theme.TEXT, true, W - 22);
+        for (int i = 0; i < 5; i++) glyph(g, i < r.stars ? OsAtlas.G_STAR_S : OsAtlas.G_STAR_O, 11 + i * 5, y + 14, 0xFFFF9F0A);
+        String who = (r.title.isEmpty() ? "" : r.nick + " · ") + tr("os.retrotech.nc.days", r.days);
+        text(g, who, 42, y + 13, Theme.TEXT3, false, W - 53);
+        for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), 11, y + 23 + i * 9, Theme.TEXT, false, W - 22);
+        return y + h;
+    }
+
+    /** Схематичный экран приложения в его цветах. */
+    private static void shot(GuiGraphics g, App a, int x, int y, int k) {
+        int w = 34, h = 60;
+        rect(g, x, y, w, h, 5, Theme.dark ? 0xFF1C1C1E : 0xFFF2F2F7);
+        outline(g, x, y, w, h, 5, Theme.SEP);
+        int acc = a.accent;
+        fill(g, x + 4, y + 5, 14, 3, Theme.TEXT2);
+        switch (a.id) {
+            case "a:msgs" -> {
+                rect(g, x + 4, y + 13, 18, 7, 3, Theme.CONTROL2);
+                rect(g, x + w - 22, y + 23, 18, 7, 3, acc);
+                rect(g, x + 4, y + 33, 14, 7, 3, Theme.CONTROL2);
+                rect(g, x + w - 18 - k * 2, y + 43, 14 + k * 2, 7, 3, acc);
+            }
+            case "a:music" -> {
+                rect(g, x + 7, y + 12, 20, 20, 3, acc);
+                fill(g, x + 7, y + 36, 20, 2, Theme.TEXT2);
+                fill(g, x + 10, y + 41, 14, 1, Theme.TEXT3);
+                fill(g, x + 5, y + 48, 24, 1, Theme.CONTROL2);
+                fill(g, x + 5, y + 48, 8 + k * 5, 1, acc);
+            }
+            case "a:bank" -> {
+                rect(g, x + 4, y + 12, w - 8, 16, 3, acc);
+                fill(g, x + 7, y + 20, 12, 3, 0xCCFFFFFF);
+                for (int i = 0; i < 3; i++) fill(g, x + 4, y + 33 + i * 7, w - 8, 4, Theme.CONTROL);
+            }
+            case "a:notes" -> {
+                for (int i = 0; i < 5; i++) {
+                    outline(g, x + 4, y + 13 + i * 8, 4, 4, 2, acc);
+                    fill(g, x + 11, y + 14 + i * 8, 12 + (i * 7 + k * 3) % 9, 2, Theme.TEXT3);
+                }
+            }
+            default -> {
+                for (int i = 0; i < 4; i++) {
+                    disc(g, x + 4, y + 13 + i * 10, 6, acc);
+                    fill(g, x + 13, y + 15 + i * 10, 16, 2, Theme.TEXT3);
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ касания
+    @Override
+    public void press(int x, int y) {
+        pressed = true;
+        moved = false;
+        pressY = y;
+        scrollStart = target;
+    }
+
+    @Override
+    public void drag(int x, int y) {
+        if (!pressed) return;
+        if (Math.abs(y - pressY) > 3) moved = true;
+        if (moved) target = Math.max(0, Math.min(max, scrollStart - (y - pressY)));
+    }
+
+    @Override
+    public void release(int x, int y) {
+        if (pressed && !moved && y >= TOP) {
+            int from = y < headerBottom ? headerHits : 0;
+            for (int i = hits.size() - 1; i >= from; i--) {
+                Hit h = hits.get(i);
+                if (in(h.x, h.y, h.w, h.h, x, y)) {
+                    h.run.run();
+                    break;
+                }
+            }
+        }
+        pressed = false;
+    }
+
+    @Override
+    public void scroll(double delta) {
+        target = Math.max(0, Math.min(max, target - (float) delta * 14));
+    }
+}

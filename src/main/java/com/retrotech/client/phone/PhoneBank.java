@@ -96,7 +96,7 @@ final class PhoneBank implements PhoneApp {
         } finally {
             g.pose().popPose();
         }
-        max = Math.max(0, y + Math.round(scroll) - start - (H - 8 - y0));
+        max = Math.max(0, y - start - (H - 8 - y0));
         target = Math.max(0, Math.min(max, target));
         fill(g, 0, 0, W, TOP, Theme.BG2);
         if (page != Page.HOME) {

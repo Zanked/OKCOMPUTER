@@ -484,6 +484,7 @@ final class PhoneHome {
             case "a:bank" -> OsAtlas.APP_BANK;
             case "a:msgs" -> OsAtlas.APP_MSGS;
             case "a:notes" -> OsAtlas.APP_NOTES;
+            case "a:store" -> OsAtlas.APP_STORE;
             default -> OsAtlas.APP_SETTINGS;
         };
     }
@@ -510,6 +511,7 @@ final class PhoneHome {
             case "a:settings" -> tr("os.retrotech.phone.settings");
             case "a:msgs" -> tr("os.retrotech.phone.app.msgs");
             case "a:notes" -> tr("os.retrotech.phone.app.notes");
+            case "a:store" -> tr("os.retrotech.app.store");
             default -> tr("os.retrotech.phone.w." + id.substring(2));
         };
     }
@@ -727,6 +729,11 @@ final class PhoneHome {
                     else p.dock.remove(id);
                     changed();
                 }));
+        if (id != null && id.startsWith("a:") && !PhonePrefs.BUILTIN.contains(id))
+            rows.add(new Row(tr("os.retrotech.phone.menu.uninstall"), OsAtlas.G_TRASH, true, () -> {
+                PhonePrefs.uninstall(prefs(), id);
+                PhoneOs.click(1.0F);
+            }));
         menu = t;
         menuAt = System.nanoTime();
         PhoneOs.click(1.6F);
@@ -825,7 +832,7 @@ final class PhoneHome {
         P p = prefs();
         List<String> ws = new ArrayList<>(), as = new ArrayList<>();
         for (String id : PhonePrefs.WIDGETS) if (!PhonePrefs.placed(p, id)) ws.add(id);
-        for (String id : PhonePrefs.APPS) if (!PhonePrefs.placed(p, id)) as.add(id);
+        for (String id : PhonePrefs.APPS) if (PhonePrefs.installed(p, id) && !PhonePrefs.placed(p, id)) as.add(id);
         int y = clipTop + 2 - Math.round(gScroll), start = y;
         galleryRows.clear();
         {
@@ -856,7 +863,7 @@ final class PhoneHome {
         disc(g, W - 17, top + 6, 12, ox ? Theme.CONTROL2 : Theme.CONTROL);
         glyphCentered(g, OsAtlas.G_X, W - 11, top + 12, Theme.TEXT2);
         hits.add(new Hit(W - 20, top + 3, 18, 18, this::closeGallery));
-        gMax = Math.max(0, y + Math.round(gScroll) - start - (H - clipTop - 6));
+        gMax = Math.max(0, y - start - (H - clipTop - 6));
         gTarget = Math.max(0, Math.min(gMax, gTarget));
     }
 
@@ -1056,7 +1063,7 @@ final class PhoneHome {
 
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
-            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music"}, {"utils", "a:notes", "a:bank", "a:settings"}};
+            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music"}, {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();
@@ -1078,6 +1085,7 @@ final class PhoneHome {
                 PhoneOs.click(1.2F);
             }));
             List<String> all = new ArrayList<>(List.of(PhonePrefs.APPS));
+            all.removeIf(a -> !PhonePrefs.installed(prefs(), a));
             all.sort((a, b) -> name(a).compareToIgnoreCase(name(b)));
             int y = 34, rh = 20;
             glassCardS(g, 6, y, W - 12, all.size() * rh);
@@ -1100,6 +1108,7 @@ final class PhoneHome {
                 apps.addAll(recent);
                 for (String a : PhonePrefs.APPS) if (!apps.contains(a)) apps.add(a);
             } else for (int i = 1; i < FOLDERS[k].length; i++) apps.add(FOLDERS[k][i]);
+            apps.removeIf(a -> !PhonePrefs.installed(prefs(), a));      // в библиотеке — только скачанное
             glassCardS(g, cx, cy, 50, 50);
             for (int i = 0; i < Math.min(4, apps.size()); i++) {
                 String id = apps.get(i);

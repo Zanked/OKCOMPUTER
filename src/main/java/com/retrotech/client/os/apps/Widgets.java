@@ -732,6 +732,10 @@ public class Widgets {
                 if (in(bx - 1, by, 13, 13, mx, my)) { os.click(); MusicPlayer.prev(); return; }
                 if (in(bx + 21, by, 13, 13, mx, my)) { os.click(); MusicPlayer.toggle(); return; }
                 if (in(bx + 43, by, 13, 13, mx, my)) { os.click(); MusicPlayer.next(); return; }
+                if (!os.installed("music")) {                           // Музыку теперь ставят из PearStore
+                    openOrStore("music");
+                    return;
+                }
                 os.open(os.music());
                 if (MusicPlayer.current() != null) os.music().showNow();
             }

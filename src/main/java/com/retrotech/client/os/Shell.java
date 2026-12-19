@@ -791,7 +791,7 @@ final class Shell {
         if (OsDraw.in(x + 38, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
         if (OsDraw.in(x + 67, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
         if (OsDraw.in(x + 96, by - 2, 15, 15, mx, my)) { os.click(); MusicPlayer.next(); return true; }
-        if (OsDraw.in(x + 6, y + 106, CC_W - 12, 22, mx, my)) { closePopover(); os.open(os.music()); return true; }
+        if (OsDraw.in(x + 6, y + 106, CC_W - 12, 22, mx, my)) { closePopover(); if (os.installed("music")) os.open(os.music()); else os.showInStore("music", false); return true; }
         return true;
     }
 

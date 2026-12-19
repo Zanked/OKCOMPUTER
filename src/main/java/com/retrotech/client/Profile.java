@@ -51,8 +51,15 @@ public final class Profile {
         return key;
     }
 
+    private static Object lastServer, lastData;
+
     /** Каждый тик клиента: зашли в другой мир — дописать старое и перечитать новое. */
     public static void tick() {
+        var mc = Minecraft.getInstance();
+        Object srv = mc.getSingleplayerServer(), data = mc.getCurrentServer();
+        if (checked && srv == lastServer && data == lastData) return;      // тот же мир — ничего не считаем
+        lastServer = srv;
+        lastData = data;
         String k = compute();
         if (!checked) {
             checked = true;

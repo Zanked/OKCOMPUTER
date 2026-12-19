@@ -54,6 +54,7 @@ public final class PhotoCam {
         long now = System.nanoTime();
         float dt = last == 0 ? 0 : Math.min(0.1F, (now - last) / 1e9F);
         last = now;
+        aimer = false;                                                  // на случай, если чужой мод отменил отрисовку сущности
         var mc = Minecraft.getInstance();
         Player p = mc.player;
         boolean using = p != null && p.isUsingItem() && p.getUseItem().getItem() instanceof CameraItem;

@@ -243,6 +243,14 @@ final class PhoneHome {
                 startDrag(new Target(3, null, id, curX, curY, 0, 0));
             }
         }
+        if (!editing && drag == null && p.pages > 1) {                // пустые столы убираем сразу
+            int before = p.pages;
+            PhonePrefs.compactPages(p);
+            if (p.pages != before) {
+                page = page >= before ? homes() : Math.min(page, homes() - 1);
+                PhonePrefs.save();
+            }
+        }
         // перетаскивание к краю — соседний стол (за последним — новый)
         edgeFlip(p, now);
         // листание страниц: палец ведёт, отпустил — доезжает

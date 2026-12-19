@@ -579,9 +579,19 @@ public final class Photos {
 
     // ------------------------------------------------------------------ обои
     /** Обои 480x320 из снимка (обрезка «по заполнению») и размытая копия для стекла. {обои, размытые} или null, пока готовятся. */
+    private static String wallKeyCached;
+    private static File wallFileCached;
+    private static long wallCheckedAt;
+
     public static ResourceLocation[] wall(String key) {
         upload();
-        File f = fileOf(key);
+        long now = System.currentTimeMillis();
+        if (!key.equals(wallKeyCached) || now - wallCheckedAt > 2000) {   // наличие файла — раз в 2 с, не каждый кадр
+            wallKeyCached = key;
+            wallFileCached = fileOf(key);
+            wallCheckedAt = now;
+        }
+        File f = wallFileCached;
         if (f == null) return null;
         String k = key + "@" + f.lastModified();
         Tex sharp = WALLS.get(k), soft = WALLS.get(k + "#blur");

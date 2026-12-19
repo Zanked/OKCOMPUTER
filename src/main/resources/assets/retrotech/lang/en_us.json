@@ -1154,5 +1154,14 @@
   "os.retrotech.wall.g_rose": "Rose",
   "os.retrotech.wall.g_mint": "Mint",
   "os.retrotech.wall.g_amber": "Amber",
-  "os.retrotech.wall.g_graphite": "Graphite"
+  "os.retrotech.wall.g_graphite": "Graphite",
+  "tooltip.retrotech.camera.hint": "Hold right-click to aim",
+  "hud.retrotech.camera.shoot": "LMB — shoot",
+  "hud.retrotech.camera.zoom": "wheel — zoom",
+  "hud.retrotech.camera.saved": "Photo saved: %s",
+  "hud.retrotech.camera.failed": "Could not save the photo",
+  "item.retrotech.camera_sakura": "Camera (sakura)",
+  "item.retrotech.camera_sky": "Camera (sky)",
+  "item.retrotech.camera_honey": "Camera (honey)",
+  "item.retrotech.camera_cream": "Camera (classic)"
 }

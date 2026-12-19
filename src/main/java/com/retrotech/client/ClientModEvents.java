@@ -35,6 +35,22 @@ public final class ClientModEvents {
                 return renderer;
             }
         }, com.retrotech.registry.ModItems.PHONES.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
+        // фотоаппарат: 3D-модель кодом; пока в него смотрят — держат двумя руками у лица
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private com.retrotech.client.camera.CameraRenderer renderer;
+
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new com.retrotech.client.camera.CameraRenderer();
+                return renderer;
+            }
+
+            @Override
+            public net.minecraft.client.model.HumanoidModel.ArmPose getArmPose(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.InteractionHand hand, net.minecraft.world.item.ItemStack stack) {
+                if (entity.isUsingItem() && entity.getUsedItemHand() == hand) return net.minecraft.client.model.HumanoidModel.ArmPose.CROSSBOW_HOLD;
+                return null;
+            }
+        }, com.retrotech.registry.ModItems.CAMERAS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
     }
 
     private ClientModEvents() {}

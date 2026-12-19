@@ -18,6 +18,7 @@ public final class ModTabs {
                     .displayItems((params, out) -> {
                         ModItems.COMPUTERS.forEach(item -> out.accept(item.get()));
                         ModItems.PHONES.forEach(item -> out.accept(item.get()));
+                        ModItems.CAMERAS.forEach(item -> out.accept(item.get()));
                     })
                     .build());
 

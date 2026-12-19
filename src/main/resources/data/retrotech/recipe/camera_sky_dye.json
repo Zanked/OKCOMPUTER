@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "retrotech_camera_dye",
+  "ingredients": [
+    {
+      "tag": "retrotech:cameras"
+    },
+    {
+      "item": "minecraft:light_blue_dye"
+    }
+  ],
+  "result": {
+    "id": "retrotech:camera_sky",
+    "count": 1
+  }
+}

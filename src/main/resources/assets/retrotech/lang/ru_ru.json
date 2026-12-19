@@ -1154,5 +1154,14 @@
   "os.retrotech.wall.g_rose": "Роза",
   "os.retrotech.wall.g_mint": "Мята",
   "os.retrotech.wall.g_amber": "Янтарь",
-  "os.retrotech.wall.g_graphite": "Графит"
+  "os.retrotech.wall.g_graphite": "Графит",
+  "tooltip.retrotech.camera.hint": "Держи ПКМ — видоискатель",
+  "hud.retrotech.camera.shoot": "ЛКМ — снимок",
+  "hud.retrotech.camera.zoom": "колесо — зум",
+  "hud.retrotech.camera.saved": "Снимок сохранён: %s",
+  "hud.retrotech.camera.failed": "Не удалось сохранить снимок",
+  "item.retrotech.camera_sakura": "Фотоаппарат (сакура)",
+  "item.retrotech.camera_sky": "Фотоаппарат (голубой)",
+  "item.retrotech.camera_honey": "Фотоаппарат (мёд)",
+  "item.retrotech.camera_cream": "Фотоаппарат (классика)"
 }

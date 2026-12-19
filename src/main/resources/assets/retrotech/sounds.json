@@ -1,5 +1,24 @@
 {
   "os_music": {
-    "sounds": [{"name": "retrotech:stream_stub", "stream": true}]
+    "sounds": [
+      {
+        "name": "retrotech:stream_stub",
+        "stream": true
+      }
+    ]
+  },
+  "camera_shutter": {
+    "sounds": [
+      {
+        "name": "retrotech:camera_shutter"
+      }
+    ]
+  },
+  "camera_focus": {
+    "sounds": [
+      {
+        "name": "retrotech:camera_focus"
+      }
+    ]
   }
 }

@@ -44,6 +44,10 @@ public final class ClientEvents {
 
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
+        if (event.usedConfiguredFov() && com.retrotech.client.camera.PhotoCam.t() > 0) {
+            event.setFOV(event.getFOV() * com.retrotech.client.camera.PhotoCam.fovScale());
+            return;
+        }
         if (!camera() || !event.usedConfiguredFov()) return;
         Vec3 p = event.getCamera().getPosition();
         double[] t = CameraAnim.target();
@@ -55,6 +59,8 @@ public final class ClientEvents {
     /** Матрицы кадра — чтобы переводить мышь в пиксели экрана монитора. */
     @SubscribeEvent
     public static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        // фотоаппарат: кадр мира готов, руки и интерфейса ещё нет — снимок чистый
+        if (event.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) com.retrotech.client.camera.PhotoCam.capture();
         if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
         com.retrotech.client.os.MonitorView.capture(event.getProjectionMatrix(), event.getModelViewMatrix(), event.getCamera().getPosition());
     }
@@ -63,6 +69,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
         var mc = net.minecraft.client.Minecraft.getInstance();
+        com.retrotech.client.camera.PhotoCam.frame();
         if (mc.screen instanceof com.retrotech.client.os.OsScreen os && mc.level != null) {
             os.renderMonitor(event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }
@@ -74,6 +81,23 @@ public final class ClientEvents {
         if (camera()) {
             event.setCanceled(true);
             return;
+        }
+        // фотоаппарат у глаза: рисуем его сами, вторую руку прячем
+        float ct = com.retrotech.client.camera.PhotoCam.t();
+        if (ct > 0) {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            if (event.getHand() == com.retrotech.client.camera.PhotoCam.hand() && event.getItemStack().getItem() instanceof com.retrotech.item.CameraItem) {
+                event.setCanceled(true);
+                boolean right = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+                int alpha = Math.round(255 * Math.max(0, Math.min(1, (1 - ct) / 0.22F)));
+                com.retrotech.client.camera.CameraRenderer.renderAimed(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
+                        right ? 1 : -1, ct, com.retrotech.client.camera.PhotoCam.color(), alpha);
+                return;
+            }
+            if (ct > 0.3F) {
+                event.setCanceled(true);
+                return;
+            }
         }
         // открытый телефон: рисуем его сами — он поднимается к лицу и раскрывается
         if (com.retrotech.client.phone.Phone.active() && event.getHand() == com.retrotech.client.phone.Phone.hand()
@@ -88,6 +112,10 @@ public final class ClientEvents {
     /** Пока телефон у лица — без прицела. */
     @SubscribeEvent
     public static void onHudLayer(net.neoforged.neoforge.client.event.RenderGuiLayerEvent.Pre event) {
+        if (com.retrotech.client.camera.PhotoCam.hudHidden()) {                  // видоискатель — на весь экран
+            event.setCanceled(true);
+            return;
+        }
         if (com.retrotech.client.phone.Phone.active() && event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) event.setCanceled(true);
     }
 
@@ -101,6 +129,35 @@ public final class ClientEvents {
     public static void onHudPost(RenderGuiEvent.Post event) {
         com.retrotech.client.chat.Waypoint.render(event.getGuiGraphics());
         com.retrotech.client.phone.ClientCalls.hud(event.getGuiGraphics());
+        com.retrotech.client.camera.PhotoCam.hud(event.getGuiGraphics());
+    }
+
+    /** Фотоаппарат: ЛКМ у глаза — снимок (и не ломать блоки), колесо — зум, мышь медленнее при зуме. */
+    @SubscribeEvent
+    public static void onMouse(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
+        if (event.getButton() == 0 && event.getAction() == 1 && net.minecraft.client.Minecraft.getInstance().screen == null
+                && com.retrotech.client.camera.PhotoCam.click()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onScroll(net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent event) {
+        if (net.minecraft.client.Minecraft.getInstance().screen == null && com.retrotech.client.camera.PhotoCam.scroll(event.getScrollDeltaY())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onTurn(net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent event) {
+        if (com.retrotech.client.camera.PhotoCam.t() > 0) event.setMouseSensitivity(com.retrotech.client.camera.PhotoCam.sensitivity(event.getMouseSensitivity()));
+    }
+
+    /** Кто сейчас рисуется — чтобы фотоаппарат в его руках развернуть объективом вперёд, когда он целится. */
+    @SubscribeEvent
+    public static void onLivingPre(net.neoforged.neoforge.client.event.RenderLivingEvent.Pre<?, ?> event) {
+        com.retrotech.client.camera.PhotoCam.renderingEntity(event.getEntity());
+    }
+
+    @SubscribeEvent
+    public static void onLivingPost(net.neoforged.neoforge.client.event.RenderLivingEvent.Post<?, ?> event) {
+        com.retrotech.client.camera.PhotoCam.renderingEntity(null);
     }
 
     @SubscribeEvent

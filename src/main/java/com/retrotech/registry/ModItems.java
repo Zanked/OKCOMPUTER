@@ -2,6 +2,7 @@ package com.retrotech.registry;
 
 import com.retrotech.RetroTech;
 import com.retrotech.block.ComputerBlock;
+import com.retrotech.item.CameraItem;
 import com.retrotech.item.ParcelItem;
 import com.retrotech.item.PhoneItem;
 import net.minecraft.world.item.Item;
@@ -30,6 +31,13 @@ public final class ModItems {
 
     private static DeferredItem<PhoneItem> phone(String id, String color) {
         return ITEMS.register(id, () -> new PhoneItem(color, new Item.Properties().stacksTo(1)));
+    }
+
+    /** Фотоаппараты-лисички тех же четырёх расцветок. */
+    public static final List<DeferredItem<CameraItem>> CAMERAS = List.of(camera("sakura"), camera("sky"), camera("honey"), camera("cream"));
+
+    private static DeferredItem<CameraItem> camera(String color) {
+        return ITEMS.register("camera_" + color, () -> new CameraItem(color, new Item.Properties().stacksTo(1)));
     }
 
     static {

@@ -20,7 +20,7 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
     /** 0.5 блока на единицу Blender. */
     static final float ITEM_SCALE = 0.5F;
     /** Как в firstperson_righthand модели предмета (tools/gen_camera.py): сдвиг в пикселях, наклон, масштаб. */
-    private static final float TX = -1, TY = 2, TZ = -1, RX = 4, RY = -14, DS = 0.75F;
+    private static final float TX = -1.5F, TY = 4.5F, TZ = -1, RX = 6, RY = -16, DS = 0.8F;
     /** Масштаб у глаза: экран (высота 0.367) почти заполняет кадр руки (вертикальный угол 70°). */
     private static final float K1 = 0.62F;
 

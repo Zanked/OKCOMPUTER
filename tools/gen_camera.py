@@ -16,8 +16,8 @@ model = {
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
         "thirdperson_righthand": {"rotation": [90, 0, 0], "translation": [0, 1, 2.5], "scale": [0.7, 0.7, 0.7]},
         "thirdperson_lefthand": {"rotation": [90, 0, 0], "translation": [0, 1, 2.5], "scale": [0.7, 0.7, 0.7]},
-        "firstperson_righthand": {"rotation": [4, -14, 0], "translation": [-1, 2, -1], "scale": [0.75, 0.75, 0.75]},
-        "firstperson_lefthand": {"rotation": [4, -14, 0], "translation": [-1, 2, -1], "scale": [0.75, 0.75, 0.75]},
+        "firstperson_righthand": {"rotation": [6, -16, 0], "translation": [-1.5, 4.5, -1], "scale": [0.8, 0.8, 0.8]},
+        "firstperson_lefthand": {"rotation": [6, -16, 0], "translation": [-1.5, 4.5, -1], "scale": [0.8, 0.8, 0.8]},
     },
 }
 COLORS = [("camera_sakura", "sakura", "pink_dye", "сакура", "sakura"), ("camera_sky", "sky", "light_blue_dye", "голубой", "sky"),

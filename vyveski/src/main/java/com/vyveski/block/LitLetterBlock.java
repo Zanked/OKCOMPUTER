@@ -25,18 +25,17 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * Светящаяся буква (неон, лампочки). В режиме «авто» сама загорается в темноте (вечер, ночь, без окон) и гаснет днём:
- * проверка идёт по случайным тикам (только у букв в авто), и переключается сразу всё слово.
+ * проверка идёт по редким случайным тикам, и переключается сразу всё слово. Режим (авто/вручную) хранится в блок-энтити.
  * ПКМ пустой рукой — включить/выключить вручную (авто выключается), Shift+ПКМ — снова авто.
  */
 public class LitLetterBlock extends LetterBlock {
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
-    public static final BooleanProperty AUTO = BooleanProperty.create("auto");
     public static final MapCodec<LitLetterBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(), Codec.INT.fieldOf("color").forGetter(b -> b.defColor)).apply(i, LitLetterBlock::new));
 
     public LitLetterBlock(Properties props, int defColor) {
         super(props, defColor);
-        registerDefaultState(defaultBlockState().setValue(LIT, true).setValue(AUTO, true));
+        registerDefaultState(defaultBlockState().setValue(LIT, true));
     }
 
     @Override
@@ -47,7 +46,7 @@ public class LitLetterBlock extends LetterBlock {
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         super.createBlockStateDefinition(builder);
-        builder.add(LIT, AUTO);
+        builder.add(LIT);
     }
 
     /** Темно ли у буквы: свет неба с учётом времени суток и погоды. С запасом, чтобы в сумерках не мигало. */
@@ -60,23 +59,28 @@ public class LitLetterBlock extends LetterBlock {
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         BlockState s = super.getStateForPlacement(ctx);
-        return s == null ? null : s.setValue(AUTO, true).setValue(LIT, dark(ctx.getLevel(), ctx.getClickedPos(), false));
+        return s == null ? null : s.setValue(LIT, dark(ctx.getLevel(), ctx.getClickedPos(), false));
     }
 
     @Override
     protected boolean isRandomlyTicking(BlockState state) {
-        return state.getValue(AUTO);
+        return true;
+    }
+
+    private static boolean manual(Level level, BlockPos pos) {
+        return level.getBlockEntity(pos) instanceof LetterBlockEntity be && be.manual();
     }
 
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (manual(level, pos)) return;
         boolean want = dark(level, pos, state.getValue(LIT));
         if (want != state.getValue(LIT)) setWord(level, pos, state, want, true, true);
     }
 
     /** Применить ко всему слову (соседние буквы того же стиля и стороны, через один пробел). */
     private static void setWord(Level level, BlockPos pos, BlockState state, boolean lit, boolean auto, boolean onlyAuto) {
-        level.setBlock(pos, state.setValue(LIT, lit).setValue(AUTO, auto), Block.UPDATE_ALL);
+        set(level, pos, state, lit, auto);
         Direction right = state.getValue(FACING).getCounterClockWise();
         for (Direction d : new Direction[] {right, right.getOpposite()}) {
             BlockPos p = pos;
@@ -86,12 +90,17 @@ public class LitLetterBlock extends LetterBlock {
                 BlockState s = level.getBlockState(p);
                 if (s.getBlock() instanceof LitLetterBlock && s.getValue(FACING) == state.getValue(FACING) && s.getValue(WALL) == state.getValue(WALL)) {
                     gap = 0;
-                    if (onlyAuto && !s.getValue(AUTO)) continue;                  // буквы, включённые вручную, авто не трогает
-                    if (s.getValue(LIT) != lit || s.getValue(AUTO) != auto) level.setBlock(p, s.setValue(LIT, lit).setValue(AUTO, auto), Block.UPDATE_ALL);
+                    if (onlyAuto && manual(level, p)) continue;                    // буквы, включённые вручную, авто не трогает
+                    set(level, p, s, lit, auto);
                 } else if (s.isAir()) gap++;
                 else break;
             }
         }
+    }
+
+    private static void set(Level level, BlockPos p, BlockState s, boolean lit, boolean auto) {
+        if (s.getValue(LIT) != lit) level.setBlock(p, s.setValue(LIT, lit), Block.UPDATE_ALL);
+        if (level.getBlockEntity(p) instanceof LetterBlockEntity be) be.setManual(!auto);
     }
 
     @Override

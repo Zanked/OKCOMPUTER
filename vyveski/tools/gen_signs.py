@@ -389,7 +389,7 @@ def build(style, key, mask, icon=False):
                 for (i, j) in taken:
                     cx, cy = ox + i + 0.5, oy + j + 0.5
                     x0, x1, y0, y1 = 16 - cx - 0.45, 16 - cx + 0.45, 16 - cy - 0.45, 16 - cy + 0.45
-                    els.append(box([x0, y0, zf - 0.8], [x1, y1, zf], {f: fc(buv, shade=not lit) for f in ("north", "east", "west", "up", "down")},
+                    els.append(box([x0, y0, zf - 0.8], [x1, y1, zf], {f: fc(buv, shade=not lit) for f in ("north", "up")},
                                    "bulb", glow=lit))
             else:
                 if wall:
@@ -615,7 +615,12 @@ def build_neon(mask):
                                {"north": fc(uv(bxu, byu, bxu + bw, byu + 2)), "south": fc(uv(bxu, byu, bxu + bw, byu + 2)),
                                 "east": fc(uv(bxu, byu, bxu + 4, byu + 2)), "west": fc(uv(bxu, byu, bxu + 4, byu + 2)),
                                 "up": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_)), "down": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_), cull="down")}, "base"))
-            els += extrude(mask, 0, 0, zf, zb, fr, sv, shh, glow=lit, back=not wall, cell=0.5)
+            # трубка — три слоя-плоскости с прозрачностью вместо сотни граней: на вид объёмно, в памяти в 10 раз меньше
+            fx_, fy_ = fr
+            for z in (zf, (zf + zb) / 2, zb - 0.02):
+                faces = {"north": fc(uv(fx_, fy_, fx_ + 32, fy_ + 32), tint=True, shade=not lit)}
+                if not wall: faces["south"] = fc(uv(fx_ + 32, fy_, fx_, fy_ + 32), tint=True, shade=not lit)
+                els.append(box([0, 0, z], [16, 16, z], faces, "tube", glow=lit))
             models[(wall, lit)] = els
     return tex, models
 

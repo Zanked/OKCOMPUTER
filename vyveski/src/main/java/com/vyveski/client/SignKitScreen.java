@@ -42,7 +42,7 @@ public class SignKitScreen extends Screen {
     private boolean center;
     private int left, top;
     /** Превью: блоки слова пересчитываются только при изменении. */
-    private List<BlockState> preview = List.of();
+    private List<SignPlacer.Letter> preview = List.of();
     private String previewKey = "";
 
     public SignKitScreen(InteractionHand hand) {
@@ -215,14 +215,17 @@ public class SignKitScreen extends Screen {
         pose.mulPose(Axis.YP.rotationDegrees(180F + yaw));
         Lighting.setupFor3DItems();
         for (int i = 0; i < n; i++) {
-            BlockState st = preview.get(i);
-            if (st == null) continue;
+            SignPlacer.Letter l = preview.get(i);
+            if (l == null) continue;
+            BlockState st = l.state();
+            VyveskiClient.previewColor = l.color();
             pose.pushPose();
             pose.translate((n - 1) / 2F - i - 0.5F, -0.5F, -0.5F);              // после поворота на 180° слева направо — по убыванию x
             br.renderSingleBlock(st, pose, g.bufferSource(), 0xF000F0, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             pose.popPose();
         }
         g.flush();
+        VyveskiClient.previewColor = -1;
         pose.popPose();
     }
 

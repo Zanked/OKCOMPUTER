@@ -20,16 +20,19 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /** Раскладка слова по блокам: куда встанет каждая буква и свободно ли там. Одна и та же на клиенте (подсветка) и сервере. */
 public final class SignPlacer {
-    /** Клетка слова: позиция, будущий блок, свободна ли. */
-    public record Cell(BlockPos pos, BlockState state, boolean free) {}
+    /** Клетка слова: позиция, будущий блок, его цвет (номер красителя), свободна ли. */
+    public record Cell(BlockPos pos, BlockState state, int color, boolean free) {}
+
+    /** Буква слова: блок и цвет. */
+    public record Letter(BlockState state, int color) {}
 
     public record Plan(List<Cell> cells, boolean ok) {
         static final Plan EMPTY = new Plan(List.of(), false);
     }
 
     /** Блоки букв слова по порядку (null — пробел). Стена/пол и сторона здесь не важны — для превью в меню. */
-    public static List<BlockState> states(SignText t, Direction facing, boolean wall) {
-        List<BlockState> out = new ArrayList<>(t.text().length());
+    public static List<Letter> states(SignText t, Direction facing, boolean wall) {
+        List<Letter> out = new ArrayList<>(t.text().length());
         int k = 0;
         for (int i = 0; i < t.text().length(); i++) {
             char c = t.text().charAt(i);
@@ -41,7 +44,7 @@ public final class SignPlacer {
             }
             int color = t.color() == SignText.RAINBOW ? SignSpecs.RAINBOW[k % SignSpecs.RAINBOW.length] : t.color();
             k++;
-            out.add(b.defaultBlockState().setValue(LetterBlock.FACING, facing).setValue(LetterBlock.WALL, wall).setValue(LetterBlock.COLOR, color));
+            out.add(new Letter(b.defaultBlockState().setValue(LetterBlock.FACING, facing).setValue(LetterBlock.WALL, wall), color));
         }
         return out;
     }
@@ -54,20 +57,21 @@ public final class SignPlacer {
         boolean wall = face.getAxis().isHorizontal();
         Direction facing = wall ? face : player.getDirection().getOpposite();
         Direction right = facing.getCounterClockWise();
-        List<BlockState> states = states(t, facing, wall);
+        List<Letter> states = states(t, facing, wall);
         int first = t.center() ? -(states.size() - 1) / 2 : 0;
         List<Cell> cells = new ArrayList<>(states.size());
         boolean ok = true;
         for (int i = 0; i < states.size(); i++) {
-            BlockState s = states.get(i);
-            if (s == null) continue;
+            Letter l = states.get(i);
+            if (l == null) continue;
+            BlockState s = l.state();
             BlockPos p = start.relative(right, first + i);
             boolean free = level.isInWorldBounds(p) && level.getWorldBorder().isWithinBounds(p)
                     && level.getBlockState(p).canBeReplaced()
                     && level.isUnobstructed(s, p, CollisionContext.empty())
                     && player.mayUseItemAt(p, face, stack);
             ok &= free;
-            cells.add(new Cell(p, s, free));
+            cells.add(new Cell(p, s, l.color(), free));
         }
         return new Plan(cells, ok);
     }
@@ -76,10 +80,10 @@ public final class SignPlacer {
     public static void place(Level level, Player player, Plan plan) {
         for (Cell c : plan.cells()) {
             BlockState st = c.state();
-            if (st.hasProperty(com.vyveski.block.LitLetterBlock.LIT))                 // свет по времени суток, режим авто
-                st = st.setValue(com.vyveski.block.LitLetterBlock.AUTO, true)
-                        .setValue(com.vyveski.block.LitLetterBlock.LIT, com.vyveski.block.LitLetterBlock.dark(level, c.pos(), false));
+            if (st.hasProperty(com.vyveski.block.LitLetterBlock.LIT))                 // свет по времени суток
+                st = st.setValue(com.vyveski.block.LitLetterBlock.LIT, com.vyveski.block.LitLetterBlock.dark(level, c.pos(), false));
             level.setBlock(c.pos(), st, Block.UPDATE_ALL);
+            if (level.getBlockEntity(c.pos()) instanceof com.vyveski.block.LetterBlockEntity be) be.setColor(c.color());
             level.gameEvent(player, GameEvent.BLOCK_PLACE, c.pos());
         }
         Cell mid = plan.cells().get(plan.cells().size() / 2);

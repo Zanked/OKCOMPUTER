@@ -54,6 +54,13 @@ public class Vyveski {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.ResourceLocation>> PAINTING_CHOICE =
             COMPONENTS.registerComponentType("painting_choice",
                     b -> b.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
+    public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BE_TYPES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    /** Цвет и режим света букв. */
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<com.vyveski.block.LetterBlockEntity>> LETTER_BE =
+            BE_TYPES.register("letter", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(com.vyveski.block.LetterBlockEntity::new,
+                    TINTED.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
     public static final DeferredItem<com.vyveski.paint.ArtistBoxItem> ARTIST_BOX = ITEMS.register("artist_box",
             () -> new com.vyveski.paint.ArtistBoxItem(new Item.Properties().stacksTo(1)));
 
@@ -132,5 +139,6 @@ public class Vyveski {
         ITEMS.register(modBus);
         TABS.register(modBus);
         COMPONENTS.register(modBus);
+        BE_TYPES.register(modBus);
     }
 }

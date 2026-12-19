@@ -65,7 +65,7 @@ public final class KitPreview {
             AABB b = c.state().getShape(mc.level, c.pos()).bounds().move(c.pos()).inflate(0.004).move(-cam.x, -cam.y, -cam.z);
             float r, g, bl;
             if (c.free()) {
-                int col = pal[c.state().getValue(LetterBlock.COLOR)];
+                int col = pal[c.color()];
                 r = ((col >> 16) & 255) / 255F; g = ((col >> 8) & 255) / 255F; bl = (col & 255) / 255F;
             } else {
                 r = 1F; g = 0.25F; bl = 0.3F;

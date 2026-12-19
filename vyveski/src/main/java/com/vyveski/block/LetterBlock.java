@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -30,9 +29,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * Буква или знак: на стену (спиной к блоку, по которому кликнули) или на пол (на подставке, лицом к игроку).
  * Цвет — номер красителя: ПКМ красителем перекрашивает. Текстура серая, цвет накладывает клиент (VyveskiClient).
  */
-public class LetterBlock extends HorizontalDirectionalBlock {
+public class LetterBlock extends HorizontalDirectionalBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final BooleanProperty WALL = BooleanProperty.create("wall");
-    public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, 15);
     public static final MapCodec<LetterBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             propertiesCodec(), Codec.INT.fieldOf("color").forGetter(b -> b.defColor)).apply(i, LetterBlock::new));
 
@@ -45,7 +43,7 @@ public class LetterBlock extends HorizontalDirectionalBlock {
     public LetterBlock(Properties props, int defColor) {
         super(props);
         this.defColor = defColor;
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WALL, true).setValue(COLOR, defColor));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(WALL, true));
     }
 
     @Override
@@ -55,15 +53,26 @@ public class LetterBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, WALL, COLOR);
+        builder.add(FACING, WALL);
     }
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext ctx) {
         Direction clicked = ctx.getClickedFace();
-        BlockState s = defaultBlockState().setValue(COLOR, defColor);
+        BlockState s = defaultBlockState();
         if (clicked.getAxis().isHorizontal()) return s.setValue(WALL, true).setValue(FACING, clicked);
         return s.setValue(WALL, false).setValue(FACING, ctx.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new LetterBlockEntity(pos, state);
+    }
+
+    /** Цвет буквы в мире (или цвет по умолчанию). */
+    public static int colorAt(net.minecraft.world.level.BlockAndTintGetter level, BlockPos pos, BlockState state) {
+        if (level != null && pos != null && level.getBlockEntity(pos) instanceof LetterBlockEntity be) return be.color();
+        return state.getBlock() instanceof LetterBlock lb ? lb.defColor : 0;
     }
 
     @Override
@@ -78,9 +87,9 @@ public class LetterBlock extends HorizontalDirectionalBlock {
         if (stack.getItem() instanceof com.vyveski.kit.SignKitItem) return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;   // слово — дальше набору
         if (!(stack.getItem() instanceof DyeItem dye)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         int c = dye.getDyeColor().getId();
-        if (state.getValue(COLOR) == c) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (!(level.getBlockEntity(pos) instanceof LetterBlockEntity be) || be.color() == c) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!level.isClientSide) {
-            level.setBlock(pos, state.setValue(COLOR, c), Block.UPDATE_ALL);
+            be.setColor(c);
             level.playSound(null, pos, SoundEvents.DYE_USE, SoundSource.BLOCKS, 1F, 1F);
             if (!player.getAbilities().instabuild) stack.shrink(1);
         }

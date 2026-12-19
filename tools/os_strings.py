@@ -375,7 +375,7 @@ for k, ru, en in (("food", "Еда с доставкой котом", "Food deli
                   ("calc", "Считает стаки и не только", "Counts stacks and more"), ("calendar", "Планы, напоминания, луна", "Plans, reminders, moon"),
                   ("store", "Приложения для ParanoidOS", "Apps for ParanoidOS"), ("settings", "Обои, тема и звук", "Wallpaper, theme, sound"),
                   ("mail", "Письма и посылки друзьям", "Letters and parcels"), ("weather", "Прогноз по таймерам мира", "Forecast from world timers"),
-                  ("bank", "Изумруды на карте", "Emeralds on a card")):
+                  ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone")):
     S(f"os.retrotech.store.sub.{k}", ru, en, 150)
 for k, ru, en in ((0, "Главная", "Discover"), (1, "Работа", "Work"), (2, "Развлечения", "Fun"), (3, "Утилиты", "Utilities"), (4, "Мои приложения", "My Apps")):
     S(f"os.retrotech.store.nav{k}", ru, en, 88)

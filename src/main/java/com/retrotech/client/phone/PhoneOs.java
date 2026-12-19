@@ -308,6 +308,14 @@ final class PhoneOs {
     /** Обои из «Фото» на этот кадр: {обои, размытые} или null. */
     private net.minecraft.resources.ResourceLocation[] photoWall;
 
+    /** Полоса обоев y0..y1 (чтобы прокручиваемое уходило под неподвижный верх). */
+    void wallpaperStrip(GuiGraphics g, int y0, int y1) {
+        int h = y1 - y0;
+        if (h <= 0) return;
+        if (photoWall != null) blit(g, photoWall[0], 0, y0, W, h, 116, y0 * 2, 248, h * 2, 480, 320);
+        else blit(g, tex("wall_" + prefs().wall), 0, y0, W, h, 116, y0 * 2, 248, h * 2, 480, 320);
+    }
+
     private void wallpaper(GuiGraphics g) {
         // портретный кусок обоев компьютера (480x320): середина 248x320 → 124x160
         if (photoWall != null) blit(g, photoWall[0], 0, 0, W, H, 116, 0, 248, 320, 480, 320);

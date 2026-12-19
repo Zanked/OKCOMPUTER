@@ -76,7 +76,7 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
     private static void draw(PoseStack pose, MultiBufferSource buffers, int light, float side, float r, float lid, String color,
                              net.minecraft.resources.ResourceLocation screen, float glow, boolean capture, float equip) {
         // в руке — как в модели предмета (firstperson_*hand): рука, затем сдвиг, наклон и масштаб
-        float x0 = side * (0.56F - 2 / 16F), y0 = -0.52F + 3.5F / 16F - 0.6F * equip, z0 = -0.72F - 1 / 16F;
+        float x0 = side * (0.56F - 2 / 16F - 0.03F), y0 = -0.52F + 3.5F / 16F + 0.09F - 0.6F * equip, z0 = -0.72F - 1 / 16F;
         float rx0 = (float) Math.toRadians(-10), ry0 = (float) Math.toRadians(-15 * side), s0 = 0.8F * ITEM_SCALE;
         float x = lerp(r, x0, P1[0]), y = lerp(r, y0, P1[1]), z = lerp(r, z0, P1[2]);
         float rx = lerp(r, rx0, TILT), ry = lerp(r, ry0, 0), sc = lerp(r, s0, K);
@@ -92,10 +92,10 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
             pose.popPose();
         }
         pose.popPose();
-        // рука держит низ корпуса за боковую грань, ладонью к телефону
-        var grip = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0.28F * side, -0.3F, 0);
-        var center = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0, -0.1F, 0);
-        var dir = new org.joml.Vector3f(lerp(r, -0.6F, -0.5F) * side, lerp(r, 0.68F, 0.75F), -0.42F);
+        // ладонь под нижним углом корпуса, рука уходит вниз-вправо по диагонали — как держат телефон
+        var grip = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0.2F * side, -0.42F, 0.04F);
+        var center = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0, 0.1F, 0.3F);
+        var dir = new org.joml.Vector3f(lerp(r, -0.4F, -0.35F) * side, lerp(r, 0.8F, 0.85F), lerp(r, -0.45F, -0.4F));
         com.retrotech.client.camera.Hands.arm(pose, buffers, light, side > 0, grip, dir, center);
     }
 

@@ -25,7 +25,7 @@ final class PhonePrefs {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     /** Сетка экрана «Домой»: 4 колонки x 4 ряда. */
-    static final int COLS = 4, ROWS = 4, DOCK_MAX = 4;
+    static final int COLS = 4, ROWS = 4, DOCK_MAX = 4, MAX_PAGES = 6;
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
@@ -36,13 +36,20 @@ final class PhonePrefs {
     static final class Item {
         String id;
         int c, r;
+        /** Номер рабочего стола (0 — первый). */
+        int p;
 
         Item() {}
 
         Item(String id, int c, int r) {
+            this(id, c, r, 0);
+        }
+
+        Item(String id, int c, int r, int p) {
             this.id = id;
             this.c = c;
             this.r = r;
+            this.p = p;
         }
     }
 
@@ -64,6 +71,8 @@ final class PhonePrefs {
         long catAt;
         /** Рекорды игр: id игры → очки. */
         Map<String, Integer> best = new HashMap<>();
+        /** Сколько рабочих столов (как страницы в iOS). */
+        int pages = 1;
         /** Обои из «Фото» (ключ снимка) — поверх обычных; null — обычные. */
         String photoWall;
     }
@@ -186,15 +195,18 @@ final class PhonePrefs {
         p.installed.removeIf(i -> i == null || !known(i) || BUILTIN.contains(i));
         for (String d : p.dock) if (d != null && d.startsWith("a:") && known(d) && installed(p, d) && seen.add(d) && dock.size() < DOCK_MAX) dock.add(d);
         p.dock = dock;
-        boolean[][] used = new boolean[COLS][ROWS];
+        boolean[][][] used = new boolean[MAX_PAGES][COLS][ROWS];
         List<Item> home = new ArrayList<>();
+        int top = 0;
         for (Item it : p.home) {
             if (it == null || it.id == null || !known(it.id) || !installed(p, it.id) || !seen.add(it.id)) continue;
-            if (!fits(used, it.id, it.c, it.r)) continue;
-            mark(used, it.id, it.c, it.r);
+            if (it.p < 0 || it.p >= MAX_PAGES || !fits(used[it.p], it.id, it.c, it.r)) continue;
+            mark(used[it.p], it.id, it.c, it.r);
             home.add(it);
+            top = Math.max(top, it.p);
         }
         p.home = home;
+        p.pages = Math.max(1, Math.min(MAX_PAGES, Math.max(p.pages, top + 1)));
     }
 
     static boolean fits(boolean[][] used, String id, int c, int r) {
@@ -209,18 +221,43 @@ final class PhonePrefs {
         for (int i = c; i < c + s[0]; i++) for (int j = r; j < r + s[1]; j++) used[i][j] = true;
     }
 
-    /** Занятые клетки, кроме skip. */
-    static boolean[][] used(P p, Item skip) {
+    /** Занятые клетки стола page, кроме skip. */
+    static boolean[][] used(P p, Item skip, int page) {
         boolean[][] u = new boolean[COLS][ROWS];
-        for (Item it : p.home) if (it != skip) mark(u, it.id, it.c, it.r);
+        for (Item it : p.home) if (it != skip && it.p == page) mark(u, it.id, it.c, it.r);
         return u;
     }
 
-    /** Первое свободное место под id или null. */
-    static int[] freeSpot(P p, String id) {
-        boolean[][] u = used(p, null);
-        for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) if (fits(u, id, c, r)) return new int[] {c, r};
+    /** Первое свободное место под id на столе page или null. */
+    static int[] freeSpot(P p, String id, int page) {
+        boolean[][] u = used(p, null, page);
+        for (int r = 0; r < ROWS; r++) for (int c = 0; c < COLS; c++) if (fits(u, id, c, r)) return new int[] {c, r, page};
         return null;
+    }
+
+    /** Свободное место: сначала на prefer, потом на других столах, иначе — новый стол. {c, r, стол} или null. */
+    static int[] freeSpotAny(P p, String id, int prefer) {
+        int[] at = prefer >= 0 && prefer < p.pages ? freeSpot(p, id, prefer) : null;
+        for (int k = 0; at == null && k < p.pages; k++) at = freeSpot(p, id, k);
+        if (at == null && p.pages < MAX_PAGES) {
+            p.pages++;
+            at = new int[] {0, 0, p.pages - 1};
+        }
+        return at;
+    }
+
+    /** Убрать пустые столы (кроме первого), сдвинув номера остальных. */
+    static void compactPages(P p) {
+        int out = 0;
+        int[] map = new int[MAX_PAGES];
+        for (int k = 0; k < p.pages; k++) {
+            boolean any = false;
+            for (Item it : p.home) if (it.p == k) any = true;
+            map[k] = out;
+            if (any || k == 0) out++;
+        }
+        for (Item it : p.home) it.p = map[Math.max(0, Math.min(MAX_PAGES - 1, it.p))];
+        p.pages = Math.max(1, out);
     }
 
     static boolean placed(P p, String id) {
@@ -234,8 +271,8 @@ final class PhonePrefs {
         if (installed(p, id)) return;
         p.installed.add(id);
         if (!placed(p, id)) {
-            int[] at = freeSpot(p, id);
-            if (at != null) p.home.add(new Item(id, at[0], at[1]));
+            int[] at = freeSpotAny(p, id, 0);
+            if (at != null) p.home.add(new Item(id, at[0], at[1], at[2]));
             else if (p.dock.size() < DOCK_MAX) p.dock.add(id);
         }
         save();

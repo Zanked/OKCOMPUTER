@@ -79,6 +79,8 @@ final class PhoneHome {
     private int page;
     private float pageX;
     private boolean swiping, listMode;
+    private int lastHome;
+    private float libDim;
     private int swipeDX;
     private final List<Object[]> libIcons = new ArrayList<>();
     private String libDownId;
@@ -96,6 +98,20 @@ final class PhoneHome {
 
     private P prefs() {
         return PhonePrefs.get(color);
+    }
+
+    /** Сколько рабочих столов; библиотека — страница сразу за последним. */
+    private int homes() {
+        return Math.max(1, prefs().pages);
+    }
+
+    private int lib() {
+        return homes();
+    }
+
+    /** Стол, который сейчас на экране (в библиотеке — последний открытый стол). */
+    private int curHome() {
+        return Math.min(page, homes() - 1);
     }
 
     /** Что-то поверх экрана (правка, меню, лист) — жесты телефона (пункт управления) не нужны. */
@@ -129,9 +145,14 @@ final class PhoneHome {
             setEditing(false);
             return true;
         }
-        if (page == 1) {
+        if (page == lib()) {
             if (listMode) listMode = false;
-            else page = 0;
+            else page = Math.max(0, homes() - 1);
+            PhoneOs.click(1.2F);
+            return true;
+        }
+        if (page > 0) {
+            page--;
             PhoneOs.click(1.2F);
             return true;
         }
@@ -141,6 +162,11 @@ final class PhoneHome {
     void setEditing(boolean on) {
         if (editing == on) return;
         editing = on;
+        if (!on) {                                                      // пустые столы исчезают, как в iOS
+            PhonePrefs.compactPages(prefs());
+            page = Math.min(page, homes() - 1);
+            PhonePrefs.save();
+        }
         editAt = System.nanoTime();
         menu = null;
         PhoneOs.click(on ? 1.5F : 1.2F);
@@ -169,6 +195,7 @@ final class PhoneHome {
         }
         for (int i = p.home.size() - 1; i >= 0; i--) {
             Item it = p.home.get(i);
+            if (it.p != page) continue;
             int[] r = rectOf(it.id, it.c, it.r);
             if (in(r[0], r[1], r[2], r[3], x, y)) return new Target(1, it, null, r[0], r[1], r[2], r[3]);
         }
@@ -203,32 +230,36 @@ final class PhoneHome {
             imx = overlay ? -999 : mx;
             imy = overlay ? -999 : my;
         }
-        if (page == 1 && down && !moved && libDownId != null && drag == null && !overlay && now - downAt > LONG_PRESS) {
+        if (page == lib() && down && !moved && libDownId != null && drag == null && !overlay && now - downAt > LONG_PRESS) {
             String id = libDownId;                                      // из библиотеки — на экран «Домой»
             libDownId = null;
             if (PhonePrefs.placed(p, id)) {
                 showToast(tr("os.retrotech.phone.lib.placed"));
                 PhoneOs.click(0.9F);
             } else {
-                page = 0;
+                page = Math.max(0, Math.min(lastHome, homes() - 1));
                 editing = true;
                 editAt = now;
                 startDrag(new Target(3, null, id, curX, curY, 0, 0));
             }
         }
+        // перетаскивание к краю — соседний стол (за последним — новый)
+        edgeFlip(p, now);
         // листание страниц: палец ведёт, отпустил — доезжает
-        float want = swiping ? Math.max(-0.12F, Math.min(1.12F, page - swipeDX / (float) W)) : page;
+        float want = swiping ? Math.max(-0.12F, Math.min(lib() + 0.12F, page - swipeDX / (float) W)) : page;
         pageX += (want - pageX) * (swiping ? 1 : 0.3F);
         if (Math.abs(want - pageX) < 0.002F) pageX = want;
-        boolean homeLive = Math.abs(pageX) < 0.01F && !swiping, libLive = Math.abs(pageX - 1) < 0.01F && !swiping;
-        int off = Math.round(pageX * W);
+        boolean homeLive = page < lib() && Math.abs(pageX - page) < 0.01F && !swiping, libLive = Math.abs(pageX - lib()) < 0.01F && !swiping;
+        if (page < lib()) lastHome = page;
+        int off = Math.round((pageX - (homes() - 1)) * W);               // насколько въехала библиотека
         if (!homeLive) {
             imx = -999;
             imy = -999;
         }
         overlayNow = overlay || !homeLive;
+        libDim = Math.max(0, Math.min(1, pageX - (homes() - 1)));
         if (off > 0) {                                                  // библиотека въезжает справа
-            fill(g, 0, 0, W, H, Theme.alpha(0xFF000000, (int) (0x40 * Math.min(1, pageX))));
+            fill(g, 0, 0, W, H, Theme.alpha(0xFF000000, (int) (0x40 * libDim)));
             g.pose().pushPose();
             g.pose().translate(W - off, 0, 0);
             try {
@@ -237,29 +268,36 @@ final class PhoneHome {
                 g.pose().popPose();
             }
         }
-        g.pose().pushPose();
-        g.pose().translate(-off, 0, 0);
         float e = editing ? Anim.easeOut(Math.min(1, (now - editAt) / 2.0e8F)) : 0;
-        // виджеты и значки
-        for (int i = 0; i < p.home.size(); i++) {
-            Item it = p.home.get(i);
-            if (drag != null && drag.kind == 1 && drag.item == it) continue;
-            int[] r = rectOf(it.id, it.c, it.r);
-            int fx = imx, fy = imy;
-            boolean live = !editing && !overlay && homeLive;
-            wiggled(g, i, () -> drawItem(g, it.id, r[0], r[1], r[2], r[3], fx, fy, live));
-            if (editing) badge(g, r[0] - 2, r[1] - 2, () -> {
-                p.home.remove(it);
-                changed();
-            });
+        // столы: каждый сдвинут на свою страницу, рисуются только видимые
+        for (int k = 0; k < homes(); k++) {
+            int ox = Math.round((k - pageX) * W);
+            if (ox <= -W || ox >= W) continue;
+            g.pose().pushPose();
+            g.pose().translate(ox, 0, 0);
+            try {
+                for (int i = 0; i < p.home.size(); i++) {
+                    Item it = p.home.get(i);
+                    if (it.p != k || drag != null && drag.kind == 1 && drag.item == it) continue;
+                    int[] r = rectOf(it.id, it.c, it.r);
+                    boolean live = !editing && !overlay && homeLive && k == page;
+                    int fx = live ? imx : -999, fy = live ? imy : -999;
+                    wiggled(g, i, () -> drawItem(g, it.id, r[0], r[1], r[2], r[3], fx, fy, live));
+                    if (editing && k == page) badge(g, r[0] - 2, r[1] - 2, () -> {
+                        p.home.remove(it);
+                        changed();
+                    });
+                }
+                if (drag != null && k == page) placeholder(g, p);
+            } finally {
+                g.pose().popPose();
+            }
         }
-        if (drag != null) placeholder(g, p);
+        // док стоит на месте и уезжает только вместе с последним столом в библиотеку
+        g.pose().pushPose();
+        g.pose().translate(-Math.max(0, off), 0, 0);
         dock(g, p, imx, imy);
-        if (!editing) {                                                 // точки страниц над доком
-            disc(g, W / 2 - 5, 126, 3, pageX < 0.5F ? WHITE : 0x80FFFFFF);
-            disc(g, W / 2 + 2, 126, 3, pageX >= 0.5F ? WHITE : 0x80FFFFFF);
-            if (homeLive && !overlay) hits.add(new Hit(W / 2 - 9, 122, 18, 9, () -> setPage(1)));
-        }
+        if (!editing) dots(g, homeLive && !overlay);
         g.pose().popPose();
         // правка: «+» слева и «Готово» справа вверху
         if (editing) {
@@ -387,16 +425,16 @@ final class PhoneHome {
         c = Math.max(0, Math.min(PhonePrefs.COLS - s[0], c));
         r = Math.max(0, Math.min(PhonePrefs.ROWS - s[1], r));
         Item self = drag.kind == 1 ? drag.item : null;
-        if (PhonePrefs.fits(PhonePrefs.used(p, self), id, c, r)) return new int[] {c, r};
+        if (PhonePrefs.fits(PhonePrefs.used(p, self, page), id, c, r)) return new int[] {c, r};
         Item occ = occupant(p, self, c, r, s);
         if (occ != null && drag.kind != 3 && (self != null || occ.id.startsWith("a:"))) return new int[] {c, r};
         return null;
     }
 
     /** Ровно один предмет того же размера ровно на этом месте. */
-    private static Item occupant(P p, Item self, int c, int r, int[] s) {
+    private Item occupant(P p, Item self, int c, int r, int[] s) {
         for (Item it : p.home) {
-            if (it == self || it.c != c || it.r != r) continue;
+            if (it == self || it.p != page || it.c != c || it.r != r) continue;
             int[] o = PhonePrefs.size(it.id);
             if (o[0] == s[0] && o[1] == s[1]) return it;
         }
@@ -445,15 +483,16 @@ final class PhoneHome {
         if (drag.kind == 3 && PhonePrefs.placed(p, id)) return;
         Item self = drag.kind == 1 ? drag.item : null;
         int[] s = PhonePrefs.size(id);
-        if (PhonePrefs.fits(PhonePrefs.used(p, self), id, at[0], at[1])) {
+        if (PhonePrefs.fits(PhonePrefs.used(p, self, page), id, at[0], at[1])) {
             if (self != null) {
                 self.c = at[0];
                 self.r = at[1];
+                self.p = page;
             } else if (drag.kind == 3) {
-                p.home.add(new Item(id, at[0], at[1]));
+                p.home.add(new Item(id, at[0], at[1], page));
             } else {
                 p.dock.remove(id);
-                p.home.add(new Item(id, at[0], at[1]));
+                p.home.add(new Item(id, at[0], at[1], page));
             }
         } else {
             Item occ = occupant(p, self, at[0], at[1], s);
@@ -461,8 +500,10 @@ final class PhoneHome {
             if (self != null) {
                 occ.c = self.c;
                 occ.r = self.r;
+                occ.p = self.p;
                 self.c = at[0];
                 self.r = at[1];
+                self.p = page;
             } else {                                                    // из дока на место значка: значок — в док
                 int k = p.dock.indexOf(id);
                 if (k < 0) return;
@@ -921,8 +962,8 @@ final class PhoneHome {
     private void add(String id) {
         P p = prefs();
         if (PhonePrefs.placed(p, id)) return;
-        int[] at = PhonePrefs.freeSpot(p, id);
-        if (at != null) p.home.add(new Item(id, at[0], at[1]));
+        int[] at = PhonePrefs.freeSpotAny(p, id, curHome());
+        if (at != null) p.home.add(new Item(id, at[0], at[1], at[2]));
         else if (id.startsWith("a:") && p.dock.size() < PhonePrefs.DOCK_MAX) p.dock.add(id);
         else {
             showToast(tr("os.retrotech.phone.edit.full"));
@@ -964,7 +1005,7 @@ final class PhoneHome {
         downX = curX = x;
         downY = curY = y;
         downAt = System.nanoTime();
-        boolean onLib = page == 1 && Math.abs(pageX - 1) < 0.01F;
+        boolean onLib = page == lib() && Math.abs(pageX - lib()) < 0.01F;
         downTarget = menu == null && !gallery && !onLib ? targetAt(x, y) : null;
         libDownId = null;
         if (onLib && menu == null) for (Object[] r : libIcons) {
@@ -990,13 +1031,13 @@ final class PhoneHome {
         if (Math.abs(x - downX) > 2 || Math.abs(y - downY) > 2) moved = true;
         if (drag != null && drag.kind == 3) return;                    // тащим из листа — просто следуем
         // библиотека: вести вверх-вниз — прокрутка папок
-        if (page == 1 && !listMode && !swiping && (libScrolling || Math.abs(y - downY) > 5 && Math.abs(y - downY) > Math.abs(x - downX))) {
+        if (page == lib() && !swiping && (libScrolling || Math.abs(y - downY) > 5 && Math.abs(y - downY) > Math.abs(x - downX))) {
             if (!libScrolling) {
                 libScrolling = true;
                 libStart = libTarget;
                 libDownId = null;
             }
-            libTarget = Math.max(0, Math.min(libMax, libStart - (y - downY)));
+            libTarget = Math.max(-16, Math.min(libMax + 16, libStart - (y - downY)));
             return;
         }
         if (!editing && !gallery && menu == null && drag == null && (swiping || Math.abs(x - downX) > 8 && Math.abs(x - downX) > Math.abs(y - downY) * 1.2F)) {
@@ -1041,17 +1082,17 @@ final class PhoneHome {
     void release(int x, int y) {
         curX = x;
         curY = y;
-        if (libScrolling) {                                             // папки листаются рядами: к началу или к концу
+        if (libScrolling) {                                             // прокрутка библиотеки: доезжает в пределы
             libScrolling = false;
-            libTarget = Math.max(0, Math.min(libMax, Math.round(libTarget / 64F) * 64));
+            libTarget = Math.max(0, Math.min(libMax, libTarget));
             down = false;
             longFired = false;
             return;
         }
         if (swiping) {
             swiping = false;
-            if (swipeDX < -W / 5) setPage(1);
-            else if (swipeDX > W / 5) setPage(0);
+            if (swipeDX < -W / 5) setPage(Math.min(lib(), page + 1));
+            else if (swipeDX > W / 5) setPage(Math.max(0, page - 1));
             down = false;
             longFired = false;
             return;
@@ -1087,8 +1128,58 @@ final class PhoneHome {
 
     void setPage(int p) {
         if (page != p) PhoneOs.click(1.25F);
+        if (p == lib() && page != lib()) libScroll = libTarget = 0;
         page = p;
-        if (p == 0) listMode = false;
+        if (p != lib()) listMode = false;
+    }
+
+    /** Точки столов над доком и значок библиотеки за ними. */
+    private void dots(GuiGraphics g, boolean live) {
+        int n = homes(), w = (n + 1) * 6 - 2, x0 = W / 2 - w / 2;
+        for (int k = 0; k <= n; k++) {
+            boolean on = Math.round(pageX) == k;
+            int x = x0 + k * 6;
+            if (k == n) {
+                fill(g, x, 125, 3, 1, on ? WHITE : 0x80FFFFFF);          // библиотека — маленькая «сеточка»
+                fill(g, x, 127, 3, 1, on ? WHITE : 0x80FFFFFF);
+            } else disc(g, x, 125, 3, on ? WHITE : 0x80FFFFFF);
+        }
+        if (live) hits.add(new Hit(x0 - 4, 121, w + 8, 10, () -> setPage(Math.min(lib(), page + 1))));
+    }
+
+    /** Значок у края экрана полсекунды — листаем на соседний стол; у правого края последнего — новый стол. */
+    private long edgeAt;
+
+    private void edgeFlip(P p, long now) {
+        if (drag == null || !editing || page >= lib() || curY >= DOCK_Y - 4) {
+            edgeAt = 0;
+            return;
+        }
+        int dir = curX <= 3 ? -1 : curX >= W - 4 ? 1 : 0;
+        if (dir == 0) {
+            edgeAt = 0;
+            return;
+        }
+        if (edgeAt == 0) edgeAt = now;
+        if (now - edgeAt < 500_000_000L) return;
+        edgeAt = now;
+        if (dir < 0 && page > 0) {
+            page--;
+            PhoneOs.click(1.2F);
+        } else if (dir > 0) {
+            if (page < homes() - 1) {
+                page++;
+                PhoneOs.click(1.2F);
+            } else if (p.pages < PhonePrefs.MAX_PAGES) {
+                boolean others = false;                                 // новый стол — только если на этом что-то осталось
+                for (Item it : p.home) if (it.p == page && (drag.kind != 1 || it != drag.item)) others = true;
+                if (others) {
+                    p.pages++;
+                    page++;
+                    PhoneOs.click(1.4F);
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------------------ библиотека приложений
@@ -1098,7 +1189,82 @@ final class PhoneHome {
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();
-        // поиск сверху; в режиме списка — «Отменить»
+        libScroll += (libTarget - libScroll) * 0.35F;
+        if (Math.abs(libTarget - libScroll) < 0.05F) libScroll = libTarget;
+        int top = 31, sy = Math.round(libScroll);
+        boolean hitOk = live && my >= top;
+        if (listMode) {
+            // все приложения по алфавиту
+            List<String> all = new ArrayList<>(List.of(PhonePrefs.APPS));
+            all.removeIf(a -> !PhonePrefs.installed(prefs(), a));
+            all.sort((a, b) -> name(a).compareToIgnoreCase(name(b)));
+            int y = 34 - sy, rh = 20;
+            glassCardS(g, 6, y, W - 12, all.size() * rh);
+            for (int i = 0; i < all.size(); i++) {
+                String id = all.get(i);
+                int ry = y + i * rh;
+                if (ry + rh < top || ry > H) continue;
+                if (hitOk && in(6, ry, W - 12, rh, mx, my)) fill(g, 6, ry, W - 12, rh, 0x1AFFFFFF);
+                icon(g, id, 11, ry + 3, 14 / 28F);
+                text(g, name(id), 31, ry + 6, WHITE, false, W - 42);
+                if (i < all.size() - 1) fill(g, 31, ry + rh - 1, W - 37, 1, 0x33FFFFFF);
+                int vy = Math.max(ry, top), vh = ry + rh - vy;
+                if (vh > 4) {
+                    libIcons.add(new Object[] {id, new int[] {6, vy, W - 12, vh}});
+                    if (live) hits.add(new Hit(6, vy, W - 12, vh, () -> open(id, 11, ry + 3, 14, 14)));
+                }
+            }
+            libMax = Math.max(0, 34 + all.size() * rh + 6 - (H - 2));
+        } else {
+            // папки: «Недавние» и по типам; в папке больше четырёх — три крупных и «кучка» мелких (как в iOS)
+            List<List<String>> folders = new ArrayList<>();
+            List<String> names = new ArrayList<>();
+            for (int k = 0; k < FOLDERS.length; k++) {
+                List<String> apps = new ArrayList<>();
+                if (k == 0) {
+                    apps.addAll(recent);
+                    for (String a : PhonePrefs.APPS) if (!apps.contains(a)) apps.add(a);
+                } else for (int i = 1; i < FOLDERS[k].length; i++) apps.add(FOLDERS[k][i]);
+                apps.removeIf(a -> !PhonePrefs.installed(prefs(), a));
+                if (apps.isEmpty()) continue;
+                folders.add(apps);
+                names.add(FOLDERS[k][0]);
+            }
+            int rows = (folders.size() + 1) / 2;
+            libMax = Math.max(0, 33 + rows * 64 - (H - 2));
+            for (int k = 0; k < folders.size(); k++) {
+                int cx = 8 + (k % 2) * 58, cy = 33 + (k / 2) * 64 - sy;
+                if (cy + 62 < top || cy > H) continue;
+                List<String> apps = folders.get(k);
+                glassCardS(g, cx, cy, 50, 50);
+                int big = apps.size() > 4 ? 3 : apps.size();
+                for (int i = 0; i < big; i++) {
+                    String id = apps.get(i);
+                    int ix = cx + 5 + (i % 2) * 22, iy = cy + 5 + (i / 2) * 22;
+                    boolean over = hitOk && in(ix, iy, 18, 18, mx, my);
+                    icon(g, id, ix, iy - (over ? 1 : 0), 18 / 28F);
+                    if (iy + 18 > top) {
+                        int vy = Math.max(iy, top);
+                        libIcons.add(new Object[] {id, new int[] {ix, vy, 18, iy + 18 - vy}});
+                        if (live) hits.add(new Hit(ix - 1, vy, 20, iy + 19 - vy, () -> open(id, ix, iy, 18, 18)));
+                    }
+                }
+                if (apps.size() > 4) {                                  // остальные — мелко, тап — список «А–Я»
+                    int bx = cx + 27, by = cy + 27;
+                    for (int i = 0; i < Math.min(4, apps.size() - 3); i++) icon(g, apps.get(3 + i), bx + (i % 2) * 9, by + (i / 2) * 9, 8 / 28F);
+                    if (live && by + 18 > top) hits.add(new Hit(bx - 1, Math.max(by, top), 20, by + 19 - Math.max(by, top), () -> {
+                        listMode = true;
+                        libScroll = libTarget = 0;
+                        PhoneOs.click(1.3F);
+                    }));
+                }
+                textCentered(g, tr("os.retrotech.phone.lib." + names.get(k)), cx + 25, cy + 53, WHITE, false, 56);
+            }
+        }
+        if (!libScrolling) libTarget = Math.max(0, Math.min(libMax, libTarget));
+        // верх — обои заново (так прокрученное уходит под поиск, а не наезжает на него)
+        os.wallpaperStrip(g, 0, top);
+        if (libDim > 0) fill(g, 0, 0, W, top, Theme.alpha(0xFF000000, (int) (0x40 * libDim)));
         int sw = listMode ? W - 12 - 40 : W - 12;
         boolean os2 = live && in(6, 15, sw, 13, mx, my);
         glassPill(g, 6, 15, sw, 13, os2);
@@ -1106,6 +1272,7 @@ final class PhoneHome {
         text(g, tr(listMode ? "os.retrotech.phone.lib.az" : "os.retrotech.phone.lib.search"), 22, 18, 0xCCFFFFFF, false, sw - 20);
         if (live) hits.add(new Hit(6, 15, sw, 13, () -> {
             listMode = true;
+            libScroll = libTarget = 0;
             PhoneOs.click(1.3F);
         }));
         if (listMode) {
@@ -1113,57 +1280,9 @@ final class PhoneHome {
             text(g, cancel, W - 6 - Math.min(36, width(cancel, false)), 18, WHITE, false, 36);
             if (live) hits.add(new Hit(W - 46, 13, 46, 17, () -> {
                 listMode = false;
+                libScroll = libTarget = 0;
                 PhoneOs.click(1.2F);
             }));
-            List<String> all = new ArrayList<>(List.of(PhonePrefs.APPS));
-            all.removeIf(a -> !PhonePrefs.installed(prefs(), a));
-            all.sort((a, b) -> name(a).compareToIgnoreCase(name(b)));
-            int y = 34, rh = 20;
-            glassCardS(g, 6, y, W - 12, all.size() * rh);
-            for (int i = 0; i < all.size(); i++) {
-                String id = all.get(i);
-                int ry = y + i * rh;
-                if (live && in(6, ry, W - 12, rh, mx, my)) fill(g, 6, ry, W - 12, rh, 0x1AFFFFFF);
-                icon(g, id, 11, ry + 3, 14 / 28F);
-                text(g, name(id), 31, ry + 6, WHITE, false, W - 42);
-                if (i < all.size() - 1) fill(g, 31, ry + rh - 1, W - 37, 1, 0x33FFFFFF);
-                libIcons.add(new Object[] {id, new int[] {6, ry, W - 12, rh}});
-                if (live) hits.add(new Hit(6, ry, W - 12, rh, () -> open(id, 11, ry + 3, 14, 14)));
-            }
-            return;
-        }
-        libScroll += (libTarget - libScroll) * 0.35F;
-        if (Math.abs(libTarget - libScroll) < 0.05F) libScroll = libTarget;
-        List<List<String>> folders = new ArrayList<>();
-        List<String> names = new ArrayList<>();
-        for (int k = 0; k < FOLDERS.length; k++) {
-            List<String> apps = new ArrayList<>();
-            if (k == 0) {                                               // «Недавние»: открытые последними, дальше остальные
-                apps.addAll(recent);
-                for (String a : PhonePrefs.APPS) if (!apps.contains(a)) apps.add(a);
-            } else for (int i = 1; i < FOLDERS[k].length; i++) apps.add(FOLDERS[k][i]);
-            apps.removeIf(a -> !PhonePrefs.installed(prefs(), a));      // в библиотеке — только скачанное
-            if (apps.isEmpty()) continue;                               // пустые папки не показываем
-            folders.add(apps);
-            names.add(FOLDERS[k][0]);
-        }
-        int extraH = Math.max(0, 33 + ((folders.size() + 1) / 2) * 64 - (H - 4));
-        libMax = (extraH + 63) / 64 * 64;                                 // прокрутка рядами: ряд виден целиком
-        libTarget = Math.min(libTarget, libMax);
-        for (int k = 0; k < folders.size(); k++) {
-            int cx = 8 + (k % 2) * 58, cy = 33 + (k / 2) * 64 - Math.round(libScroll);
-            if (cy < 30 || cy > H) continue;                               // ряд уехал под поиск — прячем целиком
-            List<String> apps = folders.get(k);
-            glassCardS(g, cx, cy, 50, 50);
-            for (int i = 0; i < Math.min(4, apps.size()); i++) {
-                String id = apps.get(i);
-                int ix = cx + 5 + (i % 2) * 22, iy = cy + 5 + (i / 2) * 22;
-                boolean over = live && in(ix, iy, 18, 18, mx, my);
-                icon(g, id, ix, iy - (over ? 1 : 0), 18 / 28F);
-                libIcons.add(new Object[] {id, new int[] {ix, iy, 18, 18}});
-                if (live) hits.add(new Hit(ix - 1, iy - 1, 20, 20, () -> open(id, ix, iy, 18, 18)));
-            }
-            textCentered(g, tr("os.retrotech.phone.lib." + names.get(k)), cx + 25, cy + 53, WHITE, false, 56);
         }
     }
 
@@ -1184,6 +1303,6 @@ final class PhoneHome {
 
     void scroll(double delta) {
         if (gallery) gTarget = Math.max(0, Math.min(gMax, gTarget - (float) delta * 14));
-        else libTarget = Math.max(0, Math.min(libMax, libTarget - Math.signum((float) delta) * 64));
+        else libTarget = Math.max(0, Math.min(libMax, libTarget - (float) delta * 16));
     }
 }

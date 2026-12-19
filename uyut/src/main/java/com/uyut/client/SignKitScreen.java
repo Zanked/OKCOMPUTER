@@ -228,7 +228,7 @@ public class SignKitScreen extends Screen {
 
     // ------------------------------------------------------------------ ввод
     private void click() {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.4F, 0.35F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.35F));
     }
 
     @Override

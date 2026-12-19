@@ -64,13 +64,14 @@ public class OsScreen extends Screen {
     private final com.retrotech.client.os.apps.MailApp mail = new com.retrotech.client.os.apps.MailApp(this);
     private final com.retrotech.client.os.apps.WeatherApp weather = new com.retrotech.client.os.apps.WeatherApp(this);
     private final com.retrotech.client.os.apps.BankApp bank = new com.retrotech.client.os.apps.BankApp(this);
+    private final com.retrotech.client.os.apps.PhotosApp photos = new com.retrotech.client.os.apps.PhotosApp(this);
     /** Все приложения ОС в порядке дока; системные стоят всегда, остальные — если установлены из магазина. */
-    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "store", "settings"};
+    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "store", "settings"};
     /** Встроены только «Настройки» и PearStore (через него ставится всё остальное). */
     public static final java.util.Set<String> SYSTEM = java.util.Set.of("store", "settings");
-    private final OsApp[] all = {food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, store, settings};
+    private final OsApp[] all = {food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, store, settings};
     public static final Sprite[] ICONS = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT,
-            OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK, OsAtlas.APP_STORE,
+            OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK, OsAtlas.APP_PHOTOS, OsAtlas.APP_STORE,
             OsAtlas.APP_SETTINGS};
     OsApp[] apps = all;
     Sprite[] icons = ICONS;
@@ -323,7 +324,16 @@ public class OsScreen extends Screen {
         return level != null && level.getBlockEntity(pos) instanceof ComputerBlockEntity be ? be.wallpaper() : 0;
     }
 
+    /** Обои с фото на этот кадр ({обои, размытые}) или null. */
+    private net.minecraft.resources.ResourceLocation[] photoWall;
+
+    /** Обои из «Фото» для этого компьютера (null — вернуть обычные). */
+    public void setPhotoWallpaper(String key) {
+        com.retrotech.client.camera.Photos.setPcWall(pos, key);
+    }
+
     public void setWallpaper(int index) {
+        com.retrotech.client.camera.Photos.setPcWall(pos, null);
         var level = Minecraft.getInstance().level;
         if (level != null && level.getBlockEntity(pos) instanceof ComputerBlockEntity be) be.setWallpaperClient(index);
         PacketDistributor.sendToServer(new ModNetwork.Wallpaper(pos, index));
@@ -399,6 +409,8 @@ public class OsScreen extends Screen {
 
         Theme.update();
         Glass.update(wallpaper());
+        photoWall = com.retrotech.client.camera.Photos.pcWall(pos) == null ? null : com.retrotech.client.camera.Photos.wall(com.retrotech.client.camera.Photos.pcWall(pos));
+        if (photoWall != null) Glass.overrideBlur(photoWall[1]);
         int idle = OsConfig.LOCK_IDLE.get();
         if (idle > 0 && !lock.locked() && System.nanoTime() - lock.lastInput > idle * 60_000_000_000L) lock.lock();
         GuiGraphics g = MonitorView.SCREEN.begin();
@@ -436,7 +448,9 @@ public class OsScreen extends Screen {
             shownWall = wall;
         }
         float wa = fromWall >= 0 ? (System.nanoTime() - wallAt) / 5e8F : 1;
-        if (wa < 1) {
+        if (photoWall != null) {
+            OsDraw.image(g, photoWall[0], 0, 0, OsDraw.W, OsDraw.H);
+        } else if (wa < 1) {
             OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[fromWall]), 0, 0, OsDraw.W, OsDraw.H);
             OsDraw.tint(1, 1, 1, Anim.easeOut(wa));
             OsDraw.image(g, OsDraw.tex("wall_" + OsAtlas.WALLPAPERS[wall]), 0, 0, OsDraw.W, OsDraw.H);

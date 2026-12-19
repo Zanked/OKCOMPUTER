@@ -71,6 +71,11 @@ public final class Glass {
         return was;
     }
 
+    /** Размытые обои с фото вместо обычных (до следующего update). */
+    public static void overrideBlur(ResourceLocation r) {
+        if (r != null) blur = r;
+    }
+
     public static void restore(Object[] s) {
         ON = (Boolean) s[0];
         tintIndex = (Integer) s[1];
@@ -207,6 +212,7 @@ public final class Glass {
         if (appIcon == OsAtlas.APP_BLOCKS) return OsAtlas.GLASS_BLOCKS;
         if (appIcon == OsAtlas.APP_BIRD) return OsAtlas.GLASS_BIRD;
         if (appIcon == OsAtlas.APP_SNAKE) return OsAtlas.GLASS_SNAKE;
+        if (appIcon == OsAtlas.APP_PHOTOS) return OsAtlas.GLASS_PHOTOS;
         if (appIcon == OsAtlas.APP_SETTINGS) return OsAtlas.GLASS_SETTINGS;
         if (appIcon == OsAtlas.APP_LAUNCHPAD) return OsAtlas.GLASS_LAUNCHPAD;
         if (appIcon == OsAtlas.APP_TRASH) return OsAtlas.GLASS_TRASH;

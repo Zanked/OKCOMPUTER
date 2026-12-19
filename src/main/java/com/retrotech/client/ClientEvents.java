@@ -82,30 +82,41 @@ public final class ClientEvents {
             event.setCanceled(true);
             return;
         }
-        // фотоаппарат у глаза: рисуем его сами, вторую руку прячем
+        // фотоаппарат и телефон рисуем сами — вместе с рукой, которая их держит
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null) return;
+        boolean right = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
+        float side = right ? 1 : -1;
         float ct = com.retrotech.client.camera.PhotoCam.t();
-        if (ct > 0) {
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            if (event.getHand() == com.retrotech.client.camera.PhotoCam.hand() && event.getItemStack().getItem() instanceof com.retrotech.item.CameraItem) {
-                event.setCanceled(true);
-                boolean right = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
-                int alpha = Math.round(255 * Math.max(0, Math.min(1, (1 - ct) / 0.22F)));
-                com.retrotech.client.camera.CameraRenderer.renderAimed(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(),
-                        right ? 1 : -1, ct, com.retrotech.client.camera.PhotoCam.color(), alpha);
-                return;
-            }
-            if (ct > 0.3F) {
-                event.setCanceled(true);
-                return;
-            }
-        }
-        // открытый телефон: рисуем его сами — он поднимается к лицу и раскрывается
-        if (com.retrotech.client.phone.Phone.active() && event.getHand() == com.retrotech.client.phone.Phone.hand()
-                && event.getItemStack().getItem() instanceof com.retrotech.item.PhoneItem) {
+        boolean aimHand = event.getHand() == com.retrotech.client.camera.PhotoCam.hand();
+        if (ct > 0.3F && !aimHand) {                                       // у глаза — вторая рука занята фотоаппаратом
             event.setCanceled(true);
-            var mc = net.minecraft.client.Minecraft.getInstance();
-            boolean right = (event.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) == (mc.player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT);
-            com.retrotech.client.phone.PhoneRenderer.renderRaised(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), right ? 1 : -1);
+            return;
+        }
+        var stack = event.getItemStack();
+        if (stack.getItem() instanceof com.retrotech.item.CameraItem cam) {
+            event.setCanceled(true);
+            float t = aimHand ? ct : 0;
+            int alpha = Math.round(255 * Math.max(0, Math.min(1, (1 - t) / 0.22F)));
+            var pose = event.getPoseStack();
+            pose.pushPose();
+            com.retrotech.client.camera.Hands.swing(pose, side, t > 0 ? 0 : event.getSwingProgress());
+            com.retrotech.client.camera.CameraRenderer.renderAimed(pose, event.getMultiBufferSource(), event.getPackedLight(), side, t, cam.color, alpha,
+                    event.getEquipProgress());
+            pose.popPose();
+            return;
+        }
+        if (stack.getItem() instanceof com.retrotech.item.PhoneItem phone) {
+            event.setCanceled(true);
+            if (com.retrotech.client.phone.Phone.active() && event.getHand() == com.retrotech.client.phone.Phone.hand()) {
+                com.retrotech.client.phone.PhoneRenderer.renderRaised(event.getPoseStack(), event.getMultiBufferSource(), event.getPackedLight(), side);
+            } else {
+                var pose = event.getPoseStack();
+                pose.pushPose();
+                com.retrotech.client.camera.Hands.swing(pose, side, event.getSwingProgress());
+                com.retrotech.client.phone.PhoneRenderer.renderIdle(pose, event.getMultiBufferSource(), event.getPackedLight(), side, phone.color, event.getEquipProgress());
+                pose.popPose();
+            }
         }
     }
 
@@ -135,8 +146,9 @@ public final class ClientEvents {
     /** Фотоаппарат: ЛКМ у глаза — снимок (и не ломать блоки), колесо — зум, мышь медленнее при зуме. */
     @SubscribeEvent
     public static void onMouse(net.neoforged.neoforge.client.event.InputEvent.MouseButton.Pre event) {
-        if (event.getButton() == 0 && event.getAction() == 1 && net.minecraft.client.Minecraft.getInstance().screen == null
-                && com.retrotech.client.camera.PhotoCam.click()) event.setCanceled(true);
+        if (event.getAction() != 1 || net.minecraft.client.Minecraft.getInstance().screen != null) return;
+        if (event.getButton() == 0 && com.retrotech.client.camera.PhotoCam.click()) event.setCanceled(true);
+        if (event.getButton() == 2 && com.retrotech.client.camera.PhotoCam.middle()) event.setCanceled(true);
     }
 
     @SubscribeEvent

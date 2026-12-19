@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Фотоаппарат как предмет: 3D-модель в руке, в инвентаре, на земле и в рамке. Пока игрок смотрит в видоискатель,
@@ -51,8 +52,8 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
      * От первого лица: t 0 — в руке (ровно как модель предмета), 1 — экраном к глазу. side: 1 — правая рука, −1 — левая.
      * alpha — растворение в конце подъёма, когда поверх проявляется видоискатель.
      */
-    public static void renderAimed(PoseStack pose, MultiBufferSource buffers, int light, float side, float t, String color, int alpha) {
-        if (!CameraMesh.load() || alpha <= 4) return;
+    public static void renderAimed(PoseStack pose, MultiBufferSource buffers, int light, float side, float t, String color, int alpha, float equip) {
+        if (!CameraMesh.load()) return;
         float e = t * t * (3 - 2 * t);
         float x0 = side * (0.56F + TX / 16), y0 = -0.52F + TY / 16, z0 = -0.72F + TZ / 16;
         float rx0 = (float) Math.toRadians(RX), ry0 = (float) Math.toRadians(RY * side), s0 = DS * ITEM_SCALE;
@@ -64,15 +65,33 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
         float x1 = -cx * s1, y1 = -cy * s1, z1 = -d - CameraMesh.scrZ * s1;
         // путь чуть выше прямой — фотоаппарат «подносят», а не тащат
         float arc = (float) Math.sin(Math.PI * e) * 0.05F;
-        float x = lerp(e, x0, x1), y = lerp(e, y0, y1) + arc, z = lerp(e, z0, z1);
+        float x = lerp(e, x0, x1), y = lerp(e, y0, y1) + arc - 0.6F * equip * (1 - e), z = lerp(e, z0, z1);
         float rx = lerp(e, rx0, 0), ry = lerp(e, ry0, 0), rz = (float) Math.sin(Math.PI * e) * 0.12F * side;
         float sc = lerp(e, s0, s1);
-        pose.pushPose();
-        pose.translate(x, y, z);
-        pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, rz));
-        pose.scale(sc, sc, sc);
-        CameraMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, alpha);
-        pose.popPose();
+        if (alpha > 4) {
+            pose.pushPose();
+            pose.translate(x, y, z);
+            pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, rz));
+            pose.scale(sc, sc, sc);
+            CameraMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, alpha);
+            pose.popPose();
+        }
+        // руки: держащая — за свой бок, вторая подходит снизу и берёт другой бок, пока фотоаппарат поднимается
+        if (e > 0.97F) return;                                          // у самого глаза кисти уже за краем кадра
+        Vector3f center = new Vector3f(x, y, z);
+        Vector3f g1 = Hands.at(x, y, z, rx, ry, rz, sc, 0.5F * side, -0.16F, 0);
+        Hands.arm(pose, buffers, light, side > 0, g1, mix(e, -0.6F * side, 0.68F, -0.42F, -0.55F * side, 0.6F, -0.58F), center);
+        if (e > 0.02F) {
+            float k = Math.min(1, e * 1.4F);
+            k = k * k * (3 - 2 * k);
+            Vector3f g2 = Hands.at(x, y, z, rx, ry, rz, sc, -0.5F * side, -0.16F, 0);
+            Vector3f from = new Vector3f(-0.75F * side, -1.0F, -0.5F);
+            Hands.arm(pose, buffers, light, side < 0, from.lerp(g2, k), mix(e, 0.6F * side, 0.68F, -0.42F, 0.55F * side, 0.6F, -0.58F), center);
+        }
+    }
+
+    private static Vector3f mix(float t, float ax, float ay, float az, float bx, float by, float bz) {
+        return new Vector3f(lerp(t, ax, bx), lerp(t, ay, by), lerp(t, az, bz));
     }
 
     private static float lerp(float t, float a, float b) {

@@ -29,7 +29,7 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:cat", "a:blocks", "a:bird", "a:snake", "a:store", "a:settings"};
+    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:photos", "a:notes", "a:bank", "a:cat", "a:blocks", "a:bird", "a:snake", "a:store", "a:settings"};
     /** Встроены только «Настройки» и PearStore — остальное скачивают в нём. */
     static final List<String> BUILTIN = List.of("a:settings", "a:store");
 
@@ -64,6 +64,8 @@ final class PhonePrefs {
         long catAt;
         /** Рекорды игр: id игры → очки. */
         Map<String, Integer> best = new HashMap<>();
+        /** Обои из «Фото» (ключ снимка) — поверх обычных; null — обычные. */
+        String photoWall;
     }
 
     static boolean installed(P p, String id) {
@@ -297,6 +299,12 @@ final class PhonePrefs {
 
     static void setWallpaper(String color, String wall) {
         get(color).wall = wall;
+        get(color).photoWall = null;
+        save();
+    }
+
+    static void setPhotoWall(String color, String key) {
+        get(color).photoWall = key;
         save();
     }
 

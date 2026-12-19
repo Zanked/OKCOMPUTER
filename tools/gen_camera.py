@@ -48,6 +48,8 @@ LANG = {
     "hud.retrotech.camera.zoom": ("колесо — зум", "wheel — zoom"),
     "hud.retrotech.camera.saved": ("Снимок сохранён: %s", "Photo saved: %s"),
     "hud.retrotech.camera.failed": ("Не удалось сохранить снимок", "Could not save the photo"),
+    "hud.retrotech.camera.selfie": ("Селфи", "Selfie"),
+    "hud.retrotech.camera.selfie_hint": ("СКМ — селфи", "MMB — selfie"),
 }
 for item, color, dye, ru, en in COLORS:
     LANG[f"item.retrotech.{item}"] = (f"Фотоаппарат ({ru})", f"Camera ({en})")

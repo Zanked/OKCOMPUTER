@@ -65,9 +65,18 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
 
     /** Телефон между рукой и лицом (raise 0..1), крышка и экран — по анимации. side: 1 — правая рука, −1 — левая. */
     public static void renderRaised(PoseStack pose, MultiBufferSource buffers, int light, float side) {
-        float r = Phone.raise(), lid = Phone.lid();
+        draw(pose, buffers, light, side, Phone.raise(), Phone.lid(), Phone.color(), PhoneView.LAYER.texture(), Phone.glow(), true, 0);
+    }
+
+    /** Закрытый телефон в руке (не открыт): как модель предмета, но с рукой, которая его держит. */
+    public static void renderIdle(PoseStack pose, MultiBufferSource buffers, int light, float side, String color, float equip) {
+        draw(pose, buffers, light, side, 0, 0, color, null, 0, false, equip);
+    }
+
+    private static void draw(PoseStack pose, MultiBufferSource buffers, int light, float side, float r, float lid, String color,
+                             net.minecraft.resources.ResourceLocation screen, float glow, boolean capture, float equip) {
         // в руке — как в модели предмета (firstperson_*hand): рука, затем сдвиг, наклон и масштаб
-        float x0 = side * (0.56F - 2 / 16F), y0 = -0.52F + 3.5F / 16F, z0 = -0.72F - 1 / 16F;
+        float x0 = side * (0.56F - 2 / 16F), y0 = -0.52F + 3.5F / 16F - 0.6F * equip, z0 = -0.72F - 1 / 16F;
         float rx0 = (float) Math.toRadians(-10), ry0 = (float) Math.toRadians(-15 * side), s0 = 0.8F * ITEM_SCALE;
         float x = lerp(r, x0, P1[0]), y = lerp(r, y0, P1[1]), z = lerp(r, z0, P1[2]);
         float rx = lerp(r, rx0, TILT), ry = lerp(r, ry0, 0), sc = lerp(r, s0, K);
@@ -75,12 +84,19 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(x, y, z);
         pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, 0));
         pose.scale(sc, sc, sc);
-        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, Phone.color(), lid, PhoneView.LAYER.texture(), Phone.glow());
-        pose.pushPose();
-        PhoneMesh.lidTransform(pose, lid);
-        PhoneView.capture(RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), pose.last().pose());
+        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, lid, screen, glow);
+        if (capture) {
+            pose.pushPose();
+            PhoneMesh.lidTransform(pose, lid);
+            PhoneView.capture(RenderSystem.getProjectionMatrix(), RenderSystem.getModelViewMatrix(), pose.last().pose());
+            pose.popPose();
+        }
         pose.popPose();
-        pose.popPose();
+        // рука держит низ корпуса за боковую грань, ладонью к телефону
+        var grip = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0.28F * side, -0.3F, 0);
+        var center = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0, -0.1F, 0);
+        var dir = new org.joml.Vector3f(lerp(r, -0.6F, -0.5F) * side, lerp(r, 0.68F, 0.75F), -0.42F);
+        com.retrotech.client.camera.Hands.arm(pose, buffers, light, side > 0, grip, dir, center);
     }
 
     private static float lerp(float t, float a, float b) {

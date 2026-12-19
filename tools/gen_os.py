@@ -122,6 +122,25 @@ XX.......
 ..X......
 ...XXXXX.
 ...X...X.""")
+glyph("heart_o", """
+.XX...XX.
+X..X.X..X
+X...X...X
+X.......X
+.X.....X.
+..X...X..
+...X.X...
+....X....""")
+glyph("wand", """
+......X.X
+.......X.
+......X.X
+.....X...
+....X....
+...X.....
+..X......
+.X.......
+X........""")
 glyph("heart", """
 .XX...XX.
 XXXX.XXXX
@@ -1000,6 +1019,25 @@ def snake_icon():
     px[20, 18] = (127, 211, 166, 255); px[21, 18] = (127, 211, 166, 255)
     return im
 C["app_snake"] = snake_icon()
+PETALS = [(255, 149, 0), (255, 204, 0), (52, 199, 89), (48, 176, 199), (0, 122, 255), (88, 86, 214), (175, 82, 222), (255, 59, 48)]
+def flower(n=20):
+    """Цветок «Фото»: восемь полупрозрачных лепестков по кругу."""
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load(); c = n / 2
+    for k, col in enumerate(PETALS):
+        a = math.radians(k * 45 - 90); ca, sa = math.cos(a), math.sin(a)
+        for y in range(n):
+            for x in range(n):
+                dx, dy = x + 0.5 - c, y + 0.5 - c
+                u = dx * ca + dy * sa - 4.6; v = -dx * sa + dy * ca
+                if (u / 4.6) ** 2 + (v / 2.5) ** 2 <= 1:
+                    old = px[x, y]
+                    new = col + (255,)
+                    px[x, y] = new if old[3] == 0 else tuple(round(old[i] * 0.45 + new[i] * 0.55) for i in range(3)) + (255,)
+    return im
+FLOWER = flower()
+def photos_icon():
+    im = tile28("FFFFFF", "E9E9EF"); im.alpha_composite(FLOWER, (4, 4)); return im
+C["app_photos"] = photos_icon()
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1230,6 +1268,7 @@ C["glass_cat"] = framed(white_mask(CATI))
 C["glass_blocks"] = framed(white_mask(GAMEPAD))
 C["glass_bird"] = framed(white_mask(CHICK))
 C["glass_snake"] = framed(white_mask(GAMEPAD))
+C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

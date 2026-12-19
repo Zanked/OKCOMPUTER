@@ -40,10 +40,11 @@ public final class PhotoCam {
 
     private static float t, zoom = 1, zoomTarget = 1;
     private static long last, focusAt, shotAt, thumbAt;
-    private static boolean aiming, focused, pending, busy, aimer;
+    private static boolean aiming, focused, pending, busy, aimer, selfie;
+    private static net.minecraft.client.CameraType viewBefore;
     private static InteractionHand hand = InteractionHand.MAIN_HAND;
     private static String color = "sky";
-    private static int photos = -1, thumbW, thumbH;
+    private static int thumbW, thumbH;
     private static boolean thumbReady;
     private static String thumbCaption = "";
 
@@ -68,6 +69,7 @@ public final class PhotoCam {
             sound(SoundEvents.SPYGLASS_STOP_USING, 1.25F, 0.6F);
             focused = false;
             pending = false;
+            if (selfie) setSelfie(false);
         }
         aiming = using;
         // фотоаппарат убрали из руки — без анимации
@@ -131,6 +133,29 @@ public final class PhotoCam {
         return true;
     }
 
+    /** Средняя кнопка у глаза — селфи: вид спереди, фотоаппарат развёрнут к себе. */
+    public static boolean middle() {
+        if (!aiming || t < 0.5F) return false;
+        setSelfie(!selfie);
+        sound(SoundEvents.UI_BUTTON_CLICK.value(), selfie ? 1.8F : 1.5F, 0.2F);
+        return true;
+    }
+
+    private static void setSelfie(boolean on) {
+        var o = Minecraft.getInstance().options;
+        if (on && !selfie) {
+            viewBefore = o.getCameraType();
+            o.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        } else if (!on && selfie) {
+            o.setCameraType(viewBefore != null ? viewBefore : net.minecraft.client.CameraType.FIRST_PERSON);
+        }
+        selfie = on;
+    }
+
+    public static boolean selfie() {
+        return selfie;
+    }
+
     // ------------------------------------------------------------------ третье лицо
     public static void renderingEntity(LivingEntity e) {
         aimer = e != null && e.isUsingItem() && e.getUseItem().getItem() instanceof CameraItem;
@@ -160,7 +185,8 @@ public final class PhotoCam {
         int fw = full.getWidth(), fh = full.getHeight();
         int x0 = Math.round((B + 1) * fw / (float) gw), y0 = Math.round((B + 1) * fh / (float) gh);
         int cw = Math.max(1, fw - 2 * x0), ch = Math.max(1, fh - 2 * y0);
-        File dir = new File(mc.gameDirectory, "photos");
+        File dir = Photos.photosDir();
+        Photos.Meta meta = Photos.here(selfie);
         busy = true;
         Util.ioPool().execute(() -> {
             NativeImage photo = null, thumb = null;
@@ -183,12 +209,12 @@ public final class PhotoCam {
             NativeImage th = thumb;
             mc.execute(() -> {
                 busy = false;
+                if (saved != null) Photos.putMeta(saved.getName(), meta);
                 if (saved == null) {
                     if (th != null) th.close();
                     mc.gui.getChat().addMessage(Component.translatable("hud.retrotech.camera.failed").withStyle(ChatFormatting.RED));
                     return;
                 }
-                if (photos >= 0) photos++;
                 Component link = Component.literal(saved.getName()).withStyle(ChatFormatting.UNDERLINE)
                         .withStyle(s -> s.withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, saved.getAbsolutePath())));
                 mc.gui.getChat().addMessage(Component.translatable("hud.retrotech.camera.saved", link));
@@ -236,11 +262,7 @@ public final class PhotoCam {
     }
 
     private static int photoCount() {
-        if (photos < 0) {
-            File[] fs = new File(Minecraft.getInstance().gameDirectory, "photos").listFiles((d, n) -> n.endsWith(".png"));
-            photos = fs == null ? 0 : fs.length;
-        }
-        return photos;
+        return Photos.cameraCount();
     }
 
     // ------------------------------------------------------------------ интерфейс
@@ -299,6 +321,12 @@ public final class PhotoCam {
         cameraIcon(g, ix + 6, ty + 1, a);
         text(g, font, String.valueOf(photoCount()), ix + 18, ty, 0xFFFFFFFF, a);
         battery(g, ix + iw - 19, ty + 1, a);
+        if (selfie) {                                                    // значок «Селфи» под лисичкой
+            String sl = Component.translatable("hud.retrotech.camera.selfie").getString();
+            int sw0 = font.width(sl) + 8, sx = w / 2 - sw0 / 2, sy = iy + 15;
+            fill(g, sx, sy, sw0, 11, 0xCCF29A3F, a);
+            text(g, font, sl, sx + 4, sy + 2, 0xFFFFFFFF, a);
+        }
         // снизу: шкала зума и подсказка
         int by = iy + ih - 13;
         int segs = 8, sw = 4, bw = segs * (sw + 1) - 1, bx = w / 2 - bw / 2;
@@ -310,11 +338,16 @@ public final class PhotoCam {
         }
         String zs = String.format(java.util.Locale.ROOT, "×%.1f", zoom);
         text(g, font, zs, bx + bw + 5, by - 3, 0xFFFFFFFF, a);
-        String shoot = Component.translatable("hud.retrotech.camera.shoot").getString();
-        String hint = shoot + "  ·  " + Component.translatable("hud.retrotech.camera.zoom").getString();
+        // подсказки: сколько влезает слева от шкалы
         int room = bx - (ix + 6) - 8;
-        if (font.width(hint) > room) hint = shoot;
-        if (font.width(hint) <= room) text(g, font, hint, ix + 6, by - 3, 0xDDFFFFFF, a);
+        String hint = "";
+        for (String k : new String[] {"shoot", "zoom", "selfie_hint"}) {
+            String part = Component.translatable("hud.retrotech.camera." + k).getString();
+            String next = hint.isEmpty() ? part : hint + "  ·  " + part;
+            if (font.width(next) > room) break;
+            hint = next;
+        }
+        if (!hint.isEmpty()) text(g, font, hint, ix + 6, by - 3, 0xDDFFFFFF, a);
         // затвор: шторки сходятся и расходятся, лёгкая вспышка
         float since = (now - shotAt) / 1e9F;
         if (shotAt != 0 && since < 0.3F) {

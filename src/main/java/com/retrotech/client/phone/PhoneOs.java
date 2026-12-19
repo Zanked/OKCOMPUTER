@@ -42,6 +42,7 @@ final class PhoneOs {
     private final GameBlocks blocks;
     private final GameBird bird;
     private final GameSnake snake;
+    private final PhonePhotos photos;
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
     /** Щелчки включены (из настроек этого телефона; обновляется каждый кадр). */
@@ -66,6 +67,7 @@ final class PhoneOs {
         this.blocks = new GameBlocks(color);
         this.bird = new GameBird(color);
         this.snake = new GameSnake(color);
+        this.photos = new PhonePhotos(color);
         scanMusic();
     }
 
@@ -102,6 +104,7 @@ final class PhoneOs {
             case "a:blocks" -> blocks;
             case "a:bird" -> bird;
             case "a:snake" -> snake;
+            case "a:photos" -> photos;
             case "a:settings" -> settings;
             default -> null;
         };
@@ -157,6 +160,8 @@ final class PhoneOs {
         }
         Theme.set(d, p.accent);
         Object[] glassWas = Glass.phone(p.glass, p.tint, wallIndex(p.wall));
+        photoWall = p.photoWall == null ? null : com.retrotech.client.camera.Photos.wall(p.photoWall);
+        if (photoWall != null) Glass.overrideBlur(photoWall[1]);
         MusicPlayer.phoneVolume = PhonePrefs.volume();
         clicksOn = p.clicks;
         try {
@@ -300,9 +305,13 @@ final class PhoneOs {
         return Math.max(0, k * k);
     }
 
+    /** Обои из «Фото» на этот кадр: {обои, размытые} или null. */
+    private net.minecraft.resources.ResourceLocation[] photoWall;
+
     private void wallpaper(GuiGraphics g) {
         // портретный кусок обоев компьютера (480x320): середина 248x320 → 124x160
-        blit(g, tex("wall_" + prefs().wall), 0, 0, W, H, 116, 0, 248, 320, 480, 320);
+        if (photoWall != null) blit(g, photoWall[0], 0, 0, W, H, 116, 0, 248, 320, 480, 320);
+        else blit(g, tex("wall_" + prefs().wall), 0, 0, W, H, 116, 0, 248, 320, 480, 320);
     }
 
     // ------------------------------------------------------------------ строка состояния

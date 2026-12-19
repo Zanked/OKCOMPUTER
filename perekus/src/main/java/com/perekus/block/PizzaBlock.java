@@ -29,11 +29,11 @@ public class PizzaBlock extends FoodBlock {
     private final java.util.Map<Direction, VoxelShape> openShapes = new java.util.EnumMap<>(Direction.class);
 
     public PizzaBlock(Properties props, Supplier<? extends Item> slice) {
-        super(props, new double[] {1, 0, 1, 15, 2.6, 15});
+        super(props, new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5});
         this.slice = slice;
         registerDefaultState(defaultBlockState().setValue(OPEN, false).setValue(SLICES, 4));
         for (Direction d : Direction.Plane.HORIZONTAL)
-            openShapes.put(d, Shapes.or(rotated(new double[] {1, 0, 1, 15, 2.2, 15}, d), rotated(new double[] {1, 0, 14.4, 15, 15.4, 15}, d)));
+            openShapes.put(d, Shapes.or(rotated(new double[] {2.5, 0, 2.5, 13.5, 1.6, 13.5}, d), rotated(new double[] {2.5, 0, 13.0, 13.5, 11.8, 13.5}, d)));
     }
 
     @Override

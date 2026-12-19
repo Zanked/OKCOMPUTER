@@ -238,6 +238,67 @@ def sushi():
     return parts
 
 
+# ------------------------------------------------------------------------------------------------ подача в духе Cocricot
+def scaled(parts, k, dy=0.0, cx=8.0, cz=8.0):
+    """Блюдо поменьше: геометрия сжимается вокруг середины, роспись берётся с исходного места — пиксели крупнее."""
+    out = []
+    for part in parts:
+        q = dict(part)
+        q["f"] = [cx + (part["f"][0] - cx) * k, part["f"][1] * k + dy, cz + (part["f"][2] - cz) * k]
+        q["t"] = [cx + (part["t"][0] - cx) * k, part["t"][1] * k + dy, cz + (part["t"][2] - cz) * k]
+        if part["rot"]:
+            q["rot"] = (part["rot"][0], cx + (part["rot"][1] - cx) * k, cz + (part["rot"][2] - cz) * k)
+        q["faces"] = {f: (lambda x, y, z, face, s=sh: s(cx + (x - cx) / k, (y - dy) / k, cz + (z - cz) / k, face))
+                      for f, sh in part["faces"].items()}
+        out.append(q)
+    return out
+
+
+def plate(r=5.5):
+    """Простая белая восьмигранная тарелка: светлый ободок, чуть серее донышко."""
+    def top(p):
+        d = max(abs(p.u), abs(p.v), (abs(p.u) + abs(p.v)) / (1 + smooth.K))
+        return "FFFDF8" if d > 0.86 else "EFEAE2" if d > 0.80 else "F8F5EF"
+    return disc(r * 0.7, 0, 0.25, solid("D8D2CC"), foot=False) + disc(r, 0.25, 0.75, lambda p: "FFFDF8" if p.top else "E6E0DA", top, lift=0.3, foot=False)
+
+
+def board(x0=3.0, z0=4.0, x1=13.0, z1=12.0, h=0.75, handle=True):
+    """Деревянная доска с ручкой."""
+    grain = lambda p: "B07A48" if (p.z + int(math.sin(p.x / 3.0) * 1.5)) % 4 == 0 else WOOD(p)
+    parts = box(x0, 0, z0, x1, h, z1, lambda p: "A8743F" if p.bottom else grain(p), grain, foot=False)
+    if handle:
+        parts += box(x1, 0, (z0 + z1) / 2 - 0.75, x1 + 2.0, h, (z0 + z1) / 2 + 0.75, grain, grain, foot=False)
+    return parts
+
+
+def tray():
+    """Тёмно-красный поднос, как в кафе."""
+    rim = lambda p: "8E2E2A" if p.top else "742420"
+    return box(2.0, 0, 3.0, 14.0, 0.5, 13.0, rim, lambda p: "9C3A32" if (p.x + p.z) % 7 else "A8463C", foot=False)
+
+
+def served(name):
+    """Как блюдо стоит на столе: размер и посуда."""
+    raw = FOODS[name][0]()
+    if name == "burger":
+        return board(3.5, 4.0, 12.5, 12.0) + scaled(raw, 0.62, 0.75)
+    if name == "taco":
+        return plate() + scaled(raw, 0.62, 0.75)
+    if name == "shawarma":
+        return plate() + scaled(raw, 0.6, 0.75)
+    if name == "sandwich":
+        return plate() + scaled(raw, 0.7, 0.75, 8.0, 8.5)
+    if name == "hotdog":
+        return plate(6.0) + scaled(raw, 0.62, 0.75)
+    if name == "ramen":
+        return tray() + scaled(raw, 0.72, 0.5)
+    if name == "sushi_set":
+        return scaled(raw, 0.78)
+    if name in ("chicken_bucket", "fries", "nuggets"):
+        return scaled(raw, 0.72)
+    return raw
+
+
 # ------------------------------------------------------------------------------------------------ пицца
 def _spots(p, step, salt):
     """Центр ближайшей «начинки» на сетке пикселей (ряды со сдвигом) -> (dx, dy) от него."""
@@ -310,13 +371,13 @@ def pizza_box(kind, state):
         if d < 0.30 and abs(p.v - 0.36) < 0.03 and abs(p.u - 0.5) < 0.12: return LOGO[kind]
         return KRAFT(p)
     if state == "closed":
-        return box(1.0, 0, 1.0, 15.0, 2.5, 15.0, KRAFT, lid_top)
+        return scaled(box(1.0, 0, 1.0, 15.0, 2.5, 15.0, KRAFT, lid_top), 0.78)
     n = int(state)
     parts = box(1.0, 0, 1.0, 15.0, 1.25, 15.0, KRAFT, CARD)
-    parts += box(1.0, 1.25, 14.5, 15.0, 15.0, 15.0, {"north": CARD, "*": KRAFT} if False else KRAFT, faces=("north", "south", "east", "west", "up"))
+    parts += box(1.0, 1.25, 14.5, 15.0, 15.0, 15.0, KRAFT, faces=("north", "south", "east", "west", "up"))
     if n > 0:
         parts += pizza_parts(kind, n)
-    return parts
+    return scaled(parts, 0.78)
 
 
 # ------------------------------------------------------------------------------------------------ запись
@@ -357,7 +418,7 @@ def main():
     lang = {"en_us": {}, "ru_ru": {}}
     specs, quads = [], 0
     for name, (fn, en, ru, nut, sat, leaves) in FOODS.items():
-        q, bb = write_model(name, fn())
+        q, bb = write_model(name, served(name))
         quads += q
         json.dump({"variants": {f"facing={f}": ({"model": f"{MOD}:block/{name}", "y": r} if r else {"model": f"{MOD}:block/{name}"})
                                 for f, r in ROT.items()}}, open(f"{A_}/blockstates/{name}.json", "w"), indent=1)
@@ -390,7 +451,7 @@ def main():
         lang["ru_ru"][f"block.{MOD}.{name}"] = f"Пицца {ru} в коробке"
         lang["en_us"][f"item.{MOD}.{name}_slice"] = f"{en} Pizza Slice"
         lang["ru_ru"][f"item.{MOD}.{name}_slice"] = f"Кусок пиццы ({ru})"
-        specs.append((name, "pizza", 4, 0.5, "none", [1, 0, 1, 15, 2.5, 15]))
+        specs.append((name, "pizza", 4, 0.5, "none", [2.5, 0, 2.5, 13.5, 2.0, 13.5]))
     lang["en_us"].update({"tooltip.perekus.food": "Right-click: eat · Shift+right-click a block: put down · empty hand: pick up",
                           "tooltip.perekus.pizza": "Place it · right-click: open, then take slices · Shift: close a full box"})
     lang["ru_ru"].update({"tooltip.perekus.food": "ПКМ — съесть · Shift+ПКМ по блоку — поставить · пустой рукой — забрать",

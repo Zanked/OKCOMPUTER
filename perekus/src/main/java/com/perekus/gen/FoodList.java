@@ -10,17 +10,17 @@ public final class FoodList {
     public record Food(String name, String kind, int nutrition, float saturation, String leaves, double[] box) {}
 
     public static final List<Food> FOODS = List.of(
-            new Food("taco", "food", 6, 0.6F, "none", new double[] {2.75, 0, 5.75, 13.5, 6.75, 10.25}),
-            new Food("shawarma", "food", 8, 0.8F, "none", new double[] {2.0, 0, 5.75, 14.0, 5.25, 10.25}),
-            new Food("burger", "food", 8, 0.8F, "none", new double[] {3.0, 0, 2.39, 13.0, 8.0, 13.61}),
-            new Food("ramen", "food", 7, 0.7F, "bowl", new double[] {1.25, 0, 0.43, 14.75, 6.5, 15.57}),
-            new Food("chicken_bucket", "food", 10, 0.8F, "none", new double[] {4.0, 0, 3.51, 12.25, 12.0, 12.49}),
-            new Food("fries", "food", 4, 0.4F, "none", new double[] {5.0, 0, 6.25, 11.0, 11.5, 9.75}),
-            new Food("nuggets", "food", 5, 0.5F, "none", new double[] {3.5, 0, 5.0, 12.5, 8.0, 11.0}),
-            new Food("sandwich", "food", 6, 0.6F, "none", new double[] {5.0, 0, 2.75, 11.0, 4.5, 13.24}),
-            new Food("hotdog", "food", 6, 0.6F, "none", new double[] {1.0, 0, 5.5, 15.0, 3.75, 10.5}),
-            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {1.5, 0, 3.5, 14.5, 3.5, 12.5}),
-            new Food("pizza_pepperoni", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.5, 15}),
-            new Food("pizza_margherita", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.5, 15}),
-            new Food("pizza_mushroom", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.5, 15}));
+            new Food("taco", "food", 6, 0.6F, "none", new double[] {2.5, 0, 1.83, 13.5, 4.93, 14.17}),
+            new Food("shawarma", "food", 8, 0.8F, "none", new double[] {2.5, 0, 1.83, 13.5, 3.9, 14.17}),
+            new Food("burger", "food", 8, 0.8F, "none", new double[] {3.5, 0, 4.0, 14.5, 5.71, 12.0}),
+            new Food("ramen", "food", 7, 0.7F, "bowl", new double[] {2.0, 0, 2.55, 14.0, 5.18, 13.45}),
+            new Food("chicken_bucket", "food", 10, 0.8F, "none", new double[] {5.12, 0, 4.77, 11.06, 8.64, 11.23}),
+            new Food("fries", "food", 4, 0.4F, "none", new double[] {5.84, 0, 6.74, 10.16, 8.28, 9.26}),
+            new Food("nuggets", "food", 5, 0.5F, "none", new double[] {4.76, 0, 5.84, 11.24, 5.76, 10.16}),
+            new Food("sandwich", "food", 6, 0.6F, "none", new double[] {2.5, 0, 1.83, 13.5, 3.9, 14.17}),
+            new Food("hotdog", "food", 6, 0.6F, "none", new double[] {2.0, 0, 1.27, 14.0, 3.08, 14.73}),
+            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {2.93, 0, 4.49, 13.07, 2.73, 11.51}),
+            new Food("pizza_pepperoni", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}),
+            new Food("pizza_margherita", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}),
+            new Food("pizza_mushroom", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}));
 }

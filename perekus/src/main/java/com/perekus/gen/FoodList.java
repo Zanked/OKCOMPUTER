@@ -19,7 +19,7 @@ public final class FoodList {
             new Food("nuggets", "food", 5, 0.5F, "none", new double[] {3.5, 0, 5, 12.5, 8, 11.4}),
             new Food("sandwich", "food", 6, 0.6F, "none", new double[] {0.93, 0, 3, 15.07, 4.4, 13}),
             new Food("hotdog", "food", 6, 0.6F, "none", new double[] {1.79, 0, 5.8, 14.21, 4.9, 10.2}),
-            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {1.5, 0, 3.5, 14.5, 3.5, 12.5}),
+            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {1.5, 0, 3.5, 14.5, 3.6, 12.5}),
             new Food("pizza_pepperoni", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.6, 15}),
             new Food("pizza_margherita", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.6, 15}),
             new Food("pizza_mushroom", "pizza", 4, 0.5F, "none", new double[] {1, 0, 1, 15, 2.6, 15}));

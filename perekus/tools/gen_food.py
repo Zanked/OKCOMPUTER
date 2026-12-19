@@ -422,8 +422,8 @@ def sushi():
         if d < 0.34: return (140, 200, 90)
         return (246, 244, 236) if hsh(x, y, 111) > 0.2 else (226, 222, 214)
     for i, (x, z) in enumerate(((3.6, 5.6), (6.6, 5.6), (3.6, 8.6), (6.6, 8.6))):
-        m.octagon(x, z, 2.8, 1.2, 3.4, NORI, cap_up=NORI, name=f"maki{i}")
-        m.disc(x, z, 2.8, 3.4, circle_cap(maki_top), name=f"maki_top{i}")
+        m.octagon(x, z, 2.8, 1.2, 3.4, NORI, cap_up=RICE, name=f"maki{i}")
+        m.box([x - 0.5, 3.41, z - 0.5], [x + 0.5, 3.6, z + 0.5], fill((140, 200, 90), 0.08, 115), ("north", "south", "east", "west", "up"), name=f"maki_fill{i}")
     SALMON = fill((246, 140, 90), 0.05, 112, spots=[((252, 210, 190), 0.28)])
     TUNA = fill((214, 70, 90), 0.06, 113)
     TAMAGO = fill((248, 214, 90), 0.04, 114)

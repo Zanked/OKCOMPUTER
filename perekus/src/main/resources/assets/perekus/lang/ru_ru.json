@@ -1,0 +1,13 @@
+{
+  "block.perekus.rubi_cola": "Руби-кола",
+  "block.perekus.polar_cola": "Полар-кола",
+  "block.perekus.sunny_soda": "Санни апельсиновая",
+  "block.perekus.lime_pop": "Лайм-поп",
+  "item.perekus.empty_can": "Пустая банка",
+  "itemGroup.perekus.food": "Перекус",
+  "tooltip.perekus.can": "ПКМ — выпить · Shift+ПКМ по блоку — поставить · пустой рукой по банке — забрать",
+  "tooltip.perekus.effect.speed": "Бодрые пузырьки: скорость",
+  "tooltip.perekus.effect.haste": "Ледяная: спешка",
+  "tooltip.perekus.effect.regeneration": "Солнечные витамины: регенерация",
+  "tooltip.perekus.effect.jump": "Прыгучие пузырьки: прыгучесть"
+}

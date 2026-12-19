@@ -1,0 +1,13 @@
+{
+  "block.perekus.rubi_cola": "Rubi Cola",
+  "block.perekus.polar_cola": "Polar Cola",
+  "block.perekus.sunny_soda": "Sunny Soda",
+  "block.perekus.lime_pop": "Lime Pop",
+  "item.perekus.empty_can": "Empty Can",
+  "itemGroup.perekus.food": "Snacks",
+  "tooltip.perekus.can": "Right-click: drink · Shift+right-click a block: put down · empty hand on a can: pick up",
+  "tooltip.perekus.effect.speed": "Fizzy boost: Speed",
+  "tooltip.perekus.effect.haste": "Ice cold: Haste",
+  "tooltip.perekus.effect.regeneration": "Vitamin sun: Regeneration",
+  "tooltip.perekus.effect.jump": "Bouncy bubbles: Jump Boost"
+}

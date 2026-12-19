@@ -37,6 +37,7 @@ public final class KitPreview {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) return;
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
+        if (paintingPreview(event, mc, hit)) return;
         ItemStack stack = mc.player.getMainHandItem();
         if (!(stack.getItem() instanceof SignKitItem)) {
             stack = mc.player.getOffhandItem();
@@ -72,6 +73,42 @@ public final class KitPreview {
             LevelRenderer.renderLineBox(pose, vc, b, r, g, bl, c.free() ? pulse : 1F);
         }
         buf.endBatch(RenderType.lines());
+    }
+
+    // ------------------------------------------------------------------ ящик художника: рамка будущей картины
+    private static Object pKey;
+    private static AABB pBox;
+    private static boolean pOk;
+
+    private static boolean paintingPreview(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        ItemStack stack = mc.player.getMainHandItem();
+        if (!(stack.getItem() instanceof com.vyveski.paint.ArtistBoxItem)) {
+            stack = mc.player.getOffhandItem();
+            if (!(stack.getItem() instanceof com.vyveski.paint.ArtistBoxItem)) return false;
+        }
+        if (mc.player.isSecondaryUseActive() || !hit.getDirection().getAxis().isHorizontal()) return true;
+        var id = com.vyveski.paint.ArtistBoxItem.choice(stack);
+        long now = mc.level.getGameTime();
+        Object k = java.util.List.of(hit.getBlockPos(), hit.getDirection(), id, now / 4);   // пересчёт не чаще раза в 4 тика
+        if (!k.equals(pKey)) {
+            pKey = k;
+            pBox = null;
+            com.vyveski.paint.ArtistBoxItem.variant(mc.level, id)
+                    .flatMap(v -> com.vyveski.paint.ArtistBoxItem.make(mc.level, hit.getBlockPos(), hit.getDirection(), v))
+                    .ifPresent(p -> {
+                        pBox = p.getBoundingBox();
+                        pOk = p.survives();
+                    });
+        }
+        if (pBox == null) return true;
+        Vec3 cam = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        VertexConsumer vc = buf.getBuffer(RenderType.lines());
+        float pulse = 0.6F + 0.4F * (float) Math.sin(now * 0.25);
+        LevelRenderer.renderLineBox(event.getPoseStack(), vc, pBox.inflate(0.01).move(-cam.x, -cam.y, -cam.z),
+                pOk ? 1F : 1F, pOk ? 0.9F : 0.25F, pOk ? 0.6F : 0.3F, pOk ? pulse : 1F);
+        buf.endBatch(RenderType.lines());
+        return true;
     }
 
     private KitPreview() {}

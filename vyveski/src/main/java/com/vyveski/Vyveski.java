@@ -50,6 +50,13 @@ public class Vyveski {
     /** Все буквы и картинки — для раскраски на клиенте. */
     public static final List<DeferredBlock<? extends Block>> TINTED = new ArrayList<>();
 
+    /** Выбранная картина в ящике художника. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.ResourceLocation>> PAINTING_CHOICE =
+            COMPONENTS.registerComponentType("painting_choice",
+                    b -> b.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
+    public static final DeferredItem<com.vyveski.paint.ArtistBoxItem> ARTIST_BOX = ITEMS.register("artist_box",
+            () -> new com.vyveski.paint.ArtistBoxItem(new Item.Properties().stacksTo(1)));
+
     public static final DeferredItem<SignKitItem> SIGN_KIT = ITEMS.register("sign_kit", () -> new SignKitItem(new Item.Properties().stacksTo(1)));
 
     static {
@@ -96,8 +103,11 @@ public class Vyveski {
     static {
         TABS.register("paintings", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.vyveski.paintings"))
-                .icon(() -> painting(com.vyveski.gen.PaintingList.NAMES.get(0)))
-                .displayItems((params, out) -> com.vyveski.gen.PaintingList.NAMES.forEach(n -> out.accept(painting(n))))
+                .icon(() -> new ItemStack(ARTIST_BOX.get()))
+                .displayItems((params, out) -> {
+                    out.accept(ARTIST_BOX.get());
+                    com.vyveski.gen.PaintingList.NAMES.forEach(n -> out.accept(painting(n)));
+                })
                 .build());
     }
 

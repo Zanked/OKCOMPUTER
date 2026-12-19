@@ -135,6 +135,12 @@ def mat(img, x0, y0, x1, y1, seed, col=(238, 230, 214)):
 def compose(spec):
     w, hb = spec["size"]
     W, H = w * PPB, hb * PPB
+    if spec["frame"] == "paper":
+        art = spec["draw"](W, H)
+        for (x, y) in ((3, 3), (W - 4, 3)):                                     # кнопки
+            art[y - 1:y + 2, x - 1:x + 2] = (150, 50, 46); art[y - 1, x - 1] = (230, 120, 110)
+        art[:, 0] *= 0.86; art[0, :] *= 0.9; art[:, -1] *= 0.8; art[-1, :] *= 0.78        # край листа
+        return Image.fromarray(np.clip(art, 0, 255).astype(np.uint8), "RGB")
     prof = {"gold": GOLD, "gold_thin": GOLD_THIN, "walnut": WALNUT, "walnut_thin": WALNUT_THIN, "oak": OAK_THIN, "black": BLACK_THIN}[spec["frame"]]
     img, f = draw_frame(W, H, prof, spec["seed"])
     m = spec.get("mat", 0)
@@ -193,6 +199,30 @@ class Canvas:
         self.diag = (0.5 - (xx / self.W + yy / self.H) / 2).astype(np.float32)  # свет сверху-слева
 
     def P(self, x, y): return (x * self.W, y * self.H)
+
+    texts = None
+
+    def text(self, t, cx, cy, size, font, col, spacing=0.0, anchor="mm"):
+        """Надпись: size — высота заглавной в долях высоты картины. Рисуется отдельно и кладётся после уменьшения,
+        поэтому буквы получаются чёткими пикселями, а не мылом."""
+        from PIL import ImageDraw, ImageFont
+        if self.texts is None: self.texts = []
+        probe = ImageFont.truetype(font, 200)
+        cap = -probe.getbbox("H", anchor="ls")[1]
+        f = ImageFont.truetype(font, max(4, int(200 * size * self.H / cap)))
+        im = Image.new("L", (self.W, self.H), 0)
+        d = ImageDraw.Draw(im)
+        if spacing:
+            widths = [d.textlength(ch, font=f) for ch in t]
+            sp = spacing * self.W
+            total = sum(widths) + sp * (len(t) - 1)
+            x = cx * self.W - total / 2
+            for ch, wd in zip(t, widths):
+                d.text((x, cy * self.H), ch, font=f, fill=255, anchor="lm")
+                x += wd + sp
+        else:
+            d.text((cx * self.W, cy * self.H), t, font=f, fill=255, anchor=anchor)
+        self.texts.append((np.asarray(im, np.float32) / 255, col))
 
     def poly(self, pts, wob=0.002, close=True, seed=0):
         pts = [self.P(x, y) for x, y in pts]
@@ -263,6 +293,10 @@ class Canvas:
         grain = (np.vectorize(lambda a, b: h(a, b, seed))(xx, yy) - 0.5) * 2.5
         r2 = ((xx / w - 0.5) ** 2 + (yy / h_ - 0.5) ** 2) * 2
         small = small * (1 - 0.035 * r2[..., None]) + grain[..., None]
+        for m, col in (self.texts or []):
+            a = cv2.resize(m, (w, h_), interpolation=cv2.INTER_AREA)
+            a = np.clip((a - 0.28) / 0.3, 0, 1)[..., None]
+            small = small * (1 - a) + np.array(col, np.float32) * a
         return np.clip(small, 0, 255)
 
 # палитра уютных паков: приглушённые, тёплые
@@ -388,6 +422,129 @@ def own(draw, seed, angle=0.6, k=40):
         return c.finish(w, h_, seed, k)
     return f
 
+
+# ------------------------------------------------------------------ постеры и афиши (названия выдуманные)
+FD = "/usr/share/fonts/truetype/google-fonts/ofl"
+ANTON, ARCHIVO, SERIF_B, SERIF_I, SLAB = f"{FD}/anton/Anton-Regular.ttf", f"{FD}/archivoblack/ArchivoBlack-Regular.ttf", \
+    f"{FD}/crimsontext/CrimsonText-Bold.ttf", f"{FD}/crimsontext/CrimsonText-Italic.ttf", f"{FD}/cardo/Cardo-Bold.ttf"
+
+def full(c, col, grad=None): c.paint(np.ones((c.H, c.W), np.float32), col, tex=0.04, grad=grad)
+
+def p_jazz(c):
+    full(c, (40, 52, 78), (28, 36, 56))
+    c.paint(c.circle(0.5, 0.40, 0.30), (214, 158, 72), edge=0.1)
+    c.paint(c.circle(0.5, 0.40, 0.24, wob=0), (30, 28, 32), shade=0.4)                    # пластинка
+    for r in (0.21, 0.18, 0.15, 0.12):
+        c.paint(c.circle(0.5, 0.40, r, wob=0, ring=0.97), (54, 52, 58))
+    c.paint(c.circle(0.5, 0.40, 0.08, wob=0), (196, 70, 60))
+    c.paint(c.circle(0.5, 0.40, 0.012, wob=0), (238, 226, 200))
+    c.paint(c.ellipse(0.42, 0.30, 0.10, 0.03, 200, 250, wob=0, ring=0.8), (120, 118, 130))
+    c.text("JAZZ", 0.5, 0.76, 0.12, ANTON, (240, 226, 196), spacing=0.02)
+    c.text("NIGHT", 0.5, 0.86, 0.045, ARCHIVO, (214, 158, 72), spacing=0.03)
+    c.text("Cafe Lumiere 21:00", 0.5, 0.93, 0.028, SERIF_B, (200, 190, 170))
+
+def p_circus(c):
+    full(c, (238, 226, 204))
+    for i in range(9):
+        x0, x1 = i / 9, (i + 1) / 9
+        if i % 2 == 0: c.paint(c.poly([(0.5, 0.10), (x0, 0.46), (x1, 0.46)], wob=0), (196, 70, 60))
+    c.paint(c.poly([(0, 0.46), (1, 0.46), (1, 0.50), (0, 0.50)], wob=0), (214, 168, 70))
+    c.line([(0.5, 0.10), (0.5, 0.04)], 0.6, (80, 60, 50)); c.paint(c.poly([(0.5, 0.04), (0.6, 0.06), (0.5, 0.08)], wob=0), (196, 70, 60))
+    c.text("CIRCUS", 0.5, 0.62, 0.09, ANTON, (196, 70, 60), spacing=0.015)
+    c.text("ROYAL", 0.5, 0.74, 0.06, ARCHIVO, (54, 66, 88), spacing=0.04)
+    for x in (0.18, 0.82): c.text("*", x, 0.74, 0.06, ARCHIVO, (214, 168, 70))
+    c.text("every evening", 0.5, 0.86, 0.035, SERIF_I, (90, 70, 60))
+
+def p_seaside(c):
+    full(c, (240, 214, 170), (236, 190, 150))
+    c.paint(c.circle(0.5, 0.36, 0.20), (240, 168, 96), edge=0.08)
+    c.paint(c.poly([(0, 0.46), (1, 0.46), (1, 1), (0, 1)], wob=0), (88, 140, 156), grad=(56, 96, 120))
+    for k in range(5): c.line([(0.2 + 0.05 * k, 0.50 + k * 0.035), (0.8 - 0.05 * k, 0.50 + k * 0.035)], 0.35, (236, 190, 130), alpha=0.7)
+    c.paint(c.poly([(0.20, 0.52), (0.34, 0.52), (0.31, 0.55), (0.23, 0.55)], wob=0), (180, 80, 60))
+    c.paint(c.poly([(0.27, 0.36), (0.27, 0.515), (0.20, 0.515)], wob=0), (246, 238, 220))
+    c.text("LUNA BAY", 0.5, 0.74, 0.08, ANTON, (246, 232, 200), spacing=0.012)
+    c.text("SUMMER EXPRESS", 0.5, 0.84, 0.032, ARCHIVO, (240, 200, 140), spacing=0.012)
+    c.text("by sea and rail", 0.5, 0.91, 0.03, SERIF_I, (220, 226, 220))
+
+def p_cinema(c):
+    full(c, (30, 30, 44), (20, 20, 30))
+    for (x, y) in ((0.15, 0.10), (0.80, 0.16), (0.30, 0.30), (0.88, 0.40), (0.10, 0.44), (0.66, 0.08)):
+        c.paint(c.circle(x, y, 0.008, wob=0), (240, 230, 200))
+    c.paint(c.circle(0.62, 0.30, 0.17), (232, 222, 196), edge=0.1, shade=0.3)
+    for (x, y, r) in ((0.58, 0.26, 0.03), (0.68, 0.34, 0.02), (0.62, 0.38, 0.015)):
+        c.paint(c.circle(x, y, r), (206, 196, 172))
+    rk = [(0.30, 0.62), (0.36, 0.42), (0.42, 0.62)]
+    c.paint(c.poly(rk, wob=0), (200, 80, 64))
+    c.paint(c.poly([(0.33, 0.62), (0.39, 0.62), (0.36, 0.70)], wob=0), (240, 170, 70))
+    c.paint(c.circle(0.36, 0.52, 0.02, wob=0), (150, 196, 210))
+    c.text("THE MOON", 0.5, 0.78, 0.07, ANTON, (240, 200, 90), spacing=0.012)
+    c.text("PILOT", 0.5, 0.87, 0.05, ARCHIVO, (240, 226, 196), spacing=0.05)
+    c.text("now showing", 0.5, 0.94, 0.028, SERIF_I, (180, 176, 170))
+
+def p_opera(c):
+    full(c, (120, 34, 44), (86, 22, 34))
+    c.paint(c.poly([(0.06, 0.04), (0.94, 0.04), (0.94, 0.96), (0.06, 0.96)], wob=0) - c.poly([(0.08, 0.05), (0.92, 0.05), (0.92, 0.95), (0.08, 0.95)], wob=0), (214, 168, 90))
+    for k, (dx, dy, r) in enumerate(((0, 0, 0.12), (-0.06, 0.03, 0.08), (0.06, 0.03, 0.08), (0, -0.04, 0.07))):
+        c.paint(c.circle(0.5 + dx, 0.32 + dy, r, seed=k), (206, 70, 78) if k else (176, 44, 56), edge=0.2, shade=0.3)
+    c.line([(0.5, 0.42), (0.5, 0.62)], 0.6, (80, 110, 60))
+    _leaf(c, 0.5, 0.52, 0.16, -20, (96, 130, 70), 7); _leaf(c, 0.5, 0.56, 0.14, 200, (96, 130, 70), 8)
+    c.text("LA ROSA", 0.5, 0.72, 0.075, SERIF_B, (240, 214, 160), spacing=0.02)
+    c.text("opera in three acts", 0.5, 0.81, 0.03, SERIF_I, (230, 200, 180))
+    c.text("TEATRO AURORA", 0.5, 0.89, 0.03, ARCHIVO, (214, 168, 90), spacing=0.01)
+
+def p_expo(c):
+    full(c, (236, 222, 196))
+    for k in range(12):                                                      # лучи ар-деко
+        a0, a1 = 180 + k * 15, 180 + k * 15 + 7.5
+        c.paint(c.ellipse(0.5, 0.56, 0.9, 0.9 * c.W / c.H, a0, a1, wob=0), (226, 196, 130))
+    c.paint(c.circle(0.5, 0.56, 0.22, wob=0), (54, 76, 96))
+    c.paint(c.circle(0.5, 0.56, 0.16, wob=0), (214, 168, 80))
+    c.paint(c.poly([(0, 0.56), (1, 0.56), (1, 1), (0, 1)], wob=0), (54, 76, 96))
+    c.text("GRAND", 0.5, 0.14, 0.05, ARCHIVO, (54, 76, 96), spacing=0.05)
+    c.text("EXPO", 0.5, 0.26, 0.085, ANTON, (176, 74, 56), spacing=0.03)
+    c.text("1925", 0.5, 0.72, 0.075, ANTON, (236, 210, 150), spacing=0.03)
+    c.text("arts - crafts - design", 0.5, 0.84, 0.03, SERIF_I, (220, 214, 200))
+
+def p_market(c):
+    full(c, (238, 228, 206))
+    c.paint(c.poly([(0.06, 0.06), (0.94, 0.06), (0.94, 0.94), (0.06, 0.94)], wob=0) - c.poly([(0.08, 0.08), (0.92, 0.08), (0.92, 0.92), (0.08, 0.92)], wob=0), (90, 70, 56))
+    c.text("FLEA", 0.5, 0.24, 0.13, ANTON, (60, 48, 42), spacing=0.02)
+    c.text("MARKET", 0.5, 0.42, 0.1, ANTON, (176, 74, 56), spacing=0.02)
+    c.text("Saturdays", 0.5, 0.58, 0.06, SERIF_I, (60, 48, 42))
+    c.text("9:00 - 15:00", 0.5, 0.70, 0.06, SERIF_B, (60, 48, 42))
+    c.text("old books - lamps - records", 0.5, 0.83, 0.035, SERIF_I, (110, 90, 74))
+
+def p_bakery(c):
+    full(c, (240, 230, 208))
+    c.paint(c.ellipse(0.5, 0.40, 0.34, 0.11, rot=-8), (206, 150, 84), edge=0.2, shade=0.5)
+    for k in range(3): c.line([(0.36 + k * 0.12, 0.36), (0.42 + k * 0.12, 0.43)], 0.6, (240, 210, 150))
+    c.text("FRESH", 0.5, 0.64, 0.07, ANTON, (130, 74, 46), spacing=0.02)
+    c.text("BREAD", 0.5, 0.76, 0.07, ANTON, (130, 74, 46), spacing=0.02)
+    c.text("daily", 0.5, 0.87, 0.045, SERIF_I, (150, 110, 80))
+
+def p_lost_cat(c):
+    full(c, (240, 232, 214))
+    c.text("LOST", 0.5, 0.11, 0.075, ANTON, (60, 48, 42), spacing=0.03)
+    c.text("CAT", 0.5, 0.21, 0.075, ANTON, (176, 74, 56), spacing=0.03)
+    c.paint(c.poly([(0.22, 0.30), (0.78, 0.30), (0.78, 0.66), (0.22, 0.66)], wob=0), (222, 210, 190))
+    head = [(0.32, 0.50), (0.34, 0.36), (0.42, 0.44), (0.58, 0.44), (0.66, 0.36), (0.68, 0.50), (0.64, 0.60), (0.50, 0.63), (0.36, 0.60)]
+    c.paint(c.poly(head, wob=0.002), (226, 150, 84), edge=0.15, shade=0.3)
+    for x in (0.44, 0.56): c.paint(c.circle(x, 0.51, 0.018, wob=0), (40, 34, 30))
+    c.paint(c.poly([(0.48, 0.55), (0.52, 0.55), (0.50, 0.57)], wob=0), (200, 100, 100))
+    c.text("ginger, very fluffy", 0.5, 0.74, 0.035, SERIF_I, (80, 66, 56))
+    c.text("reward: fish", 0.5, 0.83, 0.04, SERIF_B, (176, 74, 56))
+    for k in range(6): c.line([(0.10 + k * 0.14, 0.92), (0.10 + k * 0.14, 0.99)], 0.3, (150, 136, 116))
+
+def p_coffee(c):
+    full(c, (64, 44, 36), (46, 32, 26))
+    c.paint(c.ellipse(0.5, 0.52, 0.22, 0.05, wob=0), (230, 220, 200))
+    c.paint(c.poly([(0.32, 0.30), (0.68, 0.30), (0.64, 0.50), (0.36, 0.50)], wob=0), (232, 222, 204), shade=0.3)
+    c.paint(c.ellipse(0.69, 0.38, 0.05, 0.05, ring=0.5, wob=0), (232, 222, 204))
+    c.paint(c.ellipse(0.5, 0.30, 0.18, 0.025, wob=0), (120, 74, 50))
+    for x in (0.44, 0.52): c.line([(x, 0.24), (x + 0.02, 0.18), (x, 0.12)], 0.4, (200, 186, 170), alpha=0.8)
+    c.text("COFFEE", 0.5, 0.70, 0.1, ANTON, (230, 196, 130), spacing=0.02)
+    c.text("hot & fresh", 0.5, 0.84, 0.05, SERIF_I, (220, 206, 186))
+
 # ------------------------------------------------------------------ картины
 KISS, LIFE, MALC, FULF = "4c554865-image.png", "632b7d67-image.png", "02c193a0-image.png", "58ae1496-image.png"
 PAINTINGS = {
@@ -443,8 +600,36 @@ PAINTINGS = {
     "own_still_life": dict(draw=own(o_still_life, 67), size=(2, 2), frame="gold", seed=67, ru="Кувшин и фрукты", en="Jug and Fruit"),
     "own_sea": dict(draw=own(o_sea, 68, 0.05), size=(3, 2), frame="oak", mat=6, seed=68, ru="Парус", en="Sail"),
     "own_cherries": dict(draw=own(o_cherries, 69), size=(1, 1), frame="oak", mat=3, seed=69, ru="Вишни", en="Cherries"),
+    # постеры и афиши
+    "poster_jazz": dict(draw=own(p_jazz, 71, k=48), size=(2, 3), frame="black", seed=71, ru="Афиша «Джазовая ночь»", en="Poster: Jazz Night"),
+    "poster_circus": dict(draw=own(p_circus, 72, k=48), size=(2, 3), frame="paper", seed=72, ru="Афиша «Цирк»", en="Poster: Circus"),
+    "poster_seaside": dict(draw=own(p_seaside, 73, k=48), size=(2, 3), frame="oak", seed=73, ru="Постер «Лунная бухта»", en="Poster: Luna Bay"),
+    "poster_cinema": dict(draw=own(p_cinema, 74, k=48), size=(2, 3), frame="black", seed=74, ru="Афиша кино «Лунный пилот»", en="Poster: The Moon Pilot"),
+    "poster_opera": dict(draw=own(p_opera, 75, k=48), size=(2, 3), frame="gold_thin", seed=75, ru="Афиша оперы «Ла Роза»", en="Poster: La Rosa"),
+    "poster_expo": dict(draw=own(p_expo, 76, k=48), size=(2, 3), frame="walnut_thin", seed=76, ru="Постер «Большая выставка»", en="Poster: Grand Expo"),
+    "poster_market": dict(draw=own(p_market, 77, k=40), size=(2, 2), frame="paper", seed=77, ru="Объявление «Блошиный рынок»", en="Notice: Flea Market"),
+    "poster_bakery": dict(draw=own(p_bakery, 78, k=40), size=(1, 2), frame="paper", seed=78, ru="Объявление «Свежий хлеб»", en="Notice: Fresh Bread"),
+    "poster_lost_cat": dict(draw=own(p_lost_cat, 79, k=40), size=(1, 2), frame="paper", seed=79, ru="Объявление «Пропал кот»", en="Notice: Lost Cat"),
+    "poster_coffee": dict(draw=own(p_coffee, 80, k=40), size=(2, 2), frame="oak", seed=80, ru="Постер «Кофе»", en="Poster: Coffee"),
 }
 AUTHOR = ("Gustav Klimt", "Густав Климт")
+BOX_LANG = ({
+    "item.vyveski.artist_box": "Artist's Box", "item.vyveski.artist_box.desc": "Pick any painting and hang it",
+    "item.vyveski.artist_box.use": "Right-click a wall: hang · Shift+right-click / air: choose",
+    "gui.vyveski.box.title": "Artist's Box", "gui.vyveski.box.all": "All", "gui.vyveski.box.masters": "Masters",
+    "gui.vyveski.box.design": "Design", "gui.vyveski.box.posters": "Posters", "gui.vyveski.box.vanilla": "Classic",
+    "gui.vyveski.box.done": "Done", "gui.vyveski.box.size": "%s×%s blocks", "gui.vyveski.box.count": "%s paintings",
+    "gui.vyveski.box.noroom": "The painting doesn't fit here", "gui.vyveski.box.need": "You need a plain painting in your inventory",
+    "gui.vyveski.box.hint": "Wheel: scroll · click: choose",
+}, {
+    "item.vyveski.artist_box": "Ящик художника", "item.vyveski.artist_box.desc": "Выбери любую картину и повесь её",
+    "item.vyveski.artist_box.use": "ПКМ по стене — повесить · Shift+ПКМ или в воздух — выбрать",
+    "gui.vyveski.box.title": "Ящик художника", "gui.vyveski.box.all": "Все", "gui.vyveski.box.masters": "Мастера",
+    "gui.vyveski.box.design": "Дизайн", "gui.vyveski.box.posters": "Афиши", "gui.vyveski.box.vanilla": "Обычные",
+    "gui.vyveski.box.done": "Готово", "gui.vyveski.box.size": "%s×%s блоков", "gui.vyveski.box.count": "картин: %s",
+    "gui.vyveski.box.noroom": "Картина здесь не помещается", "gui.vyveski.box.need": "Нужна обычная картина в инвентаре",
+    "gui.vyveski.box.hint": "Колёсико — листать · клик — выбрать",
+})
 OWN = ("Vyveski", "Вывески")
 
 os.makedirs(f"{A_}/textures/painting", exist_ok=True)
@@ -463,15 +648,43 @@ json.dump({"replace": False, "values": [f"{MOD}:{n}" for n in PAINTINGS]}, open(
 for lg, idx in (("en_us", 0), ("ru_ru", 1)):
     lp = f"{A_}/lang/{lg}.json"
     d = json.load(open(lp, encoding="utf-8")) if os.path.exists(lp) else {}
-    d = {k: v for k, v in d.items() if not k.startswith(f"painting.{MOD}.")}
+    d = {k: v for k, v in d.items() if not k.startswith((f"painting.{MOD}.", f"gui.{MOD}.box", f"item.{MOD}.artist_box"))}
+    d.update(BOX_LANG[idx])
     for name, sp in PAINTINGS.items():
         d[f"painting.{MOD}.{name}.title"] = sp["en"] if idx == 0 else sp["ru"]
         d[f"painting.{MOD}.{name}.author"] = sp.get("author", OWN if "draw" in sp else AUTHOR)[idx]
     d["itemGroup.vyveski.paintings"] = "Neon Signs · Paintings" if idx == 0 else "Вывески · Картины"
     json.dump(d, open(lp, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+# иконка ящика художника 32x32: деревянный этюдник, на крышке палитра с красками, кисть
+def box_icon():
+    C = np.zeros((32 * SS, 32 * SS, 4), np.uint8)
+    def R(x0, y0, x1, y1, c): cv2.rectangle(C, (int(x0 * SS), int(y0 * SS)), (int(x1 * SS) - 1, int(y1 * SS) - 1), c + (255,), -1)
+    R(3, 13, 29, 29, (92, 56, 34)); R(4, 14, 28, 28, (150, 98, 58)); R(4, 14, 28, 16, (178, 122, 74))
+    R(4, 21, 28, 22, (112, 70, 42)); R(14, 19, 18, 23, (214, 178, 96)); R(15, 20, 17, 22, (250, 222, 140))
+    cv2.ellipse(C, (16 * SS, 9 * SS), (12 * SS, 6 * SS), -8, 0, 360, (226, 196, 150, 255), -1, cv2.LINE_AA)
+    cv2.ellipse(C, (16 * SS, 9 * SS), (12 * SS, 6 * SS), -8, 0, 360, (120, 84, 52, 255), SS, cv2.LINE_AA)
+    cv2.circle(C, (22 * SS, 11 * SS), int(1.6 * SS), (120, 84, 52, 255), -1, cv2.LINE_AA)
+    for (x, y, c) in ((9, 8, (210, 70, 70)), (13, 6, (240, 200, 70)), (18, 6, (80, 140, 210)), (11, 11, (90, 170, 100)), (16, 11, (240, 160, 190))):
+        cv2.circle(C, (x * SS, y * SS), int(1.7 * SS), c + (255,), -1, cv2.LINE_AA)
+    cv2.line(C, (24 * SS, 2 * SS), (29 * SS, 12 * SS), (110, 72, 44, 255), int(1.4 * SS), cv2.LINE_AA)
+    cv2.line(C, (23 * SS, 0), (24 * SS, 3 * SS), (60, 50, 50, 255), int(1.8 * SS), cv2.LINE_AA)
+    small = cv2.resize(C, (32, 32), interpolation=cv2.INTER_AREA)
+    small[..., 3] = np.where(small[..., 3] > 110, 255, 0)
+    return Image.fromarray(small, "RGBA")
+os.makedirs(f"{A_}/textures/item", exist_ok=True)
+os.makedirs(f"{A_}/models/item", exist_ok=True)
+box_icon().save(f"{A_}/textures/item/artist_box.png")
+json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/artist_box"}}, open(f"{A_}/models/item/artist_box.json", "w"), indent=2)
+
 J = f"{root}/src/main/java/com/vyveski/gen/PaintingList.java"
 with open(J, "w") as f:
     f.write("// GENERATED by vyveski/tools/gen_paintings.py — do not edit by hand.\npackage com.vyveski.gen;\n\nimport java.util.List;\n\n")
     f.write("public final class PaintingList {\n    private PaintingList() {}\n\n    /** Картины мода (painting_variant vyveski:<имя>), в порядке вкладки. */\n")
-    f.write("    public static final List<String> NAMES = List.of(" + ", ".join(f'"{n}"' for n in PAINTINGS) + ");\n}\n")
+    f.write("    public static final List<String> NAMES = List.of(" + ", ".join(f'"{n}"' for n in PAINTINGS) + ");\n")
+    def lst(name, pred):
+        f.write(f"    public static final List<String> {name} = List.of(" + ", ".join(f'"{n}"' for n, sp in PAINTINGS.items() if pred(n, sp)) + ");\n")
+    lst("MASTERS", lambda n, sp: "draw" not in sp)
+    lst("DESIGN", lambda n, sp: "draw" in sp and not n.startswith("poster_"))
+    lst("POSTERS", lambda n, sp: n.startswith("poster_"))
+    f.write("}\n")
 print("paintings:", len(PAINTINGS))

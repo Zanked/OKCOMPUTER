@@ -10,5 +10,10 @@ public final class ClientHooks {
         if (mc.screen == null) mc.setScreen(new SignKitScreen(hand));
     }
 
+    public static void openBox(InteractionHand hand) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null) mc.setScreen(new ArtistBoxScreen(hand));
+    }
+
     private ClientHooks() {}
 }

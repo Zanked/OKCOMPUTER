@@ -817,7 +817,11 @@ for lg, idx in (("en_us", 0), ("ru_ru", 1)):
     d.update({f"itemGroup.vyveski.{k}": v[idx] for k, v in TITLES.items()})
     d.update(lang[lg])
     d["tooltip.vyveski.dye"] = ("Right-click with a dye to recolor" if idx == 0 else "ПКМ красителем — перекрасить")
-    d["tooltip.vyveski.light"] = ("Empty hand: turn on/off" if idx == 0 else "Пустой рукой — включить или выключить")
+    d["tooltip.vyveski.light"] = ("Lights up by itself when it gets dark · empty hand: on/off · Shift: auto again" if idx == 0
+                                  else "Сам горит, когда темно · пустой рукой — вкл/выкл · Shift — снова авто")
+    d["msg.vyveski.light.on"] = "Light on (manual)" if idx == 0 else "Свет включён (вручную)"
+    d["msg.vyveski.light.off"] = "Light off (manual)" if idx == 0 else "Свет выключен (вручную)"
+    d["msg.vyveski.light.auto"] = "Auto: lights up in the dark" if idx == 0 else "Авто: горит, когда темно"
     json.dump(d, open(lp, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
 # лут и кирка

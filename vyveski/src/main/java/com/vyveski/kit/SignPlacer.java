@@ -75,7 +75,11 @@ public final class SignPlacer {
     /** Поставить всё слово (только сервер, план должен быть ok). */
     public static void place(Level level, Player player, Plan plan) {
         for (Cell c : plan.cells()) {
-            level.setBlock(c.pos(), c.state(), Block.UPDATE_ALL);
+            BlockState st = c.state();
+            if (st.hasProperty(com.vyveski.block.LitLetterBlock.LIT))                 // свет по времени суток, режим авто
+                st = st.setValue(com.vyveski.block.LitLetterBlock.AUTO, true)
+                        .setValue(com.vyveski.block.LitLetterBlock.LIT, com.vyveski.block.LitLetterBlock.dark(level, c.pos(), false));
+            level.setBlock(c.pos(), st, Block.UPDATE_ALL);
             level.gameEvent(player, GameEvent.BLOCK_PLACE, c.pos());
         }
         Cell mid = plan.cells().get(plan.cells().size() / 2);

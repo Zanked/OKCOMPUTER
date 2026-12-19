@@ -27,9 +27,30 @@ public final class KitNet {
         }
     }
 
+    /** Ящик художника → сервер: выбранная картина. */
+    public record SetPainting(boolean offhand, ResourceLocation id) implements CustomPacketPayload {
+        public static final Type<SetPainting> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(Vyveski.MODID, "set_painting"));
+        public static final StreamCodec<ByteBuf, SetPainting> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, SetPainting::offhand, ResourceLocation.STREAM_CODEC, SetPainting::id, SetPainting::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar("1").playToServer(SetKit.TYPE, SetKit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onSet(p, ctx)));
+        var r = event.registrar("1");
+        r.playToServer(SetKit.TYPE, SetKit.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onSet(p, ctx)));
+        r.playToServer(SetPainting.TYPE, SetPainting.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onPainting(p, ctx)));
+    }
+
+    private static void onPainting(SetPainting p, IPayloadContext ctx) {
+        ItemStack stack = ctx.player().getItemInHand(p.offhand() ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        if (stack.getItem() instanceof com.vyveski.paint.ArtistBoxItem
+                && com.vyveski.paint.ArtistBoxItem.variant(ctx.player().level(), p.id()).isPresent())   // только существующие картины
+            stack.set(Vyveski.PAINTING_CHOICE.get(), p.id());
     }
 
     private static void onSet(SetKit p, IPayloadContext ctx) {

@@ -1,4 +1,20 @@
 {
+  "itemGroup.vyveski.signs": "Neon Signs",
+  "tooltip.vyveski.dye": "Right-click with a dye to recolor",
+  "tooltip.vyveski.light": "Empty hand: turn on/off",
+  "painting.vyveski.klimt_kiss.title": "The Kiss",
+  "painting.vyveski.klimt_kiss.author": "Gustav Klimt",
+  "painting.vyveski.klimt_life.title": "Death and Life (detail)",
+  "painting.vyveski.klimt_life.author": "Gustav Klimt",
+  "painting.vyveski.klimt_malcesine.title": "Malcesine on Lake Garda",
+  "painting.vyveski.klimt_malcesine.author": "Gustav Klimt",
+  "painting.vyveski.klimt_fulfillment.title": "Fulfillment",
+  "painting.vyveski.klimt_fulfillment.author": "Gustav Klimt",
+  "painting.vyveski.klimt_kiss_detail.title": "The Kiss (detail)",
+  "painting.vyveski.klimt_kiss_detail.author": "Gustav Klimt",
+  "painting.vyveski.klimt_mother.title": "Mother and Child",
+  "painting.vyveski.klimt_mother.author": "Gustav Klimt",
+  "itemGroup.vyveski.paintings": "Neon Signs · Paintings",
   "item.vyveski.sign_kit": "Sign Kit",
   "item.vyveski.sign_kit.desc": "Type a word — it goes up letter by letter",
   "item.vyveski.sign_kit.use": "Right-click a wall or floor: place · Shift+right-click / air: edit",
@@ -16,7 +32,6 @@
   "gui.vyveski.kit.noroom": "Not enough room for the word",
   "gui.vyveski.kit.placed": "Placed: %s",
   "gui.vyveski.kit.letters": "%s letters",
-  "itemGroup.vyveski.signs": "Neon Signs",
   "block.vyveski.block_a": "Color Letter A",
   "block.vyveski.block_b": "Color Letter B",
   "block.vyveski.block_c": "Color Letter C",
@@ -170,7 +185,5 @@
   "block.vyveski.neon_icon_cat": "Neon Sign: Cat",
   "block.vyveski.neon_icon_flower": "Neon Sign: Tulip",
   "block.vyveski.neon_icon_cloud": "Neon Sign: Cloud",
-  "block.vyveski.neon_icon_heart": "Neon Sign: Heart",
-  "tooltip.vyveski.dye": "Right-click with a dye to recolor",
-  "tooltip.vyveski.light": "Empty hand: turn on/off"
+  "block.vyveski.neon_icon_heart": "Neon Sign: Heart"
 }

@@ -1,4 +1,20 @@
 {
+  "itemGroup.vyveski.signs": "Вывески",
+  "tooltip.vyveski.dye": "ПКМ красителем — перекрасить",
+  "tooltip.vyveski.light": "Пустой рукой — включить или выключить",
+  "painting.vyveski.klimt_kiss.title": "Поцелуй",
+  "painting.vyveski.klimt_kiss.author": "Густав Климт",
+  "painting.vyveski.klimt_life.title": "Смерть и жизнь (фрагмент)",
+  "painting.vyveski.klimt_life.author": "Густав Климт",
+  "painting.vyveski.klimt_malcesine.title": "Мальчезине на озере Гарда",
+  "painting.vyveski.klimt_malcesine.author": "Густав Климт",
+  "painting.vyveski.klimt_fulfillment.title": "Свершение",
+  "painting.vyveski.klimt_fulfillment.author": "Густав Климт",
+  "painting.vyveski.klimt_kiss_detail.title": "Поцелуй (фрагмент)",
+  "painting.vyveski.klimt_kiss_detail.author": "Густав Климт",
+  "painting.vyveski.klimt_mother.title": "Мать и дитя",
+  "painting.vyveski.klimt_mother.author": "Густав Климт",
+  "itemGroup.vyveski.paintings": "Вывески · Картины",
   "item.vyveski.sign_kit": "Набор вывесок",
   "item.vyveski.sign_kit.desc": "Напиши слово — встанет буква за буквой",
   "item.vyveski.sign_kit.use": "ПКМ по стене или полу — поставить · Shift+ПКМ или в воздух — изменить",
@@ -16,7 +32,6 @@
   "gui.vyveski.kit.noroom": "Не хватает места для слова",
   "gui.vyveski.kit.placed": "Поставлено: %s",
   "gui.vyveski.kit.letters": "букв: %s",
-  "itemGroup.vyveski.signs": "Вывески",
   "block.vyveski.block_a": "Цветная буква «A»",
   "block.vyveski.block_b": "Цветная буква «B»",
   "block.vyveski.block_c": "Цветная буква «C»",
@@ -170,7 +185,5 @@
   "block.vyveski.neon_icon_cat": "Неоновая вывеска «Котик»",
   "block.vyveski.neon_icon_flower": "Неоновая вывеска «Тюльпан»",
   "block.vyveski.neon_icon_cloud": "Неоновая вывеска «Облачко»",
-  "block.vyveski.neon_icon_heart": "Неоновая вывеска «Сердце»",
-  "tooltip.vyveski.dye": "ПКМ красителем — перекрасить",
-  "tooltip.vyveski.light": "Пустой рукой — включить или выключить"
+  "block.vyveski.neon_icon_heart": "Неоновая вывеска «Сердце»"
 }

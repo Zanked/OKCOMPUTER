@@ -92,6 +92,25 @@ public class Vyveski {
                 .build());
     }
 
+    // ------------------------------------------------------------------ картины
+    static {
+        TABS.register("paintings", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.vyveski.paintings"))
+                .icon(() -> painting(com.vyveski.gen.PaintingList.NAMES.get(0)))
+                .displayItems((params, out) -> com.vyveski.gen.PaintingList.NAMES.forEach(n -> out.accept(painting(n))))
+                .build());
+    }
+
+    /** Обычная ванильная картина с заданным сюжетом мода (vyveski:<имя>). */
+    public static ItemStack painting(String name) {
+        ItemStack stack = new ItemStack(net.minecraft.world.item.Items.PAINTING);
+        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
+        tag.putString("id", "minecraft:painting");
+        tag.putString("variant", MODID + ":" + name);
+        stack.set(net.minecraft.core.component.DataComponents.ENTITY_DATA, net.minecraft.world.item.component.CustomData.of(tag));
+        return stack;
+    }
+
     /** Блок буквы по имени или null. */
     public static Block letter(String name) {
         DeferredBlock<? extends Block> b = LETTERS.get(name);

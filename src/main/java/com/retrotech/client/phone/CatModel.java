@@ -144,11 +144,65 @@ final class CatModel {
             out[2] = 3000 / d;
         }
 
+        /** Точка пола (z = 0) под пикселем экрана или null (луч смотрит вверх). */
+        float[] floor(float sx, float sy) {
+            float a = (sx - cx) / f, b = -(sy - cy) / f;
+            float dx = fx + a * rx + b * ux, dy = fy + a * ry + b * uy, dz = fz + a * rz + b * uz;
+            if (dz > -1e-3F) return null;
+            float t = -ez / dz;
+            return new float[] {ex + dx * t, ey + dy * t};
+        }
+
         /** Нормаль мира → в координаты экрана (x вправо, y вниз, z к зрителю) для освещения. */
         void normal(float nx, float ny, float nz, float[] out) {
             out[0] = nx * rx + ny * ry + nz * rz;
             out[1] = -(nx * ux + ny * uy + nz * uz);
             out[2] = -(nx * fx + ny * fy + nz * fz);
+        }
+    }
+
+    // ------------------------------------------------------------------ движения поверх запечённых кадров
+    /** Шарниры (в координатах кота): бёдра, плечи, основание хвоста. */
+    static final float[][] PIVOT = new float[10][];
+
+    static {
+        PIVOT[LEG_L] = new float[] {-0.068F, 0, 0.17F};
+        PIVOT[LEG_R] = new float[] {0.068F, 0, 0.17F};
+        PIVOT[ARM_L] = new float[] {-0.1F, 0, 0.35F};
+        PIVOT[ARM_R] = new float[] {0.1F, 0, 0.35F};
+        PIVOT[TAIL_A] = new float[] {0, 0.09F, 0.18F};
+    }
+
+    /** Повернуть деталь вокруг оси X через её шарнир (махнуть вперёд-назад): M = T(p)·Rx(a)·T(−p)·M. */
+    static void swing(float[] pose, int part, float a) {
+        float[] pv = PIVOT[part];
+        float py = pv[1], pz = pv[2], c = (float) Math.cos(a), s = (float) Math.sin(a);
+        int o = part * 12;
+        for (int col = 0; col < 4; col++) {
+            float y = pose[o + 4 + col], z = pose[o + 8 + col];
+            float add = col == 3 ? 1 : 0;
+            pose[o + 4 + col] = c * y - s * z + add * (py - c * py + s * pz);
+            pose[o + 8 + col] = s * y + c * z + add * (pz - s * py - c * pz);
+        }
+    }
+
+    /** Повернуть всего кота вокруг вертикали (через начало координат) на угол a. */
+    static void turn(float[] pose, float a) {
+        float c = (float) Math.cos(a), s = (float) Math.sin(a);
+        for (int o = 0; o < pose.length; o += 12)
+            for (int col = 0; col < 4; col++) {
+                float x = pose[o + col], y = pose[o + 4 + col];
+                pose[o + col] = c * x - s * y;
+                pose[o + 4 + col] = s * x + c * y;
+            }
+    }
+
+    /** Сдвинуть всего кота. */
+    static void move(float[] pose, float dx, float dy, float dz) {
+        for (int o = 0; o < pose.length; o += 12) {
+            pose[o + 3] += dx;
+            pose[o + 7] += dy;
+            pose[o + 11] += dz;
         }
     }
 

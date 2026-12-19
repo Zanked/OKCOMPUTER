@@ -60,11 +60,18 @@ final class CatGl {
             VertexConsumer rc = buf.getBuffer(RenderType.entityTranslucent(ROOM));
             float[] rv = room.verts;
             for (int t = 0; t < room.count; t += 3) {
+                int i0 = t * CatRoom.STRIDE;
+                if (!CatRoom.visible(rv, i0, night)) continue;          // небо днём и ночью — разное
+                boolean glow = CatRoom.glows(rv, i0, night);
                 // режим QUADS: треугольник — четырёхугольник с повторённой последней вершиной
                 for (int k = 0; k < 4; k++) {
                     int i = (t + Math.min(k, 2)) * CatRoom.STRIDE;
                     v.project(rv[i], rv[i + 1], rv[i + 2], s);
-                    v.normal(rv[i + 5], rv[i + 6], rv[i + 7], n);
+                    if (glow) {                                         // светится сам: нормаль прямо на свет
+                        n[0] = 0;
+                        n[1] = -0.6F;
+                        n[2] = 0.8F;
+                    } else v.normal(rv[i + 5], rv[i + 6], rv[i + 7], n);
                     int c = CatRoom.color(rv, i, night);
                     rc.addVertex(p, s[0], s[1], s[2]).setColor(c >> 16 & 255, c >> 8 & 255, c & 255, a).setUv(rv[i + 3], rv[i + 4])
                             .setOverlay(overlay).setLight(light).setNormal(p, n[0], n[1], n[2]);

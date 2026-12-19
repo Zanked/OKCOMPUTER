@@ -1,17 +1,16 @@
-"""Пиксельный атлас комнаты Рыжика (128x128): обои, доски, полка с книгами, коврик, подушка, листья, горшок,
-картина, шторы, абажур, белый квадрат для окрашенных вершин. Раскладку плиток повторяет CatRoom.java.
+"""Пастельный пиксельный атлас комнаты Рыжика (128x128). Раскладку плиток повторяет CatRoom.java.
 Запуск: python3 tools/cat/gen_room.py <project-root>"""
 import math, random, sys
 from PIL import Image
 
 ROOT = sys.argv[1] if len(sys.argv) > 1 else "."
 OUT = f"{ROOT}/src/main/resources/assets/retrotech/textures/phone/cat/room.png"
-random.seed(7)
+random.seed(11)
 im = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
 px = im.load()
 
 
-def hexc(s, a=255):
+def c(s, a=255):
     return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), a)
 
 
@@ -19,127 +18,154 @@ def mix(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(4))
 
 
-def rect(x, y, w, h, c):
+def rect(x, y, w, h, col):
     for j in range(y, y + h):
         for i in range(x, x + w):
-            px[i, j] = c
+            px[i, j] = col
 
 
-# обои (0,0,32,32): тёплые, вертикальные полоски и мелкие цветочки
-base, stripe, dot = hexc("FFE3C7"), hexc("FFD6B3"), hexc("FFB9A0")
+def disc(cx, cy, r, col):
+    for j in range(int(cy - r - 1), int(cy + r + 2)):
+        for i in range(int(cx - r - 1), int(cx + r + 2)):
+            if (i + 0.5 - cx) ** 2 + (j + 0.5 - cy) ** 2 <= r * r:
+                px[i, j] = col
+
+
+CREAM, PEACH, PINK, ROSE = c("FFF5EA"), c("FFE2D0"), c("FFC9D9"), c("F7A8C0")
+LAV, LAV2, MINT, MINT2 = c("E3D5FF"), c("C9B6F2"), c("CFF2E0"), c("A9DEC4")
+SKY, BUTTER, WOOD, WOOD2 = c("BFE6FF"), c("FFF0B8"), c("F0D6B6"), c("E2C29E")
+INK = c("8A7A99")
+
+# верх стен (0,0,32,32): кремовые обои, маленькие розовые сердечки в шахматку
+rect(0, 0, 32, 32, CREAM)
+heart = [".X.X.", "XXXXX", ".XXX.", "..X.."]
+for (hx, hy) in [(3, 4), (19, 4), (11, 20), (27, 20)]:
+    for j, row in enumerate(heart):
+        for i, ch in enumerate(row):
+            if ch == "X":
+                px[(hx + i) % 32, (hy + j) % 32] = PINK
 for y in range(32):
     for x in range(32):
-        px[x, y] = stripe if (x // 4) % 2 == 0 else base
-for (x, y) in [(5, 5), (21, 13), (13, 25), (29, 29)]:
-    for dx, dy in [(0, -1), (-1, 0), (1, 0), (0, 1)]:
-        px[(x + dx) % 32, (y + dy) % 32] = dot
-    px[x, y] = hexc("FFF4E6")
+        if (x + y * 3) % 16 == 0 and px[x, y] == CREAM:
+            px[x, y] = PEACH
 
-# доски пола (32,0,32,32): четыре доски, швы, волокна
-plank = [hexc("D69A62"), hexc("C98A52"), hexc("DDA56E"), hexc("CF9058")]
+# панели снизу (32,0,32,32): мятные доски, тени швов
+for y in range(32):
+    for x in range(32):
+        px[32 + x, y] = MINT if x % 8 not in (0, 7) else MINT2
+        if x % 8 == 1:
+            px[32 + x, y] = mix(MINT, c("FFFFFF"), 0.45)
+
+# пол (64,0,32,32): светлое дерево, мягкие швы
 for y in range(32):
     p = y // 8
     for x in range(32):
-        c = plank[(p + (1 if x >= (12 + p * 9) % 32 else 0)) % 4]
-        if random.random() < 0.08:
-            c = mix(c, hexc("A86A3A"), 0.35)
-        px[32 + x, y] = c
+        col = [WOOD, mix(WOOD, WOOD2, 0.5), WOOD, mix(WOOD, c("FFFFFF"), 0.25)][(p + (1 if x >= (10 + p * 11) % 32 else 0)) % 4]
+        if random.random() < 0.05:
+            col = mix(col, WOOD2, 0.6)
+        px[64 + x, y] = col
     if y % 8 == 7:
-        for x in range(32):
-            px[32 + x, y] = hexc("9C6436")
+        rect(64, y, 32, 1, WOOD2)
 for p in range(4):
-    sx = (12 + p * 9) % 32
-    for y in range(p * 8, p * 8 + 7):
-        px[32 + sx, y] = hexc("A86E3E")
+    sx = (10 + p * 11) % 32
+    rect(64 + sx, p * 8, 1, 7, WOOD2)
 
-# плинтус (64,0,32,8)
-rect(64, 0, 32, 8, hexc("FFF6EC"))
-rect(64, 0, 32, 1, hexc("FFFFFF"))
-rect(64, 7, 32, 1, hexc("E2CDB6"))
+# небо днём (96,0,32,32): голубой градиент и пушистые облака
+for y in range(32):
+    rect(96, y, 32, 1, mix(c("9FD6FF"), c("DDF2FF"), y / 31))
+for (cx, cy, r) in [(104, 12, 4), (109, 10, 5), (114, 12, 4), (118, 24, 3), (122, 23, 3.5), (100, 25, 2.5)]:
+    disc(cx, cy, r, c("FFFFFF"))
+disc(122, 6, 3.5, c("FFE79A"))
 
-# дерево мебели (64,8,16,16)
-for y in range(16):
-    for x in range(16):
-        c = hexc("B77A4B") if (x + (y // 4) * 3) % 7 else hexc("A56B3F")
-        px[64 + x, 8 + y] = c
-rect(64, 8, 16, 1, hexc("CF9563"))
+# небо ночью (96,32,32,32): синий градиент, звёзды, месяц
+for y in range(32):
+    rect(96, 32 + y, 32, 1, mix(c("2B2F6B"), c("5A4E9C"), y / 31))
+for (sx, sy) in [(99, 36), (106, 41), (115, 35), (124, 44), (101, 52), (119, 55), (110, 58), (125, 38)]:
+    px[sx, sy] = c("FFF6D8")
+disc(118, 44, 4.5, c("FFF2C4"))
+disc(120, 42.5, 4.0, mix(c("2B2F6B"), c("5A4E9C"), 0.35))
 
-# тёмный металл/дерево (80,8,16,16)
-rect(80, 8, 16, 16, hexc("5B4A57"))
-rect(80, 8, 16, 1, hexc("74626F"))
-
-# полка с книгами (96,0,32,32): две полки, корешки
-rect(96, 0, 32, 32, hexc("8E5A35"))
-rect(98, 2, 28, 13, hexc("5E3A22"))
-rect(98, 17, 28, 13, hexc("5E3A22"))
-cols = ["E85D75", "4FA3E0", "F2C14E", "62C370", "9B6DD6", "F08A4B", "E8E1D4", "3E7CB1"]
-for shelf, top in enumerate((2, 17)):
-    x = 99
-    i = shelf * 3
-    while x < 125:
-        w = 2 + (i * 5) % 3
-        h = 9 + (i * 7) % 4
-        if x + w > 125:
-            break
-        c = hexc(cols[i % len(cols)])
-        rect(x, top + 13 - h, w, h, c)
-        rect(x, top + 13 - h, w, 1, mix(c, hexc("FFFFFF"), 0.35))
-        rect(x, top + 13 - h + 3, w, 1, mix(c, hexc("000000"), 0.25))
-        x += w + (1 if i % 4 == 3 else 0)
-        i += 1
-
-# коврик (0,32,32,32): круглый, розовые кольца, прозрачный снаружи
+# коврик (0,32,32,32): круглый, розово-лавандовые кольца
 for y in range(32):
     for x in range(32):
         d = math.hypot(x - 15.5, y - 15.5)
         if d > 15.5:
             continue
-        c = hexc("FF9DB0") if d > 13 else hexc("FFC2CE") if d > 10.5 else hexc("FFB0C0") if d > 8 else hexc("FFD3DC")
-        if 13 < d < 13.9 or 8 < d < 8.8:
-            c = hexc("FFFFFF")
-        px[x, 32 + y] = c
+        col = PINK if d > 12.5 else LAV if d > 9.5 else c("FFE0EA") if d > 6 else LAV
+        if 12.5 < d < 13.3 or 6 < d < 6.7:
+            col = c("FFFFFF")
+        px[x, 32 + y] = col
 
-# подушка (32,32,16,16)
+# фасад комода (32,32,32,32): белый корпус, три пастельных ящика с ручками
+rect(32, 32, 32, 32, c("FFFFFF"))
+for k, col in enumerate((LAV, MINT, PINK)):
+    y = 34 + k * 10
+    rect(34, y, 28, 8, col)
+    rect(34, y, 28, 1, mix(col, c("FFFFFF"), 0.5))
+    rect(34, y + 7, 28, 1, mix(col, INK, 0.25))
+    rect(46, y + 3, 4, 2, c("FFFFFF"))
+
+# книжки (64,32,32,16)
+rect(64, 32, 32, 16, c("FFFFFF"))
+cols = [PINK, LAV2, MINT2, BUTTER, c("FFC9A8"), SKY]
+x = 65
+i = 0
+while x < 94:
+    w = 3 + i % 2
+    h = 11 + (i * 5) % 4
+    if x + w > 95:
+        break
+    col = cols[i % len(cols)]
+    rect(x, 47 - h, w, h, col)
+    rect(x, 47 - h + 2, w, 1, mix(col, c("FFFFFF"), 0.6))
+    x += w + 1
+    i += 1
+
+# канат когтеточки (64,48,16,16)
 for y in range(16):
     for x in range(16):
-        d = max(abs(x - 7.5), abs(y - 7.5))
-        c = hexc("7FD3D6") if d < 6.5 else hexc("5FBEC2")
-        px[32 + x, 32 + y] = c
-for i in range(2, 14, 2):
-    px[32 + i, 32 + 3] = hexc("B8F0F0"); px[32 + i, 32 + 12] = hexc("B8F0F0")
+        px[64 + x, 48 + y] = c("EBD2A8") if (x + y) % 4 < 2 else c("D9BB8C")
 
-# листья (48,32,16,16)
+# часы (80,48,16,16): круглые, лавандовая рамка
 for y in range(16):
     for x in range(16):
-        r = random.random()
-        px[48 + x, 32 + y] = hexc("4FB36A") if r < 0.45 else hexc("3E9C58") if r < 0.8 else hexc("7AD38C")
+        d = math.hypot(x - 7.5, y - 7.5)
+        if d <= 7.6:
+            px[80 + x, 48 + y] = LAV2 if d > 6.2 else c("FFFFFF")
+for k in range(12):
+    a = k * math.pi / 6
+    px[80 + int(7.5 + math.sin(a) * 5), 48 + int(7.5 - math.cos(a) * 5)] = INK if k % 3 == 0 else LAV
+rect(87, 52, 1, 4, INK)
+rect(87, 55, 3, 1, ROSE)
 
-# горшок (64,32,16,16)
-for y in range(16):
-    for x in range(16):
-        px[64 + x, 32 + y] = hexc("E07B4F") if y > 2 else hexc("F2956A")
-rect(64, 35, 16, 1, hexc("C4643C"))
+# мелкие плитки 16x16 (ряд y=64)
+def tile(tx, ty, fn):
+    for y in range(16):
+        for x in range(16):
+            px[tx + x, ty + y] = fn(x, y)
 
-# картина (80,32,16,16): рамка, холмы и солнце
-rect(80, 32, 16, 16, hexc("C98A52"))
-rect(81, 33, 14, 14, hexc("9FD8FF"))
-for x in range(14):
-    hgt = int(4 + 2 * math.sin(x * 0.7))
-    rect(81 + x, 47 - hgt, 1, hgt, hexc("7CC46B"))
-rect(90, 35, 2, 2, hexc("FFE070"))
 
-# шторы (96,32,16,16): складки
-for y in range(16):
-    for x in range(16):
-        px[96 + x, 32 + y] = hexc("FF9FB4") if (x // 2) % 2 == 0 else hexc("FF8AA3")
-rect(96, 32, 16, 1, hexc("FFC7D3"))
-
-# абажур (112,32,16,16)
-for y in range(16):
-    for x in range(16):
-        px[112 + x, 32 + y] = hexc("FFF1C9") if (x + y) % 5 else hexc("FFE6A8")
-
-# белый (124,124,4,4) — под цвет вершин (небо, солнце, рама окна)
-rect(124, 124, 4, 4, hexc("FFFFFF"))
+tile(0, 64, lambda x, y: c("FFFFFF") if y not in (0, 15) else c("F1E8F6"))                         # белая планка
+tile(16, 64, lambda x, y: LAV if (x // 2) % 2 == 0 else LAV2)                                       # шторы
+tile(32, 64, lambda x, y: [c("8FD9A8"), c("A8E6BC"), c("74C792")][(x * 3 + y * 5 + x * y) % 3])    # листья
+tile(48, 64, lambda x, y: MINT2 if y > 2 else MINT)                                                 # горшок
+tile(64, 64, lambda x, y: LAV if max(abs(x - 7.5), abs(y - 7.5)) < 6 else LAV2)                    # лежанка
+tile(80, 64, lambda x, y: ROSE if (x + y // 2) % 3 else PINK)                                       # клубок
+# картинка с лапкой (96,64) и с сердцем (112,64)
+tile(96, 64, lambda x, y: WOOD2 if x in (0, 15) or y in (0, 15) else c("FFF8EF"))
+for (x, y, r) in [(104, 74, 2.5), (100.5, 70, 1.2), (103, 68.5, 1.2), (106, 68.5, 1.2), (108.5, 70, 1.2)]:
+    disc(x, y, r, ROSE)
+tile(112, 64, lambda x, y: WOOD2 if x in (0, 15) or y in (0, 15) else MINT)
+for j, row in enumerate([".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]):
+    for i, ch in enumerate(row):
+        if ch == "X":
+            px[116 + i, 69 + j] = c("FF8FB1")
+# ряд y=80
+tile(0, 80, lambda x, y: WOOD if (x + y // 3) % 6 else WOOD2)                                       # светлое дерево
+tile(16, 80, lambda x, y: BUTTER if (x + y) % 4 else c("FFE59A"))                                    # абажур
+tile(32, 80, lambda x, y: [PINK, BUTTER, MINT, LAV][(x // 8) + 2 * (y // 8)])                        # лампочки гирлянды
+tile(48, 80, lambda x, y: PEACH if (x * 7 + y * 3) % 5 else c("FFD2BC"))                            # ворс площадки
+tile(64, 80, lambda x, y: c("FFFFFF"))                                                               # белый
+rect(124, 124, 4, 4, c("FFFFFF"))
 im.save(OUT)
 print("wrote", OUT)

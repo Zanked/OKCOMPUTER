@@ -119,49 +119,163 @@ final class CatAudio {
     }
 
     // ------------------------------------------------------------------ синтез голоса
-    /** mood: 0 обычный, 1 радостный (выше), 2 сердитый (ниже, отрывисто). */
+    /**
+     * Милый голосок: на каждый слог — «мяу» из формант (м → и → а → у): звонкий источник с гармониками через два
+     * резонатора, которые плывут как рот котёнка; высота поднимается и опускается, в вопросе — вверх.
+     * mood: 0 обычный, 1 радостный (выше), 2 сердитый (ниже, отрывисто, «мрр-я»).
+     */
     static short[] voice(String text, int mood) {
         String lower = text.toLowerCase(java.util.Locale.ROOT);
         String vowels = "аеёиоуыэюяaeiouy";
         java.util.List<float[]> syl = new java.util.ArrayList<>();    // {длительность, высота, пауза после}
-        float base = mood == 1 ? 760 : mood == 2 ? 480 : 640;
+        float base = mood == 1 ? 820 : mood == 2 ? 560 : 700;
         boolean ask = text.strip().endsWith("?"), shout = text.contains("!");
         int count = 0;
-        for (int i = 0; i < lower.length(); i++) {
+        for (int i = 0; i < lower.length() && count < 32; i++) {
             char c = lower.charAt(i);
             if (vowels.indexOf(c) >= 0) {
-                float h = base * (1 + ((c * 37 + count * 11) % 9 - 4) * 0.035F) * (shout ? 1.08F : 1);
-                syl.add(new float[] {mood == 2 ? 0.09F : 0.12F + (c % 3) * 0.015F, h, 0.025F});
+                float h = base * (1 + ((c * 37 + count * 11) % 9 - 4) * 0.03F) * (shout ? 1.06F : 1);
+                syl.add(new float[] {mood == 2 ? 0.13F : 0.17F + (c % 3) * 0.02F, h, 0.03F});
                 count++;
             } else if (c == ' ' || c == ',' || c == '.' || c == '!' || c == '?' || c == '…') {
-                if (!syl.isEmpty()) syl.get(syl.size() - 1)[2] = c == ' ' ? 0.06F : 0.14F;
+                if (!syl.isEmpty()) syl.get(syl.size() - 1)[2] = c == ' ' ? 0.07F : 0.16F;
             }
-            if (count >= 40) break;
         }
-        if (syl.isEmpty()) syl.add(new float[] {0.16F, base, 0.02F});
-        if (ask) syl.get(syl.size() - 1)[1] *= 1.25F;
+        if (syl.isEmpty()) syl.add(new float[] {0.22F, base, 0.02F});
         int total = 0;
-        for (float[] s : syl) total += (int) ((s[0] + s[2]) * RATE);
-        short[] out = new short[total + (int) (RATE * 0.05)];
+        for (float[] x : syl) total += (int) ((x[0] + x[2]) * RATE);
+        float[] buf = new float[total + (int) (RATE * 0.06)];
         int p = 0;
-        double phase = 0;
         for (int k = 0; k < syl.size(); k++) {
-            float[] s = syl.get(k);
-            int n = (int) (s[0] * RATE);
-            boolean last = k == syl.size() - 1;
-            for (int i = 0; i < n && p < out.length; i++, p++) {
-                float t = i / (float) n;
-                // «мя-у»: высота поднимается и чуть опускается, в конце вопроса — вверх
-                float glide = last && ask ? 0.9F + 0.45F * t : 0.92F + 0.3F * (float) Math.sin(Math.PI * Math.min(1, t * 1.3F)) - 0.08F * t;
-                double f = s[1] * glide * (1 + 0.02 * Math.sin(2 * Math.PI * 6 * i / RATE));
-                phase += 2 * Math.PI * f / RATE;
-                double w = Math.sin(phase) + 0.42 * Math.sin(2 * phase) + 0.18 * Math.sin(3 * phase) + 0.08 * Math.sin(4 * phase);
-                float envA = Math.min(1, t / 0.08F) * Math.min(1, (1 - t) / 0.3F);
-                out[p] = (short) (w * envA * 0.55 * 32767 / 1.68);
-            }
-            p += (int) (s[2] * RATE);
+            float[] x = syl.get(k);
+            int n = (int) (x[0] * RATE);
+            meow(buf, p, n, x[1], k == syl.size() - 1 && ask, mood);
+            p += n + (int) (x[2] * RATE);
         }
+        return normalize(buf, 0.62F);
+    }
+
+    /** Одно «мяу» длиной n сэмплов с основной частотой f0, начиная с позиции at. */
+    private static void meow(float[] out, int at, int n, float f0, boolean ask, int mood) {
+        double phase = 0, y1a = 0, y1b = 0, y2a = 0, y2b = 0;
+        long seed = (long) (f0 * 1000);
+        float fs = mood == 2 ? 1.0F : 1.15F;                            // форманты котёнка — выше взрослых
+        for (int i = 0; i < n && at + i < out.length; i++) {
+            float t = i / (float) n;
+            float glide = ask ? 0.9F + 0.5F * t : 0.86F + 0.32F * (float) Math.sin(Math.PI * Math.min(1, t * 1.25F)) - 0.1F * t;
+            double f = f0 * glide * (1 + 0.025 * Math.sin(2 * Math.PI * 5.5 * i / RATE));
+            phase += 2 * Math.PI * f / RATE;
+            // источник: гармоники 1/k до ~5.5 кГц
+            int harm = Math.max(1, Math.min(10, (int) (5500 / f)));
+            double src = 0;
+            for (int h = 1; h <= harm; h++) src += Math.sin(h * phase) / h;
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            src += ((seed >>> 40) / (double) (1L << 24) - 0.5) * 0.08;  // лёгкое придыхание
+            // форманты м → и → а → у
+            float f1, f2;
+            if (t < 0.14F) {
+                f1 = 300;
+                f2 = 1900;
+            } else if (t < 0.45F) {
+                float k = (t - 0.14F) / 0.31F;
+                f1 = 320 + (mood == 2 ? 640 : 560) * k;
+                f2 = 2600 - 900 * k;
+            } else {
+                float k = (t - 0.45F) / 0.55F;
+                f1 = (mood == 2 ? 960 : 880) - 480 * k;
+                f2 = 1700 - 850 * k;
+            }
+            f1 *= fs;
+            f2 *= fs;
+            double r1 = Math.exp(-Math.PI * 110 / RATE), r2 = Math.exp(-Math.PI * 170 / RATE);
+            double a1 = 2 * r1 * Math.cos(2 * Math.PI * f1 / RATE), b1 = -r1 * r1;
+            double a2 = 2 * r2 * Math.cos(2 * Math.PI * f2 / RATE), b2 = -r2 * r2;
+            double o1 = (1 - r1) * src + a1 * y1a + b1 * y1b;
+            y1b = y1a;
+            y1a = o1;
+            double o2 = (1 - r2) * src + a2 * y2a + b2 * y2b;
+            y2b = y2a;
+            y2a = o2;
+            float env = Math.min(1, t / 0.07F) * Math.min(1, (1 - t) / 0.28F) * (t < 0.12F ? 0.45F : 1);
+            out[at + i] += (float) ((o1 + 0.75 * o2 + 0.03 * src) * env);
+        }
+    }
+
+    private static short[] normalize(float[] f, float peakTo) {
+        float peak = 1e-6F;
+        for (float v : f) peak = Math.max(peak, Math.abs(v));
+        float g = peakTo * 32767 / peak;
+        short[] out = new short[f.length];
+        for (int i = 0; i < f.length; i++) out[i] = (short) Math.max(-32767, Math.min(32767, f[i] * g));
         return out;
+    }
+
+    // ------------------------------------------------------------------ короткие звуки (не перебивают голос)
+    /** Мягкий «буп» для кнопок. */
+    static short[] pop(float pitch) {
+        int n = (int) (RATE * 0.07);
+        float[] f = new float[n];
+        double ph = 0;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n;
+            ph += 2 * Math.PI * (520 + 420 * t) * pitch / RATE;
+            f[i] = (float) (Math.sin(ph) * Math.min(1, t / 0.08F) * (1 - t) * (1 - t));
+        }
+        return normalize(f, 0.4F);
+    }
+
+    /** Тихий шажок лапки. */
+    static short[] pat(float pitch) {
+        int n = (int) (RATE * 0.045);
+        float[] f = new float[n];
+        double ph = 0;
+        long seed = 99;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n;
+            ph += 2 * Math.PI * (210 - 110 * t) * pitch / RATE;
+            seed = seed * 6364136223846793005L + 1442695040888963407L;
+            float noise = ((seed >>> 40) / (float) (1L << 24) - 0.5F) * (t < 0.15F ? 0.6F : 0.05F);
+            f[i] = (float) ((Math.sin(ph) * 0.9 + noise) * Math.pow(1 - t, 3));
+        }
+        return normalize(f, 0.35F);
+    }
+
+    /** «Ням»: короткое закрытое мычание с причмокиванием. */
+    static short[] nom() {
+        int n = (int) (RATE * 0.16);
+        float[] f = new float[n];
+        double ph = 0;
+        for (int i = 0; i < n; i++) {
+            float t = i / (float) n;
+            ph += 2 * Math.PI * (430 + 120 * (float) Math.sin(Math.PI * t)) / RATE;
+            double v = Math.sin(ph) + 0.3 * Math.sin(2 * ph);
+            f[i] = (float) (v * Math.min(1, t / 0.1F) * Math.min(1, (1 - t) / 0.4F));
+        }
+        return normalize(f, 0.4F);
+    }
+
+    /** Проиграть короткий звук отдельно от голоса. */
+    static void sfx(short[] pcm, float volume) {
+        if (pcm == null || pcm.length == 0 || volume <= 0.001F) return;
+        float vol = Math.max(0, Math.min(1, volume));
+        Thread t = new Thread(() -> {
+            try (SourceDataLine line = (SourceDataLine) AudioSystem.getLine(new DataLine.Info(SourceDataLine.class, FMT))) {
+                line.open(FMT, 2048);
+                line.start();
+                byte[] b = new byte[pcm.length * 2];
+                for (int i = 0; i < pcm.length; i++) {
+                    int v = Math.round(pcm[i] * vol);
+                    b[i * 2] = (byte) v;
+                    b[i * 2 + 1] = (byte) (v >> 8);
+                }
+                line.write(b, 0, b.length);
+                line.drain();
+            } catch (Exception | LinkageError ignored) {
+                // нет звука — не страшно
+            }
+        }, "ryzhik-sfx");
+        t.setDaemon(true);
+        t.start();
     }
 
     // ------------------------------------------------------------------ микрофон

@@ -14,7 +14,11 @@ public final class ModTabs {
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAIN = TABS.register("main",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup.retrotech"))
-                    .icon(() -> new ItemStack(ModBlocks.COMPUTER_HONEY.get()))
+                    .icon(() -> new ItemStack(ModItems.PHONE.get()))
+                    // свой пастельный фон с той же раскладкой ячеек, лавандовый заголовок
+                    .backgroundTexture(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/creative_tab.png"))
+                    .withLabelColor(0x6A4F9E)
+                    .withSlotColor(0x80FFFFFF)
                     .displayItems((params, out) -> {
                         ModItems.COMPUTERS.forEach(item -> out.accept(item.get()));
                         ModItems.PHONES.forEach(item -> out.accept(item.get()));

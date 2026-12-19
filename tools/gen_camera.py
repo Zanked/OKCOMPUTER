@@ -10,7 +10,7 @@ model = {
     "parent": "builtin/entity",
     "gui_light": "front",
     "display": {
-        "gui": {"rotation": [15, 155, 0], "translation": [0, -0.5, 0], "scale": [1.55, 1.55, 1.55]},
+        "gui": {"rotation": [15, 155, 0], "translation": [0, -0.5, 0], "scale": [1.2, 1.2, 1.2]},
         "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.7, 0.7, 0.7]},
         "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1.4, 1.4, 1.4]},
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},

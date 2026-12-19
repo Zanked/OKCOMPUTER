@@ -11,7 +11,7 @@ model = {
     "gui_light": "front",
     "textures": {"particle": "retrotech:item/phone"},
     "display": {
-        "gui": {"rotation": [20, -30, 0], "translation": [0, 0, 0], "scale": [1.7, 1.7, 1.7]},
+        "gui": {"rotation": [20, -30, 0], "translation": [0, 0, 0], "scale": [1.3, 1.3, 1.3]},
         "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.8, 0.8, 0.8]},
         "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1.5, 1.5, 1.5]},
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},

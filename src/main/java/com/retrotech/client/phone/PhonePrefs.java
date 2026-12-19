@@ -29,7 +29,7 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:cat", "a:store", "a:settings"};
+    static final String[] APPS = {"a:phone", "a:msgs", "a:music", "a:notes", "a:bank", "a:cat", "a:blocks", "a:bird", "a:snake", "a:store", "a:settings"};
     /** Встроены только «Настройки» и PearStore — остальное скачивают в нём. */
     static final List<String> BUILTIN = List.of("a:settings", "a:store");
 
@@ -62,6 +62,8 @@ final class PhonePrefs {
         /** Игра «Рыжик»: сытость и радость (0..100) и когда считали в последний раз. */
         int catFood = 70, catJoy = 70;
         long catAt;
+        /** Рекорды игр: id игры → очки. */
+        Map<String, Integer> best = new HashMap<>();
     }
 
     static boolean installed(P p, String id) {
@@ -157,7 +159,8 @@ final class PhonePrefs {
             p.home = defaultHome();
             p.dock = new ArrayList<>(List.of("a:store", "a:settings"));
         }
-        if (p.installed == null) p.installed = new ArrayList<>();      // новый (или прежний) телефон — только встроенное
+        if (p.installed == null) p.installed = new ArrayList<>();
+        if (p.best == null) p.best = new HashMap<>();      // новый (или прежний) телефон — только встроенное
         p.appearance = Math.floorMod(p.appearance, 3);
         p.accent = Math.floorMod(p.accent, 8);
         p.tint = Math.floorMod(p.tint, 8);

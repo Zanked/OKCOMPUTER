@@ -39,6 +39,9 @@ final class PhoneOs {
     private final PhoneNotes notes = new PhoneNotes();
     private final PhoneStore store;
     private final PhoneCat cat;
+    private final GameBlocks blocks;
+    private final GameBird bird;
+    private final GameSnake snake;
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
     /** Щелчки включены (из настроек этого телефона; обновляется каждый кадр). */
@@ -60,6 +63,9 @@ final class PhoneOs {
         this.homeScreen = new PhoneHome(this, color);
         this.store = new PhoneStore(color, this);
         this.cat = new PhoneCat(color);
+        this.blocks = new GameBlocks(color);
+        this.bird = new GameBird(color);
+        this.snake = new GameSnake(color);
         scanMusic();
     }
 
@@ -93,6 +99,9 @@ final class PhoneOs {
             case "a:notes" -> notes;
             case "a:store" -> store;
             case "a:cat" -> cat;
+            case "a:blocks" -> blocks;
+            case "a:bird" -> bird;
+            case "a:snake" -> snake;
             case "a:settings" -> settings;
             default -> null;
         };

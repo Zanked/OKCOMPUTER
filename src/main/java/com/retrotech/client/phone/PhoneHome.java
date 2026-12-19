@@ -82,6 +82,8 @@ final class PhoneHome {
     private int swipeDX;
     private final List<Object[]> libIcons = new ArrayList<>();
     private String libDownId;
+    private float libScroll, libTarget, libMax, libStart;
+    private boolean libScrolling;
     /** Недавно открытые приложения (для папки «Недавние»). */
     private final List<String> recent = new ArrayList<>();
     /** В этом кадре поверх открыто меню или лист — нижние кнопки не нажимаются. */
@@ -486,6 +488,9 @@ final class PhoneHome {
             case "a:notes" -> OsAtlas.APP_NOTES;
             case "a:store" -> OsAtlas.APP_STORE;
             case "a:cat" -> OsAtlas.APP_CAT;
+            case "a:blocks" -> OsAtlas.APP_BLOCKS;
+            case "a:bird" -> OsAtlas.APP_BIRD;
+            case "a:snake" -> OsAtlas.APP_SNAKE;
             default -> OsAtlas.APP_SETTINGS;
         };
     }
@@ -514,6 +519,9 @@ final class PhoneHome {
             case "a:notes" -> tr("os.retrotech.phone.app.notes");
             case "a:store" -> tr("os.retrotech.app.store");
             case "a:cat" -> tr("os.retrotech.phone.app.cat");
+            case "a:blocks" -> tr("os.retrotech.phone.app.blocks");
+            case "a:bird" -> tr("os.retrotech.phone.app.bird");
+            case "a:snake" -> tr("os.retrotech.phone.app.snake");
             default -> tr("os.retrotech.phone.w." + id.substring(2));
         };
     }
@@ -962,6 +970,7 @@ final class PhoneHome {
             if (in(b[0], b[1], b[2], b[3], x, y)) libDownId = (String) r[0];
         }
         swipeDX = 0;
+        libScrolling = false;
         gStart = gTarget;
         gDownId = null;
         if (gallery && galleryAt > 0 && System.nanoTime() - galleryAt > 2.6e8) {
@@ -978,6 +987,16 @@ final class PhoneHome {
         curY = y;
         if (Math.abs(x - downX) > 2 || Math.abs(y - downY) > 2) moved = true;
         if (drag != null && drag.kind == 3) return;                    // тащим из листа — просто следуем
+        // библиотека: вести вверх-вниз — прокрутка папок
+        if (page == 1 && !listMode && !swiping && (libScrolling || Math.abs(y - downY) > 5 && Math.abs(y - downY) > Math.abs(x - downX))) {
+            if (!libScrolling) {
+                libScrolling = true;
+                libStart = libTarget;
+                libDownId = null;
+            }
+            libTarget = Math.max(0, Math.min(libMax, libStart - (y - downY)));
+            return;
+        }
         if (!editing && !gallery && menu == null && drag == null && (swiping || Math.abs(x - downX) > 8 && Math.abs(x - downX) > Math.abs(y - downY) * 1.2F)) {
             swiping = true;
             swipeDX = x - downX;
@@ -1020,6 +1039,13 @@ final class PhoneHome {
     void release(int x, int y) {
         curX = x;
         curY = y;
+        if (libScrolling) {                                             // папки листаются рядами: к началу или к концу
+            libScrolling = false;
+            libTarget = Math.max(0, Math.min(libMax, Math.round(libTarget / 64F) * 64));
+            down = false;
+            longFired = false;
+            return;
+        }
         if (swiping) {
             swiping = false;
             if (swipeDX < -W / 5) setPage(1);
@@ -1065,7 +1091,8 @@ final class PhoneHome {
 
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
-            {"recent"}, {"social", "a:phone", "a:msgs"}, {"media", "a:music", "a:cat"}, {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
+            {"recent"}, {"social", "a:phone", "a:msgs"}, {"games", "a:cat", "a:blocks", "a:bird", "a:snake"}, {"media", "a:music"},
+            {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();
@@ -1103,14 +1130,28 @@ final class PhoneHome {
             }
             return;
         }
+        libScroll += (libTarget - libScroll) * 0.35F;
+        if (Math.abs(libTarget - libScroll) < 0.05F) libScroll = libTarget;
+        List<List<String>> folders = new ArrayList<>();
+        List<String> names = new ArrayList<>();
         for (int k = 0; k < FOLDERS.length; k++) {
-            int cx = 8 + (k % 2) * 58, cy = 33 + (k / 2) * 64;
             List<String> apps = new ArrayList<>();
             if (k == 0) {                                               // «Недавние»: открытые последними, дальше остальные
                 apps.addAll(recent);
                 for (String a : PhonePrefs.APPS) if (!apps.contains(a)) apps.add(a);
             } else for (int i = 1; i < FOLDERS[k].length; i++) apps.add(FOLDERS[k][i]);
             apps.removeIf(a -> !PhonePrefs.installed(prefs(), a));      // в библиотеке — только скачанное
+            if (apps.isEmpty()) continue;                               // пустые папки не показываем
+            folders.add(apps);
+            names.add(FOLDERS[k][0]);
+        }
+        int extraH = Math.max(0, 33 + ((folders.size() + 1) / 2) * 64 - (H - 4));
+        libMax = (extraH + 63) / 64 * 64;                                 // прокрутка рядами: ряд виден целиком
+        libTarget = Math.min(libTarget, libMax);
+        for (int k = 0; k < folders.size(); k++) {
+            int cx = 8 + (k % 2) * 58, cy = 33 + (k / 2) * 64 - Math.round(libScroll);
+            if (cy < 30 || cy > H) continue;                               // ряд уехал под поиск — прячем целиком
+            List<String> apps = folders.get(k);
             glassCardS(g, cx, cy, 50, 50);
             for (int i = 0; i < Math.min(4, apps.size()); i++) {
                 String id = apps.get(i);
@@ -1120,7 +1161,7 @@ final class PhoneHome {
                 libIcons.add(new Object[] {id, new int[] {ix, iy, 18, 18}});
                 if (live) hits.add(new Hit(ix - 1, iy - 1, 20, 20, () -> open(id, ix, iy, 18, 18)));
             }
-            textCentered(g, tr("os.retrotech.phone.lib." + FOLDERS[k][0]), cx + 25, cy + 53, WHITE, false, 56);
+            textCentered(g, tr("os.retrotech.phone.lib." + names.get(k)), cx + 25, cy + 53, WHITE, false, 56);
         }
     }
 
@@ -1141,5 +1182,6 @@ final class PhoneHome {
 
     void scroll(double delta) {
         if (gallery) gTarget = Math.max(0, Math.min(gMax, gTarget - (float) delta * 14));
+        else libTarget = Math.max(0, Math.min(libMax, libTarget - Math.signum((float) delta) * 64));
     }
 }

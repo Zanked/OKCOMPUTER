@@ -33,10 +33,14 @@ public class CanBlock extends HorizontalDirectionalBlock {
     private static final double[][][] POS = {
             {{8, 8}}, {{4.75, 8}, {11.25, 8}}, {{4.75, 5}, {11.25, 5}, {8, 11.25}},
             {{4.75, 4.75}, {11.25, 4.75}, {4.75, 11.25}, {11.25, 11.25}}};
-    @SuppressWarnings("unchecked")
-    private static final Map<Direction, VoxelShape>[] SHAPES = new Map[4];
+    /** Хитбоксы по высоте тары (банка, бутылка, пакет) — считаются один раз на высоту. */
+    private static final Map<Double, Map<Direction, VoxelShape>[]> CACHE = new java.util.HashMap<>();
+    private final Map<Direction, VoxelShape>[] shapes;
 
-    static {
+    @SuppressWarnings("unchecked")
+    private static synchronized Map<Direction, VoxelShape>[] shapes(double height) {
+        return CACHE.computeIfAbsent(height, hh -> {
+        Map<Direction, VoxelShape>[] SHAPES = new Map[4];
         for (int n = 0; n < 4; n++) {
             Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -46,16 +50,23 @@ public class CanBlock extends HorizontalDirectionalBlock {
                     for (int r = 0; r < Math.floorMod(d.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4); r++) {
                         double t = x; x = -z; z = t;
                     }
-                    s = Shapes.or(s, Block.box(x + 8 - 3, 0, z + 8 - 3, x + 8 + 3, 11.5, z + 8 + 3));
+                    s = Shapes.or(s, Block.box(x + 8 - 3, 0, z + 8 - 3, x + 8 + 3, hh, z + 8 + 3));
                 }
                 m.put(d, s.optimize());
             }
             SHAPES[n] = m;
         }
+        return SHAPES;
+        });
     }
 
     public CanBlock(Properties props) {
+        this(props, 11.5);
+    }
+
+    public CanBlock(Properties props, double height) {
         super(props);
+        this.shapes = shapes(height);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(COUNT, 1));
     }
 
@@ -83,7 +94,7 @@ public class CanBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        return SHAPES[state.getValue(COUNT) - 1].get(state.getValue(FACING));
+        return shapes[state.getValue(COUNT) - 1].get(state.getValue(FACING));
     }
 
     @Override

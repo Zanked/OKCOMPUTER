@@ -31,7 +31,9 @@ FONT = {
     "I": ["111", "010", "010", "010", "111"], "L": ["100", "100", "100", "100", "111"], "M": ["101", "111", "111", "101", "101"],
     "N": ["101", "111", "111", "111", "101"], "O": ["010", "101", "101", "101", "010"], "P": ["110", "101", "110", "100", "100"],
     "R": ["110", "101", "110", "101", "101"], "S": ["011", "100", "010", "001", "110"], "U": ["101", "101", "101", "101", "011"],
-    "Y": ["101", "101", "010", "010", "010"], "Z": ["111", "001", "010", "100", "111"], " ": ["000"] * 5,
+    "Y": ["101", "101", "010", "010", "010"], "H": ["101", "101", "111", "101", "101"], "K": ["101", "101", "110", "101", "101"],
+    "F": ["111", "100", "110", "100", "100"], "W": ["101", "101", "111", "111", "101"], "Q": ["010", "101", "101", "110", "011"],
+    "T": ["111", "010", "010", "010", "010"], "V": ["101", "101", "101", "101", "010"], "X": ["101", "101", "010", "101", "101"], "Z": ["111", "001", "010", "100", "111"], " ": ["000"] * 5,
 }
 
 class Label:
@@ -129,6 +131,175 @@ def label_lime():
         L.text("POP", cx, 11, (250, 246, 130))
     return L.shade()
 
+
+# ------------------------------------------------------------------ пиво, бутылки, молоко, виски
+def label_beer():
+    L = Label((120, 200, 230))
+    for y in range(20):
+        for x in range(40):
+            t = y / 19
+            L.a[y, x] = (130 + 96 * t, 206 - 40 * t, 232 - 150 * t)          # небесный → золотой
+    L.rect(0, 0, 40, 1, (230, 244, 250)); L.rect(0, 18, 40, 20, (150, 104, 40))
+    hop = ["..a..", ".aba.", "abbba", ".aba.", "..a.."]
+    for cx in (GAP1, GAP2):
+        L.sprite(hop, cx, 9, {"a": (60, 120, 50), "b": (130, 190, 80)})
+    for cx in (FRONT, BACK):
+        L.text("HOP", cx, 4, (255, 255, 255))
+        L.text("BEER", cx, 11, (255, 250, 236))
+    return L.shade()
+
+def bottle_body(base, alpha, band, band_rows, logo, logo_col, sub, sub_col, icon, icon_pal):
+    """Пластиковая бутылка: полупрозрачный корпус с рёбрами и непрозрачная этикетка-лента."""
+    a = np.zeros((16, 40, 4), np.float32)
+    for y in range(16):
+        for x in range(40):
+            k = 1.12 if x % 5 == 1 else 0.92 if x % 5 == 4 else 1.0             # блик и тень на гранях
+            rib = 0.9 if y in (2, 13) else 1.0
+            a[y, x] = (base[0] * k * rib, base[1] * k * rib, base[2] * k * rib, alpha)
+    L = Label(band); L.a = np.zeros((20, 40, 3), np.float32); L.a[:] = band
+    y0, y1 = band_rows
+    ty = (y1 - y0 - 5) // 2
+    for cx in (FRONT, BACK):
+        L.text(logo, cx, ty, logo_col)
+    for cx in (GAP1, GAP2):
+        L.sprite(icon, cx, (y1 - y0) // 2, icon_pal)
+    a[y0:y1, :, :3] = L.a[0:y1 - y0]; a[y0:y1, :, 3] = 255
+    a[y0, :, :3] *= 0.85; a[y1 - 1, :, :3] *= 0.85
+    return a
+
+def bottle_sheet(body, plastic, cap):
+    t = np.zeros((64, 64, 4), np.float32)
+    t[0:16, 0:40] = body
+    for y in range(16, 24):                                                 # плечи и горлышко — тот же пластик
+        for x in range(0, 40):
+            k = 1.1 if x % 4 == 1 else 0.94
+            t[y, x] = (plastic[0] * k, plastic[1] * k, plastic[2] * k, plastic[3])
+    for y in range(24, 40):                                                 # крышка
+        for x in range(0, 16):
+            k = 0.9 if x % 3 == 0 else 1.0
+            if y < 26: k *= 1.15
+            t[y, x] = (cap[0] * k, cap[1] * k, cap[2] * k, 255)
+    for y in range(40, 56):                                                 # дно
+        for x in range(0, 16):
+            t[y, x] = (plastic[0] * 0.85, plastic[1] * 0.85, plastic[2] * 0.85, plastic[3])
+    return Image.fromarray(np.clip(t, 0, 255).astype(np.uint8), "RGBA")
+
+def uvb(x0, y0, x1, y1): return [round(x0 / 4, 4), round(y0 / 4, 4), round(x1 / 4, 4), round(y1 / 4, 4)]   # лист 64x64
+
+def plastic_bottle(cx, cz):
+    els = []
+    els += octagon(cx, cz, W * 0.9, 0, 0.6, lambda k: uvb(5 * k, 16, 5 * k + 5, 17), cap_down=uvb(0, 40, 16, 56), name="base")
+    els += octagon(cx, cz, W, 0.6, 8.6, lambda k: uvb(5 * k, 0, 5 * k + 5, 16), cap_up=uvb(0, 40, 16, 56), name="body")
+    els += octagon(cx, cz, W * 0.78, 8.6, 9.8, lambda k: uvb(4 * k, 17, 4 * k + 4, 20), cap_up=uvb(0, 40, 16, 56), name="shoulder")
+    els += octagon(cx, cz, W * 0.46, 9.8, 11.4, lambda k: uvb(2 * k, 20, 2 * k + 2, 23), name="neck")
+    els.append({"name": "collar", "from": [cx - 1.7, 11.0, cz - 1.7], "to": [cx + 1.7, 11.3, cz + 1.7],
+                "faces": {d: face(uvb(0, 24, 16, 26)) for d in ("north", "south", "east", "west", "up", "down")}})
+    els.append({"name": "cap", "from": [cx - 1.5, 11.3, cz - 1.5], "to": [cx + 1.5, 12.9, cz + 1.5],
+                "faces": {d: face(uvb(0, 26, 12, 32) if d != "up" else uvb(0, 32, 12, 38)) for d in ("north", "south", "east", "west", "up")}})
+    return els
+
+def label_whiskey():
+    t = np.zeros((32, 64, 4), np.float32)
+    for y in range(32):
+        for x in range(64):
+            t[y, x] = (176, 92, 26, 205)                                     # янтарное стекло
+    for y in range(0, 16):                                                  # бока корпуса: стекло с бликом
+        for x in range(0, 44):
+            k = 1.25 if x % 11 == 2 else 1.0
+            t[y, x] = (186 * k, 98 * k, 30 * k, 205)
+    for face_x in (0, 22):                                                  # этикетка спереди и сзади (11 px)
+        for y in range(3, 13):
+            for x in range(face_x + 1, face_x + 10):
+                edge = y in (3, 12) or x in (face_x + 1, face_x + 9)
+                t[y, x] = (110, 70, 34, 255) if edge else (238, 224, 190, 255)
+        leaf = ["..a..", ".aaa.", "aabaa", ".aba.", "..b.."]                  # дубовый лист и строчки «текста»
+        for j, row in enumerate(leaf):
+            for q, ch in enumerate(row):
+                if ch != ".": t[4 + j, face_x + 3 + q] = ((96, 120, 50, 255) if ch == "a" else (110, 70, 34, 255))
+        for x in range(face_x + 3, face_x + 8): t[10, x] = (110, 70, 34, 255)
+        for x in range(face_x + 3, face_x + 8): t[11, x] = (180, 120, 50, 255)
+    for y in range(16, 32):                                                 # пробка — чёрная с золотой полосой
+        for x in range(44, 56):
+            t[y, x] = (30, 26, 24, 255) if y != 20 else (200, 160, 70, 255)
+    return Image.fromarray(np.clip(t, 0, 255).astype(np.uint8), "RGBA")
+
+def uvw(x0, y0, x1, y1): return [round(x0 / 4, 4), round(y0 / 2, 4), round(x1 / 4, 4), round(y1 / 2, 4)]   # лист 64x32
+
+def whiskey_bottle(cx, cz):
+    w = 5.5 / 2
+    body = {"north": uvw(0, 0, 11, 16), "east": uvw(11, 0, 22, 16), "south": uvw(22, 0, 33, 16), "west": uvw(33, 0, 44, 16),
+            "up": uvw(44, 0, 55, 11), "down": uvw(44, 0, 55, 11)}
+    els = [{"name": "body", "from": [cx - w, 0, cz - w], "to": [cx + w, 8, cz + w], "faces": {d: face(u, "down" if d == "down" else None) for d, u in body.items()}}]
+    els.append({"name": "shoulder", "from": [cx - 2.1, 8, cz - 2.1], "to": [cx + 2.1, 9, cz + 2.1],
+                "faces": {d: face(uvw(0, 16, 8, 18)) for d in ("north", "south", "east", "west", "up")}})
+    els.append({"name": "neck", "from": [cx - 0.9, 9, cz - 0.9], "to": [cx + 0.9, 12, cz + 0.9],
+                "faces": {d: face(uvw(8, 16, 12, 22)) for d in ("north", "south", "east", "west")}})
+    els.append({"name": "cork", "from": [cx - 1.05, 11.6, cz - 1.05], "to": [cx + 1.05, 13.6, cz + 1.05],
+                "faces": {d: face(uvw(44, 16, 48, 20) if d != "up" else uvw(48, 22, 52, 26)) for d in ("north", "south", "east", "west", "up")}})
+    return els
+
+def milk_sheet():
+    t = np.zeros((32, 64, 4), np.float32); t[..., 3] = 255
+    blue, blue_d, white = (60, 150, 222), (40, 120, 196), (246, 244, 236)
+    for fx in (0, 12, 24, 36):                                              # 4 стенки по 12x20
+        for y in range(20):
+            for x in range(fx, fx + 12):
+                wave = 15 + int(1.6 * math.sin((x - fx) * 0.9 + fx)) - (2 if (x - fx) in (3, 8) else 0)
+                t[y, x, :3] = blue if y >= wave else white
+        if fx in (0, 24):                                                   # перед и зад: надпись и корова
+            for i, ch in enumerate("MILK"):
+                pass
+    def text(t, s, x0, y0, c):
+        for i, ch in enumerate(s):
+            g = FONT.get(ch, FONT[" "])
+            for j, row in enumerate(g):
+                for q, b in enumerate(row):
+                    if b == "1": t[y0 + j, x0 + i * 3 + q - (0 if i == 0 else 0), :3] = c
+    for fx in (0, 24):
+        cow = ["aa......aa",
+               ".abbbbbba.",
+               "..bbbbbb..",
+               "..bcbbcb..",
+               "..bbbbbb..",
+               "..bddddb..",
+               "..bdedeb..",
+               "...bddb..."]
+        pal = {"a": (196, 150, 110), "b": (255, 255, 255), "c": (30, 30, 40), "d": (240, 176, 186), "e": (180, 100, 120)}
+        for j, row in enumerate(cow):
+            for q, ch in enumerate(row):
+                if ch != ".": t[3 + j, fx + 1 + q, :3] = pal[ch]
+        for j, row in enumerate(cow):                                        # контур синим
+            for q, ch in enumerate(row):
+                if ch == "b":
+                    nb = [(j + dj, q + dq) for dj, dq in ((0, 1), (0, -1), (1, 0), (-1, 0))]
+                    if any(not (0 <= y_ < len(cow) and 0 <= x_ < len(row)) or cow[y_][x_] in ".a" for y_, x_ in nb):
+                        t[3 + j, fx + 1 + q, :3] = blue_d
+        for x in range(fx + 3, fx + 9, 2): t[1, x, :3] = blue                   # точечки-капли
+    for y in range(0, 9):                                                   # скаты крыши
+        for x in range(48, 60):
+            t[y, x, :3] = blue if y > 0 else (120, 190, 240)
+    for y in range(9, 18):                                                  # торцы крыши
+        for x in range(48, 57):
+            t[y, x, :3] = blue_d
+    for y in range(20, 22):                                                 # гребень
+        for x in range(48, 60):
+            t[y, x, :3] = (236, 236, 236) if y == 20 else (210, 210, 214)
+    return Image.fromarray(np.clip(t, 0, 255).astype(np.uint8), "RGBA")
+
+def milk_carton(cx, cz):
+    w = 3.0
+    a = 6 / math.sqrt(2)
+    body = {"north": uvw(0, 0, 12, 20), "east": uvw(12, 0, 24, 20), "south": uvw(24, 0, 36, 20), "west": uvw(36, 0, 48, 20)}
+    els = [{"name": "body", "from": [cx - w, 0, cz - w], "to": [cx + w, 10, cz + w],
+            "faces": {**{d: face(u) for d, u in body.items()}, "down": face(uvw(48, 9, 57, 18), "down")}}]
+    els.append({"name": "roof", "from": [cx - w + 0.05, 10 - a / 2, cz - a / 2], "to": [cx + w - 0.05, 10 + a / 2, cz + a / 2],
+                "rotation": {"origin": [cx, 10, cz], "axis": "x", "angle": 45},
+                "faces": {"up": face(uvw(48, 0, 60, 9)), "north": face(uvw(48, 0, 60, 9)),
+                          "east": face(uvw(48, 9, 57, 18)), "west": face(uvw(48, 9, 57, 18))}})
+    els.append({"name": "fin", "from": [cx - w, 12.9, cz - 0.3], "to": [cx + w, 13.8, cz + 0.3],
+                "faces": {d: face(uvw(48, 20, 60, 22)) for d in ("north", "south", "east", "west", "up")}})
+    return els
+
 def sheet(label):
     t = np.zeros((SH, SW, 4), np.float32)
     t[0:20, 0:40, :3] = label; t[0:20, 0:40, 3] = 255
@@ -197,10 +368,22 @@ DISPLAY = {
 }
 
 DRINKS = {
-    "rubi_cola": (label_rubi, "Rubi Cola", "Руби-кола", "speed"),
-    "polar_cola": (label_polar, "Polar Cola", "Полар-кола", "haste"),
-    "sunny_soda": (label_sunny, "Sunny Soda", "Санни апельсиновая", "regeneration"),
-    "lime_pop": (label_lime, "Lime Pop", "Лайм-поп", "jump"),
+    # имя: (вид, текстура, en, ru, эффекты, остаётся, высота хитбокса)
+    "rubi_cola": ("can", label_rubi, "Rubi Cola", "Руби-кола", "speed:400", "can", 11.5),
+    "polar_cola": ("can", label_polar, "Polar Cola", "Полар-кола", "haste:400", "can", 11.5),
+    "sunny_soda": ("can", label_sunny, "Sunny Soda", "Санни апельсиновая", "regeneration:100", "can", 11.5),
+    "lime_pop": ("can", label_lime, "Lime Pop", "Лайм-поп", "jump:400", "can", 11.5),
+    "hop_beer": ("can", label_beer, "Hop Beer", "Пиво «Хмель»", "strength:300,nausea:100", "can", 11.5),
+    "spring_water": ("bottle", lambda: bottle_sheet(
+        bottle_body((150, 200, 240), 140, (240, 248, 255), (5, 11), "AQUA", (40, 120, 200), None, None,
+                    ["..a..", ".aba.", "abbba", ".aaa."], {"a": (40, 120, 200), "b": (140, 200, 250)}),
+        (160, 206, 242, 130), (40, 110, 200)), "Spring Water", "Родниковая вода", "", "bottle", 13.0),
+    "kiwi_fizz": ("bottle", lambda: bottle_sheet(
+        bottle_body((110, 200, 60), 190, (250, 236, 120), (4, 12), "KIWI", (60, 110, 30), "FIZZ", (200, 80, 40),
+                    [".aaa.", "abcba", "acdca", "abcba", ".aaa."], {"a": (110, 80, 40), "b": (120, 200, 60), "c": (30, 30, 20), "d": (230, 250, 200)}),
+        (110, 200, 60, 180), (40, 90, 30)), "Kiwi Fizz", "Киви-физз", "night_vision:600", "bottle", 13.0),
+    "old_oak": ("whiskey", label_whiskey, "Old Oak Whiskey", "Виски «Старый дуб»", "resistance:400,nausea:160", "glass", 13.6),
+    "milk_carton": ("carton", milk_sheet, "Milk", "Молоко", "cure", "none", 13.8),
 }
 
 def empty_can_icon():
@@ -219,15 +402,24 @@ for d in ("textures/block", "textures/item", "models/block", "models/item", "blo
 os.makedirs(f"{D_}/loot_table/blocks", exist_ok=True)
 lang = {"en_us": {}, "ru_ru": {}}
 quads = 0
-for name, (lab, en, ru, eff) in DRINKS.items():
-    sheet(lab()).save(f"{A_}/textures/block/{name}.png")
+MODEL = {"can": can, "bottle": plastic_bottle, "whiskey": whiskey_bottle, "carton": milk_carton}
+RENDER = {"can": "minecraft:cutout", "carton": "minecraft:cutout", "bottle": "minecraft:translucent", "whiskey": "minecraft:translucent"}
+def display_for(kind):
+    d = json.loads(json.dumps(DISPLAY))
+    if kind != "can":                                                       # высокие — чуть мельче и ниже
+        d["gui"] = {"rotation": [22, 200, 0], "translation": [0, 0.6, 0], "scale": [0.82, 0.82, 0.82]}
+        for k in ("firstperson_righthand", "firstperson_lefthand"): d[k]["scale"] = [0.6, 0.6, 0.6]
+    return d
+for name, (kind, lab, en, ru, eff, conv, height) in DRINKS.items():
+    img = lab()
+    (img if isinstance(img, Image.Image) else sheet(img)).save(f"{A_}/textures/block/{name}.png")
     variants = {}
     for n, pos in POS.items():
-        els = [e for (x, z) in pos for e in can(x, z)]
+        els = [e for (x, z) in pos for e in MODEL[kind](x, z)]
         quads += sum(len(e["faces"]) for e in els)
-        m = {"parent": "minecraft:block/block", "ambientocclusion": False, "render_type": "minecraft:cutout",
+        m = {"parent": "minecraft:block/block", "ambientocclusion": False, "render_type": RENDER[kind],
              "textures": {"t": f"{MOD}:block/{name}", "particle": f"{MOD}:block/{name}"}, "elements": els}
-        if n == 1: m["display"] = DISPLAY
+        if n == 1: m["display"] = display_for(kind)
         json.dump(m, open(f"{A_}/models/block/{name}_{n}.json", "w"), separators=(",", ":"))
         for f, r in {"north": 0, "east": 90, "south": 180, "west": 270}.items():
             v = {"model": f"{MOD}:block/{name}_{n}"}
@@ -241,12 +433,28 @@ for name, (lab, en, ru, eff) in DRINKS.items():
         for c in (2, 3, 4)]}]
     json.dump({"type": "minecraft:block", "pools": [{"rolls": 1, "entries": entries}]}, open(f"{D_}/loot_table/blocks/{name}.json", "w"), indent=2)
 empty_can_icon().save(f"{A_}/textures/item/empty_can.png")
+def empty_bottle_icon():
+    from PIL import ImageDraw
+    img = Image.new("RGBA", (32, 32), (0, 0, 0, 0)); d = ImageDraw.Draw(img)
+    d.rectangle([11, 10, 20, 27], fill=(200, 226, 246, 170), outline=(120, 160, 200, 255))
+    d.polygon([(11, 10), (13, 7), (18, 7), (20, 10)], fill=(200, 226, 246, 170), outline=(120, 160, 200, 255))
+    d.rectangle([14, 3, 17, 6], fill=(60, 120, 200, 255))
+    d.line([(13, 12), (13, 25)], fill=(240, 250, 255, 220))
+    return img
+empty_bottle_icon().save(f"{A_}/textures/item/empty_bottle.png")
+json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/empty_bottle"}}, open(f"{A_}/models/item/empty_bottle.json", "w"), indent=2)
 json.dump({"parent": "minecraft:item/generated", "textures": {"layer0": f"{MOD}:item/empty_can"}}, open(f"{A_}/models/item/empty_can.json", "w"), indent=2)
-lang["en_us"].update({"item.perekus.empty_can": "Empty Can", "itemGroup.perekus.food": "Snacks",
+lang["en_us"].update({"item.perekus.empty_bottle": "Empty Plastic Bottle", "tooltip.perekus.effect.cure": "Clears all effects, like milk",
+                      "tooltip.perekus.effect.water": "Simply refreshing", "tooltip.perekus.effect.strength": "Strength (and a little dizzy)",
+                      "tooltip.perekus.effect.resistance": "Resistance (and very dizzy)", "tooltip.perekus.effect.night_vision": "Night Vision",
+                      "item.perekus.empty_can": "Empty Can", "itemGroup.perekus.food": "Snacks",
                       "tooltip.perekus.can": "Right-click: drink · Shift+right-click a block: put down · empty hand on a can: pick up",
                       "tooltip.perekus.effect.speed": "Fizzy boost: Speed", "tooltip.perekus.effect.haste": "Ice cold: Haste",
                       "tooltip.perekus.effect.regeneration": "Vitamin sun: Regeneration", "tooltip.perekus.effect.jump": "Bouncy bubbles: Jump Boost"})
-lang["ru_ru"].update({"item.perekus.empty_can": "Пустая банка", "itemGroup.perekus.food": "Перекус",
+lang["ru_ru"].update({"item.perekus.empty_bottle": "Пустая бутылка", "tooltip.perekus.effect.cure": "Снимает все эффекты, как молоко",
+                      "tooltip.perekus.effect.water": "Просто освежает", "tooltip.perekus.effect.strength": "Сила (и немного кружится голова)",
+                      "tooltip.perekus.effect.resistance": "Сопротивление (и сильно кружится голова)", "tooltip.perekus.effect.night_vision": "Ночное зрение",
+                      "item.perekus.empty_can": "Пустая банка", "itemGroup.perekus.food": "Перекус",
                       "tooltip.perekus.can": "ПКМ — выпить · Shift+ПКМ по блоку — поставить · пустой рукой по банке — забрать",
                       "tooltip.perekus.effect.speed": "Бодрые пузырьки: скорость", "tooltip.perekus.effect.haste": "Ледяная: спешка",
                       "tooltip.perekus.effect.regeneration": "Солнечные витамины: регенерация", "tooltip.perekus.effect.jump": "Прыгучие пузырьки: прыгучесть"})
@@ -261,5 +469,5 @@ os.makedirs(J, exist_ok=True)
 with open(f"{J}/DrinkList.java", "w") as f:
     f.write("// GENERATED by perekus/tools/gen_drinks.py — do not edit by hand.\npackage com.perekus.gen;\n\nimport java.util.List;\n\n")
     f.write("public final class DrinkList {\n    private DrinkList() {}\n\n    /** Имя напитка и эффект. */\n    public record Drink(String name, String effect) {}\n\n")
-    f.write("    public static final List<Drink> DRINKS = List.of(" + ", ".join(f'new Drink("{n}", "{v[3]}")' for n, v in DRINKS.items()) + ");\n}\n")
+    f.write("    public static final List<Drink> DRINKS = List.of(" + ", ".join(f'new Drink("{n}", "{v[4]}", "{v[5]}", {v[6]})' for n, v in DRINKS.items()) + ");\n}\n")
 print("drinks:", len(DRINKS), "quads:", quads, "per can:", sum(len(e["faces"]) for e in can(8, 8)))

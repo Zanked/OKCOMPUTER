@@ -9,5 +9,16 @@
   "tooltip.perekus.effect.speed": "Fizzy boost: Speed",
   "tooltip.perekus.effect.haste": "Ice cold: Haste",
   "tooltip.perekus.effect.regeneration": "Vitamin sun: Regeneration",
-  "tooltip.perekus.effect.jump": "Bouncy bubbles: Jump Boost"
+  "tooltip.perekus.effect.jump": "Bouncy bubbles: Jump Boost",
+  "block.perekus.hop_beer": "Hop Beer",
+  "block.perekus.spring_water": "Spring Water",
+  "block.perekus.kiwi_fizz": "Kiwi Fizz",
+  "block.perekus.old_oak": "Old Oak Whiskey",
+  "block.perekus.milk_carton": "Milk",
+  "item.perekus.empty_bottle": "Empty Plastic Bottle",
+  "tooltip.perekus.effect.cure": "Clears all effects, like milk",
+  "tooltip.perekus.effect.water": "Simply refreshing",
+  "tooltip.perekus.effect.strength": "Strength (and a little dizzy)",
+  "tooltip.perekus.effect.resistance": "Resistance (and very dizzy)",
+  "tooltip.perekus.effect.night_vision": "Night Vision"
 }

@@ -9,5 +9,16 @@
   "tooltip.perekus.effect.speed": "Бодрые пузырьки: скорость",
   "tooltip.perekus.effect.haste": "Ледяная: спешка",
   "tooltip.perekus.effect.regeneration": "Солнечные витамины: регенерация",
-  "tooltip.perekus.effect.jump": "Прыгучие пузырьки: прыгучесть"
+  "tooltip.perekus.effect.jump": "Прыгучие пузырьки: прыгучесть",
+  "block.perekus.hop_beer": "Пиво «Хмель»",
+  "block.perekus.spring_water": "Родниковая вода",
+  "block.perekus.kiwi_fizz": "Киви-физз",
+  "block.perekus.old_oak": "Виски «Старый дуб»",
+  "block.perekus.milk_carton": "Молоко",
+  "item.perekus.empty_bottle": "Пустая бутылка",
+  "tooltip.perekus.effect.cure": "Снимает все эффекты, как молоко",
+  "tooltip.perekus.effect.water": "Просто освежает",
+  "tooltip.perekus.effect.strength": "Сила (и немного кружится голова)",
+  "tooltip.perekus.effect.resistance": "Сопротивление (и сильно кружится голова)",
+  "tooltip.perekus.effect.night_vision": "Ночное зрение"
 }

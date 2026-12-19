@@ -16,10 +16,19 @@ import net.minecraft.world.level.block.Block;
 /** Банка: ПКМ — пьёшь (как зелье, с поднятием ко рту), Shift+ПКМ по блоку — ставишь на стол. */
 public class DrinkItem extends BlockItem {
     private final String effect;
+    private final boolean cure;
 
-    public DrinkItem(Block block, Properties props, String effect) {
+    public DrinkItem(Block block, Properties props, String effect, boolean cure) {
         super(block, props);
         this.effect = effect;
+        this.cure = cure;
+    }
+
+    /** Молоко снимает эффекты, как ведро молока. */
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, net.minecraft.world.level.Level level, net.minecraft.world.entity.LivingEntity entity) {
+        if (cure && !level.isClientSide) entity.removeEffectsCuredBy(net.neoforged.neoforge.common.EffectCures.MILK);
+        return super.finishUsingItem(stack, level, entity);
     }
 
     @Override

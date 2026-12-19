@@ -67,7 +67,9 @@ class Label:
         """Лёгкий блик по высоте и шум металла."""
         for y in range(20):
             for x in range(40):
-                k = 1 + 0.05 * (h(x, y, 3) - 0.5)
+                k = 1 + 0.07 * (h(x, y, 3) - 0.5)
+                k *= 1.10 if x % 5 == 1 else 0.86 if x % 5 == 4 else 1.0          # каждая грань — с бликом и тенью
+                k *= 1.06 - 0.10 * (y / 19)
                 if y == 1: k *= 1.08
                 self.a[y, x] *= k
         return self.a
@@ -284,6 +286,15 @@ def milk_sheet():
     for y in range(20, 22):                                                 # гребень
         for x in range(48, 60):
             t[y, x, :3] = (236, 236, 236) if y == 20 else (210, 210, 214)
+    # объём и фактура картона: светлее сверху/слева, темнее снизу/справа, обводка снизу, шум
+    for (fx, fy, fw, fh) in ((0, 0, 12, 20), (12, 0, 12, 20), (24, 0, 12, 20), (36, 0, 12, 20), (48, 0, 12, 9), (48, 9, 9, 9)):
+        for y in range(fh):
+            for x in range(fw):
+                k = (1.08 - 0.16 * y / max(1, fh - 1)) * (1.08 if x == 0 else 0.84 if x == fw - 1 else 1.0)
+                if y == fh - 1: k *= 0.82
+                k *= 1 + (h(fx + x, fy + y, 17) - 0.5) * 0.08
+                t[fy + y, fx + x, :3] *= k
+    for x in range(48, 60): t[4, x, :3] *= 0.86                             # сгиб на скате
     return Image.fromarray(np.clip(t, 0, 255).astype(np.uint8), "RGBA")
 
 def milk_carton(cx, cz):
@@ -299,6 +310,125 @@ def milk_carton(cx, cz):
     els.append({"name": "fin", "from": [cx - w, 12.9, cz - 0.3], "to": [cx + w, 13.8, cz + 0.3],
                 "faces": {d: face(uvw(48, 20, 60, 22)) for d in ("north", "south", "east", "west", "up")}})
     return els
+
+
+# ------------------------------------------------------------------ стиль уютных паков: ступенчатые бутылки-коробки, живые текстуры
+def shade_face(a, x0, y0, w, h_, base, alpha=255, seed=1, light=1.0, outline=True):
+    """Грань с объёмом: светлее сверху и слева, темнее к низу и правому краю, обводка, лёгкий шум."""
+    for y in range(h_):
+        for x in range(w):
+            t = y / max(1, h_ - 1)
+            k = (1.10 - 0.18 * t) * light
+            if x == 0: k *= 1.12
+            elif x == w - 1: k *= 0.80
+            if outline and (y == h_ - 1): k *= 0.78
+            if outline and y == 0: k *= 1.08
+            k *= 1 + (h(x0 + x, y0 + y, seed) - 0.5) * 0.10
+            a[y0 + y, x0 + x] = (base[0] * k, base[1] * k, base[2] * k, alpha)
+
+def put(a, x0, y0, rows, pal):
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != ".": a[y0 + j, x0 + i] = pal[ch] + ((255,) if len(pal[ch]) == 3 else ())
+
+class Sheet:
+    """Лист 64x64 с автоматической раскладкой граней по строкам."""
+    def __init__(self):
+        self.a = np.zeros((64, 64, 4), np.float32); self.x = 0; self.y = 0; self.row = 0
+    def alloc(self, w, h_):
+        if self.x + w > 64: self.x = 0; self.y += self.row; self.row = 0
+        r = (self.x, self.y); self.x += w; self.row = max(self.row, h_)
+        return r
+    def uv(self, x0, y0, w, h_): return [x0 / 4, y0 / 4, (x0 + w) / 4, (y0 + h_) / 4]
+    def img(self): return Image.fromarray(np.clip(self.a, 0, 255).astype(np.uint8), "RGBA")
+
+def tiered(cx, cz, tiers):
+    """Бутылка из ступеней: tiers = [(ширина x, ширина z, y0, y1, {грань: uv}, имя)]."""
+    els = []
+    for (wx, wz, y0, y1, faces, name) in tiers:
+        els.append({"name": name, "from": [round(cx - wx / 2, 4), y0, round(cz - wz / 2, 4)], "to": [round(cx + wx / 2, 4), y1, round(cz + wz / 2, 4)],
+                    "faces": {d: face(u, "down" if d == "down" and y0 == 0 else None) for d, u in faces.items()}})
+    return els
+
+def make_bottle(spec):
+    """spec: список ступеней (wx, wz, высота, painter(sheet, w_px, h_px, грань) -> (x, y)), снизу вверх."""
+    sh = Sheet(); tiers = []; y = 0.0
+    for (wx, wz, hh, paint, name) in spec:
+        faces = {}
+        for d in ("north", "south", "east", "west", "up", "down"):
+            if d == "down" and y > 0: continue
+            if d in ("up", "down"): pw, ph = int(round(wx * 2)), int(round(wz * 2))
+            else: pw, ph = int(round((wx if d in ("north", "south") else wz) * 2)), int(round(hh * 2))
+            x0, y0 = sh.alloc(pw, ph)
+            paint(sh.a, x0, y0, pw, ph, d)
+            faces[d] = sh.uv(x0, y0, pw, ph)
+        tiers.append((wx, wz, round(y, 4), round(y + hh, 4), faces, name)); y += hh
+    return sh, tiers, y
+
+def glass(base, alpha, seed, label=None):
+    """Покраска стекла/пластика; label(a, x0, y0, w, h, грань) рисует этикетку поверх на нужных гранях."""
+    def p(a, x0, y0, w, h_, d):
+        light = {"north": 1.0, "south": 0.92, "east": 0.86, "west": 0.95, "up": 1.12, "down": 0.7}[d]
+        shade_face(a, x0, y0, w, h_, base, alpha, seed, light)
+        if d not in ("up", "down") and w > 2:                               # блик стекла
+            for yy in range(1, h_ - 1): a[y0 + yy, x0 + 1, :3] = np.minimum(255, a[y0 + yy, x0 + 1, :3] * 1.28)
+        if label: label(a, x0, y0, w, h_, d)
+    return p
+
+def solid(base, seed, detail=None):
+    def p(a, x0, y0, w, h_, d):
+        light = {"north": 1.0, "south": 0.92, "east": 0.86, "west": 0.95, "up": 1.12, "down": 0.7}[d]
+        shade_face(a, x0, y0, w, h_, base, 255, seed, light)
+        if detail: detail(a, x0, y0, w, h_, d)
+    return p
+
+def band_label(c_band, c_edge, art, rows=(0.30, 0.78)):
+    """Этикетка-лента на всех боковых гранях, рисунок art на передней и задней."""
+    def lab(a, x0, y0, w, h_, d):
+        if d in ("up", "down"): return
+        r0, r1 = int(h_ * rows[0]), int(h_ * rows[1])
+        for yy in range(r0, r1):
+            for xx in range(w):
+                k = (1.06 if xx == 0 else 0.82 if xx == w - 1 else 1.0) * (1 + (h(x0 + xx, y0 + yy, 5) - 0.5) * 0.08)
+                c = c_edge if yy in (r0, r1 - 1) else c_band
+                a[y0 + yy, x0 + xx] = (c[0] * k, c[1] * k, c[2] * k, 255)
+        if d in ("north", "south") and art: art(a, x0, y0 + r0, w, r1 - r0)
+    return lab
+
+def art_drop(a, x0, y0, w, h_):
+    put(a, x0 + w // 2 - 2, y0 + max(1, h_ // 2 - 2), ["..a..", ".aba.", "abbba", ".aaa."], {"a": (40, 110, 196), "b": (150, 206, 250)})
+
+def art_kiwi(a, x0, y0, w, h_):
+    put(a, x0 + w // 2 - 2, y0 + max(1, h_ // 2 - 2), [".aaa.", "abcba", "acdca", "abcba", ".aaa."],
+        {"a": (110, 80, 40), "b": (130, 200, 70), "c": (30, 30, 20), "d": (236, 250, 206)})
+
+def art_oak(a, x0, y0, w, h_):
+    for xx in range(1, w - 1):                                              # рамочка этикетки
+        a[y0 + 1, x0 + xx, :3] = (150, 110, 60); a[y0 + h_ - 2, x0 + xx, :3] = (150, 110, 60)
+    put(a, x0 + w // 2 - 2, y0 + 2, ["..a..", ".aaa.", "aabaa", ".aba.", "..b.."], {"a": (100, 124, 52), "b": (110, 72, 36)})
+    for xx in range(2, w - 2): a[y0 + h_ - 3, x0 + xx, :3] = (120, 80, 40) if xx % 2 else (170, 130, 80)
+
+def bottle_water():
+    return make_bottle([
+        (4.6, 4.6, 7.0, glass((150, 198, 236), 150, 21, band_label((244, 248, 252), (90, 150, 210), art_drop)), "body"),
+        (3.6, 3.6, 1.0, glass((150, 198, 236), 150, 22), "shoulder"),
+        (2.0, 2.0, 1.6, glass((160, 206, 240), 150, 23), "neck"),
+        (2.4, 2.4, 1.2, solid((50, 110, 200), 24), "cap")])
+
+def bottle_kiwi():
+    return make_bottle([
+        (4.6, 4.6, 7.0, glass((106, 186, 60), 200, 31, band_label((252, 236, 130), (200, 120, 40), art_kiwi)), "body"),
+        (3.6, 3.6, 1.0, glass((106, 186, 60), 200, 32), "shoulder"),
+        (2.0, 2.0, 1.6, glass((116, 196, 70), 200, 33), "neck"),
+        (2.4, 2.4, 1.2, solid((44, 90, 34), 34), "cap")])
+
+def bottle_whiskey():
+    return make_bottle([
+        (4.6, 3.2, 7.5, glass((186, 100, 34), 215, 41, band_label((238, 222, 186), (120, 80, 40), art_oak, (0.26, 0.80))), "body"),
+        (3.4, 2.4, 1.0, glass((186, 100, 34), 215, 42), "shoulder"),
+        (1.6, 1.6, 2.6, glass((176, 96, 34), 215, 43), "neck"),
+        (2.0, 2.0, 1.2, solid((40, 32, 28), 44, lambda a, x0, y0, w, h_, d: None if d in ("up", "down") else
+                              [a.__setitem__((y0, x0 + xx), (196, 156, 70, 255)) for xx in range(w)]), "cork")])
 
 def sheet(label):
     t = np.zeros((SH, SW, 4), np.float32)
@@ -402,7 +532,8 @@ for d in ("textures/block", "textures/item", "models/block", "models/item", "blo
 os.makedirs(f"{D_}/loot_table/blocks", exist_ok=True)
 lang = {"en_us": {}, "ru_ru": {}}
 quads = 0
-MODEL = {"can": can, "bottle": plastic_bottle, "whiskey": whiskey_bottle, "carton": milk_carton}
+BOTTLES = {"spring_water": bottle_water, "kiwi_fizz": bottle_kiwi, "old_oak": bottle_whiskey}
+MODEL = {"can": can, "carton": milk_carton}
 RENDER = {"can": "minecraft:cutout", "carton": "minecraft:cutout", "bottle": "minecraft:translucent", "whiskey": "minecraft:translucent"}
 def display_for(kind):
     d = json.loads(json.dumps(DISPLAY))
@@ -411,11 +542,16 @@ def display_for(kind):
         for k in ("firstperson_righthand", "firstperson_lefthand"): d[k]["scale"] = [0.6, 0.6, 0.6]
     return d
 for name, (kind, lab, en, ru, eff, conv, height) in DRINKS.items():
-    img = lab()
-    (img if isinstance(img, Image.Image) else sheet(img)).save(f"{A_}/textures/block/{name}.png")
+    if name in BOTTLES:
+        sh, tiers, top = BOTTLES[name]()
+        sh.img().save(f"{A_}/textures/block/{name}.png")
+        MODEL[name] = (lambda tiers_: lambda x, z: tiered(x, z, tiers_))(tiers)
+    else:
+        img = lab()
+        (img if isinstance(img, Image.Image) else sheet(img)).save(f"{A_}/textures/block/{name}.png")
     variants = {}
     for n, pos in POS.items():
-        els = [e for (x, z) in pos for e in MODEL[kind](x, z)]
+        els = [e for (x, z) in pos for e in MODEL.get(name, MODEL.get(kind))(x, z)]
         quads += sum(len(e["faces"]) for e in els)
         m = {"parent": "minecraft:block/block", "ambientocclusion": False, "render_type": RENDER[kind],
              "textures": {"t": f"{MOD}:block/{name}", "particle": f"{MOD}:block/{name}"}, "elements": els}

@@ -34,8 +34,7 @@ public final class PaintApp implements OsApp {
     private static final int CW = 144, CH = 96, HISTORY = 40, SAVE_SCALE = 4;
     private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "os/paint");
 
-    private static final int BG = 0xFFEFEEE9, PANEL = 0xFFFAFAF8, PANEL_EDGE = 0xFFD9D8D2, INK = 0xFF1D1D1F, INK2 = 0xFF8E8E93,
-            HOT = 0xFFFF2D55, WHITE = 0xFFFFFFFF;
+    private static final int WHITE = 0xFFFFFFFF;
     /** PICO-8: 16 цветов, которые хорошо сочетаются в пикселях. */
     private static final int[] PALETTE = {0x000000, 0x1D2B53, 0x7E2553, 0x008751, 0xAB5236, 0x5F574F, 0xC2C3C7, 0xFFF1E8,
             0xFF004D, 0xFFA300, 0xFFEC27, 0x00E436, 0x29ADFF, 0x83769C, 0xFF77A8, 0xFFCCAA};
@@ -132,7 +131,7 @@ public final class PaintApp implements OsApp {
         return ex * ex + ey * ey <= d * d / 4F - 0.5F;
     }
 
-    private static void disc(int cx, int cy, int d, int c) {
+    private static void stampDisc(int cx, int cy, int d, int c) {
         int lo = -(d - 1) / 2, hi = d / 2;
         for (int dy = lo; dy <= hi; dy++) for (int dx = lo; dx <= hi; dx++) if (inDisc(dx, dy, d)) set(cx + dx, cy + dy, c);
     }
@@ -140,7 +139,7 @@ public final class PaintApp implements OsApp {
     private void stamp(int x, int y) {
         switch (tool) {
             case PENCIL -> set(x, y, color());
-            case ERASER -> disc(x, y, size + 1, WHITE);
+            case ERASER -> stampDisc(x, y, size + 1, WHITE);
             case SPRAY -> {
                 int r = size + 2, n = r * r / 2 + 2, c = color();
                 for (int i = 0; i < n; i++) {
@@ -148,7 +147,7 @@ public final class PaintApp implements OsApp {
                     if (dx * dx + dy * dy <= r * r) set(x + dx, y + dy, c);
                 }
             }
-            default -> disc(x, y, size, color());
+            default -> stampDisc(x, y, size, color());
         }
     }
 
@@ -257,125 +256,151 @@ public final class PaintApp implements OsApp {
     }
 
     // ------------------------------------------------------------------ раскладка
+    private static final int TB = 22;
+
     private void layout() {
-        railX = 5;
-        railY = 26;
-        railH = Math.min(h - railY - 5, 150);
-        palX = w - 27;
-        palY = 26;
-        int areaX = railX + 46 + 6, areaW = palX - 6 - areaX, areaY = 26, areaH = h - areaY - 6;
+        railX = 6;
+        railY = TB + 6;
+        railH = 106;
+        palX = w - 29;
+        palY = TB + 6;
+        int areaX = railX + 46 + 8, areaW = palX - 8 - areaX, areaY = TB + 6, areaH = h - areaY - 6;
         zoom = Math.max(1, Math.min(areaW / CW, areaH / CH));
         cvX = areaX + (areaW - CW * zoom) / 2;
         cvY = areaY + (areaH - CH * zoom) / 2;
-        sliderX = 46;
-        sliderGap = 6;
-        sliderW = (w - 8 - sliderX - 2 * sliderGap) / 3;
+        sliderX = 86;
+        sliderGap = 8;
+        sliderW = (w - 44 - sliderX - 2 * sliderGap) / 3;
     }
 
     private boolean onCanvas(int mx, int my) {
         return in(cvX, cvY, CW * zoom, CH * zoom, mx, my);
     }
 
+    /** Кнопки тулбара: отмена, возврат (слева), очистить, сохранить (справа). */
+    private int[] barButton(int k) {
+        return switch (k) {
+            case 0 -> new int[] {46, 4, 14, 14};
+            case 1 -> new int[] {62, 4, 14, 14};
+            case 2 -> new int[] {w - 36, 4, 14, 14};
+            default -> new int[] {w - 20, 4, 14, 14};
+        };
+    }
+
     // ------------------------------------------------------------------ кадр
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         layout();
-        rect(g, 0, 0, w, h, winR, BG);
-        sliders(g);
+        rect(g, 0, 0, w, h, winR, Theme.BG);
+        rect(g, 0, 0, w, TB + 1, winR, Theme.BG2, TL | TR);
+        fill(g, 0, TB, w, 1, Theme.SEP);
+        toolbar(g, mx, my);
         rail(g, mx, my);
         palette(g, mx, my);
         canvas(g, mx, my);
+        if (grab >= 0) valueTip(g);
         if (!toast.isEmpty() && System.currentTimeMillis() - toastAt < 1800) {
-            int tw = com.retrotech.client.os.OsDraw.width(toast, true) + 16, tx = cvX + CW * zoom / 2 - tw / 2, ty = cvY + CH * zoom - 18;
-            rect(g, tx, ty, tw, 13, 4, 0xE61D1D1F);
-            text(g, toast, tx + 8, ty + 3, WHITE, true, tw);
+            int tw = com.retrotech.client.os.OsDraw.width(toast, true) + 18, tx = cvX + CW * zoom / 2 - tw / 2, ty = cvY + CH * zoom - 20;
+            rect(g, tx, ty, tw, 14, 7, 0xE61D1D1F);
+            text(g, toast, tx + 9, ty + 3, WHITE, true, tw);
         }
     }
 
-    private void sliders(GuiGraphics g) {
+    private void toolbar(GuiGraphics g, int mx, int my) {
+        Sprite[] gl = {OsAtlas.G_REPLY, OsAtlas.G_FORWARD, OsAtlas.G_TRASH, OsAtlas.G_DOWN};
+        for (int k = 0; k < 4; k++) {
+            int[] b = barButton(k);
+            boolean off = k == 0 && UNDO.isEmpty() || k == 1 && REDO.isEmpty();
+            boolean over = !off && in(b[0], b[1], b[2], b[3], mx, my);
+            if (over) rect(g, b[0], b[1], b[2], b[3], 4, Theme.HOVER);
+            glyphCentered(g, gl[k], b[0] + 7, b[1] + 7, off ? Theme.TEXT3 : k == 3 ? Theme.ACCENT : Theme.TEXT2);
+        }
+        fill(g, 80, 6, 1, 10, Theme.SEP);
+        fill(g, w - 40, 6, 1, 10, Theme.SEP);
+        String[] lab = {"H", "S", "B"};
         for (int k = 0; k < 3; k++) {
-            int x = sliderX + k * (sliderW + sliderGap), y = 5, bw = sliderW - 28, bh = 12;
-            rect(g, x - 1, y - 1, sliderW - 25, bh + 2, 2, PANEL_EDGE);
-            for (int i = 0; i < bw; i += 2) {
-                float t = i / (float) Math.max(1, bw - 1);
+            int x = sliderX + k * (sliderW + sliderGap), tx = x + 10, tw = sliderW - 12, ty = 8, th = 6;
+            text(g, lab[k], x, 7, Theme.TEXT3, true, 8);
+            for (int i = 0; i < tw; i += 2) {
+                float t = i / (float) Math.max(1, tw - 1);
                 int c = 0xFF000000 | switch (k) {
-                    case 0 -> Mth.hsvToRgb(t, 1, 1);
+                    case 0 -> Mth.hsvToRgb(t, 0.85F, 1);
                     case 1 -> Mth.hsvToRgb(hue, t, bri);
                     default -> Mth.hsvToRgb(hue, sat, t);
                 };
-                fill(g, x + i, y, Math.min(2, bw - i), bh, c);
+                int run = Math.min(2, tw - i);
+                boolean end = i < 2 || i >= tw - 2;               // скруглённые концы дорожки
+                fill(g, tx + i, ty + (end ? 1 : 0), run, th - (end ? 2 : 0), c);
             }
+            outline(g, tx - 1, ty - 1, tw + 2, th + 2, 3, Theme.alpha(0xFF000000, 0x22));
             float v = k == 0 ? hue : k == 1 ? sat : bri;
-            int kx = x + Math.round(v * (bw - 1));
-            fill(g, kx - 1, y - 2, 4, bh + 4, INK);
-            fill(g, kx, y - 1, 2, bh + 2, WHITE);
-            rect(g, x + bw + 2, y - 1, 24, bh + 2, 2, PANEL);
-            String val = k == 0 ? Math.round(hue * 360) + "°" : Math.round((k == 1 ? sat : bri) * 100) + "%";
-            textCentered(g, val, x + bw + 14, y + 2, INK, false, 22);
+            int kx = tx + Math.round(v * (tw - 1));
+            disc(g, kx - 4, ty - 2, 10, 0x40000000);
+            disc(g, kx - 4, ty - 3, 10, WHITE);
+            disc(g, kx - 2, ty - 1, 6, 0xFF000000 | Mth.hsvToRgb(hue, sat, bri));
         }
+    }
+
+    /** Значение под ползунком, пока его тянут: «212°» или «85%». */
+    private void valueTip(GuiGraphics g) {
+        int k = grab, x = sliderX + k * (sliderW + sliderGap) + 10, tw = sliderW - 12;
+        float v = k == 0 ? hue : k == 1 ? sat : bri;
+        String val = k == 0 ? Math.round(v * 360) + "°" : Math.round(v * 100) + "%";
+        int bw = com.retrotech.client.os.OsDraw.width(val, true) + 10, bx = x + Math.round(v * (tw - 1)) - bw / 2;
+        bx = Mth.clamp(bx, 4, w - bw - 4);
+        rect(g, bx, TB + 3, bw, 12, 6, 0xE61D1D1F);
+        text(g, val, bx + 5, TB + 6, WHITE, true, bw);
     }
 
     private void rail(GuiGraphics g, int mx, int my) {
-        rect(g, railX, railY, 46, railH, 5, PANEL);
-        outline(g, railX, railY, 46, railH, 5, PANEL_EDGE);
+        shadow(g, railX, railY, 46, railH, 6, 22);
+        rect(g, railX, railY, 46, railH, 6, Theme.CARD);
+        outline(g, railX, railY, 46, railH, 6, Theme.BORDER);
         int col = color();
         for (int t = 0; t < 8; t++) {
-            int x = railX + 2 + (t % 2) * 22, y = railY + 3 + (t / 2) * 20;
-            boolean on = tool == t, over = in(x, y, 20, 18, mx, my);
-            if (on) rect(g, x, y, 20, 18, 3, HOT);
-            else if (over) rect(g, x, y, 20, 18, 3, 0xFFEDEDEF);
-            icon(g, t, x + 4, y + 3, on ? WHITE : INK, col);
+            int x = railX + 3 + (t % 2) * 21, y = railY + 4 + (t / 2) * 20;
+            boolean on = tool == t, over = in(x, y, 19, 18, mx, my);
+            if (on) rect(g, x, y, 19, 18, 5, Theme.ACCENT);
+            else if (over) rect(g, x, y, 19, 18, 5, Theme.HOVER);
+            icon(g, t, x + 4, y + 3, on ? WHITE : Theme.TEXT, col);
         }
-        int y = railY + 3 + 4 * 20 + 1;
-        fill(g, railX + 5, y - 2, 36, 1, PANEL_EDGE);
-        // размер: − 3 +
-        boolean m1 = in(railX + 2, y + 1, 12, 13, mx, my), m2 = in(railX + 32, y + 1, 12, 13, mx, my);
-        rect(g, railX + 2, y + 1, 12, 13, 3, m1 ? 0xFFE2E2E6 : 0xFFEDEDEF);
-        rect(g, railX + 32, y + 1, 12, 13, 3, m2 ? 0xFFE2E2E6 : 0xFFEDEDEF);
-        fill(g, railX + 5, y + 7, 6, 1, INK);
-        fill(g, railX + 35, y + 7, 6, 1, INK);
-        fill(g, railX + 38, y + 4, 1, 7, INK);
-        textCentered(g, String.valueOf(size), railX + 23, y + 4, INK, true, 14);
-        int by = y + 17;
-        if (by + 18 > railY + railH) return;
-        Sprite[] gl = {OsAtlas.G_REPLY, OsAtlas.G_FORWARD, OsAtlas.G_TRASH, OsAtlas.G_DOWN};
-        for (int k = 0; k < 4; k++) {
-            int x = railX + 2 + (k % 2) * 22, yy = by + (k / 2) * 20;
-            boolean over = in(x, yy, 20, 18, mx, my);
-            boolean off = k == 0 && UNDO.isEmpty() || k == 1 && REDO.isEmpty();
-            rect(g, x, yy, 20, 18, 3, over && !off ? 0xFFE2E2E6 : 0xFFEDEDEF);
-            glyphCentered(g, gl[k], x + 10, yy + 9, off ? 0xFFC4C4C8 : k == 3 ? HOT : INK);
-        }
+        int y = railY + 4 + 4 * 20 + 2;
+        fill(g, railX + 6, y - 2, 34, 1, Theme.SEP);
+        boolean m1 = in(railX + 3, y + 2, 13, 14, mx, my), m2 = in(railX + 30, y + 2, 13, 14, mx, my);
+        rect(g, railX + 3, y + 2, 13, 14, 5, m1 ? Theme.CONTROL2 : Theme.CONTROL);
+        rect(g, railX + 30, y + 2, 13, 14, 5, m2 ? Theme.CONTROL2 : Theme.CONTROL);
+        fill(g, railX + 7, y + 9, 5, 1, Theme.TEXT);
+        fill(g, railX + 34, y + 9, 5, 1, Theme.TEXT);
+        fill(g, railX + 36, y + 7, 1, 5, Theme.TEXT);
+        textCentered(g, String.valueOf(size), railX + 23, y + 6, Theme.TEXT, true, 14);
     }
 
     private void palette(GuiGraphics g, int mx, int my) {
-        int ph = Math.min(h - palY - 5, 108);
-        rect(g, palX, palY, 23, ph, 5, PANEL);
-        outline(g, palX, palY, 23, ph, 5, PANEL_EDGE);
+        int ph = Math.min(h - palY - 6, 108);
+        shadow(g, palX, palY, 23, ph, 6, 22);
+        rect(g, palX, palY, 23, ph, 6, Theme.CARD);
+        outline(g, palX, palY, 23, ph, 6, Theme.BORDER);
         int col = color();
-        rect(g, palX + 2, palY + 3, 19, 15, 3, INK);
-        rect(g, palX + 3, palY + 4, 17, 13, 2, col);
-        fill(g, palX + 5, palY + 5, 6, 1, Theme.mix(col, WHITE, 0.45F));
+        disc(g, palX + 3, palY + 4, 17, Theme.BORDER);                       // «колодец» текущего цвета, как в macOS
+        disc(g, palX + 4, palY + 5, 15, WHITE);
+        disc(g, palX + 6, palY + 7, 11, col);
+        fill(g, palX + 9, palY + 9, 3, 1, Theme.mix(col, WHITE, 0.55F));
+        fill(g, palX + 4, palY + 26, 15, 1, Theme.SEP);
         for (int i = 0; i < PALETTE.length; i++) {
-            int x = palX + 2 + (i % 2) * 10, y = palY + 22 + (i / 2) * 10;
-            if (y + 9 > palY + ph) break;
+            int x = palX + 3 + (i % 2) * 10, y = palY + 30 + (i / 2) * 9;
+            if (y + 8 > palY + ph) break;
             int c = 0xFF000000 | PALETTE[i];
-            boolean on = c == col, over = in(x, y, 9, 9, mx, my);
-            fill(g, x, y, 9, 9, c);
-            fill(g, x, y, 9, 1, Theme.mix(c, WHITE, 0.3F));
-            if (on || over) {
-                fill(g, x - 1, y - 1, 11, 1, on ? WHITE : INK2);
-                fill(g, x - 1, y + 9, 11, 1, on ? WHITE : INK2);
-                fill(g, x - 1, y, 1, 9, on ? WHITE : INK2);
-                fill(g, x + 9, y, 1, 9, on ? WHITE : INK2);
-            }
+            boolean on = c == col, over = in(x, y, 8, 8, mx, my);
+            if (on || over) disc(g, x - 1, y - 1, 10, on ? Theme.ACCENT : Theme.CONTROL2);
+            disc(g, x, y, 8, c);
+            fill(g, x + 2, y + 1, 2, 1, Theme.mix(c, WHITE, 0.4F));
         }
     }
 
     private void canvas(GuiGraphics g, int mx, int my) {
         int cw = CW * zoom, ch = CH * zoom;
-        rect(g, cvX - 1, cvY - 1, cw + 2, ch + 2, 1, INK);
-        fill(g, cvX + 2, cvY + ch + 1, cw, 2, 0x26000000);
+        shadow(g, cvX - 1, cvY - 1, cw + 2, ch + 2, 2, 46);
+        fill(g, cvX - 1, cvY - 1, cw + 2, ch + 2, Theme.BORDER);
         if (tex == null) {
             tex = new DynamicTexture(new NativeImage(NativeImage.Format.RGBA, CW, CH, false));
             Minecraft.getInstance().getTextureManager().register(TEX, tex);
@@ -389,9 +414,7 @@ public final class PaintApp implements OsApp {
             }
             dirty = false;
         }
-        SpriteBatch.add(g, TEX, CW, CH, cvX, cvY, cw, ch, 0, 0, CW, CH, faded(WHITE));
-        SpriteBatch.flush();
-        // след кисти под курсором
+        blit(g, TEX, cvX, cvY, cw, ch, 0, 0, CW, CH, CW, CH);              // blit сам сбрасывает накопленные заливки: холст поверх рамки
         hoverX = onCanvas(mx, my) ? (mx - cvX) / zoom : -1;
         hoverY = onCanvas(mx, my) ? (my - cvY) / zoom : -1;
         if (hoverX >= 0 && tool != FILL && tool != PICK && !stroking) {
@@ -490,7 +513,7 @@ public final class PaintApp implements OsApp {
 
     // ------------------------------------------------------------------ ввод
     private void slider(int k, int mx) {
-        int x = sliderX + k * (sliderW + sliderGap), bw = sliderW - 28;
+        int x = sliderX + k * (sliderW + sliderGap) + 10, bw = sliderW - 12;
         float v = Mth.clamp((mx - x) / (float) Math.max(1, bw - 1), 0F, 1F);
         if (k == 0) hue = v >= 0.999F ? 0.999F : v;
         else if (k == 1) sat = v;
@@ -507,34 +530,16 @@ public final class PaintApp implements OsApp {
         layout();
         for (int k = 0; k < 3; k++) {
             int x = sliderX + k * (sliderW + sliderGap);
-            if (in(x - 2, 2, sliderW - 25, 18, mx, my)) {
+            if (in(x - 1, 2, sliderW + 2, 18, mx, my)) {
                 grab = k;
                 slider(k, mx);
                 os.click();
                 return true;
             }
         }
-        for (int t = 0; t < 8; t++) {
-            if (in(railX + 2 + (t % 2) * 22, railY + 3 + (t / 2) * 20, 20, 18, mx, my)) {
-                tool = t;
-                os.click();
-                return true;
-            }
-        }
-        int y = railY + 3 + 4 * 20 + 1;
-        if (in(railX + 2, y + 1, 12, 13, mx, my)) {
-            size = Math.max(1, size - 1);
-            os.click();
-            return true;
-        }
-        if (in(railX + 32, y + 1, 12, 13, mx, my)) {
-            size = Math.min(16, size + 1);
-            os.click();
-            return true;
-        }
-        int by = y + 17;
-        for (int k = 0; k < 4 && by + 18 <= railY + railH; k++) {
-            if (!in(railX + 2 + (k % 2) * 22, by + (k / 2) * 20, 20, 18, mx, my)) continue;
+        for (int k = 0; k < 4; k++) {
+            int[] b = barButton(k);
+            if (!in(b[0] - 1, b[1] - 1, b[2] + 2, b[3] + 2, mx, my)) continue;
             os.click();
             switch (k) {
                 case 0 -> undo();
@@ -544,8 +549,26 @@ public final class PaintApp implements OsApp {
             }
             return true;
         }
+        for (int t = 0; t < 8; t++) {
+            if (in(railX + 3 + (t % 2) * 21, railY + 4 + (t / 2) * 20, 19, 18, mx, my)) {
+                tool = t;
+                os.click();
+                return true;
+            }
+        }
+        int y = railY + 4 + 4 * 20 + 2;
+        if (in(railX + 3, y + 2, 13, 14, mx, my)) {
+            size = Math.max(1, size - 1);
+            os.click();
+            return true;
+        }
+        if (in(railX + 30, y + 2, 13, 14, mx, my)) {
+            size = Math.min(16, size + 1);
+            os.click();
+            return true;
+        }
         for (int i = 0; i < PALETTE.length; i++) {
-            if (in(palX + 2 + (i % 2) * 10, palY + 22 + (i / 2) * 10, 9, 9, mx, my)) {
+            if (in(palX + 2 + (i % 2) * 10, palY + 29 + (i / 2) * 9, 10, 9, mx, my)) {
                 setColor(0xFF000000 | PALETTE[i]);
                 os.click();
                 return true;

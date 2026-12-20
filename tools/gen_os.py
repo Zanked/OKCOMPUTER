@@ -1034,28 +1034,51 @@ FLOWER = flower()
 def photos_icon():
     im = tile28("FFFFFF", "E9E9EF"); im.alpha_composite(FLOWER, (4, 4)); return im
 C["app_photos"] = photos_icon()
-def palette_motif():
-    """Палитра художника: деревянный овал с дырочкой под палец и пятью красками, чистым пикселем."""
-    n = 20
-    im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load()
-    cx, cy = 9.6, 10.2
-    for y in range(n):
-        for x in range(n):
-            dx, dy = (x + 0.5 - cx) / 9.2, (y + 0.5 - cy) / 8.0
-            if dx * dx + dy * dy <= 1.0:
-                t = (y / n)
-                px[x, y] = mix(hexc("E9B27A"), hexc("B9743C"), t * 0.8)
-                if dx * dx + dy * dy > 0.82: px[x, y] = hexc("8A5328")
-    for (hx, hy) in ((13, 13), (14, 13), (13, 14), (14, 14), (15, 14), (14, 15), (15, 15)):   # дырка под палец
-        px[hx, hy] = (0, 0, 0, 0)
-    for (bx, by, col) in ((4, 8, "FF3B30"), (7, 4, "FFD60A"), (12, 3, "34C759"), (16, 6, "0A84FF"), (3, 13, "FF2D95")):
-        for (ox, oy) in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2), (2, 0)):
-            if 0 <= bx + ox < n and 0 <= by + oy < n and px[bx + ox, by + oy][3]:
-                px[bx + ox, by + oy] = hexc(col)
-        if px[bx, by][3]: px[bx, by] = mix(px[bx, by], (255, 255, 255, 255), 0.45)
+def paint_art(mono=False):
+    """Иконка рисовалки: кисть с каплей краски и радужный мазок под ней (28x28, чистым пикселем)."""
+    im = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); px = im.load()
+    def put(x, y, c):
+        if 0 <= x < 28 and 0 <= y < 28: px[x, y] = c
+    def thick(x0, y0, x1, y1, t, c):
+        n = max(abs(x1 - x0), abs(y1 - y0))
+        for i in range(n + 1):
+            x = round(x0 + (x1 - x0) * i / max(1, n)); y = round(y0 + (y1 - y0) * i / max(1, n))
+            for dx in range(t):
+                for dy in range(t): put(x + dx, y + dy, c)
+    W = (255, 255, 255, 255)
+    bands = ["FF4D6D", "FFB020", "3DDC84", "3AA0FF"]
+    for xx in range(4, 24):                                  # радужный мазок
+        t = (xx - 4) / 19
+        cy = 22.5 - 4.2 * math.sin(math.pi * t * 0.92)
+        for bi, col in enumerate(bands):
+            y0 = round(cy + (bi - 2) * 1.7)
+            for dy in range(2): put(xx, y0 + dy, W if mono else hexc(col))
+    for yy in range(18, 27):                                 # скруглённые концы мазка
+        pass
+    thick(21, 2, 13, 10, 4, W)                               # ручка
+    if not mono:
+        thick(24, 5, 16, 13, 1, (205, 210, 232, 255)); thick(21, 2, 14, 9, 1, (255, 255, 255, 255))   # тень и блик на ручке
+        thick(13, 10, 11, 12, 4, (176, 184, 204, 255))       # обойма
+        thick(12, 12, 10, 14, 4, (200, 206, 224, 255))
+    else:
+        thick(13, 11, 10, 14, 3, W)
+    for (bx, by) in ((8, 14), (9, 14), (10, 14), (8, 15), (9, 15), (10, 15), (11, 15), (7, 16), (8, 16), (9, 16), (10, 16), (8, 17), (9, 17), (8, 18)):   # щетина с краской
+        put(bx, by, W if mono else hexc("FF4D6D"))
+    if not mono:
+        put(8, 15, (255, 190, 200, 255)); put(9, 14, (255, 150, 170, 255))
     return im
-PALETTE = palette_motif()
-C["app_paint"] = tile28("FFF8EA", "F2DDB8"); C["app_paint"].alpha_composite(PALETTE, (4, 4))
+def paint_icon():
+    im = tile28("9C8CFF", "4B3FE0"); px = im.load()
+    art = paint_art()
+    # мягкая тень под рисунком
+    sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); sp = sh.load(); ap = art.load()
+    for y in range(28):
+        for x in range(28):
+            if ap[x, y][3] and 0 <= x + 1 < 28 and 0 <= y + 1 < 28: sp[x + 1, y + 1] = (30, 20, 120, 110)
+    im.alpha_composite(sh); im.alpha_composite(art)
+    return im
+PAINTART = paint_art(True)
+C["app_paint"] = paint_icon()
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1287,7 +1310,7 @@ C["glass_blocks"] = framed(white_mask(GAMEPAD))
 C["glass_bird"] = framed(white_mask(CHICK))
 C["glass_snake"] = framed(white_mask(GAMEPAD))
 C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
-C["glass_paint"] = framed(white_mask(PALETTE, 0.12))
+C["glass_paint"] = framed(white_mask(PAINTART, 0.05))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

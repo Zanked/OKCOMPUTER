@@ -806,8 +806,10 @@ public final class StoreApp implements OsApp {
         // описание
         List<String> desc = Wrap.lines(info.desc(), cw, false);
         int show = descOpen ? desc.size() : Math.min(3, desc.size());
+        boolean cut = desc.size() > 3 && !descOpen;
+        int moreW = cut ? OsDraw.width(tr("os.retrotech.store.more"), false) + 8 : 0;
         for (int i = 0; i < show; i++) {
-            if (y > -10 && y < h) text(g, desc.get(i), x, y, Theme.TEXT, false, cw);
+            if (y > -10 && y < h) text(g, desc.get(i), x, y, Theme.TEXT, false, cut && i == show - 1 ? cw - moreW : cw);
             y += 10;
         }
         if (desc.size() > 3 && !descOpen) {
@@ -1005,8 +1007,8 @@ public final class StoreApp implements OsApp {
         int bg = dark ? 0xFF1E1E21 : 0xFFF7F7F9, fg = dark ? 0xFF3A3A3F : 0xFFDADADF, card = dark ? 0xFF2C2C30 : 0xFFFFFFFF;
         // подложка-градиент как на витрине
         for (int i = 0; i < sw; i += 3) fill(g, x + i, y, Math.min(3, sw - i), sh, Theme.mix(Theme.mix(acc, 0xFFFFFFFF, 0.55F), acc, i / (float) sw * 0.6F));
-        int px = x + 8, py = y + 8, pw = sw - 16, ph = sh - 8;
-        rect(g, px, py, pw, ph + 4, 4, bg);
+        int px = x + 8, py = y + 8, pw = sw - 16, ph = sh - 12;      // окно целиком внутри плитки, не вылезает за рамку
+        rect(g, px, py, pw, ph, 4, bg);
         // светофор окна
         for (int i = 0; i < 3; i++) disc(g, px + 4 + i * 5, py + 3, 3, new int[] {0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840}[i]);
         int cx = px + 4, cy = py + 10, cw2 = pw - 8, chh = ph - 12;

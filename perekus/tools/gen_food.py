@@ -72,7 +72,7 @@ def soft(p, salt, cell=3):
     return style.soft(p.x & 255, p.y & 255, p.z & 255, salt & 255, cell)
 
 
-def painted(cols, salt, cell=3, base=0.5, amp=0.9):
+def painted(cols, salt, cell=2, base=0.5, amp=1.1):
     """Мягкий материал: оттенок из списка (светлый → тёмный) по плавному «мазку» плюс редкие пятнышки по 2 px."""
     def p_(p):
         t = base + (soft(p, salt, cell) - 0.5) * amp * 1.3
@@ -184,14 +184,25 @@ def toothpick(x, y, z, flag="E24C48"):
             + box(x + 0.12, y + 1.6, z - 0.05, x + 1.4, y + 2.4, z + 0.05, solid(flag), foot=False))
 
 
+FRY_C = ("FFF6C0", "FFE88A", "FFD660", "F6BE40", "E2A030")
+
+
+def fry(x, y, z, length, axis, angle, salt):
+    """Один ломтик: 1x1, светлый торец, тёплый бок с подрумяненным низом."""
+    side = lambda p: grad(FRY_C, 0.15 + (1 - (p.y - y * 2) / max(1, length * 2)) * 0.55 + soft(p, salt, 2) * 0.25)
+    end = lambda p: grad(FRY_C, 0.05)
+    parts = box(x - 0.5, y, z - 0.5, x + 0.5, y + length, z + 0.5, side, end, foot=False)
+    return tilted(parts, axis, angle, [x, y, z]) if angle else parts
+
+
 def fries_bunch(x0, z0, n=7, y0=0.5, h=3.5, salt=240):
+    """Пучок ломтиков веером (для корзинки с бургером)."""
     parts = []
     for i in range(n):
-        x = x0 + (i % 4) * 0.7 + rnd(i, 1, 0, salt) * 0.3
-        z = z0 + (i // 4) * 0.8 + rnd(i, 2, 0, salt) * 0.3
-        hh = h * (0.7 + rnd(i, 3, 0, salt) * 0.5)
-        parts += box(x, y0, z, x + 0.6, y0 + hh, z + 0.6, lambda p: grad(("FFF0A8", "F8D466", "E8B444"), 0.2 if p.top else 0.5 + soft(p, salt, 2) * 0.4),
-                     solid("FFF0A8"), 22.5 if i % 2 else 0, foot=False)
+        x = x0 + (i % 4) * 0.9
+        z = z0 + (i // 4) * 1.1
+        ang = (-22.5, 0, 22.5, -22.5, 22.5, 0, -22.5)[i % 7]
+        parts += fry(x, y0, z, h * (0.85 + rnd(i, 3, 0, salt) * 0.3), "z" if i % 2 else "x", ang, salt + i)
     return parts
 
 
@@ -304,13 +315,23 @@ def bucket():
 
 
 def fries():
+    """Красный кармашек с жёлтой полосой и пышный пучок длинных ломтиков веером (3 ряда по 3)."""
     def carton(p):
-        ly = p.y / 2.0
-        if p.face in ("north", "south") and 1.5 < ly < 4.0 and abs((p.u if p.u is not None else 0.5) - 0.5) < 0.3:
-            return lp.rgb("F8D060") if (p.x + int(ly * 2)) % 3 == 0 else grad(("E85448", "D23C34"), 0.5)
-        return grad(("F06A58", "E04A3E", "BC3430"), 0.1 if p.top else 0.45 + soft(p, 320, 3) * 0.3)
-    return (box(5.5, 0, 6.5, 10.5, 5.0, 9.5, carton) + box(5.5, 5.0, 6.5, 10.5, 6.0, 7.0, carton, faces=("north", "south", "east", "west", "up"))
-            + fries_bunch(5.75, 7.0, 12, 3.5, 4.5, 321))
+        ly = p.y
+        if p.face in ("north", "south") and ly in (6, 7): return lp.rgb("FFD45C")
+        if p.face in ("north", "south") and ly == 8: return lp.rgb("F6B83C")
+        if ly <= 0: return lp.rgb("A82A28")
+        return grad(("F2604E", "E2443A", "C83430", "A82A28"), 0.1 if p.top else 0.3 + (1 - ly / 13) * 0.4 + soft(p, 320, 3) * 0.2)
+    parts = box(5.25, 0, 6.25, 10.75, 6.5, 9.75, carton, solid("C83430"))
+    i = 0
+    for row, (z, ax_ang) in enumerate(((7.0, -22.5), (8.0, 0.0), (9.0, 22.5))):
+        for col, (x, z_ang) in enumerate(((6.5, -22.5), (8.0, 0.0), (9.5, 22.5))):
+            ln = 7.0 + rnd(row, col, 0, 333) * 1.2 - (0.8 if row == 1 and col == 1 else 0)
+            if z_ang and not ax_ang: parts += fry(x, 2.5, z, ln, "z", z_ang, 340 + i)
+            elif ax_ang: parts += fry(x, 2.5, z, ln, "x", ax_ang, 340 + i)
+            else: parts += fry(x, 2.5, z, ln + 0.6, "x", 0, 340 + i)
+            i += 1
+    return parts
 
 
 def nuggets():
@@ -470,8 +491,67 @@ PIZZA_NAMES = {"pepperoni": ("Pepperoni", "пепперони"), "margherita": (
 ROT = {"north": 0, "east": 90, "south": 180, "west": 270}
 
 
+def cocricot(im, salt=7):
+    """Отделка как в Cocricot: сочнее цвета и у каждого пикселя свой оттенок (на шаг светлее/темнее соседей)."""
+    import numpy as np
+    a = im.astype(np.float64)
+    h, w = a.shape[:2]
+    c = a[..., :3]
+    lum = (c * (0.299, 0.587, 0.114)).sum(axis=-1, keepdims=True)
+    c = lum + (c - lum) * 1.16                                               # насыщеннее
+    jit = np.zeros((h, w, 1))
+    for y in range(h):
+        for x in range(w):
+            r = rnd(x, y, salt, 91)
+            jit[y, x, 0] = -1 if r < 0.24 else 1 if r > 0.8 else 0
+    white = (lum > 236).astype(np.float64)                                    # белая посуда — почти ровная
+    c = c * (1 + jit * (0.075 - 0.05 * white))
+    a[..., :3] = np.clip(c, 0, 255)
+    return a.astype(np.uint8)
+
+
+def build(parts):
+    """Как lp.build, но без общей «приглушённой» палитры: отделка cocricot(); части с ключом xz — поворот вокруг x или z."""
+    import numpy as np
+    from PIL import Image
+    patches, index, jobs = [], {}, []
+    for part in parts:
+        ids = {}
+        for face, im, w, h in smooth.patches_of(part):
+            key = (w, h, im.tobytes())
+            if key not in index:
+                index[key] = len(patches)
+                patches.append(im)
+            ids[face] = index[key]
+        jobs.append((part, ids))
+    patches = [cocricot(p_, i) for i, p_ in enumerate(patches)]
+    atlas, place = smooth.pack(patches)
+    k = 16.0 / atlas.shape[0]
+    elements = []
+    for part, ids in jobs:
+        uvs = {}
+        for face, i in ids.items():
+            px, py = place[i]
+            h, w = patches[i].shape[:2]
+            uvs[face] = [px * k, py * k, (px + w) * k, (py + h) * k]
+        e = smooth.element(part["f"], part["t"], uvs, part["rot"])
+        if part.get("xz"):
+            axis, angle, origin = part["xz"]
+            e["rotation"] = {"angle": angle, "axis": axis, "origin": [round(v, 4) for v in origin]}
+        elements.append(e)
+    lp.settle(elements)
+    return elements, Image.fromarray(atlas, "RGBA")
+
+
+def tilted(parts, axis, angle, origin):
+    """Наклон вокруг x или z (картошка фри веером). Роспись — по исходному месту."""
+    for part in parts:
+        part["xz"] = (axis, angle, origin)
+    return parts
+
+
 def write_model(name, parts, with_display=True):
-    elements, atlas = lp.build(parts)
+    elements, atlas = build(parts)
     atlas.save(f"{A_}/textures/block/{name}.png")
     j = {"parent": "minecraft:block/block", "ambientocclusion": False, "render_type": "minecraft:cutout", "gui_light": "side",
          "texture_size": [atlas.width, atlas.height], "textures": {"t": f"{MOD}:block/{name}", "particle": f"{MOD}:block/{name}"},

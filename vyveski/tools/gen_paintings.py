@@ -546,6 +546,7 @@ def p_coffee(c):
     c.text("hot & fresh", 0.5, 0.84, 0.05, SERIF_I, (220, 206, 186))
 
 # ------------------------------------------------------------------ картины
+RAPHAEL, MICHELANGELO, CRETAN = ("Raphael", "Рафаэль"), ("Michelangelo", "Микеланджело"), ("Cretan school", "Критская школа")
 KISS, LIFE, MALC, FULF = "4c554865-image.png", "632b7d67-image.png", "02c193a0-image.png", "58ae1496-image.png"
 PAINTINGS = {
     "klimt_kiss": dict(src=KISS, crop=(98, 90, 410, 515), size=(3, 4), frame="gold", seed=11, warm=0.6,
@@ -590,6 +591,23 @@ PAINTINGS = {
                           ru="Удни", en="Udnie", author=("Francis Picabia", "Франсис Пикабиа")),
     "delaunay_portrait": dict(src="delaunay.jpg", crop=(0, 0, 884, 1181), size=(2, 3), frame="walnut_thin", mat=6, seed=52, warm=0.4, k=60,
                               ru="Портрет Жана Метценже", en="Portrait of Jean Metzinger", author=("Robert Delaunay", "Робер Делоне")),
+    # святые — религиозная живопись старых мастеров (общественное достояние)
+    "sacred_sistine_madonna": dict(src="sistine.png", crop=(0, 0, 1200, 1645), size=(3, 4), frame="gold", seed=81, warm=0.5, k=64,
+                                   ru="Сикстинская мадонна", en="The Sistine Madonna", author=RAPHAEL),
+    "sacred_madonna_child": dict(src="sistine.png", crop=(330, 110, 860, 900), size=(2, 3), frame="walnut", seed=82, warm=0.5, k=60,
+                                 ru="Мадонна с Младенцем", en="Madonna and Child", author=RAPHAEL),
+    "sacred_cherubs": dict(src="sistine.png", crop=(330, 1360, 920, 1645), size=(2, 1), frame="gold_thin", seed=83, warm=0.5, k=48,
+                           ru="Ангелы", en="Cherubs", author=RAPHAEL),
+    "sacred_madonna_face": dict(src="sistine.png", crop=(440, 130, 720, 410), size=(1, 1), frame="gold_thin", seed=84, warm=0.5, k=40,
+                                ru="Лик Мадонны", en="Face of the Madonna", author=RAPHAEL),
+    "sacred_creation_of_adam": dict(src="adam.png", crop=(0, 0, 783, 391), size=(4, 2), frame="gold", seed=85, warm=0.5, k=60,
+                                    ru="Сотворение Адама", en="The Creation of Adam", author=MICHELANGELO),
+    "sacred_hands": dict(src="adam.png", crop=(230, 110, 550, 270), size=(2, 1), frame="walnut_thin", seed=86, warm=0.5, k=48,
+                         ru="Сотворение Адама (руки)", en="The Creation of Adam (hands)", author=MICHELANGELO),
+    "sacred_perpetual_help": dict(src="perpetual.png", crop=(34, 38, 454, 566), size=(3, 4), frame="gold", seed=87, warm=0.4, k=60,
+                                  ru="Богоматерь Неустанной Помощи", en="Our Mother of Perpetual Help", author=CRETAN),
+    "sacred_perpetual_face": dict(src="perpetual.png", crop=(150, 95, 330, 275), size=(1, 1), frame="gold_thin", seed=88, warm=0.4, k=40,
+                                  ru="Богоматерь (фрагмент)", en="Our Lady (detail)", author=CRETAN),
     # свои — в духе уютных паков
     "own_arches": dict(draw=own(o_arches, 61), size=(2, 3), frame="oak", mat=7, seed=61, ru="Арки", en="Arches"),
     "own_shapes": dict(draw=own(o_shapes, 62), size=(2, 3), frame="walnut_thin", seed=62, ru="Формы", en="Shapes"),
@@ -617,7 +635,7 @@ BOX_LANG = ({
     "item.vyveski.artist_box": "Artist's Box", "item.vyveski.artist_box.desc": "Pick any painting and hang it",
     "item.vyveski.artist_box.use": "Right-click a wall: hang · Shift+right-click / air: choose",
     "gui.vyveski.box.title": "Artist's Box", "gui.vyveski.box.all": "All", "gui.vyveski.box.masters": "Masters",
-    "gui.vyveski.box.design": "Design", "gui.vyveski.box.posters": "Posters", "gui.vyveski.box.vanilla": "Classic",
+    "gui.vyveski.box.sacred": "Sacred", "gui.vyveski.box.design": "Design", "gui.vyveski.box.posters": "Posters", "gui.vyveski.box.vanilla": "Classic",
     "gui.vyveski.box.done": "Done", "gui.vyveski.box.size": "%s×%s blocks", "gui.vyveski.box.count": "%s paintings",
     "gui.vyveski.box.noroom": "The painting doesn't fit here", "gui.vyveski.box.need": "You need a plain painting in your inventory",
     "gui.vyveski.box.hint": "Wheel: scroll · click: choose",
@@ -625,7 +643,7 @@ BOX_LANG = ({
     "item.vyveski.artist_box": "Ящик художника", "item.vyveski.artist_box.desc": "Выбери любую картину и повесь её",
     "item.vyveski.artist_box.use": "ПКМ по стене — повесить · Shift+ПКМ или в воздух — выбрать",
     "gui.vyveski.box.title": "Ящик художника", "gui.vyveski.box.all": "Все", "gui.vyveski.box.masters": "Мастера",
-    "gui.vyveski.box.design": "Дизайн", "gui.vyveski.box.posters": "Афиши", "gui.vyveski.box.vanilla": "Обычные",
+    "gui.vyveski.box.sacred": "Святые", "gui.vyveski.box.design": "Дизайн", "gui.vyveski.box.posters": "Афиши", "gui.vyveski.box.vanilla": "Обычные",
     "gui.vyveski.box.done": "Готово", "gui.vyveski.box.size": "%s×%s блоков", "gui.vyveski.box.count": "картин: %s",
     "gui.vyveski.box.noroom": "Картина здесь не помещается", "gui.vyveski.box.need": "Нужна обычная картина в инвентаре",
     "gui.vyveski.box.hint": "Колёсико — листать · клик — выбрать",
@@ -683,7 +701,8 @@ with open(J, "w") as f:
     f.write("    public static final List<String> NAMES = List.of(" + ", ".join(f'"{n}"' for n in PAINTINGS) + ");\n")
     def lst(name, pred):
         f.write(f"    public static final List<String> {name} = List.of(" + ", ".join(f'"{n}"' for n, sp in PAINTINGS.items() if pred(n, sp)) + ");\n")
-    lst("MASTERS", lambda n, sp: "draw" not in sp)
+    lst("MASTERS", lambda n, sp: "draw" not in sp and not n.startswith("sacred_"))
+    lst("SACRED", lambda n, sp: n.startswith("sacred_"))
     lst("DESIGN", lambda n, sp: "draw" in sp and not n.startswith("poster_"))
     lst("POSTERS", lambda n, sp: n.startswith("poster_"))
     f.write("}\n")

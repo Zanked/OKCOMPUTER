@@ -28,7 +28,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public class ArtistBoxScreen extends Screen {
     private static final int W = 300, H = 222, COLS = 6, CELL = 44, GRID_H = 132;
     private static final int INK = 0xFF3B3346, SOFT = 0xFF8D8496, PAPER = 0xFFFBF7F2, LINE = 0xFFE4DAD0, PINK = 0xFFF4A6C0, PINK_D = 0xFFE07FA2;
-    private static final String[] TABS = {"all", "masters", "design", "posters", "vanilla"};
+    private static final String[] TABS = {"all", "masters", "sacred", "design", "posters", "vanilla"};
 
     private final InteractionHand hand;
     private final ResourceLocation initial;
@@ -59,6 +59,7 @@ public class ArtistBoxScreen extends Screen {
         all.addAll(others);
         lists.add(all);
         lists.add(filter(mine, PaintingList.MASTERS));
+        lists.add(filter(mine, PaintingList.SACRED));
         lists.add(filter(mine, PaintingList.DESIGN));
         lists.add(filter(mine, PaintingList.POSTERS));
         lists.add(others);
@@ -109,6 +110,18 @@ public class ArtistBoxScreen extends Screen {
         g.drawString(font, c, cx - font.width(c) / 2, y, color, false);
     }
 
+    /** По центру; если надпись шире места — уменьшается, чтобы влезть. */
+    private void fitted(GuiGraphics g, Component c, int cx, int y, int max, int color) {
+        int w = font.width(c);
+        if (w <= max) { centered(g, c, cx, y, color); return; }
+        float k = max / (float) w;
+        g.pose().pushPose();
+        g.pose().translate(cx, y + 4 * (1 - k), 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, c, -w / 2, 0, color, false);
+        g.pose().popPose();
+    }
+
     @Override
     public void render(GuiGraphics g, int mx, int my, float pt) {
         super.render(g, mx, my, pt);
@@ -127,7 +140,7 @@ public class ArtistBoxScreen extends Screen {
             int tx = x + 12 + i * tw, ty = y + 24;
             boolean sel = i == tab, hov = in(mx, my, tx, ty, tw - 2, 16);
             SignKitScreen.card(g, tx, ty, tw - 2, 16, sel ? PINK : hov ? 0xFFF6EEF0 : 0xFFFFFFFF, sel ? PINK_D : LINE);
-            centered(g, Component.translatable("gui.vyveski.box." + TABS[i]), tx + (tw - 2) / 2, ty + 4, INK);
+            fitted(g, Component.translatable("gui.vyveski.box." + TABS[i]), tx + (tw - 2) / 2, ty + 4, tw - 6, INK);
         }
 
         // сетка миниатюр

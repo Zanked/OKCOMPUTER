@@ -65,13 +65,14 @@ public class OsScreen extends Screen {
     private final com.retrotech.client.os.apps.WeatherApp weather = new com.retrotech.client.os.apps.WeatherApp(this);
     private final com.retrotech.client.os.apps.BankApp bank = new com.retrotech.client.os.apps.BankApp(this);
     private final com.retrotech.client.os.apps.PhotosApp photos = new com.retrotech.client.os.apps.PhotosApp(this);
+    private final com.retrotech.client.os.apps.PaintApp paint = new com.retrotech.client.os.apps.PaintApp(this);
     /** Все приложения ОС в порядке дока; системные стоят всегда, остальные — если установлены из магазина. */
-    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "store", "settings"};
+    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "store", "settings"};
     /** Встроены только «Настройки» и PearStore (через него ставится всё остальное). */
     public static final java.util.Set<String> SYSTEM = java.util.Set.of("store", "settings");
-    private final OsApp[] all = {food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, store, settings};
+    private final OsApp[] all = {food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, paint, store, settings};
     public static final Sprite[] ICONS = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT,
-            OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK, OsAtlas.APP_PHOTOS, OsAtlas.APP_STORE,
+            OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK, OsAtlas.APP_PHOTOS, OsAtlas.APP_PAINT, OsAtlas.APP_STORE,
             OsAtlas.APP_SETTINGS};
     OsApp[] apps = all;
     Sprite[] icons = ICONS;

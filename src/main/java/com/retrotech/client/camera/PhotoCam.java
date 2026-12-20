@@ -314,6 +314,18 @@ public final class PhotoCam {
             fill(g, sx, sy, 1, 1, hi, a);
             fill(g, sx + 1, sy + 1, 1, 1, 0xFF8A93A0, a);
         }
+        // виньетка: тёмные ступенчатые уголки, как у плёночного объектива
+        for (int i = 0; i < 3; i++) {
+            int len = 16 - i * 5;
+            for (int r = 0; r < len; r++) {
+                int run = Math.max(0, len - r - (r * r) / (len + 2));
+                if (run <= 0) continue;
+                fill(g, ix, iy + r, run, 1, 0x1E000000, a);
+                fill(g, ix + iw - run, iy + r, run, 1, 0x1E000000, a);
+                fill(g, ix, iy + ih - 1 - r, run, 1, 0x1E000000, a);
+                fill(g, ix + iw - run, iy + ih - 1 - r, run, 1, 0x1E000000, a);
+            }
+        }
         // сетка третей — еле заметно
         int grid = 0x2EFFFFFF;
         fill(g, ix + iw / 3, iy, 1, ih, grid, a);
@@ -333,6 +345,20 @@ public final class PhotoCam {
         corner(g, fx, fy + fh - 1, 5, 4, 1, -1, fc, a);
         corner(g, fx + fw - 1, fy + fh - 1, 5, 4, -1, -1, fc, a);
         fill(g, w / 2, h / 2, 1, 1, fc, a);
+        if (focused) {                                                   // «AF» над рамкой и пиксельная волна при наведении
+            String af = sinceFocus > 0.4F ? "AF  OK" : "AF";
+            text(g, font, af, w / 2 - font.width(af) / 2, fy - 11, mint ? 0xFF8CF0B4 : 0xFFFFFFFF, a);
+            if (sinceFocus < 0.45F) {
+                int rr = Math.round(sinceFocus / 0.45F * 14);
+                int ra = Math.round((1 - sinceFocus / 0.45F) * 120);
+                int wc = (ra << 24) | 0x8CF0B4;
+                fill(g, w / 2 - fw / 2 - rr, h / 2 - fh / 2 - rr, fw + 2 * rr, 1, wc, a);
+                fill(g, w / 2 - fw / 2 - rr, h / 2 + fh / 2 + rr, fw + 2 * rr, 1, wc, a);
+                fill(g, w / 2 - fw / 2 - rr, h / 2 - fh / 2 - rr, 1, fh + 2 * rr, wc, a);
+                fill(g, w / 2 + fw / 2 + rr, h / 2 - fh / 2 - rr, 1, fh + 2 * rr + 1, wc, a);
+            }
+        }
+        exposure(g, font, ix, iy, iw, ih, a);
         // сверху: значок фотоаппарата и число снимков, справа — батарейка
         int ty = iy + 5;
         String cnt = String.valueOf(photoCount());
@@ -388,6 +414,32 @@ public final class PhotoCam {
             }
             fill(g, ix, iy, iw, ih, 0xFFFFFFFF, (1 - since / 0.3F) * 0.3F);
         }
+    }
+
+    /** Подпись экспозиции по свету вокруг (ISO и выдержка) и вертикальный «уровень» по наклону камеры. */
+    private static void exposure(GuiGraphics g, Font font, int ix, int iy, int iw, int ih, float a) {
+        var mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null) return;
+        int light = Math.max(mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, mc.player.blockPosition()) - mc.level.getSkyDarken(),
+                mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, mc.player.blockPosition()));
+        light = Math.max(0, Math.min(15, light));
+        int iso = 100 + (15 - light) * 100;
+        int[] speeds = {30, 60, 125, 250, 500, 1000};
+        int sp = speeds[Math.min(5, light * 6 / 16)];
+        String info = "ISO " + iso + "  1/" + sp;
+        int cw = font.width(info) + 8, cx = ix + iw - cw - 4, cy = iy + 21;
+        chip(g, cx, cy, cw, 12, a);
+        text(g, font, info, cx + 4, cy + 2, 0xFFFFFFFF, a);
+        // уровень: шкала слева, метка ходит по наклону взгляда (±45°)
+        float pitch = Math.max(-45F, Math.min(45F, mc.player.getXRot()));
+        int lx = ix + 6, mid = iy + ih / 2, half = Math.min(36, ih / 3);
+        chip(g, lx - 3, mid - half - 3, 12, half * 2 + 7, a);
+        for (int i = -4; i <= 4; i++) fill(g, lx + (i == 0 ? 0 : 1), mid + i * half / 4, i == 0 ? 6 : 3, 1, i == 0 ? 0xFFFFFFFF : 0x99FFFFFF, a);
+        int my = mid + Math.round(pitch / 45F * half);
+        boolean flat = Math.abs(pitch) < 3;
+        int mc2 = flat ? 0xFF8CF0B4 : 0xFFF29A3F;
+        fill(g, lx + 6, my - 1, 3, 3, mc2, a);
+        fill(g, lx + 8, my, 1, 1, mc2, a);
     }
 
     private static void polaroid(GuiGraphics g, Font font, int w, int h) {

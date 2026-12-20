@@ -29,7 +29,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
  */
 public final class StoreApp implements OsApp {
     private static final int SIDE = 120, BLUE = 0xFF0A84FF, PAD = 14;
-    private static final String[] REMOVABLE = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos"};
+    private static final String[] REMOVABLE = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint"};
     private static final String[] SOON = {"arcade", "camera", "maps"};
     private static final int[] SOON_COLORS = {0xFF8E44EC, 0xFF3A3A3F, 0xFF2FB36B};
     private static final Sprite[] SOON_ICONS = {OsAtlas.G_CREEPER, OsAtlas.G_IMAGE, OsAtlas.G_NAVI};
@@ -1081,6 +1081,16 @@ public final class StoreApp implements OsApp {
                     if (ty + tw > cy + chh) break;
                     fill(g, tx, ty, tw, tw, pal[(i * 3 + seed + v) & 7]);
                     fill(g, tx, ty + tw * 2 / 3, tw, tw - tw * 2 / 3, Theme.mix(pal[(i * 3 + seed + v) & 7], 0xFF6CBF7A, 0.45F));
+                }
+            }
+            case 9 -> {                                     // рисовалка: холст, мазки и палитра
+                int pw2 = Math.max(10, cw2 - 12);
+                fill(g, cx, cy, pw2, chh, 0xFFFFFFFF);
+                int[] pal = {0xFFFF004D, 0xFFFFA300, 0xFFFFEC27, 0xFF00E436, 0xFF29ADFF, 0xFF83769C};
+                for (int i = 0; i < 6 && i * 3 + 4 < chh; i++) fill(g, cx + 2 + ((seed >>> i) & 7) * 3, cy + 2 + i * Math.max(3, chh / 7), Math.max(6, pw2 / 3 + i * 2), 3, pal[(i + v) % 6]);
+                for (int i = 0; i < 6; i++) {
+                    int sy2 = cy + 1 + i * Math.max(1, chh / 7);
+                    if (sy2 + 4 < cy + chh) fill(g, cx + pw2 + 2, sy2, 7, 4, pal[i]);
                 }
             }
             case 7 -> {                                     // банк: зелёная карта и операции

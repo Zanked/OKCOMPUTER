@@ -827,7 +827,7 @@ ddddddddddddddd
 .ddddddddddddd.""".strip("\n").split("\n"), {"d": (40, 40, 46, 255), ".": (40, 40, 46, 255), "W": (230, 236, 230, 255), "g": (120, 120, 130, 255), "o": (255, 149, 0, 255)})
 C["app_calc"] = icon28("5A5A64", "2A2A30", CALCI)
 def calendar_icon():
-    """Отрывной календарь: красная шапка с кольцами, крупное «17» чистым пикселем, под листом — стопка страниц."""
+    """Отрывной календарь: красная шапка (без колец-«ушек»), крупное «17» чистым пикселем, под листом — стопка страниц."""
     im = tile28("FFFFFF", "ECECF1")
     px = im.load()
     R1, R2 = hexc("FF5E57"), hexc("E2332C")
@@ -836,10 +836,6 @@ def calendar_icon():
             if px[x, y][3]: px[x, y] = mix(R1, R2, y / 8)
     for x in range(28):                         # блик и тень на краю шапки
         if px[x, 9][3]: px[x, 9] = (205, 40, 36, 255)
-    for rx in (8, 18):                          # кольца-скрепки
-        for (dx, dy) in ((0, 2), (0, 3), (0, 4), (1, 1), (2, 1), (3, 2), (3, 3), (3, 4)):
-            px[rx + dx, dy] = (255, 255, 255, 255)
-        px[rx + 1, 5] = (150, 30, 28, 255); px[rx + 2, 5] = (150, 30, 28, 255)
     ONE = ["..XX..", ".XXX..", "XXXX..", "..XX..", "..XX..", "..XX..", "..XX..", "..XX..", "..XX..", "XXXXXX", "XXXXXX"]
     SEVEN = ["XXXXXX", "XXXXXX", "....XX", "...XX.", "...XX.", "..XX..", "..XX..", "..XX..", ".XX...", ".XX...", ".XX..."]
     ink = (32, 32, 40, 255)
@@ -1038,6 +1034,28 @@ FLOWER = flower()
 def photos_icon():
     im = tile28("FFFFFF", "E9E9EF"); im.alpha_composite(FLOWER, (4, 4)); return im
 C["app_photos"] = photos_icon()
+def palette_motif():
+    """Палитра художника: деревянный овал с дырочкой под палец и пятью красками, чистым пикселем."""
+    n = 20
+    im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load()
+    cx, cy = 9.6, 10.2
+    for y in range(n):
+        for x in range(n):
+            dx, dy = (x + 0.5 - cx) / 9.2, (y + 0.5 - cy) / 8.0
+            if dx * dx + dy * dy <= 1.0:
+                t = (y / n)
+                px[x, y] = mix(hexc("E9B27A"), hexc("B9743C"), t * 0.8)
+                if dx * dx + dy * dy > 0.82: px[x, y] = hexc("8A5328")
+    for (hx, hy) in ((13, 13), (14, 13), (13, 14), (14, 14), (15, 14), (14, 15), (15, 15)):   # дырка под палец
+        px[hx, hy] = (0, 0, 0, 0)
+    for (bx, by, col) in ((4, 8, "FF3B30"), (7, 4, "FFD60A"), (12, 3, "34C759"), (16, 6, "0A84FF"), (3, 13, "FF2D95")):
+        for (ox, oy) in ((0, 0), (1, 0), (0, 1), (1, 1), (2, 1), (1, 2), (2, 2), (2, 0)):
+            if 0 <= bx + ox < n and 0 <= by + oy < n and px[bx + ox, by + oy][3]:
+                px[bx + ox, by + oy] = hexc(col)
+        if px[bx, by][3]: px[bx, by] = mix(px[bx, by], (255, 255, 255, 255), 0.45)
+    return im
+PALETTE = palette_motif()
+C["app_paint"] = tile28("FFF8EA", "F2DDB8"); C["app_paint"].alpha_composite(PALETTE, (4, 4))
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1269,6 +1287,7 @@ C["glass_blocks"] = framed(white_mask(GAMEPAD))
 C["glass_bird"] = framed(white_mask(CHICK))
 C["glass_snake"] = framed(white_mask(GAMEPAD))
 C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
+C["glass_paint"] = framed(white_mask(PALETTE, 0.12))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

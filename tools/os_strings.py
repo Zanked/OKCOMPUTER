@@ -376,6 +376,9 @@ S("os.retrotech.app.store", "PearStore", "PearStore", 200, True)
 S("os.retrotech.app.notes", "Заметки", "Notes", 200, True)
 S("os.retrotech.app.calc", "Калькулятор", "Calculator", 200, True)
 S("os.retrotech.app.calendar", "Календарь", "Calendar", 200, True)
+S("os.retrotech.app.paint", "Рисовалка", "Paint", 200, True)
+S("os.retrotech.paint.saved", "Сохранено в «Фото»", "Saved to Photos", 150, True)
+S("os.retrotech.paint.cleared", "Холст очищен", "Canvas cleared", 150, True)
 S("os.retrotech.store.installed", "Готово к запуску", "Ready to open", 150)
 for k, ru, en in (("food", "Еда с доставкой котом", "Food delivered by cat"), ("tools", "Инструменты с доставкой", "Tools, delivered"),
                   ("music", "Пластинки, папка и радио", "Discs, folder and radio"), ("tube", "Видео без конца", "Endless videos"),
@@ -383,7 +386,7 @@ for k, ru, en in (("food", "Еда с доставкой котом", "Food deli
                   ("calc", "Считает стаки и не только", "Counts stacks and more"), ("calendar", "Планы, напоминания, луна", "Plans, reminders, moon"),
                   ("store", "Приложения для ParanoidOS", "Apps for ParanoidOS"), ("settings", "Обои, тема и звук", "Wallpaper, theme, sound"),
                   ("mail", "Письма и посылки друзьям", "Letters and parcels"), ("weather", "Прогноз по таймерам мира", "Forecast from world timers"),
-                  ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone")):
+                  ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone"), ("paint", "Рисуй пикселями", "Draw in pixels")):
     S(f"os.retrotech.store.sub.{k}", ru, en, 150)
 for k, ru, en in ((0, "Главная", "Discover"), (1, "Работа", "Work"), (2, "Развлечения", "Fun"), (3, "Утилиты", "Utilities"), (4, "Мои приложения", "My Apps")):
     S(f"os.retrotech.store.nav{k}", ru, en, 88)

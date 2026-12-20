@@ -5,112 +5,104 @@ import json, os
 from PIL import Image
 from gen_atm import (PAL, NAMES, DYE, T, soft, slit, vline, frame, tone, edge, lit, mix, set_theme, E, wjson, WHITE)
 
-AW, AH = 128, 128
+AW, AH = 128, 64
 PAINT = {}
 def P(name, w, h):
     def deco(f): PAINT[name] = (w, h, f); return f
     return deco
 
 CANS = [(214, 64, 70), (110, 190, 90), (80, 130, 220), (240, 150, 60), (236, 236, 240), (232, 120, 170), (240, 214, 80)]
-FR = (204, 208, 218)
-GL = (56, 64, 84)
+FR = (206, 210, 220)
+WHT = (255, 255, 255, 255)
 
-def can(t, x, y, c, stripe):
-    """банка 2x5: крышка, цветной корпус, светлая полоса этикетки, тень справа"""
-    t.p(x, y, (214, 218, 226)); t.p(x + 1, y, (176, 182, 194))
-    for j in range(1, 5):
-        col = mix(c, WHITE, 0.7) if j == stripe else c
-        t.p(x, y + j, lit(col, 0.2)); t.p(x + 1, y + j, tone(col, 0.8))
+def can(t, x, y, c, kind):
+    """банка 2x4: крышка, корпус; kind 0 — светлая полоса, 1 — диагональ, 2 — сплошная"""
+    t.p(x, y, (222, 226, 234)); t.p(x + 1, y, (180, 186, 198))
+    for j in range(1, 4):
+        cl = mix(c, WHT, 0.75) if (kind == 0 and j == 2) or (kind == 1 and j == 3) else c
+        cr = mix(c, WHT, 0.75) if (kind == 0 and j == 2) or (kind == 1 and j == 2) else c
+        t.p(x, y + j, lit(cl, 0.2)); t.p(x + 1, y + j, tone(cr, 0.82))
 
-@P("glass", 17, 30)
+@P("glass", 17, 27)
 def _(t, x, y, b, a, d):
-    for j in range(30):
-        for i in range(17): t.p(x + i, y + j, mix(GL, (30, 34, 48), (j % 15) / 18))
-    rows = (1, 7, 17, 23)
-    for r, ry in enumerate(rows):
-        for c in range(5):
-            can(t, x + 1 + c * 3 + (1 if c > 2 else 0), y + ry, CANS[(r * 2 + c * 3) % len(CANS)], 2 + (c + r) % 2)
-        for i in range(17): t.p(x + i, y + ry + 5, (214, 218, 228)); t.p(x + i, y + ry + 6 if ry + 6 < 30 else y + ry + 5, (150, 156, 172))
-    # световой конус и диагональный блик
-    for j in range(30):
-        half = 1 + (j % 15) // 3
-        for i in range(8 - half, 9 + half):
-            if 0 <= i < 17 and (j % 15) < 12: t.p(x + i, y + j, mix(t.g(x + i, y + j), WHITE, 0.08))
-        i = 2 + j // 3
-        if i < 17: t.p(x + i, y + j, mix(t.g(x + i, y + j), WHITE, 0.14))
-@P("frame_h", 21, 2)
+    for j in range(27):
+        for i in range(17): t.p(x + i, y + j, mix((62, 96, 106), (38, 56, 66), (j % 14) / 14))
+    for r, ry in enumerate((1, 7, 15, 21)):
+        for c in range(6): can(t, x + c * 3, y + ry, CANS[(r * 5 + c * 3) % len(CANS)], (c + r) % 3)
+        sy = ry + 4
+        for i in range(17): t.p(x + i, y + sy, (228, 232, 238))                        # полка
+        if sy + 1 < 27:
+            for i in range(17): t.p(x + i, y + sy + 1, (64, 94, 106))
+            for c in range(6): t.p(x + c * 3, y + sy + 1, (38, 66, 78)); t.p(x + c * 3 + 1, y + sy + 1, (38, 66, 78))   # ценники
+    for top in (0, 14):                                                                  # световые конусы
+        for j in range(12):
+            h = max(0, 3 - j // 3)
+            for i in range(8 - h, 9 + h):
+                if 0 <= i < 17 and top + j < 27: t.p(x + i, y + top + j, mix(t.g(x + i, y + top + j), WHT, 0.16))
+    for j in range(27):                                                                  # блик стекла
+        i = 1 + j // 3
+        if i < 17: t.p(x + i, y + j, mix(t.g(x + i, y + j), WHT, 0.1))
+@P("frame_h", 20, 2)
 def _(t, x, y, b, a, d):
-    for i in range(21): t.p(x + i, y, lit(FR, 0.45)); t.p(x + i, y + 1, tone(FR, 0.9))
-@P("frame_v", 2, 34)
+    for i in range(20): t.p(x + i, y, lit(FR, 0.5)); t.p(x + i, y + 1, tone(FR, 0.9))
+    t.p(x, y, tone(FR, 0.9)); t.p(x + 19, y, tone(FR, 0.9))                              # скруглённые углы
+@P("frame_v", 2, 27)
 def _(t, x, y, b, a, d):
-    for j in range(34): t.p(x, y + j, lit(FR, 0.35)); t.p(x + 1, y + j, tone(FR, 0.9))
+    for j in range(27): t.p(x, y + j, lit(FR, 0.4)); t.p(x + 1, y + j, tone(FR, 0.9))
 @P("divider", 17, 3)
 def _(t, x, y, b, a, d):
-    for i in range(17): t.p(x + i, y, lit(FR, 0.5)); t.p(x + i, y + 1, FR); t.p(x + i, y + 2, tone(FR, 0.84))
-@P("coin", 3, 12)
+    for i in range(17):
+        t.p(x + i, y, (238, 240, 244)); t.p(x + i, y + 1, (208, 212, 220) if i % 5 else (192, 196, 206)); t.p(x + i, y + 2, (168, 172, 184))
+@P("coin", 3, 8)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 3, 12, FR, 0.06, -0.06, rim=False)
-    t.p(x + 1, y + 1, (44, 48, 60)); t.p(x + 1, y + 2, (110, 220, 140))                       # дисплей
-    for j in (4, 5, 6): t.p(x + 1, y + j, (44, 48, 60))                                        # монетоприёмник
-    t.p(x + 1, y + 8, a); t.p(x + 1, y + 10, (120, 124, 136))                                  # кнопка, возврат
+    soft(t, x, y, 3, 8, (236, 238, 242), 0.04, -0.06)
+    t.p(x + 1, y + 1, (180, 190, 205)); t.p(x + 1, y + 2, (60, 66, 80))                   # окошко
+    t.p(x + 1, y + 4, (60, 66, 80)); t.p(x + 1, y + 6, (80, 84, 96))                     # щель, рычаг возврата
 @P("bill", 3, 3)
 def _(t, x, y, b, a, d):
-    t.rect(x, y, 3, 3, (60, 64, 76)); t.p(x + 1, y + 1, (20, 22, 28)); t.p(x + 2, y + 2, (110, 220, 140))
-@P("tray", 16, 10)
+    t.rect(x, y, 3, 3, (96, 100, 112)); t.p(x + 1, y + 1, (40, 200, 110)); t.p(x, y, (150, 154, 166))
+@P("tray", 11, 7)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 16, 10, FR, 0.06, -0.06)
-    t.rect(x + 2, y + 2, 12, 6, (26, 28, 36))
-    for i in range(2, 14):
-        t.p(x + i, y + 2, (140, 144, 158)); t.p(x + i, y + 3, (112, 116, 130)); t.p(x + i, y + 4, (84, 88, 102))   # откидная крышка
-        t.p(x + i, y + 8, lit(FR, 0.4))
-@P("front", 27, 55)
+    soft(t, x, y, 11, 7, (214, 218, 226), 0.06, -0.06)
+    t.rect(x + 1, y + 1, 9, 5, (40, 42, 52))
+    for i in range(1, 10):                                                               # металлическая заслонка
+        t.p(x + i, y + 3, (190, 196, 206)); t.p(x + i, y + 4, (160, 166, 178)); t.p(x + i, y + 5, (132, 138, 150))
+@P("front", 26, 41)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 27, 55, b, 0.08, -0.06)
-    for j in range(1, 54): t.p(x + 1, y + j, lit(b, 0.3)); t.p(x + 25, y + j, tone(b, 0.92))   # мягкое скругление краёв
-    for i in range(3, 20): t.p(x + i, y + 36, lit(a, 0.35)); t.p(x + i, y + 37, a); t.p(x + i, y + 38, tone(a, 0.85))  # полоса бренда
-    for i in range(3, 24): t.p(x + i, y + 52, tone(b, 0.9))
-@P("slab_s", 2, 55)
+    soft(t, x, y, 26, 41, b, 0.08, -0.06)
+    for j in range(41): t.p(x, y + j, lit(b, 0.35)); t.p(x + 25, y + j, tone(b, 0.9))
+@P("skin_s", 2, 41)
 def _(t, x, y, b, a, d):
-    for j in range(55): t.p(x, y + j, lit(b, 0.3)); t.p(x + 1, y + j, tone(b, 0.96))
-@P("slab_t", 27, 2)
+    for j in range(41): t.p(x, y + j, lit(b, 0.25)); t.p(x + 1, y + j, tone(b, 0.94))
+@P("side", 19, 42)
 def _(t, x, y, b, a, d):
-    for i in range(27): t.p(x + i, y, lit(b, 0.45)); t.p(x + i, y + 1, lit(b, 0.2))
-@P("side", 22, 56)
+    soft(t, x, y, 19, 42, b, 0.08, -0.08)
+@P("back", 26, 41)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 22, 56, b, 0.07, -0.07)
-    vline(t, x + 19, y + 1, 54, b, 0.9)
-    for i in range(4, 16): t.p(x + i, y + 6, a); t.p(x + i, y + 7, tone(a, 0.85))
-    for r in (44, 46, 48, 50): slit(t, x + 5, y + r, 10, b, 0.72)
-@P("back", 29, 56)
+    soft(t, x, y, 26, 41, tone(b, 0.98), 0.06, -0.05)
+@P("round", 28, 19)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 29, 56, tone(b, 0.97))
-    for r in range(6, 18, 2): slit(t, x + 6, y + r, 17, b, 0.74)
-    t.rect(x + 4, y + 40, 8, 5, (244, 242, 236)); t.p(x + 5, y + 41, a); t.p(x + 7, y + 41, (150, 150, 150)); t.p(x + 8, y + 43, (150, 150, 150))
-    frame(t, x + 17, y + 36, 8, 12, tone(b, 0.97))
-@P("cap_f", 30, 4)
+    soft(t, x, y, 28, 19, lit(b, 0.15), 0.03, -0.02)
+@P("round_f", 28, 2)
 def _(t, x, y, b, a, d):
-    for i in range(30): t.p(x + i, y, lit(b, 0.6)); t.p(x + i, y + 1, lit(b, 0.3)); t.p(x + i, y + 2, lit(b, 0.1)); t.p(x + i, y + 3, tone(b, 0.82))
-@P("cap_s", 24, 4)
+    for i in range(28): t.p(x + i, y, lit(b, 0.5)); t.p(x + i, y + 1, lit(b, 0.25))
+@P("round_s", 19, 2)
 def _(t, x, y, b, a, d):
-    for i in range(24): t.p(x + i, y, lit(b, 0.6)); t.p(x + i, y + 1, lit(b, 0.3)); t.p(x + i, y + 2, lit(b, 0.1)); t.p(x + i, y + 3, tone(b, 0.82))
-@P("cap_top", 30, 24)
+    for i in range(19): t.p(x + i, y, lit(b, 0.5)); t.p(x + i, y + 1, lit(b, 0.25))
+@P("base_f", 30, 3)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 30, 24, lit(b, 0.12), 0.03, -0.02)
-    for i in range(2, 28): t.p(x + i, y + 2, tone(b, 0.93)); t.p(x + i, y + 21, tone(b, 0.93))
-@P("base_f", 31, 3)
-def _(t, x, y, b, a, d):
-    c = tone(b, 0.8)
-    for i in range(31): t.p(x + i, y, lit(c, 0.3)); t.p(x + i, y + 1, c); t.p(x + i, y + 2, tone(c, 0.85))
+    for i in range(30): t.p(x + i, y, lit(b, 0.35)); t.p(x + i, y + 1, tone(b, 0.95)); t.p(x + i, y + 2, tone(b, 0.84))
 @P("base_s", 24, 3)
 def _(t, x, y, b, a, d):
-    c = tone(b, 0.8)
-    for i in range(24): t.p(x + i, y, lit(c, 0.3)); t.p(x + i, y + 1, c); t.p(x + i, y + 2, tone(c, 0.85))
+    for i in range(24): t.p(x + i, y, lit(b, 0.35)); t.p(x + i, y + 1, tone(b, 0.95)); t.p(x + i, y + 2, tone(b, 0.84))
 @P("frame_side", 2, 2)
 def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, tone(FR, 0.86))
+@P("recess", 2, 2)
+def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, tone(b, 0.8))
 @P("flat", 2, 2)
-def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, b)
+def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, lit(b, 0.15))
 @P("dark", 2, 2)
-def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, tone(b, 0.78))
+def _(t, x, y, b, a, d): t.rect(x, y, 2, 2, tone(b, 0.8))
 
 REG = {}
 def pack():
@@ -142,27 +134,29 @@ def atlas(name):
     return t.img
 
 def build():
-    """два блока, во всю ширину: цоколь, корпус, передняя плита (ступенька = скруглённый край), широкая шапка,
-    выпуклая рамка витрины, утопленное стекло, толстая перегородка, монетоприёмник, купюроприёмник, лоток"""
+    """один блок, модель 1.5 блока в высоту (как у забора), во всю ширину: цоколь, корпус со скруглёнными рёбрами
+    (передняя и задняя «кожа» уже корпуса), скруглённый ступенями верх, выпуклая рамка витрины с утопленным стеклом,
+    металлическая перегородка, монетоприёмник, купюроприёмник, утопленный лоток"""
     fs = all6("frame_side")
+    side = {"east": F("side", flip=True), "west": F("side")}
     return [
-        E("base", (0.4, 0, 2.6), (15.6, 1.4, 14.4), {"north": F("base_f"), "south": F("base_f"), "east": F("base_s", flip=True), "west": F("base_s"),
+        E("base", (0.6, 0, 2.2), (15.4, 1.2, 13.8), {"north": F("base_f"), "south": F("base_f"), "east": F("base_s", flip=True), "west": F("base_s"),
                                                    "up": F("dark"), "down": F("dark")}),
-        E("body", (0.8, 1.4, 3.0), (15.2, 29.4, 14.0), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
-                                                      "up": F("flat"), "down": F("dark")}),
-        E("slab", (1.2, 1.4, 2.4), (14.8, 29.0, 3.0), {"north": F("front"), "east": F("slab_s"), "west": F("slab_s"), "up": F("slab_t"), "down": F("dark")}),
-        E("cap", (0.5, 29.0, 2.0), (15.5, 31.0, 14.2), {"north": F("cap_f"), "south": F("cap_f"), "east": F("cap_s", flip=True), "west": F("cap_s"),
-                                                      "up": F("cap_top"), "down": F("dark")}),
-        E("glass", (4.6, 12.2, 2.3), (13.0, 27.4, 2.4), {"north": F("glass")}, extra={"shade": False,
+        E("core", (1.0, 1.2, 3.4), (15.0, 22.0, 12.8), dict(side, north=F("dark"), south=F("dark"), up=F("flat"), down=F("dark"))),
+        E("skin_f", (1.4, 1.2, 2.8), (14.6, 21.6, 3.4), {"north": F("front"), "east": F("skin_s"), "west": F("skin_s"), "up": F("round_f"), "down": F("dark")}),
+        E("skin_b", (1.4, 1.2, 12.8), (14.6, 21.6, 13.4), {"south": F("back"), "east": F("skin_s"), "west": F("skin_s"), "up": F("round_f"), "down": F("dark")}),
+        E("top1", (1.4, 22.0, 3.8), (14.6, 22.7, 12.4), {"north": F("round_f"), "south": F("round_f"), "east": F("round_s"), "west": F("round_s"), "up": F("round")}),
+        E("top2", (2.1, 22.7, 4.5), (13.9, 23.2, 11.7), {"north": F("round_f"), "south": F("round_f"), "east": F("round_s"), "west": F("round_s"), "up": F("round")}),
+        E("glass", (4.9, 7.1, 2.65), (13.3, 20.5, 2.7), {"north": F("glass")}, extra={"shade": False,
           "neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
-        E("frame_t", (3.8, 27.4, 1.8), (13.8, 28.2, 2.4), dict(fs, north=F("frame_h"), down=F("frame_h"))),
-        E("frame_b", (3.8, 11.4, 1.8), (13.8, 12.2, 2.4), dict(fs, north=F("frame_h"), up=F("frame_h"))),
-        E("frame_l", (3.8, 12.2, 1.8), (4.6, 27.4, 2.4), dict(fs, north=F("frame_v"), east=F("frame_v"))),
-        E("frame_r", (13.0, 12.2, 1.8), (13.8, 27.4, 2.4), dict(fs, north=F("frame_v"), west=F("frame_v"))),
-        E("divider", (4.6, 19.0, 1.9), (13.0, 20.4, 2.3), dict(fs, north=F("divider"), up=F("divider"), down=F("frame_side"))),
-        E("coin", (1.7, 15.0, 2.0), (3.1, 21.0, 2.4), dict(fs, north=F("coin"))),
-        E("bill", (1.7, 12.4, 1.7), (3.1, 13.8, 2.4), dict(fs, north=F("bill"))),
-        E("tray", (4.8, 3.4, 2.0), (12.8, 8.4, 2.4), dict(fs, north=F("tray"))),
+        E("frame_t", (4.2, 20.5, 2.3), (14.0, 21.2, 2.8), dict(fs, north=F("frame_h"), down=F("frame_h"))),
+        E("frame_b", (4.2, 6.4, 2.3), (14.0, 7.1, 2.8), dict(fs, north=F("frame_h"), up=F("frame_h"))),
+        E("frame_l", (13.3, 7.1, 2.3), (14.0, 20.5, 2.8), dict(fs, north=F("frame_v"), west=F("frame_v"))),
+        E("frame_r", (4.2, 7.1, 2.3), (4.9, 20.5, 2.8), dict(fs, north=F("frame_v"), east=F("frame_v"))),
+        E("divider", (4.9, 13.2, 2.4), (13.3, 14.4, 2.65), dict(fs, north=F("divider"), up=F("divider"))),
+        E("coin", (2.0, 11.4, 2.5), (3.4, 15.4, 2.8), dict(fs, north=F("coin"))),
+        E("bill", (1.9, 9.0, 2.2), (3.5, 10.4, 2.8), dict(fs, north=F("bill"))),
+        E("tray", (6.4, 1.9, 2.5), (11.8, 5.4, 2.8), dict(fs, north=F("tray"))),
     ]
 
 # ---------------------------------------------------------------- газировка (спрайты 16x)
@@ -198,29 +192,26 @@ def generate(root, mod="cash"):
         bid = f"vending_{name}"
         atlas(name).save(f"{A_}/textures/block/{bid}.png")
         tex = {"particle": f"{mod}:block/{bid}", "t": f"{mod}:block/{bid}"}
-        if os.path.exists(f"{A_}/models/block/{bid}.json"): os.remove(f"{A_}/models/block/{bid}.json")
-        wjson(f"{A_}/models/block/{bid}_lower.json", {"parent": "minecraft:block/block", "render_type": "minecraft:solid",
-              "ambientocclusion": False, "textures": tex, "elements": els})
-        wjson(f"{A_}/models/block/{bid}_upper.json", {"textures": {"particle": f"{mod}:block/{bid}"}})
-        wjson(f"{A_}/models/item/{bid}.json", {"parent": f"{mod}:block/{bid}_lower", "display": {
-            "gui": {"rotation": [25, 210, 0], "translation": [0, -4.4, 0], "scale": [0.48, 0.48, 0.48]},
-            "ground": {"translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
-            "fixed": {"rotation": [0, 180, 0], "translation": [0, -4.5, 0], "scale": [0.48, 0.48, 0.48]},
-            "head": {"rotation": [0, 180, 0], "scale": [0.6, 0.6, 0.6]},
-            "thirdperson_righthand": {"rotation": [75, 225, 0], "translation": [0, 1.5, 1.5], "scale": [0.25, 0.25, 0.25]},
-            "thirdperson_lefthand": {"rotation": [75, 225, 0], "translation": [0, 1.5, 1.5], "scale": [0.25, 0.25, 0.25]},
-            "firstperson_righthand": {"rotation": [0, 225, 0], "scale": [0.28, 0.28, 0.28]},
-            "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.28, 0.28, 0.28]}}})
+        for old in (f"{A_}/models/block/{bid}_lower.json", f"{A_}/models/block/{bid}_upper.json"):
+            if os.path.exists(old): os.remove(old)
+        wjson(f"{A_}/models/block/{bid}.json", {"parent": "minecraft:block/block", "render_type": "minecraft:solid",
+              "ambientocclusion": False, "textures": tex, "elements": els, "display": {
+            "gui": {"rotation": [25, 210, 0], "translation": [0, -2.2, 0], "scale": [0.56, 0.56, 0.56]},
+            "ground": {"translation": [0, 3, 0], "scale": [0.3, 0.3, 0.3]},
+            "fixed": {"rotation": [0, 180, 0], "translation": [0, -2, 0], "scale": [0.55, 0.55, 0.55]},
+            "thirdperson_righthand": {"rotation": [75, 225, 0], "translation": [0, 2.5, 0], "scale": [0.33, 0.33, 0.33]},
+            "thirdperson_lefthand": {"rotation": [75, 225, 0], "translation": [0, 2.5, 0], "scale": [0.33, 0.33, 0.33]},
+            "firstperson_righthand": {"rotation": [0, 225, 0], "scale": [0.35, 0.35, 0.35]},
+            "firstperson_lefthand": {"rotation": [0, 225, 0], "scale": [0.35, 0.35, 0.35]}}})
+        wjson(f"{A_}/models/item/{bid}.json", {"parent": f"{mod}:block/{bid}"})
         vs = {}
         for i, face in enumerate(("north", "east", "south", "west")):
-            for half in ("lower", "upper"):
-                v = {"model": f"{mod}:block/{bid}_{half}"}
-                if i: v["y"] = 90 * i
-                vs[f"facing={face},half={half}"] = v
+            v = {"model": f"{mod}:block/{bid}"}
+            if i: v["y"] = 90 * i
+            vs[f"facing={face}"] = v
         wjson(f"{A_}/blockstates/{bid}.json", {"variants": vs})
         wjson(f"{D_}/loot_table/blocks/{bid}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": f"{mod}:{bid}"}],
-              "conditions": [{"condition": "minecraft:block_state_property", "block": f"{mod}:{bid}", "properties": {"half": "lower"}}, {"condition": "minecraft:survives_explosion"}]}],
-              "random_sequence": f"{mod}:blocks/{bid}"})
+              "conditions": [{"condition": "minecraft:survives_explosion"}]}], "random_sequence": f"{mod}:blocks/{bid}"})
         wjson(f"{D_}/recipe/{bid}.json", {"type": "minecraft:crafting_shaped", "category": "redstone", "pattern": ["IGI", "IDI", "IRI"],
               "key": {"I": {"item": "minecraft:iron_ingot"}, "D": {"item": DYE[name]}, "G": {"item": "minecraft:glass"}, "R": {"item": "minecraft:redstone"}},
               "result": {"id": f"{mod}:{bid}", "count": 1}})

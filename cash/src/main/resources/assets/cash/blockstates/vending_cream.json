@@ -1,33 +1,18 @@
 {
  "variants": {
-  "facing=north,half=lower": {
-   "model": "cash:block/vending_cream_lower"
+  "facing=north": {
+   "model": "cash:block/vending_cream"
   },
-  "facing=north,half=upper": {
-   "model": "cash:block/vending_cream_upper"
-  },
-  "facing=east,half=lower": {
-   "model": "cash:block/vending_cream_lower",
+  "facing=east": {
+   "model": "cash:block/vending_cream",
    "y": 90
   },
-  "facing=east,half=upper": {
-   "model": "cash:block/vending_cream_upper",
-   "y": 90
-  },
-  "facing=south,half=lower": {
-   "model": "cash:block/vending_cream_lower",
+  "facing=south": {
+   "model": "cash:block/vending_cream",
    "y": 180
   },
-  "facing=south,half=upper": {
-   "model": "cash:block/vending_cream_upper",
-   "y": 180
-  },
-  "facing=west,half=lower": {
-   "model": "cash:block/vending_cream_lower",
-   "y": 270
-  },
-  "facing=west,half=upper": {
-   "model": "cash:block/vending_cream_upper",
+  "facing=west": {
+   "model": "cash:block/vending_cream",
    "y": 270
   }
  }

@@ -11,13 +11,6 @@
    ],
    "conditions": [
     {
-     "condition": "minecraft:block_state_property",
-     "block": "cash:vending_sakura",
-     "properties": {
-      "half": "lower"
-     }
-    },
-    {
      "condition": "minecraft:survives_explosion"
     }
    ]

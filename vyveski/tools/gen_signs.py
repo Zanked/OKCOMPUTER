@@ -110,12 +110,12 @@ ICONS = {
 # ===================================================================== палитры (как в Java: LetterPalette)
 DYES = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
         "brown", "green", "red", "black"]
-PASTEL = [0xF6F2EA, 0xF7B27A, 0xE59ACB, 0x9FD0F0, 0xF6DC7C, 0xB9E08A, 0xF6AFC3, 0xA9A5AC, 0xD6D2D6, 0x8FD6D0, 0xBBA2E6, 0x8FA8EA,
-          0xC79C7C, 0x86C590, 0xEE8C88, 0x4B4850]
+PASTEL = [0xF4EEE0, 0xFF8A2B, 0xE0409C, 0x3FB4F0, 0xFFD21F, 0x7ED321, 0xFF6FA0, 0x8D8996, 0xC9C5CF, 0x1FCDC0, 0x9B5BE8, 0x3F6BEA,
+          0xA8683C, 0x2FAE5A, 0xF0383C, 0x403C48]
 NEON = [0xFFF4E6, 0xFF9A3C, 0xFF52D9, 0x52D8FF, 0xFFE34C, 0x9CFF4C, 0xFF70A8, 0xC9C9D2, 0xECECF4, 0x3CFFEA, 0xB66BFF, 0x4C7CFF,
         0xFFB070, 0x3CFF7C, 0xFF3C4C, 0x8A5CFF]
-MARQUEE = [0xF3EEE6, 0xF29A4E, 0xD96FB8, 0x6FB6E0, 0xF2CB52, 0x9CCB62, 0xF08FAE, 0x8E8A92, 0xC6C2C6, 0x5EC2BB, 0x9C7AD6, 0x6684D6,
-           0xA9784F, 0x5DA86A, 0xD9534F, 0x34323A]
+MARQUEE = [0xEDE6D8, 0xE8802E, 0xC9549E, 0x4A9FD8, 0xE8B830, 0x7DB84A, 0xE87A9E, 0x7A7686, 0xB4B0BA, 0x3AB0A8, 0x8A62CC, 0x4F6FCC,
+           0x94603A, 0x3E9455, 0xCC4040, 0x2E2C34]
 RAINBOW = [6, 1, 4, 5, 9, 3, 10, 2]           # цвета по умолчанию во вкладке — радугой
 
 # ===================================================================== шум и мелочи
@@ -154,7 +154,7 @@ def runs(flags):
 U = 16 / SW; V = 16 / SH       # uv-единицы на px листа
 def uv(x0, y0, x1, y1): return [round(x0 * U, 4), round(y0 * V, 4), round(x1 * U, 4), round(y1 * V, 4)]
 
-def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, back=True, name="g", cell=1.0):
+def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, back=True, name="g", cell=1.0, toy=None, floor_y0=False):
     """Выдавленная форма: лицо (north, z=zf) со своей картинкой front=(x,y) на листе, тыл (south, z=zb) — зеркально,
     торцы — полосами side_v (для east/west) и side_h (для up/down). ox, oy — где левый верх сетки в единицах блока (слева, сверху)."""
     H, W = mask.shape
@@ -169,12 +169,14 @@ def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, 
         if glow: e["neoforge_data"] = {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}
         els.append(e)
     fx, fy = front
+    tv = oy if toy is None else toy                      # где знак нарисован на листе (геометрия может стоять ниже)
     for (i0, j0, i1, j1) in rects(mask):
         u0, u1, v0, v1 = ox + i0 * cell, ox + i1 * cell, oy + j0 * cell, oy + j1 * cell
+        t0, t1 = tv + j0 * cell, tv + j1 * cell
         x0, x1, y0, y1 = 16 - u1, 16 - u0, 16 - v1, 16 - v0
-        el([x0, y0, zf], [x1, y1, zf], {"north": face(uv(fx + u0 * PX, fy + v0 * PX, fx + u1 * PX, fy + v1 * PX))})
+        el([x0, y0, zf], [x1, y1, zf], {"north": face(uv(fx + u0 * PX, fy + t0 * PX, fx + u1 * PX, fy + t1 * PX))})
         if back:
-            el([x0, y0, zb], [x1, y1, zb], {"south": face(uv(fx + u1 * PX, fy + v0 * PX, fx + u0 * PX, fy + v1 * PX))})
+            el([x0, y0, zb], [x1, y1, zb], {"south": face(uv(fx + u1 * PX, fy + t0 * PX, fx + u0 * PX, fy + t1 * PX))})
     d = zb - zf
     sx, sy, sw, sh = side_v
     hx, hy, hw, hh = side_h
@@ -194,6 +196,7 @@ def extrude(mask, ox, oy, zf, zb, front, side_v, side_h, tint=True, glow=False, 
         for (a, b) in runs(top):
             el([16 - (ox + b * cell), y, zf], [16 - (ox + a * cell), y, zb], {"up": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
         for (a, b) in runs(bot):
+            if floor_y0 and y < 0.01: continue                      # низ буквы лежит на блоке — грань не видна
             el([16 - (ox + b * cell), y, zf], [16 - (ox + a * cell), y, zb], {"down": face(uv(hx + a * hw / W, hy, hx + b * hw / W, hy + hh))})
     return els
 
@@ -203,58 +206,65 @@ def box(fr, to, faces, name="box", glow=False):
     return e
 def fc(u, tint=False, cull=None, shade=True):
     f = {"uv": u, "texture": "#t"}
-    if tint: f["tintindex"] = 0
+    if tint: f["tintindex"] = 0 if tint is True else int(tint)
     if cull: f["cullface"] = cull
     if not shade: f["shade"] = False
     return f
 
 # ===================================================================== рисование листов
-def paint_front(t, mask, ox, oy, fx, fy, style, lit=True):
-    """Лицо знака на листе: пластик с фаской (цветные), крашеный металл с заклёпками (лампочные), стеклянная трубка (неон)."""
-    H, W = mask.shape
+
+def paint_front(t, mask, ox, oy, fx, fy, style):
+    """Лицо цветной/лампочной буквы в манере Кокрикот: ступенчатый пиксельный свет — блик по верхней и левой кромке,
+    глубокий край снизу и справа, тело тремя тонами с шахматным переходом; тени чуть холоднее, блики чуть теплее
+    (цвет красителя накладывается кодом, поэтому текстура задаёт только свет и форму)."""
     m2 = np.kron(mask, np.ones((PX, PX), dtype=bool))
-    px = t.load()
     hh, ww = m2.shape
+    px = t.load()
+    BAYER = ((0.125, 0.625), (0.875, 0.375))
+    def run(y, x, dy, dx):                                          # сколько клеток маски подряд в сторону (не больше 3)
+        n = 0
+        while n < 3:
+            yy, xx = y + dy * (n + 1), x + dx * (n + 1)
+            if 0 <= yy < hh and 0 <= xx < ww and m2[yy, xx]: n += 1
+            else: break
+        return n
     for y in range(hh):
         for x in range(ww):
             if not m2[y, x]: continue
-            up = y > 0 and m2[y - 1, x]; dn = y < hh - 1 and m2[y + 1, x]
-            lf = x > 0 and m2[y, x - 1]; rt = x < ww - 1 and m2[y, x + 1]
+            du, dl, dd, dr = run(y, x, -1, 0), run(y, x, 0, -1), run(y, x, 1, 0), run(y, x, 0, 1)
             gx, gy = fx + int(ox * PX) + x, fy + int(oy * PX) + y
             n = _h(gx, gy, 7) - 0.5
-            if style == "neon":
-                if lit:
-                    v = 252 if (x + y) % 2 == 0 else 244
-                    if not up or not lf: v = 255
-                else:
-                    v = 112 + 10 * n
-                    if not up or not lf: v = 150
-                px[gx, gy] = gray(v)
-                continue
-            base = 236 - 18 * (y / hh) + 5 * n                       # мягкий градиент сверху вниз
+            cool = 0
+            if dd == 0 or dr == 0: v, cool = 138 + 8 * n, 1                  # глубокий край
+            elif dd == 1 or dr == 1: v, cool = 186 + 6 * n, 1                # полутень
+            elif du == 0 or dl == 0: v, cool = 255, -1                       # блик на кромке
+            elif du == 1 and dl == 1 or (du == 2 and dl == 2): v, cool = 255, -1   # искорка в углу
+            elif du == 1 or dl == 1: v, cool = 247, -1
+            else:
+                bands = (240, 228, 214)
+                f = min(0.999, y / hh) * 3
+                k = int(f)
+                if f - k > BAYER[y & 1][x & 1] and k < 2: k += 1             # шахматный переход между тонами
+                v = bands[k] + 3 * n
             if style == "marquee":
-                base = 226 - 14 * (y / hh) + 7 * n
-                if (x + 2 * y) % 9 == 0 and up and dn and lf and rt: base -= 26          # заклёпочки
-            if not up or not lf: base = 255                         # блик по верхней и левой фаске
-            elif not dn or not rt: base = 178                        # тень по нижней и правой
-            elif (y > 0 and x > 0 and not m2[y - 1, x - 1]): base = 248
-            px[gx, gy] = gray(base)
-    # мягкий блик-полоска по диагонали у цветных
-    if style == "block":
-        for y in range(hh):
-            for x in range(ww):
-                if m2[y, x] and abs((x + y) - ww * 0.55) < 1.0 and y < hh * 0.6:
-                    gx, gy = fx + int(ox * PX) + x, fy + int(oy * PX) + y
-                    r, g, b, a = px[gx, gy]
-                    px[gx, gy] = gray(min(255, r + 14))
+                v *= 0.97
+                if min(du, dl, dd, dr) >= 2 and x % 6 == 3 and y % 6 == 3: v, cool = 112, 1        # заклёпка
+                elif min(du, dl, dd, dr) >= 2 and x % 6 == 2 and y % 6 == 2: v, cool = 255, -1     # её блик
+            if cool > 0: c = (v * 0.95, v * 0.93, v)
+            elif cool < 0: c = (v, v * 0.985, v * 0.93)
+            else: c = (v, v, v)
+            px[gx, gy] = tuple(clamp(q) for q in c) + (255,)
+
 
 def paint_strip(t, x, y, w, h, k0, k1, axis_vertical=True, a=255):
-    """Полоса торца: светлее у лица, темнее к стене (вдоль глубины)."""
+    """Полоса торца: светлее у лица, темнее к стене; четыре ступени вместо плавного градиента (пиксельная манера)."""
     px = t.load()
     for j in range(h):
         for i in range(w):
             k = (i / max(1, w - 1)) if axis_vertical else (j / max(1, h - 1))
-            px[x + i, y + j] = gray(k0 + (k1 - k0) * k + 4 * (_h(x + i, y + j, 3) - 0.5), a)
+            k = round(k * 3) / 3
+            v = k0 + (k1 - k0) * k + 4 * (_h(x + i, y + j, 3) - 0.5)
+            px[x + i, y + j] = (clamp(v * 0.97 if k > 0.5 else v), clamp(v * 0.97 if k > 0.5 else v * 0.99), clamp(v if k > 0.5 else v * 0.96), a)
 
 def paint_halo(t, mask, ox, oy, x0, y0):
     """Свечение вокруг трубки: размытая форма знака (через всю клетку блока 16x16 → 32x32 px)."""
@@ -285,14 +295,17 @@ def paint_acrylic(t, x0, y0, w, h):
         px[x0 + cx, y0 + cy] = (150, 154, 160, 255)
         px[x0 + cx + 1, y0 + cy] = (200, 204, 210, 255)
 
+
 def paint_bulb(t, x0, y0, on):
+    """Лампочка 4x4: горит — белая сердцевина, золотой ободок, оранжевый край; погашена — молочное стекло с тёмным краем."""
     px = t.load()
     for y in range(4):
         for x in range(4):
-            d = math.hypot(x - 1.2, y - 1.2)
-            if on: c = (255, 250, 228) if d < 1.2 else (255, 222, 150) if d < 2.4 else (246, 192, 112)
-            else: c = (226, 222, 214) if d < 1 else (176, 172, 166) if d < 2.4 else (140, 136, 132)
+            d = math.hypot(x - 1.5, y - 1.5)
+            if on: c = (255, 253, 238) if d < 0.9 else (255, 224, 132) if d < 1.7 else (248, 172, 62)
+            else: c = (240, 236, 226) if d < 0.9 else (192, 188, 178) if d < 1.7 else (128, 124, 118)
             px[x0 + x, y0 + y] = c + (255,)
+    px[x0 + 1, y0 + 1] = (255, 255, 250, 255) if on else (255, 255, 252, 255)
 
 def paint_material(t, x0, y0, w, h, kind):
     px = t.load()
@@ -309,77 +322,54 @@ def paint_material(t, x0, y0, w, h, kind):
             px[x0 + x, y0 + y] = c + (255,)
 
 # ===================================================================== сборка знака
-LAYOUT = {"front": (0, 0), "halo": (32, 0), "front_off": (64, 0), "acrylic": (0, 32),
+LAYOUT = {"front": (0, 0), "halo": (32, 0), "front_off": (64, 0), "core": (0, 32),
           "side_v": (32, 32, 6, 28), "side_v_off": (40, 32, 6, 28), "side_h": (48, 32, 28, 6), "side_h_off": (48, 40, 28, 6),
-          "bulb_on": (48, 48), "bulb_off": (52, 48), "base": (56, 48, 16, 4), "base_top": (56, 52, 16, 8)}
+          "bulb_on": (48, 48), "bulb_off": (52, 48)}
 
 def centered(mask):
     H, W = mask.shape
     return (16 - W) / 2, 1.0                                      # ox, oy (сверху 1 единица, снизу 1 — подставка)
 
-def build(style, key, mask, icon=False):
-    """Модели (стена/пол × горит/не горит) и лист текстуры знака."""
+
+def build(style, key, mask):
+    """Цветная и лампочная буква: выдавленная форма без креплений — на стене вплотную, на полу стоит прямо на блоке."""
     tex = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
     ox, oy = centered(mask)
     L = LAYOUT
-    fx, fy = L["front"]
-    if style == "neon":
-        tube = mask if icon else neon_cells(dict(CHARS)[key], mask)
-        ox, oy = centered(tube)                                     # трубка своей ширины — по центру блока
-        paint_front(tex, tube, ox, oy, *L["front"], "neon", True)
-        paint_front(tex, tube, ox, oy, *L["front_off"], "neon", False)
-        paint_halo(tex, tube, ox, oy, *L["halo"])
-        paint_acrylic(tex, *L["acrylic"], 32, 32)
-        paint_strip(tex, *L["side_v"], 250, 214, True)
-        paint_strip(tex, *L["side_v_off"], 120, 96, True)
-        paint_strip(tex, *L["side_h"], 250, 214, False)
-        paint_strip(tex, *L["side_h_off"], 120, 96, False)
-        shape = tube
-    elif style == "marquee":
-        paint_front(tex, mask, ox, oy, fx, fy, "marquee")
-        paint_strip(tex, *L["side_v"], 196, 140, True)
-        paint_strip(tex, *L["side_h"], 196, 140, False)
+    paint_front(tex, mask, ox, oy, *L["front"], style)
+    if style == "marquee":
+        paint_strip(tex, *L["side_v"], 214, 128, True)
+        paint_strip(tex, *L["side_h"], 222, 142, False)
         paint_bulb(tex, *L["bulb_on"], True)
         paint_bulb(tex, *L["bulb_off"], False)
-        shape = mask
     else:
-        paint_front(tex, mask, ox, oy, fx, fy, "block")
-        paint_strip(tex, *L["side_v"], 214, 150, True)
-        paint_strip(tex, *L["side_h"], 222, 160, False)
-        shape = mask
-    paint_material(tex, *L["base"], "walnut" if style == "block" else "metal")
-    paint_material(tex, *L["base_top"], "walnut" if style == "block" else "metal")
-
+        paint_strip(tex, *L["side_v"], 220, 132, True)
+        paint_strip(tex, *L["side_h"], 230, 150, False)
     models = {}
     for wall in (True, False):
-        for lit in ((True, False) if style != "block" else (True,)):
-            els = []
-            if style == "block":
-                depth = 3
-                zb = 16 if wall else 8 + depth / 2
-                zf = zb - depth
-                els += extrude(shape, ox, oy, zf, zb, L["front"], L["side_v"], L["side_h"], back=not wall)
-            elif style == "marquee":
-                depth = 2.5
-                zb = 16 if wall else 8 + depth / 2
-                zf = zb - depth
-                els += extrude(shape, ox, oy, zf, zb, L["front"], L["side_v"], L["side_h"], back=not wall)
+        goy = oy if wall else oy + 1                                  # на полу — на единицу ниже: нижний край на блоке
+        for lit in ((True, False) if style == "marquee" else (True,)):
+            depth = 3 if style == "block" else 2.5
+            zb = 16 if wall else 8 + depth / 2
+            zf = zb - depth
+            els = extrude(mask, ox, goy, zf, zb, L["front"], L["side_v"], L["side_h"], back=not wall, toy=oy, floor_y0=not wall)
+            if style == "marquee":
                 # лампочки по тонкой линии знака (та же, что у неона), через клетку
                 from scipy.ndimage import binary_erosion
                 ch = dict(CHARS)[key]
                 if ch in "♥★":
-                    inner = binary_erosion(shape)
+                    inner = binary_erosion(mask)
                     skel = inner & ~binary_erosion(inner)
                 else:
-                    thin = neon_cells(ch, shape)
-                    skel = np.zeros_like(shape)
-                    off = (shape.shape[1] - thin.shape[1]) // 2           # тонкий знак — по центру жирного
-                    for j in range(min(thin.shape[0], shape.shape[0])):
+                    thin = neon_cells(ch, mask)
+                    skel = np.zeros_like(mask)
+                    off = (mask.shape[1] - thin.shape[1]) // 2           # тонкий знак — по центру жирного
+                    for j in range(min(thin.shape[0], mask.shape[0])):
                         for i in range(thin.shape[1]):
-                            if thin[j, i] and 0 <= i + off < shape.shape[1]: skel[j, i + off] = True
-                    skel &= shape
-                if skel.sum() == 0: skel = skeletonize(shape)
-                pts, taken = [], []
+                            if thin[j, i] and 0 <= i + off < mask.shape[1]: skel[j, i + off] = True
+                    skel &= mask
+                if skel.sum() == 0: skel = skeletonize(mask)
+                taken = []
                 for j in range(skel.shape[0]):
                     for i in range(skel.shape[1]):
                         if skel[j, i] and all(max(abs(i - a), abs(j - b)) >= 2 for a, b in taken):
@@ -387,54 +377,19 @@ def build(style, key, mask, icon=False):
                 bx, by = L["bulb_on"] if lit else L["bulb_off"]
                 buv = uv(bx, by, bx + 4, by + 4)
                 for (i, j) in taken:
-                    cx, cy = ox + i + 0.5, oy + j + 0.5
+                    cx, cy = ox + i + 0.5, goy + j + 0.5
                     x0, x1, y0, y1 = 16 - cx - 0.45, 16 - cx + 0.45, 16 - cy - 0.45, 16 - cy + 0.45
                     els.append(box([x0, y0, zf - 0.8], [x1, y1, zf], {f: fc(buv, shade=not lit) for f in ("north", "up")},
                                    "bulb", glow=lit))
-            else:
-                if wall:
-                    plate_z, tube_zb = (15.5, 16), 15
-                else:
-                    plate_z, tube_zb = (7.75, 8.25), 7.75
-                tube_zf = tube_zb - 1
-                pw0, pw1 = max(0.5, ox - 1.5), min(15.5, ox + shape.shape[1] + 1.5)
-                ax, ay = L["acrylic"]
-                # подложка из прозрачного акрила
-                els.append(box([16 - pw1, 0.5 if not wall else 0.5, plate_z[0]], [16 - pw0, 15.5, plate_z[1]],
-                               {"north": fc(uv(ax, ay, ax + 32, ay + 32)), "south": fc(uv(ax + 32, ay, ax, ay + 32)),
-                                "east": fc(uv(ax, ay, ax + 1, ay + 32)), "west": fc(uv(ax, ay, ax + 1, ay + 32)),
-                                "up": fc(uv(ax, ay, ax + 32, ay + 1)), "down": fc(uv(ax, ay, ax + 32, ay + 1))}, "acrylic"))
-                if lit:                                               # свечение между трубкой и подложкой
-                    hx, hy = L["halo"]
-                    zh = tube_zb + 0.2
-                    e = box([0, 0, zh], [16, 16, zh], {"north": fc(uv(hx, hy, hx + 32, hy + 32), tint=True, shade=False)}, "halo", glow=True)
-                    els.append(e)
-                    if not wall:
-                        e2 = box([0, 0, plate_z[1] + 0.2], [16, 16, plate_z[1] + 0.2], {"south": fc(uv(hx + 32, hy, hx, hy + 32), tint=True, shade=False)}, "halo_back", glow=True)
-                        els.append(e2)
-                fr = L["front"] if lit else L["front_off"]
-                sv = L["side_v"] if lit else L["side_v_off"]
-                shh = L["side_h"] if lit else L["side_h_off"]
-                els += extrude(shape, ox, oy, tube_zf, tube_zb, fr, sv, shh, glow=lit, back=not wall)
-            if not wall:                                              # подставка на полу
-                bx0, bx1 = ox - 0.5, ox + mask.shape[1] + 0.5
-                zc = 8
-                bxu, byu, bw, bh = L["base"]
-                tx_, ty_, tw_, th_ = L["base_top"]
-                els.append(box([16 - bx1, 0, zc - 2], [16 - bx0, 1, zc + 2],
-                               {"north": fc(uv(bxu, byu, bxu + bw, byu + 2)), "south": fc(uv(bxu, byu, bxu + bw, byu + 2)),
-                                "east": fc(uv(bxu, byu, bxu + 4, byu + 2)), "west": fc(uv(bxu, byu, bxu + 4, byu + 2)),
-                                "up": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_)), "down": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_), cull="down")}, "base"))
             models[(wall, lit)] = els
     return tex, models
-
 
 # ===================================================================== неон v2: одноштриховой шрифт, сетка в полъединицы
 import cv2
 from HersheyFonts import HersheyFonts           # pip install Hershey-Fonts (только для генератора)
 _HF = HersheyFonts(); _HF.load_default_font("futural")
 SS = 8                                          # сглаживание при отрисовке трубки
-TUBE = 2.0                                      # толщина трубки, px (= 1 единица модели)
+TUBE = 3.0                                      # толщина трубки, px (1,5 единицы модели): 1 px кромка + 1 px сердцевина + 1 px кромка
 
 def _canvas(): return np.zeros((32 * SS, 32 * SS), np.uint8)
 def _thr(C): return cv2.resize(C, (32, 32), interpolation=cv2.INTER_AREA) >= 128
@@ -443,7 +398,7 @@ def tube_lines(polys, tw=TUBE):
     """Полилинии в px листа 32x32 → маска трубки: ровная, 2 px."""
     C = _canvas(); t = max(1, int(round(tw * SS)))
     for pl in polys:
-        p = np.round(np.array(pl, np.float64) * SS).astype(np.int32)
+        p = np.round((np.array(pl, np.float64) + 0.5) * SS).astype(np.int32)         # линия по центрам пикселей — ровно TUBE px
         cv2.polylines(C, [p], False, 255, t, cv2.LINE_AA)
         for q in p: cv2.circle(C, (int(q[0]), int(q[1])), t // 2, 255, -1, cv2.LINE_AA)
     return _thr(C)
@@ -526,16 +481,38 @@ NEON_ICONS = {
     "heart": ("Сердце", "Heart", lambda: tube_lines([heart_poly(16, 15.5, 12.5)])),
 }
 
+
+CROSS = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
+def tube_core(mask):
+    """Сердцевина трубки: клетки, у которых все четыре соседа тоже трубка (у линии в 3 px — средний ряд)."""
+    from scipy.ndimage import binary_erosion
+    return binary_erosion(mask, structure=CROSS, border_value=0)
+
 def paint_tube(t, mask, x0, y0, lit):
-    """Трубка на листе: горит — светлая с бликом по верхней/левой кромке; выключена — тёмное стекло."""
+    """Трубка на листе. Горит: цветная кромка и яркое тело (светлая сердцевина — отдельным слоем поверх);
+    выключена: тёмное стекло с тёплой искоркой сверху слева."""
     px = t.load()
+    core = tube_core(mask)
     for y in range(32):
         for x in range(32):
             if not mask[y, x]: continue
-            edge = (y == 0 or not mask[y - 1, x]) or (x == 0 or not mask[y, x - 1])
-            if lit: v = 255 if edge else 236
-            else: v = 150 if edge else 112 + 8 * (_h(x, y, 5) - 0.5)
-            px[x0 + x, y0 + y] = gray(v)
+            n = _h(x, y, 5) - 0.5
+            up = y > 0 and mask[y - 1, x]; lf = x > 0 and mask[y, x - 1]
+            if lit:
+                v = 255 if core[y, x] else (236 if (not up or not lf) else 204)
+                c = (v, v, v)
+            else:
+                v = 128 + 6 * n if core[y, x] else (172 if (not up or not lf) else 96 + 6 * n)
+                c = (v, v * 0.97, v * 0.93) if (not up or not lf) else (v * 0.96, v * 0.95, v)
+            px[x0 + x, y0 + y] = tuple(clamp(q) for q in c) + (255,)
+
+def paint_core(t, mask, x0, y0):
+    """Светлая сердцевина: белый слой, который код красит в бледный оттенок цвета трубки (tintindex 1)."""
+    px = t.load()
+    core = tube_core(mask)
+    for y in range(32):
+        for x in range(32):
+            if core[y, x]: px[x0 + x, y0 + y] = (255, 255, 255, 236)
 
 def paint_glow(t, mask, x0, y0):
     """Свечение на стене: размытая трубка, к краям блока гаснет (соседние буквы не дают ступенек)."""
@@ -549,78 +526,49 @@ def paint_glow(t, mask, x0, y0):
         for x in range(32):
             px[x0 + x, y0 + y] = (255, 255, 255, int(a[y, x]))
 
-def paint_clear(t, x0, y0, w, h):
-    px = t.load()
-    for y in range(h):
-        for x in range(w):
-            edge = x == 0 or y == 0 or x == w - 1 or y == h - 1
-            shine = abs((x - y * 0.6) - w * 0.35) < 0.8
-            px[x0 + x, y0 + y] = (236, 244, 250, 110 if edge else (48 if shine else 22))
-
-def standoff_points(mask):
-    """Две стойки-держателя: у трубки слева сверху и справа снизу."""
-    ys, xs = np.nonzero(mask)
-    pts = list(zip(xs, ys))
-    a = min(pts, key=lambda p: p[0] + p[1]); b = max(pts, key=lambda p: p[0] + p[1])
-    return [a, b] if a != b else [a]
 
 def build_neon(mask):
-    """Неон: трубка (сетка 0,5 единицы) в 1 единице от стены на двух стойках, свечение ложится на стену.
-    На полу — на прозрачной подложке с подставкой."""
+    """Неон: настоящая объёмная трубка (выдавленная форма, 1,5 единицы в глубину), без стоек, подложек и подставок.
+    На стене лежит вплотную, на полу стоит прямо на блоке. Светлая сердцевина и свечение — тонкие светящиеся слои,
+    свечение ложится на стену и гаснет к краям блока (соседние буквы без ступенек)."""
     tex = Image.new("RGBA", (SW, SH), (0, 0, 0, 0))
     L = LAYOUT
     paint_tube(tex, mask, *L["front"], True)
     paint_tube(tex, mask, *L["front_off"], False)
+    paint_core(tex, mask, *L["core"])
     paint_glow(tex, mask, *L["halo"])
-    paint_clear(tex, *L["acrylic"], 32, 32)
-    paint_strip(tex, *L["side_v"], 246, 214, True)
-    paint_strip(tex, *L["side_v_off"], 118, 96, True)
-    paint_strip(tex, *L["side_h"], 246, 214, False)
-    paint_strip(tex, *L["side_h_off"], 118, 96, False)
-    paint_material(tex, *L["base"], "metal")
-    paint_material(tex, *L["base_top"], "metal")
-    xs = np.nonzero(mask.any(axis=0))[0]
-    gx0, gx1 = xs.min() / 2, (xs.max() + 1) / 2                            # ширина трубки, единицы (слева для смотрящего)
-    bxu, byu, bw, bh = L["base"]; tx_, ty_, tw_, th_ = L["base_top"]
-    metal = uv(bxu, byu, bxu + 2, byu + 2)
+    paint_strip(tex, *L["side_v"], 248, 206, True)
+    paint_strip(tex, *L["side_v_off"], 120, 92, True)
+    paint_strip(tex, *L["side_h"], 248, 206, False)
+    paint_strip(tex, *L["side_h_off"], 120, 92, False)
+    rows = np.nonzero(mask.any(axis=1))[0]
+    drop = max(0.0, min(1.5, 16 - (rows.max() + 1) * 0.5))          # на полу трубка опускается, чтобы нижний край лёг на блок
+    cx, cy = L["core"]; hx, hy = L["halo"]
     models = {}
     for wall in (True, False):
         for lit in (True, False):
-            els = []
             fr = L["front"] if lit else L["front_off"]
             sv = L["side_v"] if lit else L["side_v_off"]
             shh = L["side_h"] if lit else L["side_h_off"]
-            if wall:
-                zf, zb = 14, 15
-                for (i, j) in standoff_points(mask):                       # стойки к стене
-                    cx, cy = 16 - (i + 0.5) / 2, 16 - (j + 0.5) / 2
-                    els.append(box([cx - 0.3, cy - 0.3, zb], [cx + 0.3, cy + 0.3, 16],
-                                   {f: fc(metal) for f in ("east", "west", "up", "down")}, "standoff"))
-                if lit:
-                    hx, hy = L["halo"]
-                    els.append(box([0, 0, 15.9], [16, 16, 15.9], {"north": fc(uv(hx, hy, hx + 32, hy + 32), tint=True, shade=False)}, "glow", glow=True))
-            else:
-                zf, zb = 6.6, 7.6
-                pw0, pw1 = max(0.5, gx0 - 1.0), min(15.5, gx1 + 1.0)
-                ax, ay = L["acrylic"]
-                els.append(box([16 - pw1, 1, 7.75], [16 - pw0, 15.5, 8.25],
-                               {"north": fc(uv(ax, ay, ax + 32, ay + 32)), "south": fc(uv(ax + 32, ay, ax, ay + 32)),
-                                "east": fc(uv(ax, ay, ax + 1, ay + 32)), "west": fc(uv(ax, ay, ax + 1, ay + 32)),
-                                "up": fc(uv(ax, ay, ax + 32, ay + 1))}, "acrylic"))
-                if lit:
-                    hx, hy = L["halo"]
-                    els.append(box([0, 1, 7.7], [16, 16, 7.7], {"north": fc(uv(hx, hy + 2, hx + 32, hy + 32), tint=True, shade=False)}, "glow", glow=True))
-                    els.append(box([0, 1, 8.3], [16, 16, 8.3], {"south": fc(uv(hx + 32, hy + 2, hx, hy + 32), tint=True, shade=False)}, "glow_back", glow=True))
-                els.append(box([16 - pw1 - 0.25, 0, 6], [16 - pw0 + 0.25, 1, 10],
-                               {"north": fc(uv(bxu, byu, bxu + bw, byu + 2)), "south": fc(uv(bxu, byu, bxu + bw, byu + 2)),
-                                "east": fc(uv(bxu, byu, bxu + 4, byu + 2)), "west": fc(uv(bxu, byu, bxu + 4, byu + 2)),
-                                "up": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_)), "down": fc(uv(tx_, ty_, tx_ + tw_, ty_ + th_), cull="down")}, "base"))
-            # трубка — три слоя-плоскости с прозрачностью вместо сотни граней: на вид объёмно, в памяти в 10 раз меньше
-            fx_, fy_ = fr
-            for z in (zf, (zf + zb) / 2, zb - 0.02):
-                faces = {"north": fc(uv(fx_, fy_, fx_ + 32, fy_ + 32), tint=True, shade=not lit)}
-                if not wall: faces["south"] = fc(uv(fx_ + 32, fy_, fx_, fy_ + 32), tint=True, shade=not lit)
-                els.append(box([0, 0, z], [16, 16, z], faces, "tube", glow=lit))
+            zf, zb = (14.5, 16.0) if wall else (7.25, 8.75)
+            gy = 0.0 if wall else drop
+            els = extrude(mask, 0, gy, zf, zb, fr, sv, shh, tint=True, glow=lit, back=not wall, cell=0.5, toy=0, floor_y0=not wall)
+            if lit:
+                top = 16 - gy                                       # верх плоскостей (низ — на блоке)
+                rows_uv = 32 - 2 * gy                               # сколько строк листа остаётся (низ срезан у пола)
+                def plane(z, name, sheet, south, tint):
+                    x_, y_ = sheet
+                    f = {"north": fc(uv(x_, y_, x_ + 32, y_ + rows_uv), tint=tint, shade=False)}
+                    if south: f["south"] = fc(uv(x_ + 32, y_, x_, y_ + rows_uv), tint=tint, shade=False)
+                    return box([0, 0, z], [16, top, z], f, name, glow=True)
+                if wall:
+                    els.append(plane(15.9, "glow", (hx, hy), False, True))
+                    els.append(plane(zf - 0.02, "core", (cx, cy), False, 1))
+                else:
+                    els.append(plane((zf + zb) / 2, "glow", (hx, hy), True, True))      # внутри трубки: видно только за её краями
+                    els.append(plane(zf - 0.02, "core", (cx, cy), False, 1))
+                    els.append(box([0, 0, zb + 0.02], [16, top, zb + 0.02],
+                                   {"south": fc(uv(cx + 32, cy, cx, cy + rows_uv), tint=1, shade=False)}, "core_back", glow=True))
             models[(wall, lit)] = els
     return tex, models
 

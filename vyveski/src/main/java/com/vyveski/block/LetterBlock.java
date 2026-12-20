@@ -35,7 +35,7 @@ public class LetterBlock extends HorizontalDirectionalBlock implements net.minec
             propertiesCodec(), Codec.INT.fieldOf("color").forGetter(b -> b.defColor)).apply(i, LetterBlock::new));
 
     private static final Map<Direction, VoxelShape> ON_WALL = Shapes4.of(Block.box(1, 0.5, 13, 15, 15.5, 16));
-    private static final Map<Direction, VoxelShape> ON_FLOOR = Shapes4.of(Block.box(1, 0, 6, 15, 15.5, 10));
+    private static final Map<Direction, VoxelShape> ON_FLOOR = Shapes4.of(Block.box(1, 0, 6.5, 15, 14.5, 9.5));
 
     /** Цвет, с которым ставится (как на иконке во вкладке). */
     public final int defColor;

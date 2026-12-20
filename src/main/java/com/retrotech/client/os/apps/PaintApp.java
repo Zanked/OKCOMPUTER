@@ -286,7 +286,7 @@ public final class PaintApp implements OsApp {
         palette(g, mx, my);
         canvas(g, mx, my);
         if (!toast.isEmpty() && System.currentTimeMillis() - toastAt < 1800) {
-            int tw = width(toast, true) + 16, tx = cvX + CW * zoom / 2 - tw / 2, ty = cvY + CH * zoom - 18;
+            int tw = com.retrotech.client.os.OsDraw.width(toast, true) + 16, tx = cvX + CW * zoom / 2 - tw / 2, ty = cvY + CH * zoom - 18;
             rect(g, tx, ty, tw, 13, 4, 0xE61D1D1F);
             text(g, toast, tx + 8, ty + 3, WHITE, true, tw);
         }

@@ -24,6 +24,8 @@ public final class MusicPlayer {
     /** Кто-то ещё играет звук (видео) — ставим его на паузу, когда стартует музыка. */
     public static Runnable onStart;
     private static int grace, quiet;
+    /** Когда и с какой позиции запущен текущий звук (пока поток открывается, время не идёт). */
+    private static long startedNanos, startMs;
     /** Музыку включил телефон: у него своя громкость, и выключение компьютера её не останавливает. */
     public static boolean phone;
     /** Громкость телефона, проценты (её ставит телефон из своих настроек). */
@@ -231,12 +233,15 @@ public final class MusicPlayer {
             return;
         }
         Meter.track(t.path(), t.seconds());
+        startedNanos = System.nanoTime();
+        startMs = ms;
         instance = new OggSoundInstance(t.path(), ms);
         mc.getSoundManager().play(instance);
     }
 
     private static void stopSound() {
         if (instance != null) {
+            instance.cancel();                          // и тот, что ещё открывается, не заиграет вторым
             Minecraft.getInstance().getSoundManager().stop(instance);
             instance = null;
         }
@@ -264,6 +269,12 @@ public final class MusicPlayer {
         Track t = current();
         if (grace > 0) {
             grace--;
+            return;
+        }
+        // пока поток открывается (перемотка далеко в трек), звук ещё не начался — это не конец песни
+        if (instance != null && !instance.opened() && System.nanoTime() - startedNanos < 15_000_000_000L) {
+            posMs = startMs;
+            lastNanos = System.nanoTime();
             return;
         }
         boolean ended = instance == null || !mc.getSoundManager().isActive(instance);

@@ -1,0 +1,20 @@
+{
+  "item.cash.coin_1c": "Монета 1¢",
+  "item.cash.coin_5c": "Монета 5¢",
+  "item.cash.coin_10c": "Монета 10¢",
+  "item.cash.coin_25c": "Монета 25¢",
+  "item.cash.coin_1d": "Монета $1",
+  "item.cash.bill_1": "Купюра $1",
+  "item.cash.bill_5": "Купюра $5",
+  "item.cash.bill_10": "Купюра $10",
+  "item.cash.bill_20": "Купюра $20",
+  "item.cash.bill_50": "Купюра $50",
+  "item.cash.bill_100": "Купюра $100",
+  "item.cash.card_classic": "Банковская карта",
+  "item.cash.card_gold": "Золотая карта",
+  "item.cash.card_black": "Чёрная карта",
+  "itemGroup.cash.money": "Деньги",
+  "tooltip.cash.value": "Номинал: %s",
+  "tooltip.cash.total": "Всего: %s",
+  "tooltip.cash.card": "Привяжите к банку в компьютере"
+}

@@ -29,5 +29,6 @@ public class RetroTech {
         ModTabs.TABS.register(modBus);
         modBus.addListener(ModNetwork::register);
         container.registerConfig(ModConfig.Type.CLIENT, OsConfig.SPEC);
+        modBus.addListener(OsConfig::onReload);
     }
 }

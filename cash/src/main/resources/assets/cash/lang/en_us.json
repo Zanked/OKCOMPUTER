@@ -1,0 +1,20 @@
+{
+  "item.cash.coin_1c": "1¢ Coin",
+  "item.cash.coin_5c": "5¢ Coin",
+  "item.cash.coin_10c": "10¢ Coin",
+  "item.cash.coin_25c": "25¢ Coin",
+  "item.cash.coin_1d": "$1 Coin",
+  "item.cash.bill_1": "$1 Bill",
+  "item.cash.bill_5": "$5 Bill",
+  "item.cash.bill_10": "$10 Bill",
+  "item.cash.bill_20": "$20 Bill",
+  "item.cash.bill_50": "$50 Bill",
+  "item.cash.bill_100": "$100 Bill",
+  "item.cash.card_classic": "Bank Card",
+  "item.cash.card_gold": "Gold Card",
+  "item.cash.card_black": "Black Card",
+  "itemGroup.cash.money": "Cash",
+  "tooltip.cash.value": "Value: %s",
+  "tooltip.cash.total": "Total: %s",
+  "tooltip.cash.card": "Link it to a bank in your computer"
+}

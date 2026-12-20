@@ -50,9 +50,23 @@ public final class OsConfig {
                 return t;
             });
     private static java.util.concurrent.ScheduledFuture<?> pending;
+    /** Последние значения, которые поставил игрок: если чтение файла (слежка за конфигом) откатит их — вернём. */
+    private static final java.util.Map<ModConfigSpec.ConfigValue<?>, Object> LAST = new java.util.concurrent.ConcurrentHashMap<>();
+    private static volatile long guardUntil;
+
+    private static java.util.List<ModConfigSpec.ConfigValue<?>> all() {
+        return java.util.List.of(CRT, BRIGHTNESS, CAMERA, VOLUME, CLICKS, CLOCK_24H, APPEARANCE, ACCENT, GLASS, GLASS_TINT, LOCK_ON_OPEN,
+                LOCK_IDLE, LOCK_PIN, LOCK_NOTES);
+    }
 
     /** Записать настройки на диск в фоне (через 0,3 с, несколько изменений подряд — одной записью): без подвисаний. */
-    public static synchronized void saveSoon() {
+    public static void saveSoon() {
+        for (ModConfigSpec.ConfigValue<?> v : all()) LAST.put(v, v.get());
+        guardUntil = System.currentTimeMillis() + 5000;
+        schedule(300);
+    }
+
+    private static synchronized void schedule(long delayMs) {
         if (pending != null) pending.cancel(false);
         pending = SAVER.schedule(() -> {
             try {
@@ -60,6 +74,29 @@ public final class OsConfig {
             } catch (Throwable ignored) {
                 // не записалось — запишется при следующем изменении
             }
-        }, 300, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }, delayMs, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * NeoForge перечитывает файл конфига, как только он изменился. Если чтение попало на недописанный или старый файл,
+     * значения откатывались к прежним или к умолчаниям: «ЭЛТ» и тема сами возвращались. Пока идёт запись (5 с после
+     * последнего изменения), после перечитывания возвращаем то, что выбрал игрок.
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static void onReload(net.neoforged.fml.event.config.ModConfigEvent.Reloading e) {
+        if (e.getConfig().getSpec() != SPEC || System.currentTimeMillis() > guardUntil) return;
+        boolean changed = false;
+        for (java.util.Map.Entry<ModConfigSpec.ConfigValue<?>, Object> en : LAST.entrySet()) {
+            try {
+                ModConfigSpec.ConfigValue v = en.getKey();
+                if (!java.util.Objects.equals(v.get(), en.getValue())) {
+                    v.set(en.getValue());
+                    changed = true;
+                }
+            } catch (Throwable ignored) {
+                // значение не подошло — оставляем как прочитано
+            }
+        }
+        if (changed) schedule(600);
     }
 }

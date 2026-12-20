@@ -8,7 +8,10 @@ import net.minecraft.core.BlockPos;
 public final class ClientHooks {
     public static void open(BlockPos pos) {
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.screen instanceof AtmScreen)) mc.setScreen(new AtmScreen(pos));
+        if (!(mc.screen instanceof AtmScreen) && mc.level != null) {
+            AtmCamera.open(mc.level, pos);
+            mc.setScreen(new AtmScreen(pos));
+        }
     }
 
     public static void state(AtmNet.State s) {

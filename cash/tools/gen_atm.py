@@ -19,7 +19,7 @@ MAPC = {"cream": "SAND", "honey": "COLOR_YELLOW", "sky": "COLOR_LIGHT_BLUE", "sa
 REG = {  # регион атласа: (u0, v0, u1, v1) в пикселях 32x32
     "body": (0, 0, 8, 8), "hi": (8, 0, 16, 8), "trim": (16, 0, 24, 8), "cam": (24, 0, 28, 4), "accent": (28, 0, 32, 4),
     "screen": (0, 8, 16, 20), "keypad": (16, 8, 24, 16), "cash": (0, 20, 16, 28), "cardslot": (16, 16, 24, 20),
-    "receipt": (24, 8, 32, 12), "metal": (24, 12, 32, 16),
+    "receipt": (24, 8, 32, 12), "metal": (24, 12, 32, 16), "logo": (24, 16, 32, 20),
 }
 
 def hexc(s): return (int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16), 255)
@@ -67,6 +67,11 @@ def atlas(name):
     px[d0[0] + 7, d0[1] + 1] = hexc("49B25A")
     r0 = REG["receipt"]; fill(r0, mix(trim, (0, 0, 0, 255), 0.25))
     for x in range(1, 7): px[r0[0] + x, r0[1] + 2] = mix(W, trim, 0.3)
+    l0 = REG["logo"]; fill(l0, mix(trim, (0, 0, 0, 255), 0.1))
+    for y in range(4):
+        for x in range(8):
+            if math.hypot(x - 3.5, y - 1.5) <= 1.9: px[l0[0] + x, l0[1] + y] = mix(acc, W, 0.35)
+    px[l0[0] + 3, l0[1] + 1] = W; px[l0[0] + 4, l0[1] + 1] = mix(acc, W, 0.6)
     m0 = REG["metal"]
     for y in range(4):
         for x in range(8): px[m0[0] + x, m0[1] + y] = mix(hexc("C9CED8"), hexc("8E95A4"), y / 3.0)
@@ -76,36 +81,84 @@ def uvr(name):
     u0, v0, u1, v1 = REG[name]
     return [u0 / 2, v0 / 2, u1 / 2, v1 / 2]
 
-# (имя, от, до, {грань: регион}, высота-половина) — координаты целого банкомата 0..28, перед на севере (z меньше)
-def side_all(r): return {f: r for f in ("north", "south", "east", "west", "up", "down")}
-BOXES = [
-    ("plinth", [2, 0, 3], [14, 2, 13], side_all("trim")),
-    ("cabinet", [2.5, 2, 3.5], [13.5, 14, 12.5], {"north": "body", "south": "body", "east": "body", "west": "body"}),
-    ("cash_panel", [4, 7, 3.2], [12, 12.5, 3.5], {"north": "cash", "east": "trim", "west": "trim", "up": "trim", "down": "trim"}),
-    ("deck", [2.5, 14, 2], [13.5, 16, 12.5], {"north": "accent", "south": "body", "east": "body", "west": "body", "up": "hi", "down": "trim"}),
-    ("keypad", [8, 16, 3], [12.5, 16.9, 6.2], {"north": "metal", "east": "metal", "west": "metal", "south": "metal", "up": "keypad"}),
-    ("reader", [3.6, 16, 2.6], [6.6, 17.2, 5], {"north": "cardslot", "east": "trim", "west": "trim", "up": "trim", "south": "trim"}),
-    ("back", [2.5, 16, 9], [13.5, 25, 12.5], {"north": "body", "south": "body", "east": "body", "west": "body"}),
-    ("bezel", [3.8, 17.8, 8.7], [12.2, 24.2, 9], side_all("trim")),
-    ("screen", [4.3, 18.3, 8.6], [11.7, 23.7, 8.7], {"north": "screen"}),
-    ("slit_l", [4.6, 16.3, 8.7], [7.2, 17.1, 9], {"north": "receipt", "east": "trim", "west": "trim", "up": "trim"}),
-    ("slit_r", [8.8, 16.3, 8.7], [11.4, 17.1, 9], {"north": "receipt", "east": "trim", "west": "trim", "up": "trim"}),
-    ("wall_l", [2.5, 16, 3.5], [4, 25, 12.5], {"north": "body", "south": "body", "east": "body", "west": "body", "up": "hi"}),
-    ("wall_r", [12, 16, 3.5], [13.5, 25, 12.5], {"north": "body", "south": "body", "east": "body", "west": "body", "up": "hi"}),
-    ("hood", [2.5, 25, 3], [13.5, 28, 12.5], {"north": "body", "south": "body", "east": "body", "west": "body", "up": "hi", "down": "body"}),
-    ("band", [2.5, 25.2, 2.9], [13.5, 26.2, 3], {"north": "accent"}),
-    ("cam", [7.2, 26.8, 2.8], [8.8, 27.8, 3], {"north": "cam", "east": "trim", "west": "trim", "up": "trim", "down": "trim"}),
-]
+# Модель: «lowpoly в стиле Miniaturia» — пастельные плоские цвета, срезанные углы (45°), наклонный экран.
+# Координаты целого банкомата 0..28, перед на севере (z меньше). Экран наклонён назад на TILT градусов вокруг ORIGIN.
+TILT = 22.5
+S_ORIGIN = (8.0, 18.3, 7.6)         # нижняя кромка стекла по центру
+S_W, S_H = 7.4, 5.4                 # размер стекла
+
+def faces_all(r): return {f: r for f in ("north", "south", "east", "west", "up", "down")}
+def side_all(r): return faces_all(r)
+
+def B(name, f, t, faces, rot=None):
+    e = {"name": name, "from": list(f), "to": list(t), "faces": faces}
+    if rot: e["rotation"] = rot
+    return e
+
+def cbox(name, x0, y0, z0, x1, y1, z1, c, reg, top=None, front=None):
+    """Параллелепипед со срезанными вертикальными рёбрами: две перекрещённые плиты и четыре угловые накладки под 45°."""
+    top = top or reg
+    out = [
+        B(f"{name}_a", (x0 + c, y0, z0), (x1 - c, y1, z1), {"north": front or reg, "south": reg, "up": top, "down": reg}),
+        B(f"{name}_b", (x0, y0, z0 + c), (x1, y1, z1 - c), {"east": reg, "west": reg, "up": top, "down": reg}),
+    ]
+    L = c * math.sqrt(2)
+    for sx, sz, ang in ((1, -1, 45), (-1, -1, -45), (1, 1, -45), (-1, 1, 45)):
+        cx = x1 - c / 2 if sx > 0 else x0 + c / 2
+        cz = z1 - c / 2 if sz > 0 else z0 + c / 2
+        out.append(B(f"{name}_c{sx}{sz}", (cx - L / 2, y0, cz - 0.01), (cx + L / 2, y1, cz + 0.01), {"north": reg, "south": reg},
+                     {"angle": ang, "axis": "y", "origin": [cx, 0, cz]}))
+    return out
+
+def build():
+    E = []
+    E += cbox("plinth", 2.0, 0, 3.0, 14.0, 1.6, 13.0, 0.9, "trim")
+    E += cbox("step", 2.25, 1.6, 3.25, 13.75, 2.4, 12.75, 0.6, "metal", top="trim")
+    E += cbox("cabinet", 2.5, 2.4, 3.5, 13.5, 14, 12.5, 1.3, "body", front="body")
+    E.append(B("cash_panel", (4, 7.8, 3.2), (12, 12.4, 3.5), {"north": "cash", "east": "trim", "west": "trim", "up": "trim", "down": "trim"}))
+    E.append(B("tray", (5, 6.3, 2.9), (11, 7.8, 3.5), {"north": "metal", "east": "trim", "west": "trim", "up": "trim", "down": "trim"}))
+    E.append(B("badge", (6, 12.9, 3.3), (10, 13.8, 3.45), {"north": "logo"}))
+    E += cbox("deck", 2.5, 14, 2.0, 13.5, 16, 12.5, 0.8, "hi", front="accent")
+    E.append(B("keypad", (8, 16, 3.2), (12.5, 16.9, 6.2), {"north": "metal", "east": "metal", "west": "metal", "south": "metal", "up": "keypad"}))
+    E.append(B("reader", (3.6, 16, 2.8), (6.6, 17.2, 5), {"north": "cardslot", "east": "trim", "west": "trim", "up": "trim", "south": "trim"}))
+    E += cbox("cheek_l", 2.5, 16, 3.5, 4.2, 25.5, 12.5, 0.6, "body")
+    E += cbox("cheek_r", 11.8, 16, 3.5, 13.5, 25.5, 12.5, 0.6, "body")
+    E.append(B("back", (4.2, 16, 11.2), (11.8, 25.5, 12.5), {"north": "body", "south": "body", "up": "body"}))
+    E += cbox("hood", 2.5, 25.5, 3, 13.5, 27, 12.5, 0.8, "body", top="hi")
+    E.append(B("hood_top", (3.3, 27, 4), (12.7, 28, 12.0), {"north": "body", "south": "body", "east": "body", "west": "body", "up": "hi"}))
+    E.append(B("hood_cham", (3.3, 27, 2.99), (12.7, 28.414, 3.01), {"north": "body", "south": "body"}, {"angle": 45, "axis": "x", "origin": [8, 27, 3]}))
+    E.append(B("band", (2.5, 25.8, 2.9), (13.5, 26.5, 3.05), {"north": "accent"}))
+    E.append(B("cam_a", (7.3, 26.7, 2.75), (8.7, 27.5, 3.0), {"north": "cam", "east": "trim", "west": "trim", "up": "trim", "down": "trim"}))
+    E.append(B("cam_b", (7.3, 26.7, 2.75), (8.7, 27.5, 3.0), {"north": "cam", "east": "trim", "west": "trim", "up": "trim", "down": "trim"},
+               {"angle": 45, "axis": "z", "origin": [8, 27.1, 2.9]}))
+    ox, oy, oz = S_ORIGIN
+    rot = {"angle": TILT, "axis": "x", "origin": [ox, oy, oz]}
+    E.append(B("bezel", (ox - S_W / 2 - 0.5, oy - 0.5, oz + 0.05), (ox + S_W / 2 + 0.5, oy + S_H + 0.5, oz + 0.35), faces_all("trim"), rot))
+    E.append(B("screen", (ox - S_W / 2, oy, oz), (ox + S_W / 2, oy + S_H, oz + 0.1), {"north": "screen"}, rot))
+    E.append(B("lip_l", (ox - S_W / 2 - 0.5, oy - 0.5, oz - 0.15), (ox - S_W / 2, oy + S_H + 0.5, oz + 0.05), faces_all("trim"), rot))
+    E.append(B("lip_r", (ox + S_W / 2, oy - 0.5, oz - 0.15), (ox + S_W / 2 + 0.5, oy + S_H + 0.5, oz + 0.05), faces_all("trim"), rot))
+    E.append(B("lip_t", (ox - S_W / 2, oy + S_H, oz - 0.15), (ox + S_W / 2, oy + S_H + 0.5, oz + 0.05), faces_all("trim"), rot))
+    E.append(B("lip_b", (ox - S_W / 2, oy - 0.5, oz - 0.15), (ox + S_W / 2, oy, oz + 0.05), faces_all("trim"), rot))
+    return E
+
+BOXES2 = build()
 
 def elements(shift):
-    els = []
-    for name, f, t, faces in BOXES:
-        if shift == 0 and f[1] >= 16: continue
-        if shift == 16 and f[1] < 16: continue
-        el = {"name": name, "from": [f[0], f[1] - shift, f[2]], "to": [t[0], t[1] - shift, t[2]],
-              "faces": {face: {"uv": uvr(reg), "texture": "#t"} for face, reg in faces.items()}}
-        els.append(el)
-    return els
+    out = []
+    for e in BOXES2:
+        y0 = e["from"][1]; y1 = e["to"][1]
+        if "rotation" in e:                                              # поворотные детали относим по середине
+            ymid = (y0 + y1) / 2 + (0 if e["rotation"]["axis"] != "x" else 0)
+        else:
+            ymid = (y0 + y1) / 2
+        upper = ymid >= 16
+        if (shift == 0) == upper: continue
+        el = {"name": e["name"], "from": [e["from"][0], e["from"][1] - shift, e["from"][2]], "to": [e["to"][0], e["to"][1] - shift, e["to"][2]],
+              "faces": {face: {"uv": uvr(reg), "texture": "#t"} for face, reg in e["faces"].items()}}
+        if "rotation" in e:
+            r = e["rotation"]; el["rotation"] = {"angle": r["angle"], "axis": r["axis"], "origin": [r["origin"][0], r["origin"][1] - shift, r["origin"][2]]}
+        out.append(el)
+    return out
 
 def wjson(path, obj):
     with open(path, "w", encoding="utf-8") as f: json.dump(obj, f, ensure_ascii=False, indent=1)

@@ -39,8 +39,8 @@ public class VendingBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<VendingBlock> CODEC = simpleCodec(VendingBlock::new);
     public static final long PRICE = 100;
     /** Модель выше блока (1.5, как забор): форма тоже 24 px — через верх не пройти, выделение по модели. */
-    private static final VoxelShape NORTH = Shapes.or(Block.box(0.6, 0, 2.2, 15.4, 1.2, 13.8), Block.box(1.0, 1.2, 2.2, 15.0, 22.0, 13.4),
-            Block.box(1.4, 22.0, 3.8, 14.6, 23.2, 12.4));
+    private static final VoxelShape NORTH = Shapes.or(Block.box(0.6, 0, 2.2, 15.4, 1.2, 13.8), Block.box(1.0, 1.2, 2.2, 15.0, 21.0, 13.4),
+            Block.box(2.0, 21.0, 2.8, 14.0, 22.4, 13.4));
     private static final Map<Direction, VoxelShape> SHAPES = new java.util.EnumMap<>(Direction.class);
     static {
         for (Direction d : Direction.Plane.HORIZONTAL) SHAPES.put(d, TallBlock.rotateFromNorth(NORTH, d));
@@ -102,7 +102,7 @@ public class VendingBlock extends HorizontalDirectionalBlock {
         ItemStack out = new ItemStack(soda);
         if (byCard) bank.log(p.getUUID(), Bank.K_PURCHASE, PRICE, out.getHoverName().getString(), level.getDayTime());
         // банка выкатывается из лотка внизу передней панели
-        Vec3 tray = AtmGeo.rotatePoint(9.1 / 16, 3.2 / 16, 1.6 / 16, facing);
+        Vec3 tray = AtmGeo.rotatePoint(9.1 / 16, 3.0 / 16, 1.6 / 16, facing);
         Vec3 at = Vec3.atLowerCornerOf(lower).add(tray);
         ItemEntity e = new ItemEntity(level, at.x, at.y, at.z, out);
         e.setDeltaMovement(facing.getStepX() * 0.12, 0.05, facing.getStepZ() * 0.12);

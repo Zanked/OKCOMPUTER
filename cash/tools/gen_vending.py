@@ -83,6 +83,8 @@ def _(t, x, y, b, a, d):
 @P("round", 28, 19)
 def _(t, x, y, b, a, d):
     soft(t, x, y, 28, 19, lit(b, 0.15), 0.03, -0.02)
+@P("bevel", 4, 4)
+def _(t, x, y, b, a, d): t.rect(x, y, 4, 4, lit(b, 0.3))
 @P("round_f", 28, 2)
 def _(t, x, y, b, a, d):
     for i in range(28): t.p(x + i, y, lit(b, 0.5)); t.p(x + i, y + 1, lit(b, 0.25))
@@ -142,21 +144,28 @@ def build():
     return [
         E("base", (0.6, 0, 2.2), (15.4, 1.2, 13.8), {"north": F("base_f"), "south": F("base_f"), "east": F("base_s", flip=True), "west": F("base_s"),
                                                    "up": F("dark"), "down": F("dark")}),
-        E("core", (1.0, 1.2, 3.4), (15.0, 22.0, 12.8), dict(side, north=F("dark"), south=F("dark"), up=F("flat"), down=F("dark"))),
-        E("skin_f", (1.4, 1.2, 2.8), (14.6, 21.6, 3.4), {"north": F("front"), "east": F("skin_s"), "west": F("skin_s"), "up": F("round_f"), "down": F("dark")}),
-        E("skin_b", (1.4, 1.2, 12.8), (14.6, 21.6, 13.4), {"south": F("back"), "east": F("skin_s"), "west": F("skin_s"), "up": F("round_f"), "down": F("dark")}),
-        E("top1", (1.4, 22.0, 3.8), (14.6, 22.7, 12.4), {"north": F("round_f"), "south": F("round_f"), "east": F("round_s"), "west": F("round_s"), "up": F("round")}),
-        E("top2", (2.1, 22.7, 4.5), (13.9, 23.2, 11.7), {"north": F("round_f"), "south": F("round_f"), "east": F("round_s"), "west": F("round_s"), "up": F("round")}),
-        E("glass", (4.9, 7.1, 2.65), (13.3, 20.5, 2.7), {"north": F("glass")}, extra={"shade": False,
+        E("core", (1.0, 1.2, 3.4), (15.0, 21.0, 12.8), dict(side, north=F("dark"), south=F("dark"), up=F("flat"), down=F("dark"))),
+        E("skin_f", (1.4, 1.2, 2.8), (14.6, 21.0, 3.4), {"north": F("front"), "east": F("skin_s"), "west": F("skin_s"), "up": F("bevel"), "down": F("dark")}),
+        E("skin_b", (1.4, 1.2, 12.8), (14.6, 21.0, 13.4), {"south": F("back"), "east": F("skin_s"), "west": F("skin_s"), "up": F("bevel"), "down": F("dark")}),
+        # верх: середина и два угла, срезанных по диагонали (брусок, повёрнутый на 45° вокруг оси z)
+        E("top", (2.4, 21.0, 3.4), (13.6, 22.4, 12.8), {"north": F("bevel"), "south": F("bevel"), "up": F("round")}),
+        E("corner_l", (1.41, 20.01, 2.8), (3.39, 21.99, 13.4), {k: F("bevel") for k in ("north", "south", "east", "west", "up", "down")},
+          {"angle": 45, "axis": "z", "origin": [2.4, 21.0, 8]}),
+        E("corner_r", (12.61, 20.01, 2.8), (14.59, 21.99, 13.4), {k: F("bevel") for k in ("north", "south", "east", "west", "up", "down")},
+          {"angle": 45, "axis": "z", "origin": [13.6, 21.0, 8]}),
+        # фаска передней и задней верхних кромок (брусок, повёрнутый на 45° вокруг оси x)
+        E("bevel_f", (2.4, 20.58, 2.98), (13.6, 21.42, 3.82), {"north": F("bevel"), "up": F("bevel")}, {"angle": 45, "axis": "x", "origin": [8, 21.0, 3.4]}),
+        E("bevel_b", (2.4, 20.58, 12.38), (13.6, 21.42, 13.22), {"south": F("bevel"), "up": F("bevel")}, {"angle": 45, "axis": "x", "origin": [8, 21.0, 12.8]}),
+        E("glass", (4.9, 6.3, 2.65), (13.3, 19.7, 2.7), {"north": F("glass")}, extra={"shade": False,
           "neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
-        E("frame_t", (4.2, 20.5, 2.3), (14.0, 21.2, 2.8), dict(fs, north=F("frame_h"), down=F("frame_h"))),
-        E("frame_b", (4.2, 6.4, 2.3), (14.0, 7.1, 2.8), dict(fs, north=F("frame_h"), up=F("frame_h"))),
-        E("frame_l", (13.3, 7.1, 2.3), (14.0, 20.5, 2.8), dict(fs, north=F("frame_v"), west=F("frame_v"))),
-        E("frame_r", (4.2, 7.1, 2.3), (4.9, 20.5, 2.8), dict(fs, north=F("frame_v"), east=F("frame_v"))),
-        E("divider", (4.9, 13.2, 2.4), (13.3, 14.4, 2.65), dict(fs, north=F("divider"), up=F("divider"))),
-        E("coin", (2.0, 11.4, 2.5), (3.4, 15.4, 2.8), dict(fs, north=F("coin"))),
-        E("bill", (1.9, 9.0, 2.2), (3.5, 10.4, 2.8), dict(fs, north=F("bill"))),
-        E("tray", (6.4, 1.9, 2.5), (11.8, 5.4, 2.8), dict(fs, north=F("tray"))),
+        E("frame_t", (4.2, 19.7, 2.3), (14.0, 20.4, 2.8), dict(fs, north=F("frame_h"), down=F("frame_h"))),
+        E("frame_b", (4.2, 5.6, 2.3), (14.0, 6.3, 2.8), dict(fs, north=F("frame_h"), up=F("frame_h"))),
+        E("frame_l", (13.3, 6.3, 2.3), (14.0, 19.7, 2.8), dict(fs, north=F("frame_v"), west=F("frame_v"))),
+        E("frame_r", (4.2, 6.3, 2.3), (4.9, 19.7, 2.8), dict(fs, north=F("frame_v"), east=F("frame_v"))),
+        E("divider", (4.9, 12.4, 2.4), (13.3, 13.6, 2.65), dict(fs, north=F("divider"), up=F("divider"))),
+        E("coin", (2.0, 10.6, 2.5), (3.4, 14.6, 2.8), dict(fs, north=F("coin"))),
+        E("bill", (1.9, 8.2, 2.2), (3.5, 9.6, 2.8), dict(fs, north=F("bill"))),
+        E("tray", (6.4, 1.6, 2.5), (11.8, 5.0, 2.8), dict(fs, north=F("tray"))),
     ]
 
 # ---------------------------------------------------------------- газировка (спрайты 16x)

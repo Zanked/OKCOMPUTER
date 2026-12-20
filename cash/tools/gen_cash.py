@@ -1,4 +1,4 @@
-"""Деньги (Cash): купюры, монеты и карточки. Текстуры 32x, модели lowpoly из элементов, масштаб как в жизни.
+"""Деньги (Cash): купюры, монеты и карточки. Текстуры 64x, модели lowpoly из элементов, масштаб как в жизни.
 
 Масштаб модели: 0,1 px на миллиметр (16 px — это 160 мм).
   купюра 156,1 x 66,3 мм  -> 15,6 x 6,6 px      монеты 17,9–26,5 мм -> 1,8–2,6 px (диаметр), толщина 1,4–2,0 мм
@@ -68,64 +68,93 @@ METAL = {  # свет, середина, тень, глубокая тень
     "silver": ("FFFFFF", "DDE3EC", "A8B1C2", "6E7890"), "gold": ("FFEFA0", "F3C94A", "CC9322", "8A5A12"),
 }
 
+# ------------------------------------------------------------------ 64x: шрифт 5x7 и примитивы
+F57 = {
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"], "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"], "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"], "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"], "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"], "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+}
+def tw64(s, sc, gap): return len(s) * 5 * sc + (len(s) - 1) * gap
+def text64(im, x, y, s, sc, col, gap=None):
+    """Строка шрифтом 5x7 с масштабом sc; верхний левый угол (x, y)."""
+    px = im.load(); gap = sc * 2 if gap is None else gap
+    for i, ch in enumerate(s):
+        for r, row in enumerate(F57[ch]):
+            for k, v in enumerate(row):
+                if v != "1": continue
+                for dx in range(sc):
+                    for dy in range(sc):
+                        X, Y = x + i * (5 * sc + gap) + k * sc + dx, y + r * sc + dy
+                        if 0 <= X < im.width and 0 <= Y < im.height: px[X, Y] = col
+W_ = (255, 255, 255, 255); K_ = (0, 0, 0, 255)
+def disc64(px, w, h, cx, cy, r, f):
+    for y in range(max(0, int(cy - r - 1)), min(h, int(cy + r + 2))):
+        for x in range(max(0, int(cx - r - 1)), min(w, int(cx + r + 2))):
+            if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r:
+                c = f(x, y) if callable(f) else f
+                if c is not None: px[x, y] = c
+
+# ------------------------------------------------------------------ монеты 64x64
 def coin_face(value, metal):
-    n = 32
+    n = 64
     im = Image.new("RGBA", (n, n), (0, 0, 0, 0)); px = im.load()
     L, M, S, DK = (hexc(c) for c in METAL[metal])
-    W = (255, 255, 255, 255)
-    R = 16.0
+    R = 32.0
     cut = R * (1 + math.tan(math.radians(22.5)))
-    inside = lambda x, y: abs(x - 15.5) <= R - 0.01 and abs(y - 15.5) <= R - 0.01 and abs(x - 15.5) + abs(y - 15.5) <= cut + 0.2
-    ramp = [L, mix(L, M, 0.6), M, mix(M, S, 0.6), S]
+    inside = lambda x, y: abs(x - 31.5) <= R - 0.01 and abs(y - 31.5) <= R - 0.01 and abs(x - 31.5) + abs(y - 31.5) <= cut + 0.4
+    ramp = [mix(L, W_, 0.4), L, mix(L, M, 0.55), M, mix(M, S, 0.55), S]
     for y in range(n):
         for x in range(n):
             if not inside(x, y): continue
-            t = ((x - 15.5) + (y - 15.5)) / 44.0 + 0.5            # свет сверху-слева, плавные ступени без шума
-            px[x, y] = ramp[max(0, min(4, int(t * 5)))]
-    def ring(r0, r1, col):
-        for y in range(n):
-            for x in range(n):
-                if inside(x, y) and r0 <= math.hypot(x - 15.5, y - 15.5) < r1: px[x, y] = col
-    for y in range(n):                                              # широкий рант: светлый верх-лево, тёмный низ-право
+            t = ((x - 31.5) + (y - 31.5)) / 88.0 + 0.5
+            px[x, y] = ramp[max(0, min(5, int(t * 6)))]
+    for y in range(n):                                                    # ободок-фаска 4 px и ободок-канавка
         for x in range(n):
             if not inside(x, y): continue
-            e = min(x, y, 31 - x, 31 - y)
-            if not (inside(x - 1, y) and inside(x + 1, y) and inside(x, y - 1) and inside(x, y + 1)):
-                px[x, y] = DK if (x + y) > 31 else W
-            elif not (inside(x - 3, y) and inside(x + 3, y) and inside(x, y - 3) and inside(x, y + 3)):
-                px[x, y] = mix(M, S, 0.5) if (x + y) > 31 else mix(L, W, 0.4)
-    for y in range(n):                                              # гладкое внутреннее поле: чуть светлее рамки + тонкая бороздка
+            hi = (x + y) <= 63
+            k = 0
+            while k < 5 and inside(x - k, y) and inside(x + k, y) and inside(x, y - k) and inside(x, y + k): k += 1
+            if k == 1: px[x, y] = W_ if hi else DK
+            elif k == 2: px[x, y] = mix(L, W_, 0.5) if hi else mix(S, DK, 0.6)
+            elif k == 3: px[x, y] = L if hi else S
+            elif k == 4: px[x, y] = mix(M, L, 0.5) if hi else mix(M, S, 0.5)
+    for y in range(n):                                                    # поле монеты внутри канавки
         for x in range(n):
-            if inside(x, y) and math.hypot(x - 15.5, y - 15.5) < 11.6:
-                d = math.hypot(x - 15.5, y - 15.5)
-                px[x, y] = mix(px[x, y], M, 0.35)
-                if 11.0 <= d < 11.6: px[x, y] = DK if (x + y) > 31 else W
+            d = math.hypot(x - 31.5, y - 31.5)
+            if not inside(x, y) or d >= 24.5: continue
+            px[x, y] = mix(px[x, y], M, 0.4)
+            if 23.0 <= d < 24.5: px[x, y] = DK if (x + y) > 63 else W_
+    for k in range(36):                                                   # бусины между фаской и канавкой
+        a = k * math.tau / 36
+        X, Y = int(31.5 + 27.3 * math.cos(a)), int(31.5 + 27.3 * math.sin(a))
+        if inside(X, Y) and inside(X + 3, Y + 3) and inside(X - 3, Y - 3):
+            px[X, Y] = mix(S, DK, 0.7); 
+            if X + 1 < n and Y + 1 < n: px[X + 1, Y + 1] = mix(L, W_, 0.6)
     s = str(value // 100) if value >= 100 else str(value)
-    sc = 3
-    tw, th = text_w(s, sc), 5 * sc
-    ox, oy = (n - tw) // 2 + 1, 6
-    draw_text(im, ox + 1, oy + 1, s, sc, W)                        # гравировка: светлая кромка вниз-вправо, тёмное тело
-    draw_text(im, ox, oy, s, sc, mix(S, DK, 0.55))
-    if value < 100:                                                 # маленький знак цента под числом
-        cx = 16 - 2
-        for (dx, dy, c) in ((1, 0, DK), (0, 1, DK), (2, 1, DK), (0, 2, DK), (2, 2, DK), (1, 3, DK)):
-            pass
-    for sx in (7, 24):                                              # две звёздочки по бокам
-        for (dx, dy) in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)):
-            px[sx + dx, 15 + dy] = DK
-    for k in range(-3, 4):                                          # дуга-подчёркивание
-        px[16 + k, 25 - (abs(k) // 3)] = DK
-    for (bx, by) in ((6, 9), (7, 8), (8, 7)):
-        if inside(bx, by): px[bx, by] = W
+    sc = 4 if len(s) == 1 else 3
+    w = tw64(s, sc, sc); h = 7 * sc
+    ox, oy = (n - w) // 2, (n - h) // 2
+    body = mix(S, DK, 0.5)
+    text64(im, ox + 1, oy + 1, s, sc, mix(W_, L, 0.3), sc)               # гравировка: светлая кромка и тёмное тело
+    text64(im, ox, oy, s, sc, body, sc)
+    for dx in range(-7, 8):                                               # короткие дуги выше и ниже числа
+        a = abs(dx) // 4
+        for (yy, col) in ((oy - 6 + a, body), (oy + h + 5 - a, body)):
+            px[32 + dx, yy] = col
+            if 0 <= yy + 1 < n: px[32 + dx, yy + 1] = mix(W_, L, 0.3)
+    for (bx, by) in ((10, 20), (11, 19), (12, 18), (13, 17), (14, 16), (11, 20), (12, 19), (13, 18)):   # блик
+        if inside(bx, by): px[bx, by] = W_
     return im
 
 def rim_tex(metal):
     L, M, S, DK = (hexc(c) for c in METAL[metal])
-    im = Image.new("RGBA", (16, 16)); px = im.load()
-    for y in range(16):
-        for x in range(16):
-            px[x, y] = mix(L, DK, 0.25) if x % 2 == 0 else mix(M, DK, 0.55)     # рубчатый гурт
-            if y in (0, 15): px[x, y] = mix(px[x, y], DK, 0.4)
+    im = Image.new("RGBA", (32, 8)); px = im.load()
+    for y in range(8):
+        for x in range(32):
+            px[x, y] = mix(L, M, 0.3) if x % 2 == 0 else mix(M, DK, 0.6)    # рубчатый гурт
+            if y in (0, 7): px[x, y] = mix(px[x, y], DK, 0.45)
     return im
 
 def disp(gui, hand, ground, fixed, rot=(22, -32, 0)):
@@ -172,52 +201,73 @@ def star(px, cx, cy, col, r=2):
 
 def bill_side(value, bg, pat, acc, back):
     BG, PAT, ACC = hexc(bg), hexc(pat), hexc(acc)
-    W = (255, 255, 255, 255)
-    LIGHT = mix(BG, W, 0.6); DARK = mix(ACC, (0, 0, 0, 255), 0.25)
-    im = Image.new("RGBA", (32, 14), BG); px = im.load()
-    for y in range(14):                                             # тонкие горизонтальные линии вместо шумного узора
-        for x in range(32):
-            if y % 2 == 0: px[x, y] = mix(BG, PAT, 0.28)
-    for x in range(32):
-        for y in (0, 13): px[x, y] = ACC
-        for y in (1, 12): px[x, y] = LIGHT
-    for y in range(14):
-        for x in (0, 31): px[x, y] = ACC
-        for x in (1, 30): px[x, y] = LIGHT
-    for (x, y) in ((2, 2), (29, 2), (2, 11), (29, 11)):             # угловые уголки
-        px[x, y] = ACC
+    LIGHT = mix(BG, W_, 0.6); DARK = mix(ACC, K_, 0.2); PALE = mix(BG, W_, 0.82)
+    w, h = 64, 28
+    im = Image.new("RGBA", (w, h), BG); px = im.load()
+    for y in range(h):                                                    # тонкое «гильоше»: сетка из диагоналей и линий
+        for x in range(w):
+            v = mix(BG, PAT, 0.22) if (x + y) % 6 == 0 or (x - y) % 6 == 0 else BG
+            if y % 4 == 1: v = mix(v, PAT, 0.18)
+            px[x, y] = v
+    for x in range(w):
+        for y in (0, 1, h - 2, h - 1): px[x, y] = ACC
+        for y in (2, h - 3): px[x, y] = LIGHT
+        px[x, 3] = mix(px[x, 3], ACC, 0.35); px[x, h - 4] = mix(px[x, h - 4], ACC, 0.35)
+    for y in range(h):
+        for x in (0, 1, w - 2, w - 1): px[x, y] = ACC
+        for x in (2, w - 3): px[x, y] = LIGHT
+        px[3, y] = mix(px[3, y], ACC, 0.35); px[w - 4, y] = mix(px[w - 4, y], ACC, 0.35)
+    for (x, y) in ((5, 5), (w - 6, 5), (5, h - 6), (w - 6, h - 6)):       # угловые ромбики
+        for (dx, dy) in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): px[x + dx, y + dy] = ACC
     s = str(value)
-    def disc(cx, cy, r, col):
-        for y in range(14):
-            for x in range(32):
-                if math.hypot(x - cx, y - cy) <= r: px[x, y] = col
     if not back:
-        disc(8.5, 6.5, 4.6, ACC); disc(8.5, 6.5, 3.8, LIGHT)        # медальон-портрет: голова и плечи
-        disc(8.5, 5.0, 1.6, DARK)
-        for y in range(7, 11):
-            for x in range(32):
-                if math.hypot(x - 8.5, (y - 11.2) * 1.2) <= 3.4 and math.hypot(x - 8.5, y - 6.5) <= 3.7: px[x, y] = DARK
-        if len(s) <= 2:                                             # крупное число
-            tw = text_w(s, 2); draw_text(im, 22 - tw // 2 + 1, 0, s, 2, DARK)
+        wide = len(s) > 2
+        u = 0.82 if wide else 1.0
+        cx, cy = (13.5 if wide else 15.5), 14.0
+        disc64(px, w, h, cx, cy, 10.6 * u, ACC); disc64(px, w, h, cx, cy, 9.2 * u, LIGHT); disc64(px, w, h, cx, cy, 8.4 * u, PALE)
+        for k in range(24):                                               # бусины по кольцу медальона
+            a = k * math.tau / 24
+            px[int(cx + 9.8 * u * math.cos(a)), int(cy + 9.8 * u * math.sin(a))] = mix(BG, W_, 0.9)
+        def shape(x, y):                                                  # силуэт: голова и плечи
+            if math.hypot(x + 0.5 - cx, y + 0.5 - (cy - 3.5 * u)) <= 3.3 * u: return DARK
+            if math.hypot((x + 0.5 - cx) / (6.6 * u), (y + 0.5 - (cy + 8 * u)) / (6.8 * u)) <= 1 and y > cy - 1: return DARK
+            return None
+        for y in range(4, 25):
+            for x in range(4, 28):
+                if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= 8.4 * u:
+                    c = shape(x, y)
+                    if c: px[x, y] = c
+        if len(s) <= 2:
+            sc = 2; gp = 3
         else:
-            tw = text_w(s, 1); draw_text(im, 22 - tw // 2 + 1, 3, s, 1, DARK)
-            for x in range(22 - tw // 2 + 1, 22 - tw // 2 + 1 + tw): px[x, 10] = ACC
-        for x in range(15, 30): px[x, 11] = ACC if x % 3 else px[x, 11]
+            sc = 2; gp = 1
+        w_ = tw64(s, sc, gp); tx = (24 + (33 - w_) // 2) if wide else (28 + (31 - w_) // 2)
+        text64(im, tx + 1, 8, s, sc, W_, gp); text64(im, tx, 7, s, sc, DARK, gp)
+        for x in range(tx, tx + w_): px[x, 23] = ACC; px[x, 25] = mix(ACC, BG, 0.5)
+        for x in range(tx, tx + w_, 3): px[x, 21] = mix(ACC, BG, 0.6)
     else:
-        for y in range(3, 11):                                      # здание с колоннами
-            for x in range(10, 22):
-                if y == 3 and 12 <= x <= 19: px[x, y] = ACC
-                elif y == 4 and 11 <= x <= 20: px[x, y] = ACC
-                elif y in (9, 10): px[x, y] = ACC
-                elif 5 <= y <= 8 and x in (12, 15, 16, 19): px[x, y] = DARK
-                elif 5 <= y <= 8 and 11 <= x <= 20: px[x, y] = LIGHT
-        draw_text(im, 3, 2, s, 1, DARK); draw_text(im, 29 - text_w(s, 1) + 1, 6, s, 1, DARK)
+        cx = 32.0
+        for x in range(22, 43):                                           # здание: ступени, колонны, фронтон
+            for y in range(20, 23): px[x, y] = DARK
+        for x in range(24, 41):
+            for y in range(18, 20): px[x, y] = ACC
+        for cxx in (26, 31, 36):
+            for y in range(11, 18):
+                for dx in range(3): px[cxx + dx, y] = LIGHT if dx == 0 else (DARK if dx == 2 else ACC)
+        for y in range(7, 11):
+            half = (y - 6) + 3
+            for x in range(int(cx - half), int(cx + half)):
+                px[x, y] = ACC if y > 7 else DARK
+        for x in range(24, 41): px[x, 11] = DARK
+        gp = 0 if len(s) > 2 else 1
+        tx = tw64(s, 1, gp)
+        text64(im, 6, 6, s, 1, DARK, gp); text64(im, w - 6 - tx, h - 13, s, 1, DARK, gp)
     return im
 
 def bill_sheet(value, bg, pat, acc):
-    sheet = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    sheet = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
     sheet.paste(bill_side(value, bg, pat, acc, False), (0, 0))
-    sheet.paste(bill_side(value, bg, pat, acc, True), (0, 14))
+    sheet.paste(bill_side(value, bg, pat, acc, True), (0, 28))
     return sheet
 
 def edge_tex(col):
@@ -241,66 +291,78 @@ CW, CH, CT = 8.56, 5.40, 0.30
 CHAMFER = 0.55
 
 def card_front(top, bot, acc, chip):
-    im = Image.new("RGBA", (32, 20)); px = im.load()
+    w, h = 64, 40
+    im = Image.new("RGBA", (w, h)); px = im.load()
     T, B, ACC, CHIP = hexc(top), hexc(bot), hexc(acc), hexc(chip)
-    W = (255, 255, 255, 255); K = (0, 0, 0, 255)
-    for y in range(20):
-        for x in range(32):
-            t = max(0.0, min(1.0, (y * 1.3 + (31 - x) * 0.25) / 26.0))
-            px[x, y] = mix(T, B, int(t * 6) / 6.0)               # 6 ровных ступеней градиента
-    for y in range(20):                                           # две широкие диагональные полосы света
-        for x in range(32):
-            v = x + y * 1.6
-            if 30 <= v < 34: px[x, y] = mix(px[x, y], W, 0.14)
-            elif 36 <= v < 38: px[x, y] = mix(px[x, y], W, 0.08)
-    for x in range(32):
-        px[x, 0] = mix(px[x, 0], W, 0.4); px[x, 19] = mix(px[x, 19], K, 0.35)
-    for y in range(20):
-        px[0, y] = mix(px[0, y], W, 0.2); px[31, y] = mix(px[31, y], K, 0.25)
-    x0, y0, x1, y1 = 4, 4, 11, 10                                 # чип 8x7 со скруглением и дорожками
+    for y in range(h):
+        for x in range(w):
+            t = max(0.0, min(1.0, (y * 1.25 + (63 - x) * 0.3) / 52.0))
+            px[x, y] = mix(T, B, int(t * 8) / 8.0)                         # 8 ровных ступеней градиента
+    for y in range(h):                                                    # широкие диагональные полосы света
+        for x in range(w):
+            v = x + y * 1.5
+            if 52 <= v < 60: px[x, y] = mix(px[x, y], W_, 0.13)
+            elif 64 <= v < 67: px[x, y] = mix(px[x, y], W_, 0.08)
+            elif 70 <= v < 71: px[x, y] = mix(px[x, y], W_, 0.1)
+    for x in range(w):
+        for k, a in ((0, 0.45), (1, 0.18)): px[x, k] = mix(px[x, k], W_, a)
+        for k, a in ((0, 0.4), (1, 0.18)): px[x, h - 1 - k] = mix(px[x, h - 1 - k], K_, a)
+    for y in range(h):
+        px[0, y] = mix(px[0, y], W_, 0.22); px[w - 1, y] = mix(px[w - 1, y], K_, 0.28)
+    x0, y0, x1, y1 = 8, 12, 20, 22                                        # чип 13x11, скруглённый, с дорожками
+    DKC = mix(CHIP, K_, 0.4); MID = mix(CHIP, K_, 0.22); HI = mix(CHIP, W_, 0.55)
     for y in range(y0, y1 + 1):
         for x in range(x0, x1 + 1):
-            if (x in (x0, x1)) and (y in (y0, y1)): continue
-            px[x, y] = mix(CHIP, K, 0.35) if (x in (x0, x1) or y in (y0, y1)) else CHIP
-    for y in range(y0 + 1, y1): px[x0 + 3, y] = mix(CHIP, K, 0.3); px[x0 + 4, y] = mix(CHIP, K, 0.3)
-    for x in range(x0 + 1, x1): px[x, y0 + 3] = mix(CHIP, K, 0.3)
-    for (x, y) in ((x0 + 1, y0 + 1), (x0 + 2, y0 + 1), (x0 + 1, y0 + 2)): px[x, y] = mix(CHIP, W, 0.6)
-    for k, h in enumerate((1, 2, 3)):                             # бесконтактная оплата: три скобки «)))»
-        cx = 15 + k * 2
-        for dy in range(-h, h + 1): px[cx + 1, 7 + dy] = ACC
-        px[cx, 7 - h - 1] = ACC; px[cx, 7 + h + 1] = ACC
-    for gx in range(4):                                           # номер карты: четыре группы по 3 точки
-        for k in range(3):
-            px[4 + gx * 6 + k * 2, 13] = ACC; px[5 + gx * 6 + k * 2, 13] = ACC if gx == 3 else px[5 + gx * 6 + k * 2, 13]
-    for x in range(4, 14): px[x, 16] = mix(ACC, px[x, 16], 0.35)  # имя владельца
-    for x in range(4, 9): px[x, 17] = mix(ACC, px[x, 17], 0.35)
-    def disc(cx, cy, r, col, a):
-        for y in range(20):
-            for x in range(32):
-                if math.hypot(x - cx, y - cy) <= r: px[x, y] = mix(px[x, y], col, a)
-    disc(23.5, 15, 3.2, hexc("E8504F"), 0.95); disc(27, 15, 3.2, hexc("F5B93C"), 0.95)     # логотип: два круга
-    for y in range(20):
-        for x in range(32):
-            if math.hypot(x - 23.5, y - 15) <= 3.2 and math.hypot(x - 27, y - 15) <= 3.2: px[x, y] = hexc("F08A3A")
+            corner = (x in (x0, x1)) and (y in (y0, y1))
+            if corner: continue
+            px[x, y] = DKC if (x in (x0, x1) or y in (y0, y1)) else CHIP
+    for y in range(y0 + 1, y1):
+        for x in range(x0 + 1, x1):
+            if x in (x0 + 4, x1 - 4) or y in (y0 + 3, y1 - 3): px[x, y] = MID
+    for x in range(x0 + 4, x1 - 3):
+        for y in range(y0 + 4, y1 - 3): px[x, y] = CHIP
+    for (x, y) in ((x0 + 1, y0 + 1), (x0 + 2, y0 + 1), (x0 + 1, y0 + 2), (x0 + 2, y0 + 2)): px[x, y] = HI
+    cx, cy = 29.0, 17.0
+    for k, r in enumerate((5.0, 9.0, 13.0)):                              # значок бесконтактной оплаты
+        for y in range(h):
+            for x in range(w):
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                d = math.hypot(dx, dy)
+                if abs(d - r) <= 1.0 and dx > 0 and abs(math.degrees(math.atan2(dy, dx))) <= 48: px[x, y] = ACC
+    for k in range(4):                                                    # номер карты: скрытые группы и последние цифры
+        for kk in range(4):
+            if k < 3:
+                for dx in range(2):
+                    for dy in range(2): px[8 + k * 16 + kk * 4 + dx, 29 + dy] = ACC
+    text64(im, 8 + 3 * 16 - 1, 27, "4821", 1, ACC, 2) if False else None
+    for x in range(8, 24): px[x, 34] = mix(ACC, px[x, 34], 0.45); px[x, 35] = mix(ACC, px[x, 35], 0.45)       # имя владельца
+    for x in range(8, 16): px[x, 37] = mix(ACC, px[x, 37], 0.3)
+    disc64(px, w, h, 46, 32, 6.6, hexc("E8504F")); disc64(px, w, h, 53, 32, 6.6, hexc("F5B93C"))             # логотип
+    for y in range(h):
+        for x in range(w):
+            if math.hypot(x + 0.5 - 46, y + 0.5 - 32) <= 6.6 and math.hypot(x + 0.5 - 53, y + 0.5 - 32) <= 6.6: px[x, y] = hexc("F08A3A")
     return im
 
 def card_back(top, bot, acc):
-    im = Image.new("RGBA", (32, 20)); px = im.load()
+    w, h = 64, 40
+    im = Image.new("RGBA", (w, h)); px = im.load()
     T, B, ACC = hexc(top), hexc(bot), hexc(acc)
-    W = (255, 255, 255, 255); K = (0, 0, 0, 255)
-    for y in range(20):
-        for x in range(32):
-            px[x, y] = mix(mix(T, B, 0.5), B, int(y / 20 * 4) / 4 * 0.6)
-    for y in range(3, 7):
-        for x in range(32): px[x, y] = (20, 21, 26, 255)
-    for x in range(32): px[x, 3] = (46, 48, 56, 255)
-    for y in range(10, 14):
-        for x in range(3, 22): px[x, y] = (246, 246, 242, 255) if y % 2 == 0 else (222, 222, 216, 255)
-        for x in range(23, 29): px[x, y] = (246, 246, 242, 255)
-    for x in range(24, 28): px[x, 12] = (90, 90, 100, 255)
-    for x in range(32):
-        px[x, 0] = mix(px[x, 0], W, 0.3); px[x, 19] = mix(px[x, 19], K, 0.35)
-    for x in range(4, 28, 2): px[x, 16] = mix(ACC, px[x, 16], 0.5)
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = mix(mix(T, B, 0.5), B, int(y / h * 5) / 5 * 0.6)
+    for y in range(6, 15):
+        for x in range(w): px[x, y] = (20, 21, 26, 255)
+    for x in range(w): px[x, 6] = (52, 54, 62, 255); px[x, 14] = (10, 10, 14, 255)
+    for y in range(20, 29):                                               # поле подписи с волнистой разлиновкой
+        for x in range(6, 44): px[x, y] = (246, 246, 242, 255) if (x // 3 + y) % 3 else (224, 224, 218, 255)
+        for x in range(48, 58): px[x, y] = (246, 246, 242, 255)
+    for x in range(8, 40, 2): px[x, 25] = (120, 120, 130, 255)
+    for x in range(50, 56): px[x, 24] = (90, 90, 100, 255); px[x, 25] = (90, 90, 100, 255)
+    for x in range(w):
+        px[x, 0] = mix(px[x, 0], W_, 0.3); px[x, h - 1] = mix(px[x, h - 1], K_, 0.35)
+    for x in range(6, 36): px[x, 33] = mix(ACC, px[x, 33], 0.45)
+    for x in range(6, 24): px[x, 36] = mix(ACC, px[x, 36], 0.3)
+    disc64(px, w, h, 52, 34, 3.5, mix(hexc(top), W_, 0.5))
     return im
 
 def card_model(name, edge, chip_uv):
@@ -363,8 +425,8 @@ for name, value, bg, pat, acc in BILLS:
     items.append((name, f"Купюра ${value}", f"${value} Bill", "bill", value * 100))
 CARD_NAMES = {"card_classic": ("Банковская карта", "Bank Card"), "card_gold": ("Золотая карта", "Gold Card"), "card_black": ("Чёрная карта", "Black Card")}
 for name, top, bot, acc, chip in CARDS:
-    sheet = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-    sheet.paste(card_front(top, bot, acc, chip), (0, 0)); sheet.paste(card_back(top, bot, acc), (32, 0))
+    sheet = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
+    sheet.paste(card_front(top, bot, acc, chip), (0, 0)); sheet.paste(card_back(top, bot, acc), (64, 0))
     save(sheet, name)
     e = mix(hexc(bot), (0, 0, 0, 255), 0.45)
     save(edge_tex("%02X%02X%02X" % e[:3]), f"edge_{name}")

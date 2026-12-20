@@ -99,7 +99,7 @@ public final class VendServer {
     private static void dispense(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack proto, int qty) {
         BlockState st = level.getBlockState(pos);
         Direction f = st.hasProperty(VendingBlock.FACING) ? st.getValue(VendingBlock.FACING) : Direction.NORTH;
-        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(9.1 / 16, 3.0 / 16, 1.6 / 16, f));
+        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(8.0 / 16, 3.4 / 16, 1.6 / 16, f));
         long left = (long) proto.getCount() * qty;
         int max = Math.max(1, proto.getMaxStackSize());
         int spawned = 0;

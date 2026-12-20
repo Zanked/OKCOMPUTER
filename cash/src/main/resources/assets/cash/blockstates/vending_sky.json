@@ -1,18 +1,33 @@
 {
  "variants": {
-  "facing=north": {
-   "model": "cash:block/vending_sky"
+  "facing=north,half=lower": {
+   "model": "cash:block/vending_sky_lower"
   },
-  "facing=east": {
-   "model": "cash:block/vending_sky",
+  "facing=north,half=upper": {
+   "model": "cash:block/vending_sky_upper"
+  },
+  "facing=east,half=lower": {
+   "model": "cash:block/vending_sky_lower",
    "y": 90
   },
-  "facing=south": {
-   "model": "cash:block/vending_sky",
+  "facing=east,half=upper": {
+   "model": "cash:block/vending_sky_upper",
+   "y": 90
+  },
+  "facing=south,half=lower": {
+   "model": "cash:block/vending_sky_lower",
    "y": 180
   },
-  "facing=west": {
-   "model": "cash:block/vending_sky",
+  "facing=south,half=upper": {
+   "model": "cash:block/vending_sky_upper",
+   "y": 180
+  },
+  "facing=west,half=lower": {
+   "model": "cash:block/vending_sky_lower",
+   "y": 270
+  },
+  "facing=west,half=upper": {
+   "model": "cash:block/vending_sky_upper",
    "y": 270
   }
  }

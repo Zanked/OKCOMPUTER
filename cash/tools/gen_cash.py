@@ -186,9 +186,9 @@ def coin_model(name, D, T, metal):
             "gui_light": "front", "elements": els, "display": disp(4.0, 2.0, 2.0, 2.5, (26, -34, 0))}
 
 # ------------------------------------------------------------------ купюры 32x14 (лицо) и 32x14 (оборот) на листе 32x32
-BILLS = [  # имя, номинал, цвет фона, цвет узора, цвет акцента — по мотивам руд майнкрафта
-    ("bill_1", 1, "3DBB6B", "2A9A55", "14502A"), ("bill_5", 5, "4A6FD8", "3556B8", "16255C"), ("bill_10", 10, "F2C140", "DDA52C", "6E4A0C"),
-    ("bill_20", 20, "D8493F", "B53430", "5A1212"), ("bill_50", 50, "4FD8D2", "2FB8B8", "0D5560"), ("bill_100", 100, "A56FE3", "8450C8", "3A1D6E"),
+BILLS = [  # имя, номинал, основной цвет (по рудам майнкрафта), -, -
+    ("bill_1", 1, "8CC47A", "", ""), ("bill_5", 5, "7F9EE0", "", ""), ("bill_10", 10, "E6C256", "", ""),
+    ("bill_20", 20, "E07A6E", "", ""), ("bill_50", 50, "6FD0CB", "", ""), ("bill_100", 100, "B38AE6", "", ""),
 ]
 BW, BH, BT = 15.61, 6.63, 0.12
 
@@ -244,54 +244,75 @@ def villager(im, x0, y0, kind, seed):
     for c in range(8):                                                    # тень под бровью и под носом
         for dx in range(2): px[x0 + c * 2 + dx, y0 + 5] = mix(px[x0 + c * 2 + dx, y0 + 5], K_, 0.12) if c not in (3, 4) else px[x0 + c * 2 + dx, y0 + 5]
 
+def text35(im, x, y, s, sc, col, gap):
+    """Цифры 3x5 с масштабом sc, левый верх (x, y)."""
+    px = im.load()
+    for i, ch in enumerate(s):
+        for r, row in enumerate(DIG[ch]):
+            for k, v in enumerate(row):
+                if v != "1": continue
+                for dx in range(sc):
+                    for dy in range(sc):
+                        X, Y = x + i * (3 * sc + gap) + k * sc + dx, y + r * sc + dy
+                        if 0 <= X < im.width and 0 <= Y < im.height: px[X, Y] = col
+def tw35(s, sc, gap): return len(s) * 3 * sc + (len(s) - 1) * gap
+
 def bill_side(value, bg, pat, acc, back):
-    BG, PAT, ACC = hexc(bg), hexc(pat), hexc(acc)
-    LIGHT = mix(BG, W_, 0.55); DARK = mix(ACC, K_, 0.25); PALE = mix(BG, W_, 0.78)
+    C = hexc(bg)
+    GR = (118, 124, 116, 255)
+    BG = mix(C, W_, 0.68); BAND = mix(C, GR, 0.55); BANDL = mix(C, W_, 0.35); LINE = mix(C, W_, 0.86)
+    TAN = mix(hexc("D6BC6A"), C, 0.22); TAND = mix(TAN, K_, 0.12)
+    NUM = mix(C, K_, 0.32); NUMD = mix(C, K_, 0.55)
     w, h = 64, 28
     im = Image.new("RGBA", (w, h), BG); px = im.load()
-    for y in range(h):                                                    # блочная «майн-текстура»: шахматка 2x2 в двух тонах
+    for y in range(h):                                                    # едва заметная блочная фактура фона
         for x in range(w):
-            px[x, y] = mix(BG, PAT, 0.35) if ((x // 2 + y // 2) % 2 == 0) else BG
-            if (x * 7 + y * 13) % 11 == 0: px[x, y] = mix(px[x, y], W_, 0.12)
-    for x in range(w):
-        for y in (0, 1, h - 2, h - 1): px[x, y] = DARK
-        for y in (2, h - 3): px[x, y] = LIGHT
+            if (x // 2 + y // 2) % 2 == 0: px[x, y] = mix(BG, C, 0.08)
+    for x in range(w):                                                    # рамка: тёмный контур, полоса со светлыми блоками, светлая линия
+        for y in (0, h - 1): px[x, y] = mix(BAND, K_, 0.15)
+        for y in (1, 2, h - 3, h - 2): px[x, y] = BANDL if (x // 4) % 3 == 1 else BAND
     for y in range(h):
-        for x in (0, 1, w - 2, w - 1): px[x, y] = DARK
-        for x in (2, w - 3): px[x, y] = LIGHT
-    for (x, y) in ((4, 4), (w - 6, 4), (4, h - 6), (w - 6, h - 6)):       # угловые пиксель-блоки
-        for dx in range(2):
-            for dy in range(2): px[x + dx, y + dy] = LIGHT
+        for x in (0, w - 1): px[x, y] = mix(BAND, K_, 0.15)
+        for x in (1, 2, w - 3, w - 2): px[x, y] = BANDL if (y // 4) % 3 == 1 else BAND
+    for x in range(3, w - 3):
+        px[x, 3] = LINE; px[x, h - 4] = LINE
+    for y in range(3, h - 3):
+        px[3, y] = LINE; px[w - 4, y] = LINE
+    cx, cy = 32.0, 14.0
+    for y in range(h):                                                    # медальон-«восьмигранник» песочного цвета
+        for x in range(w):
+            dx, dy = abs(x + 0.5 - cx) / 10.8, abs(y + 0.5 - cy) / 11.5
+            if max(dx, dy) <= 1.0 and dx + dy <= 1.45 and 4 <= y < h - 4:
+                px[x, y] = TAN if (x + 0.5 - cx) + (y + 0.5 - cy) < 6 else TAND
     s = str(value)
+    if len(s) > 2:                                                        # «100»: шрифт 5x7 в натуральный размер, чтобы влезло рядом с медальоном
+        wn = tw64(s, 1, 1)
+        for nx in (5, w - 5 - wn):
+            text64(im, nx + 1, 11, s, 1, NUMD, 1); text64(im, nx, 10, s, 1, NUM, 1)
+    else:
+        sc, gp = 2, 1
+        wn = tw35(s, sc, gp)
+        for nx in (6, w - 6 - wn):
+            text35(im, nx + 1, 10, s, sc, NUMD, gp)                       # номинал с тенью слева и справа от медальона
+            text35(im, nx, 9, s, sc, NUM, gp)
     if not back:
-        fx, fy = 7, 4
-        for x in range(fx - 1, fx + 17):                                  # рамка-картина вокруг портрета
-            for y in range(fy - 1, fy + 21):
-                if x in (fx - 1, fx + 16) or y in (fy - 1, fy + 20): px[x, y] = DARK
-        for x in range(fx, fx + 16):
-            for y in range(fy, fy + 20): px[x, y] = PALE
-        villager(im, fx, fy, BILL_VILL[value], value)
-        sc = 2; gp = 1 if len(s) > 2 else 3
-        w_ = tw64(s, sc, gp); tx = 27 + (33 - w_) // 2
-        text64(im, tx + 1, 8, s, sc, DARK, gp)                            # номинал белым с тенью, как текст в майне
-        text64(im, tx, 7, s, sc, W_, gp)
+        villager(im, 24, 4, BILL_VILL[value], value)
+        for y in range(4, 24):                                            # лёгкий оттенок купюры на лице, глаза остаются яркими
+            for x in range(24, 40):
+                if y in (10, 11) and (x - 24) // 2 in (1, 2, 5, 6): continue
+                px[x, y] = mix(px[x, y], mix(C, GR, 0.2), 0.32)
     else:
         d = ImageDraw.Draw(im)
-        cx = 32
-        G, GL, GD = mix(BG, W_, 0.35), mix(BG, W_, 0.8), mix(ACC, BG, 0.35)    # огранённый самоцвет в цвете купюры
-        d.polygon([(cx - 8, 7), (cx + 8, 7), (cx + 12, 13), (cx, 25), (cx - 12, 13)], fill=G, outline=DARK)
-        d.polygon([(cx - 6, 8), (cx + 6, 8), (cx + 4, 13), (cx - 4, 13)], fill=GL)
-        d.polygon([(cx - 11, 13), (cx - 8, 8), (cx - 5, 13)], fill=mix(G, GL, 0.4))
-        d.polygon([(cx + 11, 13), (cx + 8, 8), (cx + 5, 13)], fill=mix(G, DARK, 0.2))
-        d.polygon([(cx - 11, 14), (cx - 4, 14), (cx, 24)], fill=mix(G, DARK, 0.1))
-        d.polygon([(cx + 11, 14), (cx + 4, 14), (cx, 24)], fill=GD)
-        d.line([(cx - 4, 14), (cx, 24)], fill=mix(G, DARK, 0.35)); d.line([(cx + 4, 14), (cx, 24)], fill=mix(G, DARK, 0.5))
-        d.polygon([(cx - 8, 7), (cx + 8, 7), (cx + 12, 13), (cx, 25), (cx - 12, 13)], outline=DARK)
-        for (x, y) in ((cx - 4, 10), (cx - 3, 9), (cx - 5, 11)): px[x, y] = W_
-        gp = 0 if len(s) > 2 else 1
-        tx = tw64(s, 1, gp)
-        text64(im, 8, 8, s, 1, DARK, gp); text64(im, w - 6 - tx, h - 13, s, 1, DARK, gp)
-        text64(im, 7, 7, s, 1, W_, gp); text64(im, w - 7 - tx, h - 14, s, 1, W_, gp)
+        G, GL, GD = mix(C, W_, 0.3), mix(C, W_, 0.8), mix(C, K_, 0.3)
+        P = [(cx - 7, 6), (cx + 7, 6), (cx + 11, 11), (cx, 23), (cx - 11, 11)]
+        d.polygon(P, fill=G)
+        d.polygon([(cx - 5, 7), (cx + 5, 7), (cx + 3, 11), (cx - 3, 11)], fill=GL)
+        d.polygon([(cx - 10, 11), (cx - 7, 7), (cx - 4, 11)], fill=mix(G, GL, 0.4))
+        d.polygon([(cx + 10, 11), (cx + 7, 7), (cx + 4, 11)], fill=mix(G, GD, 0.3))
+        d.polygon([(cx - 10, 12), (cx - 3, 12), (cx, 21)], fill=mix(G, GD, 0.15))
+        d.polygon([(cx + 10, 12), (cx + 3, 12), (cx, 21)], fill=GD)
+        d.polygon(P, outline=NUMD)
+        for (x, y) in ((cx - 3, 8), (cx - 2, 8), (cx - 4, 9)): px[x, y] = W_
     return im
 
 def bill_sheet(value, bg, pat, acc):
@@ -430,7 +451,7 @@ for name, value, dmm, tmm, metal in COINS:
     items.append((name, ru, en, "coin", value))
 for name, value, bg, pat, acc in BILLS:
     save(bill_sheet(value, bg, pat, acc), name)
-    save(edge_tex(acc), f"edge_{name}")
+    save(edge_tex("%02X%02X%02X" % mix(hexc(bg), (118, 124, 116, 255), 0.55)[:3]), f"edge_{name}")
     wjson(f"{A_}/models/item/{name}.json", bill_model(name, f"edge_{name}"))
     items.append((name, f"Купюра ${value}", f"${value} Bill", "bill", value * 100))
 CARD_NAMES = {"card_classic": ("Банковская карта", "Bank Card"), "card_gold": ("Золотая карта", "Gold Card"), "card_black": ("Чёрная карта", "Black Card")}

@@ -291,12 +291,28 @@ public final class PhotoCam {
         fill(g, B, h - B - 1, w - 2 * B, 1, edge, a);
         fill(g, B, B, 1, h - 2 * B, edge, a);
         fill(g, w - B - 1, B, 1, h - 2 * B, edge, a);
-        for (int i = 0; i < 2; i++) {                                    // скругление: ступеньки 2 и 1
-            int len = 2 - i;
+        for (int i = 0; i < 3; i++) {                                    // скругление ступеньками 3-2-1, залитое кантом
+            int len = 3 - i;
             fill(g, ix, iy + i, len, 1, edge, a);
             fill(g, ix + iw - len, iy + i, len, 1, edge, a);
             fill(g, ix, iy + ih - 1 - i, len, 1, edge, a);
             fill(g, ix + iw - len, iy + ih - 1 - i, len, 1, edge, a);
+        }
+        // корпус: рифление-пиксели по краю, винтики в углах, огонёк затвора
+        int hi = mix(body, 0xFFFFFFFF, 0.5F), lo = mix(body, 0xFF000000, 0.18F);
+        for (int x = 8; x < w - 8; x += 4) {
+            fill(g, x, 2, 1, 1, lo, a);
+            fill(g, x + 2, h - 3, 1, 1, lo, a);
+        }
+        for (int y = 8; y < h - 8; y += 4) {
+            fill(g, 2, y, 1, 1, lo, a);
+            fill(g, w - 3, y + 2, 1, 1, lo, a);
+        }
+        for (int k = 0; k < 4; k++) {
+            int sx = k % 2 == 0 ? 1 : w - 4, sy = k < 2 ? 1 : h - 4;
+            fill(g, sx, sy, 3, 3, 0xFF24282E, a);
+            fill(g, sx, sy, 1, 1, hi, a);
+            fill(g, sx + 1, sy + 1, 1, 1, 0xFF8A93A0, a);
         }
         // сетка третей — еле заметно
         int grid = 0x2EFFFFFF;
@@ -319,25 +335,34 @@ public final class PhotoCam {
         fill(g, w / 2, h / 2, 1, 1, fc, a);
         // сверху: значок фотоаппарата и число снимков, справа — батарейка
         int ty = iy + 5;
-        cameraIcon(g, ix + 6, ty + 1, a);
-        text(g, font, String.valueOf(photoCount()), ix + 18, ty, 0xFFFFFFFF, a);
-        battery(g, ix + iw - 19, ty + 1, a);
+        String cnt = String.valueOf(photoCount());
+        chip(g, ix + 4, ty - 3, 22 + font.width(cnt), 14, a);
+        cameraIcon(g, ix + 8, ty + 1, a);
+        text(g, font, cnt, ix + 20, ty, 0xFFFFFFFF, a);
+        chip(g, ix + iw - 25, ty - 3, 21, 14, a);
+        battery(g, ix + iw - 21, ty + 1, a);
+        boolean blink = ((int) (now / 500_000_000L)) % 2 == 0;           // огонёк: красный — ждёт, мятный — навелась
+        fill(g, ix + 4 + 22 + font.width(cnt) + 4, ty + 1, 3, 3, focused ? 0xFF8CF0B4 : blink ? 0xFFFF5A5A : 0xFF7A2E2E, a);
         if (selfie) {                                                    // значок «Селфи» под лисичкой
             String sl = Component.translatable("hud.retrotech.camera.selfie").getString();
             int sw0 = font.width(sl) + 8, sx = w / 2 - sw0 / 2, sy = iy + 15;
-            fill(g, sx, sy, sw0, 11, 0xCCF29A3F, a);
+            fill(g, sx + 1, sy, sw0 - 2, 11, 0xF2F29A3F, a);
+            fill(g, sx, sy + 1, sw0, 9, 0xF2F29A3F, a);
+            fill(g, sx + 1, sy, sw0 - 2, 1, 0xFFFFC27A, a);
             text(g, font, sl, sx + 4, sy + 2, 0xFFFFFFFF, a);
         }
         // снизу: шкала зума и подсказка
         int by = iy + ih - 13;
         int segs = 8, sw = 4, bw = segs * (sw + 1) - 1, bx = w / 2 - bw / 2;
         float zf = (zoom - 1) / (MAX_ZOOM - 1);
+        String zs = String.format(java.util.Locale.ROOT, "×%.1f", zoom);
+        chip(g, bx - 4, by - 4, bw + 12 + font.width(zs), 12, a);
         for (int i = 0; i < segs; i++) {
             boolean on = i <= Math.round(zf * (segs - 1));
-            fill(g, bx + i * (sw + 1) + 1, by + 1, sw, 3, 0x66000000, a);
-            fill(g, bx + i * (sw + 1), by, sw, 3, on ? 0xFFFFFFFF : 0x59FFFFFF, a);
+            fill(g, bx + i * (sw + 1), by, sw, 3, on ? 0xFF8CF0B4 : 0x59FFFFFF, a);
+            if (on) fill(g, bx + i * (sw + 1), by, sw, 1, 0xFFD6FFE6, a);
+            if (i % 2 == 0) fill(g, bx + i * (sw + 1), by + 4, 1, 1, 0x99FFFFFF, a);
         }
-        String zs = String.format(java.util.Locale.ROOT, "×%.1f", zoom);
         text(g, font, zs, bx + bw + 5, by - 3, 0xFFFFFFFF, a);
         // подсказки: сколько влезает слева от шкалы
         int room = bx - (ix + 6) - 8;
@@ -348,7 +373,10 @@ public final class PhotoCam {
             if (font.width(next) > room) break;
             hint = next;
         }
-        if (!hint.isEmpty()) text(g, font, hint, ix + 6, by - 3, 0xDDFFFFFF, a);
+        if (!hint.isEmpty()) {
+            chip(g, ix + 4, by - 4, font.width(hint) + 8, 12, a);
+            text(g, font, hint, ix + 8, by - 3, 0xDDFFFFFF, a);
+        }
         // затвор: шторки сходятся и расходятся, лёгкая вспышка
         float since = (now - shotAt) / 1e9F;
         if (shotAt != 0 && since < 0.3F) {
@@ -376,24 +404,24 @@ public final class PhotoCam {
             cx = w / 2F;
             cy = h / 2F;
             sc = 0.6F + 0.4F * e;
-            rot = -6 + 3 * e;
+            rot = 0;
         } else if (s < 0.75F) {
             cx = w / 2F;
             cy = h / 2F;
             sc = 1;
-            rot = -3;
+            rot = 0;
         } else if (s < 1.2F) {
             float e = smooth((s - 0.75F) / 0.45F);
             cx = lerp(e, w / 2F, endX);
             cy = lerp(e, h / 2F, endY);
             sc = lerp(e, 1, 0.55F);
-            rot = lerp(e, -3, 4);
+            rot = 0;
         } else {
             float e = s < 3.8F ? 0 : smooth((s - 3.8F) / 0.6F);
             cx = endX + e * (cw + 20);
             cy = endY;
             sc = 0.55F;
-            rot = 4;
+            rot = 0;
         }
         var pose = g.pose();
         pose.pushPose();
@@ -402,7 +430,10 @@ public final class PhotoCam {
         pose.scale(sc, sc, 1);
         int x = -cw / 2, y = -chh / 2;
         g.fill(x + 2, y + 2, x + cw + 2, y + chh + 2, 0x55000000);
-        g.fill(x, y, x + cw, y + chh, 0xFFFFFDF7);
+        g.fill(x, y, x + cw, y + chh, 0xFF24282E);                       // тёмный пиксельный кант
+        g.fill(x + 1, y + 1, x + cw - 1, y + chh - 1, 0xFFFFFDF7);
+        g.fill(x + cw / 2 - 7, y - 3, x + cw / 2 + 7, y + 3, 0xCCF2C94C);   // кусочек скотча
+        g.fill(x + cw / 2 - 7, y - 3, x + cw / 2 + 7, y - 2, 0xCCFFE8A0);
         g.fill(x + m - 1, y + m - 1, x + m + pw + 1, y + m + ph + 1, 0xFFE6E0D6);
         g.blit(THUMB, x + m, y + m, pw, ph, 0, 0, thumbW, thumbH, thumbW, thumbH);
         if (font.width(thumbCaption) <= pw) g.drawString(font, thumbCaption, x + m + 1, y + m + ph + 3, 0xFF9A8FAF, false);
@@ -431,6 +462,14 @@ public final class PhotoCam {
                 }
             }
         }
+    }
+
+    /** Тёмная плашка под значки видоискателя: пиксельные срезанные углы и светлая верхняя грань. */
+    private static void chip(GuiGraphics g, int x, int y, int w, int h, float a) {
+        fill(g, x + 1, y + 1, w, h, 0x44000000, a);
+        fill(g, x + 1, y, w - 2, h, 0xB3171A20, a);
+        fill(g, x, y + 1, w, h - 2, 0xB3171A20, a);
+        fill(g, x + 1, y, w - 2, 1, 0x33FFFFFF, a);
     }
 
     private static void cameraIcon(GuiGraphics g, int x, int y, float a) {

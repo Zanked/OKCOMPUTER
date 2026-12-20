@@ -164,7 +164,8 @@ final class GameBird extends PhoneGame {
         int off = (int) (sc % 8);
         for (int x = -off; x < W; x += 8) fill(g, x, GROUND + 7, 4, 2, 0xFFE8C698);
         // птичка: кадр крыла и наклон смещением
-        int frame = deadAt >= 0 ? 1 : state != State.PLAY ? (int) (real() * 8) % 3 : time - flapAt < 0.18F ? (int) ((time - flapAt) * 16) % 3 : 1;
+        float since = time - flapAt;                       // после рестарта time сбрасывается, а flapAt мог остаться большим
+        int frame = deadAt >= 0 ? 1 : state != State.PLAY ? Math.floorMod((int) (real() * 8), 3) : since >= 0 && since < 0.18F ? Math.floorMod((int) (since * 16), 3) : 1;
         float bob = state == State.READY ? (float) Math.sin(real() * 4) * 3 : 0;
         bird(g, 34, Math.round(by + bob), frame, deadAt >= 0);
         // счёт сверху
@@ -202,7 +203,7 @@ final class GameBird extends PhoneGame {
     }
 
     private static void bird(GuiGraphics g, int x, int y, int frame, boolean dead) {
-        String[] art = BIRD[frame];
+        String[] art = BIRD[Math.floorMod(frame, BIRD.length)];
         for (int j = 0; j < art.length; j++) {
             String row = art[j];
             int run = -1, rc = 0;

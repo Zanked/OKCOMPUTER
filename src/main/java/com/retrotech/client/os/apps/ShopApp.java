@@ -127,8 +127,33 @@ public class ShopApp implements OsApp {
         return CX + cw() - SUM_W;
     }
 
-    private int cardGap() {
-        return Math.max(4, (cw() - 4 * CARD_W) / 3);
+    private static final int CARD_GAP = 6;
+
+    /** Сколько карточек «Популярного» помещается в ряд (не меньше трёх). */
+    private int cardCols() {
+        return Math.max(3, Math.min(shop.popular().length, (cw() + CARD_GAP) / (CARD_W + CARD_GAP)));
+    }
+
+    /** Ширина карточки: ряд всегда заполняет всю ширину, без пустот. */
+    private int cardW() {
+        int n = cardCols();
+        return (cw() - (n - 1) * CARD_GAP) / n;
+    }
+
+    private int cardX(int i) {
+        int n = cardCols(), w = cardW(), extra = cw() - (n * w + (n - 1) * CARD_GAP);
+        return CX + i * (w + CARD_GAP) + Math.min(i, extra);
+    }
+
+    /** Ширины чипов категорий: свободное место делится поровну, ряд доходит до правого края. */
+    private int[] chipWidths() {
+        int n = Math.min(4, shop.categories().size());
+        int[] w = new int[n];
+        int sum = 0;
+        for (int c = 0; c < n; c++) sum += w[c] = chipWidth(c);
+        int extra = Math.max(0, cw() - sum - (n - 1) * 6);
+        for (int c = 0; c < n; c++) w[c] += extra / n + (c < extra % n ? 1 : 0);
+        return w;
     }
 
     private int cols() {
@@ -253,8 +278,9 @@ public class ShopApp implements OsApp {
 
         text(g, tr("os.retrotech.shop.categories"), CX, 96, Theme.TEXT, true, 200);
         int x = CX;
-        for (int c = 0; c < 4; c++) {
-            int w = chipWidth(c);
+        int[] cws = chipWidths();
+        for (int c = 0; c < cws.length; c++) {
+            int w = cws[c];
             boolean hover = in(x, CHIP_Y, w, 18, mx, my);
             int col = brand.chips[c];
             rect(g, x, CHIP_Y, w, 18, 3, hover ? Theme.mix(col, 0xFF000000, 0.12F) : col);
@@ -270,26 +296,26 @@ public class ShopApp implements OsApp {
         text(g, tr("os.retrotech.shop.all"), CX + cw() - aw - 6, CARD_Y - 12, allOver ? brand.color : Theme.TEXT2, false, 80);
         glyph(g, OsAtlas.G_CHEV_R_S, CX + cw() - 3, CARD_Y - 11, allOver ? brand.color : Theme.TEXT2);
         int[] ids = shop.popular();
-        for (int i = 0; i < 4 && i < ids.length; i++) card(g, Catalog.get(ids[i]), CX + i * (CARD_W + cardGap()), CARD_Y, mx, my);
+        for (int i = 0; i < cardCols() && i < ids.length; i++) card(g, Catalog.get(ids[i]), cardX(i), CARD_Y, cardW(), mx, my);
     }
 
     private int chipWidth(int c) {
         return 22 + OsDraw.width(tr("os.retrotech.cat." + shop.categories().get(c).key()), true) + 7;
     }
 
-    private void card(GuiGraphics g, Catalog.Entry e, int x, int y, int mx, int my) {
-        boolean over = in(x, y, CARD_W, CARD_H, mx, my);
+    private void card(GuiGraphics g, Catalog.Entry e, int x, int y, int cwd, int mx, int my) {
+        boolean over = in(x, y, cwd, CARD_H, mx, my);
         float hv = Anim.hover(x, y, 20, over);
-        rect(g, x, y, CARD_W, CARD_H, 3, Theme.mix(Theme.CARD, brand.color, 0.05F * hv));
-        outline(g, x, y, CARD_W, CARD_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
+        rect(g, x, y, cwd, CARD_H, 3, Theme.mix(Theme.CARD, brand.color, 0.05F * hv));
+        outline(g, x, y, cwd, CARD_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
         int cat = categoryOf(e.id());
-        rect(g, x + 3, y + 3, CARD_W - 6, 46, 2, pastel(cat));
-        tile(g, OsAtlas.PATTERN, x + 3, y + 3, CARD_W - 6, 46, Theme.dark ? 0x1AFFFFFF : 0x80FFFFFF);
-        item(g, stack(e), x + CARD_W / 2 - 16, y + 10, 32);
-        text(g, name(e), x + 5, y + 54, Theme.TEXT, false, CARD_W - 10);
-        text(g, meta(e), x + 5, y + 64, Theme.TEXT2, false, CARD_W - 10);
+        rect(g, x + 3, y + 3, cwd - 6, 46, 2, pastel(cat));
+        tile(g, OsAtlas.PATTERN, x + 3, y + 3, cwd - 6, 46, Theme.dark ? 0x1AFFFFFF : 0x80FFFFFF);
+        item(g, stack(e), x + cwd / 2 - 16, y + 10, 32);
+        text(g, name(e), x + 5, y + 54, Theme.TEXT, false, cwd - 10);
+        text(g, meta(e), x + 5, y + 64, Theme.TEXT2, false, cwd - 10);
         Ui.price(g, e.price(), e.currency(), x + 6, y + 86, Theme.TEXT, true);
-        int bx = x + CARD_W - 19, by = y + 84;
+        int bx = x + cwd - 19, by = y + 84;
         boolean plus = in(bx, by, 13, 13, mx, my);
         rect(g, bx, by, 13, 13, 2, plus ? Theme.mix(brand.color, 0xFF000000, 0.15F) : brand.color);
         glyph(g, OsAtlas.G_PLUS, bx + 3, by + 3, Theme.WHITE);
@@ -465,15 +491,16 @@ public class ShopApp implements OsApp {
                 int[] b = bannerButton();
                 if (in(b[0], b[1], b[2], b[3], mx, my)) { add(shop.bannerEntry()); return true; }
                 int x = CX;
-                for (int c = 0; c < 4; c++) {
-                    int w = chipWidth(c);
+                int[] cws = chipWidths();
+                for (int c = 0; c < cws.length; c++) {
+                    int w = cws[c];
                     if (in(x, CHIP_Y, w, 18, mx, my)) { filter = c; go(View.CATALOG); return true; }
                     x += w + 6;
                 }
                 if (in(CX + cw() - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
                 int[] ids = shop.popular();
-                for (int i = 0; i < 4 && i < ids.length; i++) {
-                    if (in(CX + i * (CARD_W + cardGap()), CARD_Y, CARD_W, CARD_H, mx, my)) { add(ids[i]); return true; }
+                for (int i = 0; i < cardCols() && i < ids.length; i++) {
+                    if (in(cardX(i), CARD_Y, cardW(), CARD_H, mx, my)) { add(ids[i]); return true; }
                 }
             }
             case CATALOG -> {

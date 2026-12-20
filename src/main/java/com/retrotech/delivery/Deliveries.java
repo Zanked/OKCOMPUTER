@@ -122,7 +122,7 @@ public final class Deliveries extends SavedData {
         o.owner = p.getUUID();
         o.ownerName = p.getGameProfile().getName();
         o.lines.addAll(lines);
-        o.shop = Catalog.get(lines.get(0)[0]).id() >= 12 ? Order.TOOLS : Order.FOOD;
+        o.shop = Catalog.isTools(Catalog.get(lines.get(0)[0]).id()) ? Order.TOOLS : Order.FOOD;
         o.paid = paid;
         o.dim = p.level().dimension();
         o.computer = computer.immutable();

@@ -259,7 +259,7 @@ public final class MailApp implements OsApp {
                 y0 += 10;
             }
         }
-        Ui.fadeIn(g, x, TOP, lw, h - TOP, boxAt, Theme.BG);
+        Ui.fadeIn(g, x, TOP + 20, lw, h - TOP - 20, boxAt, Theme.BG);       // только под шапкой: иначе гасит строку поиска
         // шапка: название ящика и поиск
         fill(g, x, 0, lw - (split() ? 1 : 0), TOP + 20, Theme.BG);
         int hx = side() ? x + 8 : x + 50;

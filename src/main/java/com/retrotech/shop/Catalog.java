@@ -47,19 +47,50 @@ public final class Catalog {
             new Entry(21, "bow", Items.BOW, 1, 3, IRON),
             new Entry(22, "crossbow", Items.CROSSBOW, 1, 2, GOLD),
             new Entry(23, "arrow", Items.ARROW, 16, 2, IRON),
-            new Entry(24, "netherite_sword", Items.NETHERITE_SWORD, 1, 8, DIAMOND));
+            new Entry(24, "netherite_sword", Items.NETHERITE_SWORD, 1, 8, DIAMOND),
+            // ещё еда (id только дописываются: заказы хранят id)
+            new Entry(25, "baked_potato", Items.BAKED_POTATO, 6, 1, IRON),
+            new Entry(26, "mushroom_stew", Items.MUSHROOM_STEW, 1, 2, IRON),
+            new Entry(27, "beetroot_soup", Items.BEETROOT_SOUP, 1, 2, IRON),
+            new Entry(28, "cooked_mutton", Items.COOKED_MUTTON, 4, 1, GOLD),
+            new Entry(29, "cooked_rabbit", Items.COOKED_RABBIT, 4, 3, IRON),
+            new Entry(30, "tropical_fish", Items.TROPICAL_FISH, 6, 2, IRON),
+            new Entry(31, "honey_bottle", Items.HONEY_BOTTLE, 2, 2, IRON),
+            new Entry(32, "apple", Items.APPLE, 6, 1, IRON),
+            new Entry(33, "sweet_berries", Items.SWEET_BERRIES, 10, 1, IRON),
+            new Entry(34, "golden_apple", Items.GOLDEN_APPLE, 1, 1, DIAMOND),
+            new Entry(35, "golden_carrot", Items.GOLDEN_CARROT, 4, 2, GOLD),
+            // ещё инструменты, оружие, броня
+            new Entry(36, "netherite_pickaxe", Items.NETHERITE_PICKAXE, 1, 8, DIAMOND),
+            new Entry(37, "golden_pickaxe", Items.GOLDEN_PICKAXE, 1, 1, GOLD),
+            new Entry(38, "golden_sword", Items.GOLDEN_SWORD, 1, 1, GOLD),
+            new Entry(39, "iron_helmet", Items.IRON_HELMET, 1, 2, GOLD),
+            new Entry(40, "iron_chestplate", Items.IRON_CHESTPLATE, 1, 3, GOLD),
+            new Entry(41, "diamond_chestplate", Items.DIAMOND_CHESTPLATE, 1, 4, DIAMOND),
+            new Entry(42, "shield", Items.SHIELD, 1, 2, GOLD),
+            new Entry(43, "netherite_axe", Items.NETHERITE_AXE, 1, 8, DIAMOND),
+            new Entry(44, "golden_axe", Items.GOLDEN_AXE, 1, 1, GOLD),
+            new Entry(45, "fishing_rod", Items.FISHING_ROD, 1, 3, IRON),
+            new Entry(46, "shears", Items.SHEARS, 1, 3, IRON),
+            new Entry(47, "flint_and_steel", Items.FLINT_AND_STEEL, 1, 3, IRON),
+            new Entry(48, "bucket", Items.BUCKET, 1, 3, IRON));
 
     public static final Shop FOOD = new Shop("os.retrotech.shop.food", "os.retrotech.shop.food.b1", "os.retrotech.shop.food.b2", 9, 3,
-            List.of(new Category("lunch", new int[] {0, 1, 2}), new Category("meat", new int[] {3, 4, 5}),
-                    new Category("fish", new int[] {6, 7, 8}), new Category("cakes", new int[] {9, 10, 11})),
-            new int[] {9, 3, 6, 0});
+            List.of(new Category("lunch", new int[] {0, 25, 26, 27, 1, 2}), new Category("meat", new int[] {3, 4, 5, 28, 29}),
+                    new Category("fish", new int[] {6, 7, 8, 30}), new Category("cakes", new int[] {9, 10, 11, 31, 32, 33, 34, 35})),
+            new int[] {9, 3, 6, 34, 0, 25, 35, 31});
     public static final Shop TOOLS = new Shop("os.retrotech.shop.tools", "os.retrotech.shop.tools.b1", "os.retrotech.shop.tools.b2", 24, -1,
-            List.of(new Category("pickaxes", new int[] {12, 13, 14}), new Category("swords", new int[] {15, 16, 17}),
-                    new Category("axes", new int[] {18, 19, 20}), new Category("bows", new int[] {21, 22, 23})),
-            new int[] {14, 16, 21, 24});
+            List.of(new Category("pickaxes", new int[] {12, 13, 14, 37, 36}), new Category("combat", new int[] {15, 16, 17, 38, 24, 39, 40, 41, 42}),
+                    new Category("axes", new int[] {18, 19, 20, 44, 43}), new Category("gear", new int[] {21, 22, 23, 45, 46, 47, 48})),
+            new int[] {14, 16, 21, 24, 36, 41, 42, 45});
 
     public static final int MAX_LINES = 8;
     public static final int MAX_QTY = 9;           // одна цифра в счётчике корзины
+
+    /** Товар магазина инструментов (а не еды): по id, потому что новые товары дописаны в конец списка. */
+    public static boolean isTools(int id) {
+        return (id >= 12 && id < 25) || id >= 36;
+    }
 
     public static Entry get(int id) {
         return id >= 0 && id < ENTRIES.size() ? ENTRIES.get(id) : null;

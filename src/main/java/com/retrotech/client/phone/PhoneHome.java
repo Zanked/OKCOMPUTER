@@ -230,18 +230,15 @@ final class PhoneHome {
             imx = overlay ? -999 : mx;
             imy = overlay ? -999 : my;
         }
-        if (page == lib() && down && !moved && libDownId != null && drag == null && !overlay && now - downAt > LONG_PRESS) {
-            String id = libDownId;                                      // из библиотеки — на экран «Домой»
+        if (page == lib() && down && !libScrolling && !swiping && libDownId != null && drag == null && !overlay && now - downAt > LONG_PRESS
+                && Math.abs(curX - downX) <= 6 && Math.abs(curY - downY) <= 6) {
+            String id = libDownId;                                      // из библиотеки: меню, а если повёл палец — на рабочий стол
             libDownId = null;
-            if (PhonePrefs.placed(p, id)) {
-                showToast(tr("os.retrotech.phone.lib.placed"));
-                PhoneOs.click(0.9F);
-            } else {
-                page = Math.max(0, Math.min(lastHome, homes() - 1));
-                editing = true;
-                editAt = now;
-                startDrag(new Target(3, null, id, curX, curY, 0, 0));
-            }
+            longFired = true;
+            int[] b = libRect(id);
+            openMenu(new Target(3, null, id, b[0], b[1], b[2], b[3]));
+            overlay = true;
+            imx = imy = -999;
         }
         if (!editing && drag == null && p.pages > 1) {                // пустые столы убираем сразу
             int before = p.pages;
@@ -292,8 +289,11 @@ final class PhoneHome {
                     int fx = live ? imx : -999, fy = live ? imy : -999;
                     wiggled(g, i, () -> drawItem(g, it.id, r[0], r[1], r[2], r[3], fx, fy, live));
                     if (editing && k == page) badge(g, r[0] - 2, r[1] - 2, () -> {
-                        p.home.remove(it);
-                        changed();
+                        if (it.id.startsWith("a:") && !PhonePrefs.BUILTIN.contains(it.id)) removeMenu(new Target(1, it, null, r[0], r[1], r[2], r[3]));
+                        else {
+                            p.home.remove(it);
+                            changed();
+                        }
                     });
                 }
                 if (drag != null && k == page) placeholder(g, p);
@@ -402,8 +402,11 @@ final class PhoneHome {
             int k = 10 + i;
             wiggled(g, k, () -> icon(g, id, x, iy - (over ? 1 : 0), 20 / 28F));
             if (editing) badge(g, x - 3, iy - 3, () -> {
-                p.dock.remove(id);
-                changed();
+                if (!PhonePrefs.BUILTIN.contains(id)) removeMenu(new Target(2, null, id, x, iy, 20, 20));
+                else {
+                    p.dock.remove(id);
+                    changed();
+                }
             });
             else if (!overlayNow) hits.add(new Hit(x, iy, 20, 20, () -> open(id, x, iy, 20, 20)));
         }
@@ -778,6 +781,25 @@ final class PhoneHome {
     private void openMenu(Target t) {
         rows.clear();
         String id = t.kind == 0 ? null : t.id();
+        if (t.kind == 3) {                                              // значок из библиотеки
+            rows.add(new Row(tr("os.retrotech.phone.menu.open"), OsAtlas.G_CHEV_R, false, () -> open(id, t.x, t.y, t.w, t.h)));
+            if (!PhonePrefs.placed(prefs(), id)) rows.add(new Row(tr("os.retrotech.phone.menu.tohome"), OsAtlas.G_GRID, false, () -> {
+                P p = prefs();
+                int[] at = PhonePrefs.freeSpotAny(p, id, lastHome);
+                if (at != null) {
+                    p.home.add(new Item(id, at[0], at[1], at[2]));
+                    changed();
+                } else if (p.dock.size() < PhonePrefs.DOCK_MAX) {
+                    p.dock.add(id);
+                    changed();
+                } else showToast(tr("os.retrotech.phone.edit.full"));
+            }));
+            if (!PhonePrefs.BUILTIN.contains(id)) rows.add(uninstallRow(id));
+            menu = t;
+            menuAt = System.nanoTime();
+            PhoneOs.click(1.6F);
+            return;
+        }
         if (id != null && id.startsWith("a:")) rows.add(new Row(tr("os.retrotech.phone.menu.open"), OsAtlas.G_CHEV_R, false, () -> open(id, t.x, t.y, t.w, t.h)));
         if (id != null && (id.equals("w:music") || id.equals("w:bank")))
             rows.add(new Row(tr("os.retrotech.phone.menu.open"), OsAtlas.G_CHEV_R, false, () -> open(id.equals("w:music") ? "a:music" : "a:bank", t.x, t.y, t.w, t.h)));
@@ -791,10 +813,31 @@ final class PhoneHome {
                     changed();
                 }));
         if (id != null && id.startsWith("a:") && !PhonePrefs.BUILTIN.contains(id))
-            rows.add(new Row(tr("os.retrotech.phone.menu.uninstall"), OsAtlas.G_TRASH, true, () -> {
-                PhonePrefs.uninstall(prefs(), id);
-                PhoneOs.click(1.0F);
-            }));
+            rows.add(uninstallRow(id));
+        menu = t;
+        menuAt = System.nanoTime();
+        PhoneOs.click(1.6F);
+    }
+
+    private Row uninstallRow(String id) {
+        return new Row(tr("os.retrotech.phone.menu.uninstall"), OsAtlas.G_TRASH, true, () -> {
+            PhonePrefs.uninstall(prefs(), id);
+            recent.remove(id);
+            PhoneOs.click(1.0F);
+        });
+    }
+
+    /** Минус на значке в режиме правки: приложение можно убрать со стола или удалить совсем. */
+    private void removeMenu(Target t) {
+        String id = t.id();
+        rows.clear();
+        rows.add(new Row(tr("os.retrotech.phone.menu.hide"), OsAtlas.G_MINUS, false, () -> {
+            P p = prefs();
+            if (t.kind == 1) p.home.remove(t.item);
+            else p.dock.remove(id);
+            changed();
+        }));
+        rows.add(uninstallRow(id));
         menu = t;
         menuAt = System.nanoTime();
         PhoneOs.click(1.6F);
@@ -1038,6 +1081,16 @@ final class PhoneHome {
         curY = y;
         if (Math.abs(x - downX) > 2 || Math.abs(y - downY) > 2) moved = true;
         if (drag != null && drag.kind == 3) return;                    // тащим из листа — просто следуем
+        if (menu != null && menu.kind == 3 && longFired && (Math.abs(x - downX) > 5 || Math.abs(y - downY) > 5)) {
+            Target t = menu;                                            // из библиотеки на стол
+            if (PhonePrefs.placed(prefs(), t.dockId)) return;           // уже на столе — меню остаётся
+            menu = null;
+            page = Math.max(0, Math.min(lastHome, homes() - 1));
+            editing = true;
+            editAt = System.nanoTime();
+            startDrag(new Target(3, null, t.dockId, curX, curY, 0, 0));
+            return;
+        }
         // библиотека: вести вверх-вниз — прокрутка папок
         if (page == lib() && !swiping && (libScrolling || Math.abs(y - downY) > 5 && Math.abs(y - downY) > Math.abs(x - downX))) {
             if (!libScrolling) {
@@ -1194,6 +1247,12 @@ final class PhoneHome {
     private static final String[][] FOLDERS = {
             {"recent"}, {"social", "a:phone", "a:msgs"}, {"games", "a:cat", "a:blocks", "a:bird", "a:snake"}, {"media", "a:music", "a:photos"},
             {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
+
+    /** Прямоугольник значка в библиотеке (из кадра); запасной — под пальцем. */
+    private int[] libRect(String id) {
+        for (Object[] r : libIcons) if (id.equals(r[0])) return (int[]) r[1];
+        return new int[] {downX - 9, downY - 9, 18, 18};
+    }
 
     private void library(GuiGraphics g, int mx, int my, boolean live) {
         libIcons.clear();

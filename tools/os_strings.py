@@ -75,7 +75,7 @@ S("os.retrotech.shop.fail", "Не хватает", "Not enough", 78, True)
 S("os.retrotech.shop.note1", "Оплата из рюкзака", "Paid from inventory", 106)
 S("os.retrotech.shop.note2", "Товар сразу в руки", "Delivered instantly", 106)
 for k, ru, en in (("lunch", "Обед", "Lunch"), ("meat", "Мясо", "Meat"), ("fish", "Рыба", "Fish"), ("cakes", "Сладкое", "Sweets"),
-                  ("pickaxes", "Кирки", "Picks"), ("swords", "Мечи", "Swords"), ("axes", "Топоры", "Axes"), ("bows", "Луки", "Bows")):
+                  ("pickaxes", "Кирки", "Picks"), ("combat", "Бой", "Combat"), ("axes", "Топоры", "Axes"), ("gear", "Разное", "Gear")):
     S(f"os.retrotech.cat.{k}", ru, en, 56, True)      # segmented control cell: 312 / 5 - 4
 ITEMS = [("bread", "Хлеб", "Bread"), ("cookie", "Печенье", "Cookies"), ("melon_slice", "Арбуз", "Melon"),
          ("cooked_beef", "Стейк", "Steak"), ("cooked_porkchop", "Свинина", "Porkchop"), ("cooked_chicken", "Курица", "Chicken"),
@@ -84,7 +84,15 @@ ITEMS = [("bread", "Хлеб", "Bread"), ("cookie", "Печенье", "Cookies")
          ("stone_pickaxe", "Кам. кирка", "Stone pick"), ("iron_pickaxe", "Жел. кирка", "Iron pick"), ("diamond_pickaxe", "Алм. кирка", "Dia. pick"),
          ("stone_sword", "Кам. меч", "Stone sword"), ("iron_sword", "Жел. меч", "Iron sword"), ("diamond_sword", "Алм. меч", "Dia. sword"),
          ("stone_axe", "Кам. топор", "Stone axe"), ("iron_axe", "Жел. топор", "Iron axe"), ("diamond_axe", "Алм. топор", "Dia. axe"),
-         ("bow", "Лук", "Bow"), ("crossbow", "Арбалет", "Crossbow"), ("arrow", "Стрелы", "Arrows"), ("netherite_sword", "Незер. меч", "Neth. sword")]
+         ("bow", "Лук", "Bow"), ("crossbow", "Арбалет", "Crossbow"), ("arrow", "Стрелы", "Arrows"), ("netherite_sword", "Незер. меч", "Neth. sword"),
+         ("baked_potato", "Картошка", "Potato"), ("mushroom_stew", "Гриб. суп", "Mush. stew"), ("beetroot_soup", "Борщ", "Beet soup"),
+         ("cooked_mutton", "Баранина", "Mutton"), ("cooked_rabbit", "Кролик", "Rabbit"), ("tropical_fish", "Рыбка", "Clownfish"),
+         ("honey_bottle", "Мёд", "Honey"), ("apple", "Яблоки", "Apples"), ("sweet_berries", "Ягоды", "Berries"),
+         ("golden_apple", "Зол. яблоко", "Gold apple"), ("golden_carrot", "Зол. морк.", "Gold carrot"),
+         ("netherite_pickaxe", "Нез. кирка", "Neth. pick"), ("golden_pickaxe", "Зол. кирка", "Gold pick"), ("golden_sword", "Зол. меч", "Gold sword"),
+         ("iron_helmet", "Жел. шлем", "Iron helmet"), ("iron_chestplate", "Жел. кираса", "Iron chest"), ("diamond_chestplate", "Алм. кираса", "Dia. chest"),
+         ("shield", "Щит", "Shield"), ("netherite_axe", "Нез. топор", "Neth. axe"), ("golden_axe", "Зол. топор", "Gold axe"),
+         ("fishing_rod", "Удочка", "Rod"), ("shears", "Ножницы", "Shears"), ("flint_and_steel", "Огниво", "Lighter"), ("bucket", "Ведро", "Bucket")]
 for item, ru, en in ITEMS:
     S(f"os.retrotech.item.{item}", ru, en, 62)   # card name (62 px); catalog tiles are 54 px and fit() trims there
 
@@ -959,6 +967,7 @@ S("os.retrotech.phone.store.n", "Оценок: %s", "%s ratings", 76)
 S("os.retrotech.phone.store.remove", "Удалить приложение", "Delete App", 108)
 S("os.retrotech.phone.store.footer", "Всё бесплатно", "All apps are free", 110)
 S("os.retrotech.phone.menu.uninstall", "Удалить", "Delete", 58)
+S("os.retrotech.phone.menu.tohome", "На стол", "To Home", 58)
 S("os.retrotech.phone.app.notes", "Заметки", "Notes", 94, True)
 S("os.retrotech.phone.msg.loading", "Загрузка…", "Loading…", 108)
 S("os.retrotech.phone.msg.empty", "Нет сообщений", "No messages", 108)

@@ -17,7 +17,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AtmCamera {
     /** Доля высоты кадра, которую занимает стекло в конце наезда. */
-    public static final double FILL = 0.74;
+    public static final double FILL = 0.6;
     private static final float OPEN_S = 0.8F, CLOSE_S = 0.5F;
     private static Vec3 target = Vec3.ZERO;
     private static float yaw, pitch;
@@ -32,8 +32,8 @@ public final class AtmCamera {
         Direction facing = st.hasProperty(AtmBlock.FACING) ? st.getValue(AtmBlock.FACING) : Direction.NORTH;
         Vec3 c = Vec3.atLowerCornerOf(lower).add(AtmGeo.screenCenter(facing));
         Vec3 n = AtmGeo.screenNormal(facing);
-        double d = 0.85;
-        for (double t = 0.1; t <= 0.85; t += 0.05) {                       // не въезжаем в стену перед банкоматом
+        double d = 0.8;
+        for (double t = 0.1; t <= 0.8; t += 0.05) {                       // не въезжаем в стену перед банкоматом
             BlockPos bp = BlockPos.containing(c.add(n.scale(t)));
             BlockState bs = level.getBlockState(bp);
             if (!(bs.getBlock() instanceof AtmBlock) && !bs.getCollisionShape(level, bp).isEmpty()) {
@@ -41,7 +41,7 @@ public final class AtmCamera {
                 break;
             }
         }
-        d = Mth.clamp(d, 0.32, 0.85);
+        d = Mth.clamp(d, 0.32, 0.8);
         target = c.add(n.scale(d));
         yaw = (float) Math.toDegrees(Math.atan2(n.x, -n.z));               // смотрим на стекло: направление взгляда = -n
         pitch = (float) Math.toDegrees(-Math.asin(-n.y));

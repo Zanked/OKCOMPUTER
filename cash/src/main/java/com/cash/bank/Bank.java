@@ -2,7 +2,10 @@ package com.cash.bank;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
@@ -18,9 +21,16 @@ public final class Bank extends SavedData {
     public static final long MAX = 1_000_000_000_000L;
     private static final SavedData.Factory<Bank> FACTORY = new SavedData.Factory<>(Bank::new, Bank::load, null);
 
+    /** Операция в истории счёта. kind — K_*, time — время мира (getDayTime). */
+    public record Entry(int kind, long cents, String other, long time) {}
+    public static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3;
+    public static final int LOG_MAX = 24;
+
     private static final class Account {
         long cents;
         String pin = "";
+        String name = "";
+        final ArrayDeque<Entry> log = new ArrayDeque<>();            // новые первыми
     }
 
     private final Map<UUID, Account> accounts = new HashMap<>();
@@ -70,6 +80,37 @@ public final class Bank extends SavedData {
         return true;
     }
 
+    public void setName(UUID id, String name) {
+        Account a = acc(id);
+        if (!name.equals(a.name)) {
+            a.name = name;
+            setDirty();
+        }
+    }
+
+    public void log(UUID id, int kind, long cents, String other, long time) {
+        Account a = acc(id);
+        a.log.addFirst(new Entry(kind, cents, other == null ? "" : other, time));
+        while (a.log.size() > LOG_MAX) a.log.removeLast();
+        setDirty();
+    }
+
+    public List<Entry> history(UUID id) {
+        Account a = accounts.get(id);
+        return a == null ? List.of() : new ArrayList<>(a.log);
+    }
+
+    /** Перевод между счетами; false — не хватает денег или счёт получателя переполнится. */
+    public boolean transfer(UUID from, UUID to, long cents) {
+        if (cents <= 0 || from.equals(to)) return false;
+        Account a = acc(from), b = acc(to);
+        if (a.cents < cents || b.cents + cents > MAX) return false;
+        a.cents -= cents;
+        b.cents += cents;
+        setDirty();
+        return true;
+    }
+
     private static String hash(UUID id, String pin) {
         try {
             byte[] d = MessageDigest.getInstance("SHA-256").digest((id + ":cash:" + pin).getBytes(StandardCharsets.UTF_8));
@@ -89,6 +130,17 @@ public final class Bank extends SavedData {
             t.put("id", NbtUtils.createUUID(e.getKey()));
             t.putLong("cents", e.getValue().cents);
             t.putString("pin", e.getValue().pin);
+            t.putString("name", e.getValue().name);
+            ListTag log = new ListTag();
+            for (Entry en : e.getValue().log) {
+                CompoundTag l = new CompoundTag();
+                l.putInt("k", en.kind());
+                l.putLong("c", en.cents());
+                l.putString("o", en.other());
+                l.putLong("t", en.time());
+                log.add(l);
+            }
+            t.put("log", log);
             list.add(t);
         }
         tag.put("accounts", list);
@@ -103,6 +155,12 @@ public final class Bank extends SavedData {
             Account a = new Account();
             a.cents = t.getLong("cents");
             a.pin = t.getString("pin");
+            a.name = t.getString("name");
+            ListTag log = t.getList("log", Tag.TAG_COMPOUND);
+            for (int j = 0; j < log.size() && j < LOG_MAX; j++) {
+                CompoundTag l = log.getCompound(j);
+                a.log.addLast(new Entry(l.getInt("k"), l.getLong("c"), l.getString("o"), l.getLong("t")));
+            }
             b.accounts.put(NbtUtils.loadUUID(t.get("id")), a);
         }
         return b;

@@ -2,76 +2,92 @@ package com.cash.client;
 
 import com.cash.Cash;
 import com.cash.bank.AtmNet;
+import com.cash.bank.Bank;
+import com.cash.block.AtmBlock;
 import com.cash.item.MoneyItem;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
 /**
- * Интерфейс банкомата. Не окно: камера наезжает на стекло терминала (см. {@link AtmCamera}), и экран рисуется ровно
- * по стеклу — пиксель-арт 222x162 растягивается на прямоугольник экрана модели.
+ * Банкомат. Это не окно: камера наезжает на стекло (см. {@link AtmCamera}), а интерфейс рисуется в буфер {@link AtmLayer},
+ * который {@link AtmRenderer} натягивает на экран модели в мире. Мышь проецируется на стекло ({@link AtmView}),
+ * курсор рисуется прямо на экране. Белый минимализм: один акцентный цвет корпуса, тонкие линии, без градиентов.
  */
 public class AtmScreen extends Screen {
-    static final int LW = 222, LH = 162;
-    private static final int[] ACC = {0xFFE0A869, 0xFFF0A63A, 0xFF5B9BE6, 0xFFE8749F};
-    private static final int[] CARD_TOP = {0xFF5BB8F5, 0xFFFFE08A, 0xFF4A4F5C};
-    private static final int[] CARD_BOT = {0xFF2866C9, 0xFFC88F2A, 0xFF15171D};
-    private static final int[] CARD_INK = {0xFFFFFFFF, 0xFF5E3C0A, 0xFFD9DEE8};
-    private static final int[] QUICK = {5, 10, 20, 50, 100, 200, 500, 1000};
-    private static final int BG1 = 0xFF1D2A4A, BG2 = 0xFF0F1630, PANEL = 0xFF27386A, PANEL_HI = 0xFF34498A;
-    private static final int TEXT = 0xFFFFFFFF, MUTED = 0xFF9BAAD2, GOOD = 0xFF6BE095, BAD = 0xFFFF7D72, GOLD = 0xFFFFD27C;
+    private static final int W = AtmLayer.W, H = AtmLayer.H;
+    private static final int BG = 0xFFFFFFFF, INK = 0xFF16181D, SUB = 0xFF8B8F98, LINE = 0xFFE7E8EC, KEY = 0xFFF2F3F5, KEY_HV = 0xFFE5E7EB,
+            KEY_DN = 0xFFD6D9DF, GOOD = 0xFF2E9E5B, BAD = 0xFFD94A3D;
+    private static final int[] ACCENT = {0xFFB9823A, 0xFFC97F16, 0xFF2F7ED6, 0xFFCF4F7E};
+    private static final long[] QUICK = {20, 50, 100, 500};
+    private static final long MAX_WITHDRAW = 10_000, MAX_SEND = 100_000;          // в долларах, как на сервере
+    private static final long TIMEOUT_MS = 90_000;
+    private static final int LIST_ROWS = 5;
 
-    private enum View { HOME, DEPOSIT, WITHDRAW, CHPIN }
+    private enum View { HOME, DEPOSIT, WITHDRAW, PICK, SEND, HISTORY, CHPIN }
 
-    private record Btn(int x, int y, int w, int h, boolean enabled, Runnable act) {}
+    private record Hit(float x, float y, float w, float h, Runnable act, boolean enabled) {}
 
     private final BlockPos pos;
-    private final int ci;
+    private final int acc;
     private AtmNet.State st;
+    private List<Bank.Entry> history = List.of();
     private View view = View.HOME;
     private final StringBuilder input = new StringBuilder();
-    private String stash1 = "", stash2 = "";
-    private int stage = 0;
+    private String stash1 = "", stash2 = "", target = "";
+    private int stage, scroll, prevStatus = -1, pressedKey = -1, lastBad;
     private String toast = "";
-    private int toastColor = 0xFFFFFFFF;
-    private long toastUntil, cashAnim, depositAnim, viewAt, readyAt;
-    private int prevStatus = -1;
-    private boolean closing, loggedOut;
-
-    private final List<Btn> buttons = new ArrayList<>();
-    private float sc = 1, rx, ry;
-    private float lx, ly;
+    private boolean toastGood;
+    private long toastAt = -10_000, openedAt, viewAt, shakeAt = -10_000, lastInput, pressedAt, closeAt;
+    private boolean closing, loggedOut, cursorHidden;
+    private final List<Hit> hits = new ArrayList<>();
+    private double mx = -1, my = -1;
 
     public AtmScreen(BlockPos pos) {
         super(Component.translatable("gui.cash.bank"));
-        this.pos = pos;
+        this.pos = pos.immutable();
+        Minecraft mc = Minecraft.getInstance();
+        BlockState bs = mc.level == null ? null : mc.level.getBlockState(pos);
         int idx = 0;
-        Block b = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getBlockState(pos).getBlock();
-        for (int i = 0; i < Cash.ATMS.size(); i++) if (Cash.ATMS.get(i).get() == b) idx = i;
-        this.ci = Math.min(idx, 3);
-        this.viewAt = Util.getMillis();
+        for (int i = 0; i < Cash.ATMS.size(); i++) if (bs != null && Cash.ATMS.get(i).get() == bs.getBlock()) idx = i;
+        this.acc = ACCENT[Math.min(idx, ACCENT.length - 1)];
+        Direction facing = bs != null && bs.hasProperty(AtmBlock.FACING) ? bs.getValue(AtmBlock.FACING) : Direction.NORTH;
+        AtmView.show(this.pos, facing);
+        AtmLayer.prepare();
+        openedAt = viewAt = lastInput = Util.getMillis();
     }
 
     @Override public boolean isPauseScreen() { return false; }
+    @Override public void renderBackground(GuiGraphics g, int x, int y, float pt) {}
+    @Override public void render(GuiGraphics g, int x, int y, float pt) {}
 
-    /** Закрытие: камера уезжает назад, экран закроется, когда она вернётся на место. */
+    // ================================================================ жизненный цикл
     @Override
     public void onClose() {
         if (closing) return;
         closing = true;
+        closeAt = Util.getMillis();
         logout();
+        AtmFx.eject();
         AtmCamera.close();
     }
 
@@ -83,70 +99,128 @@ public class AtmScreen extends Screen {
 
     @Override
     public void tick() {
-        if (closing && !AtmCamera.active()) minecraft.setScreen(null);
+        if (closing) {
+            if (!AtmCamera.active() || Util.getMillis() - closeAt > 3000) minecraft.setScreen(null);
+            return;
+        }
+        var p = minecraft.player;
+        if (p == null || minecraft.level == null || !AtmBlock.isLowerAtm(minecraft.level.getBlockState(pos))
+                || p.position().distanceToSqr(Vec3.atCenterOf(pos.above())) > 7 * 7) {
+            onClose();
+            return;
+        }
+        if (Util.getMillis() - lastInput > TIMEOUT_MS) {
+            say("gui.cash.r_timeout", "", false);
+            onClose();
+        }
     }
 
     @Override
     public void removed() {
         logout();
+        AtmView.hide();
+        AtmFx.eject();
         AtmCamera.close();
+        hideCursor(false);
         super.removed();
     }
 
-    private void send(int type, String s1, String s2, long n, int m) {
-        PacketDistributor.sendToServer(new AtmNet.Action(pos, type, s1, s2, n, m));
+    private void send(int kind, String s1, String s2, long n, int m) {
+        PacketDistributor.sendToServer(new AtmNet.Action(pos, kind, s1, s2, n, m));
     }
 
-    // ---------------------------------------------------------------- состояние с сервера
+    // ================================================================ сервер -> экран
     public void onState(AtmNet.State s) {
-        boolean first = st == null;
         if (s.status() != prevStatus) {
             viewAt = Util.getMillis();
             input.setLength(0);
             stage = 0;
             if (s.status() != AtmNet.OK) view = View.HOME;
+            if (s.status() == AtmNet.NO_CARD) AtmFx.eject();
+            else AtmFx.cardIn(pos, cardStack(s.tier()));
         }
         prevStatus = s.status();
         st = s;
         switch (s.result()) {
-            case AtmNet.R_DEPOSIT -> { say("gui.cash.r_deposit", MoneyItem.usd(s.arg()), GOOD); depositAnim = Util.getMillis(); }
-            case AtmNet.R_WITHDRAW -> { say("gui.cash.r_withdraw", MoneyItem.usd(s.arg()), GOOD); cashAnim = Util.getMillis(); }
-            case AtmNet.R_BAD_PIN -> say("gui.cash.r_bad_pin", String.valueOf(s.arg()), BAD);
-            case AtmNet.R_NO_FUNDS -> say("gui.cash.r_no_funds", "", BAD);
-            case AtmNet.R_NO_CASH -> say("gui.cash.r_no_cash", "", GOLD);
-            case AtmNet.R_PIN_CHANGED -> { say("gui.cash.r_pin_changed", "", GOOD); go(View.HOME); stage = 0; }
-            case AtmNet.R_ACTIVATED -> say("gui.cash.r_activated", "", GOOD);
-            case AtmNet.R_LOCKED -> say("gui.cash.r_locked", "", BAD);
-            case AtmNet.R_TOO_MUCH -> say("gui.cash.r_too_much", "", GOLD);
-            case AtmNet.R_FAIL -> say("gui.cash.r_fail", "", BAD);
+            case AtmNet.R_DEPOSIT -> say("gui.cash.r_deposit", MoneyItem.usd(s.arg()), true);
+            case AtmNet.R_WITHDRAW -> {
+                say("gui.cash.r_withdraw", MoneyItem.usd(s.arg()), true);
+                AtmFx.cash(pos, billFor(s.arg()));
+                go(View.HOME);
+            }
+            case AtmNet.R_SENT -> { say("gui.cash.r_sent", MoneyItem.usd(s.arg()), true); go(View.HOME); }
+            case AtmNet.R_BAD_PIN -> { lastBad = (int) s.arg(); shakeAt = Util.getMillis(); say("gui.cash.r_bad_pin", "", false); }
+            case AtmNet.R_NO_FUNDS -> { shakeAt = Util.getMillis(); say("gui.cash.r_no_funds", "", false); }
+            case AtmNet.R_NO_CASH -> say("gui.cash.r_no_cash", "", false);
+            case AtmNet.R_PIN_CHANGED -> { say("gui.cash.r_pin_changed", "", true); go(View.HOME); }
+            case AtmNet.R_ACTIVATED -> say("gui.cash.r_activated", "", true);
+            case AtmNet.R_LOCKED -> say("gui.cash.r_locked", "", false);
+            case AtmNet.R_TOO_MUCH -> say("gui.cash.r_too_much", "", false);
+            case AtmNet.R_NO_TARGET -> { say("gui.cash.r_no_target", "", false); go(View.PICK); }
+            case AtmNet.R_FAIL -> say("gui.cash.r_fail", "", false);
             default -> { }
         }
-        if (s.result() != AtmNet.R_NONE) {
+        if (s.result() == AtmNet.R_BAD_PIN || s.result() == AtmNet.R_LOCKED) {
             input.setLength(0);
-            if (s.result() == AtmNet.R_BAD_PIN || s.result() == AtmNet.R_LOCKED) stage = 0;
+            stage = 0;
         }
+        if (s.status() == AtmNet.OK) lastBad = 0;
     }
 
-    private void say(String key, String arg, int color) {
+    public void onHistory(List<Bank.Entry> list) {
+        history = List.copyOf(list);
+    }
+
+    private static ItemStack cardStack(int tier) {
+        Item it = tier == 1 ? Cash.CARD_GOLD.get() : tier == 2 ? Cash.CARD_BLACK.get() : Cash.CARD_CLASSIC.get();
+        return new ItemStack(it);
+    }
+
+    /** Крупнейшая купюра (или монета), не больше выданной суммы, — её и видно в щели выдачи. */
+    private static ItemStack billFor(long cents) {
+        Item best = Cash.MONEY.get(0).get();
+        for (var h : Cash.MONEY) if (((MoneyItem) h.get()).cents() <= cents) best = h.get();
+        return new ItemStack(best);
+    }
+
+    private void say(String key, String arg, boolean good) {
         toast = Component.translatable(key, arg).getString();
-        toastColor = color;
-        toastUntil = Util.getMillis() + 2800;
+        toastGood = good;
+        toastAt = Util.getMillis();
     }
 
-    // ---------------------------------------------------------------- ввод
-    /** 0 — ввод не нужен, 1 — PIN (4 цифры), 2 — сумма. */
+    private void go(View v) {
+        view = v;
+        viewAt = Util.getMillis();
+        input.setLength(0);
+        stage = 0;
+        scroll = 0;
+    }
+
+    private void back() {
+        if (st != null && st.status() == AtmNet.OK && view != View.HOME) go(view == View.SEND ? View.PICK : View.HOME);
+        else onClose();
+    }
+
+    // ================================================================ ввод
+    /** 0 — ввод не нужен, 1 — PIN (4 цифры), 2 — сумма в долларах. */
     private int inputMode() {
-        if (st == null) return 0;
+        if (st == null || closing) return 0;
         if (st.status() == AtmNet.UNBOUND || st.status() == AtmNet.NEED_PIN) return 1;
         if (st.status() == AtmNet.OK && view == View.CHPIN) return 1;
-        if (st.status() == AtmNet.OK && view == View.WITHDRAW) return 2;
+        if (st.status() == AtmNet.OK && (view == View.WITHDRAW || view == View.SEND)) return 2;
         return 0;
+    }
+
+    private long amount() {
+        return input.length() == 0 ? 0 : Long.parseLong(input.toString());
     }
 
     private void digit(char c) {
         int mode = inputMode();
         if (mode == 0) return;
-        if (input.length() >= (mode == 1 ? 4 : 5)) return;
+        if (mode == 2 && input.length() == 0 && c == '0') return;
+        if (input.length() >= (mode == 1 ? 4 : 6)) { shakeAt = Util.getMillis(); return; }
         input.append(c);
         if (mode == 1 && input.length() == 4) submit();
     }
@@ -155,17 +229,25 @@ public class AtmScreen extends Screen {
         if (input.length() > 0) input.setLength(input.length() - 1);
     }
 
+    private boolean canSubmitAmount() {
+        long a = amount();
+        if (a <= 0 || st == null) return false;
+        long max = view == View.SEND ? MAX_SEND : MAX_WITHDRAW;
+        return a <= max && a * 100 <= st.balance();
+    }
+
     private void submit() {
         int mode = inputMode();
-        if (mode == 0) return;
-        String v = input.toString();
         if (mode == 2) {
-            if (v.isEmpty()) return;
-            send(AtmNet.WITHDRAW, "", "", Long.parseLong(v) * 100, 0);
+            if (!canSubmitAmount()) { shakeAt = Util.getMillis(); return; }
+            if (view == View.SEND) send(AtmNet.TRANSFER, target, "", amount() * 100, 0);
+            else send(AtmNet.WITHDRAW, "", "", amount() * 100, 0);
             input.setLength(0);
             return;
         }
-        if (v.length() != 4) return;
+        if (mode != 1) return;
+        String v = input.toString();
+        if (v.length() != 4) { shakeAt = Util.getMillis(); return; }
         input.setLength(0);
         if (st.status() == AtmNet.NEED_PIN) {
             send(AtmNet.LOGIN, v, "", 0, 0);
@@ -173,372 +255,655 @@ public class AtmScreen extends Screen {
             if (st.hasPin()) send(AtmNet.ACTIVATE, v, "", 0, 0);
             else if (stage == 0) { stash1 = v; stage = 1; }
             else if (stash1.equals(v)) { send(AtmNet.ACTIVATE, v, "", 0, 0); stage = 0; }
-            else { say("gui.cash.pin_mismatch", "", BAD); stage = 0; }
-        } else {                                                              // смена PIN: старый, новый, повтор
+            else { say("gui.cash.pin_mismatch", "", false); shakeAt = Util.getMillis(); stage = 0; }
+        } else {                                                                  // смена PIN: старый, новый, повтор
             if (stage == 0) { stash1 = v; stage = 1; }
             else if (stage == 1) { stash2 = v; stage = 2; }
             else if (stash2.equals(v)) { send(AtmNet.CHANGE_PIN, stash1, stash2, 0, 0); stage = 0; }
-            else { say("gui.cash.pin_mismatch", "", BAD); stage = 1; }
+            else { say("gui.cash.pin_mismatch", "", false); shakeAt = Util.getMillis(); stage = 1; }
         }
+    }
+
+    private void press(int key) {
+        pressedKey = key;
+        pressedAt = Util.getMillis();
+        beep(key == 11 ? 1.2F : 1.6F + (key % 3) * 0.08F);
+    }
+
+    private void beep(float pitch) {
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), pitch, 0.22F));
+    }
+
+    private boolean ready() {
+        return !closing && st != null && AtmCamera.arrived() && Util.getMillis() - openedAt > 500;
     }
 
     @Override
     public boolean keyPressed(int key, int scan, int mods) {
-        if (key >= 48 && key <= 57) { digit((char) key); return true; }
-        if (key >= 320 && key <= 329) { digit((char) ('0' + key - 320)); return true; }
-        if (key == 259) { backspace(); return true; }
-        if (key == 257 || key == 335) { submit(); return true; }
+        lastInput = Util.getMillis();
+        if (key == GLFW.GLFW_KEY_ESCAPE) { back(); return true; }
+        if (!ready()) return true;
+        int d = key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9 ? key - GLFW.GLFW_KEY_0
+                : key >= GLFW.GLFW_KEY_KP_0 && key <= GLFW.GLFW_KEY_KP_9 ? key - GLFW.GLFW_KEY_KP_0 : -1;
+        if (d >= 0 && inputMode() != 0) { press(d == 0 ? 10 : d - 1); digit((char) ('0' + d)); return true; }
+        if (key == GLFW.GLFW_KEY_BACKSPACE && inputMode() != 0) { press(9); backspace(); return true; }
+        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && inputMode() != 0) { press(11); submit(); return true; }
         return super.keyPressed(key, scan, mods);
     }
 
-
-    private void go(View v) {
-        view = v;
-        viewAt = Util.getMillis();
-        input.setLength(0);
-        stage = 0;
-    }
-
     @Override
-    public boolean mouseClicked(double mx, double my, int button) {
-        if (button != 0 || closing || !AtmCamera.arrived()) return super.mouseClicked(mx, my, button);
-        double x = (mx - rx) / sc, y = (my - ry) / sc;
-        for (int i = buttons.size() - 1; i >= 0; i--) {
-            Btn b = buttons.get(i);
-            if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) {
-                if (b.enabled) {
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
-                    b.act.run();
-                }
+    public boolean mouseClicked(double x, double y, int button) {
+        lastInput = Util.getMillis();
+        if (button != 0 || !ready()) return true;
+        double[] m = AtmView.map(x, y);
+        if (m == null) return true;
+        for (int i = hits.size() - 1; i >= 0; i--) {
+            Hit h = hits.get(i);
+            if (m[0] >= h.x && m[0] < h.x + h.w && m[1] >= h.y && m[1] < h.y + h.h) {
+                if (h.enabled) h.act.run();
                 return true;
             }
         }
-        return super.mouseClicked(mx, my, button);
-    }
-
-    // ---------------------------------------------------------------- рисование
-    private static int shade(int c, double f) {
-        int r = (c >> 16) & 255, g = (c >> 8) & 255, b = c & 255;
-        if (f >= 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; }
-        else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
-        return (c & 0xFF000000) | ((int) r << 16) | ((int) g << 8) | (int) b;
-    }
-
-    private static int lerp(int a, int b, float t) {
-        int r = (int) (((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * t);
-        int g = (int) (((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * t);
-        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
-        return 0xFF000000 | (r << 16) | (g << 8) | bl;
-    }
-
-    /** Прямоугольник со срезанными на 2 px углами. */
-    private static void rr(GuiGraphics g, int x, int y, int w, int h, int c) {
-        g.fill(x + 2, y, x + w - 2, y + h, c);
-        g.fill(x, y + 2, x + w, y + h - 2, c);
-        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, c);
-    }
-
-    private boolean over(int x, int y, int w, int h) {
-        return lx >= x && lx < x + w && ly >= y && ly < y + h;
-    }
-
-    private void panel(GuiGraphics g, int x, int y, int w, int h, int c) {
-        rr(g, x, y + 1, w, h, shade(c, -0.5));
-        rr(g, x, y, w, h, c);
-        g.fill(x + 2, y + 1, x + w - 2, y + 2, shade(c, 0.12));
-    }
-
-    private boolean button(GuiGraphics g, int x, int y, int w, int h, int base, boolean enabled, Runnable act) {
-        boolean hv = enabled && over(x, y, w, h);
-        int c = !enabled ? shade(base, -0.5) : hv ? shade(base, 0.16) : base;
-        rr(g, x, y + 1, w, h, shade(base, -0.55));
-        rr(g, x, y, w, h, c);
-        g.fill(x + 2, y + 1, x + w - 2, y + 2, shade(c, 0.3));
-        buttons.add(new Btn(x, y, w, h, enabled, act));
-        return hv;
-    }
-
-    private void text(GuiGraphics g, String s, int x, int y, int color) {
-        g.drawString(font, s, x, y, color, false);
-    }
-
-    private void ctext(GuiGraphics g, String s, int cx, int y, int color) {
-        g.drawString(font, s, cx - font.width(s) / 2, y, color, false);
-    }
-
-    private void big(GuiGraphics g, String s, int cx, int y, float scale, int color) {
-        g.pose().pushPose();
-        g.pose().translate(cx, y, 0);
-        g.pose().scale(scale, scale, 1);
-        g.drawString(font, s, -font.width(s) / 2, 0, color, false);
-        g.pose().popPose();
-    }
-
-    private void wrap(GuiGraphics g, String s, int cx, int y, int w, int color) {
-        for (FormattedCharSequence line : font.split(Component.literal(s), w)) {
-            g.drawString(font, line, cx - font.width(line) / 2, y, color, false);
-            y += 10;
-        }
-    }
-
-    private static String tr(String key, Object... a) {
-        return Component.translatable(key, a).getString();
+        return true;
     }
 
     @Override
-    public void render(GuiGraphics g, int mx, int my, float pt) {
-        if (!AtmCamera.arrived() || closing) {                        // камера ещё едет: экран терминала в мире, наш кадр не нужен
-            readyAt = Util.getMillis();
+    public boolean mouseScrolled(double x, double y, double sx, double sy) {
+        lastInput = Util.getMillis();
+        if (sy != 0) scroll = Math.max(0, scroll + (sy > 0 ? -1 : 1));
+        return true;
+    }
+
+    // ================================================================ кадр
+    /** Рисует экран в буфер (каждый кадр, до мира). */
+    public void renderLayer() {
+        var win = minecraft.getWindow();
+        double gx = minecraft.mouseHandler.xpos() * win.getGuiScaledWidth() / Math.max(1, win.getScreenWidth());
+        double gy = minecraft.mouseHandler.ypos() * win.getGuiScaledHeight() / Math.max(1, win.getScreenHeight());
+        double[] m = AtmCamera.arrived() && !closing ? AtmView.map(gx, gy) : null;
+        mx = m == null ? -1 : m[0];
+        my = m == null ? -1 : m[1];
+        hideCursor(m != null);
+        hits.clear();
+        GuiGraphics g = AtmLayer.begin();
+        try {
+            frame(g);
+        } finally {
+            AtmLayer.end(g);
+        }
+    }
+
+    private void hideCursor(boolean hide) {
+        if (hide == cursorHidden) return;
+        cursorHidden = hide;
+        GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, hide ? GLFW.GLFW_CURSOR_HIDDEN : GLFW.GLFW_CURSOR_NORMAL);
+    }
+
+    private void frame(GuiGraphics g) {
+        long now = Util.getMillis();
+        g.fill(0, 0, W, H, BG);
+        float boot = (now - openedAt) / 1000F;
+        if (boot < 0.5F || st == null) {
+            splash(g, 1F);
             return;
         }
-        float rectH = (float) (AtmCamera.FILL * height);
-        sc = rectH / LH;
-        rx = width / 2f - LW * sc / 2f;
-        ry = height / 2f - rectH / 2f;
-        lx = (mx - rx) / sc;
-        ly = (my - ry) / sc;
-        buttons.clear();
-        g.pose().pushPose();
-        g.pose().translate(rx, ry, 0);
-        g.pose().scale(sc, sc, 1);
-        ui(g);
-        long since = Util.getMillis() - readyAt;                       // включение экрана: быстро проявляется из чёрного
-        if (since < 350) g.fill(0, 0, LW, LH, ((int) (255 * (1 - since / 350f)) << 24));
-        g.pose().popPose();
-    }
-
-    private void ui(GuiGraphics g) {
-        g.fillGradient(0, 0, LW, LH, BG1, BG2);
-        g.fillGradient(0, 0, LW, 46, 0x1FFFFFFF, 0x00FFFFFF);
-        for (int i = 0; i < 6; i++) g.fill(LW - 30 + i * 4, 17, LW - 28 + i * 4, LH, 0x06FFFFFF);        // косые блики
-        topBar(g);
-        float e = Math.min(1f, (Util.getMillis() - viewAt) / 260f);
-        e = 1 - (1 - e) * (1 - e);
-        g.pose().pushPose();
-        g.pose().translate((1 - e) * 16, 0, 0);
-        if (st == null) ctext(g, "...", LW / 2, 70, MUTED);
-        else body(g);
-        g.pose().popPose();
-        if (Util.getMillis() < toastUntil) {
-            int w = font.width(toast) + 18;
-            panel(g, LW / 2 - w / 2, LH - 19, w, 13, shade(toastColor, -0.72));
-            ctext(g, toast, LW / 2, LH - 16, toastColor);
-        }
-    }
-
-    private void topBar(GuiGraphics g) {
-        g.fill(0, 0, LW, 16, 0xCC0A1022);
-        g.fill(0, 16, LW, 17, ACC[ci]);
-        rr(g, 5, 3, 10, 10, 0xFFFFD27C);
-        rr(g, 7, 5, 6, 6, 0xFFE2A93A);
-        g.fill(9, 6, 10, 10, 0xFFFFF1C2);
-        text(g, tr("gui.cash.bank"), 19, 4, TEXT);
-        if (st != null && st.status() != AtmNet.NO_CARD) {
-            String t = tr("gui.cash.tier" + st.tier());
-            text(g, t, 98, 4, MUTED);
-        }
-        boolean sub = st != null && st.status() == AtmNet.OK && view != View.HOME;
-        String label = tr(sub ? "gui.cash.back" : "gui.cash.exit");
-        int w = font.width(label) + 14;
-        boolean hv = button(g, LW - w - 4, 2, w, 12, sub ? 0xFF3B5288 : 0xFF8A3B4A, true, sub ? () -> go(View.HOME) : this::onClose);
-        text(g, label, LW - w - 4 + 7, 4, hv ? TEXT : 0xFFE9EEFF);
-    }
-
-    private int countOf(Item item) {
-        int n = 0;
-        var player = Minecraft.getInstance().player;
-        if (player == null) return 0;
-        for (ItemStack s : player.getInventory().items) if (s.getItem() == item) n += s.getCount();
-        for (ItemStack s : player.getInventory().offhand) if (s.getItem() == item) n += s.getCount();
-        return n;
+        statusBar(g);
+        body(g);
+        float e = Math.min(1F, (now - viewAt) / 170F);                     // смена экрана: короткое проявление
+        if (e < 1F) over(g, 0, 17, W, H - 17, BG, 1 - e);
+        toast(g, now);
+        if (boot < 0.75F) splash(g, 1 - (boot - 0.5F) / 0.25F);
+        if (closing) bye(g, Math.min(1F, (now - closeAt) / 220F));
+        if (mx >= 0 && !closing) cursor(g, (int) mx, (int) my);
     }
 
     private void body(GuiGraphics g) {
-        int cx = LW / 2;
         switch (st.status()) {
-            case AtmNet.NO_CARD -> {
-                float bob = (float) Math.sin(Util.getMillis() / 380.0) * 2f;
-                card(g, cx - 50, 30 + Math.round(bob), 100, 63, 0, "", 0, true);
-                big(g, tr("gui.cash.insert"), cx, 106, 1.25f, TEXT);
-                ctext(g, tr("gui.cash.insert_hint"), cx, 123, MUTED);
-            }
-            case AtmNet.FOREIGN -> {
-                card(g, cx - 40, 28, 80, 50, st.tier(), st.owner(), st.last4(), false);
-                wrap(g, tr("gui.cash.foreign", st.owner()), cx, 90, 190, BAD);
-                ctext(g, tr("gui.cash.insert_hint"), cx, 118, MUTED);
-            }
-            case AtmNet.LOCKED -> {
-                big(g, tr("gui.cash.locked", String.valueOf(st.arg())), cx, 66, 1.0f, BAD);
-                ctext(g, tr("gui.cash.insert_hint"), cx, 84, MUTED);
-            }
-            case AtmNet.UNBOUND -> {
-                String me = Minecraft.getInstance().player == null ? "" : Minecraft.getInstance().player.getGameProfile().getName();
-                card(g, 22, 26, 80, 50, st.tier(), me, 0, false);
-                String key = st.hasPin() ? "gui.cash.pin_enter_bind" : stage == 0 ? "gui.cash.set_pin" : "gui.cash.repeat_pin";
-                ctext(g, tr("gui.cash.new_card"), 62, 82, TEXT);
-                wrap(g, tr(key), 62, 94, 108, MUTED);
-                dots(g, 62, 116);
-                keypad(g, 120, 24);
-            }
-            case AtmNet.NEED_PIN -> {
-                card(g, 22, 26, 80, 50, st.tier(), st.owner(), st.last4(), false);
-                ctext(g, tr("gui.cash.enter_pin"), 62, 84, TEXT);
-                dots(g, 62, 100);
-                keypad(g, 120, 24);
-            }
-            default -> home(g, cx);
-        }
-    }
-
-    private void dots(GuiGraphics g, int cx, int y) {
-        for (int i = 0; i < 4; i++) {
-            int x = cx - 40 + i * 21;
-            boolean cur = i == input.length() && (Util.getMillis() / 450) % 2 == 0;
-            rr(g, x, y, 17, 20, 0xFF0A1022);
-            rr(g, x + 1, y + 1, 15, 18, i < input.length() ? PANEL_HI : PANEL);
-            if (i < input.length()) rr(g, x + 5, y + 7, 7, 7, TEXT);
-            else if (cur) g.fill(x + 4, y + 16, x + 13, y + 17, ACC[ci]);
-        }
-        String hint = (st.status() == AtmNet.UNBOUND && !st.hasPin()) ? stage + 1 + "/2" : (st.status() == AtmNet.OK && view == View.CHPIN) ? stage + 1 + "/3" : "";
-        if (!hint.isEmpty()) ctext(g, hint, cx, y + 24, MUTED);
-    }
-
-    private void keypad(GuiGraphics g, int x, int y) {
-        String[] labels = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "<", "0", "OK"};
-        boolean on = inputMode() != 0;
-        for (int i = 0; i < 12; i++) {
-            int kx = x + (i % 3) * 31, ky = y + (i / 3) * 23;
-            final int idx = i;
-            int base = i == 9 ? 0xFF9B3F48 : i == 11 ? 0xFF2F8F57 : PANEL_HI;
-            boolean hv = button(g, kx, ky, 28, 20, base, on, () -> {
-                if (idx == 9) backspace();
-                else if (idx == 11) submit();
-                else digit(labels[idx].charAt(0));
-            });
-            big(g, labels[i], kx + 14, ky + 6, 1.2f, on ? (hv ? 0xFFFFFFFF : 0xFFEAF0FF) : 0xFF6C7BA6);
-        }
-    }
-
-    private void home(GuiGraphics g, int cx) {
-        switch (view) {
-            case HOME -> {
-                card(g, 8, 24, 100, 63, st.tier(), st.owner(), st.last4(), false);
-                panel(g, 8, 94, 100, 54, PANEL);
-                ctext(g, tr("gui.cash.balance"), 58, 99, MUTED);
-                String b = MoneyItem.usd(st.balance());
-                big(g, b, 58, 112, Math.min(1.9f, 92f / Math.max(1, font.width(b))), TEXT);
-                ctext(g, tr("gui.cash.cash_on_hand", MoneyItem.usd(st.wallet())), 58, 133, MUTED);
-                tile(g, 116, 24, 98, 38, 0, tr("gui.cash.deposit"), () -> go(View.DEPOSIT));
-                tile(g, 116, 68, 98, 38, 1, tr("gui.cash.withdraw"), () -> go(View.WITHDRAW));
-                tile(g, 116, 112, 98, 36, 2, tr("gui.cash.change_pin"), () -> go(View.CHPIN));
-            }
-            case DEPOSIT -> {
-                ctext(g, tr("gui.cash.deposit_hint"), cx, 22, MUTED);
-                for (int i = 0; i < Cash.MONEY.size(); i++) {
-                    int x = 8 + (i % 5) * 42, y = 34 + (i / 5) * 48;
-                    final int idx = i;
-                    Item item = Cash.MONEY.get(i).get();
-                    int n = countOf(item);
-                    boolean hv = button(g, x, y, 38, 44, n > 0 ? PANEL_HI : 0xFF1F2B4D, n > 0, () -> send(AtmNet.DEPOSIT, "", "", idx, hasShiftDown() ? 0 : 1));
-                    g.renderItem(new ItemStack(item), x + 11, y + 5);
-                    ctext(g, MoneyItem.format(((MoneyItem) item).cents()), x + 19, y + 24, n > 0 ? TEXT : 0xFF6C7BA6);
-                    ctext(g, "x" + n, x + 19, y + 34, n > 0 ? (hv ? GOLD : MUTED) : 0xFF56628A);
-                }
-                button(g, 8, 134, 100, 18, st.wallet() > 0 ? 0xFF2F8F57 : 0xFF23325A, st.wallet() > 0, () -> send(AtmNet.DEPOSIT, "", "", -1, 1));
-                ctext(g, tr("gui.cash.deposit_all"), 58, 139, st.wallet() > 0 ? TEXT : 0xFF6C7BA6);
-            }
-            case WITHDRAW -> {
-                for (int i = 0; i < QUICK.length; i++) {
-                    int x = 8 + (i % 2) * 52, y = 24 + (i / 2) * 26;
-                    long cents = QUICK[i] * 100L;
-                    boolean ok = st.balance() >= cents;
-                    button(g, x, y, 48, 22, ok ? PANEL_HI : 0xFF1F2B4D, ok, () -> send(AtmNet.WITHDRAW, "", "", cents, 0));
-                    ctext(g, "$" + QUICK[i], x + 24, y + 7, ok ? TEXT : 0xFF6C7BA6);
-                }
-                boolean can = input.length() > 0;
-                button(g, 8, 130, 100, 20, can ? 0xFF2F8F57 : 0xFF23325A, can, this::submit);
-                ctext(g, tr("gui.cash.withdraw"), 58, 136, can ? TEXT : 0xFF6C7BA6);
-                panel(g, 114, 24, 98, 24, 0xFF0A1022);
-                String v = input.length() == 0 ? "$0" : "$" + input;
-                big(g, v, 163, 30, 1.4f, TEXT);
-                keypad(g, 117, 54);
-            }
-            case CHPIN -> {
-                String key = stage == 0 ? "gui.cash.old_pin" : stage == 1 ? "gui.cash.new_pin" : "gui.cash.confirm_pin";
-                tileIcon(g, 2, 62, 50, 3, BG1);
-                ctext(g, tr(key), 62, 84, TEXT);
-                dots(g, 62, 100);
-                keypad(g, 120, 24);
-            }
-        }
-    }
-
-    private void tile(GuiGraphics g, int x, int y, int w, int h, int icon, String label, Runnable act) {
-        boolean hv = button(g, x, y, w, h, PANEL_HI, true, act);
-        tileIcon(g, icon, x + 19, y + h / 2, 2, PANEL_HI);
-        text(g, label, x + 38, y + h / 2 - 4, hv ? TEXT : 0xFFE9EEFF);
-    }
-
-    /** Пиксельные значки 11x11: 0 — внести, 1 — снять, 2 — ключ (PIN). Центр в (cx, cy), масштаб s. */
-    private void tileIcon(GuiGraphics g, int icon, int cx, int cy, int s, int bg) {
-        g.pose().pushPose();
-        g.pose().translate(cx - 5.5f * s, cy - 5.5f * s, 0);
-        g.pose().scale(s, s, 1);
-        int c = 0xFFFFFFFF, a = ACC[ci];
-        switch (icon) {
-            case 0 -> {
-                g.fill(0, 9, 11, 11, a);
-                g.fill(5, 0, 6, 6, c);
-                for (int i = 0; i < 3; i++) g.fill(3 + i, 4 + i, 8 - i, 5 + i, c);
-            }
-            case 1 -> {
-                g.fill(0, 9, 11, 11, a);
-                g.fill(5, 3, 6, 8, c);
-                for (int i = 0; i < 3; i++) g.fill(3 + i, 2 - i, 8 - i, 3 - i, c);
-            }
+            case AtmNet.NO_CARD -> insertCard(g);
+            case AtmNet.FOREIGN -> message(g, tr("gui.cash.foreign_title"), tr("gui.cash.foreign", st.owner()));
+            case AtmNet.LOCKED -> message(g, tr("gui.cash.locked_title"), tr("gui.cash.locked", String.valueOf(Math.max(1, st.arg()))));
+            case AtmNet.UNBOUND, AtmNet.NEED_PIN -> pinView(g);
             default -> {
-                g.fill(0, 1, 6, 6, c);
-                g.fill(2, 3, 4, 4, bg);
-                g.fill(1, 2, 5, 5, c);
-                g.fill(2, 3, 4, 4, bg);
-                g.fill(5, 3, 11, 4, c);
-                g.fill(8, 4, 9, 6, a);
-                g.fill(10, 4, 11, 7, a);
+                switch (view) {
+                    case HOME -> home(g);
+                    case DEPOSIT -> deposit(g);
+                    case WITHDRAW -> amountView(g, false);
+                    case PICK -> pick(g);
+                    case SEND -> amountView(g, true);
+                    case HISTORY -> historyView(g);
+                    case CHPIN -> pinView(g);
+                }
             }
         }
+    }
+
+    // ================================================================ экраны
+    private void splash(GuiGraphics g, float alpha) {
+        if (alpha <= 0) return;
+        over(g, 0, 0, W, H, BG, alpha);
+        int a = (int) (alpha * 255) << 24;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 450);
+        int c = (acc & 0xFFFFFF) | a;
+        rr(g, W / 2 - 8, 62, 16, 16, 3, c);
+        rr(g, W / 2 - 3, 67, 6, 6, 1, 0xFFFFFF | a);
+        txt(g, tr("gui.cash.bank"), W / 2F, 88, (INK & 0xFFFFFF) | a, 1, 1, 200);
+        long t = (Util.getMillis() / 220) % 4;
+        for (int i = 0; i < 3; i++) g.fill(W / 2 - 7 + i * 6, 106, W / 2 - 5 + i * 6, 108, ((i < t ? INK : LINE) & 0xFFFFFF) | a);
         g.pose().popPose();
     }
 
-    /** Карта в стиле предмета: градиент по тиру, чип, значок бесконтактной оплаты, логотип, имя владельца и последние цифры. */
-    private void card(GuiGraphics g, int x, int y, int w, int h, int tier, String name, int last4, boolean ghost) {
-        int t = Math.min(2, tier);
-        int top = ghost ? 0xFF3A4B7A : CARD_TOP[t], bot = ghost ? 0xFF222F55 : CARD_BOT[t], ink = ghost ? 0xFF8C9BC7 : CARD_INK[t];
-        for (int r = 0; r < h; r++) {
-            int inset = (r == 0 || r == h - 1) ? 3 : (r == 1 || r == h - 2) ? 1 : 0;
-            int c = lerp(top, bot, r / (float) (h - 1));
-            g.fill(x + inset, y + r, x + w - inset, y + r + 1, c);
-            int b0 = x + (int) (w * 0.58f) + r;
-            if (b0 + 5 < x + w - inset) g.fill(b0, y + r, b0 + 5, y + r + 1, 0x1FFFFFFF);
+    private void statusBar(GuiGraphics g) {
+        rr(g, 10, 4, 8, 8, 2, acc);
+        g.fill(13, 7, 15, 9, BG);
+        String clock = clock(minecraft.level == null ? 0 : minecraft.level.getDayTime());
+        int cw = font.width(clock);
+        txt(g, clock, W - 10, 4, SUB, 1, 2, 40);
+        boolean in = st.status() == AtmNet.OK;
+        txt(g, tr("gui.cash.bank"), 22, 4, INK, 1, 0, in ? 96 : W - 50 - cw);
+        if (in) txt(g, st.owner(), W - 18 - cw, 4, SUB, 1, 2, W - 140 - cw);
+        g.fill(0, 16, W, 17, LINE);
+    }
+
+    private void insertCard(GuiGraphics g) {
+        float t = (Util.getMillis() % 1800) / 1800F;
+        float k = t < 0.6F ? t / 0.6F : 1;
+        k = k * k * (3 - 2 * k);
+        int cy = 30 + Math.round(k * 22);
+        int alpha = t < 0.6F ? 255 : (int) (255 * Math.max(0, 1 - (t - 0.6F) / 0.25F));
+        miniCard(g, W / 2 - 24, cy, 48, 30, alpha);
+        g.fill(W / 2 - 40, 68, W / 2 + 40, 100, BG);                           // карта уходит в щель
+        rr(g, W / 2 - 34, 66, 68, 3, 1, INK);
+        txt(g, tr("gui.cash.insert"), W / 2F, 84, INK, 1.5F, 1, W - 30);
+        wrap(g, tr("gui.cash.insert_hint"), W / 2, 104, 190, SUB, 1);
+        ghost(g, W / 2F - 32, 144, 64, 20, tr("gui.cash.exit"), true, this::onClose);
+    }
+
+    private void message(GuiGraphics g, String title, String text) {
+        rr(g, W / 2 - 9, 34, 18, 18, 9, 0xFFFCE9E7);
+        g.fill(W / 2 - 1, 38, W / 2 + 1, 46, BAD);
+        g.fill(W / 2 - 1, 47, W / 2 + 1, 49, BAD);
+        txt(g, title, W / 2F, 64, INK, 1.5F, 1, W - 30);
+        wrap(g, text, W / 2, 84, 196, SUB, 1);
+        ghost(g, W / 2F - 32, 144, 64, 20, tr("gui.cash.exit"), true, this::onClose);
+    }
+
+    private void pinView(GuiGraphics g) {
+        String title, sub, hint = "";
+        int hintColor = SUB;
+        boolean chpin = st.status() == AtmNet.OK;
+        if (chpin) {
+            title = tr(stage == 0 ? "gui.cash.old_pin" : stage == 1 ? "gui.cash.new_pin" : "gui.cash.confirm_pin");
+            sub = tr("gui.cash.t_pin");
+            hint = tr("gui.cash.step", stage + 1, 3);
+        } else if (st.status() == AtmNet.UNBOUND) {
+            title = tr(st.hasPin() ? "gui.cash.confirm_bind" : stage == 0 ? "gui.cash.set_pin" : "gui.cash.repeat_pin");
+            sub = tr("gui.cash.new_card");
+            if (!st.hasPin()) hint = tr("gui.cash.step", stage + 1, 2);
+        } else {
+            title = tr("gui.cash.enter_pin");
+            sub = st.owner() + "  \u2022\u2022 " + st.last4();
+            if (lastBad > 0) { hint = tr("gui.cash.tries", lastBad); hintColor = BAD; }
         }
-        g.fill(x + 3, y, x + w - 3, y + 1, 0x55FFFFFF);
-        int cw = Math.max(12, w / 6), ch = Math.max(9, h / 6);
-        int cxp = x + w / 8, cyp = y + h / 4;
-        rr(g, cxp, cyp, cw, ch, ghost ? 0xFF6A7BAA : 0xFFE9C25A);
-        g.fill(cxp + cw / 2, cyp + 1, cxp + cw / 2 + 1, cyp + ch - 1, 0x44000000);
-        g.fill(cxp + 1, cyp + ch / 2, cxp + cw - 1, cyp + ch / 2 + 1, 0x44000000);
-        int ax = x + w / 3 + 6;
-        for (int i = 0; i < 3; i++) g.fill(ax + i * 3, cyp + 1 + (2 - i) , ax + i * 3 + 1, cyp + ch - 1 - (2 - i), ink);
-        if (ghost) return;
-        rr(g, x + w - 24, y + h - 17, 11, 11, 0xFFE8504F);
-        rr(g, x + w - 17, y + h - 17, 11, 11, 0xCCF5B93C);
-        String num = last4 > 0 ? "•••• " + last4 : "•••• ••••";
-        g.drawString(font, num, x + 8, y + h - 27, ink, false);
-        String nm = name.toUpperCase(java.util.Locale.ROOT);
-        float s = Math.min(1f, (w - 36f) / Math.max(1, font.width(nm)));
+        if (!chpin) miniCard(g, 14, 26, 26, 17, 255);
+        int ty = chpin ? 30 : 52;
+        int lines = wrap(g, title, 14, ty, 104, INK, 0);
+        txt(g, sub, 14, ty + lines * 10 + 2, SUB, 1, 0, 104);
+        dots(g, 14, 104);
+        if (!hint.isEmpty()) txt(g, hint, 14, 122, hintColor, 1, 0, 104);
+        ghost(g, 14, 146, 60, 20, tr(chpin ? "gui.cash.cancel" : "gui.cash.exit"), true, chpin ? () -> go(View.HOME) : this::onClose);
+        keypad(g, 128, 34);
+    }
+
+    private void home(GuiGraphics g) {
+        txt(g, tr("gui.cash.balance"), 14, 26, SUB, 1, 0, 100);
+        txt(g, MoneyItem.usd(st.balance()), 14, 38, INK, 2, 0, 102);
+        txt(g, tr("gui.cash.cash_on_hand", MoneyItem.usd(st.wallet())), 14, 58, SUB, 1, 0, 102);
+        miniCard(g, 14, 72, 18, 12, 255);
+        txt(g, "\u2022\u2022\u2022\u2022 " + st.last4(), 37, 71, INK, 1, 0, 80);
+        txt(g, tr("gui.cash.tier" + Math.min(2, st.tier())), 37, 80, SUB, 1, 0, 80);
+        g.fill(14, 96, 116, 97, LINE);
+        txt(g, tr("gui.cash.recent"), 14, 102, SUB, 1, 0, 100);
+        if (history.isEmpty()) txt(g, tr("gui.cash.empty"), 14, 116, SUB, 1, 0, 100);
+        for (int i = 0; i < Math.min(3, history.size()); i++) {
+            Bank.Entry e = history.get(i);
+            int y = 116 + i * 14;
+            String amt = signed(e);
+            int aw = font.width(amt);
+            txt(g, amt, 116, y, plus(e) ? GOOD : INK, 1, 2, 60);
+            txt(g, shortLabel(e), 14, y, INK, 1, 0, Math.max(10, 98 - aw));
+        }
+        g.fill(121, 22, 122, 170, LINE);
+        String[] labels = {"gui.cash.m_deposit", "gui.cash.m_withdraw", "gui.cash.m_send", "gui.cash.m_history", "gui.cash.m_pin", "gui.cash.m_exit"};
+        View[] to = {View.DEPOSIT, View.WITHDRAW, View.PICK, View.HISTORY, View.CHPIN, null};
+        for (int i = 0; i < labels.length; i++) {
+            float y = 21 + i * 25;
+            final View v = to[i];
+            boolean hv = hover(126, y, 104, 24);
+            if (hv) rr(g, 126, (int) y, 104, 24, 3, KEY);
+            int col = v == null ? BAD : INK;
+            icon(g, i, 133, (int) y + 8, v == null ? BAD : acc);
+            txt(g, tr(labels[i]), 148, y + 8, col, 1, 0, 66);
+            if (v != null) chevron(g, 222, (int) y + 9, SUB, false);
+            hit(126, y, 104, 24, v == null ? this::onClose : () -> { beep(1.5F); go(v); }, true);
+            if (i < labels.length - 1 && !hv && !hover(126, y + 25, 104, 24)) g.fill(148, (int) y + 24, 226, (int) y + 25, LINE);
+        }
+    }
+
+    private void header(GuiGraphics g, String title, String right) {
+        boolean hv = hover(8, 19, 110, 17);
+        if (hv) rr(g, 8, 19, Math.min(110, font.width(title) + 24), 17, 3, KEY);
+        chevron(g, 14, 24, INK, true);
+        txt(g, title, 22, 24, INK, 1, 0, right.isEmpty() ? 200 : 110);
+        if (!right.isEmpty()) txt(g, right, W - 14, 24, SUB, 1, 2, 100);
+        hit(8, 19, Math.min(110, font.width(title) + 24), 17, this::back, true);
+    }
+
+    private void deposit(GuiGraphics g) {
+        header(g, tr("gui.cash.t_deposit"), "");
+        for (int i = 0; i < Math.min(10, Cash.MONEY.size()); i++) {
+            int x = 14 + (i % 5) * 43, y = 40 + (i / 5) * 48;
+            final int idx = i;
+            Item item = Cash.MONEY.get(i).get();
+            int n = countOf(item);
+            boolean on = n > 0, hv = on && hover(x, y, 39, 44);
+            if (on) rr(g, x, y, 39, 44, 3, hv ? KEY_HV : KEY);
+            else outline(g, x, y, 39, 44, LINE);
+            g.renderItem(new ItemStack(item), x + 12, y + 4);
+            if (!on) over(g, x + 1, y + 1, 37, 42, BG, 0.6F);
+            txt(g, MoneyItem.format(((MoneyItem) item).cents()), x + 19.5F, y + 23, on ? INK : SUB, 1, 1, 37);
+            txt(g, "\u00d7" + n, x + 19.5F, y + 33, SUB, 1, 1, 37);
+            hit(x, y, 39, 44, () -> { beep(1.4F); send(AtmNet.DEPOSIT, "", "", idx, hasShiftDown() ? 0 : 1); }, on);
+        }
+        txt(g, tr("gui.cash.you_have", MoneyItem.usd(st.wallet())), 14, 144, INK, 1, 0, 108);
+        txt(g, tr("gui.cash.shift_one"), 14, 156, SUB, 1, 0, 108);
+        primary(g, 130, 144, 96, 22, tr("gui.cash.deposit_all"), st.wallet() > 0, () -> send(AtmNet.DEPOSIT, "", "", -1, 1));
+    }
+
+    private void amountView(GuiGraphics g, boolean transfer) {
+        header(g, tr(transfer ? "gui.cash.t_send" : "gui.cash.t_withdraw"), "");
+        int y0 = 40;
+        if (transfer) {
+            PlayerInfo info = minecraft.getConnection() == null ? null : minecraft.getConnection().getPlayerInfo(target);
+            if (info != null) PlayerFaceRenderer.draw(g, info.getSkin(), 14, 40, 12);
+            txt(g, target, info != null ? 31 : 14, 42, INK, 1, 0, info != null ? 85 : 102);
+            y0 = 58;
+        }
+        float dx = shake();
+        String amt = "$" + (input.length() == 0 ? "0" : group(input.toString()));
         g.pose().pushPose();
-        g.pose().translate(x + 8, y + h - 14, 0);
-        g.pose().scale(s, s, 1);
-        g.drawString(font, nm, 0, 0, ink, false);
+        g.pose().translate(dx, 0, 0);
+        txt(g, amt, 14, y0 + 2, input.length() == 0 ? SUB : INK, 2.5F, 0, 102);
         g.pose().popPose();
+        g.fill(14, y0 + 26, 116, y0 + 27, input.length() == 0 ? LINE : acc);
+        txt(g, tr("gui.cash.available", MoneyItem.usd(st.balance())), 14, y0 + 31, SUB, 1, 0, 102);
+        if (!transfer) {
+            for (int i = 0; i < QUICK.length; i++) {
+                final long v = QUICK[i];
+                ghost(g, 14 + (i % 2) * 52, 92 + (i / 2) * 24, 50, 20, "$" + v, st.balance() >= v * 100, () -> {
+                    beep(1.5F);
+                    input.setLength(0);
+                    input.append(v);
+                });
+            }
+        }
+        primary(g, 14, 146, 102, 22, tr(transfer ? "gui.cash.do_send" : "gui.cash.do_withdraw"), canSubmitAmount(), this::submit);
+        keypad(g, 128, 34);
+    }
+
+    private void pick(GuiGraphics g) {
+        header(g, tr("gui.cash.t_send"), tr("gui.cash.pick"));
+        List<PlayerInfo> list = others();
+        if (list.isEmpty()) {
+            wrap(g, tr("gui.cash.nobody"), W / 2, 90, 190, SUB, 1);
+            return;
+        }
+        scroll = Math.min(scroll, Math.max(0, list.size() - LIST_ROWS));
+        for (int i = 0; i < Math.min(LIST_ROWS, list.size() - scroll); i++) {
+            PlayerInfo p = list.get(scroll + i);
+            String name = p.getProfile().getName();
+            int y = 40 + i * 25;
+            boolean hv = hover(10, y, 220, 24);
+            if (hv) rr(g, 10, y, 220, 24, 3, KEY);
+            PlayerFaceRenderer.draw(g, p.getSkin(), 16, y + 4, 16);
+            txt(g, name, 40, y + 8, INK, 1, 0, 160);
+            chevron(g, 222, y + 9, SUB, false);
+            if (i < LIST_ROWS - 1 && !hv) g.fill(40, y + 24, 226, y + 25, LINE);
+            hit(10, y, 220, 24, () -> { beep(1.5F); target = name; go(View.SEND); }, true);
+        }
+        scrollBar(g, list.size());
+    }
+
+    private void historyView(GuiGraphics g) {
+        header(g, tr("gui.cash.t_history"), "");
+        if (history.isEmpty()) {
+            txt(g, tr("gui.cash.no_ops"), W / 2F, 90, SUB, 1, 1, 200);
+            return;
+        }
+        scroll = Math.min(scroll, Math.max(0, history.size() - LIST_ROWS));
+        for (int i = 0; i < Math.min(LIST_ROWS, history.size() - scroll); i++) {
+            Bank.Entry e = history.get(scroll + i);
+            int y = 40 + i * 26;
+            String amt = signed(e);
+            txt(g, amt, 222, y + 7, plus(e) ? GOOD : INK, 1, 2, 80);
+            int aw = Math.min(80, font.width(amt));
+            txt(g, label(e), 14, y + 2, INK, 1, 0, 200 - aw);
+            txt(g, tr("gui.cash.when", e.time() / 24000 + 1, clock(e.time())), 14, y + 12, SUB, 1, 0, 200 - aw);
+            if (i < LIST_ROWS - 1) g.fill(14, y + 24, 226, y + 25, LINE);
+        }
+        scrollBar(g, history.size());
+    }
+
+    private void scrollBar(GuiGraphics g, int total) {
+        if (total <= LIST_ROWS) return;
+        int track = 124, h = Math.max(12, track * LIST_ROWS / total);
+        int y = 40 + (track - h) * scroll / Math.max(1, total - LIST_ROWS);
+        g.fill(W - 5, 40, W - 4, 40 + track, LINE);
+        g.fill(W - 6, y, W - 3, y + h, SUB);
+    }
+
+    private void bye(GuiGraphics g, float a) {
+        over(g, 0, 0, W, H, BG, a);
+        int al = (int) (a * 255) << 24;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 450);
+        txt(g, tr("gui.cash.bye"), W / 2F, 74, (INK & 0xFFFFFF) | al, 1.5F, 1, W - 30);
+        txt(g, tr("gui.cash.bye2"), W / 2F, 94, (SUB & 0xFFFFFF) | al, 1, 1, W - 30);
+        g.pose().popPose();
+    }
+
+    private void toast(GuiGraphics g, long now) {
+        long age = now - toastAt;
+        if (age > 2600 || toast.isEmpty()) return;
+        float in = Math.min(1F, age / 160F), out = age > 2350 ? (2600 - age) / 250F : 1F;
+        String s = ellipsize(toast, 196);
+        int w = font.width(s) + 22, x = W / 2 - w / 2;
+        int y = (int) (H - 24 + (1 - in) * 8);
+        int a = (int) (255 * Math.min(in, out));
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 400);
+        rr(g, x, y, w, 17, 4, (a << 24) | (INK & 0xFFFFFF));
+        rr(g, x + 7, y + 6, 5, 5, 2, (a << 24) | ((toastGood ? GOOD : BAD) & 0xFFFFFF));
+        g.drawString(font, s, x + 16, y + 5, (a << 24) | 0xFFFFFF, false);
+        g.pose().popPose();
+    }
+
+    // ================================================================ детали
+    private void keypad(GuiGraphics g, int x0, int y0) {
+        boolean on = inputMode() != 0;
+        boolean amountMode = inputMode() == 2;
+        for (int i = 0; i < 12; i++) {
+            int x = x0 + (i % 3) * 34, y = y0 + (i / 3) * 29;
+            final int k = i;
+            boolean down = pressedKey == i && Util.getMillis() - pressedAt < 130;
+            boolean ok = i == 11, hv = on && hover(x, y, 32, 27);
+            boolean okEnabled = !ok || (amountMode ? canSubmitAmount() : input.length() == 4);
+            int fill = ok ? (okEnabled ? acc : LINE) : down ? KEY_DN : hv ? KEY_HV : KEY;
+            if (ok && okEnabled && (hv || down)) fill = shadeAcc(down ? 0.2F : 0.1F);
+            rr(g, x, y, 32, 27, 3, fill);
+            if (i == 9) backIcon(g, x + 16, y + 13, on ? INK : SUB);
+            else if (ok) txt(g, "OK", x + 16, y + 10, okEnabled ? BG : SUB, 1, 1, 30);
+            else txt(g, String.valueOf(i == 10 ? 0 : i + 1), x + 16.5F, y + 8, on ? INK : SUB, 1.5F, 1, 30);
+            hit(x, y, 32, 27, () -> {
+                press(k);
+                if (k == 9) backspace();
+                else if (k == 11) submit();
+                else digit((char) ('0' + (k == 10 ? 0 : k + 1)));
+            }, on);
+        }
+    }
+
+    private void dots(GuiGraphics g, int x0, int y) {
+        float dx = shake();
+        for (int i = 0; i < 4; i++) {
+            int x = Math.round(x0 + i * 16 + dx);
+            if (i < input.length()) rr(g, x, y, 11, 11, 5, INK);
+            else {
+                boolean cur = i == input.length();
+                rr(g, x, y, 11, 11, 5, cur ? acc : LINE);
+                rr(g, x + 1, y + 1, 9, 9, 4, BG);
+            }
+        }
+    }
+
+    private float shake() {
+        long t = Util.getMillis() - shakeAt;
+        if (t > 360) return 0;
+        return (float) Math.sin(t / 22.0) * 3F * (1 - t / 360F);
+    }
+
+    private void miniCard(GuiGraphics g, int x, int y, int w, int h, int alpha) {
+        int a = alpha << 24;
+        rr(g, x, y, w, h, 2, a | (INK & 0xFFFFFF));
+        rr(g, x + 1, y + 1, w - 2, h - 2, 1, a | 0xFFFFFF);
+        g.fill(x + 1, y + Math.max(2, h / 5), x + w - 1, y + Math.max(2, h / 5) + Math.max(1, h / 8), a | (acc & 0xFFFFFF));
+        int cw = Math.max(3, w / 6), ch = Math.max(2, h / 5);
+        g.fill(x + Math.max(2, w / 8), y + h / 2 - 1, x + Math.max(2, w / 8) + cw, y + h / 2 - 1 + ch, a | 0xE7C15A);
+        if (h >= 20) {
+            g.fill(x + w / 8, y + h - 6, x + w / 2, y + h - 5, a | (LINE & 0xFFFFFF));
+            g.fill(x + w / 2 + 4, y + h - 6, x + w - w / 8, y + h - 5, a | (LINE & 0xFFFFFF));
+        }
+    }
+
+    /** Значки меню 9x9 (центр строки — y): внести, снять, перевод, история, PIN, выход. */
+    private void icon(GuiGraphics g, int kind, int x, int y, int c) {
+        switch (kind) {
+            case 0 -> {                                                     // стрелка вниз в лоток
+                g.fill(x + 4, y - 4, x + 5, y + 2, c);
+                g.fill(x + 2, y, x + 7, y + 1, c); g.fill(x + 3, y + 1, x + 6, y + 2, c);
+                g.fill(x, y + 3, x + 9, y + 4, c); g.fill(x, y + 2, x + 1, y + 4, c); g.fill(x + 8, y + 2, x + 9, y + 4, c);
+            }
+            case 1 -> {                                                     // стрелка вверх из лотка
+                g.fill(x + 4, y - 3, x + 5, y + 2, c);
+                g.fill(x + 2, y - 2, x + 7, y - 1, c); g.fill(x + 3, y - 3, x + 6, y - 2, c);
+                g.fill(x, y + 3, x + 9, y + 4, c); g.fill(x, y + 2, x + 1, y + 4, c); g.fill(x + 8, y + 2, x + 9, y + 4, c);
+            }
+            case 2 -> {                                                     // две стрелки
+                g.fill(x, y - 2, x + 8, y - 1, c); g.fill(x + 6, y - 4, x + 7, y + 1, c); g.fill(x + 7, y - 3, x + 8, y, c);
+                g.fill(x + 1, y + 2, x + 9, y + 3, c); g.fill(x + 2, y, x + 3, y + 5, c); g.fill(x + 1, y + 1, x + 2, y + 4, c);
+            }
+            case 3 -> {                                                     // часы
+                g.fill(x + 2, y - 4, x + 7, y - 3, c); g.fill(x + 2, y + 4, x + 7, y + 5, c);
+                g.fill(x, y - 2, x + 1, y + 3, c); g.fill(x + 8, y - 2, x + 9, y + 3, c);
+                g.fill(x + 1, y - 3, x + 2, y - 2, c); g.fill(x + 7, y - 3, x + 8, y - 2, c);
+                g.fill(x + 1, y + 3, x + 2, y + 4, c); g.fill(x + 7, y + 3, x + 8, y + 4, c);
+                g.fill(x + 4, y - 2, x + 5, y + 1, c); g.fill(x + 5, y, x + 7, y + 1, c);
+            }
+            case 4 -> {                                                     // замок
+                g.fill(x + 2, y - 4, x + 7, y - 3, c); g.fill(x + 2, y - 3, x + 3, y - 1, c); g.fill(x + 6, y - 3, x + 7, y - 1, c);
+                g.fill(x + 1, y - 1, x + 8, y + 5, c); g.fill(x + 4, y + 1, x + 5, y + 3, BG);
+            }
+            default -> {                                                    // выход: дверь и стрелка
+                g.fill(x, y - 4, x + 5, y - 3, c); g.fill(x, y + 4, x + 5, y + 5, c); g.fill(x, y - 4, x + 1, y + 5, c);
+                g.fill(x + 3, y, x + 9, y + 1, c); g.fill(x + 7, y - 2, x + 8, y + 3, c); g.fill(x + 6, y - 1, x + 7, y + 2, c);
+            }
+        }
+    }
+
+    private static void chevron(GuiGraphics g, int x, int y, int c, boolean left) {
+        for (int i = 0; i < 4; i++) {
+            int dx = left ? 3 - i : i, row = i;
+            g.fill(x + dx, y + row, x + dx + 1, y + row + 1, c);
+            g.fill(x + dx, y + 6 - row, x + dx + 1, y + 7 - row, c);
+        }
+    }
+
+    private static void backIcon(GuiGraphics g, int cx, int cy, int c) {
+        g.fill(cx - 2, cy - 4, cx + 6, cy - 3, c);
+        g.fill(cx - 2, cy + 3, cx + 6, cy + 4, c);
+        g.fill(cx + 5, cy - 3, cx + 6, cy + 3, c);
+        for (int i = 0; i < 4; i++) {
+            g.fill(cx - 6 + i, cy - i, cx - 5 + i, cy - i + 1, c);
+            g.fill(cx - 6 + i, cy + i, cx - 5 + i, cy + i + 1, c);
+        }
+        for (int i = 0; i < 3; i++) {
+            g.fill(cx + i, cy - 1 + i, cx + i + 1, cy + i, c);
+            g.fill(cx + 2 - i, cy - 1 + i, cx + 3 - i, cy + i, c);
+        }
+    }
+
+    private void cursor(GuiGraphics g, int x, int y) {
+        String[] rows = {"X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooXXX", "XoXoX", "XX XoX", "X  XoX", "    XX"};
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 500);
+        for (int r = 0; r < rows.length; r++)
+            for (int c = 0; c < rows[r].length(); c++) {
+                char ch = rows[r].charAt(c);
+                if (ch == 'X') g.fill(x + c, y + r, x + c + 1, y + r + 1, INK);
+                else if (ch == 'o') g.fill(x + c, y + r, x + c + 1, y + r + 1, BG);
+            }
+        g.pose().popPose();
+    }
+
+    private void primary(GuiGraphics g, float x, float y, int w, int h, String label, boolean on, Runnable act) {
+        boolean hv = on && hover(x, y, w, h);
+        rr(g, (int) x, (int) y, w, h, 3, on ? (hv ? shadeAcc(0.1F) : acc) : LINE);
+        txt(g, label, x + w / 2F, y + (h - 8) / 2F, on ? BG : SUB, 1, 1, w - 8);
+        hit(x, y, w, h, () -> { beep(1.3F); act.run(); }, on);
+    }
+
+    private void ghost(GuiGraphics g, float x, float y, int w, int h, String label, boolean on, Runnable act) {
+        boolean hv = on && hover(x, y, w, h);
+        if (hv) rr(g, (int) x, (int) y, w, h, 3, KEY);
+        else outline(g, (int) x, (int) y, w, h, LINE);
+        txt(g, label, x + w / 2F, y + (h - 8) / 2F, on ? INK : SUB, 1, 1, w - 6);
+        hit(x, y, w, h, act, on);
+    }
+
+    private int shadeAcc(float f) {
+        int r = (acc >> 16) & 255, gg = (acc >> 8) & 255, b = acc & 255;
+        return 0xFF000000 | ((int) (r * (1 - f)) << 16) | ((int) (gg * (1 - f)) << 8) | (int) (b * (1 - f));
+    }
+
+    // ================================================================ примитивы
+    private boolean hover(float x, float y, float w, float h) {
+        return mx >= x && mx < x + w && my >= y && my < y + h;
+    }
+
+    private void hit(float x, float y, float w, float h, Runnable act, boolean on) {
+        hits.add(new Hit(x, y, w, h, act, on));
+    }
+
+    /** Скруглённый прямоугольник радиуса r (лесенкой, по пикселям холста). */
+    private static void rr(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
+        r = Math.min(r, Math.min(w, h) / 2);
+        if (r <= 0) { g.fill(x, y, x + w, y + h, c); return; }
+        g.fill(x, y + r, x + w, y + h - r, c);
+        for (int i = 0; i < r; i++) {
+            double d = r - i - 0.5;
+            int in = (int) Math.round(r - Math.sqrt(Math.max(0, r * r - d * d)));
+            g.fill(x + in, y + i, x + w - in, y + i + 1, c);
+            g.fill(x + in, y + h - 1 - i, x + w - in, y + h - i, c);
+        }
+    }
+
+    private static void outline(GuiGraphics g, int x, int y, int w, int h, int c) {
+        rr(g, x, y, w, h, 3, c);
+        rr(g, x + 1, y + 1, w - 2, h - 2, 2, BG);
+    }
+
+    /** Полупрозрачная заливка поверх всего (в том числе значков предметов). */
+    private static void over(GuiGraphics g, int x, int y, int w, int h, int color, float a) {
+        if (a <= 0.003F) return;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(x, y, x + w, y + h, ((int) (Math.min(1, a) * 255) << 24) | (color & 0xFFFFFF));
+        g.pose().popPose();
+    }
+
+    /**
+     * Текст, который всегда влезает: крупный кегль уменьшается шагами по 0.5 (пиксели остаются чёткими), а если и в
+     * кегле 1 не влезает — обрезается многоточием. align: 0 — слева, 1 — по центру, 2 — справа от x.
+     */
+    private void txt(GuiGraphics g, String s, float x, float y, int color, float scale, int align, int maxW) {
+        if (s == null || s.isEmpty()) return;
+        float sc = scale;
+        while (sc > 1 && font.width(s) * sc > maxW) sc -= 0.5F;
+        if (font.width(s) * sc > maxW) s = ellipsize(s, (int) (maxW / sc));
+        float w = font.width(s) * sc;
+        float dx = align == 0 ? x : align == 1 ? x - w / 2 : x - w;
+        dx = Math.round(dx * 2) / 2F;
+        float dy = Math.round((y + (scale - sc) * 3.5F) * 2) / 2F;
+        g.pose().pushPose();
+        g.pose().translate(dx, dy, 0);
+        g.pose().scale(sc, sc, 1);
+        g.drawString(font, s, 0, 0, color, false);
+        g.pose().popPose();
+    }
+
+    /** Перенос по словам; возвращает число строк. align 0 — от x, 1 — по центру x. */
+    private int wrap(GuiGraphics g, String s, int x, int y, int maxW, int color, int align) {
+        List<FormattedCharSequence> lines = font.split(FormattedText.of(s), maxW);
+        int n = Math.min(lines.size(), 4);
+        for (int i = 0; i < n; i++) {
+            FormattedCharSequence l = lines.get(i);
+            int lx = align == 1 ? x - font.width(l) / 2 : x;
+            g.drawString(font, l, lx, y + i * 10, color, false);
+        }
+        return Math.max(1, n);
+    }
+
+    private String ellipsize(String s, int maxW) {
+        if (font.width(s) <= maxW) return s;
+        String e = "...";
+        int n = s.length();
+        while (n > 0 && font.width(s.substring(0, n) + e) > maxW) n--;
+        return s.substring(0, n) + e;
+    }
+
+    private static String tr(String key, Object... args) {
+        return Component.translatable(key, args).getString();
+    }
+
+    private static String clock(long dayTime) {
+        long t = Math.floorMod(dayTime, 24000L);
+        long h = (t / 1000 + 6) % 24, m = (t % 1000) * 60 / 1000;
+        return String.format("%02d:%02d", h, m);
+    }
+
+    /** 12500 -> «12 500». */
+    private static String group(String digits) {
+        StringBuilder sb = new StringBuilder();
+        int n = digits.length();
+        for (int i = 0; i < n; i++) {
+            if (i > 0 && (n - i) % 3 == 0) sb.append(' ');
+            sb.append(digits.charAt(i));
+        }
+        return sb.toString();
+    }
+
+    private static boolean plus(Bank.Entry e) {
+        return e.kind() == Bank.K_DEPOSIT || e.kind() == Bank.K_RECEIVED;
+    }
+
+    private static String signed(Bank.Entry e) {
+        return (plus(e) ? "+" : "\u2212") + MoneyItem.usd(e.cents());
+    }
+
+    private static String label(Bank.Entry e) {
+        return tr("gui.cash.h" + Math.max(0, Math.min(3, e.kind())), e.other());
+    }
+
+    private static String shortLabel(Bank.Entry e) {
+        return e.kind() >= Bank.K_SENT ? e.other() : tr("gui.cash.s" + Math.max(0, Math.min(1, e.kind())));
+    }
+
+    private int countOf(Item item) {
+        var p = minecraft.player;
+        if (p == null) return 0;
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (s.getItem() == item) n += s.getCount();
+        for (ItemStack s : p.getInventory().offhand) if (s.getItem() == item) n += s.getCount();
+        return n;
+    }
+
+    private List<PlayerInfo> others() {
+        var conn = minecraft.getConnection();
+        if (conn == null || minecraft.player == null) return List.of();
+        var me = minecraft.player.getUUID();
+        List<PlayerInfo> out = new ArrayList<>();
+        for (PlayerInfo p : conn.getOnlinePlayers()) if (!p.getProfile().getId().equals(me)) out.add(p);
+        out.sort(Comparator.comparing(p -> p.getProfile().getName().toLowerCase(java.util.Locale.ROOT)));
+        return out;
     }
 }

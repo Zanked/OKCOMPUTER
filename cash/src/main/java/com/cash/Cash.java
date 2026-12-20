@@ -4,6 +4,7 @@ import com.cash.bank.AtmNet;
 import com.cash.bank.AtmServer;
 import com.cash.bank.CardData;
 import com.cash.block.AtmBlock;
+import com.cash.block.AtmBlockEntity;
 import com.cash.item.MoneyItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,9 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -39,6 +42,7 @@ public class Cash {
     /** Владелец карты (после активации в банкомате). */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CardData>> CARD_DATA = COMPONENTS.registerComponentType("card",
             b -> b.persistent(CardData.CODEC).networkSynchronized(CardData.STREAM));
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     /** Всё, что лежит во вкладке, по возрастанию номинала: монеты, купюры, карточки. */
@@ -84,6 +88,10 @@ public class Cash {
         return b;
     }
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmBlockEntity>> ATM_BE = BLOCK_ENTITIES.register("atm",
+            () -> BlockEntityType.Builder.of(AtmBlockEntity::new, ATMS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
     static {
         atm("cream", MapColor.SAND);
         atm("honey", MapColor.COLOR_YELLOW);
@@ -103,6 +111,7 @@ public class Cash {
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
         COMPONENTS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         TABS.register(modBus);
         modBus.addListener(AtmNet::register);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> AtmServer.forget(e.getEntity().getUUID()));

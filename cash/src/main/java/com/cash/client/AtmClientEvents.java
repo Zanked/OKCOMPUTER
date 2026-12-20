@@ -33,6 +33,20 @@ public final class AtmClientEvents {
         event.setFOV(Mth.lerp(AtmCamera.value(), event.getFOV(), AtmCamera.fov()));
     }
 
+    /** Матрицы кадра — чтобы переводить мышь в пиксели экрана банкомата. */
+    @SubscribeEvent
+    public static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        AtmView.capture(event.getProjectionMatrix(), event.getModelViewMatrix(), event.getCamera().getPosition());
+    }
+
+    /** Кадр интерфейса рисуется в начале кадра игры — до мира, поэтому стекло показывает его без отставания. */
+    @SubscribeEvent
+    public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof AtmScreen s && mc.level != null) s.renderLayer();
+    }
+
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
         if (AtmCamera.active()) event.setCanceled(true);

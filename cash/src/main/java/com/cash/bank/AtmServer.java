@@ -7,7 +7,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -24,6 +26,7 @@ public final class AtmServer {
     private static final int MAX_TRIES = 3;
     private static final long LOCK_TICKS = 20L * 60;
     private static final long MAX_WITHDRAW = 1_000_000;                       // $10 000 за операцию
+    private static final long MAX_TRANSFER = 10_000_000;                      // $100 000 за перевод
     /** Номиналы для выдачи, по убыванию (в центах). */
     private static final long[] DENOMS = {10000, 5000, 2000, 1000, 500, 100, 25, 10, 5, 1};
 
@@ -59,6 +62,7 @@ public final class AtmServer {
                 if (bank.hasPin(id) && !bank.checkPin(id, a.s1())) { result = failPin(p); arg = remaining(p); break; }
                 if (!bank.hasPin(id)) bank.setPin(id, a.s1());
                 card.set(Cash.CARD_DATA.get(), new CardData(id, p.getGameProfile().getName()));
+                bank.setName(id, p.getGameProfile().getName());
                 FAILS.remove(id);
                 SESSIONS.put(id, pos);
                 result = AtmNet.R_ACTIVATED;
@@ -68,6 +72,7 @@ public final class AtmServer {
                 if (status != AtmNet.NEED_PIN || !validPin(a.s1())) break;
                 if (bank.checkPin(id, a.s1())) {
                     FAILS.remove(id);
+                    bank.setName(id, p.getGameProfile().getName());
                     SESSIONS.put(id, pos);
                     play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F);
                 } else {
@@ -88,6 +93,7 @@ public final class AtmServer {
                 }
                 result = AtmNet.R_DEPOSIT;
                 arg = taken;
+                bank.log(id, Bank.K_DEPOSIT, taken, "", level.getDayTime());
                 play(level, pos, SoundEvents.ITEM_PICKUP, 0.8F);
             }
             case AtmNet.WITHDRAW -> {
@@ -98,6 +104,7 @@ public final class AtmServer {
                 giveCash(p, cents);
                 result = AtmNet.R_WITHDRAW;
                 arg = cents;
+                bank.log(id, Bank.K_WITHDRAW, cents, "", level.getDayTime());
                 play(level, pos, SoundEvents.DISPENSER_DISPENSE, 1.0F);
             }
             case AtmNet.CHANGE_PIN -> {
@@ -106,6 +113,24 @@ public final class AtmServer {
                 bank.setPin(id, a.s2());
                 result = AtmNet.R_PIN_CHANGED;
                 play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
+            }
+            case AtmNet.TRANSFER -> {
+                if (status != AtmNet.OK) break;
+                long cents = a.n();
+                ServerPlayer to = p.server.getPlayerList().getPlayerByName(a.s1());
+                if (to == null || to == p) { result = AtmNet.R_NO_TARGET; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (cents <= 0 || cents > MAX_TRANSFER) { result = AtmNet.R_TOO_MUCH; break; }
+                if (!bank.transfer(id, to.getUUID(), cents)) { result = AtmNet.R_NO_FUNDS; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                String me = p.getGameProfile().getName(), them = to.getGameProfile().getName();
+                long t = level.getDayTime();
+                bank.log(id, Bank.K_SENT, cents, them, t);
+                bank.log(to.getUUID(), Bank.K_RECEIVED, cents, me, t);
+                to.sendSystemMessage(Component.translatable("chat.cash.received", MoneyItem.usd(cents), me).withStyle(ChatFormatting.GREEN));
+                to.playNotifySound(SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.6F, 1.4F);
+                if (SESSIONS.containsKey(to.getUUID())) send(to, findCard(to), bank, AtmNet.R_NONE, 0);
+                result = AtmNet.R_SENT;
+                arg = cents;
+                play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.5F);
             }
             default -> { }
         }
@@ -122,6 +147,7 @@ public final class AtmServer {
         long left = status == AtmNet.LOCKED ? Math.max(1, (LOCKED_UNTIL.getOrDefault(id, 0L) - p.serverLevel().getGameTime() + 19) / 20) : 0;
         PacketDistributor.sendToPlayer(p, new AtmNet.State(status, status == AtmNet.OK ? bank.balance(id) : 0, wallet(p),
                 d == null ? "" : d.name(), tier, d == null ? 0 : d.last4(), bank.hasPin(id), result, result == AtmNet.R_NONE && left > 0 ? left : arg, 0));
+        if (status == AtmNet.OK) PacketDistributor.sendToPlayer(p, new AtmNet.History(bank.history(id)));
     }
 
     public static void open(ServerPlayer p, BlockPos lower) {

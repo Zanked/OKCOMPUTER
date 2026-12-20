@@ -39,6 +39,14 @@ public class MoneyItem extends Item {
         return String.format(Locale.ROOT, "$%d.%02d", cents / 100, cents % 100);
     }
 
+    /** Привязанная карта называется по владельцу: «Классическая карта · Rohan». */
+    @Override
+    public Component getName(ItemStack stack) {
+        Component base = super.getName(stack);
+        CardData d = cents == 0 ? stack.get(Cash.CARD_DATA.get()) : null;
+        return d == null ? base : Component.translatable("item.cash.card_owned", base, d.name());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
         if (cents == 0) {

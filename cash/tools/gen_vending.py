@@ -31,60 +31,59 @@ def drink(t, x, y, c, bottle):
         col = mix(c, WHT, 0.7) if j == 3 else c
         t.p(x, y + j, lit(col, 0.3)); t.p(x + 1, y + j, col); t.p(x + 2, y + j, tone(col, 0.8))
 
-@P("window", 24, 35)
+@P("window", 26, 30)
 def _(t, x, y, b, a, d):
     """ниша витрины: светлый подсвеченный интерьер, три полки по 6 напитков"""
-    for j in range(35):
-        for i in range(24): t.p(x + i, y + j, (238, 240, 244) if j > 1 else (255, 253, 240))
-    for i in range(24): t.p(x + i, y + 2, (214, 218, 226))                 # тень под лампой
-    for r, bottom in enumerate((9, 21, 33)):
+    for j in range(30):
+        for i in range(26): t.p(x + i, y + j, (238, 240, 244) if j > 1 else (255, 253, 240))
+    for i in range(26): t.p(x + i, y + 2, (214, 218, 226))                 # тень под лампой
+    for r, bottom in enumerate((9, 19, 29)):
         for k in range(6):
-            drink(t, x + 1 + k * 4, y + bottom - 6, DRINKS[(r * 3 + k * 5) % len(DRINKS)], (k + r) % 3 == 1)
-        for i in range(24): t.p(x + i, y + bottom, (200, 204, 214))      # полка
-    for i in range(24): t.p(x + i, y + 34, (190, 194, 204))
-    for j in range(35): t.p(x, y + j, tone((238, 240, 244), 0.88)); t.p(x + 23, y + j, tone((238, 240, 244), 0.92))
-@P("strip", 24, 2)
+            drink(t, x + 2 + k * 4, y + bottom - 6, DRINKS[(r * 3 + k * 5) % len(DRINKS)], (k + r) % 3 == 1)
+        for i in range(26): t.p(x + i, y + bottom, (200, 204, 214))      # полка
+    for j in range(30): t.p(x, y + j, tone((238, 240, 244), 0.88)); t.p(x + 25, y + j, tone((238, 240, 244), 0.92))
+@P("strip", 26, 2)
 def _(t, x, y, b, a, d):
     """полоса кнопок выбора: белая, под каждым напитком подсвеченная кнопка"""
-    for i in range(24): t.p(x + i, y, (250, 250, 252)); t.p(x + i, y + 1, (214, 218, 226))
-    for k in range(6): t.p(x + 2 + k * 4, y, (70, 210, 130)); t.p(x + 2 + k * 4, y + 1, (40, 150, 90))
-@P("strip_top", 24, 2)
+    for i in range(26): t.p(x + i, y, (250, 250, 252)); t.p(x + i, y + 1, (214, 218, 226))
+    for k in range(6): t.p(x + 3 + k * 4, y, (70, 210, 130)); t.p(x + 3 + k * 4, y + 1, (40, 150, 90))
+@P("strip_top", 26, 2)
 def _(t, x, y, b, a, d):
-    for i in range(24): t.p(x + i, y, (236, 238, 242)); t.p(x + i, y + 1, (250, 250, 252))
-@P("lower", 30, 22)
+    for i in range(26): t.p(x + i, y, (236, 238, 242)); t.p(x + i, y + 1, (250, 250, 252))
+@P("lower", 32, 20)
 def _(t, x, y, b, a, d):
     """нижняя панель: рекламный щит (свой рисунок), место монетоприёмника, сдача, лоток, цоколь"""
-    soft(t, x, y, 30, 22, b, 0.05, -0.05, rim=False)
-    for i in range(30): t.p(x + i, y, tone(b, 0.8))                         # тень под нишей
+    soft(t, x, y, 32, 20, b, 0.05, -0.05, rim=False)
+    for i in range(32): t.p(x + i, y, tone(b, 0.8))                         # тень под нишей
     W_ = (250, 250, 250)
-    t.rect(x + 2, y + 2, 18, 10, W_)                                         # щит
-    for i in range(2, 20): t.p(x + i, y + 11, (220, 222, 228))
+    t.rect(x + 3, y + 2, 18, 10, W_)                                         # щит
+    for i in range(3, 21): t.p(x + i, y + 11, (220, 222, 228))
     for i in range(18):                                                      # волна акцента
         h = 2 + round(1.5 * (1 + __import__("math").sin(i / 2.6)))
-        for j in range(h): t.p(x + 2 + i, y + 11 - j, b)
-    t.rect(x + 5, y + 3, 3, 5, (214, 64, 70)); t.rect(x + 9, y + 3, 3, 5, (80, 130, 220)); t.rect(x + 13, y + 3, 3, 5, (110, 190, 90))
-    for k, c in ((5, (214, 64, 70)), (9, (80, 130, 220)), (13, (110, 190, 90))):
+        for j in range(h): t.p(x + 3 + i, y + 11 - j, b)
+    t.rect(x + 6, y + 3, 3, 5, (214, 64, 70)); t.rect(x + 10, y + 3, 3, 5, (80, 130, 220)); t.rect(x + 14, y + 3, 3, 5, (110, 190, 90))
+    for k, c in ((6, (214, 64, 70)), (10, (80, 130, 220)), (14, (110, 190, 90))):
         t.p(x + k, y + 3, lit(c, 0.5)); t.p(x + k + 2, y + 7, tone(c, 0.8))
         for i in range(3): t.p(x + k + i, y + 5, mix(c, WHT, 0.7))
-    t.rect(x + 22, y + 12, 4, 2, (40, 42, 52))                               # возврат сдачи
-    for i in range(30): t.p(x + i, y + 20, tone(b, 0.75)); t.p(x + i, y + 21, tone(b, 0.68))
-@P("top_f", 30, 4)
+    t.rect(x + 24, y + 11, 4, 2, (40, 42, 52))                               # возврат сдачи
+    for i in range(32): t.p(x + i, y + 19, tone(b, 0.75))
+@P("top_f", 32, 4)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 30, 4, b, 0.1, -0.05)
-    for i in range(2, 28): t.p(x + i, y + 3, tone(b, 0.85))
-@P("pillar", 3, 35)
+    soft(t, x, y, 32, 4, b, 0.1, -0.05)
+    for i in range(2, 30): t.p(x + i, y + 3, tone(b, 0.85))
+@P("pillar", 3, 30)
 def _(t, x, y, b, a, d):
-    for j in range(35): t.p(x, y + j, lit(b, 0.2)); t.p(x + 1, y + j, b); t.p(x + 2, y + j, tone(b, 0.86))
-@P("inner_side", 2, 35)
+    for j in range(30): t.p(x, y + j, lit(b, 0.2)); t.p(x + 1, y + j, b); t.p(x + 2, y + j, tone(b, 0.86))
+@P("inner_side", 2, 30)
 def _(t, x, y, b, a, d):
-    for j in range(35): t.p(x, y + j, (214, 218, 226)); t.p(x + 1, y + j, (226, 228, 234))
-@P("side", 24, 62)
+    for j in range(30): t.p(x, y + j, (214, 218, 226)); t.p(x + 1, y + j, (226, 228, 234))
+@P("side", 24, 55)
 def _(t, x, y, b, a, d):
     """бок: свой крупный рисунок — светлый круг с бутылкой и косые полосы"""
-    soft(t, x, y, 24, 62, b, 0.06, -0.06)
+    soft(t, x, y, 24, 55, b, 0.06, -0.06)
     import math
-    cx, cy, r = 12, 18, 9
-    for j in range(62):
+    cx, cy, r = 12, 16, 9
+    for j in range(55):
         for i in range(24):
             dd = math.hypot(i - cx + 0.5, j - cy + 0.5)
             if dd <= r: t.p(x + i, y + j, (250, 250, 250))
@@ -93,25 +92,25 @@ def _(t, x, y, b, a, d):
         w = 1 if j < 14 else 3
         for i in range(12 - w // 2 - (1 if w == 3 else 0), 12 + w // 2 + (1 if w == 3 else 0) - (0 if w == 3 else 0)):
             pass
-    for j in range(10, 27):
+    for j in range(8, 25):
         half = 0 if j < 13 else 1 if j < 15 else 2
         for i in range(12 - half - 1, 12 + half + 1):
-            t.p(x + i, y + j, b if j not in (19, 20) else mix(b, WHT, 0.6))
+            t.p(x + i, y + j, b if j not in (17, 18) else mix(b, WHT, 0.6))
     for k in range(3):                                                       # косые полосы внизу
-        for j in range(34, 58):
-            i = (j - 34) // 2 + k * 6 - 4
+        for j in range(30, 52):
+            i = (j - 30) // 2 + k * 6 - 4
             for w in range(2):
                 if 0 <= i + w < 24: t.p(x + i + w, y + j, mix(b, WHT, 0.75) if k != 1 else a)
-    for i in range(24): t.p(x + i, y + 60, tone(b, 0.75)); t.p(x + i, y + 61, tone(b, 0.68))
-@P("back", 30, 62)
+    for i in range(24): t.p(x + i, y + 53, tone(b, 0.75)); t.p(x + i, y + 54, tone(b, 0.68))
+@P("back", 32, 55)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 30, 62, tone(b, 0.95), 0.05, -0.05)
+    soft(t, x, y, 32, 55, tone(b, 0.95), 0.05, -0.05)
     for r in range(8, 20, 2): slit(t, x + 8, y + r, 14, tone(b, 0.95), 0.74)
-    t.rect(x + 4, y + 44, 9, 6, (244, 242, 236)); t.p(x + 5, y + 45, a); t.p(x + 7, y + 45, (150, 150, 150)); t.p(x + 8, y + 47, (150, 150, 150))
-@P("top", 30, 26)
+    t.rect(x + 4, y + 40, 9, 6, (244, 242, 236)); t.p(x + 5, y + 41, a); t.p(x + 7, y + 41, (150, 150, 150)); t.p(x + 8, y + 43, (150, 150, 150))
+@P("top", 32, 24)
 def _(t, x, y, b, a, d):
-    soft(t, x, y, 30, 26, tone(b, 0.97), 0.03, -0.03)
-    for i in range(2, 28): t.p(x + i, y + 2, tone(b, 0.9)); t.p(x + i, y + 23, tone(b, 0.9))
+    soft(t, x, y, 32, 24, tone(b, 0.97), 0.03, -0.03)
+    for i in range(2, 30): t.p(x + i, y + 2, tone(b, 0.9)); t.p(x + i, y + 21, tone(b, 0.9))
 @P("tray", 20, 6)
 def _(t, x, y, b, a, d):
     t.rect(x, y, 20, 6, (60, 62, 72))
@@ -167,20 +166,20 @@ def build():
     """два блока, во всю ширину и почти на всю глубину (как японские автоматы): корпус, рама фасада, ниша витрины
     с тремя полосами кнопок, нижняя панель со щитом, монетоприёмник, лоток, цоколь"""
     return [
-        E("kick", (1.0, 0, 3.0), (15.0, 0.8, 15.0), {k: F("kick") for k in ("north", "south", "east", "west", "down")}),
-        E("core", (0.5, 0.8, 3.5), (15.5, 31.6, 15.5), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
-                                                      "up": F("top"), "down": F("dark")}),
-        E("window", (2.0, 12.0, 3.4), (14.0, 29.6, 3.5), {"north": F("window")}, extra={"shade": False,
+        E("kick", (0.5, 0, 3.0), (15.5, 0.8, 15.0), {k: F("kick") for k in ("north", "south", "east", "west", "down")}),
+        E("core", (0, 0.8, 3.5), (16, 28, 15.5), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
+                                                "up": F("top"), "down": F("dark")}),
+        E("window", (1.6, 11.0, 3.4), (14.4, 26.0, 3.5), {"north": F("window")}, extra={"shade": False,
           "neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
-        E("top_f", (0.5, 29.6, 2.5), (15.5, 31.6, 3.5), {"north": F("top_f"), "east": F("flat"), "west": F("flat"), "up": F("flat"), "down": F("dark")}),
-        E("pillar_l", (14.0, 12.0, 2.5), (15.5, 29.6, 3.5), {"north": F("pillar"), "east": F("flat"), "west": F("inner_side")}),
-        E("pillar_r", (0.5, 12.0, 2.5), (2.0, 29.6, 3.5), {"north": F("pillar"), "west": F("flat"), "east": F("inner_side")}),
-        E("lower", (0.5, 0.8, 2.5), (15.5, 12.0, 3.5), {"north": F("lower"), "east": F("flat"), "west": F("flat"), "up": F("strip_top")}),
-        E("strip1", (2.0, 12.0, 2.7), (14.0, 13.0, 3.5), {"north": F("strip"), "up": F("strip_top")}),
-        E("strip2", (2.0, 18.0, 2.7), (14.0, 19.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("strip3", (2.0, 24.0, 2.7), (14.0, 25.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("coin", (2.4, 7.0, 2.2), (4.4, 10.5, 2.5), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
-        E("tray", (3.0, 1.8, 2.2), (13.0, 4.8, 2.5), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
+        E("top_f", (0, 26.0, 2.5), (16, 28.0, 3.5), {"north": F("top_f"), "east": F("flat"), "west": F("flat"), "up": F("flat"), "down": F("dark")}),
+        E("pillar_l", (14.4, 11.0, 2.5), (16, 26.0, 3.5), {"north": F("pillar"), "east": F("flat"), "west": F("inner_side")}),
+        E("pillar_r", (0, 11.0, 2.5), (1.6, 26.0, 3.5), {"north": F("pillar"), "west": F("flat"), "east": F("inner_side")}),
+        E("lower", (0, 0.8, 2.5), (16, 11.0, 3.5), {"north": F("lower"), "east": F("flat"), "west": F("flat"), "up": F("strip_top")}),
+        E("strip1", (1.6, 11.0, 2.7), (14.4, 12.0, 3.5), {"north": F("strip"), "up": F("strip_top")}),
+        E("strip2", (1.6, 16.0, 2.7), (14.4, 17.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip3", (1.6, 21.0, 2.7), (14.4, 22.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("coin", (2.2, 6.0, 2.2), (4.2, 9.4, 2.5), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
+        E("tray", (3.0, 1.6, 2.2), (13.0, 4.4, 2.5), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
     ]
 
 # ---------------------------------------------------------------- газировка (спрайты 16x)
@@ -221,7 +220,7 @@ def generate(root, mod="cash"):
               "ambientocclusion": False, "textures": tex, "elements": els})
         wjson(f"{A_}/models/block/{bid}_upper.json", {"textures": {"particle": f"{mod}:block/{bid}"}})
         wjson(f"{A_}/models/item/{bid}.json", {"parent": f"{mod}:block/{bid}_lower", "display": {
-            "gui": {"rotation": [25, 210, 0], "translation": [0, -4.4, 0], "scale": [0.46, 0.46, 0.46]},
+            "gui": {"rotation": [25, 210, 0], "translation": [0, -3.6, 0], "scale": [0.5, 0.5, 0.5]},
             "ground": {"translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
             "fixed": {"rotation": [0, 180, 0], "translation": [0, -4.5, 0], "scale": [0.46, 0.46, 0.46]},
             "head": {"rotation": [0, 180, 0], "scale": [0.6, 0.6, 0.6]},

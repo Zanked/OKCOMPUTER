@@ -939,11 +939,11 @@ public class AtmScreen extends Screen {
     }
 
     private static String label(Bank.Entry e) {
-        return tr("gui.cash.h" + Math.max(0, Math.min(3, e.kind())), e.other());
+        return tr("gui.cash.h" + Math.max(0, Math.min(4, e.kind())), e.other());
     }
 
     private static String shortLabel(Bank.Entry e) {
-        return e.kind() >= Bank.K_SENT ? e.other() : tr("gui.cash.s" + Math.max(0, Math.min(1, e.kind())));
+        return e.kind() == Bank.K_SENT || e.kind() == Bank.K_RECEIVED ? e.other() : tr("gui.cash.s" + Math.max(0, Math.min(4, e.kind())));
     }
 
     private int countOf(Item item) {

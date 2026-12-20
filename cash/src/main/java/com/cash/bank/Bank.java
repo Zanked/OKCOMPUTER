@@ -23,7 +23,7 @@ public final class Bank extends SavedData {
 
     /** Операция в истории счёта. kind — K_*, time — время мира (getDayTime). */
     public record Entry(int kind, long cents, String other, long time) {}
-    public static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3;
+    public static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3, K_PURCHASE = 4;
     public static final int LOG_MAX = 24;
 
     private static final class Account {

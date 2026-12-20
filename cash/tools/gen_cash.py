@@ -519,6 +519,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gen_atm
 atm_ru, atm_en = gen_atm.generate(root)
 ru.update(atm_ru); en.update(atm_en)
+import gen_vending
+v_ru, v_en = gen_vending.generate(root)
+ru.update(v_ru); en.update(v_en)
 ru.update(UI_RU); en.update(UI_EN)
 ru.update({"itemGroup.cash.money": "Деньги", "tooltip.cash.value": "Номинал: %s", "tooltip.cash.total": "Всего: %s",
            "tooltip.cash.card_free": "Не активирована: вставьте в банкомат", "tooltip.cash.card_owner": "Владелец: %s"})

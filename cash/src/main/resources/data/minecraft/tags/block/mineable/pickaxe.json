@@ -4,6 +4,10 @@
   "cash:atm_cream",
   "cash:atm_honey",
   "cash:atm_sky",
-  "cash:atm_sakura"
+  "cash:atm_sakura",
+  "cash:vending_cream",
+  "cash:vending_honey",
+  "cash:vending_sky",
+  "cash:vending_sakura"
  ]
 }

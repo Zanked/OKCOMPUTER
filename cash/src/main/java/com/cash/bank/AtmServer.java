@@ -240,6 +240,14 @@ public final class AtmServer {
         return sum;
     }
 
+    /** Оплата наличными со сдачей: забирает все деньги и возвращает разницу крупными купюрами. false — не хватает. */
+    public static boolean payCash(ServerPlayer p, long cents) {
+        if (wallet(p) < cents) return false;
+        long taken = takeCash(p, null, false);
+        if (taken > cents) giveCash(p, taken - cents);
+        return true;
+    }
+
     /** Забирает наличные из инвентаря. item == null — все; one — только один предмет. Возвращает сумму в центах. */
     private static long takeCash(ServerPlayer p, Item item, boolean one) {
         long sum = 0;

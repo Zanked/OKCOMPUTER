@@ -15,13 +15,13 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Пакеты банкомата. Все проверки (расстояние, карта, PIN, суммы) делает сервер. */
 public final class AtmNet {
     // действия клиента
-    public static final int REFRESH = 0, ACTIVATE = 1, LOGIN = 2, DEPOSIT = 3, WITHDRAW = 4, CHANGE_PIN = 5, LOGOUT = 6, TRANSFER = 7, HISTORY = 8;
+    public static final int REFRESH = 0, ACTIVATE = 1, LOGIN = 2, DEPOSIT = 3, WITHDRAW = 4, CHANGE_PIN = 5, LOGOUT = 6, TRANSFER = 7, HISTORY = 8, RESET_PIN = 9;
     // статус карты
     public static final int NO_CARD = 0, UNBOUND = 1, FOREIGN = 2, NEED_PIN = 3, LOCKED = 4, OK = 5;
     // итог последнего действия
     public static final int R_NONE = 0, R_DEPOSIT = 1, R_WITHDRAW = 2, R_BAD_PIN = 3, R_NO_FUNDS = 4, R_NO_CASH = 5, R_PIN_CHANGED = 6,
             R_ACTIVATED = 7, R_LOCKED = 8, R_FAIL = 9, R_TOO_MUCH = 10,
-            R_SENT = 11, R_NO_TARGET = 12;
+            R_SENT = 11, R_NO_TARGET = 12, R_PIN_RESET = 13;
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String name) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Cash.MODID, name));

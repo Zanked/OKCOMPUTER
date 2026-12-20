@@ -59,6 +59,9 @@ public class AtmScreen extends Screen {
     private boolean toastGood;
     private long toastAt = -10_000, openedAt, viewAt, shakeAt = -10_000, lastInput, pressedAt, closeAt;
     private boolean closing, loggedOut, cursorHidden;
+    /** «Забыли PIN?»: задаём новый PIN дважды; сервер разрешает это только владельцу карты. */
+    private boolean resetting, refreshSent;
+    private long lockUntil;
     private final List<Hit> hits = new ArrayList<>();
     private double mx = -1, my = -1;
 
@@ -138,6 +141,11 @@ public class AtmScreen extends Screen {
             if (s.status() != AtmNet.OK) view = View.HOME;
             if (s.status() == AtmNet.NO_CARD) AtmFx.eject();
             else AtmFx.cardIn(pos, cardStack(s.tier()));
+            if (s.status() == AtmNet.OK || s.status() == AtmNet.NO_CARD || s.status() == AtmNet.FOREIGN) resetting = false;
+        }
+        if (s.status() == AtmNet.LOCKED) {
+            lockUntil = Util.getMillis() + Math.max(1, s.extra()) * 1000L;
+            refreshSent = false;
         }
         prevStatus = s.status();
         st = s;
@@ -158,6 +166,7 @@ public class AtmScreen extends Screen {
             case AtmNet.R_TOO_MUCH -> say("gui.cash.r_too_much", "", false);
             case AtmNet.R_NO_TARGET -> { say("gui.cash.r_no_target", "", false); go(View.PICK); }
             case AtmNet.R_FAIL -> say("gui.cash.r_fail", "", false);
+            case AtmNet.R_PIN_RESET -> { resetting = false; say("gui.cash.r_pin_reset", "", true); }
             default -> { }
         }
         if (s.result() == AtmNet.R_BAD_PIN || s.result() == AtmNet.R_LOCKED) {
@@ -206,6 +215,7 @@ public class AtmScreen extends Screen {
     /** 0 — ввод не нужен, 1 — PIN (4 цифры), 2 — сумма в долларах. */
     private int inputMode() {
         if (st == null || closing) return 0;
+        if (resetting && resettable()) return 1;
         if (st.status() == AtmNet.UNBOUND || st.status() == AtmNet.NEED_PIN) return 1;
         if (st.status() == AtmNet.OK && view == View.CHPIN) return 1;
         if (st.status() == AtmNet.OK && (view == View.WITHDRAW || view == View.SEND)) return 2;
@@ -249,6 +259,12 @@ public class AtmScreen extends Screen {
         String v = input.toString();
         if (v.length() != 4) { shakeAt = Util.getMillis(); return; }
         input.setLength(0);
+        if (resetting && resettable()) {
+            if (stage == 0) { stash1 = v; stage = 1; }
+            else if (stash1.equals(v)) { send(AtmNet.RESET_PIN, v, "", 0, 0); stage = 0; }
+            else { say("gui.cash.pin_mismatch", "", false); shakeAt = Util.getMillis(); stage = 0; }
+            return;
+        }
         if (st.status() == AtmNet.NEED_PIN) {
             send(AtmNet.LOGIN, v, "", 0, 0);
         } else if (st.status() == AtmNet.UNBOUND) {
@@ -262,6 +278,20 @@ public class AtmScreen extends Screen {
             else if (stash2.equals(v)) { send(AtmNet.CHANGE_PIN, stash1, stash2, 0, 0); stage = 0; }
             else { say("gui.cash.pin_mismatch", "", false); shakeAt = Util.getMillis(); stage = 1; }
         }
+    }
+
+    /** Статусы, в которых можно восстановить PIN. */
+    private boolean resettable() {
+        int s = st.status();
+        return s == AtmNet.NEED_PIN || s == AtmNet.LOCKED || (s == AtmNet.UNBOUND && st.hasPin());
+    }
+
+    private void startReset() {
+        resetting = true;
+        stage = 0;
+        input.setLength(0);
+        viewAt = Util.getMillis();
+        beep(1.5F);
     }
 
     private void press(int key) {
@@ -358,10 +388,18 @@ public class AtmScreen extends Screen {
     }
 
     private void body(GuiGraphics g) {
+        if (resetting && resettable()) {
+            pinView(g);
+            return;
+        }
         switch (st.status()) {
             case AtmNet.NO_CARD -> insertCard(g);
-            case AtmNet.FOREIGN -> message(g, tr("gui.cash.foreign_title"), tr("gui.cash.foreign", st.owner()));
-            case AtmNet.LOCKED -> message(g, tr("gui.cash.locked_title"), tr("gui.cash.locked", String.valueOf(Math.max(1, st.arg()))));
+            case AtmNet.FOREIGN -> message(g, tr("gui.cash.foreign_title"), tr("gui.cash.foreign", st.owner()), false);
+            case AtmNet.LOCKED -> {
+                long left = (lockUntil - Util.getMillis() + 999) / 1000;     // секунды идут на клиенте, без пакетов
+                if (left <= 0 && !refreshSent) { refreshSent = true; send(AtmNet.REFRESH, "", "", 0, 0); }
+                message(g, tr("gui.cash.locked_title"), tr("gui.cash.locked", String.valueOf(Math.max(0, left))), true);
+            }
             case AtmNet.UNBOUND, AtmNet.NEED_PIN -> pinView(g);
             default -> {
                 switch (view) {
@@ -419,20 +457,30 @@ public class AtmScreen extends Screen {
         ghost(g, W / 2F - 32, 144, 64, 20, tr("gui.cash.exit"), true, this::onClose);
     }
 
-    private void message(GuiGraphics g, String title, String text) {
+    private void message(GuiGraphics g, String title, String text, boolean reset) {
         rr(g, W / 2 - 9, 34, 18, 18, 9, 0xFFFCE9E7);
         g.fill(W / 2 - 1, 38, W / 2 + 1, 46, BAD);
         g.fill(W / 2 - 1, 47, W / 2 + 1, 49, BAD);
         txt(g, title, W / 2F, 64, INK, 1.5F, 1, W - 30);
         wrap(g, text, W / 2, 84, 196, SUB, 1);
-        ghost(g, W / 2F - 32, 144, 64, 20, tr("gui.cash.exit"), true, this::onClose);
+        if (reset) {
+            ghost(g, W / 2F - 86, 144, 82, 20, tr("gui.cash.exit"), true, this::onClose);
+            primary(g, W / 2F + 4, 144, 82, 20, tr("gui.cash.forgot"), true, this::startReset);
+        } else {
+            ghost(g, W / 2F - 32, 144, 64, 20, tr("gui.cash.exit"), true, this::onClose);
+        }
     }
 
     private void pinView(GuiGraphics g) {
         String title, sub, hint = "";
         int hintColor = SUB;
-        boolean chpin = st.status() == AtmNet.OK;
-        if (chpin) {
+        boolean reset = resetting && resettable();
+        boolean chpin = st.status() == AtmNet.OK || reset;
+        if (reset) {
+            title = tr(stage == 0 ? "gui.cash.new_pin" : "gui.cash.confirm_pin");
+            sub = tr("gui.cash.t_reset");
+            hint = tr("gui.cash.step", stage + 1, 2);
+        } else if (chpin) {
             title = tr(stage == 0 ? "gui.cash.old_pin" : stage == 1 ? "gui.cash.new_pin" : "gui.cash.confirm_pin");
             sub = tr("gui.cash.t_pin");
             hint = tr("gui.cash.step", stage + 1, 3);
@@ -449,9 +497,19 @@ public class AtmScreen extends Screen {
         int ty = chpin ? 30 : 52;
         int lines = wrap(g, title, 14, ty, 104, INK, 0);
         txt(g, sub, 14, ty + lines * 10 + 2, SUB, 1, 0, 104);
-        dots(g, 14, 104);
-        if (!hint.isEmpty()) txt(g, hint, 14, 122, hintColor, 1, 0, 104);
-        ghost(g, 14, 146, 60, 20, tr(chpin ? "gui.cash.cancel" : "gui.cash.exit"), true, chpin ? () -> go(View.HOME) : this::onClose);
+        dots(g, 14, 100);
+        if (!hint.isEmpty()) txt(g, hint, 14, 117, hintColor, 1, 0, 104);
+        if (!chpin && resettable()) {                                         // ссылка «Забыли PIN?»
+            String f = tr("gui.cash.forgot_q");
+            int fw = Math.min(104, font.width(f));
+            boolean hv = hover(12, 128, fw + 4, 12);
+            txt(g, f, 14, 130, hv ? shadeAcc(0.2F) : acc, 1, 0, 104);
+            g.fill(14, 139, 14 + fw, 140, hv ? shadeAcc(0.2F) : acc);
+            hit(12, 128, fw + 4, 12, this::startReset, true);
+        }
+        Runnable cancel = reset ? () -> { resetting = false; stage = 0; input.setLength(0); viewAt = Util.getMillis(); }
+                : chpin ? () -> go(View.HOME) : this::onClose;
+        ghost(g, 14, 148, 60, 18, tr(chpin ? "gui.cash.cancel" : "gui.cash.exit"), true, cancel);
         keypad(g, 128, 34);
     }
 

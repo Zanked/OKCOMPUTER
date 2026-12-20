@@ -114,6 +114,20 @@ public final class AtmServer {
                 result = AtmNet.R_PIN_CHANGED;
                 play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
             }
+            case AtmNet.RESET_PIN -> {
+                // забыли PIN: карта привязана к UUID игрока, поэтому владелец подтверждён самой игрой — можно задать новый
+                if (card.isEmpty() || !validPin(a.s1())) break;
+                CardData d = card.get(Cash.CARD_DATA.get());
+                if (d != null && !d.owner().equals(id)) break;
+                if (d == null) card.set(Cash.CARD_DATA.get(), new CardData(id, p.getGameProfile().getName()));
+                bank.setPin(id, a.s1());
+                bank.setName(id, p.getGameProfile().getName());
+                FAILS.remove(id);
+                LOCKED_UNTIL.remove(id);
+                SESSIONS.put(id, pos);
+                result = AtmNet.R_PIN_RESET;
+                play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
+            }
             case AtmNet.TRANSFER -> {
                 if (status != AtmNet.OK) break;
                 long cents = a.n();
@@ -146,7 +160,7 @@ public final class AtmServer {
         int tier = card.getItem() == Cash.CARD_GOLD.get() ? 1 : card.getItem() == Cash.CARD_BLACK.get() ? 2 : 0;
         long left = status == AtmNet.LOCKED ? Math.max(1, (LOCKED_UNTIL.getOrDefault(id, 0L) - p.serverLevel().getGameTime() + 19) / 20) : 0;
         PacketDistributor.sendToPlayer(p, new AtmNet.State(status, status == AtmNet.OK ? bank.balance(id) : 0, wallet(p),
-                d == null ? "" : d.name(), tier, d == null ? 0 : d.last4(), bank.hasPin(id), result, result == AtmNet.R_NONE && left > 0 ? left : arg, 0));
+                d == null ? "" : d.name(), tier, d == null ? 0 : d.last4(), bank.hasPin(id), result, result == AtmNet.R_NONE && left > 0 ? left : arg, (int) left));
         if (status == AtmNet.OK) PacketDistributor.sendToPlayer(p, new AtmNet.History(bank.history(id)));
     }
 

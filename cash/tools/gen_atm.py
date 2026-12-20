@@ -213,7 +213,7 @@ def atlas(name):
     x, y, w, h = REG["reader_f"]
     rect("reader_f", light)
     for xx in range(1, w - 2): px[x + xx, y] = hexc("1E2129")
-    px[x + w - 2, y] = hexc("57C27A")
+    px[x + w - 1, y] = hexc("57C27A")
     for xx in range(w): px[x + xx, y + 1] = dk(light, 0.06)
     # глазок
     rect("cam", hexc("1E2129")); x, y, w, h = REG["cam"]

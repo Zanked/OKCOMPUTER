@@ -28,6 +28,8 @@ import org.joml.Matrix4f;
  * «вставьте карту»). Остальные банкоматы ничего не рисуют — их экран в покое запечён в модель и анимирован текстурой.
  */
 public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
+    private static final float CARD_S = 0.24F;
+
     public AtmRenderer(BlockEntityRendererProvider.Context ctx) {}
 
     @Override
@@ -92,10 +94,12 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
         float c = AtmFx.cardOut();
         if (c >= 0) {                                                 // карта лежит плашмя и уходит в щель картридера (+z)
             pose.pushPose();
-            float zc = AtmGeo.READER_Z - 0.4F + 0.97F - c * 1.9F;
+            // карта 8.56 x 5.4 px модели, в масштабе 0.24 — 2.05 x 1.3: уже щели (2.1). Вставлена — торчит 0.15 px.
+            float half = 5.4F * CARD_S / 2;
+            float zc = AtmGeo.READER_Z - 0.15F + half - c * 1.6F;
             pose.translate(AtmGeo.READER_X / 16F, AtmGeo.READER_Y / 16F, zc / 16F);
-            pose.mulPose(Axis.XP.rotationDegrees(90));
-            pose.scale(0.36F, 0.36F, 0.36F);
+            pose.mulPose(Axis.XP.rotationDegrees(-90));                // лицом вверх, чипом наружу
+            pose.scale(CARD_S, CARD_S, CARD_S);
             ir.renderStatic(AtmFx.card, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), 0);
             pose.popPose();
         }
@@ -104,7 +108,7 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
             pose.pushPose();
             float zc = AtmGeo.CASH_Z + 1.06F - b * 2.2F;
             pose.translate(AtmGeo.CASH_X / 16F, AtmGeo.CASH_Y / 16F, zc / 16F);
-            pose.mulPose(Axis.XP.rotationDegrees(90));
+            pose.mulPose(Axis.XP.rotationDegrees(-90));
             pose.scale(0.33F, 0.33F, 0.33F);
             ir.renderStatic(AtmFx.bill, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), 0);
             pose.popPose();

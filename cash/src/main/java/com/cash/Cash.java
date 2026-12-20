@@ -6,6 +6,7 @@ import com.cash.bank.CardData;
 import com.cash.block.AtmBlock;
 import com.cash.block.AtmBlockEntity;
 import com.cash.block.VendingBlock;
+import com.cash.block.VendingBlockEntity;
 import com.cash.item.SodaItem;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -114,6 +115,10 @@ public class Cash {
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<AtmBlockEntity>> ATM_BE = BLOCK_ENTITIES.register("atm",
             () -> BlockEntityType.Builder.of(AtmBlockEntity::new, ATMS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<VendingBlockEntity>> VENDING_BE = BLOCK_ENTITIES.register("vending",
+            () -> BlockEntityType.Builder.of(VendingBlockEntity::new, VENDING.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
 
     static {
         atm("cream", MapColor.SAND);

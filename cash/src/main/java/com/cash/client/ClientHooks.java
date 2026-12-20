@@ -27,5 +27,11 @@ public final class ClientHooks {
         if (Minecraft.getInstance().screen instanceof AtmScreen a) a.onHistory(entries);
     }
 
+    public static void vend(com.cash.bank.VendNet.State s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof VendingScreen v && v.at(s.pos())) v.onState(s);
+        else if (mc.level != null && s.result() == com.cash.bank.VendNet.R_NONE) mc.setScreen(new VendingScreen(s));
+    }
+
     private ClientHooks() {}
 }

@@ -229,6 +229,28 @@ def generate(root, mod="cash"):
         soda_sprite(c).save(f"{A_}/textures/item/soda_{f}.png")
         wjson(f"{A_}/models/item/soda_{f}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{mod}:item/soda_{f}"}})
         ru[f"item.{mod}.soda_{f}"] = f"Газировка «{r}»"; en[f"item.{mod}.soda_{f}"] = f"{e} soda"
+    ru.update({"gui.cash.vending": "Торговый автомат", "gui.cash.v_cash": "Наличные: %s", "gui.cash.v_card": "Карта: %s",
+               "gui.cash.v_no_card_short": "Карты нет", "gui.cash.v_empty": "Автомат пуст", "gui.cash.v_pick": "Выберите товар слева",
+               "gui.cash.v_pack": "В покупке: %s шт.", "gui.cash.v_each": "Цена: %s", "gui.cash.v_total": "Итого: %s",
+               "gui.cash.v_pay_card": "Картой", "gui.cash.v_pay_cash": "Наличными", "gui.cash.v_bought": "Куплено за %s",
+               "gui.cash.v_no_card": "Нужна своя привязанная карта", "gui.cash.v_added": "Товар добавлен", "gui.cash.v_removed": "Товар убран",
+               "gui.cash.v_price": "Новая цена: %s", "gui.cash.v_full": "Не больше %s товаров", "gui.cash.v_empty_hand": "Возьмите предмет в руку",
+               "gui.cash.v_denied": "Только для админов", "gui.cash.v_bad_price": "Неверная цена", "gui.cash.v_setup": "Настройка",
+               "gui.cash.v_done": "Готово", "gui.cash.v_setup_title": "Настройка витрины",
+               "gui.cash.v_setup_hint": "«+» — предмет из руки. Выручка идёт на ваш счёт.",
+               "gui.cash.v_add": "Из руки", "gui.cash.v_price_label": "Цена за покупку", "gui.cash.v_save": "Сохранить",
+               "gui.cash.v_remove": "Убрать товар", "gui.cash.h5": "Продажа: %s", "gui.cash.s5": "Продажа"})
+    en.update({"gui.cash.vending": "Vending machine", "gui.cash.v_cash": "Cash: %s", "gui.cash.v_card": "Card: %s",
+               "gui.cash.v_no_card_short": "No card", "gui.cash.v_empty": "The machine is empty", "gui.cash.v_pick": "Pick an item on the left",
+               "gui.cash.v_pack": "Per purchase: %s pcs", "gui.cash.v_each": "Price: %s", "gui.cash.v_total": "Total: %s",
+               "gui.cash.v_pay_card": "By card", "gui.cash.v_pay_cash": "In cash", "gui.cash.v_bought": "Bought for %s",
+               "gui.cash.v_no_card": "You need your own linked card", "gui.cash.v_added": "Item added", "gui.cash.v_removed": "Item removed",
+               "gui.cash.v_price": "New price: %s", "gui.cash.v_full": "At most %s items", "gui.cash.v_empty_hand": "Hold an item in your hand",
+               "gui.cash.v_denied": "Admins only", "gui.cash.v_bad_price": "Invalid price", "gui.cash.v_setup": "Setup",
+               "gui.cash.v_done": "Done", "gui.cash.v_setup_title": "Shelf setup",
+               "gui.cash.v_setup_hint": "\"+\" adds the item in your hand. Sales go to your account.",
+               "gui.cash.v_add": "From hand", "gui.cash.v_price_label": "Price per purchase", "gui.cash.v_save": "Save",
+               "gui.cash.v_remove": "Remove item", "gui.cash.h5": "Sale: %s", "gui.cash.s5": "Sale"})
     ru.update({"msg.cash.vending_need": "Нужно %s: наличные в инвентаре или своя карта в руке", "msg.cash.vending_card": "%s — оплачено картой, %s",
                "msg.cash.vending_cash": "%s — оплачено наличными, %s", "gui.cash.h4": "Покупка: %s", "gui.cash.s4": "Покупка"})
     en.update({"msg.cash.vending_need": "Costs %s: carry cash or hold your own card", "msg.cash.vending_card": "%s — paid by card, %s",

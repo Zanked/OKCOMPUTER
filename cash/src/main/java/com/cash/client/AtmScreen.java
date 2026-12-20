@@ -931,7 +931,7 @@ public class AtmScreen extends Screen {
     }
 
     private static boolean plus(Bank.Entry e) {
-        return e.kind() == Bank.K_DEPOSIT || e.kind() == Bank.K_RECEIVED;
+        return e.kind() == Bank.K_DEPOSIT || e.kind() == Bank.K_RECEIVED || e.kind() == Bank.K_SALE;
     }
 
     private static String signed(Bank.Entry e) {
@@ -939,11 +939,11 @@ public class AtmScreen extends Screen {
     }
 
     private static String label(Bank.Entry e) {
-        return tr("gui.cash.h" + Math.max(0, Math.min(4, e.kind())), e.other());
+        return tr("gui.cash.h" + Math.max(0, Math.min(5, e.kind())), e.other());
     }
 
     private static String shortLabel(Bank.Entry e) {
-        return e.kind() == Bank.K_SENT || e.kind() == Bank.K_RECEIVED ? e.other() : tr("gui.cash.s" + Math.max(0, Math.min(4, e.kind())));
+        return e.kind() == Bank.K_SENT || e.kind() == Bank.K_RECEIVED ? e.other() : tr("gui.cash.s" + Math.max(0, Math.min(5, e.kind())));
     }
 
     private int countOf(Item item) {

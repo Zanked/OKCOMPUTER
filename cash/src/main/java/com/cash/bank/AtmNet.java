@@ -79,6 +79,7 @@ public final class AtmNet {
         r.playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.open(p.pos())));
         r.playToClient(State.TYPE, State.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.state(p)));
         r.playToClient(History.TYPE, History.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.history(p.entries())));
+        VendNet.register(r);
         r.playToServer(Action.TYPE, Action.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) AtmServer.handle(sp, p);
         }));

@@ -240,11 +240,45 @@ public final class AtmServer {
         return sum;
     }
 
-    /** Оплата наличными со сдачей: забирает все деньги и возвращает разницу крупными купюрами. false — не хватает. */
+    /**
+     * Оплата наличными. Берём купюры и монеты от крупных к мелким, не превышая остатка; если точно набрать не вышло,
+     * добавляем одну самую мелкую из оставшихся (она гарантированно больше остатка) и отдаём сдачу.
+     * Итог всегда ровно cents: взятое - сдача = цена. false — денег не хватает (инвентарь не тронут).
+     */
     public static boolean payCash(ServerPlayer p, long cents) {
+        if (cents <= 0) return true;
         if (wallet(p) < cents) return false;
-        long taken = takeCash(p, null, false);
-        if (taken > cents) giveCash(p, taken - cents);
+        Inventory inv = p.getInventory();
+        int size = inv.getContainerSize();
+        java.util.List<Integer> slots = new java.util.ArrayList<>();
+        for (int i = 0; i < size; i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof MoneyItem m && !m.isCard()) slots.add(i);
+        }
+        slots.sort((x, y) -> Long.compare(((MoneyItem) inv.getItem(y).getItem()).cents(), ((MoneyItem) inv.getItem(x).getItem()).cents()));
+        int[] take = new int[size];
+        long remaining = cents;
+        for (int i : slots) {
+            long v = ((MoneyItem) inv.getItem(i).getItem()).cents();
+            int n = (int) Math.min(inv.getItem(i).getCount(), remaining / v);
+            take[i] = n;
+            remaining -= n * v;
+        }
+        long change = 0;
+        if (remaining > 0) {
+            int best = -1;
+            long bestV = Long.MAX_VALUE;
+            for (int i : slots) {
+                long v = ((MoneyItem) inv.getItem(i).getItem()).cents();
+                if (take[i] < inv.getItem(i).getCount() && v >= remaining && v < bestV) { best = i; bestV = v; }
+            }
+            if (best < 0) return false;                                      // невозможно при wallet >= cents, но на всякий случай
+            take[best]++;
+            change = bestV - remaining;
+        }
+        for (int i : slots) if (take[i] > 0) inv.getItem(i).shrink(take[i]);
+        inv.setChanged();
+        if (change > 0) giveCash(p, change);
         return true;
     }
 

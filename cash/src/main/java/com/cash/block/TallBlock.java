@@ -97,7 +97,7 @@ public abstract class TallBlock extends HorizontalDirectionalBlock {
         return (lower ? lowerShapes : upperShapes).get(state.getValue(FACING));
     }
 
-    protected static VoxelShape rotateFromNorth(VoxelShape shape, Direction to) {
+    public static VoxelShape rotateFromNorth(VoxelShape shape, Direction to) {
         int times = Math.floorMod(to.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
         VoxelShape[] buf = {shape, Shapes.empty()};
         for (int i = 0; i < times; i++) {

@@ -1,33 +1,18 @@
 {
  "variants": {
-  "facing=north,half=lower": {
-   "model": "cash:block/vending_honey_lower"
+  "facing=north": {
+   "model": "cash:block/vending_honey"
   },
-  "facing=north,half=upper": {
-   "model": "cash:block/vending_honey_upper"
-  },
-  "facing=east,half=lower": {
-   "model": "cash:block/vending_honey_lower",
+  "facing=east": {
+   "model": "cash:block/vending_honey",
    "y": 90
   },
-  "facing=east,half=upper": {
-   "model": "cash:block/vending_honey_upper",
-   "y": 90
-  },
-  "facing=south,half=lower": {
-   "model": "cash:block/vending_honey_lower",
+  "facing=south": {
+   "model": "cash:block/vending_honey",
    "y": 180
   },
-  "facing=south,half=upper": {
-   "model": "cash:block/vending_honey_upper",
-   "y": 180
-  },
-  "facing=west,half=lower": {
-   "model": "cash:block/vending_honey_lower",
-   "y": 270
-  },
-  "facing=west,half=upper": {
-   "model": "cash:block/vending_honey_upper",
+  "facing=west": {
+   "model": "cash:block/vending_honey",
    "y": 270
   }
  }

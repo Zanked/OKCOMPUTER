@@ -1,0 +1,9 @@
+{
+ "replace": false,
+ "values": [
+  "cash:atm_cream",
+  "cash:atm_honey",
+  "cash:atm_sky",
+  "cash:atm_sakura"
+ ]
+}

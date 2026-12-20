@@ -1,5 +1,7 @@
 package com.cash.item;
 
+import com.cash.Cash;
+import com.cash.bank.CardData;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -21,6 +23,15 @@ public class MoneyItem extends Item {
         return cents;
     }
 
+    public boolean isCard() {
+        return cents == 0;
+    }
+
+    /** «$12.50» — для баланса, всегда с центами. */
+    public static String usd(long cents) {
+        return String.format(Locale.ROOT, "$%d.%02d", cents / 100, cents % 100);
+    }
+
     /** «25¢», «$5», «$12.50». */
     public static String format(long cents) {
         if (cents < 100) return cents + "¢";
@@ -31,7 +42,13 @@ public class MoneyItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tip, TooltipFlag flag) {
         if (cents == 0) {
-            tip.add(Component.translatable("tooltip.cash.card").withStyle(ChatFormatting.GRAY));
+            CardData d = stack.get(Cash.CARD_DATA.get());
+            if (d == null) {
+                tip.add(Component.translatable("tooltip.cash.card_free").withStyle(ChatFormatting.GRAY));
+            } else {
+                tip.add(Component.translatable("tooltip.cash.card_owner", d.name()).withStyle(ChatFormatting.AQUA));
+                tip.add(Component.literal("•••• " + d.last4()).withStyle(ChatFormatting.DARK_GRAY));
+            }
             return;
         }
         tip.add(Component.translatable("tooltip.cash.value", format(cents)).withStyle(ChatFormatting.GREEN));

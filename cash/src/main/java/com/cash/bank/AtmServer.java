@@ -1,0 +1,245 @@
+package com.cash.bank;
+
+import com.cash.Cash;
+import com.cash.block.AtmBlock;
+import com.cash.item.MoneyItem;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** Вся логика банкомата на сервере: поиск карты, PIN, внесение и выдача наличных. */
+public final class AtmServer {
+    private static final int MAX_TRIES = 3;
+    private static final long LOCK_TICKS = 20L * 60;
+    private static final long MAX_WITHDRAW = 1_000_000;                       // $10 000 за операцию
+    /** Номиналы для выдачи, по убыванию (в центах). */
+    private static final long[] DENOMS = {10000, 5000, 2000, 1000, 500, 100, 25, 10, 5, 1};
+
+    private static final Map<UUID, BlockPos> SESSIONS = new HashMap<>();
+    private static final Map<UUID, Integer> FAILS = new HashMap<>();
+    private static final Map<UUID, Long> LOCKED_UNTIL = new HashMap<>();
+
+    public static void handle(ServerPlayer p, AtmNet.Action a) {
+        ServerLevel level = p.serverLevel();
+        BlockPos pos = a.pos();
+        if (!level.isLoaded(pos) || !AtmBlock.isLowerAtm(level.getBlockState(pos))
+                || p.position().distanceToSqr(Vec3.atCenterOf(pos.above())) > 64) {
+            SESSIONS.remove(p.getUUID());
+            return;
+        }
+        UUID id = p.getUUID();
+        if (a.type() == AtmNet.LOGOUT) {
+            SESSIONS.remove(id);
+            return;
+        }
+        Bank bank = Bank.get(p.server);
+        ItemStack card = findCard(p);
+        int result = AtmNet.R_NONE;
+        long arg = 0;
+        int status = status(p, card);
+        boolean session = SESSIONS.containsKey(id) && pos.equals(SESSIONS.get(id)) && status == AtmNet.NEED_PIN;
+        if (session) status = AtmNet.OK;
+
+        switch (a.type()) {
+            case AtmNet.ACTIVATE -> {
+                if (card.isEmpty() || card.get(Cash.CARD_DATA.get()) != null || !validPin(a.s1())) break;
+                if (locked(p)) { result = AtmNet.R_LOCKED; break; }
+                if (bank.hasPin(id) && !bank.checkPin(id, a.s1())) { result = failPin(p); arg = remaining(p); break; }
+                if (!bank.hasPin(id)) bank.setPin(id, a.s1());
+                card.set(Cash.CARD_DATA.get(), new CardData(id, p.getGameProfile().getName()));
+                FAILS.remove(id);
+                SESSIONS.put(id, pos);
+                result = AtmNet.R_ACTIVATED;
+                play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
+            }
+            case AtmNet.LOGIN -> {
+                if (status != AtmNet.NEED_PIN || !validPin(a.s1())) break;
+                if (bank.checkPin(id, a.s1())) {
+                    FAILS.remove(id);
+                    SESSIONS.put(id, pos);
+                    play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F);
+                } else {
+                    result = failPin(p);
+                    arg = remaining(p);
+                }
+            }
+            case AtmNet.DEPOSIT -> {
+                if (status != AtmNet.OK) break;
+                int idx = (int) a.n();
+                if (idx >= Cash.MONEY.size()) break;
+                long taken = takeCash(p, idx < 0 ? null : Cash.MONEY.get(idx).get(), idx >= 0 && a.m() == 0);
+                if (taken <= 0) { result = AtmNet.R_NO_CASH; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (!bank.deposit(id, taken)) {
+                    giveCash(p, taken);
+                    result = AtmNet.R_TOO_MUCH;
+                    break;
+                }
+                result = AtmNet.R_DEPOSIT;
+                arg = taken;
+                play(level, pos, SoundEvents.ITEM_PICKUP, 0.8F);
+            }
+            case AtmNet.WITHDRAW -> {
+                if (status != AtmNet.OK) break;
+                long cents = a.n();
+                if (cents <= 0 || cents > MAX_WITHDRAW) { result = AtmNet.R_TOO_MUCH; break; }
+                if (!bank.withdraw(id, cents)) { result = AtmNet.R_NO_FUNDS; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                giveCash(p, cents);
+                result = AtmNet.R_WITHDRAW;
+                arg = cents;
+                play(level, pos, SoundEvents.DISPENSER_DISPENSE, 1.0F);
+            }
+            case AtmNet.CHANGE_PIN -> {
+                if (status != AtmNet.OK || !validPin(a.s1()) || !validPin(a.s2())) break;
+                if (!bank.checkPin(id, a.s1())) { result = failPin(p); arg = remaining(p); break; }
+                bank.setPin(id, a.s2());
+                result = AtmNet.R_PIN_CHANGED;
+                play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
+            }
+            default -> { }
+        }
+        send(p, card, bank, result, arg);
+    }
+
+    /** Состояние для клиента (также без действия — при открытии и обновлении). */
+    public static void send(ServerPlayer p, ItemStack card, Bank bank, int result, long arg) {
+        UUID id = p.getUUID();
+        int status = status(p, card);
+        if (status == AtmNet.NEED_PIN && SESSIONS.containsKey(id)) status = AtmNet.OK;
+        CardData d = card.isEmpty() ? null : card.get(Cash.CARD_DATA.get());
+        int tier = card.getItem() == Cash.CARD_GOLD.get() ? 1 : card.getItem() == Cash.CARD_BLACK.get() ? 2 : 0;
+        long left = status == AtmNet.LOCKED ? Math.max(1, (LOCKED_UNTIL.getOrDefault(id, 0L) - p.serverLevel().getGameTime() + 19) / 20) : 0;
+        PacketDistributor.sendToPlayer(p, new AtmNet.State(status, status == AtmNet.OK ? bank.balance(id) : 0, wallet(p),
+                d == null ? "" : d.name(), tier, d == null ? 0 : d.last4(), bank.hasPin(id), result, result == AtmNet.R_NONE && left > 0 ? left : arg, 0));
+    }
+
+    public static void open(ServerPlayer p, BlockPos lower) {
+        SESSIONS.remove(p.getUUID());
+        PacketDistributor.sendToPlayer(p, new AtmNet.Open(lower));
+        send(p, findCard(p), Bank.get(p.server), AtmNet.R_NONE, 0);
+    }
+
+    public static void forget(UUID id) {
+        SESSIONS.remove(id);
+        FAILS.remove(id);
+        LOCKED_UNTIL.remove(id);
+    }
+
+    private static int status(ServerPlayer p, ItemStack card) {
+        if (card.isEmpty()) return AtmNet.NO_CARD;
+        CardData d = card.get(Cash.CARD_DATA.get());
+        if (d == null) return locked(p) ? AtmNet.LOCKED : AtmNet.UNBOUND;
+        if (!d.owner().equals(p.getUUID())) return AtmNet.FOREIGN;
+        return locked(p) ? AtmNet.LOCKED : AtmNet.NEED_PIN;
+    }
+
+    private static boolean locked(ServerPlayer p) {
+        Long until = LOCKED_UNTIL.get(p.getUUID());
+        if (until == null) return false;
+        if (p.serverLevel().getGameTime() >= until) {
+            LOCKED_UNTIL.remove(p.getUUID());
+            FAILS.remove(p.getUUID());
+            return false;
+        }
+        return true;
+    }
+
+    private static int failPin(ServerPlayer p) {
+        UUID id = p.getUUID();
+        int f = FAILS.merge(id, 1, Integer::sum);
+        play(p.serverLevel(), p.blockPosition(), SoundEvents.VILLAGER_NO, 1.0F);
+        if (f >= MAX_TRIES) {
+            LOCKED_UNTIL.put(id, p.serverLevel().getGameTime() + LOCK_TICKS);
+            SESSIONS.remove(id);
+            return AtmNet.R_LOCKED;
+        }
+        return AtmNet.R_BAD_PIN;
+    }
+
+    private static int remaining(ServerPlayer p) {
+        return Math.max(0, MAX_TRIES - FAILS.getOrDefault(p.getUUID(), 0));
+    }
+
+    private static boolean validPin(String s) {
+        if (s == null || s.length() != 4) return false;
+        for (int i = 0; i < 4; i++) if (s.charAt(i) < '0' || s.charAt(i) > '9') return false;
+        return true;
+    }
+
+    /** Первая карта: сначала основная рука, потом вторая, потом инвентарь. */
+    public static ItemStack findCard(ServerPlayer p) {
+        if (isCard(p.getMainHandItem())) return p.getMainHandItem();
+        if (isCard(p.getOffhandItem())) return p.getOffhandItem();
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) if (isCard(inv.getItem(i))) return inv.getItem(i);
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isCard(ItemStack s) {
+        return !s.isEmpty() && s.getItem() instanceof MoneyItem m && m.isCard();
+    }
+
+    public static long wallet(ServerPlayer p) {
+        long sum = 0;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (!s.isEmpty() && s.getItem() instanceof MoneyItem m && !m.isCard()) sum += m.cents() * s.getCount();
+        }
+        return sum;
+    }
+
+    /** Забирает наличные из инвентаря. item == null — все; one — только один предмет. Возвращает сумму в центах. */
+    private static long takeCash(ServerPlayer p, Item item, boolean one) {
+        long sum = 0;
+        Inventory inv = p.getInventory();
+        for (int i = 0; i < inv.getContainerSize(); i++) {
+            ItemStack s = inv.getItem(i);
+            if (s.isEmpty() || !(s.getItem() instanceof MoneyItem m) || m.isCard()) continue;
+            if (item != null && s.getItem() != item) continue;
+            int n = one ? 1 : s.getCount();
+            sum += m.cents() * n;
+            s.shrink(n);
+            if (one) break;
+        }
+        inv.setChanged();
+        return sum;
+    }
+
+    /** Выдаёт сумму наличными, крупными купюрами вперёд; что не влезло — падает под ноги. */
+    private static void giveCash(ServerPlayer p, long cents) {
+        List<Item> items = Cash.MONEY.stream().map(h -> (Item) h.get()).toList();
+        for (long d : DENOMS) {
+            long n = cents / d;
+            if (n <= 0) continue;
+            cents -= n * d;
+            Item item = null;
+            for (Item it : items) if (((MoneyItem) it).cents() == d) { item = it; break; }
+            if (item == null) continue;
+            while (n > 0) {
+                int take = (int) Math.min(n, 64);
+                ItemStack st = new ItemStack(item, take);
+                p.getInventory().add(st);
+                if (!st.isEmpty()) p.drop(st, false);
+                n -= take;
+            }
+        }
+    }
+
+    private static void play(ServerLevel level, BlockPos pos, SoundEvent ev, float pitch) {
+        level.playSound(null, pos, ev, SoundSource.BLOCKS, 0.6F, pitch);
+    }
+
+    private AtmServer() {}
+}

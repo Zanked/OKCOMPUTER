@@ -508,12 +508,49 @@ import glob
 for f in glob.glob(f"{D_}/recipe/*.json"): os.remove(f)
 for k, v in R.items(): wjson(f"{D_}/recipe/{k}.json", v)
 
+
+UI_RU = {
+    "gui.cash.bank": "МОНЕТА БАНК", "gui.cash.insert": "Вставьте карту", "gui.cash.insert_hint": "Держите карту в руке или в инвентаре",
+    "gui.cash.new_card": "Новая карта", "gui.cash.set_pin": "Придумайте PIN-код из 4 цифр", "gui.cash.repeat_pin": "Повторите PIN-код",
+    "gui.cash.pin_enter_bind": "Введите ваш PIN, чтобы привязать карту", "gui.cash.pin_mismatch": "PIN-коды не совпали",
+    "gui.cash.foreign": "Эта карта принадлежит %s", "gui.cash.enter_pin": "Введите PIN-код", "gui.cash.locked": "Карта заблокирована ещё на %s с",
+    "gui.cash.balance": "Баланс", "gui.cash.cash_on_hand": "Наличные: %s", "gui.cash.deposit": "Внести", "gui.cash.withdraw": "Снять",
+    "gui.cash.change_pin": "Сменить PIN", "gui.cash.exit": "Выйти", "gui.cash.back": "Назад", "gui.cash.deposit_all": "Внести всё",
+    "gui.cash.deposit_hint": "Нажмите на номинал (Shift: одну штуку)", "gui.cash.withdraw_hint": "Выберите сумму или введите свою",
+    "gui.cash.custom_amount": "Другая сумма: $%s", "gui.cash.old_pin": "Введите текущий PIN", "gui.cash.new_pin": "Введите новый PIN",
+    "gui.cash.confirm_pin": "Повторите новый PIN", "gui.cash.r_deposit": "Внесено %s", "gui.cash.r_withdraw": "Выдано %s",
+    "gui.cash.r_bad_pin": "Неверный PIN. Попыток: %s", "gui.cash.r_no_funds": "Недостаточно средств", "gui.cash.r_no_cash": "Нет наличных",
+    "gui.cash.r_pin_changed": "PIN-код изменён", "gui.cash.r_activated": "Карта привязана к вам", "gui.cash.r_locked": "Слишком много попыток",
+    "gui.cash.r_fail": "Операция не выполнена", "gui.cash.r_too_much": "Слишком большая сумма",
+    "gui.cash.tier0": "Классическая", "gui.cash.tier1": "Золотая", "gui.cash.tier2": "Чёрная",
+}
+UI_EN = {
+    "gui.cash.bank": "COIN BANK", "gui.cash.insert": "Insert your card", "gui.cash.insert_hint": "Hold the card or keep it in your inventory",
+    "gui.cash.new_card": "New card", "gui.cash.set_pin": "Choose a 4-digit PIN", "gui.cash.repeat_pin": "Repeat your PIN",
+    "gui.cash.pin_enter_bind": "Enter your PIN to link this card", "gui.cash.pin_mismatch": "PINs do not match",
+    "gui.cash.foreign": "This card belongs to %s", "gui.cash.enter_pin": "Enter your PIN", "gui.cash.locked": "Card locked for %s s",
+    "gui.cash.balance": "Balance", "gui.cash.cash_on_hand": "Cash on hand: %s", "gui.cash.deposit": "Deposit", "gui.cash.withdraw": "Withdraw",
+    "gui.cash.change_pin": "Change PIN", "gui.cash.exit": "Exit", "gui.cash.back": "Back", "gui.cash.deposit_all": "Deposit all",
+    "gui.cash.deposit_hint": "Click a denomination (Shift: one piece)", "gui.cash.withdraw_hint": "Pick an amount or type your own",
+    "gui.cash.custom_amount": "Other amount: $%s", "gui.cash.old_pin": "Enter your current PIN", "gui.cash.new_pin": "Enter a new PIN",
+    "gui.cash.confirm_pin": "Repeat the new PIN", "gui.cash.r_deposit": "Deposited %s", "gui.cash.r_withdraw": "Dispensed %s",
+    "gui.cash.r_bad_pin": "Wrong PIN. Attempts left: %s", "gui.cash.r_no_funds": "Insufficient funds", "gui.cash.r_no_cash": "No cash to deposit",
+    "gui.cash.r_pin_changed": "PIN changed", "gui.cash.r_activated": "Card linked to you", "gui.cash.r_locked": "Too many attempts",
+    "gui.cash.r_fail": "Operation failed", "gui.cash.r_too_much": "Amount too large",
+    "gui.cash.tier0": "Classic", "gui.cash.tier1": "Gold", "gui.cash.tier2": "Black",
+}
+
 # ------------------------------------------------------------------ тексты
 ru = {f"item.{MOD}.{n}": r for n, r, e, t, v in items}
 en = {f"item.{MOD}.{n}": e for n, r, e, t, v in items}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_atm
+atm_ru, atm_en = gen_atm.generate(root)
+ru.update(atm_ru); en.update(atm_en)
+ru.update(UI_RU); en.update(UI_EN)
 ru.update({"itemGroup.cash.money": "Деньги", "tooltip.cash.value": "Номинал: %s", "tooltip.cash.total": "Всего: %s",
-           "tooltip.cash.card": "Привяжите к банку в компьютере"})
+           "tooltip.cash.card_free": "Не активирована: вставьте в банкомат", "tooltip.cash.card_owner": "Владелец: %s"})
 en.update({"itemGroup.cash.money": "Cash", "tooltip.cash.value": "Value: %s", "tooltip.cash.total": "Total: %s",
-           "tooltip.cash.card": "Link it to a bank in your computer"})
+           "tooltip.cash.card_free": "Not activated: use it at an ATM", "tooltip.cash.card_owner": "Owner: %s"})
 wjson(f"{A_}/lang/ru_ru.json", ru); wjson(f"{A_}/lang/en_us.json", en)
 print(f"items {len(items)}, recipes {len(R)}")

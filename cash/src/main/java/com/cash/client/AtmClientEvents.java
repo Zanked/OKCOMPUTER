@@ -1,7 +1,6 @@
 package com.cash.client;
 
 import com.cash.Cash;
-import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
@@ -19,18 +18,22 @@ public final class AtmClientEvents {
     public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
         if (!AtmCamera.active()) return;
         float v = AtmCamera.value();
-        Camera cam = event.getCamera();
-        Vec3 p = cam.getPosition(), t = AtmCamera.target();
-        cam.setPosition(new Vec3(Mth.lerp(v, p.x, t.x), Mth.lerp(v, p.y, t.y), Mth.lerp(v, p.z, t.z)));
-        event.setYaw(Mth.rotLerp(v, event.getYaw(), AtmCamera.yaw()));
-        event.setPitch(Mth.lerp(v, event.getPitch(), AtmCamera.pitch()));
+        Vec3 p = event.getCamera().getPosition(), t = AtmCamera.target();
+        double dx = t.x - p.x, dy = t.y - p.y, dz = t.z - p.z;
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F;
+        float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        event.setYaw(Mth.rotLerp(v, event.getYaw(), yaw));
+        event.setPitch(Mth.lerp(v, event.getPitch(), pitch));
         event.setRoll(Mth.lerp(v, event.getRoll(), 0F));
     }
 
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
-        if (!AtmCamera.active()) return;
-        event.setFOV(Mth.lerp(AtmCamera.value(), event.getFOV(), AtmCamera.fov()));
+        if (!AtmCamera.active() || !event.usedConfiguredFov()) return;
+        Vec3 p = event.getCamera().getPosition();
+        double target = AtmCamera.fovFor(p.distanceTo(AtmCamera.target()));
+        double fov = event.getFOV();
+        event.setFOV(Mth.lerp(AtmCamera.value(), fov, Math.min(fov, target)));
     }
 
     /** Матрицы кадра — чтобы переводить мышь в пиксели экрана банкомата. */

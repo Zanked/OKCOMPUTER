@@ -9,13 +9,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class AtmGeo {
     public static final float TILT = 22.5F;
-    public static final float OY = 19.8F, OZ = 6.6F;
+    public static final float OY = 20.6F, OZ = 6.6F;
     public static final float GX0 = 4.5F, GX1 = 11.5F, GT0 = 0.35F, GT1 = 5.6F;
     /** Лицевая плоскость стекла относительно оси (к зрителю — минус). */
     public static final float GZ = -0.05F;
     public static final double SCREEN_W = (GX1 - GX0) / 16.0, SCREEN_H = (GT1 - GT0) / 16.0;
     /** Картридер (щель спереди) и щель выдачи наличных, в 1/16. */
-    public static final float READER_X = 10.3F, READER_Y = 20.5F, READER_Z = 3.9F;
+    public static final float READER_X = 10.3F, READER_Y = 20.25F, READER_Z = 3.5F;
     public static final float CASH_X = 8.0F, CASH_Y = 12.65F, CASH_Z = 3.2F;
 
     /** Точка в плоскости стекла: x и t (вдоль наклона) в 1/16, dz — сдвиг по нормали в 1/16. Результат — блок модели (север), в блоках. */

@@ -21,7 +21,7 @@ DYE = {"cream": "minecraft:white_dye", "honey": "minecraft:yellow_dye", "sky": "
 
 # ---------------------------------------------------------------- стекло (то же в AtmGeo.java)
 TILT = 22.5
-O_Y, O_Z = 19.8, 6.6            # ось наклона: нижняя передняя кромка рамки
+O_Y, O_Z = 20.6, 6.6            # ось наклона: нижняя передняя кромка рамки
 GX0, GX1 = 4.5, 11.5            # стекло по x
 GT0, GT1 = 0.35, 5.6            # стекло вдоль наклона (от оси)
 BEZ = (3.9, 12.1, 6.0)          # рамка: x0, x1, высота вдоль наклона
@@ -275,18 +275,19 @@ def build():
         E("panel", (3.6, 9.4, 3.2), (12.4, 15.4, 3.5), dict(all6("trim"), north=F("panel"))),
         E("deck", (2.5, 18.5, 3.0), (13.5, 19.8, 12.5), {"north": F("lip"), "east": F("body"), "west": F("body"), "south": F("body"),
                                                         "up": F("light"), "down": F("shade")}),
-        E("keypad", (4.0, 19.8, 3.7), (7.4, 20.4, 6.3), dict(all6("trim"), up=F("keypad"))),
-        E("reader", (8.6, 19.8, 3.9), (12.0, 20.8, 6.3), dict(all6("light"), up=F("reader"), north=F("reader_f"))),
+        E("keypad", (4.0, 19.8, 3.4), (7.4, 20.3, 5.4), dict(all6("trim"), up=F("keypad"))),
+        E("reader", (8.6, 19.8, 3.5), (12.0, 20.5, 5.6), dict(all6("light"), up=F("reader"), north=F("reader_f"))),
         E("cheek_l", (2.5, 19.8, 3.5), (3.6, 27.6, 12.5), dict(all6("body"), east=F("cheek"))),
         E("cheek_r", (12.4, 19.8, 3.5), (13.5, 27.6, 12.5), dict(all6("body"), west=F("cheek", flip=True))),
         E("niche", (3.6, 19.8, 9.4), (12.4, 27.6, 12.5), dict(all6("body"), north=F("niche"))),
         E("hood", (2.5, 27.6, 3.3), (13.5, 31.0, 12.5), {"north": F("hood_f"), "south": F("hood_s"), "east": F("hood_s", flip=True), "west": F("hood_s"),
                                                         "up": F("light"), "down": F("shade")}),
         E("camera", (7.4, 29.0, 3.1), (8.6, 30.2, 3.3), dict(all6("dark"), north=F("cam"))),
+        E("ledge", (3.9, 19.8, 6.2), (12.1, O_Y, 9.4), dict(all6("light"), north=F("shade"))),
         # наклонный экран: рамка и стекло вращаются вокруг нижней передней кромки
         E("bezel", (BEZ[0], O_Y, O_Z), (BEZ[1], O_Y + BEZ[2], O_Z + 0.6), all6("bezel"), rot),
         E("glass", (GX0, O_Y + GT0, O_Z - 0.05), (GX1, O_Y + GT1, O_Z), {"north": F("full", "#screen")}, rot,
-          {"neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}}),
+          {"shade": False, "neoforge_data": {"block_light": 15, "sky_light": 15, "ambient_occlusion": False}}),
     ]
     return els
 

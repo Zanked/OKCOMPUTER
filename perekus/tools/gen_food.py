@@ -98,17 +98,17 @@ def dots(paint, color, salt, density=0.05):
     return p_
 
 
-BUN_C = ("FBE2A0", "F2C273", "E39E4E", "C97A35", "A85E28")
-LETTUCE_C = ("D6EE9A", "B4DC6E", "8CC250", "6AA23C")
-TOMATO_C = ("F69A80", "E8604A", "CC3E30", "A42C24")
-PATTY_C = ("9A6448", "7A4A32", "5E3624", "43261A")
-CHEESE_C = ("FFE9A0", "FFD266", "F2B440")
+BUN_C = ("FFD27A", "F2A848", "DC8430", "B86222", "8A4416")
+LETTUCE_C = ("B4E06A", "86C640", "5EA02A", "3A761A")
+TOMATO_C = ("F2725A", "DC3C2C", "B4261C", "861A14")
+PATTY_C = ("7E4C30", "5E3420", "442414", "2C180C")
+CHEESE_C = ("FFD858", "F8B42A", "DC9018")
 WOOD_C = ("F2DCAE", "E6C690", "D4AC74", "BC9058")
 DARK_WOOD_C = ("8A5A3C", "6E4430", "573424", "40261A")
 PLATE_C = ("FFFFFF", "F8F5F0", "ECE7E0", "DAD3CB")
 RICE_C = ("FFFFFF", "F8F6F0", "ECE8DE")
-SALMON_C = ("FFD2BA", "FAA27A", "EE7E52", "D8663E")
-CRISP_C = ("F8D488", "E8AE58", "CE8A3A", "A86628")
+SALMON_C = ("FFC8A8", "F88E5E", "E66A38", "C24E24")
+CRISP_C = ("F6C25C", "DE9430", "BA6E1E", "8A4A12")
 
 
 def check(p, a="E24C48", b="FFF4EC", size=2):
@@ -116,6 +116,64 @@ def check(p, a="E24C48", b="FFF4EC", size=2):
     k = ((p.x // size) + (p.z // size if p.face in ("up", "down") else p.y // size)) % 2
     return lp.rgb(a) if k else lp.rgb(b)
 
+
+
+# ------------------------------------------------------------------------------------------------ 2D-спрайты
+def plane(f, t, sprite, rot=None, xz=None, salt=0):
+    """Плоскость (одна из сторон нулевой толщины) с рисунком sprite(u, v) -> цвет или None (прозрачно).
+    u — вдоль плоскости слева направо, v — сверху вниз; рисунок виден с обеих сторон."""
+    if abs(t[2] - f[2]) < 1e-6: faces, ua, va = ("north", "south"), 0, 1
+    elif abs(t[0] - f[0]) < 1e-6: faces, ua, va = ("east", "west"), 2, 1
+    else: faces, ua, va = ("up", "down"), 0, 2
+
+    def shader(x, y, z, face):
+        q = (x, y, z)
+        if rot: q = (*smooth.turn(x, z, -rot[0], rot[1], rot[2]),)[:1] + (y,) + (smooth.turn(x, z, -rot[0], rot[1], rot[2])[1],)
+        u = (q[ua] - f[ua]) / (t[ua] - f[ua])
+        v = (t[va] - q[va]) / (t[va] - f[va]) if va == 1 else (q[va] - f[va]) / (t[va] - f[va])
+        c = sprite(max(0.0, min(0.999, u)), max(0.0, min(0.999, v)), int(x * 2), int(y * 2), int(z * 2))
+        return (0, 0, 0, 0) if c is None else tuple(lp.rgb(c)) + (255,)
+    part = smooth.box(f, t, shader, faces, rot)
+    if xz: part["xz"] = xz
+    return [part]
+
+
+def leaf_sprite(u, v, x, y, z):
+    """Лист салата: волнистый край, светлая жилка, тень к краям."""
+    w = math.sin(math.pi * min(1, u * 1.05)) * 0.48 + (rnd(int(u * 14), 0, 0, 501) - 0.5) * 0.12
+    d = abs(v - 0.5)
+    if d > w: return None
+    if abs(v - 0.5) < 0.04 and 0.1 < u < 0.9: return "D2F08C"
+    k = d / max(0.01, w)
+    return grad(LETTUCE_C, 0.15 + k * 0.7 + (rnd(x, y, z, 502) - 0.5) * 0.2)
+
+
+def fries_sprite(u, v, x, y, z):
+    """Пучок картошки веером: 6 палочек, светлый левый край, подрумяненные кончики."""
+    for i, (base, lean, top) in enumerate(((0.18, -0.10, 0.10), (0.32, -0.04, 0.0), (0.46, 0.0, 0.06), (0.58, 0.04, 0.02), (0.72, 0.09, 0.12), (0.86, 0.14, 0.2))):
+        cx = base + lean * (1 - v)
+        if v >= top and abs(u - cx) < 0.065:
+            edge = (u - cx) / 0.065
+            t = 0.15 if edge < -0.4 else 0.55 if edge > 0.45 else 0.35
+            if v < top + 0.06: t = 0.6                                         # подрумяненный кончик
+            return grad(FRY_C, t + (rnd(x, y, z, 503) - 0.5) * 0.15)
+    return None
+
+
+def leaves_around(cx, y, cz, r, n=4, salt=510):
+    """Листья салата торчат из-под блюда в стороны (плоские, наклонены)."""
+    parts = []
+    for i in range(n):
+        ang = (45, -45, 45, -45, 0, 0)[i]
+        if i % 2 == 0:
+            x0, x1 = cx - r - 1.2, cx - r + 2.2
+            z = cz - r * 0.5 + i * r * 0.5
+            parts += plane([x0, y, z], [x1, y + 2.2, z], leaf_sprite, xz=("z", 22.5, [x1, y, z]))
+        else:
+            x0, x1 = cx + r - 2.2, cx + r + 1.2
+            z = cz - r * 0.4 + i * r * 0.4
+            parts += plane([x0, y, z], [x1, y + 2.2, z], leaf_sprite, xz=("z", -22.5, [x0, y, z]))
+    return parts
 
 # ------------------------------------------------------------------------------------------------ посуда
 def square_plate(x0=2.5, z0=2.5, x1=13.5, z1=13.5, sauce=None):
@@ -184,7 +242,7 @@ def toothpick(x, y, z, flag="E24C48"):
             + box(x + 0.12, y + 1.6, z - 0.05, x + 1.4, y + 2.4, z + 0.05, solid(flag), foot=False))
 
 
-FRY_C = ("FFF6C0", "FFE88A", "FFD660", "F6BE40", "E2A030")
+FRY_C = ("FFF0A0", "FFD858", "F8B82C", "DE961A", "B07014")
 
 
 def fry(x, y, z, length, axis, angle, salt):
@@ -206,26 +264,50 @@ def fries_bunch(x0, z0, n=7, y0=0.5, h=3.5, salt=240):
     return parts
 
 
+def crossed_fries(cx, y, cz, w=4.0, h=6.0):
+    """Картошка — два скрещённых спрайта, как в Cocricot."""
+    return (plane([cx - w / 2, y, cz], [cx + w / 2, y + h, cz], fries_sprite, rot=(45, cx, cz))
+            + plane([cx - w / 2, y, cz], [cx + w / 2, y + h, cz], fries_sprite, rot=(-45, cx, cz)))
+
+
+def nugget_pile(x0, z0, salt=520):
+    parts = []
+    for i, (dx, dz, dy) in enumerate(((0, 0, 0), (2.0, 0.3, 0), (0.8, 1.8, 0), (2.4, 2.0, 0), (1.3, 0.9, 0.8))):
+        x, z, y = x0 + dx, z0 + dz, 0.5 + dy
+        parts += box(x, y, z, x + 2.0, y + 0.9, z + 1.6, painted(CRISP_C, salt + i, 2, 0.45, 1.0), painted(CRISP_C, salt + 10 + i, 2, 0.3, 1.0),
+                     22.5 if i % 2 else -22.5)
+    return parts
+
+
 def burger():
-    return checker_basket(3.0, 3.5, 13.0, 12.5) + burger_core(4.0, 0.5, 5.0, 5.5, 5.0) + fries_bunch(10.0, 5.0) + toothpick(6.75, 5.5, 7.75)
+    """Бургер с картошкой фри в корзинке."""
+    return (checker_basket(3.0, 3.5, 13.0, 12.5) + leaves_around(6.75, 1.4, 7.75, 2.6, 2) + burger_core(4.0, 0.5, 5.0, 5.5, 5.0)
+            + crossed_fries(10.75, 0.5, 6.5, 4.0, 6.5) + toothpick(6.75, 5.5, 7.75))
+
+
+def burger_nuggets():
+    """Бургер с наггетсами и соусом в корзинке."""
+    sauce = box(10.25, 0.5, 9.5, 12.25, 1.75, 11.5, solid("F4F0E8"), lambda p: grad(TOMATO_C, 0.3 + soft(p, 530, 2) * 0.4))
+    return (checker_basket(3.0, 3.5, 13.0, 12.5) + leaves_around(6.25, 1.4, 8.0, 2.6, 2) + burger_core(3.75, 0.5, 5.25, 5.0, 4.75, 2)
+            + nugget_pile(8.75, 4.5) + sauce + toothpick(6.25, 5.25, 7.75, "F2C440"))
 
 
 def sandwich():
-    bread_top = dots(toasted(("F8E2B0", "EECB8A", "DCAE68", "C08A48"), 240, 0.25, 0.55), "C08A48", 241, 0.04)
+    bread_top = dots(toasted(("FBD88E", "F0B860", "DC9640", "B87428"), 240, 0.2, 0.6), "A86424", 241, 0.05)
 
     def side(p):
         ly = p.y / 2.0
         j = (rnd(p.x, p.z, 0, 242) - 0.5) * 0.3
-        if ly < 1.0: return grad(("F8E6C0", "EED6A4", "D8B47C"), 0.2 + soft(p, 243, 2) * 0.6)
+        if ly < 1.0: return grad(("D8B070", "BC9254", "9C7440"), 0.2 + soft(p, 243, 2) * 0.6)
         if ly < 1.6 + j: return grad(LETTUCE_C, soft(p, 244, 2))
         if ly < 2.2 + j: return grad(("FBD0C4", "F2B0A4", "E0907E"), soft(p, 245, 2))              # ветчина
         if ly < 2.7 + j: return grad(TOMATO_C, soft(p, 246, 2) * 0.8)
         if ly < 3.1 + j: return grad(CHEESE_C, soft(p, 247, 2))
-        return grad(("F8E6C0", "EED6A4", "D8B47C"), 0.1 + soft(p, 248, 2) * 0.6)
+        return grad(("D8B070", "BC9254", "9C7440"), 0.1 + soft(p, 248, 2) * 0.6)
     plate = square_plate(sauce=("FFC27A", "F49A48", "E2783A"))
     return (plate + moved(box(4.5, 0, 5.5, 10.5, 4.25, 10.0, side, bread_top), 0, 0.75, 0)
             + box(4.0, 2.4, 5.0, 11.0, 2.65, 10.5, lambda p: grad(LETTUCE_C, 0.2 + soft(p, 249, 2) * 0.7), lambda p: grad(LETTUCE_C, soft(p, 250, 2)), 22.5, foot=False)
-            + toothpick(7.5, 5.0, 7.75, "F2C440"))
+            + toothpick(7.5, 5.0, 7.75, "F2C440") + leaves_around(7.5, 1.6, 7.75, 3.0, 2))
 
 
 def moved(parts, dx, dy, dz):
@@ -240,6 +322,7 @@ def taco():
             parts += box(3.5 + inset, y0, z0, 12.5 - inset, y1, z1, shell, foot=False)
     parts += box(4.5, 0.75, 6.5, 11.5, 1.5, 9.5, shell)
     parts += box(4.25, 1.5, 6.5, 11.75, 3.75, 9.5, lambda p: grad(PATTY_C, 0.2 + soft(p, 261, 2) * 0.7), lambda p: grad(PATTY_C, soft(p, 262, 2)))
+    parts += plane([4.5, 4.0, 8.0], [11.5, 6.75, 8.0], leaf_sprite) + plane([5.5, 4.0, 7.2], [10.5, 6.0, 7.2], leaf_sprite)
     parts += box(4.0, 3.75, 6.25, 12.0, 5.0, 9.75, lambda p: grad(LETTUCE_C, soft(p, 263, 2)),
                  lambda p: grad(TOMATO_C, 0.3) if rnd(p.x // 2, p.z // 2, 0, 264) < 0.25 else grad(CHEESE_C, 0.4) if rnd(p.x, p.z, 1, 265) < 0.15 else grad(LETTUCE_C, soft(p, 266, 2) * 0.8))
     return parts
@@ -256,6 +339,7 @@ def shawarma():
     parts = square_plate()
     parts += box(3.5, 0.75, 6.5, 12.0, 4.25, 9.5, end) + box(3.5, 1.25, 6.0, 12.0, 3.75, 10.0, end)
     parts += box(3.25, 0.75, 6.25, 7.5, 4.5, 9.75, paper) + box(3.25, 1.0, 5.75, 7.5, 4.0, 10.25, paper)
+    parts += plane([11.5, 2.0, 8.0], [13.75, 5.25, 8.0], leaf_sprite, xz=("z", -22.5, [11.5, 2.0, 8.0]))
     return parts
 
 
@@ -356,7 +440,7 @@ def sushi():
         parts += box(x - 0.15, 3.75, 5.5, x + 1.9, 4.5, 9.5, fish, fish)
         if fish is tamago:
             parts += box(x - 0.3, 2.5, 7.25, x + 2.05, 4.75, 7.75, nori, nori)
-    parts += box(12.25, 2.5, 6.0, 12.5, 5.0, 9.0, lambda p: grad(LETTUCE_C, 0.4 + soft(p, 365, 2) * 0.5), foot=False)   # травка-баран
+    parts += plane([12.4, 2.5, 5.5], [12.4, 5.5, 9.5], lambda u, v, x, y, z: None if v < 0.15 + 0.6 * abs(math.sin(u * 9.4)) * 0.6 else grad(LETTUCE_C, 0.3 + v * 0.5))   # травка-баран
     parts += box(12.5, 2.5, 6.5, 13.25, 3.25, 7.5, lambda p: grad(("FFD8D0", "F4B0A8"), 0.4))                         # имбирь
     return parts
 
@@ -478,11 +562,10 @@ def pizza_box(kind, state):
 FOODS = {
     "taco": (taco, "Taco", "Тако", 6, 0.6, "none"),
     "shawarma": (shawarma, "Shawarma", "Шаурма", 8, 0.8, "none"),
-    "burger": (burger, "Burger", "Бургер", 8, 0.8, "none"),
+    "burger": (burger, "Burger & Fries", "Бургер с картошкой фри", 10, 0.8, "none"),
+    "burger_nuggets": (burger_nuggets, "Burger & Nuggets", "Бургер с наггетсами", 11, 0.8, "none"),
     "ramen": (ramen, "Ramen", "Рамен", 7, 0.7, "bowl"),
     "chicken_bucket": (bucket, "Crispy Hen Bucket", "Ведёрко «Хрусть-курочка»", 10, 0.8, "none"),
-    "fries": (fries, "Fries", "Картошка фри", 4, 0.4, "none"),
-    "nuggets": (nuggets, "Nuggets", "Наггетсы", 5, 0.5, "none"),
     "sandwich": (sandwich, "Sandwich", "Сэндвич", 6, 0.6, "none"),
     "hotdog": (hotdog, "Hot Dog", "Хот-дог", 6, 0.6, "none"),
     "sushi_set": (sushi, "Sushi Set", "Сет суши", 8, 0.8, "none"),
@@ -498,7 +581,9 @@ def cocricot(im, salt=7):
     h, w = a.shape[:2]
     c = a[..., :3]
     lum = (c * (0.299, 0.587, 0.114)).sum(axis=-1, keepdims=True)
-    c = lum + (c - lum) * 1.16                                               # насыщеннее
+    c = lum + (c - lum) * 1.3                                                # насыщеннее
+    c = (c - 128) * 1.1 + 128                                                # контрастнее
+    c = c * 0.97
     jit = np.zeros((h, w, 1))
     for y in range(h):
         for x in range(w):

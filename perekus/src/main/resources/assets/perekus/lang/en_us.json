@@ -23,11 +23,9 @@
   "tooltip.perekus.effect.night_vision": "Night Vision",
   "block.perekus.taco": "Taco",
   "block.perekus.shawarma": "Shawarma",
-  "block.perekus.burger": "Burger",
+  "block.perekus.burger": "Burger & Fries",
   "block.perekus.ramen": "Ramen",
   "block.perekus.chicken_bucket": "Crispy Hen Bucket",
-  "block.perekus.fries": "Fries",
-  "block.perekus.nuggets": "Nuggets",
   "block.perekus.sandwich": "Sandwich",
   "block.perekus.hotdog": "Hot Dog",
   "block.perekus.sushi_set": "Sushi Set",
@@ -38,5 +36,6 @@
   "block.perekus.pizza_mushroom": "Mushroom Pizza Box",
   "item.perekus.pizza_mushroom_slice": "Mushroom Pizza Slice",
   "tooltip.perekus.food": "Right-click: eat · Shift+right-click a block: put down · empty hand: pick up",
-  "tooltip.perekus.pizza": "Place it · right-click: open, then take slices · Shift: close a full box"
+  "tooltip.perekus.pizza": "Place it · right-click: open, then take slices · Shift: close a full box",
+  "block.perekus.burger_nuggets": "Burger & Nuggets"
 }

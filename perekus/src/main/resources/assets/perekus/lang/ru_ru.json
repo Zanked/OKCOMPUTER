@@ -23,11 +23,9 @@
   "tooltip.perekus.effect.night_vision": "Ночное зрение",
   "block.perekus.taco": "Тако",
   "block.perekus.shawarma": "Шаурма",
-  "block.perekus.burger": "Бургер",
+  "block.perekus.burger": "Бургер с картошкой фри",
   "block.perekus.ramen": "Рамен",
   "block.perekus.chicken_bucket": "Ведёрко «Хрусть-курочка»",
-  "block.perekus.fries": "Картошка фри",
-  "block.perekus.nuggets": "Наггетсы",
   "block.perekus.sandwich": "Сэндвич",
   "block.perekus.hotdog": "Хот-дог",
   "block.perekus.sushi_set": "Сет суши",
@@ -38,5 +36,6 @@
   "block.perekus.pizza_mushroom": "Пицца грибная в коробке",
   "item.perekus.pizza_mushroom_slice": "Кусок пиццы (грибная)",
   "tooltip.perekus.food": "ПКМ — съесть · Shift+ПКМ по блоку — поставить · пустой рукой — забрать",
-  "tooltip.perekus.pizza": "Поставь · ПКМ — открыть, дальше брать по куску · Shift — закрыть полную"
+  "tooltip.perekus.pizza": "Поставь · ПКМ — открыть, дальше брать по куску · Shift — закрыть полную",
+  "block.perekus.burger_nuggets": "Бургер с наггетсами"
 }

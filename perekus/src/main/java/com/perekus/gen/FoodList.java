@@ -10,16 +10,15 @@ public final class FoodList {
     public record Food(String name, String kind, int nutrition, float saturation, String leaves, double[] box) {}
 
     public static final List<Food> FOODS = List.of(
-            new Food("taco", "food", 6, 0.6F, "none", new double[] {2.5, 0, 2.5, 13.5, 5.75, 13.5}),
-            new Food("shawarma", "food", 8, 0.8F, "none", new double[] {2.5, 0, 2.5, 13.5, 4.5, 13.5}),
-            new Food("burger", "food", 8, 0.8F, "none", new double[] {2.25, 0, 3.5, 13.75, 8.0, 12.5}),
+            new Food("taco", "food", 6, 0.6F, "none", new double[] {2.5, 0, 2.5, 13.5, 6.75, 13.5}),
+            new Food("shawarma", "food", 8, 0.8F, "none", new double[] {2.5, 0, 2.5, 13.75, 5.25, 13.5}),
+            new Food("burger", "food", 10, 0.8F, "none", new double[] {2.25, 0, 3.5, 13.75, 8.0, 12.5}),
+            new Food("burger_nuggets", "food", 11, 0.8F, "none", new double[] {2.25, 0, 3.5, 13.75, 7.75, 12.5}),
             new Food("ramen", "food", 7, 0.7F, "bowl", new double[] {2.0, 0, 2.0, 14.0, 5.6, 14.0}),
             new Food("chicken_bucket", "food", 10, 0.8F, "none", new double[] {4.5, 0, 4.5, 11.5, 9.5, 11.5}),
-            new Food("fries", "food", 4, 0.4F, "none", new double[] {5.25, 0, 6.25, 10.75, 10.69, 9.75}),
-            new Food("nuggets", "food", 5, 0.5F, "none", new double[] {3.5, 0, 5.0, 14.0, 6.5, 10.5}),
             new Food("sandwich", "food", 6, 0.6F, "none", new double[] {2.5, 0, 2.5, 13.5, 7.5, 13.5}),
             new Food("hotdog", "food", 6, 0.6F, "none", new double[] {3.0, 0, 5.25, 13.0, 3.75, 10.75}),
-            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {2.5, 0, 4.5, 13.5, 5.0, 11.5}),
+            new Food("sushi_set", "food", 8, 0.8F, "none", new double[] {2.5, 0, 4.5, 13.5, 5.5, 11.5}),
             new Food("pizza_pepperoni", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}),
             new Food("pizza_margherita", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}),
             new Food("pizza_mushroom", "pizza", 4, 0.5F, "none", new double[] {2.5, 0, 2.5, 13.5, 2.0, 13.5}));

@@ -42,7 +42,6 @@ public class Cash {
     public static final DeferredItem<Item> COIN_5C = money("coin_5c", 5);
     public static final DeferredItem<Item> COIN_10C = money("coin_10c", 10);
     public static final DeferredItem<Item> COIN_25C = money("coin_25c", 25);
-    public static final DeferredItem<Item> COIN_1D = money("coin_1d", 100);
     public static final DeferredItem<Item> BILL_1 = money("bill_1", 100);
     public static final DeferredItem<Item> BILL_5 = money("bill_5", 500);
     public static final DeferredItem<Item> BILL_10 = money("bill_10", 1000);

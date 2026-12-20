@@ -61,7 +61,7 @@ def draw_text(im, x, y, s, sc, col, shadow=None):
 # ------------------------------------------------------------------ монеты
 COINS = [  # имя, номинал (центы), мм диаметр, мм толщина, металл
     ("coin_1c", 1, 19.05, 1.52, "copper"), ("coin_5c", 5, 21.21, 1.95, "nickel"), ("coin_10c", 10, 17.91, 1.35, "silver"),
-    ("coin_25c", 25, 24.26, 1.75, "silver"), ("coin_1d", 100, 26.49, 2.00, "gold"),
+    ("coin_25c", 25, 24.26, 1.75, "silver"),
 ]
 METAL = {  # свет, середина, тень, глубокая тень
     "copper": ("FFC089", "E3905A", "B25F34", "7B3C20"), "nickel": ("F4F6FA", "CDD2DC", "9AA2B2", "666F82"),
@@ -70,7 +70,7 @@ METAL = {  # свет, середина, тень, глубокая тень
 
 # ------------------------------------------------------------------ 64x: шрифт 5x7 и примитивы
 F57 = {
-    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"], "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "0": ["01110", "10001", "10001", "10001", "10001", "10001", "01110"], "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
     "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"], "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
     "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"], "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
     "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"], "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
@@ -186,9 +186,9 @@ def coin_model(name, D, T, metal):
             "gui_light": "front", "elements": els, "display": disp(4.0, 2.0, 2.0, 2.5, (26, -34, 0))}
 
 # ------------------------------------------------------------------ купюры 32x14 (лицо) и 32x14 (оборот) на листе 32x32
-BILLS = [  # имя, номинал, цвет фона, цвет узора, цвет акцента
-    ("bill_1", 1, "A9DBA4", "6FB36A", "2F7A3A"), ("bill_5", 5, "A6DCCB", "5FB5A0", "1F7466"), ("bill_10", 10, "EBD68E", "CFAE4C", "8A6A14"),
-    ("bill_20", 20, "93D3A8", "4FAE74", "1C6B3E"), ("bill_50", 50, "EFB2BC", "D07C8C", "8E3346"), ("bill_100", 100, "A9BFEF", "6C8BD6", "29427F"),
+BILLS = [  # имя, номинал, цвет фона, цвет узора, цвет акцента — по мотивам руд майнкрафта
+    ("bill_1", 1, "3DBB6B", "2A9A55", "14502A"), ("bill_5", 5, "4A6FD8", "3556B8", "16255C"), ("bill_10", 10, "F2C140", "DDA52C", "6E4A0C"),
+    ("bill_20", 20, "D8493F", "B53430", "5A1212"), ("bill_50", 50, "4FD8D2", "2FB8B8", "0D5560"), ("bill_100", 100, "A56FE3", "8450C8", "3A1D6E"),
 ]
 BW, BH, BT = 15.61, 6.63, 0.12
 
@@ -199,69 +199,99 @@ def star(px, cx, cy, col, r=2):
         for (dx, dy) in ((-2, 0), (2, 0), (0, -2), (0, 2)):
             px[cx + dx, cy + dy] = col
 
+from PIL import ImageDraw
+# профессии жителей: цвет верха головы, цвет одежды, доп. элементы
+VILL = {
+    "farmer":    dict(top="D9B85C", robe="8A5A2B", hat=True),
+    "librarian": dict(top=None, robe="EDEDED", hat=False),
+    "butcher":   dict(top=None, robe="E9E4DA", hat=False, apron="B8352E"),
+    "cleric":    dict(top=None, robe="7B3F9E", hat=False),
+    "smith":     dict(top=None, robe="3B3B40", hat=False, apron="5A5A62"),
+    "trader":    dict(top="3C4FB5", robe="2E3C8F", hat=False, hood=True),
+}
+BILL_VILL = {1: "farmer", 5: "librarian", 10: "butcher", 20: "cleric", 50: "smith", 100: "trader"}
+def jit(c, k):                                                            # лёгкий «шум» в стиле майнкрафтовских текстур
+    return (max(0, min(255, c[0] + k)), max(0, min(255, c[1] + k)), max(0, min(255, c[2] + k)), 255)
+def villager(im, x0, y0, kind, seed):
+    """Лицо жителя 8x10 «майн-пикселей», каждый — 2x2 px. Левый верхний угол (x0, y0)."""
+    px = im.load(); v = VILL[kind]
+    SK, SKD, NO, BR = hexc("C58C69"), hexc("A86F50"), hexc("9B6246"), hexc("4A2C1A")
+    EY, GR, HOOD = hexc("F4F4F4"), hexc("2F7D32"), hexc(v["top"]) if v.get("hood") else None
+    rows = []
+    for r in range(10):
+        row = []
+        for c in range(8):
+            col = SK
+            if r == 0 and v["top"]: col = hexc(v["top"])
+            elif r == 0 and kind in ("librarian", "cleric", "butcher", "smith"): col = SK
+            if v.get("hood") and (c in (0, 7) and r <= 5): col = HOOD
+            if r == 2 and 1 <= c <= 6: col = BR
+            if r == 3:
+                if c in (1, 6): col = EY
+                elif c in (2, 5): col = GR
+            if 4 <= r <= 7 and c in (3, 4): col = NO if r < 7 else SKD
+            if r == 8 and c in (0, 7): col = SKD if not v.get("hood") else HOOD
+            if r == 9: col = hexc(v["robe"])
+            if r == 9 and v.get("apron") and 2 <= c <= 5: col = hexc(v["apron"])
+            if r == 8 and v.get("apron") and 3 <= c <= 4: col = SKD
+            if kind == "farmer" and r == 1: col = hexc("D9B85C") if c in (0, 7) or True else col
+            if kind == "cleric" and r == 9 and c in (3, 4): col = hexc("C9A24A")
+            rows.append((r, c, col))
+    for r, c, col in rows:
+        k = ((r * 7 + c * 13 + seed * 5) % 5 - 2) * 3
+        for dx in range(2):
+            for dy in range(2): px[x0 + c * 2 + dx, y0 + r * 2 + dy] = jit(col, k)
+    for c in range(8):                                                    # тень под бровью и под носом
+        for dx in range(2): px[x0 + c * 2 + dx, y0 + 5] = mix(px[x0 + c * 2 + dx, y0 + 5], K_, 0.12) if c not in (3, 4) else px[x0 + c * 2 + dx, y0 + 5]
+
 def bill_side(value, bg, pat, acc, back):
     BG, PAT, ACC = hexc(bg), hexc(pat), hexc(acc)
-    LIGHT = mix(BG, W_, 0.6); DARK = mix(ACC, K_, 0.2); PALE = mix(BG, W_, 0.82)
+    LIGHT = mix(BG, W_, 0.55); DARK = mix(ACC, K_, 0.25); PALE = mix(BG, W_, 0.78)
     w, h = 64, 28
     im = Image.new("RGBA", (w, h), BG); px = im.load()
-    for y in range(h):                                                    # тонкое «гильоше»: сетка из диагоналей и линий
+    for y in range(h):                                                    # блочная «майн-текстура»: шахматка 2x2 в двух тонах
         for x in range(w):
-            v = mix(BG, PAT, 0.22) if (x + y) % 6 == 0 or (x - y) % 6 == 0 else BG
-            if y % 4 == 1: v = mix(v, PAT, 0.18)
-            px[x, y] = v
+            px[x, y] = mix(BG, PAT, 0.35) if ((x // 2 + y // 2) % 2 == 0) else BG
+            if (x * 7 + y * 13) % 11 == 0: px[x, y] = mix(px[x, y], W_, 0.12)
     for x in range(w):
-        for y in (0, 1, h - 2, h - 1): px[x, y] = ACC
+        for y in (0, 1, h - 2, h - 1): px[x, y] = DARK
         for y in (2, h - 3): px[x, y] = LIGHT
-        px[x, 3] = mix(px[x, 3], ACC, 0.35); px[x, h - 4] = mix(px[x, h - 4], ACC, 0.35)
     for y in range(h):
-        for x in (0, 1, w - 2, w - 1): px[x, y] = ACC
+        for x in (0, 1, w - 2, w - 1): px[x, y] = DARK
         for x in (2, w - 3): px[x, y] = LIGHT
-        px[3, y] = mix(px[3, y], ACC, 0.35); px[w - 4, y] = mix(px[w - 4, y], ACC, 0.35)
-    for (x, y) in ((5, 5), (w - 6, 5), (5, h - 6), (w - 6, h - 6)):       # угловые ромбики
-        for (dx, dy) in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)): px[x + dx, y + dy] = ACC
+    for (x, y) in ((4, 4), (w - 6, 4), (4, h - 6), (w - 6, h - 6)):       # угловые пиксель-блоки
+        for dx in range(2):
+            for dy in range(2): px[x + dx, y + dy] = LIGHT
     s = str(value)
     if not back:
-        wide = len(s) > 2
-        u = 0.82 if wide else 1.0
-        cx, cy = (13.5 if wide else 15.5), 14.0
-        disc64(px, w, h, cx, cy, 10.6 * u, ACC); disc64(px, w, h, cx, cy, 9.2 * u, LIGHT); disc64(px, w, h, cx, cy, 8.4 * u, PALE)
-        for k in range(24):                                               # бусины по кольцу медальона
-            a = k * math.tau / 24
-            px[int(cx + 9.8 * u * math.cos(a)), int(cy + 9.8 * u * math.sin(a))] = mix(BG, W_, 0.9)
-        def shape(x, y):                                                  # силуэт: голова и плечи
-            if math.hypot(x + 0.5 - cx, y + 0.5 - (cy - 3.5 * u)) <= 3.3 * u: return DARK
-            if math.hypot((x + 0.5 - cx) / (6.6 * u), (y + 0.5 - (cy + 8 * u)) / (6.8 * u)) <= 1 and y > cy - 1: return DARK
-            return None
-        for y in range(4, 25):
-            for x in range(4, 28):
-                if math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= 8.4 * u:
-                    c = shape(x, y)
-                    if c: px[x, y] = c
-        if len(s) <= 2:
-            sc = 2; gp = 3
-        else:
-            sc = 2; gp = 1
-        w_ = tw64(s, sc, gp); tx = (24 + (33 - w_) // 2) if wide else (28 + (31 - w_) // 2)
-        text64(im, tx + 1, 8, s, sc, W_, gp); text64(im, tx, 7, s, sc, DARK, gp)
-        for x in range(tx, tx + w_): px[x, 23] = ACC; px[x, 25] = mix(ACC, BG, 0.5)
-        for x in range(tx, tx + w_, 3): px[x, 21] = mix(ACC, BG, 0.6)
+        fx, fy = 7, 4
+        for x in range(fx - 1, fx + 17):                                  # рамка-картина вокруг портрета
+            for y in range(fy - 1, fy + 21):
+                if x in (fx - 1, fx + 16) or y in (fy - 1, fy + 20): px[x, y] = DARK
+        for x in range(fx, fx + 16):
+            for y in range(fy, fy + 20): px[x, y] = PALE
+        villager(im, fx, fy, BILL_VILL[value], value)
+        sc = 2; gp = 1 if len(s) > 2 else 3
+        w_ = tw64(s, sc, gp); tx = 27 + (33 - w_) // 2
+        text64(im, tx + 1, 8, s, sc, DARK, gp)                            # номинал белым с тенью, как текст в майне
+        text64(im, tx, 7, s, sc, W_, gp)
     else:
-        cx = 32.0
-        for x in range(22, 43):                                           # здание: ступени, колонны, фронтон
-            for y in range(20, 23): px[x, y] = DARK
-        for x in range(24, 41):
-            for y in range(18, 20): px[x, y] = ACC
-        for cxx in (26, 31, 36):
-            for y in range(11, 18):
-                for dx in range(3): px[cxx + dx, y] = LIGHT if dx == 0 else (DARK if dx == 2 else ACC)
-        for y in range(7, 11):
-            half = (y - 6) + 3
-            for x in range(int(cx - half), int(cx + half)):
-                px[x, y] = ACC if y > 7 else DARK
-        for x in range(24, 41): px[x, 11] = DARK
+        d = ImageDraw.Draw(im)
+        cx = 32
+        G, GL, GD = mix(BG, W_, 0.35), mix(BG, W_, 0.8), mix(ACC, BG, 0.35)    # огранённый самоцвет в цвете купюры
+        d.polygon([(cx - 8, 7), (cx + 8, 7), (cx + 12, 13), (cx, 25), (cx - 12, 13)], fill=G, outline=DARK)
+        d.polygon([(cx - 6, 8), (cx + 6, 8), (cx + 4, 13), (cx - 4, 13)], fill=GL)
+        d.polygon([(cx - 11, 13), (cx - 8, 8), (cx - 5, 13)], fill=mix(G, GL, 0.4))
+        d.polygon([(cx + 11, 13), (cx + 8, 8), (cx + 5, 13)], fill=mix(G, DARK, 0.2))
+        d.polygon([(cx - 11, 14), (cx - 4, 14), (cx, 24)], fill=mix(G, DARK, 0.1))
+        d.polygon([(cx + 11, 14), (cx + 4, 14), (cx, 24)], fill=GD)
+        d.line([(cx - 4, 14), (cx, 24)], fill=mix(G, DARK, 0.35)); d.line([(cx + 4, 14), (cx, 24)], fill=mix(G, DARK, 0.5))
+        d.polygon([(cx - 8, 7), (cx + 8, 7), (cx + 12, 13), (cx, 25), (cx - 12, 13)], outline=DARK)
+        for (x, y) in ((cx - 4, 10), (cx - 3, 9), (cx - 5, 11)): px[x, y] = W_
         gp = 0 if len(s) > 2 else 1
         tx = tw64(s, 1, gp)
-        text64(im, 6, 6, s, 1, DARK, gp); text64(im, w - 6 - tx, h - 13, s, 1, DARK, gp)
+        text64(im, 8, 8, s, 1, DARK, gp); text64(im, w - 6 - tx, h - 13, s, 1, DARK, gp)
+        text64(im, 7, 7, s, 1, W_, gp); text64(im, w - 7 - tx, h - 14, s, 1, W_, gp)
     return im
 
 def bill_sheet(value, bg, pat, acc):
@@ -368,38 +398,18 @@ def card_back(top, bot, acc):
 def card_model(name, edge, chip_uv):
     x0, x1, y0, y1 = 8 - CW / 2, 8 + CW / 2, 8 - CH / 2, 8 + CH / 2
     z0, z1 = 8 - CT / 2, 8 + CT / 2
-    U = 8.0 / CW           # единиц uv (из 16 по ширине листа 64 px) на единицу модели; лицо = 8 единиц шириной
-    V = 10.0 / CH          # лицо высотой 20 px из 32 = 10 единиц
-    def part(xa, xb, ya, yb):
-        fu = lambda x: (x - x0) * U
-        fb = lambda x: 8 + (x1 - x) * U
-        v1, v2 = (y1 - yb) * V, (y1 - ya) * V
-        return {"from": [xa, ya, z0], "to": [xb, yb, z1], "faces": {
-            "south": {"uv": [fu(xa), v1, fu(xb), v2], "texture": "#sheet"},
-            "north": {"uv": [fb(xa), v1, fb(xb), v2], "texture": "#sheet"}}}
-    c = CHAMFER
-    main = part(x0, x1, y0 + c, y1 - c)
-    top = part(x0 + c, x1 - c, y1 - c, y1)
-    bot = part(x0 + c, x1 - c, y0, y0 + c)
-    edges = []
-    # торцы: основная часть (бока) и две полоски (верх и низ) + скошенные углы 45°
-    main["faces"].update({"east": {"uv": [0, 0, 4, 4], "texture": "#edge"}, "west": {"uv": [0, 0, 4, 4], "texture": "#edge"}})
-    top["faces"].update({"up": {"uv": [0, 0, 4, 4], "texture": "#edge"}})
-    bot["faces"].update({"down": {"uv": [0, 0, 4, 4], "texture": "#edge"}})
-    for sx, sy, ang in ((-1, 1, 45), (1, 1, -45), (-1, -1, -45), (1, -1, 45)):         # срезанные углы
-        L = c * math.sqrt(2)
-        cx, cy = 8 + sx * (CW / 2 - c / 2), 8 + sy * (CH / 2 - c / 2)
-        edges.append({"from": [cx - L / 2, cy - 0.01, z0], "to": [cx + L / 2, cy + 0.01, z1], "faces": {
-            "up": {"uv": [0, 0, 4, 4], "texture": "#edge"}, "down": {"uv": [0, 0, 4, 4], "texture": "#edge"}},
-            "rotation": {"angle": ang, "axis": "z", "origin": [cx, cy, 8]}})
-    # выпуклый чип поверх лица: +0.07 px
-    cx0, cx1, cy0, cy1 = x0 + 4 / 32 * CW, x0 + 10 / 32 * CW, y1 - 11 / 20 * CH, y1 - 6 / 20 * CH
+    E = {"uv": [0, 0, 4, 4], "texture": "#edge"}
+    slab = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {
+        "south": {"uv": [0, 0, 8, 10], "texture": "#sheet"}, "north": {"uv": [16, 0, 8, 10], "texture": "#sheet"},
+        "east": E, "west": E, "up": E, "down": E}}
+    U, V = 8.0 / CW, 10.0 / CH                                            # выпуклый чип поверх лица (+0.07 px), углы скруглены в текстуре
+    cx0, cx1, cy0, cy1 = x0 + 8 / 64 * CW, x0 + 20 / 64 * CW, y1 - 22 / 40 * CH, y1 - 12 / 40 * CH
+    F = {"uv": [0, 0, 1, 1], "texture": "#edge"}
     chip = {"from": [cx0, cy0, z1], "to": [cx1, cy1, z1 + 0.07], "faces": {
         "south": {"uv": [(cx0 - x0) * U, (y1 - cy1) * V, (cx1 - x0) * U, (y1 - cy0) * V], "texture": "#sheet"},
-        "up": {"uv": [0, 0, 1, 1], "texture": "#edge"}, "down": {"uv": [0, 0, 1, 1], "texture": "#edge"},
-        "east": {"uv": [0, 0, 1, 1], "texture": "#edge"}, "west": {"uv": [0, 0, 1, 1], "texture": "#edge"}}}
+        "up": F, "down": F, "east": F, "west": F}}
     return {"textures": {"particle": f"{MOD}:item/{name}", "sheet": f"{MOD}:item/{name}", "edge": f"{MOD}:item/{edge}"},
-            "gui_light": "front", "elements": [main, top, bot] + edges + [chip], "display": disp(1.75, 1.4, 1.4, 1.6, (22, -30, 0))}
+            "gui_light": "front", "elements": [slab, chip], "display": disp(1.75, 1.4, 1.4, 1.6, (22, -30, 0))}
 
 # ------------------------------------------------------------------ запись
 def save(img, name):
@@ -427,6 +437,11 @@ CARD_NAMES = {"card_classic": ("Банковская карта", "Bank Card"), 
 for name, top, bot, acc, chip in CARDS:
     sheet = Image.new("RGBA", (128, 64), (0, 0, 0, 0))
     sheet.paste(card_front(top, bot, acc, chip), (0, 0)); sheet.paste(card_back(top, bot, acc), (64, 0))
+    sp = sheet.load()
+    for ox in (0, 64):
+        for k, cut in enumerate((4, 2, 1, 1)):
+            for i in range(cut):
+                for (X, Y) in ((ox + i, k), (ox + 63 - i, k), (ox + i, 39 - k), (ox + 63 - i, 39 - k)): sp[X, Y] = (0, 0, 0, 0)
     save(sheet, name)
     e = mix(hexc(bot), (0, 0, 0, 255), 0.45)
     save(edge_tex("%02X%02X%02X" % e[:3]), f"edge_{name}")
@@ -443,19 +458,19 @@ def shapeless(out, count, ings, vanilla=None):
 R = {}
 R["coin_1c_from_copper"] = shapeless("coin_1c", 10, [], ["minecraft:copper_ingot"])
 R["mint_bills"] = shapeless("bill_1", 2, [], ["minecraft:paper", "minecraft:green_dye"])
-up = [("coin_5c", 5, "coin_1c"), ("coin_10c", 2, "coin_5c"), ("coin_1d", 4, "coin_25c"), ("bill_5", 5, "bill_1"), ("bill_10", 2, "bill_5"),
+up = [("coin_5c", 5, "coin_1c"), ("coin_10c", 2, "coin_5c"), ("bill_1", 4, "coin_25c"), ("bill_5", 5, "bill_1"), ("bill_10", 2, "bill_5"),
       ("bill_20", 2, "bill_10"), ("bill_100", 2, "bill_50")]
 for out, n, src in up: R[f"{out}_from_{src}"] = shapeless(out, 1, [src] * n)
 R["coin_25c_from_10c_5c"] = shapeless("coin_25c", 1, ["coin_10c", "coin_10c", "coin_5c"])
 R["bill_50_from_20_10"] = shapeless("bill_50", 1, ["bill_20", "bill_20", "bill_10"])
-R["bill_1_from_coin"] = shapeless("bill_1", 1, ["coin_1d"])
-R["coin_1d_from_bill"] = shapeless("coin_1d", 1, ["bill_1"])
-down = [("coin_1c", 5, "coin_5c"), ("coin_5c", 2, "coin_10c"), ("coin_5c", 5, "coin_25c"), ("coin_25c", 4, "coin_1d"), ("bill_1", 5, "bill_5"),
+down = [("coin_1c", 5, "coin_5c"), ("coin_5c", 2, "coin_10c"), ("coin_5c", 5, "coin_25c"), ("coin_25c", 4, "bill_1"), ("bill_1", 5, "bill_5"),
         ("bill_5", 2, "bill_10"), ("bill_10", 2, "bill_20"), ("bill_10", 5, "bill_50"), ("bill_50", 2, "bill_100")]
 for out, n, src in down: R[f"{out}_x{n}_from_{src}"] = shapeless(out, n, [src])
 R["card_classic"] = shapeless("card_classic", 1, [], ["minecraft:iron_ingot", "minecraft:paper", "minecraft:blue_dye"])
 R["card_gold"] = shapeless("card_gold", 1, ["card_classic"], ["minecraft:gold_ingot"])
 R["card_black"] = shapeless("card_black", 1, ["card_gold"], ["minecraft:black_dye"])
+import glob
+for f in glob.glob(f"{D_}/recipe/*.json"): os.remove(f)
 for k, v in R.items(): wjson(f"{D_}/recipe/{k}.json", v)
 
 # ------------------------------------------------------------------ тексты

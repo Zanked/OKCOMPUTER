@@ -430,21 +430,34 @@ def card_back(top, bot, acc):
     disc64(px, w, h, 52, 34, 3.5, mix(hexc(top), W_, 0.5))
     return im
 
-def card_model(name, edge, chip_uv):
+def card_model(name, edge, chip_uv, sheet=None):
+    """Карта из вертикальных полос по маске альфы лица: рёбра повторяют скруглённые углы текстуры (без торчащих уголков).
+    Лицо — левая половина листа (64x40), оборот — правая; оборот виден со спины незеркальным."""
     x0, x1, y0, y1 = 8 - CW / 2, 8 + CW / 2, 8 - CH / 2, 8 + CH / 2
     z0, z1 = 8 - CT / 2, 8 + CT / 2
     E = {"uv": [0, 0, 4, 4], "texture": "#edge"}
-    slab = {"from": [x0, y0, z0], "to": [x1, y1, z1], "faces": {
-        "south": {"uv": [0, 0, 8, 10], "texture": "#sheet"}, "north": {"uv": [16, 0, 8, 10], "texture": "#sheet"},
-        "east": E, "west": E, "up": E, "down": E}}
-    U, V = 8.0 / CW, 10.0 / CH                                            # выпуклый чип поверх лица (+0.07 px), углы скруглены в текстуре
+    spans = []                                                             # (c0, c1, r0, r1) — столбцы текселей с одинаковой высотой
+    for c in range(64):
+        rows = [r for r in range(40) if sheet is None or sheet.getpixel((c, r))[3] > 0]
+        r0, r1 = (rows[0], rows[-1] + 1) if rows else (0, 40)
+        if spans and spans[-1][2:] == (r0, r1) and spans[-1][1] == c: spans[-1] = (spans[-1][0], c + 1, r0, r1)
+        else: spans.append((c, c + 1, r0, r1))
+    els = []
+    for c0, c1, r0, r1 in spans:
+        fx0, fx1 = x0 + c0 / 64 * CW, x0 + c1 / 64 * CW
+        fy0, fy1 = y1 - r1 / 40 * CH, y1 - r0 / 40 * CH
+        els.append({"from": [fx0, fy0, z0], "to": [fx1, fy1, z1], "faces": {
+            "south": {"uv": [c0 / 8, r0 / 4, c1 / 8, r1 / 4], "texture": "#sheet"},
+            "north": {"uv": [(128 - c1) / 8, r0 / 4, (128 - c0) / 8, r1 / 4], "texture": "#sheet"},
+            "east": E, "west": E, "up": E, "down": E}})
+    U, V = 8.0 / CW, 10.0 / CH                                            # выпуклый чип поверх лица (+0.07 px)
     cx0, cx1, cy0, cy1 = x0 + 8 / 64 * CW, x0 + 20 / 64 * CW, y1 - 22 / 40 * CH, y1 - 12 / 40 * CH
     F = {"uv": [0, 0, 1, 1], "texture": "#edge"}
     chip = {"from": [cx0, cy0, z1], "to": [cx1, cy1, z1 + 0.07], "faces": {
         "south": {"uv": [(cx0 - x0) * U, (y1 - cy1) * V, (cx1 - x0) * U, (y1 - cy0) * V], "texture": "#sheet"},
         "up": F, "down": F, "east": F, "west": F}}
     return {"textures": {"particle": f"{MOD}:item/{name}", "sheet": f"{MOD}:item/{name}", "edge": f"{MOD}:item/{edge}"},
-            "gui_light": "front", "elements": [slab, chip], "display": disp(1.75, 1.4, 1.4, 1.6, (22, -30, 0))}
+            "gui_light": "front", "elements": els + [chip], "display": disp(1.75, 1.4, 1.4, 1.6, (22, -30, 0))}
 
 # ------------------------------------------------------------------ запись
 def save(img, name):
@@ -480,7 +493,7 @@ for name, top, bot, acc, chip in CARDS:
     save(sheet, name)
     e = mix(hexc(bot), (0, 0, 0, 255), 0.45)
     save(edge_tex("%02X%02X%02X" % e[:3]), f"edge_{name}")
-    wjson(f"{A_}/models/item/{name}.json", card_model(name, f"edge_{name}", None))
+    wjson(f"{A_}/models/item/{name}.json", card_model(name, f"edge_{name}", None, sheet.convert("RGBA")))
     items.append((name, *CARD_NAMES[name], "card", 0))
 
 # ------------------------------------------------------------------ рецепты

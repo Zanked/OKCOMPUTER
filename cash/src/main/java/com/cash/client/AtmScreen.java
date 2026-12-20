@@ -434,12 +434,9 @@ public class AtmScreen extends Screen {
     private void statusBar(GuiGraphics g) {
         rr(g, 10, 4, 8, 8, 2, acc);
         g.fill(13, 7, 15, 9, BG);
-        String clock = clock(minecraft.level == null ? 0 : minecraft.level.getDayTime());
-        int cw = font.width(clock);
-        txt(g, clock, W - 10, 4, SUB, 1, 2, 40);
         boolean in = st.status() == AtmNet.OK;
-        txt(g, tr("gui.cash.bank"), 22, 4, INK, 1, 0, in ? 96 : W - 50 - cw);
-        if (in) txt(g, st.owner(), W - 18 - cw, 4, SUB, 1, 2, W - 140 - cw);
+        txt(g, tr("gui.cash.bank"), 22, 4, INK, 1, 0, in ? 110 : W - 32);
+        if (in) txt(g, st.owner(), W - 10, 4, SUB, 1, 2, W - 146);
         g.fill(0, 16, W, 17, LINE);
     }
 

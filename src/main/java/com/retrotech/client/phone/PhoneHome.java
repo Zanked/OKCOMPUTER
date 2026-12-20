@@ -28,6 +28,8 @@ import net.minecraft.world.item.Items;
  */
 final class PhoneHome {
     private static final int W = PhoneView.W, H = PhoneView.H;
+    /** Список листа «Добавить» рисуется в свой слой и переносится только ниже шапки — прокрученные строки не вылезают над листом. */
+    private static final com.retrotech.client.os.GlLayer GALLERY_LIST = new com.retrotech.client.os.GlLayer(W, H, PhoneView.DETAIL);
     static final int GX = 6, GY = 15, CELL = 28, DOCK_Y = 132, DOCK_H = 24;
     private static final int WHITE = 0xFFFFFFFF, SOFT = 0xD9FFFFFF;
     private static final int PINK = 0xFFFF6FAE, PURPLE = 0xFF8E6CF0, RED = 0xFFFF3B30;
@@ -939,7 +941,9 @@ final class PhoneHome {
         for (String id : PhonePrefs.APPS) if (PhonePrefs.installed(p, id) && !PhonePrefs.placed(p, id)) as.add(id);
         int y = clipTop + 2 - Math.round(gScroll), start = y;
         galleryRows.clear();
-        {
+        GuiGraphics sheet = g;
+        g = GALLERY_LIST.begin();
+        try {
             if (ws.isEmpty() && as.isEmpty()) {
                 textCentered(g, tr("os.retrotech.phone.edit.all"), W / 2, clipTop + 24, Theme.TEXT2, false, W - 16);
             }
@@ -957,7 +961,11 @@ final class PhoneHome {
                 for (int i = 0; i < as.size(); i++) y = galleryRow(g, as.get(i), y, 18, i < as.size() - 1, imx, imy, clipTop);
                 y += 6;
             }
+        } finally {
+            GALLERY_LIST.end(g);
+            g = sheet;
         }
+        if (clipTop < H) GALLERY_LIST.draw(g, 0, clipTop, W, H - clipTop, 0, clipTop, W, H - clipTop, 1F);
         // шапка листа поверх прокрученного
         rect(g, 0, top, W, 21, 10, Theme.BG2, TL | TR);
         if (gScroll > 2) fill(g, 0, clipTop - 1, W, 1, Theme.SEP);

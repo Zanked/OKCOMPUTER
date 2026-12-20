@@ -53,250 +53,291 @@ def gl(c, l=None):
     return gloss(c, l or style.shade(lp.rgb(c), 1.0, 0.35))
 
 
-# ------------------------------------------------------------------------------------------------ блюда
-def burger():
-    bun_side = lambda p: "F8D9A0" if p.y == 0 else BUN(p)
-    sesame = sprinkled(gloss(BUN, "F2C47C", -0.45, -0.45, 0.45), 120, 0.22, ("FFF1D2", "F4E0B4"))
-
-    def patty(p):
-        return "4A2A1C" if p.face != "up" and p.y % 3 == 0 and rnd(p.x // 2, p.y, p.z // 2, 121) < 0.6 else PATTY(p)
-
-    def lettuce(p):
-        wave = int(rnd(p.x // 2, 0, p.z // 2, 122) * 2.4)
-        if p.face != "up": return LETTUCE_L if p.y == 7 + (wave > 0) else LETTUCE_D if wave == 2 and p.y == 6 else LETTUCE
-        return LETTUCE_L if (p.x + p.z) % 4 == 0 else LETTUCE
-    tomato = lambda p: TOMATO_L if p.face == "up" and (p.x * 3 + p.z) % 7 == 0 else TOMATO
-    return (disc(4.5, 0, 1.5, bun_side, BUN_IN) + disc(4.9, 1.5, 2.75, patty)
-            + box(3.4, 2.75, 3.4, 12.6, 3.25, 12.6, solid(CHEESE), gl(CHEESE, CHEESE_L), 45)
-            + disc(5.0, 3.25, 3.75, lettuce) + disc(4.25, 3.75, 4.25, tomato)
-            + disc(4.75, 4.25, 6.0, BUN, sesame) + disc(4.0, 6.0, 7.25, BUN, sesame) + disc(2.75, 7.25, 8.0, BUN, sesame))
+# ------------------------------------------------------------------------------------------------ живопись (стиль Cocricot)
+# Текстура — как маленькая картинка маслом: мягкие переходы между 4–6 оттенками, пятна по 2–3 пикселя, поджаристая
+# середина и светлые края. Без «шума» по одному пикселю.
+def mixc(a, b, t):
+    a, b = lp.rgb(a), lp.rgb(b)
+    return tuple(int(round(a[i] + (b[i] - a[i]) * t)) for i in range(3))
 
 
-def _semicircle(z0, z1, paint, x0=2.5, x1=13.5):
-    """Стенка тако: полукруг из ступеней (каждая ступень короче)."""
-    parts = []
-    steps = ((0.0, 1.0, 1.5), (1.0, 2.5, 0.75), (2.5, 4.5, 0.25), (4.5, 5.75, 0.75), (5.75, 6.5, 2.0))
-    for y0, y1, inset in steps:
-        parts += box(x0 + inset, y0, z0, x1 - inset, y1, z1, paint, foot=False)
+def grad(cols, t):
+    t = max(0.0, min(0.999, t))
+    k = t * (len(cols) - 1)
+    i = int(k)
+    return mixc(cols[i], cols[i + 1], k - i)
+
+
+def soft(p, salt, cell=3):
+    return style.soft(p.x & 255, p.y & 255, p.z & 255, salt & 255, cell)
+
+
+def painted(cols, salt, cell=3, base=0.5, amp=0.9):
+    """Мягкий материал: оттенок из списка (светлый → тёмный) по плавному «мазку» плюс редкие пятнышки по 2 px."""
+    def p_(p):
+        t = base + (soft(p, salt, cell) - 0.5) * amp * 1.3
+        k = rnd(p.x // 2, p.y // 2, p.z // 2, salt)
+        if k < 0.08: t -= 0.22
+        elif k > 0.93: t += 0.2
+        return grad(cols, t)
+    return p_
+
+
+def toasted(cols, salt, edge=0.25, center=0.75):
+    """Поджаристый верх: светлее к краям, темнее в середине (булка, корочка пиццы)."""
+    def paint(p):
+        d = min(1.0, math.hypot((p.u or 0.5) - 0.5, (p.v or 0.5) - 0.5) * 2.2) if p.face == "up" else 0.6
+        return grad(cols, center + (edge - center) * d + (soft(p, salt, 2) - 0.5) * 0.45)
+    return paint
+
+
+def dots(paint, color, salt, density=0.05):
+    """Редкие точки (кунжут, специи) по одной клетке 1 px."""
+    def p_(p):
+        return lp.rgb(color) if p.face == "up" and rnd(p.x, p.z, p.y, salt) < density else paint(p)
+    return p_
+
+
+BUN_C = ("FBE2A0", "F2C273", "E39E4E", "C97A35", "A85E28")
+LETTUCE_C = ("D6EE9A", "B4DC6E", "8CC250", "6AA23C")
+TOMATO_C = ("F69A80", "E8604A", "CC3E30", "A42C24")
+PATTY_C = ("9A6448", "7A4A32", "5E3624", "43261A")
+CHEESE_C = ("FFE9A0", "FFD266", "F2B440")
+WOOD_C = ("F2DCAE", "E6C690", "D4AC74", "BC9058")
+DARK_WOOD_C = ("8A5A3C", "6E4430", "573424", "40261A")
+PLATE_C = ("FFFFFF", "F8F5F0", "ECE7E0", "DAD3CB")
+RICE_C = ("FFFFFF", "F8F6F0", "ECE8DE")
+SALMON_C = ("FFD2BA", "FAA27A", "EE7E52", "D8663E")
+CRISP_C = ("F8D488", "E8AE58", "CE8A3A", "A86628")
+
+
+def check(p, a="E24C48", b="FFF4EC", size=2):
+    """Бумага в клетку."""
+    k = ((p.x // size) + (p.z // size if p.face in ("up", "down") else p.y // size)) % 2
+    return lp.rgb(a) if k else lp.rgb(b)
+
+
+# ------------------------------------------------------------------------------------------------ посуда
+def square_plate(x0=2.5, z0=2.5, x1=13.5, z1=13.5, sauce=None):
+    """Квадратная белая тарелка с бортиком; на дне можно нарисовать соус (цвет)."""
+    def top(p):
+        u, v = p.u, p.v
+        rim = min(u, v, 1 - u, 1 - v)
+        if rim < 0.09: return grad(PLATE_C, 0.05 + soft(p, 201, 3) * 0.2)
+        if rim < 0.13: return grad(PLATE_C, 0.75)                                 # тень у бортика
+        if sauce and math.hypot(u - 0.66, v - 0.68) < 0.17 + soft(p, 202, 2) * 0.08:
+            return grad(sauce, soft(p, 203, 2))
+        return grad(PLATE_C, 0.25 + soft(p, 204, 4) * 0.25)
+    side = lambda p: grad(PLATE_C, 0.15 if p.top else 0.55)
+    return box(x0 + 0.5, 0, z0 + 0.5, x1 - 0.5, 0.25, z1 - 0.5, side, foot=False) + box(x0, 0.25, z0, x1, 0.75, z1, side, top, foot=False)
+
+
+def checker_basket(x0=3.0, z0=3.0, x1=13.0, z1=13.0):
+    """Корзинка: тёмно-красное плетение, внутри бумага в клетку, уголки бумаги торчат."""
+    weave = lambda p: grad(("B03A34", "8E2A26", "6E1E1C"), 0.2 + ((p.x + p.z + p.y) % 3) * 0.3)
+    parts = box(x0, 0, z0, x1, 0.5, z1, weave, lambda p: check(p))
+    for f, t in (((x0, 0.5, z0), (x1, 2.0, z0 + 0.5)), ((x0, 0.5, z1 - 0.5), (x1, 2.0, z1)),
+                 ((x0, 0.5, z0 + 0.5), (x0 + 0.5, 2.0, z1 - 0.5)), ((x1 - 0.5, 0.5, z0 + 0.5), (x1, 2.0, z1 - 0.5))):
+        parts += box(*f, *t, weave, weave, foot=False)
+    for cx, cz, rot in ((x0 + 0.5, z0 + 0.5, 45), (x1 - 0.5, z1 - 0.5, 45), (x1 - 0.5, z0 + 0.5, -45), (x0 + 0.5, z1 - 0.5, -45)):
+        parts += box(cx - 1.25, 1.75, cz - 0.1, cx + 1.25, 2.75, cz + 0.1, lambda p: check(p, size=1), rot=rot, foot=False)
     return parts
 
 
-def taco():
-    shell = lambda p: "D8963A" if p.face != "up" and (p.x * 5 + p.y * 3) % 11 == 0 else SHELL(p)
+def geta(x0=2.5, z0=4.5, x1=13.5, z1=11.5):
+    """Подставка для суши: доска на двух брусках."""
+    wood = painted(WOOD_C, 210, 4, 0.35, 0.6)
+    grain = lambda p: grad(WOOD_C, 0.7) if (p.z + int(math.sin(p.x / 3) * 1.4)) % 5 == 0 else wood(p)
+    return (box(x0 + 0.75, 0, z0, x0 + 2.25, 1.5, z1, wood) + box(x1 - 2.25, 0, z0, x1 - 0.75, 1.5, z1, wood)
+            + box(x0, 1.5, z0, x1, 2.5, z1, wood, grain))
 
-    def meat(p):
-        return "5E3420" if rnd(p.x // 2, p.y, p.z // 2, 130) < 0.25 else MEAT(p)
-    parts = _semicircle(5.75, 6.75, shell) + _semicircle(9.25, 10.25, shell) + box(4.0, 0, 6.75, 12.0, 1.0, 9.25, shell)
-    parts += box(3.5, 1.0, 6.75, 12.5, 3.75, 9.25, meat, faces=("north", "south", "east", "west", "up"))
-    for i, (x, z, h) in enumerate(((3.25, 6.5, 2.0), (5.25, 7.5, 2.5), (7.5, 6.5, 2.25), (9.75, 7.25, 2.5), (11.0, 6.75, 1.75))):
-        parts += box(x, 3.5, z, x + 2.5, 3.5 + h, z + 2.5,
-                     lambda p: LETTUCE_L if p.top or (p.x + p.y) % 3 == 0 else LETTUCE, lambda p: LETTUCE_L if (p.x + p.z) % 3 else LETTUCE, 22.5 if i % 2 else 0)
-    for x, z in ((4.5, 7.25), (7.25, 8.25), (10.0, 7.0), (11.75, 8.0)):
-        parts += box(x, 5.5, z, x + 1.25, 6.75, z + 1.25, solid(TOMATO), gl(TOMATO, TOMATO_L))
-    for x, z in ((6.0, 7.0), (8.75, 8.25), (10.5, 7.5)):
-        parts += box(x, 6.0, z, x + 2.0, 6.5, z + 0.5, solid(CHEESE), solid(CHEESE_L), 22.5)
+
+def wood_board(x0=2.0, z0=2.0, x1=14.0, z1=14.0, h=1.0):
+    dark = painted(DARK_WOOD_C, 211, 3, 0.4, 0.7)
+    return box(x0, 0, z0, x1, h, z1, lambda p: grad(DARK_WOOD_C, 0.8) if p.bottom else dark(p), dark, foot=False)
+
+
+# ------------------------------------------------------------------------------------------------ блюда
+def burger_core(x0, y0, z0, w, h, salt=1):
+    """Бургер-кубик: полосы булки, котлеты, сыра, салата и помидора на боках; поджаристый верх с кунжутом."""
+    x1, z1 = x0 + w, z0 + w
+    bun = painted(BUN_C, 220 + salt, 3, 0.3, 0.6)
+
+    def side(p):
+        ly = (p.y - y0 * 2) / (h * 2)                                        # 0 — низ, 1 — верх
+        j = (rnd(p.x, p.z, 0, 221) - 0.5) * 0.08                              # неровный край слоя
+        if ly < 0.22: return grad(BUN_C, 0.35 + ly + soft(p, 222, 2) * 0.3)
+        if ly < 0.40 + j: return grad(PATTY_C, soft(p, 223, 2))
+        if ly < 0.47 + j: return grad(CHEESE_C, soft(p, 224, 2) * 0.8)
+        if ly < 0.56 + j: return grad(LETTUCE_C, 0.2 + soft(p, 225, 2) * 0.7)
+        if ly < 0.63 + j: return grad(TOMATO_C, 0.2 + soft(p, 226, 2) * 0.6)
+        return grad(BUN_C, 0.15 + (1 - ly) * 0.9 + soft(p, 227, 2) * 0.3)
+    top = dots(toasted(BUN_C, 228, 0.2, 0.7), "FFF4D8", 229, 0.07)
+    parts = box(x0, y0, z0, x1, y0 + h, z1, side, top)
+    parts += box(x0 - 0.5, y0 + h * 0.48, z0 - 0.5, x1 + 0.5, y0 + h * 0.48 + 0.25, z1 + 0.5,
+                 lambda p: grad(LETTUCE_C, 0.3 + soft(p, 230, 2) * 0.6), lambda p: grad(LETTUCE_C, soft(p, 231, 2)), 22.5, foot=False)
+    return parts
+
+
+def toothpick(x, y, z, flag="E24C48"):
+    return (box(x - 0.12, y, z - 0.12, x + 0.12, y + 2.5, z + 0.12, solid("E8D2A8"), foot=False)
+            + box(x + 0.12, y + 1.6, z - 0.05, x + 1.4, y + 2.4, z + 0.05, solid(flag), foot=False))
+
+
+def fries_bunch(x0, z0, n=7, y0=0.5, h=3.5, salt=240):
+    parts = []
+    for i in range(n):
+        x = x0 + (i % 4) * 0.7 + rnd(i, 1, 0, salt) * 0.3
+        z = z0 + (i // 4) * 0.8 + rnd(i, 2, 0, salt) * 0.3
+        hh = h * (0.7 + rnd(i, 3, 0, salt) * 0.5)
+        parts += box(x, y0, z, x + 0.6, y0 + hh, z + 0.6, lambda p: grad(("FFF0A8", "F8D466", "E8B444"), 0.2 if p.top else 0.5 + soft(p, salt, 2) * 0.4),
+                     solid("FFF0A8"), 22.5 if i % 2 else 0, foot=False)
+    return parts
+
+
+def burger():
+    return checker_basket(3.0, 3.5, 13.0, 12.5) + burger_core(4.0, 0.5, 5.0, 5.5, 5.0) + fries_bunch(10.0, 5.0) + toothpick(6.75, 5.5, 7.75)
+
+
+def sandwich():
+    bread_top = dots(toasted(("F8E2B0", "EECB8A", "DCAE68", "C08A48"), 240, 0.25, 0.55), "C08A48", 241, 0.04)
+
+    def side(p):
+        ly = p.y / 2.0
+        j = (rnd(p.x, p.z, 0, 242) - 0.5) * 0.3
+        if ly < 1.0: return grad(("F8E6C0", "EED6A4", "D8B47C"), 0.2 + soft(p, 243, 2) * 0.6)
+        if ly < 1.6 + j: return grad(LETTUCE_C, soft(p, 244, 2))
+        if ly < 2.2 + j: return grad(("FBD0C4", "F2B0A4", "E0907E"), soft(p, 245, 2))              # ветчина
+        if ly < 2.7 + j: return grad(TOMATO_C, soft(p, 246, 2) * 0.8)
+        if ly < 3.1 + j: return grad(CHEESE_C, soft(p, 247, 2))
+        return grad(("F8E6C0", "EED6A4", "D8B47C"), 0.1 + soft(p, 248, 2) * 0.6)
+    plate = square_plate(sauce=("FFC27A", "F49A48", "E2783A"))
+    return (plate + moved(box(4.5, 0, 5.5, 10.5, 4.25, 10.0, side, bread_top), 0, 0.75, 0)
+            + box(4.0, 2.4, 5.0, 11.0, 2.65, 10.5, lambda p: grad(LETTUCE_C, 0.2 + soft(p, 249, 2) * 0.7), lambda p: grad(LETTUCE_C, soft(p, 250, 2)), 22.5, foot=False)
+            + toothpick(7.5, 5.0, 7.75, "F2C440"))
+
+
+def moved(parts, dx, dy, dz):
+    return lp.moved(parts, dx, dy, dz)
+
+
+def taco():
+    shell = painted(("FBE3A0", "F2C66E", "E2A84C", "C88A36"), 260, 3, 0.35, 0.7)
+    parts = square_plate(sauce=("C8E8A0", "9CCC6C", "78A850"))
+    for z0, z1 in ((5.75, 6.5), (9.5, 10.25)):
+        for y0, y1, inset in ((0.75, 1.75, 1.5), (1.75, 3.25, 0.75), (3.25, 4.75, 0.5), (4.75, 5.75, 1.25)):
+            parts += box(3.5 + inset, y0, z0, 12.5 - inset, y1, z1, shell, foot=False)
+    parts += box(4.5, 0.75, 6.5, 11.5, 1.5, 9.5, shell)
+    parts += box(4.25, 1.5, 6.5, 11.75, 3.75, 9.5, lambda p: grad(PATTY_C, 0.2 + soft(p, 261, 2) * 0.7), lambda p: grad(PATTY_C, soft(p, 262, 2)))
+    parts += box(4.0, 3.75, 6.25, 12.0, 5.0, 9.75, lambda p: grad(LETTUCE_C, soft(p, 263, 2)),
+                 lambda p: grad(TOMATO_C, 0.3) if rnd(p.x // 2, p.z // 2, 0, 264) < 0.25 else grad(CHEESE_C, 0.4) if rnd(p.x, p.z, 1, 265) < 0.15 else grad(LETTUCE_C, soft(p, 266, 2) * 0.8))
     return parts
 
 
 def shawarma():
-    def filling(p):
-        n = rnd(p.y // 2, p.z // 2, p.x, 140)
-        if p.y <= 1 or p.y >= 9 or p.z <= 12 or p.z >= 19: return "E8C48A"           # кромка лаваша
-        return "9A5A36" if n < 0.4 else LETTUCE if n < 0.58 else TOMATO if n < 0.7 else "F4ECDC" if n < 0.82 else "B8608E"
+    lavash = painted(("FBEBC4", "F2D6A0", "E2BA7C", "C8965A"), 270, 3, 0.3, 0.75)
 
-    def lavash(p):
-        if p.face == "east": return filling(p)
-        return TOAST if rnd(p.x // 2, p.y // 2, p.z // 2, 141) < 0.12 else LAVASH(p)
-
-    def paper(p):
-        if p.face == "west": return "F4EEE2"
-        return "5B8EC6" if (p.x + p.y + p.z) % 6 == 0 else CARD(p)
-    profile = ((0.0, 1.0, 1.5), (1.0, 4.0, 0.5), (4.0, 5.0, 1.5))
-    parts = []
-    for y0, y1, inset in profile:
-        parts += box(2.5, y0, 5.5 + inset, 13.0, y1, 10.5 - inset, lavash, foot=False)
-    for y0, y1, inset in profile:
-        parts += box(2.0, y0, 5.25 + inset, 7.25, y1 + 0.25, 10.75 - inset, paper, foot=False)
-    parts += box(13.0, 3.0, 6.75, 14.0, 4.5, 8.25, solid(LETTUCE), solid(LETTUCE_L)) + box(13.0, 1.5, 8.25, 13.75, 2.75, 9.25, solid(TOMATO))
+    def end(p):
+        if p.face != "east": return lavash(p)
+        n = soft(p, 271, 2)
+        return grad(PATTY_C, 0.2) if n < 0.35 else grad(LETTUCE_C, 0.3) if n < 0.5 else grad(TOMATO_C, 0.3) if n < 0.6 else (250, 244, 230)
+    paper = lambda p: (90, 140, 200) if (p.x + p.y + p.z) % 7 == 0 else grad(PLATE_C, 0.2 + soft(p, 272, 3) * 0.3)
+    parts = square_plate()
+    parts += box(3.5, 0.75, 6.5, 12.0, 4.25, 9.5, end) + box(3.5, 1.25, 6.0, 12.0, 3.75, 10.0, end)
+    parts += box(3.25, 0.75, 6.25, 7.5, 4.5, 9.75, paper) + box(3.25, 1.0, 5.75, 7.5, 4.0, 10.25, paper)
     return parts
 
 
 def hotdog():
-    bun = lambda p: "F8D9A0" if p.bottom and p.face != "up" else BUN(p)
+    bun = painted(BUN_C, 280, 3, 0.3, 0.6)
+    tray = lambda p: check(p, "E24C48", "FFF4EC", 2)
+    parts = box(3.0, 0, 5.25, 13.0, 1.25, 10.75, tray, tray)
+    parts += box(3.5, 1.25, 6.0, 12.5, 2.75, 10.0, bun, toasted(BUN_C, 281, 0.2, 0.5))
 
     def sausage_top(p):
-        zc = 16 + int(round(2.2 * math.sin(p.x / 2.2)))                           # зигзаг горчицы
-        if abs(p.z - zc) <= 0: return MUSTARD
-        return SAUSAGE_L if p.face == "up" and (p.x + p.z) % 5 == 0 else SAUSAGE
-    side = lambda p: SAUSAGE_L if p.top else SAUSAGE_D if p.bottom else SAUSAGE
-    return (box(2.5, 0, 5.5, 13.5, 1.75, 10.5, bun) + box(2.75, 1.75, 5.5, 13.25, 3.25, 6.75, bun)
-            + box(2.75, 1.75, 9.25, 13.25, 3.25, 10.5, bun)
-            + box(1.5, 1.75, 6.75, 14.5, 3.75, 9.25, side, sausage_top)
-            + box(1.0, 2.25, 7.25, 1.5, 3.25, 8.75, solid(SAUSAGE_D)) + box(14.5, 2.25, 7.25, 15.0, 3.25, 8.75, solid(SAUSAGE_D)))
+        zc = 16 + int(round(1.8 * math.sin(p.x / 1.6)))
+        if abs(p.z - zc) <= 0: return lp.rgb("F8CC3A")
+        return grad(("E88A6A", "CC5A3E", "A8402C"), 0.3 + soft(p, 282, 2) * 0.4)
+    parts += box(3.0, 2.25, 7.0, 13.0, 3.75, 9.0, lambda p: grad(("E88A6A", "CC5A3E", "A8402C"), 0.15 if p.top else 0.6), sausage_top)
+    return parts
 
 
 def ramen():
     def bowl(p):
-        ly = p.y - 2                                                           # строка от низа миски (миска — 10 px)
-        if ly in (1, 8): return "D24A46"                                       # красные полосы
-        if 3 <= ly <= 6:                                                       # меандр
+        ly = p.y - 2
+        if ly in (1, 8): return lp.rgb("C8443E")
+        if 3 <= ly <= 6:
             k = (p.x + p.z) % 6
-            if (ly == 3 and k < 4) or (ly == 6 and 2 <= k) or (k == 0 and ly in (4, 5)) or (k == 3 and ly in (4, 5)): return "D24A46"
-        return "FFFBF4" if p.top else "F6F0E6"
+            if (ly == 3 and k < 4) or (ly == 6 and 2 <= k) or (k == 0 and ly in (4, 5)) or (k == 3 and ly in (4, 5)): return lp.rgb("C8443E")
+        return grad(PLATE_C, 0.1 if p.top else 0.35 + soft(p, 290, 3) * 0.2)
 
     def broth(p):
-        d = math.hypot(p.u, p.v)
         egg = math.hypot(p.u - 0.4, p.v + 0.3)
-        if egg < 0.16: return "F6B83A"
-        if egg < 0.3: return EGG_W
+        if egg < 0.16: return lp.rgb("F8B83A")
+        if egg < 0.3: return grad(PLATE_C, 0.15)
         nar = math.hypot(p.u + 0.38, p.v - 0.35)
-        if nar < 0.22: return "EC8CA6" if int(nar * 20) % 2 else "FFF4F4"
-        if (p.x // 2 + p.z // 2 * 3) % 7 == 0 and d < 0.7: return "7CBC52"
+        if nar < 0.22: return lp.rgb("EE90A8") if int(nar * 20) % 2 else lp.rgb("FFF4F4")
+        if rnd(p.x // 2, p.z // 2, 0, 291) < 0.08: return grad(LETTUCE_C, 0.4)
         w = int(round(math.sin(p.x / 1.6) * 1.2))
-        return "F4D48C" if (p.z + w) % 3 == 0 else "E0B064" if (p.z + w) % 3 == 1 else "C88A44"
-    chashu = lambda p: "F2C4B0" if p.top or (p.x + p.z) % 4 == 0 else "B66A4E"
-    return (disc(3.75, 0, 1.0, solid("E8E2D8"), foot=False) + ring(6.75, 0.75, 1.0, 6.0, bowl, solid("FFFFFF"))
-            + disc(6.0, 1.0, 5.25, solid("C88A44"), broth, bottom=False)
-            + box(4.0, 5.25, 8.75, 7.25, 5.75, 11.25, chashu, rot=22.5)
-            + box(2.0, 6.0, 4.0, 14.5, 6.5, 4.5, STICK, rot=-22.5) + box(2.0, 6.0, 5.25, 14.5, 6.5, 5.75, STICK, rot=-22.5))
+        return grad(("FBE4A0", "F0C46C", "D89A48", "B87632"), ((p.z + w) % 3) / 3.0 + soft(p, 292, 3) * 0.15)
+    mat = lambda p: grad(("9E3C34", "862E28", "6A2420"), 0.3 + soft(p, 293, 4) * 0.4)
+    chashu = lambda p: grad(("FBD8C8", "E8A890", "C47A60"), 0.0 if p.top else 0.6 + soft(p, 294, 2) * 0.3)
+    stick = painted(("E2B278", "C8905A", "A87040"), 295, 3)
+    return (box(2.0, 0, 2.0, 14.0, 0.5, 14.0, mat, mat, foot=False)
+            + disc(3.0, 0.5, 1.25, solid("E8E2D8"), foot=False) + ring(5.25, 0.5, 1.25, 5.25, bowl, solid("FFFFFF"))
+            + disc(4.75, 1.25, 4.5, solid("C88A44"), broth, bottom=False)
+            + box(5.0, 4.5, 8.5, 7.5, 5.0, 10.5, chashu, rot=22.5)
+            + box(3.0, 5.25, 4.5, 13.5, 5.6, 4.85, stick, rot=-22.5) + box(3.0, 5.25, 5.5, 13.5, 5.6, 5.85, stick, rot=-22.5))
 
 
 def bucket():
-    rooster = {(0, 0): "D23C3C", (1, 0): "D23C3C", (-1, 1): "FFF8EC", (0, 1): "FFF8EC", (1, 1): "FFF8EC", (2, 1): "FFF8EC",
-               (-1, 2): "FFF8EC", (0, 2): "FFF8EC", (1, 2): "FFF8EC", (2, 2): "FFF8EC", (0, 3): "F4C340", (1, 3): "F4C340"}
-
     def print_(p):
-        band = 4 <= p.y <= 9
-        if p.face == "north" and band:
-            key = (int((p.u) * 7.0) , 8 - p.y)
-            if key in rooster: return rooster[key]
-        if band: return "E87A2C" if p.y not in (4, 9) else "C45E1E"
-        return "FFF8EC" if p.top else CARD(p)
+        ly = p.y / 2.0
+        if 2.5 <= ly <= 5.0: return grad(("F49A48", "E87A2C", "C45E1E"), 0.1 if ly < 2.75 or ly > 4.75 else 0.45 + soft(p, 300, 3) * 0.2)
+        return grad(PLATE_C, 0.15 if p.top else 0.3 + soft(p, 301, 4) * 0.2)
     legs = []
-    for i, (x, z, y, rot) in enumerate(((5.0, 5.0, 8.75, 22.5), (8.5, 4.75, 9.0, -22.5), (5.25, 8.5, 9.0, -22.5), (8.75, 8.25, 8.75, 22.5), (6.75, 6.5, 10.0, 0))):
-        legs += box(x, y - 0.5, z, x + 3.0, y + 2.0, z + 2.5, CRISPY, CRISPY, rot)
-    for x, z, y in ((10.75, 5.75, 9.5), (4.25, 6.0, 9.75)):
-        legs += box(x, y, z, x + 1.5, y + 0.75, z + 0.75, solid("FFF4E2"))
-    return (disc(3.25, 0, 2.0, print_, CARD) + disc(3.5, 2.0, 4.5, print_, CARD) + disc(3.75, 4.5, 7.0, print_, CARD)
-            + ring(4.0, 0.5, 7.0, 9.0, print_, solid("FFF8EC")) + legs)
+    for i, (x, z, y, rot) in enumerate(((5.25, 5.25, 6.75, 22.5), (8.25, 5.0, 7.0, -22.5), (5.5, 8.25, 7.0, -22.5), (8.5, 8.0, 6.75, 22.5), (6.75, 6.5, 7.75, 0))):
+        legs += box(x, y, z, x + 2.5, y + 1.75, z + 2.0, painted(CRISP_C, 302 + i, 2, 0.4, 0.9), painted(CRISP_C, 310 + i, 2, 0.3, 0.9), rot)
+    for x, z, y in ((10.25, 6.0, 7.5), (4.5, 6.5, 7.75)):
+        legs += box(x, y, z, x + 1.25, y + 0.6, z + 0.6, solid("FFF4E2"))
+    return box(5.0, 0, 5.0, 11.0, 3.5, 11.0, print_, solid("FFF8EC")) + box(4.5, 3.5, 4.5, 11.5, 7.25, 11.5, print_, solid("FFF8EC")) + legs
 
 
 def fries():
     def carton(p):
-        if p.face in ("north", "south") and 4 <= p.y <= 9:
-            dx = int(p.u * 12) - 6 if p.u is not None else 0
-            pic = (p.y in (5, 6, 7) and (p.x % 3 == 0)) or (p.y == 4 and p.x % 2 == 0)
-            if pic: return "F8D060"
-        if p.y in (1, 11): return "F8D060"
-        return "E2473C" if not p.top else "F06A58"
-    parts = box(5.0, 0, 6.25, 11.0, 6.0, 9.75, carton) + box(5.0, 6.0, 6.25, 11.0, 7.25, 6.75, carton, faces=("north", "south", "east", "west", "up"))
-    parts += box(5.0, 6.0, 9.25, 11.0, 6.75, 9.75, carton, faces=("north", "south", "east", "west", "up"))
-    fry_side = lambda p: FRY_L if p.top else FRY_D if (p.x + p.z) % 2 == 0 and p.y < 12 else FRY
-    for i in range(14):
-        x = 5.25 + (i % 7) * 0.8
-        z = 6.9 + (i // 7) * 1.25
-        h = 9.0 + rnd(i, 1, 0, 150) * 2.8
-        parts += box(x, 4.5, z, x + 0.75, h, z + 0.75, fry_side, solid(FRY_L), 0, faces=("north", "south", "east", "west", "up"), foot=False)
-    return parts
+        ly = p.y / 2.0
+        if p.face in ("north", "south") and 1.5 < ly < 4.0 and abs((p.u if p.u is not None else 0.5) - 0.5) < 0.3:
+            return lp.rgb("F8D060") if (p.x + int(ly * 2)) % 3 == 0 else grad(("E85448", "D23C34"), 0.5)
+        return grad(("F06A58", "E04A3E", "BC3430"), 0.1 if p.top else 0.45 + soft(p, 320, 3) * 0.3)
+    return (box(5.5, 0, 6.5, 10.5, 5.0, 9.5, carton) + box(5.5, 5.0, 6.5, 10.5, 6.0, 7.0, carton, faces=("north", "south", "east", "west", "up"))
+            + fries_bunch(5.75, 7.0, 12, 3.5, 4.5, 321))
 
 
 def nuggets():
-    def boxp(p):
-        if 0.34 < (p.u if p.face in ("north", "south", "up") else 0.5) < 0.66 and p.face != "up": return "EC8434"
-        return CARD(p)
-    side = lambda p: "EC8434" if 7 <= p.x % 18 <= 10 else CARD(p)
-    parts = box(3.5, 0, 5.0, 12.5, 3.0, 11.0, side, CRISPY) + box(3.5, 3.0, 10.5, 12.5, 8.0, 11.0, side, CARD)
-    for i, (x, z) in enumerate(((4.25, 5.75), (7.0, 5.5), (9.75, 6.0), (5.25, 8.25), (8.25, 8.25))):
-        parts += box(x, 3.0, z, x + 2.25, 3.75, z + 1.75, CRISPY, CRISPY, 22.5 if i % 2 else -22.5)
+    side = lambda p: grad(("F49A48", "E87A2C"), 0.4) if 6 <= (p.x if p.face in ("north", "south") else p.z) % 18 <= 11 else grad(PLATE_C, 0.25 + soft(p, 330, 4) * 0.2)
+    parts = box(3.5, 0, 5.0, 11.5, 2.5, 10.5, side, painted(CRISP_C, 331, 2, 0.5, 0.9)) + box(3.5, 2.5, 10.0, 11.5, 6.5, 10.5, side, side)
+    for i, (x, z) in enumerate(((4.25, 5.75), (6.75, 5.5), (9.0, 6.0), (5.0, 8.0), (7.75, 8.0))):
+        parts += box(x, 2.5, z, x + 2.0, 3.25, z + 1.5, painted(CRISP_C, 332 + i, 2, 0.4, 0.9), painted(CRISP_C, 340 + i, 2, 0.25, 0.8), 22.5 if i % 2 else -22.5)
+    parts += box(12.0, 0, 6.0, 14.0, 1.25, 8.0, solid("F4F0E8"), lambda p: grad(("E8604A", "C83E30"), 0.3 + soft(p, 350, 2) * 0.4))   # соус
     return parts
-
-
-def sandwich():
-    def side(p):
-        if p.y <= 2 or p.y >= 7: return "C88C4A" if p.y in (0, 8) else tones("F2D7A4", "FBE7C0", "E4C188", 160, 0.25, 1)(p)
-        if p.y == 3: return LETTUCE_L if (p.x + p.z) % 3 else LETTUCE
-        if p.y == 4: return "F2B4A8"                                              # ветчина
-        if p.y == 5: return TOMATO if (p.x + p.z) % 4 else TOMATO_L
-        return CHEESE
-    top = lambda p: "B8763A" if (p.x - p.z) % 5 == 0 else "E8C48C" if (p.x + p.z) % 3 else "F0D2A0"
-    return wedge(0, 4.5, side, top)
 
 
 def sushi():
-    parts = box(1.5, 0, 3.5, 14.5, 1.25, 12.5, WOOD)
-    maki_top = lambda p: "8CC86A" if math.hypot(p.u, p.v) < 0.35 else "FFFBF2" if (p.x + p.z) % 3 else "EDE6DA"
-    for x, z in ((3.75, 5.75), (6.75, 5.75), (3.75, 8.75), (6.75, 8.75)):
-        parts += disc(1.4, 1.25, 3.5, NORI, maki_top, cx=x, cz=z)
-    salmon = lambda p: "FFE2D0" if (p.x + p.z) % 4 == 0 else "F69A64"
-    tuna = lambda p: "E06478" if (p.x * 2 + p.z) % 7 else "F28A9A"
-    tamago = lambda p: "FFE28A" if p.top else "F6CC56"
-    for i, (x, z, fish) in enumerate(((9.25, 4.5, salmon), (11.75, 4.5, tuna), (9.25, 8.5, salmon), (11.75, 8.5, tamago))):
-        parts += box(x, 1.25, z, x + 2.0, 2.5, z + 3.0, RICE, RICE)
-        parts += box(x - 0.25, 2.5, z - 0.25, x + 2.25, 3.25, z + 3.25, fish, fish)
+    parts = geta()
+    rice = lambda p: grad(RICE_C, 0.1 if p.top else 0.3 + soft(p, 360, 2) * 0.6)
+    salmon = lambda p: grad(SALMON_C, 0.05) if (p.x + p.z + (p.y if p.face not in ("up", "down") else 0)) % 4 == 0 else grad(SALMON_C, 0.45 + soft(p, 361, 2) * 0.4)
+    tuna = lambda p: grad(("F48A9A", "E06478", "C44A60"), 0.3 + soft(p, 362, 3) * 0.5)
+    tamago = lambda p: grad(("FFF0A8", "FFDC6A", "F2C048"), 0.1 if p.top else 0.5 + soft(p, 363, 3) * 0.3)
+    shrimp = lambda p: grad(("FFF0E6", "FFC4A8"), 0.2) if (p.x + p.z) % 3 else grad(("F4885C", "E26A44"), 0.4)
+    nori = lambda p: grad(("3E4C3E", "2E3A30", "222A22"), 0.3 + soft(p, 364, 2) * 0.5)
+    for i, (x, fish) in enumerate(((3.25, salmon), (5.5, tuna), (7.75, shrimp), (10.0, tamago))):
+        parts += box(x, 2.5, 5.75, x + 1.75, 3.75, 9.25, rice, rice)
+        parts += box(x - 0.15, 3.75, 5.5, x + 1.9, 4.5, 9.5, fish, fish)
         if fish is tamago:
-            parts += box(x - 0.5, 1.25, z + 1.25, x + 2.5, 3.5, z + 1.75, NORI)
+            parts += box(x - 0.3, 2.5, 7.25, x + 2.05, 4.75, 7.75, nori, nori)
+    parts += box(12.25, 2.5, 6.0, 12.5, 5.0, 9.0, lambda p: grad(LETTUCE_C, 0.4 + soft(p, 365, 2) * 0.5), foot=False)   # травка-баран
+    parts += box(12.5, 2.5, 6.5, 13.25, 3.25, 7.5, lambda p: grad(("FFD8D0", "F4B0A8"), 0.4))                         # имбирь
     return parts
-
-
-# ------------------------------------------------------------------------------------------------ подача в духе Cocricot
-def scaled(parts, k, dy=0.0, cx=8.0, cz=8.0):
-    """Блюдо поменьше: геометрия сжимается вокруг середины, роспись берётся с исходного места — пиксели крупнее."""
-    out = []
-    for part in parts:
-        q = dict(part)
-        q["f"] = [cx + (part["f"][0] - cx) * k, part["f"][1] * k + dy, cz + (part["f"][2] - cz) * k]
-        q["t"] = [cx + (part["t"][0] - cx) * k, part["t"][1] * k + dy, cz + (part["t"][2] - cz) * k]
-        if part["rot"]:
-            q["rot"] = (part["rot"][0], cx + (part["rot"][1] - cx) * k, cz + (part["rot"][2] - cz) * k)
-        q["faces"] = {f: (lambda x, y, z, face, s=sh: s(cx + (x - cx) / k, (y - dy) / k, cz + (z - cz) / k, face))
-                      for f, sh in part["faces"].items()}
-        out.append(q)
-    return out
-
-
-def plate(r=5.5):
-    """Простая белая восьмигранная тарелка: светлый ободок, чуть серее донышко."""
-    def top(p):
-        d = max(abs(p.u), abs(p.v), (abs(p.u) + abs(p.v)) / (1 + smooth.K))
-        return "FFFDF8" if d > 0.86 else "EFEAE2" if d > 0.80 else "F8F5EF"
-    return disc(r * 0.7, 0, 0.25, solid("D8D2CC"), foot=False) + disc(r, 0.25, 0.75, lambda p: "FFFDF8" if p.top else "E6E0DA", top, lift=0.3, foot=False)
-
-
-def board(x0=3.0, z0=4.0, x1=13.0, z1=12.0, h=0.75, handle=True):
-    """Деревянная доска с ручкой."""
-    grain = lambda p: "B07A48" if (p.z + int(math.sin(p.x / 3.0) * 1.5)) % 4 == 0 else WOOD(p)
-    parts = box(x0, 0, z0, x1, h, z1, lambda p: "A8743F" if p.bottom else grain(p), grain, foot=False)
-    if handle:
-        parts += box(x1, 0, (z0 + z1) / 2 - 0.75, x1 + 2.0, h, (z0 + z1) / 2 + 0.75, grain, grain, foot=False)
-    return parts
-
-
-def tray():
-    """Тёмно-красный поднос, как в кафе."""
-    rim = lambda p: "8E2E2A" if p.top else "742420"
-    return box(2.0, 0, 3.0, 14.0, 0.5, 13.0, rim, lambda p: "9C3A32" if (p.x + p.z) % 7 else "A8463C", foot=False)
-
-
-def served(name):
-    """Как блюдо стоит на столе: размер и посуда."""
-    raw = FOODS[name][0]()
-    if name == "burger":
-        return board(3.5, 4.0, 12.5, 12.0) + scaled(raw, 0.62, 0.75)
-    if name == "taco":
-        return plate() + scaled(raw, 0.62, 0.75)
-    if name == "shawarma":
-        return plate() + scaled(raw, 0.6, 0.75)
-    if name == "sandwich":
-        return plate() + scaled(raw, 0.7, 0.75, 8.0, 8.5)
-    if name == "hotdog":
-        return plate(6.0) + scaled(raw, 0.62, 0.75)
-    if name == "ramen":
-        return tray() + scaled(raw, 0.72, 0.5)
-    if name == "sushi_set":
-        return scaled(raw, 0.78)
-    if name in ("chicken_bucket", "fries", "nuggets"):
-        return scaled(raw, 0.72)
-    return raw
 
 
 # ------------------------------------------------------------------------------------------------ пицца
@@ -312,8 +353,8 @@ def _spots(p, step, salt):
 def _pepperoni(p, u, v):
     dx, dy = _spots(p, 6, 170)
     d = math.hypot(dx, dy)
-    if d <= 1.0: return "E8705C" if dx < 0 and dy < 0 else "C8403A"
-    if d <= 2.2: return "A8302C"
+    if d <= 1.2: return "E8705C" if dx < 0 and dy < 0 else "C8403A"
+    if d <= 2.7: return "B4342E" if d > 2.1 else "C8403A"
     return None
 
 
@@ -337,7 +378,7 @@ TOPPING = {"pepperoni": _pepperoni, "margherita": _basil, "mushroom": _mushroom}
 LOGO = {"pepperoni": "D24C3E", "margherita": "5E9C44", "mushroom": "9A7254"}
 
 
-def pizza_parts(kind, slices, y0=1.25):
+def pizza_parts_oct(kind, slices, y0=1.25):
     """Пицца-восьмигранник: убранные четверти прозрачны (сначала передние)."""
     gone = [(-1, -1), (1, -1), (-1, 1), (1, 1)][:4 - slices]
     cx = cz = 8.0
@@ -363,21 +404,53 @@ def pizza_parts(kind, slices, y0=1.25):
     return smooth.octagon(cx, cz, r, y0, y0 + 0.75, side, top, bottom=False)
 
 
+PX0, PX1 = 3.5, 12.5                                                          # квадратная пицца в коробке
+
+
+def pizza_top(kind):
+    """Верх квадратной пиццы (по месту в коробке): поджаристый бортик, соус, сыр и начинка мягкими пятнами."""
+    def paint(p):
+        x, z = (p.x + 0.5) / 2.0, (p.z + 0.5) / 2.0
+        u, v = (x - PX0) / (PX1 - PX0), (z - PX0) / (PX1 - PX0)
+        e = min(u, v, 1 - u, 1 - v)
+        if p.face != "up" or e < 0.07: return grad(("F8D48A", "E8AE5C", "CC8A3E", "A86A2C"), 0.25 + (0.07 - max(0, e)) * 6 + soft(p, 400, 2) * 0.35)
+        if e < 0.1: return grad(("F08050", "D85A38"), soft(p, 401, 2))
+        t = TOPPING[kind](lp.P(p.x, p.y, p.z, "up", False, False, False, u * 2 - 1, v * 2 - 1), u, v)
+        if t: return lp.rgb(t)
+        n = soft(p, 402, 2)
+        return grad(("FFF2C0", "FFDE86", "F6C05C", "E8843E"), n * 0.9 if n < 0.85 else 0.95)
+    return paint
+
+
+def pizza_parts(kind, slices, y0=1.0):
+    """Четыре четверти; берутся сначала передние."""
+    cx = (PX0 + PX1) / 2
+    quads = [(PX0, PX0, cx, cx), (cx, PX0, PX1, cx), (PX0, cx, cx, PX1), (cx, cx, PX1, PX1)]
+    parts = []
+    crust = lambda p: grad(("F2C676", "DCA050", "B87A36"), 0.2 if p.top else 0.6)
+    for i in range(4 - slices, 4):
+        x0, z0, x1, z1 = quads[i]
+        parts += box(x0, y0, z0, x1, y0 + 0.75, z1, crust, pizza_top(kind), foot=False)
+    return parts
+
+
 def pizza_box(kind, state):
+    kraft = painted(("E2C08A", "D2AA72", "C0965E", "A87E4A"), 410, 4, 0.4, 0.6)
+
     def lid_top(p):
         d = math.hypot(p.u - 0.5, p.v - 0.5)
-        if 0.30 < d < 0.38: return LOGO[kind]
-        if d < 0.30 and abs(p.v - 0.5) < 0.06: return "FFF6E8"                     # полоска-надпись
-        if d < 0.30 and abs(p.v - 0.36) < 0.03 and abs(p.u - 0.5) < 0.12: return LOGO[kind]
-        return KRAFT(p)
+        if 0.30 < d < 0.37: return lp.rgb(LOGO[kind])
+        if d < 0.24 and abs(p.v - 0.5) < 0.06: return lp.rgb("FFF6E8")
+        return kraft(p)
     if state == "closed":
-        return scaled(box(1.0, 0, 1.0, 15.0, 2.5, 15.0, KRAFT, lid_top), 0.78)
+        return box(2.5, 0, 2.5, 13.5, 2.0, 13.5, kraft, lid_top)
     n = int(state)
-    parts = box(1.0, 0, 1.0, 15.0, 1.25, 15.0, KRAFT, CARD)
-    parts += box(1.0, 1.25, 14.5, 15.0, 15.0, 15.0, KRAFT, faces=("north", "south", "east", "west", "up"))
+    parts = box(2.5, 0, 2.5, 13.5, 1.0, 13.5, kraft, lambda p: grad(PLATE_C, 0.3 + soft(p, 411, 4) * 0.2))
+    parts += box(2.5, 1.0, 13.0, 13.5, 11.75, 13.5, lambda p: grad(PLATE_C, 0.35 + soft(p, 412, 4) * 0.2) if p.face == "north" else kraft(p),
+                 faces=("north", "south", "east", "west", "up"))
     if n > 0:
         parts += pizza_parts(kind, n)
-    return scaled(parts, 0.78)
+    return parts
 
 
 # ------------------------------------------------------------------------------------------------ запись
@@ -418,7 +491,7 @@ def main():
     lang = {"en_us": {}, "ru_ru": {}}
     specs, quads = [], 0
     for name, (fn, en, ru, nut, sat, leaves) in FOODS.items():
-        q, bb = write_model(name, served(name))
+        q, bb = write_model(name, fn())
         quads += q
         json.dump({"variants": {f"facing={f}": ({"model": f"{MOD}:block/{name}", "y": r} if r else {"model": f"{MOD}:block/{name}"})
                                 for f, r in ROT.items()}}, open(f"{A_}/blockstates/{name}.json", "w"), indent=1)

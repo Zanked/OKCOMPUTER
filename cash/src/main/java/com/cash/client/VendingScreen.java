@@ -131,7 +131,7 @@ public class VendingScreen extends Screen {
     }
 
     private void click(float pitch) {
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, pitch, 0.6F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), pitch, 0.6F));
     }
 
     // ================================================================ ввод

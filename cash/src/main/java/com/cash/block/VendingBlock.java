@@ -26,44 +26,25 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Торговый автомат в один блок: ПКМ — банка газировки за $1. Платит своя привязанная карта в руке (бесконтактно, со счёта),
+ * Торговый автомат (два блока в высоту): ПКМ — банка газировки за $1. Платит своя привязанная карта в руке (бесконтактно, со счёта),
  * иначе наличные из инвентаря (со сдачей). Банка выпадает из лотка.
  */
-public class VendingBlock extends HorizontalDirectionalBlock {
+public class VendingBlock extends TallBlock {
     public static final MapCodec<VendingBlock> CODEC = simpleCodec(VendingBlock::new);
     public static final long PRICE = 100;
-    private static final VoxelShape NORTH = Shapes.or(Block.box(2.2, 0, 3.4, 13.8, 1, 12.6), Block.box(2.5, 1, 3.0, 13.5, 14.6, 12.2),
-            Block.box(2.2, 14.6, 3.2, 13.8, 16, 12.6));
-    private static final Map<Direction, VoxelShape> SHAPES = new java.util.EnumMap<>(Direction.class);
-    static {
-        for (Direction d : Direction.Plane.HORIZONTAL) SHAPES.put(d, TallBlock.rotateFromNorth(NORTH, d));
-    }
+    private static final VoxelShape LOWER_NORTH = Shapes.or(Block.box(0.4, 0, 2.6, 15.6, 1.4, 14.4), Block.box(0.8, 1.4, 1.8, 15.2, 16, 14.0));
+    private static final VoxelShape UPPER_NORTH = Shapes.or(Block.box(0.8, 0, 1.8, 15.2, 13.0, 14.0), Block.box(0.5, 13.0, 2.0, 15.5, 15.0, 14.2));
     private static final Map<UUID, Long> COOLDOWN = new HashMap<>();
 
     public VendingBlock(Properties props) {
         super(props);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING);
-    }
-
-    @Override
-    public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext ctx) {
-        return defaultBlockState().setValue(FACING, ctx.getHorizontalDirection().getOpposite());
-    }
-
-    @Override
-    protected VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level, BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext ctx) {
-        return SHAPES.get(state.getValue(FACING));
     }
 
     @Override
@@ -72,9 +53,15 @@ public class VendingBlock extends HorizontalDirectionalBlock {
     }
 
     @Override
+    protected VoxelShape northShape(boolean lower) {
+        return lower ? LOWER_NORTH : UPPER_NORTH;
+    }
+
+    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
-            buy(sp, (ServerLevel) level, pos, state.getValue(FACING));
+            BlockPos lower = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+            buy(sp, (ServerLevel) level, lower, state.getValue(FACING));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
@@ -101,7 +88,7 @@ public class VendingBlock extends HorizontalDirectionalBlock {
         ItemStack out = new ItemStack(soda);
         if (byCard) bank.log(p.getUUID(), Bank.K_PURCHASE, PRICE, out.getHoverName().getString(), level.getDayTime());
         // банка выкатывается из лотка внизу передней панели
-        Vec3 tray = AtmGeo.rotatePoint(9.1 / 16, 3.0 / 16, 2.4 / 16, facing);
+        Vec3 tray = AtmGeo.rotatePoint(8.8 / 16, 5.0 / 16, 1.2 / 16, facing);
         Vec3 at = Vec3.atLowerCornerOf(lower).add(tray);
         ItemEntity e = new ItemEntity(level, at.x, at.y, at.z, out);
         e.setDeltaMovement(facing.getStepX() * 0.12, 0.05, facing.getStepZ() * 0.12);

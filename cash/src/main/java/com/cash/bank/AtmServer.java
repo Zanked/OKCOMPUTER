@@ -40,7 +40,7 @@ public final class AtmServer {
             return;
         }
         UUID id = p.getUUID();
-        if (a.type() == AtmNet.LOGOUT) {
+        if (a.kind() == AtmNet.LOGOUT) {
             SESSIONS.remove(id);
             return;
         }
@@ -52,7 +52,7 @@ public final class AtmServer {
         boolean session = SESSIONS.containsKey(id) && pos.equals(SESSIONS.get(id)) && status == AtmNet.NEED_PIN;
         if (session) status = AtmNet.OK;
 
-        switch (a.type()) {
+        switch (a.kind()) {
             case AtmNet.ACTIVATE -> {
                 if (card.isEmpty() || card.get(Cash.CARD_DATA.get()) != null || !validPin(a.s1())) break;
                 if (locked(p)) { result = AtmNet.R_LOCKED; break; }

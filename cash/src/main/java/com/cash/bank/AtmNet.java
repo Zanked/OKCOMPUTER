@@ -32,10 +32,10 @@ public final class AtmNet {
     }
 
     /** Клиент -> сервер: действие. s1/s2 — PIN-коды, n — сумма в центах или номер купюры, m — режим. */
-    public record Action(BlockPos pos, int type, String s1, String s2, long n, int m) implements CustomPacketPayload {
+    public record Action(BlockPos pos, int kind, String s1, String s2, long n, int m) implements CustomPacketPayload {
         public static final Type<Action> TYPE = id("atm_action");
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.of((b, v) -> {
-            b.writeBlockPos(v.pos); b.writeVarInt(v.type); b.writeUtf(v.s1, 16); b.writeUtf(v.s2, 16); b.writeVarLong(v.n); b.writeVarInt(v.m);
+            b.writeBlockPos(v.pos); b.writeVarInt(v.kind); b.writeUtf(v.s1, 16); b.writeUtf(v.s2, 16); b.writeVarLong(v.n); b.writeVarInt(v.m);
         }, b -> new Action(b.readBlockPos(), b.readVarInt(), b.readUtf(16), b.readUtf(16), b.readVarLong(), b.readVarInt()));
         @Override public Type<Action> type() { return TYPE; }
     }

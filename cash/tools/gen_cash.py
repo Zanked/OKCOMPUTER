@@ -213,36 +213,58 @@ BILL_VILL = {1: "farmer", 5: "librarian", 10: "butcher", 20: "cleric", 50: "smit
 def jit(c, k):                                                            # лёгкий «шум» в стиле майнкрафтовских текстур
     return (max(0, min(255, c[0] + k)), max(0, min(255, c[1] + k)), max(0, min(255, c[2] + k)), 255)
 def villager(im, x0, y0, kind, seed):
-    """Лицо жителя 8x10 «майн-пикселей», каждый — 2x2 px. Левый верхний угол (x0, y0)."""
-    px = im.load(); v = VILL[kind]
-    SK, SKD, NO, BR = hexc("C58C69"), hexc("A86F50"), hexc("9B6246"), hexc("4A2C1A")
-    EY, GR, HOOD = hexc("F4F4F4"), hexc("2F7D32"), hexc(v["top"]) if v.get("hood") else None
-    rows = []
-    for r in range(10):
-        row = []
-        for c in range(8):
-            col = SK
-            if r == 0 and v["top"]: col = hexc(v["top"])
-            elif r == 0 and kind in ("librarian", "cleric", "butcher", "smith"): col = SK
-            if v.get("hood") and (c in (0, 7) and r <= 5): col = HOOD
-            if r == 2 and 1 <= c <= 6: col = BR
-            if r == 3:
-                if c in (1, 6): col = EY
-                elif c in (2, 5): col = GR
-            if 4 <= r <= 7 and c in (3, 4): col = NO if r < 7 else SKD
-            if r == 8 and c in (0, 7): col = SKD if not v.get("hood") else HOOD
-            if r == 9: col = hexc(v["robe"])
-            if r == 9 and v.get("apron") and 2 <= c <= 5: col = hexc(v["apron"])
-            if r == 8 and v.get("apron") and 3 <= c <= 4: col = SKD
-            if kind == "farmer" and r == 1: col = hexc("D9B85C") if c in (0, 7) or True else col
-            if kind == "cleric" and r == 9 and c in (3, 4): col = hexc("C9A24A")
-            rows.append((r, c, col))
-    for r, c, col in rows:
-        k = ((r * 7 + c * 13 + seed * 5) % 5 - 2) * 3
-        for dx in range(2):
-            for dy in range(2): px[x0 + c * 2 + dx, y0 + r * 2 + dy] = jit(col, k)
-    for c in range(8):                                                    # тень под бровью и под носом
-        for dx in range(2): px[x0 + c * 2 + dx, y0 + 5] = mix(px[x0 + c * 2 + dx, y0 + 5], K_, 0.12) if c not in (3, 4) else px[x0 + c * 2 + dx, y0 + 5]
+    """Житель 16x20 px, плоские цвета без шума. Левый верхний угол (x0, y0)."""
+    px = im.load()
+    SK, SKL, SKD, NO, NOD = hexc("D9A07C"), hexc("E8B692"), hexc("BC8161"), hexc("BC8161"), hexc("9C6548")
+    BR, EYW, EYG = hexc("4A2D1E"), hexc("FFFFFF"), hexc("3FA040")
+    v = VILL[kind]
+    ROBE = hexc(v["robe"]); ROBEL = mix(ROBE, W_, 0.25); ROBED = mix(ROBE, K_, 0.2)
+    def put(x, y, c):
+        if 0 <= x < 16 and 0 <= y < 20: px[x0 + x, y0 + y] = c
+    for y in range(18):                                                   # голова: тон кожи, светлый лоб, тёмные бока
+        for x in range(16):
+            c = SK
+            if 3 <= y <= 5 and 2 <= x <= 13: c = SKL
+            if x in (0, 15) and y >= 3: c = SKD
+            if y == 17: c = SKD
+            put(x, y, c)
+    for x in range(2, 14):                                                # единая бровь
+        put(x, 6, BR); put(x, 7, BR)
+    for (xa, xb, ca, cb) in ((2, 3, EYW, EYG), (4, 5, EYG, EYG)):        # глаза: белок снаружи, зрачок у носа
+        pass
+    for y in (8, 9):
+        for x in (2, 3): put(x, y, EYW)
+        for x in (4, 5): put(x, y, EYG)
+        for x in (10, 11): put(x, y, EYG)
+        for x in (12, 13): put(x, y, EYW)
+    for y in range(9, 16):                                                # большой нос
+        for x in range(6, 10):
+            c = NO
+            if x == 6 and 10 <= y <= 13: c = mix(NO, SKL, 0.4)
+            if y >= 14 or x == 9: c = NOD
+            put(x, y, c)
+    for y in range(18, 20):                                               # одежда
+        for x in range(16): put(x, y, ROBE)
+    for x in range(5, 11): put(x, 18, ROBEL)
+    if v.get("apron"):
+        for y in range(18, 20):
+            for x in range(4, 12): put(x, y, hexc(v["apron"]))
+    if kind == "cleric":
+        for x in range(6, 10): put(x, 19, hexc("E2B93B"))
+    if kind == "farmer":                                                  # соломенная шляпа с полями
+        HAT, HATD = hexc("E3BF5B"), hexc("B8932F")
+        for y in range(0, 3):
+            for x in range(16): put(x, y, HAT)
+        for x in range(16): put(x, 2, HATD); put(x, 3, HATD) if x in (0, 1, 14, 15) else None
+        for x in range(0, 16): put(x, 0, mix(HAT, W_, 0.25)) if 2 <= x <= 13 else None
+    if kind == "trader":                                                  # синий капюшон
+        HD, HDL = hexc("3E54C4"), hexc("5871DD")
+        for y in range(0, 3):
+            for x in range(16): put(x, y, HD)
+        for y in range(3, 16):
+            for x in (0, 1, 14, 15): put(x, y, HD)
+        for x in range(16): put(x, 0, HDL) if 2 <= x <= 13 else None
+        for x in range(2, 14): put(x, 3, hexc("2F409C"))
 
 def text35(im, x, y, s, sc, col, gap):
     """Цифры 3x5 с масштабом sc, левый верх (x, y)."""
@@ -265,9 +287,6 @@ def bill_side(value, bg, pat, acc, back):
     NUM = mix(C, K_, 0.32); NUMD = mix(C, K_, 0.55)
     w, h = 64, 28
     im = Image.new("RGBA", (w, h), BG); px = im.load()
-    for y in range(h):                                                    # едва заметная блочная фактура фона
-        for x in range(w):
-            if (x // 2 + y // 2) % 2 == 0: px[x, y] = mix(BG, C, 0.08)
     for x in range(w):                                                    # рамка: тёмный контур, полоса со светлыми блоками, светлая линия
         for y in (0, h - 1): px[x, y] = mix(BAND, K_, 0.15)
         for y in (1, 2, h - 3, h - 2): px[x, y] = BANDL if (x // 4) % 3 == 1 else BAND
@@ -283,24 +302,19 @@ def bill_side(value, bg, pat, acc, back):
         for x in range(w):
             dx, dy = abs(x + 0.5 - cx) / 10.8, abs(y + 0.5 - cy) / 11.5
             if max(dx, dy) <= 1.0 and dx + dy <= 1.45 and 4 <= y < h - 4:
-                px[x, y] = TAN if (x + 0.5 - cx) + (y + 0.5 - cy) < 6 else TAND
+                px[x, y] = TAN
     s = str(value)
     if len(s) > 2:                                                        # «100»: шрифт 5x7 в натуральный размер, чтобы влезло рядом с медальоном
         wn = tw64(s, 1, 1)
-        for nx in (5, w - 5 - wn):
-            text64(im, nx + 1, 11, s, 1, NUMD, 1); text64(im, nx, 10, s, 1, NUM, 1)
+        for nx in (4, w - 5 - wn):
+            text64(im, nx, 10, s, 1, NUM, 1); text64(im, nx + 1, 10, s, 1, NUM, 1)        # полужирно: смещение на 1 px
     else:
         sc, gp = 2, 1
         wn = tw35(s, sc, gp)
         for nx in (6, w - 6 - wn):
-            text35(im, nx + 1, 10, s, sc, NUMD, gp)                       # номинал с тенью слева и справа от медальона
             text35(im, nx, 9, s, sc, NUM, gp)
     if not back:
         villager(im, 24, 4, BILL_VILL[value], value)
-        for y in range(4, 24):                                            # лёгкий оттенок купюры на лице, глаза остаются яркими
-            for x in range(24, 40):
-                if y in (10, 11) and (x - 24) // 2 in (1, 2, 5, 6): continue
-                px[x, y] = mix(px[x, y], mix(C, GR, 0.2), 0.32)
     else:
         d = ImageDraw.Draw(im)
         G, GL, GD = mix(C, W_, 0.3), mix(C, W_, 0.8), mix(C, K_, 0.3)

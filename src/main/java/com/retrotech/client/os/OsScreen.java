@@ -105,6 +105,39 @@ public class OsScreen extends Screen {
         com.retrotech.client.tube.VideoWarm.start();      // NewPipe и FFmpeg грузятся в фоне, пока на рабочем столе
     }
 
+    /** Невидимая ОС для прогрева: без камеры, монитора и звуков. */
+    private OsScreen() {
+        super(Component.translatable("os.retrotech.name"));
+        pos = BlockPos.ZERO;
+        boot = false;
+        delay = 0;
+    }
+
+    /**
+     * По шагу на рабочий стол и на каждое установленное приложение (см. {@link WarmUp}). opened() не вызывается, поэтому
+     * на сервере ничего не меняется. PearTube пропускаем: его первый кадр полез бы в сеть.
+     */
+    static java.util.List<java.util.function.Consumer<GuiGraphics>> warmSteps() {
+        OsScreen os = new OsScreen();
+        java.util.List<java.util.function.Consumer<GuiGraphics>> out = new java.util.ArrayList<>();
+        out.add(g -> {
+            os.rebuildApps();
+            os.draw(g, -999, -999, 0, 10);
+        });
+        for (OsApp a : os.all) {
+            if (a == os.tube || !os.installed(os.idOf(a))) continue;
+            out.add(g -> {
+                a.setSize(a.defaultWidth(), a.defaultHeight());
+                try {
+                    a.render(g, -999, -999, 0);
+                } finally {
+                    if (a == os.paint) a.closed();               // отпустить текстуру холста
+                }
+            });
+        }
+        return out;
+    }
+
     public static String hashPin(String pin) {
         return LockScreen.hash(pin);
     }

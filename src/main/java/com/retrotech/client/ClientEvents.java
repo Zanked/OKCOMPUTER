@@ -19,6 +19,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
         Profile.tick();
+        com.retrotech.client.os.WarmUp.tick();
         MusicPlayer.tick();
         com.retrotech.client.os.apps.Events.tick();
         com.retrotech.client.phone.ClientCalls.tick();
@@ -71,6 +72,7 @@ public final class ClientEvents {
     public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
         var mc = net.minecraft.client.Minecraft.getInstance();
         com.retrotech.client.camera.PhotoCam.frame();
+        com.retrotech.client.os.WarmUp.frame();
         if (mc.screen instanceof com.retrotech.client.os.OsScreen os && mc.level != null) {
             os.renderMonitor(event.getPartialTick().getGameTimeDeltaPartialTick(false));
         }

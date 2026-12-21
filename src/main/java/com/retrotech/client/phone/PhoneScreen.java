@@ -24,6 +24,13 @@ public class PhoneScreen extends Screen {
         SYSTEMS.clear();
     }
 
+    /** Прогрев приложений телефона (см. WarmUp): те, что не зависят от номера телефона. */
+    public static java.util.List<java.util.function.Consumer<GuiGraphics>> warmSteps() {
+        java.util.List<java.util.function.Consumer<GuiGraphics>> out = new java.util.ArrayList<>();
+        for (PhoneApp a : new PhoneApp[] {new PhoneMessages(), new PhoneNotes(), new PhoneCalls(), new PhoneBank()}) out.add(g -> a.render(g, -999, -999));
+        return out;
+    }
+
     PhoneScreen() {
         super(Component.translatable("item.retrotech.phone"));
         os = SYSTEMS.computeIfAbsent(Phone.key(), PhoneOs::new);

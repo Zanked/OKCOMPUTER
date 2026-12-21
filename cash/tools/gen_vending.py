@@ -34,15 +34,14 @@ def drink(t, x, y, c, bottle):
 WH = 38                                                                      # высота витрины в пикселях (19 ед. модели)
 @P("window", 26, WH)
 def _(t, x, y, b, a, d):
-    """ниша витрины: светлый подсвеченный интерьер и пустые полки (товары настраивают в игре, рисовать напитки не надо)"""
+    """ниша витрины: светлый подсвеченный интерьер, четыре полки по 6 напитков"""
     for j in range(WH):
         for i in range(26): t.p(x + i, y + j, (238, 240, 244) if j > 1 else (255, 253, 240))
     for i in range(26): t.p(x + i, y + 2, (214, 218, 226))                 # тень под лампой
-    for bottom in (11, 21, 31, 37):
-        for i in range(26):
-            t.p(x + i, y + bottom, (200, 204, 214))                          # полка
-            if bottom < 37: t.p(x + i, y + bottom + 1, (226, 228, 236))      # тень от полки
-        for k in range(6): t.p(x + 3 + k * 4, y + bottom, (236, 238, 244)); t.p(x + 4 + k * 4, y + bottom, (236, 238, 244))   # ценники
+    for r, bottom in enumerate((9, 19, 29, 37)):
+        for k in range(6):
+            drink(t, x + 2 + k * 4, y + bottom - 6, DRINKS[(r * 3 + k * 5) % len(DRINKS)], (k + r) % 3 == 1)
+        for i in range(26): t.p(x + i, y + bottom, (200, 204, 214))      # полка
     for j in range(WH): t.p(x, y + j, tone((238, 240, 244), 0.88)); t.p(x + 25, y + j, tone((238, 240, 244), 0.92))
 @P("strip", 26, 2)
 def _(t, x, y, b, a, d):
@@ -63,13 +62,10 @@ def _(t, x, y, b, a, d):
     for i in range(18):                                                      # волна акцента
         h = 2 + round(1.5 * (1 + __import__("math").sin(i / 2.6)))
         for j in range(h): t.p(x + 3 + i, y + 11 - j, b)
-    coin = (242, 196, 70)                                                    # монета вместо банок
-    for j in range(2, 8):
-        for i in range(10, 16):
-            if (i in (10, 15) and j in (2, 7)): continue
-            t.p(x + i, y + j, coin if i < 14 else tone(coin, 0.82))
-    for j in range(3, 7): t.p(x + 12, y + j, tone(coin, 0.65))
-    t.p(x + 11, y + 3, lit(coin, 0.6))
+    t.rect(x + 6, y + 3, 3, 5, (214, 64, 70)); t.rect(x + 10, y + 3, 3, 5, (80, 130, 220)); t.rect(x + 14, y + 3, 3, 5, (110, 190, 90))
+    for k, c in ((6, (214, 64, 70)), (10, (80, 130, 220)), (14, (110, 190, 90))):
+        t.p(x + k, y + 3, lit(c, 0.5)); t.p(x + k + 2, y + 7, tone(c, 0.8))
+        for i in range(3): t.p(x + k + i, y + 5, mix(c, WHT, 0.7))
     t.rect(x + 24, y + 11, 4, 2, (40, 42, 52))                               # возврат сдачи
     for i in range(32): t.p(x + i, y + 19, tone(b, 0.75))
 @P("top_f", 32, 4)
@@ -93,11 +89,14 @@ def _(t, x, y, b, a, d):
             dd = math.hypot(i - cx + 0.5, j - cy + 0.5)
             if dd <= r: t.p(x + i, y + j, (250, 250, 250))
             elif dd <= r + 1: t.p(x + i, y + j, tone(b, 0.85))
-    for j in range(8, 25):                                                   # в круге — монета с прорезью
-        for i in range(24):
-            dd = math.hypot(i - cx + 0.5, j - cy + 0.5 - 0.0)
-            if dd <= 5.2: t.p(x + i, y + j, b if dd > 3.6 else mix(b, WHT, 0.35))
-    for j in range(12, 21): t.p(x + 11, y + j, tone(b, 0.8)); t.p(x + 12, y + j, tone(b, 0.8))
+    for j in range(11, 26):                                                  # бутылка в круге
+        w = 1 if j < 14 else 3
+        for i in range(12 - w // 2 - (1 if w == 3 else 0), 12 + w // 2 + (1 if w == 3 else 0) - (0 if w == 3 else 0)):
+            pass
+    for j in range(8, 25):
+        half = 0 if j < 13 else 1 if j < 15 else 2
+        for i in range(12 - half - 1, 12 + half + 1):
+            t.p(x + i, y + j, b if j not in (17, 18) else mix(b, WHT, 0.6))
     for k in range(3):                                                       # косые полосы внизу
         for j in range(30, 52):
             i = (j - 30) // 2 + k * 6 - 4
@@ -192,9 +191,9 @@ def build():
         E("pillar_r", (0, 11.0, 1.0), (1.6, 30.0, 2.0), {"north": F("pillar"), "west": F("flat"), "east": F("inner_side")}),
         E("lower", (0, 0.8, 1.0), (16, 11.0, 2.0), {"north": F("lower"), "east": F("flat"), "west": F("flat"), "up": F("strip_top")}),
         E("strip1", (1.6, 11.0, 1.2), (14.4, 12.0, 2.0), {"north": F("strip"), "up": F("strip_top")}),
-        E("strip2", (1.6, 14.0, 1.2), (14.4, 15.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("strip3", (1.6, 19.0, 1.2), (14.4, 20.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("strip4", (1.6, 24.0, 1.2), (14.4, 25.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip2", (1.6, 15.0, 1.2), (14.4, 16.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip3", (1.6, 20.0, 1.2), (14.4, 21.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip4", (1.6, 25.0, 1.2), (14.4, 26.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
         E("coin", (2.2, 6.0, 0.7), (4.2, 9.4, 1.0), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
         E("tray", (3.0, 1.6, 0.7), (13.0, 4.4, 1.0), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
     ])

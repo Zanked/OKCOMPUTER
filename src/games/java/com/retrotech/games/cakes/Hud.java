@@ -285,7 +285,7 @@ final class Hud {
             ui.fill(x, y, 29, 32, INK);
         }
         ui.fill(x + 1, y + 1 + dy, 27, 28 - dy + (pressed ? 1 : 0), mix(c, 0xFF000000, 0.2F));
-        ui.fill(x + 1, y + 1 + dy, 27, pressed ? 25 : 25, c);
+        ui.fill(x + 1, y + 1 + dy, 27, 25, c);
         ui.fill(x + 1, y + 1 + dy, 27, 1, mix(c, WHITE, 0.7F));
         if (lock) {
             ui.sprite(Art.LOCK, x + 15 - Art.LOCK.w() / 2, y + 9);

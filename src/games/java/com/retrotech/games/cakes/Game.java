@@ -260,7 +260,7 @@ public final class Game implements Rules.Events {
 
     @Override
     public void boxed(Rules.Cake c, int coins) {
-        view.boxed(c, coins);
+        view.boxed(c);
         if (demo()) return;
         cakes++;
         bestCombo = Math.max(bestCombo, rules.combo);
@@ -274,17 +274,14 @@ public final class Game implements Rules.Events {
 
     @Override
     public void shuffled() {
-        hud.shuffled(before());
+        hud.shuffled(keysWas);
         snd(Snd.SHUFFLE, 0.7F, 1);
         snd(Snd.MEOW, 0.7F, 1);
         if (!demo()) hud.pop(host.tr("pop.shuffle"), 252, 246, 0xFFFFFFFF, true);
     }
 
+    /** Раскладка пульта до того, как кот её перемешал. */
     private final int[][] keysWas = new int[3][3];
-
-    private int[][] before() {
-        return keysWas;
-    }
 
     @Override
     public void late() {
@@ -596,7 +593,7 @@ public final class Game implements Rules.Events {
         Spr logo = host.russian() ? Art.LOGO_RU : Art.LOGO_EN;
         float bob = 2 * (float) Math.sin(time * 1.6F);
         ui.sprite(logo, (Cam.W - logo.w()) / 2F, Math.round(10 + bob));
-        for (int i = 0; i < 12; i++) ui.fill(0, 236 + i * 7, Cam.W, 7, 0x0A22103C * 1 + (i * 5 << 24));     // снизу темнее — под кнопками
+        for (int i = 0; i < 12; i++) ui.fill(0, 236 + i * 7, Cam.W, 7, 10 + i * 5 << 24 | 0x22103C);     // снизу темнее — под кнопками
         int y = 236;
         if (ui.button(Cam.W / 2 - 74, y, 148, 24, host.tr("title.play"), PINK, Art.PLAY)) wipe(this::start);
         if (ui.button(Cam.W / 2 - 168, y + 31, 108, 20, host.tr("title.records"), 0xFFE8A02E, null)) go(Screen.RECORDS);

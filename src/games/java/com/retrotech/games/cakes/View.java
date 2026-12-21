@@ -2,7 +2,6 @@ package com.retrotech.games.cakes;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 
 /** Цех в объёме: ставит детали на места, двигает машины, торты, котиков и частицы. Правила не меняет — только показывает. */
 final class View {
@@ -28,9 +27,8 @@ final class View {
     private final Mat t = new Mat();
     private final float[] q = new float[12];
     final Fx fx = new Fx();
-    private final Random rnd = new Random();
 
-    private record Fly(boolean gold, int coins, float[] t) {}
+    private record Fly(boolean gold, float[] t) {}
 
     private record Eaten(Rules.Cake cake, int station, int chef, float[] t) {}
 
@@ -136,8 +134,8 @@ final class View {
         eaten.add(new Eaten(c, s, chefOf(s), new float[1]));
     }
 
-    void boxed(Rules.Cake c, int coins) {
-        flying.add(new Fly(c.gold, coins, new float[1]));
+    void boxed(Rules.Cake c) {
+        flying.add(new Fly(c.gold, new float[1]));
         fx.burst(Fx.PUFF, 9, SX[4], BY + 0.35F, BZ, 0.4F, 1.5F, 0.7F, 0.42F, 0, 0xFFFFFFFF, 0xFFFFE3EC);
         fx.burst(Fx.PLUS, c.gold ? 12 : 6, SX[4], BY + 0.6F, BZ, 0.45F, 1.3F, 1.5F, 0.6F, 2, 0xFFFFE27A, 0xFFFFF6C8, 0xFFFFFFFF);
     }

@@ -67,3 +67,26 @@ jobs:
             echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"
             base64 -w 8000 "$f" | sed 's/^/JARDATA /'
           done
+
+  server:
+    # выделенный сервер с основным модом и аддоном: запускается ли он без клиентских классов
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Start and stop
+        shell: bash
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
+          ./gradlew runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 90); do sleep 5; grep -qE "Done \(|Exception in|crash|BUILD FAILED" server.log && break; done
+          sleep 5
+          grep -nE "retrotech|Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED" server.log | cut -c1-300 | head -60 || true
+          grep -q "Done (" server.log && echo "SERVER OK" || { tail -50 server.log; echo "SERVER FAILED"; exit 1; }
+          pkill -f minecraftserver || true; pkill java || true

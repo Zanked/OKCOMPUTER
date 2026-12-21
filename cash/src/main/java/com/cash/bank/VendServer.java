@@ -85,7 +85,7 @@ public final class VendServer {
             default -> { }
         }
         if (result == VendNet.R_NO_FUNDS || result == VendNet.R_NO_CARD || result == VendNet.R_DENIED)
-            level.playSound(null, a.pos(), SoundEvents.VILLAGER_NO, SoundSource.BLOCKS, 0.5F, 1.2F);
+            Fx.deny(level, a.pos());
         send(p, be, result, arg);
     }
 
@@ -113,12 +113,11 @@ public final class VendServer {
             }
             ItemEntity e = new ItemEntity(level, at.x, at.y, at.z, s);
             e.setDeltaMovement(f.getStepX() * 0.12, 0.05, f.getStepZ() * 0.12);
-            e.setPickUpDelay(6);
+            e.setPickUpDelay(14);
             level.addFreshEntity(e);
             spawned++;
         }
-        level.playSound(null, pos, SoundEvents.DISPENSER_DISPENSE, SoundSource.BLOCKS, 0.6F, 1.35F);
-        level.playSound(null, pos, SoundEvents.CHAIN_FALL, SoundSource.BLOCKS, 0.5F, 1.6F);
+        Fx.vendBuy(level, pos);
     }
 
     public static void send(ServerPlayer p, VendingBlockEntity be, int result, long arg) {

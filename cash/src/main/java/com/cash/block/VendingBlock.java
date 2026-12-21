@@ -35,6 +35,15 @@ public class VendingBlock extends TallBlock implements net.minecraft.world.level
         return lower ? LOWER_NORTH : UPPER_NORTH;
     }
 
+    /** Изредка в автомате щёлкает компрессор: слышно, только когда рядом. */
+    @Override
+    public void animateTick(BlockState state, Level level, BlockPos pos, net.minecraft.util.RandomSource random) {
+        if (state.getValue(HALF) != net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER) return;
+        if (random.nextInt(40) != 0) return;
+        level.playLocalSound(pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5, net.minecraft.sounds.SoundEvents.COMPARATOR_CLICK,
+                net.minecraft.sounds.SoundSource.BLOCKS, 0.12F, 0.5F, false);
+    }
+
     @Override
     public net.minecraft.world.level.block.entity.BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER ? new VendingBlockEntity(pos, state) : null;

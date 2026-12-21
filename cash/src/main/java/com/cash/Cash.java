@@ -137,5 +137,7 @@ public class Cash {
         TABS.register(modBus);
         modBus.addListener(AtmNet::register);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> AtmServer.forget(e.getEntity().getUUID()));
+        NeoForge.EVENT_BUS.addListener(com.cash.bank.Fx::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> com.cash.bank.Fx.clear());
     }
 }

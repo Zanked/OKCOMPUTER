@@ -66,7 +66,7 @@ public final class AtmServer {
                 FAILS.remove(id);
                 SESSIONS.put(id, pos);
                 result = AtmNet.R_ACTIVATED;
-                play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.2F);
+                Fx.cardIn(level, pos);
             }
             case AtmNet.LOGIN -> {
                 if (status != AtmNet.NEED_PIN || !validPin(a.s1())) break;
@@ -74,7 +74,7 @@ public final class AtmServer {
                     FAILS.remove(id);
                     bank.setName(id, p.getGameProfile().getName());
                     SESSIONS.put(id, pos);
-                    play(level, pos, SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F);
+                    Fx.cardIn(level, pos);
                 } else {
                     result = failPin(p);
                     arg = remaining(p);
@@ -85,7 +85,7 @@ public final class AtmServer {
                 int idx = (int) a.n();
                 if (idx >= Cash.MONEY.size()) break;
                 long taken = takeCash(p, idx < 0 ? null : Cash.MONEY.get(idx).get(), idx >= 0 && a.m() == 0);
-                if (taken <= 0) { result = AtmNet.R_NO_CASH; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (taken <= 0) { result = AtmNet.R_NO_CASH; Fx.deny(level, pos); break; }
                 if (!bank.deposit(id, taken)) {
                     giveCash(p, taken);
                     result = AtmNet.R_TOO_MUCH;
@@ -95,17 +95,19 @@ public final class AtmServer {
                 arg = taken;
                 bank.log(id, Bank.K_DEPOSIT, taken, "", level.getDayTime());
                 play(level, pos, SoundEvents.ITEM_PICKUP, 0.8F);
+                Fx.billsCount(level, pos, 4);
             }
             case AtmNet.WITHDRAW -> {
                 if (status != AtmNet.OK) break;
                 long cents = a.n();
                 if (cents <= 0 || cents > MAX_WITHDRAW) { result = AtmNet.R_TOO_MUCH; break; }
-                if (!bank.withdraw(id, cents)) { result = AtmNet.R_NO_FUNDS; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (!bank.withdraw(id, cents)) { result = AtmNet.R_NO_FUNDS; Fx.deny(level, pos); break; }
                 giveCash(p, cents);
                 result = AtmNet.R_WITHDRAW;
                 arg = cents;
                 bank.log(id, Bank.K_WITHDRAW, cents, "", level.getDayTime());
                 play(level, pos, SoundEvents.DISPENSER_DISPENSE, 1.0F);
+                Fx.billsCount(level, pos, 5);
             }
             case AtmNet.CHANGE_PIN -> {
                 if (status != AtmNet.OK || !validPin(a.s1()) || !validPin(a.s2())) break;
@@ -132,9 +134,9 @@ public final class AtmServer {
                 if (status != AtmNet.OK) break;
                 long cents = a.n();
                 ServerPlayer to = p.server.getPlayerList().getPlayerByName(a.s1());
-                if (to == null || to == p) { result = AtmNet.R_NO_TARGET; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (to == null || to == p) { result = AtmNet.R_NO_TARGET; Fx.deny(level, pos); break; }
                 if (cents <= 0 || cents > MAX_TRANSFER) { result = AtmNet.R_TOO_MUCH; break; }
-                if (!bank.transfer(id, to.getUUID(), cents)) { result = AtmNet.R_NO_FUNDS; play(level, pos, SoundEvents.VILLAGER_NO, 1.0F); break; }
+                if (!bank.transfer(id, to.getUUID(), cents)) { result = AtmNet.R_NO_FUNDS; Fx.deny(level, pos); break; }
                 String me = p.getGameProfile().getName(), them = to.getGameProfile().getName();
                 long t = level.getDayTime();
                 bank.log(id, Bank.K_SENT, cents, them, t);

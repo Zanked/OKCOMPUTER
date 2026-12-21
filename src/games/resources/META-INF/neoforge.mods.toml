@@ -1,0 +1,26 @@
+# Аддон «Игры» для RetroTech: магазин игр на компьютере, дискеты и сами игры.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="retrotech_games"
+version="@VERSION@"
+displayName="RetroTech Games"
+description='''
+Games on discs for the in-game computer: a game shop with courier delivery, and "Cake Factory".
+'''
+
+[[dependencies.retrotech_games]]
+    modId="retrotech"
+    type="required"
+    versionRange="[@NEED@,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.retrotech_games]]
+    modId="minecraft"
+    type="required"
+    versionRange="@MC_RANGE@"
+    ordering="NONE"
+    side="BOTH"

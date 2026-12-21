@@ -86,11 +86,11 @@ public class CourierCat extends PathfinderMob {
 
     /** Внешность: магазин (цвет самоката, кепки, сумки) и окрас котика. */
     public int shop() {
-        return entityData.get(LOOK) & 1;
+        return entityData.get(LOOK) & 3;
     }
 
     public int fur() {
-        return (entityData.get(LOOK) >> 1) & 3;
+        return (entityData.get(LOOK) >> 2) & 3;
     }
 
     public int state() {
@@ -117,9 +117,9 @@ public class CourierCat extends PathfinderMob {
         if (cat == null) return null;
         cat.orderId = order.id;
         cat.owner = order.owner;
-        cat.entityData.set(LOOK, order.shop | order.fur << 1);
+        cat.entityData.set(LOOK, order.shop | order.fur << 2);
         cat.entityData.set(TIPPED, order.tip >= 0);
-        cat.setCustomName(Deliveries.courierName(order).copy().withStyle(order.shop == Order.TOOLS ? ChatFormatting.DARK_AQUA : ChatFormatting.RED));
+        cat.setCustomName(Deliveries.courierName(order).copy().withStyle(order.shop == Order.TOOLS ? ChatFormatting.DARK_AQUA : order.shop == Order.GAMES ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
         cat.setCustomNameVisible(true);
         var rnd = player.getRandom();
         for (int attempt = 0; attempt < 14; attempt++) {

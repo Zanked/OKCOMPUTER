@@ -21,6 +21,8 @@ public final class ModItems {
             () -> new ParcelItem(ModBlocks.PARCEL_FOOD.get(), new Item.Properties().stacksTo(1)));
     public static final DeferredItem<ParcelItem> PARCEL_TOOLS = ITEMS.register("parcel_tools",
             () -> new ParcelItem(ModBlocks.PARCEL_TOOLS.get(), new Item.Properties().stacksTo(1)));
+    public static final DeferredItem<ParcelItem> PARCEL_GAMES = ITEMS.register("parcel_games",
+            () -> new ParcelItem(ModBlocks.PARCEL_GAMES.get(), new Item.Properties().stacksTo(1)));
 
     /** Телефоны четырёх расцветок; «phone» — сакура (так он назывался с самого начала). */
     public static final DeferredItem<PhoneItem> PHONE = phone("phone", "sakura");

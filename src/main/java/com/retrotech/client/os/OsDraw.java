@@ -231,12 +231,13 @@ public final class OsDraw {
     }
 
     public static void sprite(GuiGraphics g, Sprite s, int x, int y) {
-        blit(g, ATLAS, x, y, s.w(), s.h(), s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
+        sprite(g, s, x, y, 1);
     }
 
     /** Спрайт с целым увеличением (каждый пиксель — scale x scale). */
     public static void sprite(GuiGraphics g, Sprite s, int x, int y, int scale) {
-        blit(g, ATLAS, x, y, s.w() * scale, s.h() * scale, s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
+        if (s.tex() != null) blit(g, s.tex(), x, y, s.w() * scale, s.h() * scale, s.u(), s.v(), s.w(), s.h(), s.size(), s.size());
+        else blit(g, ATLAS, x, y, s.w() * scale, s.h() * scale, s.u(), s.v(), s.w(), s.h(), OsAtlas.SIZE, OsAtlas.SIZE);
     }
 
     /** Белая маска из атласа, окрашенная в color (с его альфой). */

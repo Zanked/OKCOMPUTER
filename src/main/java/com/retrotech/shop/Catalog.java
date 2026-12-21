@@ -89,11 +89,33 @@ public final class Catalog {
 
     /** Товар магазина инструментов (а не еды): по id, потому что новые товары дописаны в конец списка. */
     public static boolean isTools(int id) {
-        return (id >= 12 && id < 25) || id >= 36;
+        return (id >= 12 && id < 25) || (id >= 36 && id < EXTRA_FROM);
     }
 
     public static Entry get(int id) {
-        return id >= 0 && id < ENTRIES.size() ? ENTRIES.get(id) : null;
+        return id >= 0 && id < ENTRIES.size() ? ENTRIES.get(id) : EXTRA.get(id);
+    }
+
+    // ------------------------------------------------------------------ товары аддонов
+    /** Номера товаров аддонов — отсюда и выше: свои номера в {@link #ENTRIES} только дописываются. */
+    public static final int EXTRA_FROM = 1000;
+    private static final java.util.Map<Integer, Entry> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<Integer, Integer> EXTRA_SHOP = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Добавить товар аддона (на клиенте и сервере одинаково, в {@code FMLCommonSetupEvent}). shop — чья доставка его везёт:
+     * {@code Order.FOOD}, {@code Order.TOOLS} или {@code Order.GAMES}.
+     */
+    public static void extend(Entry e, int shop) {
+        if (e.id() < EXTRA_FROM) throw new IllegalArgumentException("add-on goods need ids from " + EXTRA_FROM + ": " + e.id());
+        EXTRA.put(e.id(), e);
+        EXTRA_SHOP.put(e.id(), shop);
+    }
+
+    /** Магазин товара: 0 — еда, 1 — инструменты, 2 — игры (см. {@code Order}). */
+    public static int shopOf(int id) {
+        Integer extra = EXTRA_SHOP.get(id);
+        return extra != null ? extra : isTools(id) ? 1 : 0;
     }
 
     private Catalog() {}

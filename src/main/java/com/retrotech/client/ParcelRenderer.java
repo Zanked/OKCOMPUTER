@@ -19,8 +19,13 @@ import net.minecraft.util.Mth;
  * Коробка подпрыгивает и покачивается, две створки распахиваются с пружинкой, в конце коробка сплющивается и исчезает.
  */
 public class ParcelRenderer implements BlockEntityRenderer<ParcelBlockEntity> {
-    private static final ResourceLocation FOOD = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/block/parcel_food.png");
-    private static final ResourceLocation TOOLS = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/block/parcel_tools.png");
+    /** По номеру магазина: еда, инструменты, игры. */
+    private static final ResourceLocation[] SHOPS = {tex("food"), tex("tools"), tex("games")};
+
+    private static ResourceLocation tex(String shop) {
+        return ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/block/parcel_" + shop + ".png");
+    }
+
     // области листа 64x64 (как LAYOUT в gen_delivery.py), в пикселях
     private static final int[] TOP = {0, 0, 20, 20}, BOTTOM = {20, 0, 20, 20}, INNER = {40, 0, 20, 20},
             FRONT = {0, 20, 20, 18}, BACK = {20, 20, 20, 18}, SIDE = {40, 20, 20, 18}, WALL = {0, 38, 20, 18};
@@ -34,8 +39,8 @@ public class ParcelRenderer implements BlockEntityRenderer<ParcelBlockEntity> {
         float t = box.getLevel().getGameTime() - box.openedAt() + pt;
         int end = ParcelBlockEntity.end(box.count());
         if (t > end + 2) return;
-        boolean tools = box.getBlockState().getBlock() instanceof ParcelBlock pb && pb.tools();
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(tools ? TOOLS : FOOD));
+        int shop = box.getBlockState().getBlock() instanceof ParcelBlock pb ? pb.shop() : 0;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(SHOPS[shop]));
         Direction facing = box.getBlockState().getValue(ParcelBlock.FACING);
         int times = Math.floorMod(facing.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
 

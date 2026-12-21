@@ -417,6 +417,7 @@ final class Shell {
             if (on) fill(g, x + 13, dy + DOCK_H - 3, 2, 2, Theme.dark ? 0xE6FFFFFF : 0xCC1D1D1F);
             int badge = app == null ? 0 : os.idOf(app).equals("food") ? com.retrotech.client.ClientOrders.active(0)
                     : os.idOf(app).equals("tools") ? com.retrotech.client.ClientOrders.active(1)
+                    : app instanceof com.retrotech.client.os.apps.ShopApp shop ? com.retrotech.client.ClientOrders.active(shop.brand().shopIndex())
                     : app == os.chat() ? com.retrotech.client.chat.ClientChat.unreadTotal()
                     : os.idOf(app).equals("mail") ? com.retrotech.client.apps.ClientApps.unreadMail() : 0;
             if (badge > 0) Ui.counter(g, x + 14 + Math.round(11 * sc), y - 2, badge, 0xFFFF3B30, Theme.WHITE);

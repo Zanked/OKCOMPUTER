@@ -122,13 +122,13 @@ public final class Deliveries extends SavedData {
         o.owner = p.getUUID();
         o.ownerName = p.getGameProfile().getName();
         o.lines.addAll(lines);
-        o.shop = Catalog.isTools(Catalog.get(lines.get(0)[0]).id()) ? Order.TOOLS : Order.FOOD;
+        o.shop = Catalog.shopOf(lines.get(0)[0]);
         o.paid = paid;
         o.dim = p.level().dimension();
         o.computer = computer.immutable();
         long now = p.server.overworld().getGameTime();
         o.createdAt = now;
-        int seconds = o.shop == Order.FOOD ? 25 + 4 * lines.size() : 40 + 5 * lines.size();
+        int seconds = o.shop == Order.FOOD ? 25 + 4 * lines.size() : o.shop == Order.GAMES ? 15 + 3 * lines.size() : 40 + 5 * lines.size();
         o.readyAt = now + 20L * Math.min(90, seconds);
         o.fur = p.getRandom().nextInt(Order.FURS);
         o.name = p.getRandom().nextInt(Order.NAMES);

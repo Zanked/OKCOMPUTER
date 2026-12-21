@@ -18,7 +18,7 @@ public final class ModBlockEntities {
                     ModBlocks.COMPUTERS.stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
 
     public static final Supplier<BlockEntityType<ParcelBlockEntity>> PARCEL = BLOCK_ENTITIES.register("parcel",
-            () -> BlockEntityType.Builder.of(ParcelBlockEntity::new, ModBlocks.PARCEL_FOOD.get(), ModBlocks.PARCEL_TOOLS.get()).build(null));
+            () -> BlockEntityType.Builder.of(ParcelBlockEntity::new, ModBlocks.PARCEL_FOOD.get(), ModBlocks.PARCEL_TOOLS.get(), ModBlocks.PARCEL_GAMES.get()).build(null));
 
     private ModBlockEntities() {}
 }

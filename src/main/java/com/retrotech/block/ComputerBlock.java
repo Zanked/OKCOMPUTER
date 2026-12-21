@@ -1,6 +1,7 @@
 package com.retrotech.block;
 
 import com.mojang.serialization.MapCodec;
+import com.retrotech.api.GameDisc;
 import com.retrotech.client.ClientAccess;
 import java.util.EnumMap;
 import java.util.Map;
@@ -8,8 +9,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -29,6 +34,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Ретро-компьютер 80-х: ЭЛТ-монитор на плоском системном блоке, компактная клавиатура и мышь.
  * ПКМ включает его и открывает ParanoidOS; включённый экран рисует {@code ComputerRenderer}.
+ * ПКМ диском — вставить его в дисковод, крадучись пустой рукой — вынуть.
  */
 public class ComputerBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);
@@ -70,13 +76,57 @@ public class ComputerBlock extends HorizontalDirectionalBlock implements EntityB
     }
 
     @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (!(stack.getItem() instanceof GameDisc) || !(level.getBlockEntity(pos) instanceof ComputerBlockEntity be))
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (level.isClientSide) {
-            ClientAccess.openComputer(pos, !state.getValue(ON));
-        } else if (!state.getValue(ON)) {
-            level.setBlock(pos, state.setValue(ON, true), Block.UPDATE_ALL);
-            level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.35F, 1.6F);
+            ClientAccess.openComputer(pos, !state.getValue(ON), true);
+        } else {
+            ItemStack old = be.disc();
+            be.setDisc(stack.copyWithCount(1));
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            if (!old.isEmpty() && !player.getInventory().add(old)) player.drop(old, false);
+            level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.BLOCKS, 0.35F, 1.9F);
+            turnOn(state, level, pos);
         }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    private static void turnOn(BlockState state, Level level, BlockPos pos) {
+        if (state.getValue(ON)) return;
+        level.setBlock(pos, state.setValue(ON, true), Block.UPDATE_ALL);
+        level.playSound(null, pos, SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.BLOCKS, 0.35F, 1.6F);
+    }
+
+    /** Вынуть диск и отдать игроку (сервер); false — дисковод пуст. */
+    public static boolean ejectDisc(Level level, BlockPos pos, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof ComputerBlockEntity be) || be.disc().isEmpty()) return false;
+        ItemStack disc = be.disc();
+        be.setDisc(ItemStack.EMPTY);
+        if (!player.getInventory().add(disc) && !disc.isEmpty()) player.drop(disc, false);
+        level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.35F, 1.8F);
+        return true;
+    }
+
+    /** Сломали компьютер — диск выпадает. */
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moved) {
+        if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof ComputerBlockEntity be && !be.disc().isEmpty()) {
+            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), be.disc());
+            be.setDisc(ItemStack.EMPTY);
+        }
+        super.onRemove(state, level, pos, newState, moved);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isSecondaryUseActive() && level.getBlockEntity(pos) instanceof ComputerBlockEntity be && !be.disc().isEmpty()) {
+            if (!level.isClientSide) ejectDisc(level, pos, player);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
+        if (level.isClientSide) {
+            ClientAccess.openComputer(pos, !state.getValue(ON), false);
+        } else turnOn(state, level, pos);
         return InteractionResult.sidedSuccess(level.isClientSide);
     }
 

@@ -1,6 +1,8 @@
 package com.retrotech.client.os;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.retrotech.api.OsAddons;
+import com.retrotech.api.OsProgram;
 import com.retrotech.block.ComputerBlock;
 import com.retrotech.block.ComputerBlockEntity;
 import com.retrotech.client.CameraAnim;
@@ -67,18 +69,46 @@ public class OsScreen extends Screen {
     private final com.retrotech.client.os.apps.PhotosApp photos = new com.retrotech.client.os.apps.PhotosApp(this);
     private final com.retrotech.client.os.apps.PaintApp paint = new com.retrotech.client.os.apps.PaintApp(this);
     /** Все приложения ОС в порядке дока; системные стоят всегда, остальные — если установлены из магазина. */
-    public static final String[] IDS = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "store", "settings"};
-    /** Встроены только «Настройки» и PearStore (через него ставится всё остальное). */
-    public static final java.util.Set<String> SYSTEM = java.util.Set.of("store", "settings");
-    private final OsApp[] all = {food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, paint, store, settings};
-    public static final Sprite[] ICONS = {OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE, OsAtlas.APP_CHAT,
-            OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK, OsAtlas.APP_PHOTOS, OsAtlas.APP_PAINT, OsAtlas.APP_STORE,
-            OsAtlas.APP_SETTINGS};
+    public static final String[] IDS;
+    /** Встроены только «Настройки» и PearStore (через него ставится всё остальное) и приложения аддонов. */
+    public static final java.util.Set<String> SYSTEM;
+    public static final Sprite[] ICONS;
+    /** Приложения аддонов (см. {@link OsAddons}): в списках идут после своих. */
+    private static final java.util.List<OsAddons.App> ADDONS = OsAddons.apps();
+    static {
+        java.util.List<String> ids = new java.util.ArrayList<>(java.util.List.of("food", "tools", "music", "tube", "chat", "mail", "notes", "calc",
+                "calendar", "weather", "bank", "photos", "paint", "store", "settings"));
+        java.util.List<Sprite> ic = new java.util.ArrayList<>(java.util.List.of(OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE,
+                OsAtlas.APP_CHAT, OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK,
+                OsAtlas.APP_PHOTOS, OsAtlas.APP_PAINT, OsAtlas.APP_STORE, OsAtlas.APP_SETTINGS));
+        java.util.Set<String> sys = new java.util.LinkedHashSet<>(java.util.List.of("store", "settings"));
+        for (OsAddons.App a : ADDONS) {
+            ids.add(a.id());
+            ic.add(a.icon());
+            sys.add(a.id());
+        }
+        IDS = ids.toArray(new String[0]);
+        ICONS = ic.toArray(new Sprite[0]);
+        SYSTEM = java.util.Collections.unmodifiableSet(sys);
+    }
+    private final OsApp[] all = withAddons(food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, paint, store, settings);
+
+    private OsApp[] withAddons(OsApp... own) {
+        java.util.List<OsApp> out = new java.util.ArrayList<>(java.util.List.of(own));
+        for (OsAddons.App a : ADDONS) out.add(a.make().apply(this));
+        return out.toArray(new OsApp[0]);
+    }
+
     OsApp[] apps = all;
     Sprite[] icons = ICONS;
     private int appsVersion = -1;
     final Shell shell = new Shell(this);
     final Windows windows = new Windows(this);
+    final DiscTray disc = new DiscTray(this);
+    /** Программа с диска: пока запущена, рабочий стол не рисуется и не получает ввод. */
+    private OsProgram program;
+    private String programId = "";
+    private long programAt;
 
     /** Мышь в пикселях экрана (или -999, если мимо стекла) и она же с дробной частью — для плавного курсора. */
     private int mouseX = -999, mouseY = -999;
@@ -104,6 +134,12 @@ public class OsScreen extends Screen {
         }
         if (OsConfig.LOCK_ON_OPEN.get()) lock.lockNow();
         com.retrotech.client.tube.VideoWarm.start();      // NewPipe и FFmpeg грузятся в фоне, пока на рабочем столе
+        for (OsAddons.App a : ADDONS) Desk.pinNew(a.id());       // приложение аддона впервые на этом компьютере — в док
+    }
+
+    /** Диск только что вставили: когда ОС загрузится, сразу показать его карточку. */
+    public void discInserted() {
+        disc.autoplay();
     }
 
     /** Невидимая ОС для прогрева: без камеры, монитора и звуков. */
@@ -337,9 +373,11 @@ public class OsScreen extends Screen {
         });
     }
 
-    /** Уведомление о доставке от нужного магазина (0 — еда, 1 — инструменты). */
+    /** Уведомление о доставке от нужного магазина (номера — в {@code Order}). */
     public void notifyShop(int shop, String title, String body) {
-        notify(shop == 1 ? tools : food, title, body);
+        OsApp from = food;
+        for (OsApp a : all) if (a instanceof ShopApp s && s.brand().shopIndex() == shop) from = a;
+        notify(from, title, body);
     }
 
     /** Сколько раз приложения «нажали кнопку» (по звуку щелчка): по нему окно отличает кнопку от пустого заголовка. */
@@ -383,8 +421,7 @@ public class OsScreen extends Screen {
     }
 
     public void checkoutResult(int code) {
-        food.checkoutResult(code);
-        tools.checkoutResult(code);
+        for (OsApp a : all) if (a instanceof ShopApp s) s.checkoutResult(code);
     }
 
     /** Точка закрыта окном (для подсветки виджетов на рабочем столе). */
@@ -446,6 +483,14 @@ public class OsScreen extends Screen {
         Glass.update(wallpaper());
         photoWall = com.retrotech.client.camera.Photos.pcWall(pos) == null ? null : com.retrotech.client.camera.Photos.wall(com.retrotech.client.camera.Photos.pcWall(pos));
         if (photoWall != null) Glass.overrideBlur(photoWall[1]);
+        if (program != null) {
+            lock.lastInput = System.nanoTime();                    // во время игры экран сам не блокируется
+            if (program.finished()) closeProgram();
+            else if (!disc.has(programId)) {
+                closeProgram();
+                notifyIcon(OsAtlas.APP_LAUNCHPAD, OsDraw.tr("os.retrotech.disc.gone.t"), OsDraw.tr("os.retrotech.disc.gone"));
+            }
+        }
         int idle = OsConfig.LOCK_IDLE.get();
         if (idle > 0 && !lock.locked() && System.nanoTime() - lock.lastInput > idle * 60_000_000_000L) lock.lock();
         GuiGraphics g = MonitorView.SCREEN.begin();
@@ -461,7 +506,53 @@ public class OsScreen extends Screen {
         MonitorView.SCREEN.end(g);
     }
 
+    // ------------------------------------------------------------------ программа с диска
+    public boolean programRunning() {
+        return program != null;
+    }
+
+    /** Запустить программу с диска; ошибка запуска не роняет игру — только сообщение. */
+    void launch(OsAddons.Program p) {
+        closeProgram();
+        shell.closePopover();
+        try {
+            program = p.make().apply(this);
+            programId = p.id();
+            programAt = System.nanoTime();
+        } catch (RuntimeException | LinkageError e) {
+            com.mojang.logging.LogUtils.getLogger().error("ParanoidOS: disc program {} failed to start", p.id(), e);
+            program = null;
+            notifyIcon(p.icon(), OsDraw.tr("os.retrotech.disc.failed.t"), OsDraw.tr("os.retrotech.disc.failed"));
+        }
+    }
+
+    private void closeProgram() {
+        if (program == null) return;
+        OsProgram p = program;
+        program = null;
+        programAt = System.nanoTime();
+        p.stop();
+    }
+
+    private void drawProgram(GuiGraphics g, float t) {
+        OsProgram p = program;
+        try {
+            p.render(g, mouseX > -999 ? mouseFX : -999, mouseX > -999 ? mouseFY : -999);
+        } catch (RuntimeException | LinkageError e) {              // сломалась программа — закрываем её, а не игру
+            com.mojang.logging.LogUtils.getLogger().error("ParanoidOS: disc program {} crashed", programId, e);
+            closeProgram();
+            notifyIcon(OsAtlas.APP_LAUNCHPAD, OsDraw.tr("os.retrotech.disc.failed.t"), OsDraw.tr("os.retrotech.disc.failed"));
+        }
+        float in = (System.nanoTime() - programAt) / 1e9F / 0.35F;
+        if (in < 1) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, (int) ((1 - Anim.easeOut(Math.max(0, in))) * 255) << 24);
+    }
+
     private void draw(GuiGraphics g, int mx, int my, float pt, float t) {
+        if (program != null && !lock.locked()) {
+            drawProgram(g, t);
+            overlays(g, mx, my, t);
+            return;
+        }
         if (lock.opaque()) {                                 // заблокировано: стол под замком не рисуем вовсе
             OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
             lock.render(g, mx, my);
@@ -496,6 +587,7 @@ public class OsScreen extends Screen {
         }
         boolean edit = widgets.editing(), lp = launchpad.visible();
         if (!lp) widgets.render(g, (!edit && covered(mx, my)) || overChrome ? -999 : hx, hy, pt);
+        if (!lp && !edit) disc.renderIcon(g, covered(mx, my) || overChrome || disc.cardOpen() ? -999 : hx, hy);
         if (!edit) windows.render(g, overChrome || lp ? -999 : hx, hy, pt);
         if (edit) {
             g.pose().pushPose();
@@ -510,11 +602,19 @@ public class OsScreen extends Screen {
             g.pose().popPose();
         }
 
+        if (disc.cardOpen()) {
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 270);
+            disc.renderCard(g, overChrome ? -999 : hx, hy);
+            g.pose().popPose();
+        }
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         shell.render(g, mx, my, pt);
         g.pose().popPose();
         if (nc.visible()) nc.render(g, mx, my);
+        float out = programAt == 0 ? 1 : (System.nanoTime() - programAt) / 1e9F / 0.3F;     // вышли из программы — стол проявляется
+        if (out < 1) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, (int) ((1 - Anim.easeOut(Math.max(0, out))) * 255) << 24);
         if (lock.visible()) {
             g.pose().pushPose();
             g.pose().translate(0, 0, 450);
@@ -531,7 +631,7 @@ public class OsScreen extends Screen {
         int dim = (int) ((100 - OsConfig.BRIGHTNESS.get()) * 0.0055F * 255);
         if (dim > 0) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, dim << 24);
         power(g, t);
-        if (mx > -999 && !busy()) cursor(g, mx, my);
+        if (mx > -999 && !busy() && !(program != null && program.ownCursor())) cursor(g, mx, my);
         g.pose().popPose();
     }
 
@@ -632,11 +732,17 @@ public class OsScreen extends Screen {
             if (button == 0) lock.click(x, y);
             return true;
         }
+        if (program != null) {
+            double[] f = MonitorView.mapF(gx, gy);
+            if (f != null) program.press(f[0], f[1], button);
+            return true;
+        }
         if (button == 1) {
             rightClick(x, y);
             return true;
         }
         if (button != 0) return true;
+        if (disc.cardOpen() && !shell.popoverOpen() && disc.clickCard(x, y)) return true;
         if (shell.click(x, y)) return true;
         if (launchpad.visible()) {
             launchpad.click(x, y);
@@ -647,6 +753,7 @@ public class OsScreen extends Screen {
             return true;
         }
         if (windows.click(x, y)) return true;
+        if (disc.clickIcon(x, y)) return true;
         widgets.press(x, y);
         return true;
     }
@@ -661,6 +768,7 @@ public class OsScreen extends Screen {
             windows.rightClick(x, y);
             return;
         }
+        if (items == null) items = disc.menu(x, y);
         if (items == null) items = widgets.menu(x, y);
         if (items == null) items = desktopMenu();
         if (!items.isEmpty()) {
@@ -683,6 +791,11 @@ public class OsScreen extends Screen {
     @Override
     public boolean mouseDragged(double gx, double gy, int button, double dragX, double dragY) {
         if (button != 0 || busy() || lock.locked()) return true;
+        if (program != null) {
+            double[] f = MonitorView.mapF(gx, gy);
+            if (f != null) program.drag(f[0], f[1]);
+            return true;
+        }
         int[] p = at(gx, gy);
         if (p == null) return true;
         if (shell.drag(p[0], p[1])) return true;
@@ -696,6 +809,10 @@ public class OsScreen extends Screen {
     public boolean mouseReleased(double gx, double gy, int button) {
         int[] p = at(gx, gy);
         int x = p != null ? p[0] : mouseX, y = p != null ? p[1] : mouseY;
+        if (program != null) {
+            program.release(x, y);
+            return true;
+        }
         shell.release(x, y);
         widgets.release(x, y);
         windows.release();
@@ -708,6 +825,10 @@ public class OsScreen extends Screen {
         int[] p = at(gx, gy);
         if (p == null || lock.locked()) return true;
         lock.lastInput = System.nanoTime();
+        if (program != null) {
+            program.scroll(p[0], p[1], scrollY);
+            return true;
+        }
         if (nc.contains(p[0], p[1])) nc.scroll(scrollY);
         else if (launchpad.visible()) launchpad.scroll(scrollY);
         else if (widgets.editing()) widgets.scroll(p[0], p[1], scrollY);
@@ -727,7 +848,17 @@ public class OsScreen extends Screen {
             lock.lock();
             return true;
         }
+        if (program != null && !busy()) {
+            if (keyCode == InputConstants.KEY_ESCAPE) {
+                if (!program.escape()) closeProgram();
+            } else program.key(keyCode, modifiers);
+            return true;
+        }
         if (keyCode == InputConstants.KEY_ESCAPE && closingAt < 0) {
+            if (disc.cardOpen()) {
+                disc.closeCard();
+                return true;
+            }
             if (nc.open()) {
                 nc.close();
                 return true;
@@ -766,8 +897,17 @@ public class OsScreen extends Screen {
     }
 
     @Override
+    public boolean keyReleased(int keyCode, int scanCode, int modifiers) {
+        if (program != null) {
+            program.keyUp(keyCode);
+            return true;
+        }
+        return super.keyReleased(keyCode, scanCode, modifiers);
+    }
+
+    @Override
     public boolean charTyped(char c, int modifiers) {
-        if (busy()) return true;
+        if (busy() || program != null) return true;
         if (lock.locked()) {
             lock.typed(c);
             return true;
@@ -799,6 +939,7 @@ public class OsScreen extends Screen {
             }
             com.retrotech.client.ComputerRenderer.powerOff(pos);
         }
+        closeProgram();
         music.dispose();
         tube.dispose();
         notes.closed();

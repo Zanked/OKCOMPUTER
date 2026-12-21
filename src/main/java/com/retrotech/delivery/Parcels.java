@@ -26,7 +26,11 @@ public final class Parcels {
     public static final int SLOTS = 27;
 
     public static ItemStack make(Order o) {
-        ItemStack box = new ItemStack(o.shop == Order.TOOLS ? ModBlocks.PARCEL_TOOLS.get() : ModBlocks.PARCEL_FOOD.get());
+        ItemStack box = new ItemStack(switch (o.shop) {
+            case Order.TOOLS -> ModBlocks.PARCEL_TOOLS.get();
+            case Order.GAMES -> ModBlocks.PARCEL_GAMES.get();
+            default -> ModBlocks.PARCEL_FOOD.get();
+        });
         List<ItemStack> items = new ArrayList<>();
         for (ItemStack st : o.gift) if (items.size() < SLOTS - 1 && !st.isEmpty()) items.add(st.copy());
         for (int[] line : o.lines) {

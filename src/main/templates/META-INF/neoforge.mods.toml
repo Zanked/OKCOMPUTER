@@ -96,7 +96,7 @@ Retro decor & electronics in a cosy miniature style.\nRetro computers in 6 color
 [[dependencies.${mod_id}]]
     modId="retrotech_video"
     type="optional"
-    versionRange="[${mod_version},)"
+    versionRange="[1.0.0,)"
     ordering="NONE"
     side="CLIENT"
 

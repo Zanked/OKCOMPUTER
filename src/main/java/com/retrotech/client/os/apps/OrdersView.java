@@ -36,6 +36,9 @@ final class OrdersView {
     private static final Sprite[][] RIDE = {{OsAtlas.CAT_RIDE_GINGER_0, OsAtlas.CAT_RIDE_GINGER_1}, {OsAtlas.CAT_RIDE_GREY_0, OsAtlas.CAT_RIDE_GREY_1},
             {OsAtlas.CAT_RIDE_CREAM_0, OsAtlas.CAT_RIDE_CREAM_1}, {OsAtlas.CAT_RIDE_TUXEDO_0, OsAtlas.CAT_RIDE_TUXEDO_1}};
 
+    /** Пожелание после доставки — по магазину. */
+    private static final String[] WISH = {"os.retrotech.order.meal", "os.retrotech.order.work", "os.retrotech.order.play"};
+
     private static OrderView selected(ShopApp app, List<OrderView> list) {
         for (OrderView v : list) if (v.id() == app.selectedOrder()) return v;
         for (OrderView v : list) if (v.status() < Order.DELIVERED) return v;   // по умолчанию — активный
@@ -71,7 +74,7 @@ final class OrdersView {
         textCentered(g, tr("os.retrotech.order.none"), cx, 104, Theme.TEXT, true, CW);
         textCentered(g, tr("os.retrotech.order.none2"), cx, 115, Theme.TEXT2, false, CW);
         int[] b = emptyButton();
-        Ui.button(g, b[0], b[1], tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID, true, app.brand().color, in(b[0], b[1], b[2], b[3], mx, my));
+        Ui.button(g, b[0], b[1], tr("os.retrotech.shop.nav.catalog"), OsAtlas.G_GRID, true, app.brand().color(), in(b[0], b[1], b[2], b[3], mx, my));
     }
 
     private static int[] emptyButton() {
@@ -87,7 +90,7 @@ final class OrdersView {
             String label = tr("os.retrotech.order.num", v.id());
             int w = OsDraw.width(label, v == sel) + 18;
             boolean on = v == sel, over = in(x, 24, w, 13, mx, my);
-            pill(g, x, 24, w, 13, on ? app.brand().color : over ? Theme.CONTROL2 : Theme.CONTROL);
+            pill(g, x, 24, w, 13, on ? app.brand().color() : over ? Theme.CONTROL2 : Theme.CONTROL);
             disc(g, x + 5, 28, 5, on ? Theme.WHITE : statusColor(app, v));
             text(g, label, x + 13, 27, on ? Theme.WHITE : Theme.TEXT, on, 60);
             x += w + 5;
@@ -98,7 +101,7 @@ final class OrdersView {
         return switch (v.status()) {
             case Order.DELIVERED -> Theme.OK;
             case Order.LEFT -> 0xFFF5A623;
-            default -> app.brand().color;
+            default -> app.brand().color();
         };
     }
 
@@ -121,8 +124,8 @@ final class OrdersView {
             sub = tr("os.retrotech.order.d0", String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60));
             String big = String.format(Locale.ROOT, "%d:%02d", left / 60, left % 60);
             int bw = OsDraw.width(big, true) * 2;
-            textBig(g, big, CX + CW - 12 - bw, TRACK_Y + 9, app.brand().color, 2, true, 80);
-        } else sub = tr("os.retrotech.order.d" + st, cat(v), tr(app.shopIndex() == 1 ? "os.retrotech.order.work" : "os.retrotech.order.meal"));
+            textBig(g, big, CX + CW - 12 - bw, TRACK_Y + 9, app.brand().color(), 2, true, 80);
+        } else sub = tr("os.retrotech.order.d" + st, cat(v), tr(WISH[Math.max(0, Math.min(2, app.shopIndex()))]));
         text(g, sub, CX + 12, TRACK_Y + 27, Theme.TEXT2, false, CW - 24);
 
         // дорога: магазин → домик, котик едет по прогрессу
@@ -135,7 +138,7 @@ final class OrdersView {
         rect(g, rx, ry, rw, 5, 2, Theme.dark ? 0xFF4A4A50 : 0xFFD9DCE3);
         for (int x = rx + 6; x < rx + rw - 6; x += 9) fill(g, x, ry + 2, 4, 1, Theme.dark ? 0x66FFFFFF : 0xCCFFFFFF);
         int fx = rx + Math.round((rw - 4) * p);
-        if (fx > rx + 2) rect(g, rx, ry, fx - rx + 2, 5, 2, Theme.alpha(app.brand().color, 0xCC));
+        if (fx > rx + 2) rect(g, rx, ry, fx - rx + 2, 5, 2, Theme.alpha(app.brand().color(), 0xCC));
         sprite(g, OsAtlas.SHOP_ICON, rx - 2, ry - 10);
         sprite(g, OsAtlas.HOUSE, rx + rw - 15, ry - 12);
         if (st < Order.DELIVERED) {
@@ -162,8 +165,8 @@ final class OrdersView {
         int sy = TRACK_Y + 80;
         for (int k = 0; k < 4; k++) {
             int x = CX + 30 + k * (CW - 60) / 3;
-            if (k < 3) fill(g, x + 4, sy + 3, (CW - 60) / 3 - 4, 1, k < stage ? app.brand().color : Theme.CONTROL2);
-            disc(g, x - 3, sy, 7, k <= stage ? app.brand().color : Theme.CONTROL2);
+            if (k < 3) fill(g, x + 4, sy + 3, (CW - 60) / 3 - 4, 1, k < stage ? app.brand().color() : Theme.CONTROL2);
+            disc(g, x - 3, sy, 7, k <= stage ? app.brand().color() : Theme.CONTROL2);
             if (k < stage) disc(g, x - 1, sy + 2, 3, Theme.WHITE);
             textCentered(g, tr(steps[k]), x, sy + 11, k == stage ? Theme.TEXT : Theme.TEXT2, k == stage, (CW - 60) / 3);
         }

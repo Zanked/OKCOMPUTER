@@ -61,8 +61,10 @@ public class ParcelBlock extends HorizontalDirectionalBlock implements EntityBlo
         return SHAPE;
     }
 
-    public boolean tools() {
-        return this == ModBlocks.PARCEL_TOOLS.get();
+    /** Чья это коробка (магазин из {@link com.retrotech.delivery.Order}). */
+    public int shop() {
+        return this == ModBlocks.PARCEL_TOOLS.get() ? com.retrotech.delivery.Order.TOOLS
+                : this == ModBlocks.PARCEL_GAMES.get() ? com.retrotech.delivery.Order.GAMES : com.retrotech.delivery.Order.FOOD;
     }
 
     @Override

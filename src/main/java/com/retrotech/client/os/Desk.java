@@ -40,6 +40,8 @@ public final class Desk {
         List<Widget> widgets = new ArrayList<>();
         /** Корзина: убранные в неё приложения (их можно вернуть). */
         List<String> trash = new ArrayList<>();
+        /** Приложения аддонов, которые уже показывались в доке: убрал — сами больше не возвращаются. */
+        List<String> seen = new ArrayList<>();
         boolean seeded, wifiOff;
     }
 
@@ -62,6 +64,7 @@ public final class Desk {
             if (data.dock == null) data.dock = new ArrayList<>();
             if (data.widgets == null) data.widgets = new ArrayList<>();
             if (data.trash == null) data.trash = new ArrayList<>();
+            if (data.seen == null) data.seen = new ArrayList<>();
             data.widgets.removeIf(w -> w == null || w.type == null);
             for (Widget w : data.widgets) {
                 w.size = w.size == 1 ? 1 : 0;
@@ -108,6 +111,13 @@ public final class Desk {
         d().dock.add(id);
         changed();
         return true;
+    }
+
+    /** Приложение аддона впервые на этом компьютере — закрепить в доке (один раз). */
+    static void pinNew(String id) {
+        if (d().seen.contains(id)) return;
+        d().seen.add(id);
+        if (!pin(id)) changed();
     }
 
     // ---- корзина

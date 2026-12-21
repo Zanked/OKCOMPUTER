@@ -121,6 +121,38 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         quad(buffers.getBuffer(RenderType.text(BEZEL)), m, light, MonitorView.X0, MonitorView.X1, MonitorView.Y0, MonitorView.Y1, MonitorView.Z, 0, 1);
     }
 
+    private static final ResourceLocation DISC = ResourceLocation.fromNamespaceAndPath(com.retrotech.RetroTech.MODID, "textures/block/disc_edge.png");
+
+    /** Край диска, торчащий из щели дисковода: вставили — заезжает внутрь; пока программа с него работает, мигает огонёк. */
+    private static void disc(ComputerBlockEntity be, PoseStack.Pose p, MultiBufferSource buffers, int light, int overlay) {
+        int c = be.disc().getItem() instanceof com.retrotech.api.GameDisc d ? d.shell(be.disc()) : 0xDDDDDD;
+        float in = Mth.clamp((System.nanoTime() - be.discAt) / 1e9F / 0.45F, 0, 1);
+        in = 1 - (1 - in) * (1 - in);
+        float x0 = 4.45F / 16, x1 = 6.55F / 16, y0 = 1.84F / 16, y1 = 2.16F / 16, z1 = 3.76F / 16, z0 = (2.95F - 1.5F * (1 - in)) / 16;
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(DISC));
+        side(vc, p, c, light, overlay, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, 0, 0, 16, 2, 0, 0, -1);            // торец
+        side(vc, p, c, light, overlay, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 2, 16, 8, 0, 1, 0);             // верх с наклейкой
+        side(vc, p, c, light, overlay, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0, 0, 2, 16, 8, 0, -1, 0);
+        side(vc, p, c, light, overlay, x0, y1, z1, x0, y1, z0, x0, y0, z0, x0, y0, z1, 0, 0, 4, 2, -1, 0, 0);
+        side(vc, p, c, light, overlay, x1, y1, z0, x1, y1, z1, x1, y0, z1, x1, y0, z0, 0, 0, 4, 2, 1, 0, 0);
+        boolean busy = Minecraft.getInstance().screen instanceof com.retrotech.client.os.OsScreen s && s.pos.equals(be.getBlockPos()) && s.programRunning();
+        if (busy && System.nanoTime() / 90_000_000L % 5 < 3) {
+            float lx = 4.25F / 16, ly = 1.25F / 16, lz = 3.74F / 16, s1 = 0.5F / 16;
+            side(vc, p, 0x7CF0A0, LightTexture.FULL_BRIGHT, overlay, lx + s1, ly + s1, lz, lx, ly + s1, lz, lx, ly, lz, lx + s1, ly, lz, 4, 0, 1, 1, 0, 0, -1);
+        }
+    }
+
+    /** Грань по четырём углам; u, v, w, h — участок картинки 16x16. */
+    private static void side(VertexConsumer vc, PoseStack.Pose p, int c, int light, int overlay, float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz, int u, int v, int w, int h, float nx, float ny, float nz) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        float u0 = u / 16F, u1 = (u + w) / 16F, v0 = v / 16F, v1 = (v + h) / 16F;
+        vc.addVertex(p, ax, ay, az).setColor(r, g, b, 255).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, bx, by, bz).setColor(r, g, b, 255).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, cx, cy, cz).setColor(r, g, b, 255).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+        vc.addVertex(p, dx, dy, dz).setColor(r, g, b, 255).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(p, nx, ny, nz);
+    }
+
     private final Font font;
     private static long clockStamp = Long.MIN_VALUE;
     private static String clock;
@@ -138,7 +170,8 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         Boolean was = WAS_ON.put(bp.immutable(), on);
         if (was != null && was && !on && !OFF_AT.containsKey(bp) && !MonitorView.showing(bp)) powerOff(bp);  // выключил кто-то другой
         float off = offAge(bp);
-        if (!on && off < 0) return;
+        boolean disc = !be.disc().isEmpty();
+        if (!on && off < 0 && !disc) return;
         Direction facing = state.getValue(ComputerBlock.FACING);
         int times = Math.floorMod(facing.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
 
@@ -149,6 +182,11 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
 
         Matrix4f m = pose.last().pose();
         int full = LightTexture.FULL_BRIGHT;
+        if (disc) disc(be, pose.last(), buffers, light, overlay);
+        if (!on && off < 0) {
+            pose.popPose();
+            return;
+        }
         bezel(buffers, m, light);
         if (off >= 0 && !MonitorView.showing(bp)) {
             powerOffAnim(be, off, m, buffers);

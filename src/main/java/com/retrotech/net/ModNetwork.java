@@ -48,6 +48,13 @@ public final class ModNetwork {
         @Override public Type<Power> type() { return TYPE; }
     }
 
+    /** Вынуть диск из дисковода (кнопка в ОС). */
+    public record DiscEject(BlockPos pos) implements CustomPacketPayload {
+        public static final Type<DiscEject> TYPE = id("disc_eject");
+        public static final StreamCodec<ByteBuf, DiscEject> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, DiscEject::pos, DiscEject::new);
+        @Override public Type<DiscEject> type() { return TYPE; }
+    }
+
     /** lines = [id, qty, id, qty, ...] */
     public record Checkout(BlockPos pos, List<Integer> lines) implements CustomPacketPayload {
         public static final Type<Checkout> TYPE = id("checkout");
@@ -115,6 +122,9 @@ public final class ModNetwork {
         PayloadRegistrar r = event.registrar("1");
         r.playToServer(Wallpaper.TYPE, Wallpaper.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onWallpaper(p, ctx)));
         r.playToServer(Power.TYPE, Power.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onPower(p, ctx)));
+        r.playToServer(DiscEject.TYPE, DiscEject.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
+            if (nearComputer(ctx, p.pos()) != null) ComputerBlock.ejectDisc(ctx.player().level(), p.pos(), ctx.player());
+        }));
         r.playToServer(Checkout.TYPE, Checkout.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onCheckout(p, ctx)));
         r.playToClient(CheckoutResult.TYPE, CheckoutResult.CODEC, (p, ctx) -> ctx.enqueueWork(() -> ClientAccess.checkoutResult(p.code())));
         r.playToServer(OrderAction.TYPE, OrderAction.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onOrderAction(p, ctx)));
@@ -125,7 +135,7 @@ public final class ModNetwork {
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */
-    private static BlockState nearComputer(IPayloadContext ctx, BlockPos pos) {
+    public static BlockState nearComputer(IPayloadContext ctx, BlockPos pos) {
         if (!(ctx.player() instanceof ServerPlayer player)) return null;
         if (!player.level().isLoaded(pos)) return null;
         if (player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > MAX_DIST_SQ) return null;

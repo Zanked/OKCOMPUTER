@@ -33,7 +33,7 @@ LT = (255, 251, 238)
 def lit(c, a=0.45): return mix(c, LT, a)
 def edge(c): return tone(c, 0.80)
 
-SHOPS = {"food": (240, 92, 104), "tools": (38, 150, 138)}
+SHOPS = {"food": (240, 92, 104), "tools": (38, 150, 138), "games": (128, 98, 226)}   # games — магазин аддона «Игры»
 FURS = {   # base, stripe, light (belly, muzzle, socks), eye
     "ginger": ((242, 168, 96), (222, 128, 70), (255, 240, 222), (54, 42, 48)),
     "grey":   ((176, 180, 192), (138, 142, 158), (244, 244, 248), (54, 52, 64)),
@@ -292,6 +292,11 @@ def heart(t, x, y, c):
 def star(t, x, y, c):
     for (i, j) in ((2, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (1, 2), (2, 2), (3, 2), (1, 3), (3, 3)): t.p(x + i, y + j, c)
 
+def pad(t, x, y, c):
+    """геймпад"""
+    for (i, j) in ((1, 0), (2, 0), (3, 0), (0, 1), (1, 1), (2, 1), (3, 1), (4, 1), (0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (0, 3), (4, 3)): t.p(x + i, y + j, c)
+    t.p(x + 1, y + 1, (252, 250, 246)); t.p(x + 3, y + 1, (252, 250, 246))
+
 def paint_parcel(shop):
     t = Tex(64, 64); S = SHOPS[shop]
     for k, (x, y, w, h) in LAYOUT.items():
@@ -319,7 +324,7 @@ def paint_parcel(shop):
         for i in range(8):
             if (i, j) in ((0, 0), (7, 0), (0, 6), (7, 6)): continue
             t.p(lx + i, ly + j, (252, 250, 246) if j < 6 else (232, 226, 218))
-    (heart if shop == "food" else star)(t, lx + 1 + (1 if shop == "food" else 1), ly + 1, S)
+    {"food": heart, "tools": star, "games": pad}[shop](t, lx + 1 + (1 if shop == "food" else 1), ly + 1, S)
     x, y, w, h = LAYOUT["side"]                                         # "this side up" arrows
     for (i, j) in ((3, 4), (2, 5), (3, 5), (4, 5), (3, 6), (3, 7), (6, 4), (5, 5), (6, 5), (7, 5), (6, 6), (6, 7)):
         t.p(x + i, y + j, tone(KRAFT, 0.7))
@@ -351,7 +356,7 @@ for shop in SHOPS:
                "functions": [{"function": "minecraft:copy_components", "source": "block_entity",
                               "include": ["minecraft:container", "minecraft:custom_data"]}]}]}]},
               open(f"{DATA}/retrotech/loot_table/blocks/parcel_{shop}.json", "w"), indent=2)
-json.dump({"values": ["retrotech:parcel_food", "retrotech:parcel_tools"]}, open(f"{DATA}/minecraft/tags/block/mineable/axe.json", "w"), indent=2)
+json.dump({"values": ["retrotech:parcel_food", "retrotech:parcel_tools", "retrotech:parcel_games"]}, open(f"{DATA}/minecraft/tags/block/mineable/axe.json", "w"), indent=2)
 
 # ---- lang (non-OS keys; OS strings live in os_strings.py)
 LANG = {
@@ -360,6 +365,8 @@ LANG = {
     "block.retrotech.parcel_tools": ("Посылка с инструментами", "Tools parcel"),
     "item.retrotech.parcel_food": ("Посылка с едой", "Food parcel"),
     "item.retrotech.parcel_tools": ("Посылка с инструментами", "Tools parcel"),
+    "block.retrotech.parcel_games": ("Посылка с играми", "Games parcel"),
+    "item.retrotech.parcel_games": ("Посылка с играми", "Games parcel"),
     "tooltip.retrotech.parcel.for": ("Для: %s", "For: %s"),
     "tooltip.retrotech.parcel.more": ("…и ещё %s", "…and %s more"),
     "tooltip.retrotech.parcel.hint": ("Поставь и нажми ПКМ, чтобы открыть", "Place it and right-click to open"),

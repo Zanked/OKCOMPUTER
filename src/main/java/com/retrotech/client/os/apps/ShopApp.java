@@ -26,33 +26,22 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Главная (баннер, категории, популярное), каталог с фильтром, корзина с кошельком. Цену проверяет сервер.
  */
 public class ShopApp implements OsApp {
-    public enum Brand {
-        FOOD(0xFFF0475E, "banner_food", new int[] {0xFFF59E0B, 0xFFEF4444, 0xFF3B82F6, 0xFFEC4899}, "food"),
-        TOOLS(0xFF128A7F, "banner_tools", new int[] {0xFF6366F1, 0xFFEF4444, 0xFFD97706, 0xFF10B981}, "tools");
-
-        final int color;
-        final ResourceLocation banner;
-        final int[] chips;
-        final String key;
-
-        Brand(int color, String banner, int[] chips, String key) {
-            this.color = color;
-            this.banner = tex(banner);
-            this.chips = chips;
-            this.key = key;
-        }
+    /** Фирменный стиль: цвет, баннер, цвета категорий, ключ текстов и чья доставка везёт заказы (см. {@code Order}). */
+    public record Brand(int color, ResourceLocation banner, int[] chips, String key, int shopIndex) {
+        public static final Brand FOOD = new Brand(0xFFF0475E, tex("banner_food"), new int[] {0xFFF59E0B, 0xFFEF4444, 0xFF3B82F6, 0xFFEC4899}, "food", 0);
+        public static final Brand TOOLS = new Brand(0xFF128A7F, tex("banner_tools"), new int[] {0xFF6366F1, 0xFFEF4444, 0xFFD97706, 0xFF10B981}, "tools", 1);
     }
 
-    private enum View { HOME, CATALOG, CART, ORDERS }
+    protected enum View { HOME, CATALOG, CART, ORDERS }
 
-    static final int SIDE = 60, CX = 74, NAV_Y = 50, NAV_STEP = 27;
+    protected static final int SIDE = 60, CX = 74, NAV_Y = 50, NAV_STEP = 27;
     private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
     private static final int TILE_Y = 46, TILE_W = 58, TILE_H = 64;
     private static final int ROW_H = 27, SUM_W = 100, SUM_H = 142;
 
-    private final OsScreen os;
+    protected final OsScreen os;
     private final Catalog.Shop shop;
-    private final Brand brand;
+    protected final Brand brand;
     private View view = View.HOME;
     private int filter = -1;
     /** Строки корзины: [id, qty]. */
@@ -67,7 +56,7 @@ public class ShopApp implements OsApp {
         this.os = os;
         this.shop = shop;
         this.brand = brand;
-        this.shopIndex = brand == Brand.TOOLS ? 1 : 0;
+        this.shopIndex = brand.shopIndex();
     }
 
     @Override
@@ -75,7 +64,7 @@ public class ShopApp implements OsApp {
         return tr(shop.titleKey());
     }
 
-    private int w = 400, h = 256, catScroll;
+    protected int w = 400, h = 256, catScroll;
     private long viewAt;
 
     @Override
@@ -115,7 +104,7 @@ public class ShopApp implements OsApp {
     }
 
     /** Ширина области содержимого (справа от боковой панели). */
-    int cw() {
+    protected int cw() {
         return w - CX - 14;
     }
 
@@ -263,7 +252,7 @@ public class ShopApp implements OsApp {
         return new int[] {CX + 12, BANNER_Y + 46, w, 13};
     }
 
-    private void home(GuiGraphics g, int mx, int my) {
+    protected void home(GuiGraphics g, int mx, int my) {
         blit(g, brand.banner, CX, BANNER_Y, cw(), 64, OsAtlas.BANNER_W - cw(), 0, cw(), 64, OsAtlas.BANNER_W, 64);
         roundCorners(g, CX, BANNER_Y, cw(), 64, Theme.BG);
         String k = "os.retrotech.shop." + brand.key;
@@ -342,7 +331,7 @@ public class ShopApp implements OsApp {
         return all.stream().mapToInt(Integer::intValue).toArray();
     }
 
-    private void catalog(GuiGraphics g, int mx, int my) {
+    protected void catalog(GuiGraphics g, int mx, int my) {
         Ui.segmented(g, CX, 24, cw(), 14, filterLabels(), filter + 1, mx, my);
         int[] ids = shown();
         catScroll = Math.max(0, Math.min(catScroll, (ids.length + cols() - 1) / cols() - rows()));
@@ -448,7 +437,7 @@ public class ShopApp implements OsApp {
     }
 
     // ------------------------------------------------------------------ input
-    private void add(int id) {
+    protected void add(int id) {
         os.click();
         Catalog.Entry e = Catalog.get(id);
         os.notify(this, title(), tr("os.retrotech.shop.added", name(e) + (e.count() > 1 ? " ×" + e.count() : "")));
@@ -461,7 +450,7 @@ public class ShopApp implements OsApp {
         if (cart.size() < Catalog.MAX_LINES) cart.add(new int[] {id, 1});
     }
 
-    private void go(View v) {
+    protected void go(View v) {
         os.click();
         if (view != v) viewAt = System.nanoTime();
         view = v;
@@ -473,6 +462,37 @@ public class ShopApp implements OsApp {
         if (view != View.CATALOG) return false;
         catScroll = Math.max(0, catScroll + (delta > 0 ? -1 : 1));
         return true;
+    }
+
+    protected boolean homeClick(int mx, int my) {
+        int[] b = bannerButton();
+        if (in(b[0], b[1], b[2], b[3], mx, my)) { add(shop.bannerEntry()); return true; }
+        int x = CX;
+        int[] cws = chipWidths();
+        for (int c = 0; c < cws.length; c++) {
+            int w = cws[c];
+            if (in(x, CHIP_Y, w, 18, mx, my)) { filter = c; go(View.CATALOG); return true; }
+            x += w + 6;
+        }
+        if (in(CX + cw() - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
+        int[] ids = shop.popular();
+        for (int i = 0; i < cardCols() && i < ids.length; i++) {
+            if (in(cardX(i), CARD_Y, cardW(), CARD_H, mx, my)) { add(ids[i]); return true; }
+        }
+        return false;
+    }
+
+    protected boolean catalogClick(int mx, int my) {
+        int seg = Ui.segmentAt(CX, 24, cw(), 14, 5, mx, my);
+        if (seg >= 0) { os.click(); filter = seg - 1; return true; }
+        int[] ids = shown();
+        for (int i = 0; i < ids.length; i++) {
+            int[] tp = tilePos(i);
+            if (tp == null) continue;
+            int x = tp[0], y = tp[1];
+            if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
+        }
+        return false;
     }
 
     @Override
@@ -488,31 +508,10 @@ public class ShopApp implements OsApp {
         }
         switch (view) {
             case HOME -> {
-                int[] b = bannerButton();
-                if (in(b[0], b[1], b[2], b[3], mx, my)) { add(shop.bannerEntry()); return true; }
-                int x = CX;
-                int[] cws = chipWidths();
-                for (int c = 0; c < cws.length; c++) {
-                    int w = cws[c];
-                    if (in(x, CHIP_Y, w, 18, mx, my)) { filter = c; go(View.CATALOG); return true; }
-                    x += w + 6;
-                }
-                if (in(CX + cw() - 80, CARD_Y - 14, 80, 11, mx, my)) { filter = -1; go(View.CATALOG); return true; }
-                int[] ids = shop.popular();
-                for (int i = 0; i < cardCols() && i < ids.length; i++) {
-                    if (in(cardX(i), CARD_Y, cardW(), CARD_H, mx, my)) { add(ids[i]); return true; }
-                }
+                return homeClick(mx, my);
             }
             case CATALOG -> {
-                int seg = Ui.segmentAt(CX, 24, cw(), 14, 5, mx, my);
-                if (seg >= 0) { os.click(); filter = seg - 1; return true; }
-                int[] ids = shown();
-                for (int i = 0; i < ids.length; i++) {
-                    int[] tp = tilePos(i);
-                    if (tp == null) continue;
-                    int x = tp[0], y = tp[1];
-                    if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
-                }
+                return catalogClick(mx, my);
             }
             case ORDERS -> {
                 return OrdersView.click(this, mx, my);
@@ -579,7 +578,7 @@ public class ShopApp implements OsApp {
         return os;
     }
 
-    Brand brand() {
+    public Brand brand() {
         return brand;
     }
 

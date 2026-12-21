@@ -24,6 +24,7 @@ public final class ModBlocks {
     /** Посылки курьера: картонная коробка, лента в цвет магазина. */
     public static final DeferredBlock<ParcelBlock> PARCEL_FOOD = parcel("parcel_food");
     public static final DeferredBlock<ParcelBlock> PARCEL_TOOLS = parcel("parcel_tools");
+    public static final DeferredBlock<ParcelBlock> PARCEL_GAMES = parcel("parcel_games");
 
     private static DeferredBlock<ParcelBlock> parcel(String name) {
         return BLOCKS.register(name, () -> new ParcelBlock(BlockBehaviour.Properties.of()

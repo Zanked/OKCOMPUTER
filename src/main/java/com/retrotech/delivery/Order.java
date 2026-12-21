@@ -14,7 +14,8 @@ import net.minecraft.world.level.Level;
 /** Один заказ: что куплено, сколько заплачено, где компьютер, на каком он этапе. Живёт в {@link Deliveries}. */
 public final class Order {
     public static final int PREPARING = 0, WAITING = 1, EN_ROUTE = 2, ARRIVED = 3, DELIVERED = 4, LEFT = 5;
-    public static final int FOOD = 0, TOOLS = 1;
+    /** Магазины. GAMES — служба доставки для аддонов (сам мод ничего в ней не продаёт). */
+    public static final int FOOD = 0, TOOLS = 1, GAMES = 2, SHOPS = 3;
     public static final int FURS = 4, NAMES = 8;
 
     public int id;
@@ -101,7 +102,7 @@ public final class Order {
         o.id = t.getInt("Id");
         o.owner = t.getUUID("Owner");
         o.ownerName = t.getString("OwnerName");
-        o.shop = t.getInt("Shop");
+        o.shop = Math.floorMod(t.getInt("Shop"), SHOPS);
         int[] flat = t.getIntArray("Lines");
         for (int i = 0; i + 1 < flat.length; i += 2) o.lines.add(new int[] {flat[i], flat[i + 1]});
         int[] p = t.getIntArray("Paid");

@@ -8,10 +8,10 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 public class CourierRenderer extends MobRenderer<CourierCat, CourierModel> {
-    private static final String[] SHOPS = {"food", "tools"}, FURS = {"ginger", "grey", "cream", "tuxedo"};
-    private static final ResourceLocation[][] TEXTURES = new ResourceLocation[2][4];
+    private static final String[] SHOPS = {"food", "tools", "games"}, FURS = {"ginger", "grey", "cream", "tuxedo"};
+    private static final ResourceLocation[][] TEXTURES = new ResourceLocation[3][4];
     static {
-        for (int s = 0; s < 2; s++)
+        for (int s = 0; s < 3; s++)
             for (int f = 0; f < 4; f++)
                 TEXTURES[s][f] = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/entity/courier_" + SHOPS[s] + "_" + FURS[f] + ".png");
     }
@@ -24,7 +24,7 @@ public class CourierRenderer extends MobRenderer<CourierCat, CourierModel> {
 
     @Override
     public ResourceLocation getTextureLocation(CourierCat cat) {
-        return TEXTURES[cat.shop()][cat.fur()];
+        return TEXTURES[Math.min(2, cat.shop())][cat.fur()];
     }
 
     @Override

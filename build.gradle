@@ -54,6 +54,8 @@ sourceSets {
         compileClasspath += sourceSets.main.output
         runtimeClasspath += sourceSets.main.output
     }
+    // Аддон «Игры» (src/games): отдельный мод retrotech_games, собирается в свой jar
+    games
 }
 configurations {
     tubeSmokeImplementation.extendsFrom shade
@@ -137,7 +139,11 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        retrotech_games {
+            sourceSet(sourceSets.games)
+        }
     }
+    addModdingDependenciesTo(sourceSets.games)
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -149,6 +155,7 @@ configurations {
 }
 
 dependencies {
+    gamesImplementation sourceSets.main.output
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
     // Видео: YouTube через NewPipe Extractor, декодирование через FFmpeg (JavaCV / JavaCPP)
     shade('com.github.TeamNewPipe:NewPipeExtractor:v0.27.1') {
@@ -285,7 +292,27 @@ tasks.register('checkSlimMod') {
         println "retrotech jar: ${modJar.get().asFile.length() >> 10} KB, без библиотек видео"
     }
 }
-tasks.named('assemble') { dependsOn 'shadowJar', videoJar, 'checkSlimMod' }
+// Аддон «Игры»: дискеты, магазин игр и сами игры. Необязателен: основной мод работает и без него.
+tasks.named('processGamesResources') {
+    def v = games_version.toString(), need = mod_version.toString(), mc = minecraft_version_range.toString()
+    inputs.property('v', v)
+    inputs.property('need', need)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line -> line.replace('@VERSION@', v).replace('@NEED@', need).replace('@MC_RANGE@', mc) }
+    }
+}
+def gamesJar = tasks.register('gamesJar', Jar) {
+    group = 'build'
+    description = 'Аддон «Игры» для ParanoidOS'
+    archiveBaseName = "${mod_id}-games"
+    archiveVersion = games_version
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from sourceSets.games.output
+    manifest {
+        attributes('Implementation-Title': 'RetroTech Games', 'Implementation-Version': games_version)
+    }
+}
+tasks.named('assemble') { dependsOn 'shadowJar', videoJar, gamesJar, 'checkSlimMod' }
 
 // Проверка конвейера видео на CI: поиск, ссылки на потоки, декодирование кадров и звука
 tasks.register('tubeSmoke', JavaExec) {

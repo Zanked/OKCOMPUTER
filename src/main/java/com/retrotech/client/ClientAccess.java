@@ -6,10 +6,13 @@ import net.minecraft.core.BlockPos;
 
 /** Точка входа из общего кода в клиентский (вызывается только на клиенте). */
 public final class ClientAccess {
-    public static void openComputer(BlockPos pos, boolean boot) {
+    /** disc — в дисковод только что вставили диск: ОС сразу покажет его карточку. */
+    public static void openComputer(BlockPos pos, boolean boot, boolean disc) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof OsScreen) return;
-        mc.setScreen(new OsScreen(pos, boot));
+        OsScreen os = new OsScreen(pos, boot);
+        if (disc) os.discInserted();
+        mc.setScreen(os);
     }
 
     public static void openPhone(net.minecraft.world.InteractionHand hand) {

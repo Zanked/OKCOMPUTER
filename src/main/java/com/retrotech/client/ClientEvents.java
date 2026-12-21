@@ -79,6 +79,12 @@ public final class ClientEvents {
         if (mc.screen instanceof com.retrotech.client.phone.PhoneScreen phone && mc.level != null) phone.renderFrame();
     }
 
+    /** За компьютером рамка выделения блока ни к чему: её чёрные линии видны по бокам монитора. */
+    @SubscribeEvent
+    public static void onOutline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof com.retrotech.client.os.OsScreen) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
         if (camera()) {

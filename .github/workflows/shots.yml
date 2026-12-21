@@ -20,8 +20,6 @@ env:
     enableVsync:false
     guiScale:2
     mipmapLevels:0
-    overrideWidth:1280
-    overrideHeight:800
 
 jobs:
   # готовые jar в папке mods, как у игрока: основной мод, аддон «Игры» и рядом мод «Деньги» (из его проекта запускается игра)
@@ -41,6 +39,7 @@ jobs:
         run: |
           mkdir -p cash/run/mods && cp build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar build/tmp/shots/retrotech-shots.jar cash/run/mods/
           ls -la cash/run/mods; { echo "$OPTIONS"; echo 'lang:ru_ru'; } > cash/run/options.txt
+          mkdir -p cash/run/config && printf 'earlyWindowWidth = 1280\nearlyWindowHeight = 720\n' > cash/run/config/fml.toml      # широкий экран, как у большинства
       - &screen
         name: Screen without a monitor, OpenGL without a video card
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null

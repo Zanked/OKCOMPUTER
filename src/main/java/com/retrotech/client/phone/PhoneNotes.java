@@ -77,19 +77,7 @@ final class PhoneNotes implements PhoneApp {
         saveAt = 0;
         String json = GSON.toJson(store());
         Path f = file();
-        Runnable w = () -> {
-            try {
-                Files.createDirectories(f.getParent());
-                Files.writeString(f, json, StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-                // запишем в следующий раз
-            }
-        };
-        try {
-            net.minecraft.Util.backgroundExecutor().execute(w);
-        } catch (Throwable t) {
-            w.run();
-        }
+        com.retrotech.client.SaveIo.write(f, json);
     }
 
     static void reload() {

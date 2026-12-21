@@ -104,13 +104,7 @@ public final class WeatherApp implements OsApp {
     }
 
     private void save() {
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, new Gson().toJson(places()), StandardCharsets.UTF_8);
-        } catch (Exception ignored) {
-            // не записалось — попробуем в следующий раз
-        }
+        com.retrotech.client.SaveIo.write(file(), new Gson().toJson(places()));
     }
 
     private static int special(Level level) {

@@ -153,7 +153,7 @@ public final class Player {
         if (!audioOnly) {
             videoThread = new Thread(() -> runVideo(live), "PearTube-video");
             videoThread.setDaemon(true);
-            videoThread.setPriority(Thread.NORM_PRIORITY + 1);
+            videoThread.setPriority(Thread.NORM_PRIORITY);          // не вперёд потока игры
             videoThread.start();
         }
         if ((live || src.audioUrl() != null) && sink != null) {
@@ -242,7 +242,8 @@ public final class Player {
             g.setImageWidth(outW);
             g.setImageHeight(outH);
             g.setImageScalingFlags(org.bytedeco.ffmpeg.global.swscale.SWS_BILINEAR);
-            g.setVideoOption("threads", "auto");
+            // не все ядра сразу: половину оставляем игре, иначе она дёргается на каждом тяжёлом кадре
+            g.setVideoOption("threads", String.valueOf(Math.max(1, Math.min(4, Runtime.getRuntime().availableProcessors() / 2))));
             g.start();
             durationUs = Math.max(durationUs, g.getLengthInTime());
             if (startUs > 0 && !live) g.setVideoTimestamp(startUs);

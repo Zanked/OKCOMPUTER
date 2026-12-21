@@ -3,7 +3,6 @@ package com.retrotech.client.tube;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.retrotech.tube.Tube;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,6 +45,27 @@ public final class TubeStore {
         List<Tube.Vid> songs = new ArrayList<>();
         /** «Для вас»: похожие видео из того, что смотрели (свежие — в начале). */
         List<Tube.Vid> recs = new ArrayList<>();
+
+        /** Снимок для записи: сами видео неизменяемы, копируем только списки. */
+        Data copy() {
+            Data c = new Data();
+            c.subs = new ArrayList<>(subs);
+            c.later = new ArrayList<>(later);
+            c.history = new ArrayList<>(history);
+            c.quality = quality;
+            for (Own o : playlists) {
+                Own n = new Own(o.id, o.name);
+                n.vids = new ArrayList<>(o.vids);
+                c.playlists.add(n);
+            }
+            c.savedLists = new ArrayList<>(savedLists);
+            c.captionLang = captionLang;
+            c.volume = volume;
+            c.muted = muted;
+            c.songs = new ArrayList<>(songs);
+            c.recs = new ArrayList<>(recs);
+            return c;
+        }
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -101,13 +121,8 @@ public final class TubeStore {
     public static void flush(boolean force) {
         if (!dirty || (!force && System.currentTimeMillis() - dirtyAt < 2000)) return;
         dirty = false;
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, GSON.toJson(d()), StandardCharsets.UTF_8);
-        } catch (IOException ignored) {
-            // не записалось — попробуем в следующий раз
-        }
+        Data copy = d().copy();                               // в текст и на диск — в фоне: файл бывает на сотни килобайт
+        com.retrotech.client.SaveIo.write(file(), () -> GSON.toJson(copy));
     }
 
     // ------------------------------------------------------------------ подписки

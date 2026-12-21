@@ -98,6 +98,7 @@ public final class Profile {
     }
 
     private static void reloadAll() {
+        SaveIo.drain();                                               // данные прежнего мира уже на диске — можно читать новые
         com.retrotech.client.os.Installed.reload();
         com.retrotech.client.os.Desk.reload();
         com.retrotech.client.os.apps.Events.reload();

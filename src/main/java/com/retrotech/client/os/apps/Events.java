@@ -6,11 +6,9 @@ import com.retrotech.client.os.Installed;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -204,17 +202,7 @@ public final class Events {
     }
 
     static void save() {
-        if (data == null) return;
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Path tmp = f.resolveSibling("calendar.json.tmp");
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, w);
-            }
-            Files.move(tmp, f, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (Exception ignored) {
-        }
+        if (data != null) com.retrotech.client.SaveIo.write(file(), GSON.toJson(data));
     }
 
     /** Каждый тик клиента: раз в секунду проверяем напоминания. */

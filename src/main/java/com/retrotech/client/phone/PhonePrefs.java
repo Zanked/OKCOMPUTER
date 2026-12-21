@@ -318,19 +318,7 @@ final class PhonePrefs {
         saveAt = 0;
         String json = GSON.toJson(root());
         Path f = file();
-        Runnable w = () -> {
-            try {
-                Files.createDirectories(f.getParent());
-                Files.writeString(f, json, StandardCharsets.UTF_8);
-            } catch (Exception ignored) {
-                // не записалось — останется в памяти до выхода
-            }
-        };
-        try {
-            net.minecraft.Util.backgroundExecutor().execute(w);
-        } catch (Throwable t) {
-            w.run();
-        }
+        com.retrotech.client.SaveIo.write(f, json);
     }
 
     /** Другой мир: дописать и забыть — следующее чтение возьмёт файл нового мира. */

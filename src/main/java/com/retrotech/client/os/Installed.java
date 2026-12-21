@@ -3,7 +3,6 @@ package com.retrotech.client.os;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import java.io.Reader;
-import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -153,17 +152,7 @@ public final class Installed {
     }
 
     private static void save() {
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Path tmp = f.resolveSibling("apps.json.tmp");
-            try (Writer w = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
-                GSON.toJson(data, w);
-            }
-            Files.move(tmp, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        } catch (Exception ignored) {
-            // не записалось — останется до следующего изменения
-        }
+        com.retrotech.client.SaveIo.write(file(), GSON.toJson(data));
     }
 
     private Installed() {}

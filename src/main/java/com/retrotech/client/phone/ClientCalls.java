@@ -205,13 +205,7 @@ public final class ClientCalls {
         List<Recent> l = recents();
         l.add(0, new Recent(n, id != null ? id.toString() : "", kind, System.currentTimeMillis(), secs));
         while (l.size() > 50) l.remove(l.size() - 1);
-        try {
-            Path f = file();
-            Files.createDirectories(f.getParent());
-            Files.writeString(f, GSON.toJson(l), StandardCharsets.UTF_8);
-        } catch (Exception ignored) {
-            // не записалось — останется до выхода
-        }
+        com.retrotech.client.SaveIo.write(file(), GSON.toJson(l));
     }
 
     private ClientCalls() {}

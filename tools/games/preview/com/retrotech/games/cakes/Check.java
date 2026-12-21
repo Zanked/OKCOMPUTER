@@ -57,6 +57,7 @@ public final class Check {
         res = a[0];
         md = Model.read(new FileInputStream(res + "/cakes/cakes.bin"));
         texts();
+        buttons();
         fuzz();
         balance();
         speed();
@@ -128,6 +129,87 @@ public final class Check {
             idle.removeAll(used);
             System.out.println((ru ? "ru" : "en") + ": строк " + h.keys().size() + ", не влезли: " + cut + (idle.isEmpty() ? "" : ", не показаны: " + idle));
         }
+    }
+
+    // ------------------------------------------------------------------ все кнопки нажимаются мышкой
+    static void need(boolean ok, String what) {
+        if (!ok) throw new IllegalStateException("кнопка не работает: " + what);
+    }
+
+    static void wait(Game g, Blank st, double x, double y, float sec) {
+        for (float t = 0; t < sec; t += 0.03F) g.frame(st, x, y, 0.03F);
+    }
+
+    static void tap(Game g, Blank st, double x, double y) {
+        g.frame(st, x, y, 0.03F);
+        g.click(x, y);
+        g.frame(st, x, y, 0.03F);
+    }
+
+    static void buttons() throws Exception {
+        FakeHost h = new FakeHost(new File(res + "/lang"), true);
+        Game g = game(h, 9);
+        Blank st = new Blank();
+        wait(g, st, 0, 0, 1);
+        tap(g, st, 126, 277);
+        need(g.screen() == Game.Screen.RECORDS, "рекорды");
+        wait(g, st, 0, 0, 0.5F);
+        tap(g, st, 240, 245);
+        need(g.screen() == Game.Screen.TITLE, "назад из рекордов");
+        tap(g, st, 240, 277);
+        need(g.screen() == Game.Screen.HELP, "справка");
+        wait(g, st, 0, 0, 0.5F);
+        tap(g, st, 240, 255);
+        need(g.screen() == Game.Screen.TITLE, "назад из справки");
+        tap(g, st, 460, 18);
+        need(!h.flag("music", true), "музыка");
+        tap(g, st, 432, 18);
+        need(!h.flag("sound", true), "звук");
+        tap(g, st, 240, 248);
+        wait(g, st, 0, 0, 5);
+        need(g.screen() == Game.Screen.RUN, "играть");
+        tap(g, st, 14, 38);
+        need(g.paused(), "пауза");
+        tap(g, st, 240, 117);
+        need(!g.paused(), "дальше");
+        g.pauseKey();
+        need(g.paused(), "пауза клавишей");
+        g.pauseKey();
+        need(!g.paused(), "снять паузу клавишей");
+        g.pause();
+        tap(g, st, 240, 144);
+        need(h.flag("music", true), "музыка в паузе");
+        tap(g, st, 240, 170);
+        need(h.flag("sound", true), "звук в паузе");
+        tap(g, st, 240, 196);
+        wait(g, st, 0, 0, 5);
+        need(!g.paused() && g.screen() == Game.Screen.RUN, "заново");
+        g.pause();
+        tap(g, st, 240, 222);
+        wait(g, st, 0, 0, 1.5F);
+        need(g.screen() == Game.Screen.TITLE, "в меню");
+        g.jump(1);
+        Random r = new Random(2);
+        for (int i = 0; i < 9000 && g.screen() != Game.Screen.SUMMARY; i++) {
+            g.frame(st, 300, 100, 0.03F);
+            if (g.screen() == Game.Screen.RUN && i % 12 == 0) bot(g, r, 0);
+        }
+        wait(g, st, 0, 0, 2);
+        tap(g, st, 240, 241);
+        wait(g, st, 0, 0, 1);
+        need(g.screen() == Game.Screen.INTRO, "следующая смена");
+        for (int i = 0; i < 9000 && g.screen() != Game.Screen.OVER; i++) g.frame(st, 300, 100, 0.03F);
+        wait(g, st, 0, 0, 1);
+        need(h.scores.size() == 1, "рекорд записан один раз: " + h.scores);
+        tap(g, st, 170, 230);
+        wait(g, st, 0, 0, 1);
+        need(g.screen() == Game.Screen.INTRO, "ещё раз");
+        g.pause();
+        tap(g, st, 240, 222);
+        wait(g, st, 0, 0, 1.5F);
+        tap(g, st, 354, 277);
+        need(g.finished(), "выход");
+        System.out.println("кнопки: все нажимаются мышкой");
     }
 
     static void bot(Game g, Random r, float err) {

@@ -126,7 +126,7 @@ public final class Game implements Rules.Events {
 
     /** Программу закрывают: сохранить, что успели. */
     public void leave() {
-        if (running()) submit();
+        if (running() || screen == Screen.LOST) submit();
     }
 
     public boolean finished() {
@@ -138,6 +138,12 @@ public final class Game implements Rules.Events {
             paused = true;
             ui.unfocus();
         }
+    }
+
+    /** Клавиша паузы: поставить или снять. */
+    public void pauseKey() {
+        if (paused) paused = false;
+        else pause();
     }
 
     // ------------------------------------------------------------------ ввод
@@ -167,8 +173,18 @@ public final class Game implements Rules.Events {
                 act(k);
                 return;
             }
+            if (onPause(x, y)) {
+                host.sound(Snd.CLICK, 0.6F, 1);
+                pause();
+                return;
+            }
         }
         if (wipe < 0) ui.clicked();
+    }
+
+    /** Кнопка паузы под левой плашкой. */
+    private static boolean onPause(double x, double y) {
+        return x >= 4 && y >= 29 && x < 26 && y < 49;
     }
 
     public void step(int d) {
@@ -526,9 +542,8 @@ public final class Game implements Rules.Events {
         hud.ticket(rules);
         hud.console(rules, run && !paused, hint());
         if (hint() >= 0) tip();
-        if (run && ui.over(6, 31, 17, 15)) ui.hot = true;
         if (run) {
-            ui.plate(6, 31, 17, 15, ui.over(6, 31, 17, 15) ? 0xE05A4878 : 0xBE22183C);
+            ui.plate(6, 31, 17, 15, onPause(ui.mx, ui.my) ? 0xE08C7BD8 : 0xBE22183C);
             ui.sprite(Art.PAUSE, 12, 35);
         }
         if (screen == Screen.INTRO) banner(host.tr("shift", shift), host.tr(introKey()), at, 2.5F, PINK);
@@ -777,5 +792,9 @@ public final class Game implements Rules.Events {
 
     Screen screen() {
         return screen;
+    }
+
+    boolean paused() {
+        return paused;
     }
 }

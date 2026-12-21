@@ -22,7 +22,6 @@ final class Ui {
     private boolean mouseMoved;
     /** Сдвиг всего, что рисуется (для выезжающих панелей). */
     float ox, oy;
-    boolean hot;
     Runnable onClick = () -> {};
     float time;
 
@@ -33,7 +32,6 @@ final class Ui {
         this.my = my;
         this.time = time;
         buttons = 0;
-        hot = false;
         ox = oy = 0;
     }
 
@@ -194,7 +192,6 @@ final class Ui {
     boolean button(float x, float y, float w, float h, String label, int face, Spr icon) {
         int id = buttons++;
         boolean over = over(x, y, w, h);
-        if (over) hot = true;
         if (over && (mouseMoved || click)) focus = id;
         else if (!over && focus == id && mouseMoved) focus = -1;
         boolean on = focus == id;

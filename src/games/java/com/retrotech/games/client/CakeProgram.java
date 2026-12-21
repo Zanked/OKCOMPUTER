@@ -107,7 +107,7 @@ final class CakeProgram implements OsProgram, Host {
             case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_LEFT -> game.step(-1);
             case GLFW.GLFW_KEY_DOWN, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_TAB -> game.step(1);
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER, GLFW.GLFW_KEY_SPACE -> game.enter();
-            case GLFW.GLFW_KEY_P -> game.pause();
+            case GLFW.GLFW_KEY_P -> game.pauseKey();
             case GLFW.GLFW_KEY_M -> game.music();
             default -> {
                 return false;

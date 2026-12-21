@@ -209,7 +209,7 @@ public class ShotsMod {
 
     // ------------------------------------------------------------------ другие диски
     /** Сменить диск и дойти до заставки новой игры. */
-    private void disc(String id, java.util.function.Supplier<net.minecraft.world.item.Item> item) {
+    private void disc(String id, java.util.function.Supplier<? extends net.minecraft.world.item.Item> item) {
         wait(0.5, () -> {});
         server("eject", (lv, p) -> {
             ComputerBlock.ejectDisc(lv, pos, p);

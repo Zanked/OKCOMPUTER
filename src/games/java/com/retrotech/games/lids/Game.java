@@ -424,7 +424,7 @@ public final class Game extends Shell implements Rules.Events {
         if (run) {
             view.matreTop(cam);
             matre.draw(ui, cam.sx, cam.sy);
-        } else if (screen != Screen.INTRO) matre.draw(ui, 302, 126);     // лента закрывает место над колпаком — говорит сбоку
+        } else if (screen != Screen.INTRO) matre.draw(ui, 279, 130);     // лента закрывает место над колпаком — говорит сбоку
         view.thiefTop(cam);
         thief.draw(ui, cam.sx, cam.sy);
         hud.hint(run && !paused ? hint() : null);

@@ -10,7 +10,7 @@ import java.util.Random;
  */
 final class Rules {
     /** Номера сладостей — как в списке деталей: обычные, двойняшки (другой цвет) и особые. */
-    static final int PLAIN = 14, GOLD = 18, COFFEE = 19, BELL = 20;
+    static final int PLAIN = 14, FISH = 4, GOLD = 18, COFFEE = 19, BELL = 20;
     /** Двойняшка и её пара: кексы, пончики, кусочки торта, макаруны. */
     private static final int[][] TWINS = {{0, 14}, {1, 15}, {5, 16}, {2, 17}};
     /** Сколько видна открытая пара: разная — подольше, одинаковая — сразу уходит. */
@@ -145,7 +145,7 @@ final class Rules {
             int[] order = shuffled(TWINS.length);
             for (int i = 0; i < 2; i++) for (int d : TWINS[order[i]]) dishes.add(d);
         }
-        for (int d : shuffled(PLAIN)) if (dishes.size() < n && !dishes.contains(d)) dishes.add(d);
+        for (int d : shuffled(PLAIN)) if (dishes.size() < n && !dishes.contains(d) && !(d == FISH && dishes.contains(GOLD))) dishes.add(d);
         int[] slots = shuffled(n * 2);
         for (int i = 0; i < n * 2; i++) lids.add(new Lid(i, dishes.get(i / 2), slots[i]));
     }

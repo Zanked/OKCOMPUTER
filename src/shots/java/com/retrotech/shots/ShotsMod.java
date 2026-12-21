@@ -161,8 +161,6 @@ public class ShotsMod {
         step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 15));
         wait(2, () -> shot("shop_order"));
         step("leave computer", () -> mc.setScreen(null));
-        lids();
-        granny();
         wait(1.5, () -> shot("drive"));
         server("eject", (lv, p) -> ComputerBlock.ejectDisc(lv, pos, p));
         server("open field", (lv, p) -> {
@@ -199,6 +197,10 @@ public class ShotsMod {
             }
         });
         wait(1, () -> shot("creative"));
+        step("back to the computer", () -> mc.setScreen(null));
+        server("sit down", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 1.8, 0, 4));
+        lids();
+        granny();
         if (net.neoforged.fml.ModList.get().isLoaded("cash")) money();
         step("done", () -> {
             LOG.info("SHOTS finished: {} shots", shots);

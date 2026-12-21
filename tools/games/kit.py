@@ -196,9 +196,12 @@ def plate(s,p,k=1,c='FFFFFF'):s.frus(.42*k,.56*k,0,.05*k,flat(rgb(c)*.94),flat(c
 LK=.98;LC='D7DDEC'
 FACES=('sleep','peek','wow','happy','sad','tick')
 def dome(s,k=LK,c=LC):
-    b=rgb(c);R=.5*k;s.frus(R*1.12,R*1.12,0,.045*k,flat(b*.86),flat(b*1.04),flat(b*.6),n=20);A=np.linspace(0,math.pi/2,7)
+    b=rgb(c);R=.5*k;s.frus(R*1.12,R*1.12,0,.045*k,flat(b*.86),flat(b*1.04),None,n=20);A=np.linspace(0,math.pi/2,7)
+    for r0,r1,q in((0,R*.62,.50),(R*.62,R*.96,.60),(R*.96,R*1.12,.80)):                    # изнанка: видно, когда крышка взлетает
+        for i in range(20):
+            t0,t1=i/20*2*math.pi,(i+1)/20*2*math.pi;P=[(r1*math.cos(t0),.002*k,r1*math.sin(t0)),(r1*math.cos(t1),.002*k,r1*math.sin(t1)),(r0*math.cos(t1),.002*k,r0*math.sin(t1)),(r0*math.cos(t0),.002*k,r0*math.sin(t0))];s.poly(P if r0 else P[:3],[(0,0)]*(4 if r0 else 3),flat(b*q),(0,-1,0),emi=1,cast=False)
     for i in range(6):
-        a0,a1=A[i],A[i+1];sh=[.88,1.0,1.07,1.12,1.13,1.15][i];s.frus(R*math.cos(a0),R*math.cos(a1),.045*k+R*.92*math.sin(a0),.045*k+R*.92*math.sin(a1),flat(np.minimum(255,b*sh)),None,flat(b*.55) if i==0 else None,n=16)
+        a0,a1=A[i],A[i+1];sh=[.88,1.0,1.07,1.12,1.13,1.15][i];s.frus(R*math.cos(a0),R*math.cos(a1),.045*k+R*.92*math.sin(a0),.045*k+R*.92*math.sin(a1),flat(np.minimum(255,b*sh)),None,None,n=16)
     s.ball(.07*k,flat('FFD23F'),n=8,m=4,o=(0,.56*k,0))
 def lear(s,sx,k=LK,c=LC):
     b=rgb(c)

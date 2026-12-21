@@ -1,5 +1,7 @@
 package com.retrotech.games.cakes;
 
+import com.retrotech.games.engine.*;
+
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -60,21 +62,21 @@ public final class Strips {
         frames(12, 5);
         close(o + "s_wipe.png");
         open(16, 4, 240, 60, 240, 230, 2);
-        for (int i = 0; i < 100 && g.screen() != Game.Screen.INTRO; i++) Shots.run(Shots.DT / 2);
+        for (int i = 0; i < 100 && g.screen() != Shell.Screen.INTRO; i++) Shots.run(Shots.DT / 2);
         frames(16, 7);
         close(o + "s_arrive.png");
         ready();
-        g.key(g.rules().keyOf(0, g.rules().at(0).want[0]));
+        g.keyDown("QWEASDZXC".charAt(g.rules().keyOf(0, g.rules().at(0).want[0])));
         open(16, 8, 0, 95, 120, 105, 2);
         frames(16, 3);
         close(o + "s_press.png");
         ready();
-        g.key(3 + g.rules().keyOf(1, g.rules().at(1).want[1]));
+        g.keyDown("QWEASDZXC".charAt(3 + g.rules().keyOf(1, g.rules().at(1).want[1])));
         open(16, 8, 125, 95, 120, 110, 2);
         frames(16, 3);
         close(o + "s_cream.png");
         ready();
-        g.key(6 + g.rules().keyOf(2, g.rules().at(2).want[2]));
+        g.keyDown("QWEASDZXC".charAt(6 + g.rules().keyOf(2, g.rules().at(2).want[2])));
         open(16, 8, 255, 95, 120, 110, 2);
         frames(16, 3);
         close(o + "s_decor.png");

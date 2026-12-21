@@ -1,6 +1,6 @@
 """Лапа-курсор: кошачья лапка в поварском рукаве."""
 from kit import *
-def paw_sprite(coat='cream',yaw=.42,size=(46,64),span=4.5,pitch=-.95,cuff=7.5):
+def paw_sprite(coat='cream',yaw=.42,size=(46,64),span=4.5,pitch=-.95,cuff=7.5,band='F2566B'):
     """кошачья лапа в поварском рукаве; кончик — в точке, которую возвращаем"""
     fur={'cream':('FFE9C8','EBCB9E'),'ginger':('FFB05C','DE7F3C'),'grey':('B9BFD0','8E95AB'),'tuxedo':('4A4A58','353542')}[coat]
     ft=tex(12,12,lambda x,y:rgb(fur[1]) if y%6 in(0,) and 2<x<10 else rgb(fur[0])*(1.03 if (x+y)%5==0 else 1))
@@ -8,7 +8,7 @@ def paw_sprite(coat='cream',yaw=.42,size=(46,64),span=4.5,pitch=-.95,cuff=7.5):
     dist=16;e=np.array([0,math.sin(-pitch)*dist,math.cos(-pitch)*dist]);q=Scene(e,0,pitch,2*math.degrees(math.atan(H/2/(size[0]/span*dist))))
     M=ry(yaw)@rx(.10);k=6
     q.box(-.62,0,0,.62,1.05,2.0,ft,M=M,k=k)
-    q.box(-.72,-.08,1.7,.72,1.18,cuff,sl,M=M,k=k);q.box(-.76,-.12,1.62,.76,1.22,1.98,flat('F2566B'),M=M,k=k)
+    q.box(-.72,-.08,1.7,.72,1.18,cuff,sl,M=M,k=k);q.box(-.76,-.12,1.62,.76,1.22,1.98,flat(band),M=M,k=k)
     q.box(-.74,-.05,-1.15,.74,1.12,.35,w,M=M,k=k)
     for x in(-.47,0,.47):q.box(x-.215,.0,-1.62,x+.215,.98,-1.1,w,M=M,k=k)
     for x in(-.235,.235):q.box(x-.05,.4,-1.5,x+.05,1.135,-.62,flat('B79FC2'),M=M,k=k)

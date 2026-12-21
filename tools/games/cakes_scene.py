@@ -154,20 +154,6 @@ def bow(s):
     for a in(-1,1):s.box(-.02,-.12,-.13,.5,.17,.13,rb,M=rz(.5) if a>0 else ry(math.pi)@rz(.5),o=(0,.14,0))
     s.box(-.12,0,-.14,.12,.26,.14,flat('FF8296'))
 # ---------------------------------------------------------------- котики
-def eyes(T,kind):
-    """лицо: 0 обычное, 1 моргает, 2 радуется, 3 жмурится от досады, 4 сердится"""
-    if kind==0:return T
-    T=T.copy();fur=[T[y,75].copy() for y in range(20)];dk=rgb('2E2430');skin=lambda x,y:T[y,81 if x<80 else 79]
-    ey=[(x,y) for x in(76,77,82,83) for y in(13,14,15)]
-    base={y:T[y,78].copy() if y<16 else T[y,75].copy() for y in range(12,17)}
-    if kind in(1,2,3):
-        for x,y in ey:T[y,x]=base[y]
-    if kind==1:pts=[(76,15),(77,15),(82,15),(83,15)]
-    elif kind==2:pts=[(75,15),(76,14),(77,14),(78,15),(81,15),(82,14),(83,14),(84,15)]
-    elif kind==3:pts=[(75,13),(76,14),(77,14),(75,15),(84,13),(83,14),(82,14),(84,15)]
-    else:pts=[(75,11),(76,12),(77,12),(78,13),(84,11),(83,12),(82,12),(81,13)]
-    for x,y in pts:T[y,x,:3]=dk
-    return T
 CHEF={'a':dict(pos=(C1,.34,-2.78),coat='cream',yaw=math.pi+.3,rot={'head':(0,.05,.05)},tilt=0),'b':dict(pos=(C2,.34,-2.78),coat='grey',yaw=math.pi+.06,rot={'head':(.05,-.1,-.06)},tilt=-.1)}
 CS=2.2/32
 def chefpart(s,who,only,face=0,rot=None):

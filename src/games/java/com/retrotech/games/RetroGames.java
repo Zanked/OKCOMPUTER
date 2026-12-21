@@ -32,11 +32,11 @@ public class RetroGames {
             b -> b.persistent(Scores.CODEC).networkSynchronized(Scores.STREAM_CODEC));
 
     /** Номера игр на дисках. */
-    public static final String CAKES = "cakes";
-    public static final DeferredItem<DiscItem> DISC_CAKES = ITEMS.register("disc_cakes", () -> new DiscItem(CAKES, 0xF7A9C6, new Item.Properties().stacksTo(1)));
+    public static final String CAKES = "cakes", LIDS = "lids", GRANNY = "granny";
+    public static final DeferredItem<DiscItem> DISC_CAKES = disc(CAKES, 0xF7A9C6), DISC_LIDS = disc(LIDS, 0x9A86E0), DISC_GRANNY = disc(GRANNY, 0x7CC8B4);
 
     /** Номера товаров в магазине (меняться не должны: их помнят заказы в сохранениях). */
-    public static final int GOODS_CAKES = Catalog.EXTRA_FROM;
+    public static final int GOODS_CAKES = Catalog.EXTRA_FROM, GOODS_LIDS = GOODS_CAKES + 1, GOODS_GRANNY = GOODS_CAKES + 2;
 
     public RetroGames(IEventBus modBus) {
         ITEMS.register(modBus);
@@ -44,13 +44,22 @@ public class RetroGames {
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(RetroGames::goods));
         modBus.addListener((RegisterPayloadHandlersEvent e) -> SaveScore.register(e.registrar("1")));
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey().equals(ModTabs.MAIN.getKey())) e.accept(DISC_CAKES.get());
+            if (!e.getTabKey().equals(ModTabs.MAIN.getKey())) return;
+            e.accept(DISC_CAKES.get());
+            e.accept(DISC_LIDS.get());
+            e.accept(DISC_GRANNY.get());
         });
     }
 
     /** Товары магазина игр: один и тот же список на клиенте и сервере. */
     private static void goods() {
         Catalog.extend(new Catalog.Entry(GOODS_CAKES, "disc_cakes", DISC_CAKES.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
+        Catalog.extend(new Catalog.Entry(GOODS_LIDS, "disc_lids", DISC_LIDS.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
+        Catalog.extend(new Catalog.Entry(GOODS_GRANNY, "disc_granny", DISC_GRANNY.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
+    }
+
+    private static DeferredItem<DiscItem> disc(String game, int shell) {
+        return ITEMS.register("disc_" + game, () -> new DiscItem(game, shell, new Item.Properties().stacksTo(1)));
     }
 
     public static ResourceLocation id(String path) {

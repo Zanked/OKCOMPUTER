@@ -18,7 +18,14 @@ public class RetroGamesClient {
 
     private static void addons() {
         OsAddons.app(new OsAddons.App("games", GamesArt.APP, GamesApp::new));
-        OsAddons.program(new OsAddons.Program(RetroGames.CAKES, "retrotech_games.cakes.name", "retrotech_games.cakes.info", GamesArt.DISC, GamesArt.cover(),
-                disc -> Scores.of(disc).top().stream().findFirst().map(s -> I18n.get("retrotech_games.disc.best", s.coins(), s.name())).orElse(""), CakeProgram::new));
+        program(RetroGames.CAKES, 0, com.retrotech.games.cakes.Game::new);
+        program(RetroGames.LIDS, 1, com.retrotech.games.lids.Game::new);
+        program(RetroGames.GRANNY, 2, com.retrotech.games.granny.Game::new);
+    }
+
+    /** Программа с диска; art — номер игры в картинках магазина. */
+    private static void program(String id, int art, GameProgram.Maker maker) {
+        OsAddons.program(new OsAddons.Program(id, "retrotech_games." + id + ".name", "retrotech_games." + id + ".info", GamesArt.DISC[art], GamesArt.cover(art),
+                disc -> Scores.of(disc).top().stream().findFirst().map(s -> I18n.get("retrotech_games.disc.best", s.coins(), s.name())).orElse(""), os -> new GameProgram(os, id, maker)));
     }
 }

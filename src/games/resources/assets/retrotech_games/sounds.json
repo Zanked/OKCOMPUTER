@@ -1,127 +1,167 @@
 {
-  "cakes.click": {
+  "sfx.click": {
     "sounds": [
-      "retrotech_games:cakes/click"
+      "retrotech_games:sfx/click"
     ]
   },
-  "cakes.key": {
+  "sfx.key": {
     "sounds": [
-      "retrotech_games:cakes/key"
+      "retrotech_games:sfx/key"
     ]
   },
-  "cakes.nope": {
+  "sfx.nope": {
     "sounds": [
-      "retrotech_games:cakes/nope"
+      "retrotech_games:sfx/nope"
     ]
   },
-  "cakes.press": {
+  "sfx.press": {
     "sounds": [
-      "retrotech_games:cakes/press"
+      "retrotech_games:sfx/press"
     ]
   },
-  "cakes.puff": {
+  "sfx.puff": {
     "sounds": [
-      "retrotech_games:cakes/puff"
+      "retrotech_games:sfx/puff"
     ]
   },
-  "cakes.cream": {
+  "sfx.cream": {
     "sounds": [
-      "retrotech_games:cakes/cream"
+      "retrotech_games:sfx/cream"
     ]
   },
-  "cakes.drop": {
+  "sfx.drop": {
     "sounds": [
-      "retrotech_games:cakes/drop"
+      "retrotech_games:sfx/drop"
     ]
   },
-  "cakes.ding": {
+  "sfx.ding": {
     "sounds": [
-      "retrotech_games:cakes/ding"
+      "retrotech_games:sfx/ding"
     ]
   },
-  "cakes.wrong": {
+  "sfx.wrong": {
     "sounds": [
-      "retrotech_games:cakes/wrong"
+      "retrotech_games:sfx/wrong"
     ]
   },
-  "cakes.yum": {
+  "sfx.yum": {
     "sounds": [
-      "retrotech_games:cakes/yum"
+      "retrotech_games:sfx/yum"
     ]
   },
-  "cakes.box": {
+  "sfx.box": {
     "sounds": [
-      "retrotech_games:cakes/box"
+      "retrotech_games:sfx/box"
     ]
   },
-  "cakes.whoosh": {
+  "sfx.whoosh": {
     "sounds": [
-      "retrotech_games:cakes/whoosh"
+      "retrotech_games:sfx/whoosh"
     ]
   },
-  "cakes.coin": {
+  "sfx.coin": {
     "sounds": [
-      "retrotech_games:cakes/coin"
+      "retrotech_games:sfx/coin"
     ]
   },
-  "cakes.belt": {
+  "sfx.belt": {
     "sounds": [
-      "retrotech_games:cakes/belt"
+      "retrotech_games:sfx/belt"
     ]
   },
-  "cakes.engine": {
+  "sfx.engine": {
     "sounds": [
-      "retrotech_games:cakes/engine"
+      "retrotech_games:sfx/engine"
     ]
   },
-  "cakes.horn": {
+  "sfx.horn": {
     "sounds": [
-      "retrotech_games:cakes/horn"
+      "retrotech_games:sfx/horn"
     ]
   },
-  "cakes.tick": {
+  "sfx.tick": {
     "sounds": [
-      "retrotech_games:cakes/tick"
+      "retrotech_games:sfx/tick"
     ]
   },
-  "cakes.star": {
+  "sfx.star": {
     "sounds": [
-      "retrotech_games:cakes/star"
+      "retrotech_games:sfx/star"
     ]
   },
-  "cakes.fanfare": {
+  "sfx.fanfare": {
     "sounds": [
-      "retrotech_games:cakes/fanfare"
+      "retrotech_games:sfx/fanfare"
     ]
   },
-  "cakes.lose": {
+  "sfx.lose": {
     "sounds": [
-      "retrotech_games:cakes/lose"
+      "retrotech_games:sfx/lose"
     ]
   },
-  "cakes.paper": {
+  "sfx.paper": {
     "sounds": [
-      "retrotech_games:cakes/paper"
+      "retrotech_games:sfx/paper"
     ]
   },
-  "cakes.shuffle": {
+  "sfx.shuffle": {
     "sounds": [
-      "retrotech_games:cakes/shuffle"
+      "retrotech_games:sfx/shuffle"
     ]
   },
-  "cakes.gold": {
+  "sfx.gold": {
     "sounds": [
-      "retrotech_games:cakes/gold"
+      "retrotech_games:sfx/gold"
     ]
   },
-  "cakes.meow": {
+  "sfx.meow": {
     "sounds": [
-      "retrotech_games:cakes/meow"
+      "retrotech_games:sfx/meow"
     ]
   },
-  "cakes.angry": {
+  "sfx.angry": {
     "sounds": [
-      "retrotech_games:cakes/angry"
+      "retrotech_games:sfx/angry"
+    ]
+  },
+  "sfx.lid": {
+    "sounds": [
+      "retrotech_games:sfx/lid"
+    ]
+  },
+  "sfx.shut": {
+    "sounds": [
+      "retrotech_games:sfx/shut"
+    ]
+  },
+  "sfx.giggle": {
+    "sounds": [
+      "retrotech_games:sfx/giggle"
+    ]
+  },
+  "sfx.yelp": {
+    "sounds": [
+      "retrotech_games:sfx/yelp"
+    ]
+  },
+  "sfx.bell": {
+    "sounds": [
+      "retrotech_games:sfx/bell"
+    ]
+  },
+  "sfx.sip": {
+    "sounds": [
+      "retrotech_games:sfx/sip"
+    ]
+  },
+  "sfx.switch": {
+    "sounds": [
+      "retrotech_games:sfx/switch"
+    ]
+  },
+  "sfx.pop": {
+    "sounds": [
+      "retrotech_games:sfx/pop"
     ]
   },
   "cakes.music_title": {
@@ -144,6 +184,54 @@
     "sounds": [
       {
         "name": "retrotech_games:cakes/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "lids.music_title": {
+    "sounds": [
+      {
+        "name": "retrotech_games:lids/music_title",
+        "stream": true
+      }
+    ]
+  },
+  "lids.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:lids/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "lids.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:lids/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "granny.music_title": {
+    "sounds": [
+      {
+        "name": "retrotech_games:granny/music_title",
+        "stream": true
+      }
+    ]
+  },
+  "granny.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:granny/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "granny.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:granny/music_rush",
         "stream": true
       }
     ]

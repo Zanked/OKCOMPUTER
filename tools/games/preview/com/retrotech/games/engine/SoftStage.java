@@ -1,0 +1,186 @@
+package com.retrotech.games.engine;
+
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.util.Arrays;
+import javax.imageio.ImageIO;
+
+/** Программный Stage для проверок без Minecraft: рисует тот же кадр, что и видеокарта, в обычную картинку 480x320. */
+public final class SoftStage implements Stage {
+    public static final int W = Cam.W, H = Cam.H;
+    public final int[] rgb = new int[W * H];
+    private final float[] zb = new float[W * H];
+    private final Model md;
+    private final int[] scene, ui;
+    private final int sw, sh, uw, uh;
+    private final float[] view = new float[16], mv = new float[16];
+    /** Ничего не рисовать (пока игра просто проматывается к нужному месту). */
+    public boolean off;
+    /** Статистика кадра: деталей, треугольников, картинок интерфейса. */
+    public int parts, tris, glyphs, quads;
+
+    public SoftStage(Model md, File sceneTex, File uiTex) throws Exception {
+        this.md = md;
+        BufferedImage a = ImageIO.read(sceneTex), b = ImageIO.read(uiTex);
+        sw = a.getWidth();
+        sh = a.getHeight();
+        uw = b.getWidth();
+        uh = b.getHeight();
+        scene = a.getRGB(0, 0, sw, sh, null, 0, sw);
+        ui = b.getRGB(0, 0, uw, uh, null, 0, uw);
+    }
+
+    @Override
+    public void begin(Cam cam) {
+        if (off) return;
+        Arrays.fill(rgb, 0xFFFF00FF);                       // дырка в сцене сразу бросится в глаза
+        Arrays.fill(zb, Float.MAX_VALUE);
+        cam.view(view);
+        parts = tris = glyphs = quads = 0;
+    }
+
+    private static float[] mul(float[] a, float[] b, float[] o) {
+        for (int c = 0; c < 4; c++) for (int r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3];
+        return o;
+    }
+
+    @Override
+    public void part(int id, float[] m, int color, boolean blend) {
+        if (off) return;
+        int k = id * 2 + (blend ? 1 : 0), n = md.count[k], at = md.first[k] * Model.FLOATS;
+        if (n == 0) return;
+        parts++;
+        mul(view, m, mv);
+        float[] v = new float[15];
+        for (int i = 0; i < n; i += 3) {
+            for (int j = 0; j < 3; j++) {
+                int p = at + (i + j) * 5;
+                float x = md.data[p], y = md.data[p + 1], z = md.data[p + 2];
+                v[j * 5] = mv[0] * x + mv[4] * y + mv[8] * z + mv[12];
+                v[j * 5 + 1] = mv[1] * x + mv[5] * y + mv[9] * z + mv[13];
+                v[j * 5 + 2] = mv[2] * x + mv[6] * y + mv[10] * z + mv[14];
+                v[j * 5 + 3] = md.data[p + 3] * sw;
+                v[j * 5 + 4] = md.data[p + 4] * sh;
+            }
+            tri(v, scene, sw, sh, color, blend);
+        }
+    }
+
+    @Override
+    public void quad(float[] p, Spr s, int color) {
+        if (off) return;
+        quads++;
+        float[][] c = new float[4][5];
+        float[][] uv = {{s.u(), s.v()}, {s.u() + s.w(), s.v()}, {s.u() + s.w(), s.v() + s.h()}, {s.u(), s.v() + s.h()}};
+        for (int i = 0; i < 4; i++) {
+            float x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+            for (int r = 0; r < 3; r++) c[i][r] = view[r] * x + view[4 + r] * y + view[8 + r] * z + view[12 + r];
+            c[i][3] = uv[i][0];
+            c[i][4] = uv[i][1];
+        }
+        float[] v = new float[15];
+        for (int[] t : new int[][] {{0, 1, 2}, {0, 2, 3}}) {
+            for (int j = 0; j < 3; j++) System.arraycopy(c[t[j]], 0, v, j * 5, 5);
+            tri(v, ui, uw, uh, color, true);
+        }
+    }
+
+    private static float[][] clip(float[] v) {
+        float[][] in = {Arrays.copyOfRange(v, 0, 5), Arrays.copyOfRange(v, 5, 10), Arrays.copyOfRange(v, 10, 15)}, out = new float[4][];
+        int n = 0;
+        for (int i = 0; i < 3; i++) {
+            float[] a = in[i], b = in[(i + 1) % 3];
+            boolean ia = a[2] < -Cam.NEAR, ib = b[2] < -Cam.NEAR;
+            if (ia) out[n++] = a;
+            if (ia != ib) {
+                float t = (-Cam.NEAR - a[2]) / (b[2] - a[2]);
+                float[] q = new float[5];
+                for (int k = 0; k < 5; k++) q[k] = a[k] + (b[k] - a[k]) * t;
+                out[n++] = q;
+            }
+        }
+        return Arrays.copyOf(out, n);
+    }
+
+    private void tri(float[] v, int[] tex, int tw, int th, int color, boolean blend) {
+        tris++;
+        float[][] c = clip(v);
+        for (int k = 1; k + 1 < c.length; k++) raster(c[0], c[k], c[k + 1], tex, tw, th, color, blend);
+    }
+
+    private void raster(float[] a, float[] b, float[] c, int[] tex, int tw, int th, int color, boolean blend) {
+        float ia = -1 / a[2], ib = -1 / b[2], ic = -1 / c[2];
+        float ax = W / 2F + a[0] * ia * Cam.F, ay = H / 2F - a[1] * ia * Cam.F, bx = W / 2F + b[0] * ib * Cam.F, by = H / 2F - b[1] * ib * Cam.F, cx = W / 2F + c[0] * ic * Cam.F, cy = H / 2F - c[1] * ic * Cam.F;
+        float d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
+        if (Math.abs(d) < 1e-9F) return;
+        int x0 = Math.max(0, (int) Math.floor(Math.min(ax, Math.min(bx, cx)))), x1 = Math.min(W - 1, (int) Math.ceil(Math.max(ax, Math.max(bx, cx))));
+        int y0 = Math.max(0, (int) Math.floor(Math.min(ay, Math.min(by, cy)))), y1 = Math.min(H - 1, (int) Math.ceil(Math.max(ay, Math.max(by, cy))));
+        for (int y = y0; y <= y1; y++)
+            for (int x = x0; x <= x1; x++) {
+                float px = x + 0.5F, py = y + 0.5F, u = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, w = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, g = 1 - u - w;
+                if (u < 0 || w < 0 || g < 0) continue;
+                float iz = u * ia + w * ib + g * ic, z = 1 / iz;
+                int o = y * W + x;
+                if (z > zb[o]) continue;
+                int tu = (int) Math.floor((u * a[3] * ia + w * b[3] * ib + g * c[3] * ic) * z), tv = (int) Math.floor((u * a[4] * ia + w * b[4] * ib + g * c[4] * ic) * z);
+                int t = tex[Math.max(0, Math.min(th - 1, tv)) * tw + Math.max(0, Math.min(tw - 1, tu))];
+                if (t >>> 24 == 0) continue;
+                if (!blend) {
+                    zb[o] = z;
+                    rgb[o] = 0xFF000000 | over(0, t | 0xFF000000, color | 0xFF000000);
+                } else rgb[o] = over(rgb[o], t, color);
+            }
+    }
+
+    /** Цвет t, умноженный на c, поверх d. */
+    static int over(int d, int t, int c) {
+        int al = (t >>> 24) * (c >>> 24) / 255, o = 0xFF000000;
+        for (int s = 0; s < 24; s += 8) {
+            int q = (t >> s & 255) * (c >> s & 255) / 255, p = d >> s & 255;
+            o |= (p + (q - p) * al / 255 & 255) << s;
+        }
+        return o;
+    }
+
+    @Override
+    public void spark(float x, float y, float w, float h, float depth, Spr s, int color) {
+        if (off) return;
+        quads++;
+        blit(s.u(), s.v(), s.w(), s.h(), x, y, w, h, color, depth);
+    }
+
+    @Override
+    public void end() {}
+
+    @Override
+    public void glyph(int u, int v, int gw, int gh, float x, float y, float w, float h, int color) {
+        if (off) return;
+        glyphs++;
+        blit(u, v, gw, gh, x, y, w, h, color, -1);
+    }
+
+    private void blit(int u, int v, int gw, int gh, float x, float y, float w, float h, int color, float depth) {
+        int x0 = Math.max(0, (int) Math.ceil(x - 0.5F)), y0 = Math.max(0, (int) Math.ceil(y - 0.5F));
+        for (int py = y0; py < H && py + 0.5F < y + h; py++)
+            for (int px = x0; px < W && px + 0.5F < x + w; px++) {
+                int o = py * W + px;
+                if (depth >= 0 && depth > zb[o]) continue;
+                int tu = u + Math.min(gw - 1, (int) ((px + 0.5F - x) / w * gw)), tv = v + Math.min(gh - 1, (int) ((py + 0.5F - y) / h * gh)), t = ui[tv * uw + tu];
+                if (t >>> 24 != 0) rgb[o] = over(rgb[o], t, color);
+            }
+    }
+
+    public BufferedImage image(int k) {
+        BufferedImage im = new BufferedImage(W * k, H * k, BufferedImage.TYPE_INT_RGB);
+        int[] row = new int[W * k];
+        for (int y = 0; y < H * k; y++) {
+            for (int x = 0; x < W * k; x++) row[x] = rgb[y / k * W + x / k];
+            im.setRGB(0, y, W * k, 1, row, 0, W * k);
+        }
+        return im;
+    }
+
+    public void save(String file, int k) throws Exception {
+        ImageIO.write(image(k), "png", new File(file));
+    }
+}

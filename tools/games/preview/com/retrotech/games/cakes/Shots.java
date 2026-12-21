@@ -1,5 +1,7 @@
 package com.retrotech.games.cakes;
 
+import com.retrotech.games.engine.*;
+
 import java.io.File;
 import java.io.FileInputStream;
 
@@ -11,8 +13,11 @@ public final class Shots {
     static FakeHost host;
     static double mx = 240, my = 200;
 
+    static boolean fast;
+
     static void run(float sec) {
         for (float t = 0; t < sec; t += DT) {
+            st.off = fast || t + DT < sec;                    // рисуем только последний кадр отрезка
             g.frame(st, mx, my, DT);
             host.now += DT;
         }
@@ -20,8 +25,8 @@ public final class Shots {
 
     static void open(String res, boolean ru, long seed) throws Exception {
         Model md = Model.read(new FileInputStream(res + "/cakes/cakes.bin"));
-        st = new SoftStage(md, new File(res + "/textures/cakes/scene.png"), new File(res + "/textures/cakes/ui.png"));
-        host = new FakeHost(new File(res + "/lang"), ru);
+        st = new SoftStage(md, new File(res + "/textures/cakes/scene.png"), new File(res + "/textures/ui.png"));
+        host = new FakeHost(new File(res + "/lang"), "cakes", ru);
         g = new Game(md, host, seed);
     }
 
@@ -32,7 +37,7 @@ public final class Shots {
         for (int s = 0; s < 3; s++)
             if (r.waiting(s)) {
                 int w = r.at(s).want[s], k = r.keyOf(s, ok ? w : (w + 1) % r.shift.options());
-                g.key(s * 3 + k);
+                g.keyDown("QWEASDZXC".charAt(s * 3 + k));
                 any = true;
             }
         return any;
@@ -41,11 +46,13 @@ public final class Shots {
     /** Играть правильно до конца смены (или секунд). */
     static void play(float sec, float react) {
         float wait = 0;
-        for (float t = 0; t < sec && g.screen() == Game.Screen.RUN; t += DT) {
+        fast = true;
+        for (float t = 0; t < sec && g.screen() == Shell.Screen.RUN; t += DT) {
             wait += DT;
             if (wait > react && serve(true)) wait = 0;
             run(DT / 2);
         }
+        fast = false;
     }
 
     public static void main(String[] a) throws Exception {
@@ -89,14 +96,14 @@ public final class Shots {
         play(60, 0.4F);
         run(1.2F);
         st.save(out + "/clear.png", 2);
-        for (int i = 0; i < 400 && g.screen() != Game.Screen.SUMMARY; i++) run(DT / 2);
+        for (int i = 0; i < 400 && g.screen() != Shell.Screen.SUMMARY; i++) run(DT / 2);
         run(2.6F);
         st.save(out + "/summary.png", 2);
         for (int sh = 2; sh <= 3; sh++) {
             g.enter();
-            for (int i = 0; i < 600 && g.screen() != Game.Screen.RUN; i++) run(DT / 2);
+            for (int i = 0; i < 600 && g.screen() != Shell.Screen.RUN; i++) run(DT / 2);
             play(sh == 3 ? 9 : 90, 0.45F);
-            if (sh < 3) for (int i = 0; i < 900 && g.screen() != Game.Screen.SUMMARY; i++) run(DT / 2);
+            if (sh < 3) for (int i = 0; i < 900 && g.screen() != Shell.Screen.SUMMARY; i++) run(DT / 2);
         }
         run(1.0F);
         st.save(out + "/play3.png", 2);

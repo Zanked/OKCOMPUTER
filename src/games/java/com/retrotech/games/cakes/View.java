@@ -1,5 +1,8 @@
 package com.retrotech.games.cakes;
 
+import static com.retrotech.games.engine.Motion.*;
+
+import com.retrotech.games.engine.*;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,10 +23,7 @@ final class View {
     private final Model md;
     private final int stat, claw, spoon, chevron, plate, dough, box, bow, shadowCake, shadowCourier;
     private final int[] label, ears, press, tank, held, stream, chefHead, chefBody, chefArm, coHead, coPart, sponge, icing, drips, decor;
-    /** Список деталей кадра: их рисуем дважды — непрозрачное, затем полупрозрачное. */
-    private final int[] ids = new int[160], tint = new int[160];
-    private final Mat[] mats = new Mat[160];
-    private int n;
+    private final Parts parts;
     private final Mat t = new Mat();
     private final float[] q = new float[12];
     final Fx fx = new Fx();
@@ -50,6 +50,7 @@ final class View {
 
     View(Model md) {
         this.md = md;
+        parts = new Parts(md, 160);
         stat = md.id("static");
         claw = md.id("claw");
         spoon = md.id("spoon");
@@ -81,7 +82,6 @@ final class View {
                 drips[a * 3 + b] = md.id("drips_" + SHAPES[a] + "_" + CREAMS[b]);
                 decor[a * 3 + b] = md.id("decor_" + SHAPES[a] + "_" + DECORS[b]);
             }
-        for (int i = 0; i < mats.length; i++) mats[i] = new Mat();
     }
 
     // ------------------------------------------------------------------ события
@@ -207,7 +207,7 @@ final class View {
         blink += dt;
         if (!r.moving) sinceStop += dt;
         else sinceStop = 0;
-        belt = r.steps - 1 + (r.moving ? Rules.ease(r.moveT) : 1);
+        belt = r.steps - 1 + (r.moving ? ease(r.moveT) : 1);
         if (r.work[0] >= 0) {
             if (r.work[0] > 0.11F) stamp = r.choice[0];
         }
@@ -250,42 +250,21 @@ final class View {
 
     // ------------------------------------------------------------------ сборка кадра
     private Mat put(int id, int color) {
-        ids[n] = id;
-        tint[n] = color;
-        return mats[n++].id();
+        return parts.put(id, color);
     }
 
     private Mat put(int id) {
-        return put(id, 0xFFFFFFFF);
+        return parts.put(id);
     }
 
     private Mat home(Mat m, int id) {
-        return m.move(md.pivot[id * 3], md.pivot[id * 3 + 1], md.pivot[id * 3 + 2]);
-    }
-
-    private static float back(float k) {
-        if (k <= 0) return 0;
-        if (k >= 1) return 1;
-        float p = k - 1;
-        return 1 + 2.4F * p * p * p + 1.4F * p * p;
-    }
-
-    private static float lerp(float a, float b, float t) {
-        return a + (b - a) * Math.max(0, Math.min(1, t));
-    }
-
-    private static float part(float t, float a, float b) {
-        return Math.max(0, Math.min(1, (t - a) / (b - a)));
-    }
-
-    private static float sin(float a) {
-        return (float) Math.sin(a);
+        return parts.home(m, id);
     }
 
     private float cakeX(Rules r, Rules.Cake c) {
         float from = SX[Math.max(0, c.slot)], to = SX[Math.min(4, c.slot + 1)];
         if (!r.moving) return to;
-        float e = Rules.ease(r.moveT);
+        float e = ease(r.moveT);
         return c.slot == 3 ? Math.min(SX[4], SX[3] + STEP * e) : from + (to - from) * e;
     }
 
@@ -295,7 +274,7 @@ final class View {
     }
 
     void draw(Stage st, Cam cam, Rules r) {
-        n = 0;
+        parts.clear();
         machines(r);
         for (Rules.Cake c : r.line) if (!c.boxed) cake(r, c);
         for (Fly f : flying) box(f);
@@ -305,11 +284,11 @@ final class View {
         st.begin(cam);
         st.part(stat, t.id().m, 0xFFFFFFFF, false);
         if (english) for (int l : label) st.part(l, t.m, 0xFFFFFFFF, false);
-        for (int i = 0; i < n; i++) st.part(ids[i], mats[i].m, tint[i], false);
+        parts.draw(st, false);
         chevrons(st);
         shadows(st, r);
         st.part(stat, t.id().m, 0xFFFFFFFF, true);
-        for (int i = 0; i < n; i++) st.part(ids[i], mats[i].m, tint[i], true);
+        parts.draw(st, true);
         faces(st, r);
         fx.draw3(st, cam);
         st.end();
@@ -348,7 +327,7 @@ final class View {
         }
         float w = r.work[0], y = 0;
         if (w >= 0) {
-            y = w < 0.2F ? 0.03F * sin(w / 0.2F * 3.14F) : w < Rules.HIT ? -0.42F * (float) Math.pow(part(w, 0.2F, Rules.HIT), 1.8) : w < 0.6F ? -0.42F : lerp(-0.42F, 0, Rules.ease(part(w, 0.6F, 0.95F)));
+            y = w < 0.2F ? 0.03F * sin(w / 0.2F * 3.14F) : w < Rules.HIT ? -0.42F * (float) Math.pow(part(w, 0.2F, Rules.HIT), 1.8) : w < 0.6F ? -0.42F : lerp(-0.42F, 0, ease(part(w, 0.6F, 0.95F)));
         }
         Mat m = home(put(press[stamp]), press[stamp]).move(0, y, 0);
         if (w >= 0 && w < 0.22F && swap) {                    // штамп сжимается и раскрывается уже другой формой
@@ -365,15 +344,15 @@ final class View {
         }
         if (cw >= 0) {
             float top = 2.05F, cakeTop = BY + 0.7F, a = part(cw, 0.10F, 0.28F), b = part(cw, 0.72F, 0.88F);
-            float y1 = lerp(top, cakeTop, Rules.ease(b)), y0 = lerp(top, cakeTop, a * a);
+            float y1 = lerp(top, cakeTop, ease(b)), y0 = lerp(top, cakeTop, a * a);
             if (y1 - y0 > 0.01F) put(stream[r.choice[1]]).move(SX[2] + sin(cw * 34) * 0.02F, y0, BZ).scale(1.05F + 0.1F * sin(cw * 50), y1 - y0, 1.05F);
         }
         float dw = r.work[2], cy = 0;
-        if (dw >= 0) cy = dw < 0.16F ? lerp(0, 0.42F, Rules.ease(dw / 0.16F)) : dw < 0.42F ? lerp(0.42F, -0.12F, Rules.ease(part(dw, 0.16F, 0.42F))) : lerp(-0.12F, 0, Rules.ease(part(dw, 0.5F, 0.9F)));
+        if (dw >= 0) cy = dw < 0.16F ? lerp(0, 0.42F, ease(dw / 0.16F)) : dw < 0.42F ? lerp(0.42F, -0.12F, ease(part(dw, 0.16F, 0.42F))) : lerp(-0.12F, 0, ease(part(dw, 0.5F, 0.9F)));
         float sway = dw >= 0 ? 0 : sin(time * 1.7F) * 0.05F;
         t.at(SX[3], 2.6F + cy, BZ).rotZ(sway);
         put(claw).set(t).move(0, md.pivot[claw * 3 + 1] - 2.6F, 0);
-        if (dw >= 0.2F && dw < Rules.HIT) put(held[r.choice[2]]).set(t).move(0, 1.72F - 2.6F, 0).scale(0.15F + 0.85F * Rules.ease(part(dw, 0.22F, 0.36F)));
+        if (dw >= 0.2F && dw < Rules.HIT) put(held[r.choice[2]]).set(t).move(0, 1.72F - 2.6F, 0).scale(0.15F + 0.85F * ease(part(dw, 0.22F, 0.36F)));
     }
 
     /** Мордочка на экране машины, лампочки и мягкий свет вокруг экрана. */
@@ -411,7 +390,7 @@ final class View {
 
     // ------------------------------------------------------------------ торты
     private static float cakeK(Rules r) {
-        return lerp(1, BOX_K, Rules.ease(part(Rules.ease(r.moveT) / Rules.BOX, 0.3F, 1)));
+        return lerp(1, BOX_K, ease(part(ease(r.moveT) / Rules.BOX, 0.3F, 1)));
     }
 
     private void cake(Rules r, Rules.Cake c) {
@@ -463,7 +442,7 @@ final class View {
     }
 
     private void eaten(Eaten e) {
-        float k = e.t[0] / EAT, u = Rules.ease(k);
+        float k = e.t[0] / EAT, u = ease(k);
         float[] m = mouth(e.chef);
         float x = SX[e.station + 1], s = lerp(1, 0.14F, u * u);
         t.at(x + (m[0] - x) * u, BY + (m[1] - 0.1F - BY) * u + 0.75F * sin(k * 3.1416F), BZ + (m[2] - BZ) * u).scale(s).rotY(k * 4).rotX(-0.35F * sin(k * 3.14F));
@@ -527,7 +506,7 @@ final class View {
             spot[0] = CO[0] - DX * 6.2F * k;
             spot[1] = CO[2] - DZ * 6.2F * k;
         } else {                                             // разворот на месте — и газ вправо
-            float a = Rules.ease(part(d, 0, 0.35F)), go = part(d, 0.28F, 1);
+            float a = ease(part(d, 0, 0.35F)), go = part(d, 0.28F, 1);
             spot[2] = a;
             spot[3] = a * 2.72F;
             spot[0] = CO[0] + go * go * 6.5F;

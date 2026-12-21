@@ -68,16 +68,20 @@ def tris_of(scene,solid=True):
         for k in range(1,len(P)-1):T.append(P[[0,k,k+1]].ravel());A.append(mean[ti]*(1 if emi else .85))
     return T,A
 class Baker:
-    def __init__(s,atlas,lamps=(),**kw):s.at=atlas;s.L=dict(LIGHT,**kw);s.lamps=lamps;s.jobs=[]
+    def __init__(s,atlas,lamps=(),sun=SUN,**kw):s.at=atlas;s.L=dict(LIGHT,**kw);s.lamps=lamps;s.sun=np.array(sun,float)/np.linalg.norm(sun)
     def occluders(s,*scenes):
         T,A=[],[]
         for q in scenes:t,a=tris_of(q);T+=t;A+=a
-        s.T=np.array(T,np.float32).reshape(-1,9).copy();s.A=np.array(A,np.float32).reshape(-1,3).copy();BK.build(len(s.T),s.T.ctypes.data_as(ctypes.c_void_p));return s
+        s.T=np.array(T,np.float32).reshape(-1,9).copy();s.A=np.array(A,np.float32).reshape(-1,3).copy();return s.load()
+    def load(s):
+        """дерево лучей в C одно на всех: строим для того, кто печёт сейчас"""
+        Baker.now=s;BK.build(len(s.T),s.T.ctypes.data_as(ctypes.c_void_p));return s
     def shade(s,p,n,ns=24,na=48):
-        c=lambda a:a.ctypes.data_as(ctypes.c_void_p);p=np.asarray(p,np.float32).copy();n=np.asarray(n,np.float32).copy();o=np.zeros((len(p),5),np.float32);sun=SUN.astype(np.float32).copy();L=s.L
+        if Baker.now is not s:s.load()
+        c=lambda a:a.ctypes.data_as(ctypes.c_void_p);p=np.asarray(p,np.float32).copy();n=np.asarray(n,np.float32).copy();o=np.zeros((len(p),5),np.float32);sun=s.sun.astype(np.float32).copy();L=s.L
         BK.light(len(p),c(p),c(n),c(sun),ctypes.c_float(L['soft']),ns,ctypes.c_float(L['aor']),na,c(s.A),None,c(o))
         up,dn=np.array(L['up']),np.array(L['dn']);t=(n[:,1:2]+1)/2;amb=(dn+(up-dn)*t)*(1+.07*n[:,2:3]-.05*n[:,0:1]);oc=1-np.clip(o[:,1:2]*1.7,0,1)*L['ao']
-        l=amb*oc+np.array(L['suncol'])*np.clip(n@SUN,0,1)[:,None]*o[:,:1]*(.6+.4*oc)+o[:,2:]*L['bounce']
+        l=amb*oc+np.array(L['suncol'])*np.clip(n@s.sun,0,1)[:,None]*o[:,:1]*(.6+.4*oc)+o[:,2:]*L['bounce']
         for (x,y,z,col,r) in s.lamps:
             d=np.array([x,y,z])-p;dd=np.linalg.norm(d,axis=1,keepdims=True);l=l+np.array(col)*(np.clip(1-dd/r,0,1)**2*(np.clip((n*d).sum(1,keepdims=True)/(dd+1e-6),0,1)*.75+.25))*oc
         return l

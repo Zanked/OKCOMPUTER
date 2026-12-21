@@ -1,4 +1,4 @@
-"""Звуки и музыка «Фабрики тортов»: всё синтезируется здесь (никаких чужих записей и мелодий) и пишется в .ogg.
+"""Звуки и музыка всех игр: всё синтезируется здесь (никаких чужих записей и мелодий) и пишется в .ogg.
 usage: python3 tools/games/gen_sounds.py [куда положить wav для прослушивания]"""
 import numpy as np,os,subprocess,json,sys
 HERE=os.path.dirname(os.path.abspath(__file__))+'/';OUT=os.path.abspath(HERE+'../../src/games/resources/assets/retrotech_games')+'/'
@@ -161,19 +161,86 @@ def title_song():
         lo,fi,tr=CH[c];q=i*3;bs.append((q,lo,1.6));ch+=[(q+k,x,.7) for k in(1,2) for x in tr]
         if i>=16:ar+=[(q+k*.5,hz(tr[k%3])*2,.45) for k in range(6)]
     return song(104,96,[(flute,.42,m),(bass,.40,bs),(pluck,.10,ch),(pluck,.045,ar),(shaker,.03,[(q+1,1,.1) for q in range(0,96,3)]+[(q+2,1,.1) for q in range(0,96,3)])])
-SFX=dict(click=click,key=key,nope=nope,press=press,puff=puff,cream=cream,drop=drop,ding=ding,wrong=wrong,yum=yum,box=box,whoosh=whoosh,coin=coin,belt=belt,engine=engine,horn=horn,tick=tick,star=star,fanfare=fanfare,lose=lose,paper=paper,shuffle=shuffle,gold=gold,meow=meow,angry=angry)
-LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65)
+# ---------------------------------------------------------------- «Под крышкой» и «Бабушкин торт»
+def lid():return room(mix(.6,(0,.55,bell(1046,.5,((1,1),(1.52,.6),(2.31,.42),(3.14,.22),(4.4,.1)),6)),(0,.5,bp(noise(int(.16*SR)),np.linspace(900,3800,int(.16*SR)),1.1)*np.sin(np.pi*T(.16)/.16)),(0,.25,blip(500,900,.05))),.18,.16)
+def shut():return room(mix(.36,(0,.9,blip(240,120,.07,tri)),(0,.5,lp(noise(700),2600)*env(700,.001,.005,6)),(.004,.42,bell(784,.3,((1,1),(1.52,.6),(2.31,.35)),8))),.12,.12)
+def giggle():
+    o=[]
+    for i,f in enumerate((640,760,690,820,720)):o.append((i*.125,.9-.06*i,voice([f*1.12,f,f*.9],[(0,330,2350),(.1,360,2150)],.10,.10)))
+    return room(mix(.85,*o),.1,.1)
+def yelp():return room(voice(np.interp(np.linspace(0,1,40),[0,.22,.55,1],[600,1180,1050,700]),[(0,420,2200),(.1,900,1900),(.3,700,1500)],.34,.08),.12,.12)
+def deskbell():
+    b=lambda d:bell(2093,d,((1,1),(2.76,.42),(5.4,.16)),4.5);return room(mix(1.3,(0,.6,b(.5)),(.17,.75,b(1.1)),(0,.25,blip(3200,2600,.01)),(.17,.25,blip(3200,2600,.01))),.25,.16)
+def sip():
+    n=int(.34*SR);t=T(.34);a=bp(noise(n),900+1700*(t/.34)**2,2.4)*(1+.6*np.sin(2*np.pi*31*t))*np.sin(np.pi*t/.34)**.7*1.4;return mix(.95,(0,.8,a),(.42,.75,voice([330,350,300,260],[(0,760,1250),(.4,650,1100)],.46,.09)))
+def switch():
+    n=int(.55*SR);t=T(.55);h=(saw(118*np.exp(-t*3.2)+26,n)*.5+sine(236*np.exp(-t*3.2)+40,n)*.4)*np.exp(-t*6);return mix(.65,(0,.9,bp(noise(500),2400,1.2)*env(500,.001,.004,7)),(0,.6,blip(190,90,.06,tri)),(.03,.55,lp(h,900)))
+def pop():return mix(.12,(0,1,blip(330,980,.07)),(0,.2,lp(noise(300),4000)*env(300)))
+CH.update({'Dm7':('D3','A2',('F4','A4','C5')),'G7':('G2','D3',('F4','A4','B4')),'Cj':('C3','G2',('E4','G4','B4')),'A7':('A2','E3',('G4','C#5','E5')),'Fj':('F2','C3',('E4','A4','C5')),'Fm':('F2','C3',('F4','Ab4','D5')),'Em7':('E3','B2',('G4','B4','D5')),'C6':('C3','G2',('E4','A4','C5'))})
+WALK={'Dm7':'D3 F3 A3 G#3','G7':'G2 B2 D3 C#3','Cj':'C3 E3 G3 A3','A7':'A2 C#3 E3 D#3','Fj':'F2 A2 C3 D3','Fm':'F2 Ab2 C3 D3','Em7':'E3 D3 B2 G2','C6':'C3 G2 E3 G2'}
+def vibe(f,d):
+    d=max(d,.35)*1.5;n=int(d*SR);t=T(d);return (sine(f,n)+.32*sine(3.98*f,n)*np.exp(-t*9)+.16*sine(2*f,n))*(1+.16*np.sin(2*np.pi*5.2*t))*env(n,.003,.06,3.2)*.8
+def piano(f,d):n=int(max(d,.2)*SR);return (tri(f,n)*.55+sine(f,n)*.4+sine(2.005*f,n)*.22)*env(n,.003,.03,4.2)
+def brush(_,d):n=int(.10*SR);return bp(noise(n),4600,.7)*np.sin(np.pi*T(.10)/.10)**1.4*.9
+def ride(_,d):n=int(.16*SR);return hp(noise(n),6800)*env(n,.001,.03,6)*.8+bell(3520,.16,((1,1),(1.47,.7)),9)[:n]*.05
+def cafe(bpm,shift=0,calm=False):
+    """ночное кафе: свинг, контрабас шагает, вибрафон поёт; 32 такта AABA"""
+    A=['Dm7','G7','Cj','A7','Dm7','G7','C6','G7'];A2=A[:6]+['C6','C6'];B=['Fj','Fm','Em7','A7','Dm7','Fm','Cj','G7'];prog=A+A2+B+A2
+    a=[(0,'A4',.5),(.5,'C5',.5),(1,'E5',1.2),(2.5,'D5',.5),(3,'C5',.5),(3.5,'A4',.5),(4.5,'B4',.5),(5,'D5',.5),(5.5,'F5',1.2),(7,'E5',.5),(7.5,'D5',.5),(8,'E5',1.4),(9.5,'G5',.5),(10,'B4',1.8),(12,'C#5',.5),(12.5,'E5',.5),(13,'G5',1.2),(14.5,'F5',.5),(15,'E5',.5),(15.5,'C#5',.5),
+       (16,'D5',.5),(16.5,'F5',.5),(17,'A5',1.2),(18.5,'G5',.5),(19,'F5',.5),(19.5,'D5',.5),(20.5,'E5',.5),(21,'D5',.5),(21.5,'B4',1.2),(23,'G4',.5),(23.5,'B4',.5)]
+    e1=[(24,'C5',1.8),(26.5,'E5',.5),(27,'G4',.5),(27.5,'A4',.5),(28,'G4',2.4)];e2=[(24,'C5',1),(25.5,'G5',.5),(26,'E5',.5),(26.5,'C5',2.4)]
+    b=[(0,'A5',1.4),(1.5,'G5',.5),(2,'F5',1),(3,'C5',1),(4,'Ab5',1.4),(5.5,'G5',.5),(6,'F5',1),(7,'D5',1),(8,'G5',1),(9,'E5',.5),(9.5,'B4',1.2),(11,'D5',.5),(11.5,'E5',.5),(12,'C#5',1.4),(13.5,'E5',.5),(14,'A5',1.8),
+       (16,'F5',.5),(16.5,'E5',.5),(17,'D5',1.2),(18.5,'A4',.5),(19,'D5',.5),(19.5,'F5',.5),(20,'Ab5',1),(21,'F5',.5),(21.5,'D5',1.2),(23,'C5',.5),(23.5,'B4',.5),(24,'G4',.5),(24.5,'C5',.5),(25,'E5',1.2),(26.5,'G5',1.2),(28,'F5',.5),(28.5,'D5',.5),(29,'B4',.5),(29.5,'G4',1.5)]
+    m=2**(shift/12);at=lambda ns,o:[(q+o,hz(x)*m,d) for q,x,d in ns];mel=at(a+e1,0)+at(a+e2,32)+at(b,64)+at(a+e2,96);bs,ch,lo=[],[],[]
+    for i,c in enumerate(prog):
+        w=WALK[c].split();q=i*4;tr=CH[c][2]
+        bs+=[(q,hz(w[0])*m,1.7),(q+2,hz(w[2])*m,1.7)] if calm else [(q+k,hz(w[k])*m,.85) for k in range(4)]
+        for t,d in(((0,1.6),(2.5,1.0)) if calm else ((1.5,.4),(3,.3)) if i%2 else ((.5,.35),(2.5,.6))):ch+=[(q+t,hz(x)*m,d) for x in tr]
+        if i%4==3:lo+=[(q+2+k*.5,hz(tr[k%3])*2*m,.4) for k in range(4)]
+    N_=range(128)
+    if calm:return song(bpm,128,[(vibe,.30,mel),(bass,.40,bs),(piano,.10,ch),(brush,.05,[(q,1,.1) for q in N_ if q%2]),(piano,.05,lo)],swing=.3)
+    return song(bpm,128,[(vibe,.32,mel),(piano,.05,[(q,f*2,d) for q,f,d in mel if q>=64]),(bass,.42,bs),(piano,.115,ch),(piano,.05,lo),(ride,.10,[(q,1,.1) for q in N_]+[(q+.5,1,.1) for q in N_ if q%2]),(brush,.075,[(q,1,.1) for q in N_ if q%2]),(kick,.16,[(q,1,.2) for q in N_ if q%4==0])],swing=.3)
+def bal(f,d):
+    """балалайка: звонкий щипок двумя струнами"""
+    n=int(max(d,.18)*SR);return (pulse(f*1.002,n,.18)*.42+pulse(f*.998,n,.3)*.34+tri(f,n)*.3)*env(n,.002,.02,5.5)
+def harm(f,d):
+    """гармошка"""
+    n=int(d*SR);t=T(d);x=lp(pulse(f*1.003,n,.36)+pulse(f*.997,n,.42)*.9+saw(f*.5,n)*.25,2300);return x*(1+.10*np.sin(2*np.pi*5.8*t))*np.minimum(1,t/.018)*np.minimum(1,(d-t)/.035)*.42
+def mbox(f,d):return bell(f*2,max(.5,d*1.6),((1,1),(3.0,.25),(5.8,.08)),4.6)
+def spoons(_,d):n=int(.035*SR);return (sine(2300,n)*.6+bp(noise(n),3100,2)*.9)*env(n,.001,.006,7)
+def kitchen(bpm,shift=0,calm=False):
+    """бабушкина кухня: своя плясовая в ля миноре, припев светлеет в мажор; 32 такта 4/4"""
+    prog=['Am','Am','E','E','Am','F','E','Am','C','G','Am','E','F','C','E','Am']*2
+    a=[(0,'A4',.5),(.5,'B4',.5),(1,'C5',.5),(1.5,'A4',.5),(2,'E5',1),(3,'C5',.5),(3.5,'D5',.5),(4,'E5',.5),(4.5,'D5',.5),(5,'C5',.5),(5.5,'B4',.5),(6,'A4',1),(7,'C5',1),(8,'B4',.5),(8.5,'C5',.5),(9,'D5',.5),(9.5,'B4',.5),(10,'E5',1),(11,'B4',1),(12,'G#4',.5),(12.5,'A4',.5),(13,'B4',.5),(13.5,'D5',.5),(14,'C5',.5),(14.5,'B4',.5),(15,'G#4',1),
+       (16,'A4',.5),(16.5,'B4',.5),(17,'C5',.5),(17.5,'E5',.5),(18,'A5',1),(19,'G5',.5),(19.5,'E5',.5),(20,'F5',.5),(20.5,'E5',.5),(21,'D5',.5),(21.5,'C5',.5),(22,'A4',1),(23,'D5',1),(24,'C5',.5),(24.5,'B4',.5),(25,'A4',.5),(25.5,'G#4',.5),(26,'B4',1),(27,'E4',1),(28,'A4',1.5),(30,'A4',.5),(30.5,'E5',.5),(31,'A4',1)]
+    b=[(32,'G5',1),(33,'E5',.5),(33.5,'G5',.5),(34,'C6',1),(35,'G5',1),(36,'F5',.5),(36.5,'E5',.5),(37,'D5',1),(38,'B4',.5),(38.5,'D5',.5),(39,'G4',1),(40,'A4',.5),(40.5,'C5',.5),(41,'E5',.5),(41.5,'A5',.5),(42,'G5',1),(43,'E5',1),(44,'G#5',1),(45,'E5',.5),(45.5,'D5',.5),(46,'B4',2),
+       (48,'A5',1),(49,'F5',.5),(49.5,'A5',.5),(50,'C6',1),(51,'A5',1),(52,'G5',.5),(52.5,'F5',.5),(53,'E5',1),(54,'C5',1),(55,'E5',1),(56,'D5',.5),(56.5,'C5',.5),(57,'B4',.5),(57.5,'A4',.5),(58,'G#4',.5),(58.5,'B4',.5),(59,'E5',1),(60,'A4',1.5),(62,'A4',1)]
+    m=2**(shift/12);at=lambda ns,o,k=1:[(q+o,hz(x)*m*k,d) for q,x,d in ns];one=a+b;bs,ch,tr2=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=CH[c];q=i*4
+        if calm:bs+=[(q,hz(lo)*m,1.8),(q+2,hz(fi)*m,1.8)];ch+=[(q+k*.5,hz(tr[(0,1,2,1)[k%4]])*m,.6) for k in range(8)]
+        else:bs+=[(q+k,hz((lo,fi)[k//2%2])*m,.7) for k in(0,2)];ch+=[(q+k,hz(x)*m,.32) for k in(1,3) for x in tr]
+        if i>=16 and not calm:tr2+=[(q+k*.25,hz(tr[2])*m*(1 if k%2 else 1.0),.16) for k in range(16) if i%4==3]
+    if calm:return song(bpm,128,[(mbox,.26,at(one,0)+at(one,64)),(flute,.12,at(b,64,.5)),(bass,.34,bs),(bal,.075,ch)])
+    N_=range(128);return song(bpm,128,[(bal,.50,at(one,0)+at(one,64)),(harm,.17,at(b,0,.5)+at(one,64,.5)),(harm,.05,[(i*4+k,hz(x)*m,.4) for i,c in enumerate(prog) for k in(1,3) for x in CH[c][2][:2]]),(bass,.33,bs),(bal,.10,ch),(bal,.05,tr2),(spoons,.09,[(q+k,1,.1) for q in N_ for k in((.5,) if q%4 in(0,2) else (0,.25,.5) if q%8==7 else (0,.5))]),(kick,.19,[(q,1,.2) for q in N_ if q%2==0]),(snare,.05,[(q,1,.2) for q in N_ if q%2])])
+SFX=dict(click=click,key=key,nope=nope,press=press,puff=puff,cream=cream,drop=drop,ding=ding,wrong=wrong,yum=yum,box=box,whoosh=whoosh,coin=coin,belt=belt,engine=engine,horn=horn,tick=tick,star=star,fanfare=fanfare,lose=lose,paper=paper,shuffle=shuffle,gold=gold,meow=meow,angry=angry,
+ lid=lid,shut=shut,giggle=giggle,yelp=yelp,bell=deskbell,sip=sip,switch=switch,pop=pop)
+LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65,lid=.45,shut=.5,giggle=.55,yelp=.6,bell=.5,sip=.5,switch=.6,pop=.5)
 DRIVE=dict(title=1.2,play=2.6,rush=2.6)                                      # мягкое сжатие: барабаны не заглушают мелодию
-MUSIC=dict(title=lambda:title_song(),play=lambda:play_song(126),rush=lambda:play_song(156,2))
+MUSIC={'cakes':dict(title=lambda:title_song(),play=lambda:play_song(126),rush=lambda:play_song(156,2)),
+ 'lids':dict(title=lambda:cafe(92,0,True),play=lambda:cafe(122),rush=lambda:cafe(150,2)),
+ 'granny':dict(title=lambda:kitchen(84,0,True),play=lambda:kitchen(104),rush=lambda:kitchen(132,2))}
 def save(x,path,peak,q,wav=None):
     x=x-x.mean();x=x/(np.abs(x).max()+1e-9)*peak;x=np.tanh(x*1.1)/1.1 if peak>.6 else x;p=(np.clip(x,-1,1)*32767).astype('<i2').tobytes()
     a=['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a',str(q),'-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact',path]
     os.makedirs(os.path.dirname(path),exist_ok=True);subprocess.run(a,input=p,check=True)
-    if wav:subprocess.run(['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-',wav],input=p,check=True)
+    if wav:os.makedirs(os.path.dirname(wav),exist_ok=True);subprocess.run(['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-',wav],input=p,check=True)
+def music(a):
+    R.seed(12);g,n,w=a;x=MUSIC[g][n]();x=x/np.abs(x).max();x=np.tanh(x*DRIVE[n]);p=f'{OUT}sounds/{g}/music_{n}.ogg';save(x,p,.55,3,w and f'{w}/{g}_{n}.wav');return g,n,round(len(x)/SR,2),os.path.getsize(p)
 if __name__=='__main__':
+    from multiprocessing import Pool
     w=sys.argv[1] if len(sys.argv)>1 else None;js={};tot=0
     for n,f in SFX.items():
-        p=f'{OUT}sounds/cakes/{n}.ogg';save(f(),p,LOUD[n],4,w and f'{w}/{n}.wav');js['cakes.'+n]={'sounds':['retrotech_games:cakes/'+n]};tot+=os.path.getsize(p)
-    for n,f in MUSIC.items():
-        x=f();x=x/np.abs(x).max();x=np.tanh(x*DRIVE[n]);p=f'{OUT}sounds/cakes/music_{n}.ogg';save(x,p,.55,3,w and f'{w}/music_{n}.wav');js['cakes.music_'+n]={'sounds':[{'name':'retrotech_games:cakes/music_'+n,'stream':True}]};tot+=os.path.getsize(p);print(n,round(len(x)/SR,2),'с',os.path.getsize(p)//1024,'KB')
+        p=f'{OUT}sounds/sfx/{n}.ogg';save(f(),p,LOUD[n],4,w and f'{w}/{n}.wav');js['sfx.'+n]={'sounds':['retrotech_games:sfx/'+n]};tot+=os.path.getsize(p)
+    for g,n,sec,size in Pool().map(music,[(g,n,w) for g in MUSIC for n in MUSIC[g]],1):js[f'{g}.music_{n}']={'sounds':[{'name':f'retrotech_games:{g}/music_{n}','stream':True}]};tot+=size;print(g,n,sec,'с',size//1024,'KB')
     json.dump(js,open(OUT+'sounds.json','w'),indent=2);print('звуков',len(js),'всего',tot//1024,'KB')

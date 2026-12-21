@@ -45,7 +45,7 @@ import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 import org.slf4j.Logger;
 
-/** Проверка в настоящей игре: создаёт мир, садится за компьютер, играет в «Фабрику тортов» и сохраняет снимки экрана. */
+/** Проверка в настоящей игре: создаёт мир, садится за компьютер, играет во все игры с дисков и сохраняет снимки экрана. */
 @Mod(value = "retrotech_shots", dist = Dist.CLIENT)
 public class ShotsMod {
     private static final Logger LOG = LogUtils.getLogger();
@@ -148,7 +148,10 @@ public class ShotsMod {
         step("speed", () -> speed("desktop"));
         until("measured", () -> measured, 60, () -> {});
         step("shop", () -> os().openId("games"));
-        wait(1.5, () -> shot("shop"));
+        wait(1.0, () -> shot("shop"));
+        wait(6.6, () -> shot("shop_turn"));
+        step("choose", () -> window(74 + 312 - 12 - 22 + 2, 24 + 128 - 13 + 2));       // точка второй игры на витрине
+        wait(0.5, () -> shot("shop_lids"));
         step("buy", () -> window(180, 118));
         wait(0.6, () -> shot("shop_added"));
         wait(0.2, () -> window(30, 77));
@@ -158,6 +161,8 @@ public class ShotsMod {
         step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 15));
         wait(2, () -> shot("shop_order"));
         step("leave computer", () -> mc.setScreen(null));
+        lids();
+        granny();
         wait(1.5, () -> shot("drive"));
         server("eject", (lv, p) -> ComputerBlock.ejectDisc(lv, pos, p));
         server("open field", (lv, p) -> {
@@ -200,6 +205,163 @@ public class ShotsMod {
             mc.stop();
         });
         LOG.info("SHOTS script: {} steps, language {}", steps.size(), lang);
+    }
+
+    // ------------------------------------------------------------------ другие диски
+    /** Сменить диск и дойти до заставки новой игры. */
+    private void disc(String id, java.util.function.Supplier<net.minecraft.world.item.Item> item) {
+        wait(0.5, () -> {});
+        server("eject", (lv, p) -> {
+            ComputerBlock.ejectDisc(lv, pos, p);
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item.get()));
+        });
+        wait(1.2, () -> shot(id + "_hand"));
+        step("insert " + id, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(1.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.2, () -> shot(id + "_card"));
+        step("start " + id, () -> {
+            if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+        });
+        until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+        wait(3, () -> shot(id + "_title"));
+        step("play", () -> click(240, 248));
+        until("run", () -> "RUN".equals(screen()), 20, () -> {});
+    }
+
+    private static Object quiet(Object o, String name, Object... args) {
+        try {
+            return call(o, name, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object field(Object o, String name) {
+        try {
+            return get(o, name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private Object rules() {
+        return quiet(game(), "rules");
+    }
+
+    private void score(String id) {
+        step("scores " + id, () -> LOG.info("SHOTS scores on the {} disc: {}", id, mc.level.getBlockEntity(pos) instanceof ComputerBlockEntity be ? Scores.of(be.disc()) : "no computer"));
+        step("quit", () -> {
+            key(GLFW.GLFW_KEY_ESCAPE);
+            mc.setScreen(null);
+        });
+    }
+
+    private void lids() {
+        disc("lids", RetroGames.DISC_LIDS);
+        wait(1.2, () -> shot("lids_look"));
+        wait(2.4, () -> seek = 0.45);
+        until("table done", () -> "SUMMARY".equals(screen()), 90, () -> seek = 0);
+        wait(2.6, () -> shot("lids_summary"));
+        for (int i = 2; i <= 3; i++) {
+            step("next table", () -> key(GLFW.GLFW_KEY_ENTER));
+            until("table", () -> "RUN".equals(screen()), 20, () -> {});
+            wait(3.2, () -> seek = 0.4);
+            if (i == 2) {
+                until("two pairs", () -> (int) field(rules(), "found") >= 2, 60, () -> shot("lids_pair"));
+                until("table done", () -> "SUMMARY".equals(screen()), 90, () -> seek = 0);
+                wait(0.5, () -> {});
+            }
+        }
+        step("mistakes", () -> clumsy = true);
+        until("thief", () -> "GIGGLE".equals(String.valueOf(field(rules(), "thief"))), 60, () -> seek = 0);
+        wait(0.7, () -> shot("lids_thief"));
+        until("swap", () -> "SWAP".equals(String.valueOf(field(rules(), "thief"))), 20, () -> {});
+        wait(0.5, () -> shot("lids_swap"));
+        step("speed", () -> speed("lids"));
+        until("measured", () -> measured, 60, () -> clumsy = false);
+        until("cafe closes", () -> "OVER".equals(screen()), 120, () -> {});
+        wait(1.5, () -> shot("lids_over"));
+        score("lids");
+    }
+
+    private void granny() {
+        disc("granny", RetroGames.DISC_GRANNY);
+        wait(1.2, () -> shot("granny_start"));
+        step("bake", () -> bake = 0.32);
+        until("tasting", () -> "TASTE".equals(String.valueOf(field(rules(), "state"))), 30, () -> bake = 0);
+        wait(1.75, () -> shot("granny_paws"));
+        step("bake on", () -> bake = 0.32);
+        until("cake done", () -> "CLEAR".equals(screen()), 90, () -> bake = 0);
+        wait(1.9, () -> shot("granny_solved"));
+        until("summary", () -> "SUMMARY".equals(screen()), 20, () -> {});
+        wait(2.6, () -> shot("granny_summary"));
+        step("next cake", () -> key(GLFW.GLFW_KEY_ENTER));
+        until("run", () -> "RUN".equals(screen()), 20, () -> bake = 0.25);
+        until("second cake", () -> "SUMMARY".equals(screen()), 90, () -> bake = 0);
+        wait(2, () -> key(GLFW.GLFW_KEY_ENTER));
+        until("run", () -> "RUN".equals(screen()), 20, () -> {
+            clumsy = true;
+            bake = 0.25;
+        });
+        until("shelf", () -> ((java.util.List<?>) field(rules(), "shelf")).size() >= 3, 90, () -> bake = 0);
+        wait(1.5, () -> shot("granny_shelf"));
+        step("speed", () -> speed("granny"));
+        until("measured", () -> measured, 60, () -> bake = 0.2);
+        for (int i = 0; i < 3; i++) {
+            until("missed", () -> "SUMMARY".equals(screen()) || "OVER".equals(screen()), 120, () -> {});
+            wait(1.2, () -> {
+                if ("SUMMARY".equals(screen())) key(GLFW.GLFW_KEY_ENTER);
+            });
+            wait(1.5, () -> {});
+        }
+        until("over", () -> "OVER".equals(screen()), 200, () -> {
+            bake = 0;
+            clumsy = false;
+        });
+        wait(1.5, () -> shot("granny_over"));
+        score("granny");
+    }
+
+    /** Боты: раз в сколько секунд открывать крышку мышью и класть слой клавишей; clumsy — нарочно ошибаться. */
+    private double seek, bake;
+    private boolean clumsy;
+    private long movedAt;
+
+    private void seekLid() {
+        if (seek <= 0 || !"RUN".equals(screen()) || System.nanoTime() - movedAt < seek * 1e9) return;
+        Object r = rules(), first = field(r, "first");
+        if (field(r, "second") != null) return;
+        Object pick = null, spare = null;
+        for (Object l : (java.util.List<?>) field(r, "lids")) {
+            if (!(boolean) quiet(r, "can", field(l, "slot"))) continue;
+            boolean mate = first != null && field(l, "dish").equals(field(first, "dish"));
+            if (first == null || mate != clumsy) pick = pick == null ? l : pick;
+            spare = l;
+        }
+        if (pick == null) pick = spare;
+        if (pick == null) return;
+        movedAt = System.nanoTime();
+        Object view = quiet(game(), "view"), cam = quiet(game(), "cam");
+        quiet(cam, "project", quiet(view, "x", field(pick, "slot")), 0.3F, quiet(view, "z", field(pick, "slot")));
+        click((float) field(cam, "sx"), (float) field(cam, "sy"));
+    }
+
+    private void bakeCake() {
+        if (bake <= 0 || !"RUN".equals(screen()) || System.nanoTime() - movedAt < bake * 1e9) return;
+        Object r = rules();
+        if (!"BUILD".equals(String.valueOf(field(r, "state")))) return;
+        movedAt = System.nanoTime();
+        int n = (int) field(r, "count"), tries = ((java.util.List<?>) field(r, "shelf")).size();
+        int[] secret = (int[]) field(r, "secret");
+        if (n >= secret.length) {
+            key(GLFW.GLFW_KEY_SPACE);
+            return;
+        }
+        boolean right = !clumsy && n < 1 + tries * 2, near = clumsy && n < tries % secret.length;
+        key(GLFW.GLFW_KEY_1 + (right || near ? secret[n] : (secret[n] + 1) % 4));
     }
 
     /** Мод «Деньги», если его положили в run-shots/mods: автоматы и банкомат вблизи. */
@@ -268,6 +430,8 @@ public class ShotsMod {
         measure();
         try {
             bot();
+            seekLid();
+            bakeCake();
             if (steps.isEmpty()) return;
             Step s = steps.peek();
             if (s.when.getAsBoolean()) {
@@ -421,11 +585,12 @@ public class ShotsMod {
     }
 
     private static Object call(Object o, String name, Object... args) throws ReflectiveOperationException {
-        for (Method m : o.getClass().getDeclaredMethods())
-            if (m.getName().equals(name) && m.getParameterCount() == args.length) {
-                m.setAccessible(true);
-                return m.invoke(o, args);
-            }
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
+            for (Method m : c.getDeclaredMethods())
+                if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                    m.setAccessible(true);
+                    return m.invoke(o, args);
+                }
         throw new NoSuchMethodException(name);
     }
 

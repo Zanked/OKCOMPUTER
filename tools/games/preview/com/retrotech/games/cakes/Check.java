@@ -1,5 +1,7 @@
 package com.retrotech.games.cakes;
 
+import com.retrotech.games.engine.*;
+
 import java.io.File;
 import java.io.FileInputStream;
 import java.util.LinkedHashSet;
@@ -8,44 +10,6 @@ import java.util.Set;
 
 /** Проверки без картинок: тексты влезают на обоих языках, игра не падает и не застревает, сложность растёт плавно. */
 public final class Check {
-    /** Ничего не рисует, но следит, чтобы интерфейс не вылезал за экран. */
-    static final class Blank implements Stage {
-        long calls;
-        int parts;
-
-        @Override
-        public void begin(Cam cam) {
-            parts = 0;
-        }
-
-        @Override
-        public void part(int id, float[] m, int color, boolean blend) {
-            calls++;
-            parts++;
-            for (float f : m) if (!Float.isFinite(f)) throw new IllegalStateException("матрица сломана у детали " + id);
-        }
-
-        @Override
-        public void quad(float[] p, Spr s, int color) {
-            calls++;
-        }
-
-        @Override
-        public void spark(float x, float y, float w, float h, float depth, Spr s, int color) {
-            calls++;
-            if (!Float.isFinite(x + y + depth)) throw new IllegalStateException("частица сломана");
-        }
-
-        @Override
-        public void end() {}
-
-        @Override
-        public void glyph(int u, int v, int uw, int vh, float x, float y, float w, float h, int color) {
-            calls++;
-            if (!Float.isFinite(x + y + w + h)) throw new IllegalStateException("картинка сломана");
-        }
-    }
-
     static Model md;
     static String res;
 
@@ -68,15 +32,15 @@ public final class Check {
         for (boolean ru : new boolean[] {true, false}) {
             Set<String> cut = new LinkedHashSet<>(), used = new java.util.TreeSet<>();
             Ui.onCut = cut::add;
-            FakeHost h = new FakeHost(new File(res + "/lang"), ru) {
+            FakeHost h = new FakeHost(new File(res + "/lang"), "cakes", ru) {
                 @Override
                 public String tr(String key, Object... args) {
-                    used.add("retrotech_games.cakes." + key);
+                    used.add(key);
                     return super.tr(key, args);
                 }
             };
             h.scores.add(new Host.Score("Zanked", 48000, 15));
-            for (String k : h.keys()) if (!Ui.known(h.tr(k.substring("retrotech_games.cakes.".length())).replace("%s", "9").replace("|", ""))) System.out.println("НЕТ БУКВ: " + k);
+            for (String k : h.keys()) if (!Ui.known(h.tr(k).replace("%s", "9").replace("|", ""))) System.out.println("НЕТ БУКВ: " + k);
             used.clear();
             Blank st = new Blank();
             Game g = game(h, 3);
@@ -98,9 +62,9 @@ public final class Check {
             for (int sh = 1; sh <= 12; sh++) {
                 g.jump(sh);
                 Random r = new Random(sh);
-                for (int i = 0; i < 9000 && g.screen() != Game.Screen.SUMMARY && g.screen() != Game.Screen.OVER; i++) {
+                for (int i = 0; i < 9000 && g.screen() != Shell.Screen.SUMMARY && g.screen() != Shell.Screen.OVER; i++) {
                     g.frame(st, 300, 200, 0.03F);
-                    if (g.screen() == Game.Screen.RUN && i % 12 == 0) bot(g, r, sh % 3 == 0 ? 0.35F : 0.04F);
+                    if (g.screen() == Shell.Screen.RUN && i % 12 == 0) bot(g, r, sh % 3 == 0 ? 0.35F : 0.04F);
                     if (i % 500 == 499) {
                         g.pause();
                         for (int k = 0; k < 4; k++) {
@@ -117,9 +81,9 @@ public final class Check {
             for (int i = 0; i < 20; i++) g.frame(st, 0, 0, 0.03F);
             h.flag("sound", true, false);
             g.jump(2);
-            for (int i = 0; i < 6000 && g.screen() != Game.Screen.OVER; i++) {      // пара тортов — и ждём, пока курьер уедет
+            for (int i = 0; i < 6000 && g.screen() != Shell.Screen.OVER; i++) {      // пара тортов — и ждём, пока курьер уедет
                 g.frame(st, 300, 200, 0.03F);
-                if (g.screen() == Game.Screen.RUN && i % 12 == 0 && g.rules().delivered < 2) bot(g, new Random(i), 0);
+                if (g.screen() == Shell.Screen.RUN && i % 12 == 0 && g.rules().delivered < 2) bot(g, new Random(i), 0);
                 if (i == 200) g.pause();
                 if (i == 205) g.escape();
             }
@@ -147,27 +111,27 @@ public final class Check {
     }
 
     static void buttons() throws Exception {
-        FakeHost h = new FakeHost(new File(res + "/lang"), true);
+        FakeHost h = new FakeHost(new File(res + "/lang"), "cakes", true);
         Game g = game(h, 9);
         Blank st = new Blank();
         wait(g, st, 0, 0, 1);
         tap(g, st, 126, 277);
-        need(g.screen() == Game.Screen.RECORDS, "рекорды");
+        need(g.screen() == Shell.Screen.RECORDS, "рекорды");
         wait(g, st, 0, 0, 0.5F);
         tap(g, st, 240, 245);
-        need(g.screen() == Game.Screen.TITLE, "назад из рекордов");
+        need(g.screen() == Shell.Screen.TITLE, "назад из рекордов");
         tap(g, st, 240, 277);
-        need(g.screen() == Game.Screen.HELP, "справка");
+        need(g.screen() == Shell.Screen.HELP, "справка");
         wait(g, st, 0, 0, 0.5F);
         tap(g, st, 240, 255);
-        need(g.screen() == Game.Screen.TITLE, "назад из справки");
+        need(g.screen() == Shell.Screen.TITLE, "назад из справки");
         tap(g, st, 460, 18);
         need(!h.flag("music", true), "музыка");
         tap(g, st, 432, 18);
         need(!h.flag("sound", true), "звук");
         tap(g, st, 240, 248);
         wait(g, st, 0, 0, 5);
-        need(g.screen() == Game.Screen.RUN, "играть");
+        need(g.screen() == Shell.Screen.RUN, "играть");
         tap(g, st, 14, 38);
         need(g.paused(), "пауза");
         tap(g, st, 240, 117);
@@ -183,27 +147,27 @@ public final class Check {
         need(h.flag("sound", true), "звук в паузе");
         tap(g, st, 240, 196);
         wait(g, st, 0, 0, 5);
-        need(!g.paused() && g.screen() == Game.Screen.RUN, "заново");
+        need(!g.paused() && g.screen() == Shell.Screen.RUN, "заново");
         g.pause();
         tap(g, st, 240, 222);
         wait(g, st, 0, 0, 1.5F);
-        need(g.screen() == Game.Screen.TITLE, "в меню");
+        need(g.screen() == Shell.Screen.TITLE, "в меню");
         g.jump(1);
         Random r = new Random(2);
-        for (int i = 0; i < 9000 && g.screen() != Game.Screen.SUMMARY; i++) {
+        for (int i = 0; i < 9000 && g.screen() != Shell.Screen.SUMMARY; i++) {
             g.frame(st, 300, 100, 0.03F);
-            if (g.screen() == Game.Screen.RUN && i % 12 == 0) bot(g, r, 0);
+            if (g.screen() == Shell.Screen.RUN && i % 12 == 0) bot(g, r, 0);
         }
         wait(g, st, 0, 0, 2);
         tap(g, st, 240, 241);
         wait(g, st, 0, 0, 1);
-        need(g.screen() == Game.Screen.INTRO, "следующая смена");
-        for (int i = 0; i < 9000 && g.screen() != Game.Screen.OVER; i++) g.frame(st, 300, 100, 0.03F);
+        need(g.screen() == Shell.Screen.INTRO, "следующая смена");
+        for (int i = 0; i < 9000 && g.screen() != Shell.Screen.OVER; i++) g.frame(st, 300, 100, 0.03F);
         wait(g, st, 0, 0, 1);
         need(h.scores.size() == 1, "рекорд записан один раз: " + h.scores);
         tap(g, st, 170, 230);
         wait(g, st, 0, 0, 1);
-        need(g.screen() == Game.Screen.INTRO, "ещё раз");
+        need(g.screen() == Shell.Screen.INTRO, "ещё раз");
         g.pause();
         tap(g, st, 240, 222);
         wait(g, st, 0, 0, 1.5F);
@@ -218,7 +182,7 @@ public final class Check {
             if (q.waiting(s)) {
                 int w = q.at(s).want[s];
                 if (r.nextFloat() < err) w = r.nextInt(3);
-                g.key(s * 3 + q.keyOf(s, w));
+                g.keyDown("QWEASDZXC".charAt(s * 3 + q.keyOf(s, w)));
                 return;
             }
     }
@@ -228,11 +192,11 @@ public final class Check {
         long frames = 0;
         int over = 0, best = 0;
         for (int seed = 0; seed < 60; seed++) {
-            FakeHost h = new FakeHost(new File(res + "/lang"), seed % 2 == 0);
+            FakeHost h = new FakeHost(new File(res + "/lang"), "cakes", seed % 2 == 0);
             Game g = game(h, seed);
             Blank st = new Blank();
             Random r = new Random(seed);
-            Game.Screen was = null;
+            Shell.Screen was = null;
             for (int i = 0; i < 30000; i++) {
                 float dt = r.nextInt(200) == 0 ? 0.9F : 0.005F + r.nextFloat() * 0.05F;
                 double mx = r.nextInt(30) == 0 ? -999 : r.nextInt(480), my = r.nextInt(320);
@@ -240,7 +204,7 @@ public final class Check {
                 frames++;
                 switch (r.nextInt(26)) {
                     case 0, 1, 2 -> g.click(r.nextInt(480), r.nextInt(320));
-                    case 3 -> g.key(r.nextInt(9));
+                    case 3 -> g.keyDown("QWEASDZXC".charAt(r.nextInt(9)));
                     case 4 -> g.step(r.nextInt(3) - 1);
                     case 5 -> {
                         if (r.nextInt(12) == 0) g.enter();
@@ -252,7 +216,7 @@ public final class Check {
                         if (r.nextInt(60) == 0) g.pause();
                     }
                     default -> {
-                        if (g.screen() == Game.Screen.RUN) bot(g, r, 0.05F);
+                        if (g.screen() == Shell.Screen.RUN) bot(g, r, 0.05F);
                     }
                 }
                 Rules q = g.rules();
@@ -261,7 +225,7 @@ public final class Check {
                 if (on > q.shift.line() || q.hearts < 0 || q.hearts > 3 || q.delivered > q.shift.quota()) throw new IllegalStateException("правила сломаны: " + on + " " + q.hearts + " " + q.delivered);
                 Set<Integer> slots = new java.util.HashSet<>();
                 for (Rules.Cake c : q.line) if (!slots.add(c.slot)) throw new IllegalStateException("два торта на одном месте");
-                if (g.screen() == Game.Screen.OVER && was != Game.Screen.OVER) over++;
+                if (g.screen() == Shell.Screen.OVER && was != Shell.Screen.OVER) over++;
                 was = g.screen();
             }
             best = Math.max(best, h.scores.isEmpty() ? 0 : h.scores.get(0).coins());
@@ -318,15 +282,15 @@ public final class Check {
 
     // ------------------------------------------------------------------ цена кадра для процессора
     static void speed() throws Exception {
-        FakeHost h = new FakeHost(new File(res + "/lang"), true);
+        FakeHost h = new FakeHost(new File(res + "/lang"), "cakes", true);
         Game g = game(h, 3);
         Blank st = new Blank();
         g.jump(7);
         Random r = new Random(1);
         for (int i = 0; i < 20000; i++) {
             g.frame(st, 300, 200, 1 / 60F);
-            if (g.screen() == Game.Screen.RUN && i % 20 == 0) bot(g, r, 0);
-            if (g.screen() == Game.Screen.SUMMARY) g.jump(7);
+            if (g.screen() == Shell.Screen.RUN && i % 20 == 0) bot(g, r, 0);
+            if (g.screen() == Shell.Screen.SUMMARY) g.jump(7);
         }
         long c0 = st.calls, t0 = System.nanoTime();
         int n = 20000, parts = 0;
@@ -335,8 +299,8 @@ public final class Check {
         for (int i = 0; i < n; i++) {
             g.frame(st, 300, 200, 1 / 60F);
             parts = Math.max(parts, st.parts);
-            if (g.screen() == Game.Screen.RUN && i % 20 == 0) bot(g, r, 0);
-            if (g.screen() == Game.Screen.SUMMARY) g.jump(7);
+            if (g.screen() == Shell.Screen.RUN && i % 20 == 0) bot(g, r, 0);
+            if (g.screen() == Shell.Screen.SUMMARY) g.jump(7);
         }
         System.out.printf("кадр игры на процессоре: %.3f мс, вызовов рисования %d (деталей до %d), мусора %d байт%n", (System.nanoTime() - t0) / 1e6 / n, (st.calls - c0) / n, parts,
                 (b.getThreadAllocatedBytes(Thread.currentThread().threadId()) - m0) / n);

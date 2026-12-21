@@ -1,6 +1,8 @@
 package com.retrotech.games.cakes;
 
-import static com.retrotech.games.cakes.Ui.*;
+import static com.retrotech.games.engine.Ui.*;
+
+import com.retrotech.games.engine.*;
 
 /** Надписи и приборы поверх цеха: плашки, билет с заказом, пульт, бирки, облачка. */
 final class Hud {
@@ -12,16 +14,13 @@ final class Hud {
 
     private final Ui ui;
     private final Host host;
-    /** Монеты на табло догоняют настоящие; удар по сердечкам, звону монет и билету. */
-    private float coins, coinPop, heartPop, ticketAt = 9, comboPop, keysAt = 9;
-    private int hearts = 3, ticketNo = -1;
+    final Purse purse = new Purse();
+    final Pops pops = new Pops();
+    private float ticketAt = 9, comboPop, keysAt = 9;
+    private int ticketNo = -1;
     private final float[] down = new float[9], wrong = new float[3];
     private final int[][] oldKeys = new int[3][3];
     private Rules.Cake ticket, before;
-
-    private record Pop(String text, float x, float y, int color, boolean big, float[] t) {}
-
-    private final java.util.List<Pop> pops = new java.util.ArrayList<>();
 
     Hud(Ui ui, Host host) {
         this.ui = ui;
@@ -30,32 +29,14 @@ final class Hud {
 
     // ------------------------------------------------------------------ события
     void reset(int c, int h) {
-        coins = c;
-        hearts = h;
+        purse.reset(c, h);
         pops.clear();
-        coinPop = heartPop = comboPop = 0;
+        comboPop = 0;
         ticket = before = null;
         ticketNo = -1;
         ticketAt = keysAt = 9;
         java.util.Arrays.fill(down, 0);
         java.util.Arrays.fill(wrong, 0);
-    }
-
-    void pop(String text, float x, float y, int color, boolean big) {
-        pops.add(new Pop(text, x, y, color, big, new float[1]));
-    }
-
-    void coin() {
-        coinPop = 1;
-    }
-
-    void heart(int left) {
-        hearts = left;
-        heartPop = 1;
-    }
-
-    void heartsNow(int h) {
-        hearts = h;
     }
 
     void combo() {
@@ -76,10 +57,8 @@ final class Hud {
     }
 
     void update(float dt, Rules r) {
-        coins += (r.coins - coins) * Math.min(1, dt * 9);
-        if (Math.abs(r.coins - coins) < 0.6F) coins = r.coins;
-        coinPop = Math.max(0, coinPop - dt * 2.4F);
-        heartPop = Math.max(0, heartPop - dt * 1.3F);
+        purse.update(dt, r.coins);
+        pops.update(dt);
         comboPop = Math.max(0, comboPop - dt * 2.5F);
         keysAt += dt;
         ticketAt += dt;
@@ -92,36 +71,16 @@ final class Hud {
             ticketNo = c.no;
             ticketAt = 0;
         }
-        pops.removeIf(p -> (p.t[0] += dt) > 1.15F);
     }
 
     // ------------------------------------------------------------------ верхние плашки
-    static String clock(float s) {
-        int t = Math.max(0, (int) Math.ceil(s));
-        return t / 60 + ":" + (t % 60 < 10 ? "0" : "") + t % 60;
-    }
-
     void plates(Rules r, boolean live) {
         String cakes = host.tr("hud.cakes", r.delivered, r.shift.quota());
         ui.plate(6, 6, 23 + width(cakes, true) + 7, 22);
         ui.sprite(Art.CAKE16, 9, 9);
         ui.text(cakes, 29, 13, WHITE, SHADE, true);
 
-        String c = Integer.toString(Math.round(coins));
-        int cw = width(c, true), rw = 16 + cw + 9 + 39, rx = Cam.W - 6 - rw;
-        ui.plate(rx, 6, rw, 22);
-        ui.sprite(Art.COIN[(int) (coinPop * 11) % 4], rx + 5, 11 - Math.round(3 * (float) Math.sin(coinPop * Math.PI)));
-        ui.text(c, rx + 16, 13, mix(GOLD, WHITE, coinPop), SHADE, true);
-        for (int i = 0; i < 3; i++) {
-            int hx = rx + rw - 41 + i * 13;
-            boolean on = i < hearts;
-            if (i == hearts && heartPop > 0.35F) {                 // сердечко раскололось
-                float k = (1 - heartPop) * 9;
-                ui.sprite(Art.HEART_OFF, hx, 13);
-                ui.sprite(Art.HEART_L, hx - k * 0.6F, 13 + k * k * 0.35F);
-                ui.sprite(Art.HEART_R, hx + k * 0.6F, 13 + k * k * 0.35F);
-            } else ui.sprite(on ? Art.HEART : Art.HEART_OFF, hx, on && hearts == 1 && ui.time * 2.2F % 1 < 0.25F ? 12 : 13);
-        }
+        purse.draw(ui, 6, true);
 
         float k = r.time / r.total;
         boolean hurry = r.time < 12 && r.state == Rules.State.RUN, beat = hurry && r.time % 1 > 0.6F;
@@ -199,7 +158,7 @@ final class Hud {
             if (c.boxed || c.slot < 1 || c.slot > 2 || c == r.newest()) continue;
             cam.project(v.cakeX(r, c.slot), View.BY - 0.02F, View.BZ + 1.02F);
             int x = Math.round(cam.sx) - 17, y = Math.round(cam.sy) + 5;
-            float in = c.slot == 1 && r.moving ? Rules.ease(Math.min(1, r.moveT * 1.4F)) : 1;
+            float in = c.slot == 1 && r.moving ? Motion.ease(Math.min(1, r.moveT * 1.4F)) : 1;
             y += Math.round((1 - in) * 14);
             ui.fill(x + 11, y - 5, 1, 7, INK);
             ui.fill(x + 22, y - 5, 1, 7, INK);
@@ -264,7 +223,7 @@ final class Hud {
                 if (keysAt < 0.5F) {                                 // кот переставляет клавиши: картинки едут на новые места
                     int from = 0;
                     for (int j = 0; j < 3; j++) if (oldKeys[s][j] == what) from = j;
-                    slide = (from - k) * 31 * (1 - Rules.ease(keysAt / 0.5F));
+                    slide = (from - k) * 31 * (1 - Motion.ease(keysAt / 0.5F));
                 }
                 key(keyX(s, k) + shake, keyY(), FACE[s], s * 3 + what, over == id && !lock || hint == id && ui.time * 2.4F % 1 < 0.6F, busy || down[id] > 0.4F, lock, wait || busy, slide);
                 ui.center(LETTERS[id], keyX(s, k) + 15 + shake, PY + 55, over == id || busy ? INK : 0xFF8A74A8, 0, false);
@@ -293,36 +252,5 @@ final class Hud {
         }
         Spr p = Art.KEY[pic];
         ui.sprite(p, Math.round(x + 15 - p.w() / 2 + slide), y + 2 + dy, bright ? WHITE : 0xFFE6E0EE);
-    }
-
-    // ------------------------------------------------------------------ облачка и всплывающие числа
-    /** Белое облачко с хвостиком вниз; (cx, bottom) — кончик хвостика. */
-    void bubble(String text, float cx, float bottom, float open) {
-        if (open <= 0) return;
-        String[] rows = text.split("\n");
-        int w = 0;
-        for (String s : rows) w = Math.max(w, width(s, false));
-        w += 12;
-        int h = rows.length * 9 + 8, x = Math.round(Math.max(4, Math.min(Cam.W - 5 - w, cx - w / 2F))), y = Math.round(bottom) - h - 5 + Math.round((1 - Math.min(1, open)) * 6);
-        ui.fill(x + 2, y, w - 4, h, INK);
-        ui.fill(x, y + 2, w, h - 4, INK);
-        ui.fill(x + 2, y + 2, w - 4, h - 4, WHITE);
-        float tx = Math.round(Math.max(x + 6, Math.min(x + w - 10, cx)));
-        ui.fill(tx - 2, y + h, 7, 2, INK);
-        ui.fill(tx - 1, y + h + 2, 5, 2, INK);
-        ui.fill(tx, y + h + 4, 3, 2, INK);
-        ui.fill(tx, y + h - 2, 3, 3, WHITE);
-        ui.fill(tx + 1, y + h + 1, 1, 2, WHITE);
-        for (int i = 0; i < rows.length; i++) ui.center(rows[i], x + w / 2F, y + 4 + i * 9, INK, 0, false);
-    }
-
-    void pops() {
-        for (Pop p : pops) {
-            float k = p.t[0] / 1.15F, up = 22 * (1 - (1 - k) * (1 - k)), pop = Math.min(1, p.t[0] / 0.1F), a = Math.min(1, (1 - k) * 3.5F);
-            float px = p.x, py = p.y - up + (1 - pop) * 4;
-            int edge = alpha(INK, a);
-            for (int i = 0; i < 4; i++) ui.center(p.text, px + (i == 0 ? -1 : i == 1 ? 1 : 0), py + (i == 2 ? -1 : i == 3 ? 1 : 0), edge, 0, p.big);
-            ui.center(p.text, px, py, alpha(p.color, a), 0, p.big);
-        }
     }
 }

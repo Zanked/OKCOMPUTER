@@ -1,10 +1,12 @@
 """Картинки аддона «Игры» вне самой игры: значки для ParanoidOS, обложка и баннер магазина, дискета (текстура и модель).
-Пишет textures/gui/games.png + GamesArt.java, textures/item/disc_cakes.png + модель предмета."""
+Пишет textures/gui/games.png + GamesArt.java, textures/item/disc_*.png + модели предметов."""
 import r3
 r3.W=600
+from kit import *
+from uikit import pack
+import cakes_scene as C,lids_scene as L,granny_scene as N
 from cakes_scene import *
-from gen_cakes_ui import pack
-import json
+import json,pickle
 OUT=REPO+'src/games/resources/assets/retrotech_games/';JAVA=REPO+'src/games/java/com/retrotech/games/client/GamesArt.java';S={}
 # ---------------------------------------------------------------- значки 28x28 — как у остальных приложений
 def hx(s):return tuple(int(s[i:i+2],16) for i in(0,2,4))
@@ -37,7 +39,9 @@ def icon28(top,bottom,motif):
     im=tile28(top,bottom);x,y=(28-motif.width)//2,(28-motif.height)//2;sh=Image.new('RGBA',motif.size,(0,0,0,0));sh.paste((0,0,0,70),(0,0),motif.getchannel('A').point(lambda v:255 if v else 0));im.alpha_composite(sh,(x,y+1));im.alpha_composite(motif,(x,y));return im
 PAD=art(['....WWW....WWW....','..WWWWWWWWWWWWWW..','.WWWWWWWWWWWWWWWW.','.WWWkWWWWWWWWrWWW.','WWWWkWWWWWWWWWWWWW','WWkkkkkWWWWWyWbWWW','WWWWkWWWWWWWWWWWWW','WWWWkWWWWWWWWgWWWW','WWWWWWWWWWWWWWWWWW','WWWWWwwwwwwwwWWWWW','WWWWwwwwwwwwwwWWWW','WWWw..........wWWW','.WWw..........wWW.'],{'W':'FFFFFF','w':'E8E2F6','k':'6A4FD0','r':'F0506E','y':'FFC02E','b':'4AA6F0','g':'46C07A'})
 CAKE=art(['........gg......','.......g........','......rrr.......','.....rRRrr......','.....rrrrr......','..WW..rrr..WW...','.pppppppppppppp.','pPpppppppppppppp','ppppppppppppppPp','ppwpppwppppwpppp','bpwbppwbppbwbppb','bbbbpbbbbpbbbbbb','cccccccccccccccc','bBbbbbbbBbbbbbBb','bbbbbbbbbbbbbbbb','WWWWWWWWWWWWWWWW'],{'g':'5C9A3A','r':'E22B4C','R':'FF9FB2','W':'FFFFFF','p':'FF9CC0','P':'FFD0E2','w':'F07FA8','b':'F2C27C','B':'DDA45C','c':'FFF6E4'})
-S['APP']=icon28('A98CF6','6A4AD6',PAD);S['DISC']=icon28('FFC2D6','F0628E',CAKE)
+LIDP=art(['..w..........w..','.wpw........wpw.','.wppw..yy..wppw.','.wWWWWWyyWWWWWw.','..WWWWWWWWWWWW..','.WWWWWWWWWWWWWW.','WWWWWWWWWWWWWWWW','WWkkWWWWWWWWkkWW','WrrWWkWkkWkWWrrW','wwwwwwkwwkwwwwww','WWWWWWWWWWWWWWWW','.vvvvvvvvvvvvvv.'],{'W':'F6F2FF','w':'D3CBEC','p':'FF9DB4','y':'FFC93C','k':'4A3F78','r':'FFA9BE','v':'A79BD0'})
+GRAN=art(['....ff...ff.....','....yy...yy.....','....ww...bb.....','..PPPPPPPPPPPP..','..pPpppPppPppp..','..pbbpbbbpbbbp..','..bBbbbbbbbBbb..','..cccccccccccc..','..ssssssssssss..','..sSssssssSsss..','..cccccccccccc..','..kkkkkkkkkkkk..','..kKkkkkkkKkkk..','.WWWWWWWWWWWWWW.'],{'f':'FFE27A','y':'FFB43C','w':'7CC4F2','P':'FFC2DA','p':'FF9CC0','b':'A9E6CB','B':'86D2B0','c':'FFF6E8','s':'FF7F9F','S':'E8688A','k':'8A5638','K':'6E4028','W':'FFFFFF'})
+S['APP']=icon28('A98CF6','6A4AD6',PAD);S['DISC_0']=icon28('FFC2D6','F0628E',CAKE);S['DISC_1']=icon28('8F7CE0','4A3A9C',LIDP);S['DISC_2']=icon28('9ADCCB','3F9484',GRAN)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
 def stage(k,lang):
     s=new();static(s,lang);s.f*=k
@@ -57,19 +61,50 @@ def stage(k,lang):
     q=new();stream(q,'pink')
     for P,UV,ti,n,e,al,two,cast in q.polys:s.poly(P*np.array([1,.34,1])+np.array([X2,BY+.7,BZ]),UV,q.tx[ti],n,e,al,two,cast)
     at(box,X4,m=.42);at(bow,X4,y=BY+1.22*.42,m=.42)
-    from gen_cakes_ui import S as U                                      # мордочки на экранах
+    from ui_cakes import S as U                                      # мордочки на экранах
     for i,(x,f) in enumerate(((X1,2),(X2,3),(X3,3))):t=img2tex(U[f'FACE_{i*8+f}']);s.poly([(x-.68,3.22,ZF+.01),(x+.68,3.22,ZF+.01),(x+.68,2.74,ZF+.01),(x-.68,2.74,ZF+.01)],[(0,0),(34,0),(34,12),(0,12)],t,(0,0,1),emi=1.1,cast=False)
     s.lamps=LAMPS;s.render(ext=8,ao=.5,aor=.36,bloom=.5);return Image.fromarray(s.img.astype('uint8')).convert('RGBA')
 cx=r3.W//2
 def crop(im,k,ox,oy,w,h):x=int(cx+(ox-240)*k-w/2);y=int(160+(oy-160)*k-h/2);return im.crop((x,y,x+w,y+h))
 for i,l in enumerate(('ru','en')):                                        # надписи на машинах — на языке игрока
     S[f'COVER_{i}']=crop(stage(.8,l),.8,187,145,132,88);S[f'HERO_{i}']=stage(.66,l).crop((600-420-142,71,600-142,71+128));S[f'THUMB_{i}']=crop(stage(.62,l),.62,316,160,96,56)
-# слева баннер темнеет в фиолетовый — под текст
-sh=Image.new('RGBA',(210,128),(0,0,0,0))
-for y in range(128):
-    for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(92,66,190,int(255*t*.95)))
-S['SHADE']=sh
-for i,n in enumerate(('pod-kryshkoy','babushkin-tort','kotik-kurier','gonki')):S[f'SOON_{i}']=Image.open(f'{HERE}art/{n}.png').convert('RGBA')
+# ---- вечернее кафе и кухня: надписей в кадре нет, картинка одна на оба языка
+def put(s,fn,p,k=(1,1,1),M=np.eye(3)):
+    q=C.new();fn(q)
+    for P,UV,ti,n,e,al,two,cast in q.polys:s.poly((P*np.array(k,float))@M.T+np.array(p,float),UV,q.tx[ti],M@n,e,al,two,cast)
+def shot(m,s,k,**kw):s.f*=k;s.lamps=m.LAMPS;s.render(ext=9,sun=m.SUNL,suncol=m.LIGHT_['suncol'],up=m.LIGHT_['up'],dn=m.LIGHT_['dn'],ao=.5,aor=.36,**kw);return Image.fromarray(s.img.astype('uint8')).convert('RGBA')
+def lids(k,eye=None,yaw=0,pitch=None):
+    s=L.new()
+    if eye:s.eye=np.array(eye,float);s.R=rx(-pitch)@ry(-yaw)
+    L.static(s);[L.bulbs(s,q) for q in range(4)];L.matre(s,L.BOD+L.HED+['arm_l','arm_r'],2);D=dict(L.DISH);up={1:'happy',10:'happy'};show={4:'tar',8:'fish',12:'don',15:'sun'}
+    for i in range(18):
+        x,z=L.cell(i%6,i//6);p=(x,0,z);put(s,L.plate0,p);f=up.get(i,'sleep');lid=lambda q:(dome(q),lear(q,-1),lear(q,1),lface(q,f))
+        if i in up:
+            for r0,c in((.70,'FFE27A'),(.63,'FFF6C8')):s.disc(x,.056+(.7-r0)*.05,z,r0,flat(c),n=20,emi=1.02)
+            put(s,L.plate0,(x,.06,z));put(s,D['cup'],(x,.12,z));sg=1 if i==1 else -1;put(s,lid,(x+sg*.08,1.25,z-.2),M=rz(sg*.24)@rx(-.30))
+        elif i in show:put(s,D[show[i]],(x,.065,z))
+        else:put(s,lid,(x,.055,z))
+    return shot(L,s,k,cen=(0,0,-.5),bloom=.75)
+def granny(k,eye=None,yaw=0,pitch=None):
+    s=N.new()
+    if eye:s.eye=np.array(eye,float);s.R=rx(-pitch)@ry(-yaw)
+    N.all_(s);N.granny(s,N.BOD+N.HED+['arm_l','arm_r'],2);put(s,N.fish,(.35,3.98,N.ZW+.1))
+    def cake(fl,p,k,top=False):
+        for i,f in enumerate(fl):put(s,lambda q:N.layer(q,f),(p[0],p[1]+i*(N.LH+N.CH)*k[1],p[2]),k);put(s,N.cream,(p[0],p[1]+(i*(N.LH+N.CH)+N.LH)*k[1],p[2]),k)
+        if top:put(s,N.topping,(p[0],p[1]+(len(fl)*(N.LH+N.CH)-.02)*k[1],p[2]),k)
+    cake(('van','straw','mint','choc'),(N.CP[0],N.CP[1]+.28,N.CP[2]),(1,1,1),True)
+    for x,fl in zip(N.SX,(('lem','choc','straw','blue'),('van','mint','lem','straw'),('van','straw','choc','lem'))):cake(fl,(x,N.SY[0]+.05,N.ZW+.4),(.434,.7,.434))
+    put(s,lambda q:(dome(q,N.GK,N.GC),lear(q,-1,N.GK,N.GC),lear(q,1,N.GK,N.GC),lface(q,'peek',N.GK)),(N.QP[0],1.12,N.QP[2]),M=ry(-.22));return shot(N,s,k,cen=(0,1.5,-1),bloom=.5)
+def cut(im,x,y,w,h):return im.crop((x,y,x+w,y+h))
+S['COVER_2']=cut(lids(.72),246,112,132,88);S['HERO_2']=cut(lids(.62),52,66,420,128);S['THUMB_2']=cut(lids(.52),262,120,96,56)
+S['COVER_3']=cut(granny(.74),228,82,132,88);S['HERO_3']=cut(granny(.66),84,86,420,128);S['THUMB_3']=cut(granny(.52),240,104,96,56)
+# слева баннер темнеет — под текст; у каждой игры своим цветом
+for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92))):
+    sh=Image.new('RGBA',(210,128),(0,0,0,0))
+    for y in range(128):
+        for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(*c,int(255*t*.95)))
+    S[f'SHADE_{i}']=sh
+for i,n in enumerate(('kotik-kurier','gonki')):S[f'SOON_{i}']=Image.open(f'{HERE}art/{n}.png').convert('RGBA')
 # ---------------------------------------------------------------- дискета: 2 пикселя на единицу модели
 def disc(shell,label,motif):
     b=rgb(shell);p=Px(64,64);dk=b*.80;lt=b+(255-b)*.5
@@ -91,8 +126,11 @@ def disc(shell,label,motif):
     m=rgb('D3D8E6');p.r(0,32,14,10,m);p.r(0,32,14,1,m+(255-m)*.6);p.r(0,41,14,1,m*.86);p.r(8,33,3,7,'575172');p.r(3,34,2,5,m*.9);p.r(5,34,1,5,m*1.05)          # шторка
     p.r(0,44,16,4,b*.92);p.r(0,44,16,1,lt);p.r(16,44,16,4,m*.95);return p.t()
 TINY=art(['.....g......','....g.......','...rr.......','W..rrr..W...'.replace('...','...',1),'pppppppppppp','pPppppppppPp','bpbbppbbpbpb','cccccccccccc','bbbbbbbbbbbb'],{'g':'5C9A3A','r':'E22B4C','W':'E9E0F2','p':'FF9CC0','P':'FFD0E2','b':'F2C27C','c':'FFF1DC'})
-SHELL='F7A9C6'
-t=disc(SHELL,'F2688A',TINY);os.makedirs(OUT+'textures/item',exist_ok=True);Image.fromarray(t.clip(0,255).astype('uint8'),'RGBA').save(OUT+'textures/item/disc_cakes.png')
+TINYL=art(['.w........w.','wpw..yy..wpw','.WWWWyyWWWW.','WWWWWWWWWWWW','WkkWWWWWWkkW','rWWkWkkWkWWr','WWWWWWWWWWWW','vvvvvvvvvvvv'],{'W':'EDE8FA','w':'CFC6EA','p':'FF9DB4','y':'FFC93C','k':'4A3F78','r':'FFA9BE','v':'A79BD0'})
+TINYG=art(['...f..f.....','...w..b.....','.pppppppppp.','.PpPppPppPp.','.bbbbbbbbbb.','.cccccccccc.','.ssssssssss.','.cccccccccc.','.kkkkkkkkkk.'],{'f':'FFB43C','w':'7CC4F2','b':'A9E6CB','p':'FF9CC0','P':'FFD0E2','c':'FFF1DC','s':'FF7F9F','k':'8A5638'})
+DISCS={'cakes':('F7A9C6','F2688A',TINY),'lids':('9A86E0','5B48B0',TINYL),'granny':('7CC8B4','E8606E',TINYG)}
+os.makedirs(OUT+'textures/item',exist_ok=True)
+for n,(sh_,lb,mo) in DISCS.items():Image.fromarray(disc(sh_,lb,mo).clip(0,255).astype('uint8'),'RGBA').save(OUT+f'textures/item/disc_{n}.png')
 F=lambda u0,v0,u1,v1:{'uv':[u0/4,v0/4,u1/4,v1/4],'texture':'#0'}
 def body(x0,y0,x1,y1,cut):
     u=lambda x,y:((x-1)*2,(15-y)*2);a,b=u(x0,y1),u(x1,y0);f={'south':F(a[0],a[1],b[0],b[1]),'north':F(32+(15-x1)*2,a[1],32+(15-x0)*2,b[1])}
@@ -106,17 +144,22 @@ model={'credit':'tools/games/gen_games_gui.py','texture_size':[64,64],'textures'
   {'from':[4.5,10.2,7.1],'to':[11.5,15.15,8.9],'faces':{'south':F(0,32,14,42),'north':F(14,32,0,42),'up':F(16,44,30,46),'down':F(16,46,30,48),'west':F(16,44,18,48),'east':F(16,44,18,48)}}],
  'display':{'gui':{'rotation':[8,-22,3],'translation':[0,0,0],'scale':[1.02,1.02,1.02]},'ground':{'rotation':[0,0,0],'translation':[0,2,0],'scale':[.5,.5,.5]},'fixed':{'rotation':[0,180,0],'scale':[1,1,1]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[1,1,1]},
   'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-18,6],'translation':[-.6,4.2,0],'scale':[.36,.36,.36]}}}
-os.makedirs(OUT+'models/item',exist_ok=True);json.dump(model,open(OUT+'models/item/disc_cakes.json','w'),indent=1)
+os.makedirs(OUT+'models/item',exist_ok=True)
+for n in DISCS:model['textures']={'0':f'retrotech_games:item/disc_{n}','particle':f'retrotech_games:item/disc_{n}'};json.dump(model,open(OUT+f'models/item/disc_{n}.json','w'),indent=1)
 # ---------------------------------------------------------------- запись
-SZ=512;im,pos,used=pack(S,SZ,SZ);os.makedirs(OUT+'textures/gui',exist_ok=True);im.save(OUT+'textures/gui/games.png')
-j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Sprite;','import com.retrotech.games.RetroGames;','import net.minecraft.client.Minecraft;','import net.minecraft.resources.ResourceLocation;','','/** Картинки в textures/gui/games.png. Файл создаёт tools/games/gen_games_gui.py — руками не править. */','final class GamesArt {','    static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroGames.MODID, "textures/gui/games.png");',f'    static final int SIZE = {SZ}, DISC_SHELL = 0x{SHELL};','','    private static Sprite s(int u, int v, int w, int h) {','        return new Sprite(u, v, w, h, TEX, SIZE);','    }','']
+SZ=1024;im,pos,used=pack(S,SZ,SZ);os.makedirs(OUT+'textures/gui',exist_ok=True);im.save(OUT+'textures/gui/games.png')
+j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Sprite;','import com.retrotech.games.RetroGames;','import net.minecraft.client.Minecraft;','import net.minecraft.resources.ResourceLocation;','','/** Картинки в textures/gui/games.png. Файл создаёт tools/games/gen_games_gui.py — руками не править. */','final class GamesArt {','    static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroGames.MODID, "textures/gui/games.png");',f'    static final int SIZE = {SZ};','','    private static Sprite s(int u, int v, int w, int h) {','        return new Sprite(u, v, w, h, TEX, SIZE);','    }','']
 for n in S:
     if not n[-1].isdigit():x=pos[n];j.append(f'    static final Sprite {n} = s({x[0]}, {x[1]}, {x[2]}, {x[3]});')
 arr=lambda b,k:'{'+', '.join(f's({", ".join(map(str,pos[f"{b}_{i}"]))})' for i in range(k))+'}'
-j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = '+arr('SOON',4)+';')
-j.append('    /** С русскими и с английскими надписями на машинах. */');j+=[f'    private static final Sprite[] {b} = {arr(b,2)};' for b in('COVER','HERO','THUMB')]
+j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = '+arr('SOON',2)+';')
+j.append('    /** По играм: значок на стол, цветная тень под текст баннера. */');j+=[f'    static final Sprite[] {b} = {arr(b,3)};' for b in('DISC','SHADE')]
+j.append('    /** 0 и 1 — «Фабрика» с русскими и с английскими надписями на машинах, дальше — остальные игры. */');j+=[f'    private static final Sprite[] {b} = {arr(b,4)};' for b in('COVER','HERO','THUMB')]
 j+=['','    static boolean russian() {','        return Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");','    }']
-for b in('cover','hero','thumb'):j+=['',f'    static Sprite {b}() {{',f'        return {b.upper()}[russian() ? 0 : 1];','    }']
+j+=['','    private static int at(int game) {','        return game > 0 ? game + 1 : russian() ? 0 : 1;','    }']
+for b in('cover','hero','thumb'):j+=['',f'    static Sprite {b}(int game) {{',f'        return {b.upper()}[at(game)];','    }']
 j+=['','    private GamesArt() {}','}']
 os.makedirs(os.path.dirname(JAVA),exist_ok=True);open(JAVA,'w',encoding='utf-8').write('\n'.join(j)+'\n');print('занято',used,'из',SZ)
-bg=Image.new('RGBA',(SZ,used+80),(236,236,242,255));bg.alpha_composite(im.crop((0,0,SZ,used)));bg.alpha_composite(Image.open(OUT+'textures/item/disc_cakes.png'),(4,used+8));bg.resize((SZ*3,(used+80)*3),0).save('/tmp/g4/_gui.png')
+bg=Image.new('RGBA',(SZ,used+80),(236,236,242,255));bg.alpha_composite(im.crop((0,0,SZ,used)))
+for i,n in enumerate(DISCS):bg.alpha_composite(Image.open(OUT+f'textures/item/disc_{n}.png'),(4+i*70,used+8))
+bg.save('/tmp/rt_gui.png')

@@ -1,5 +1,7 @@
 package com.retrotech.games.cakes;
 
+import com.retrotech.games.engine.*;
+
 import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.OutputStream;
@@ -51,7 +53,7 @@ public final class Movie {
     /** Играть мышкой, пока идёт смена (но не дольше sec); wrong — на каком по счёту нажатии ошибиться. */
     static void play(double sec, double react, int wrong) throws Exception {
         int n = 0, aim = -1;
-        for (int i = 0; i < sec * 30 && Shots.g.screen() == Game.Screen.RUN; i++) {
+        for (int i = 0; i < sec * 30 && Shots.g.screen() == Shell.Screen.RUN; i++) {
             Rules r = Shots.g.rules();
             int need = -1;
             for (int s = 0; s < 3 && need < 0; s++) if (r.waiting(s)) {
@@ -75,7 +77,7 @@ public final class Movie {
         }
     }
 
-    static void until(Game.Screen s, double max) throws Exception {
+    static void until(Shell.Screen s, double max) throws Exception {
         for (int i = 0; i < max * 30 && Shots.g.screen() != s; i++) frame();
     }
 
@@ -85,18 +87,18 @@ public final class Movie {
         Shots.host.scores.add(new Host.Score("Zanked", 310, 4));
         idle(3.4);
         clickAt(246, 249);
-        until(Game.Screen.RUN, 10);
+        until(Shell.Screen.RUN, 10);
         play(60, 0.22, -1);
-        until(Game.Screen.SUMMARY, 12);
+        until(Shell.Screen.SUMMARY, 12);
         idle(2.6);
         clickAt(244, 241);
-        until(Game.Screen.RUN, 10);
+        until(Shell.Screen.RUN, 10);
         play(6, 0.12, -1);
         Shots.g.jump(4);
-        until(Game.Screen.RUN, 10);
+        until(Shell.Screen.RUN, 10);
         play(15, 0.05, 14);
         play(60, 0.03, -1);
-        until(Game.Screen.SUMMARY, 12);
+        until(Shell.Screen.SUMMARY, 12);
         idle(3);
         out.flush();
         Files.write(Path.of(a[1]), Shots.host.log);

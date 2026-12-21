@@ -1,9 +1,10 @@
 #!/bin/bash
-# Собрать ядро «Фабрики тортов» вместе с программным рендером и запустить класс проверки: run.sh Shots <куда> ru
+# Собрать игры вместе с программным рендером и запустить класс проверки: run.sh cakes.Shots <куда> ru
 set -e
 cd "$(dirname "$0")/../../.."
-O=${TMPDIR:-/tmp}/rt_cakes; mkdir -p "$O"
-unset JAVA_TOOL_OPTIONS
-javac -nowarn -encoding UTF-8 -d "$O" src/games/java/com/retrotech/games/cakes/*.java tools/games/preview/com/retrotech/games/cakes/*.java
+O=${TMPDIR:-/tmp}/rt_games; mkdir -p "$O"
+unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
+S=src/games/java/com/retrotech/games; P=tools/games/preview/com/retrotech/games
+javac -nowarn -encoding UTF-8 -d "$O" $(ls $S/{engine,cakes,lids,granny}/*.java $P/{engine,cakes,lids,granny}/*.java 2>/dev/null)
 C=$1; shift
-java -Dstdout.encoding=UTF-8 -Dfile.encoding=UTF-8 -cp "$O" com.retrotech.games.cakes.$C src/games/resources/assets/retrotech_games "$@"
+exec java -Dstdout.encoding=UTF-8 -Dfile.encoding=UTF-8 -cp "$O" com.retrotech.games.$C src/games/resources/assets/retrotech_games "$@"

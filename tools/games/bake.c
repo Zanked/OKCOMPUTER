@@ -25,6 +25,6 @@ void light(int n,const float*p,const float*nrm,const float*sun,float soft,int ns
  for(int i=0;i<n;i++){unsigned s=2463534242u^(unsigned)(i*2654435761u);if(!s)s=1;const float*q=p+i*3,*m=nrm+i*3;float o[3];for(int k=0;k<3;k++)o[k]=q[k]+m[k]*.012f;
   float lit=0,nl=m[0]*sun[0]+m[1]*sun[1]+m[2]*sun[2];if(nl>0)for(int j=0;j<ns;j++){float d[3];for(int k=0;k<3;k++)d[k]=sun[k]+(rnd(&s)*2-1)*soft;float t;if(hit(o,d,60,&t,1)<0)lit+=1;}
   float occ=0,b[3]={0,0,0};float a[3]={fabsf(m[0])>.9f?0.f:1.f,fabsf(m[0])>.9f?1.f:0.f,0},x[3],y[3];x[0]=a[1]*m[2]-a[2]*m[1];x[1]=a[2]*m[0]-a[0]*m[2];x[2]=a[0]*m[1]-a[1]*m[0];float l=1/sqrtf(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]);for(int k=0;k<3;k++)x[k]*=l;y[0]=m[1]*x[2]-m[2]*x[1];y[1]=m[2]*x[0]-m[0]*x[2];y[2]=m[0]*x[1]-m[1]*x[0];
-  for(int j=0;j<na;j++){float u=(j+rnd(&s))/na,v=rnd(&s)*6.2831853f,r=sqrtf(u),z=sqrtf(1-u),d[3];for(int k=0;k<3;k++)d[k]=x[k]*r*cosf(v)+y[k]*r*sinf(v)+m[k]*z;float t;int h=hit(o,d,R*2.2f,&t,0);if(h>=0){float w=t<R?1-t/R:0;occ+=w;float w2=1-t/(R*2.2f);for(int k=0;k<3;k++)b[k]+=albT[h*3+k]*w2;}}
+  for(int j=0;j<na;j++){float u=(j+rnd(&s))/na,v=rnd(&s)*6.2831853f,r=sqrtf(u),z=sqrtf(u<1?1-u:0),d[3];for(int k=0;k<3;k++)d[k]=x[k]*r*cosf(v)+y[k]*r*sinf(v)+m[k]*z;float t;int h=hit(o,d,R*2.2f,&t,0);if(h>=0){float w=t<R?1-t/R:0;occ+=w;float w2=1-t/(R*2.2f);for(int k=0;k<3;k++)b[k]+=albT[h*3+k]*w2;}}
   out[i*5]=ns?lit/ns:0;out[i*5+1]=occ/na;for(int k=0;k<3;k++)out[i*5+2+k]=b[k]/na;}
 }

@@ -12,11 +12,11 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.retrotech.client.os.GlLayer;
 import com.retrotech.client.os.SpriteBatch;
 import com.retrotech.games.RetroGames;
-import com.retrotech.games.cakes.Art;
-import com.retrotech.games.cakes.Cam;
-import com.retrotech.games.cakes.Model;
-import com.retrotech.games.cakes.Spr;
-import com.retrotech.games.cakes.Stage;
+import com.retrotech.games.engine.Art;
+import com.retrotech.games.engine.Cam;
+import com.retrotech.games.engine.Model;
+import com.retrotech.games.engine.Spr;
+import com.retrotech.games.engine.Stage;
 import java.nio.ByteBuffer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -35,11 +35,12 @@ import org.lwjgl.system.MemoryUtil;
  * кладётся на монитор одной картинкой, интерфейс поверх — одним пакетом спрайтов.
  */
 final class GlStage implements Stage {
-    private static final ResourceLocation SCENE = RetroGames.id("textures/cakes/scene.png"), UI = RetroGames.id("textures/cakes/ui.png");
+    private static final ResourceLocation UI = RetroGames.id("textures/ui.png");
     /** Экранчик один на все запуски: буфер кадра заново не создаём. */
     private static final GlLayer LAYER = new GlLayer(Cam.W, Cam.H);
 
     private final Model model;
+    private final ResourceLocation scene;
     private final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 15);
     private int vao, vbo;
     private GuiGraphics out, in;
@@ -50,10 +51,11 @@ final class GlStage implements Stage {
     private boolean open, blending, depthWas, cullWas;
     private BufferBuilder quads;
 
-    GlStage(Model model) {
+    GlStage(Model model, ResourceLocation scene) {
         this.model = model;
+        this.scene = scene;
         var tm = Minecraft.getInstance().getTextureManager();
-        tm.getTexture(SCENE);                                   // картинки — сразу, пока экран ещё тёмный
+        tm.getTexture(scene);                                   // картинки — сразу, пока экран ещё тёмный
         tm.getTexture(UI);
         ByteBuffer b = MemoryUtil.memAlloc(model.data.length * 4);
         try {
@@ -98,7 +100,7 @@ final class GlStage implements Stage {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         RenderSystem.setShaderColor(1, 1, 1, 1);
-        RenderSystem.setShaderTexture(0, SCENE);
+        RenderSystem.setShaderTexture(0, scene);
         blending = false;
         shader = GameRenderer.getPositionTexShader();
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, proj, Minecraft.getInstance().getWindow());

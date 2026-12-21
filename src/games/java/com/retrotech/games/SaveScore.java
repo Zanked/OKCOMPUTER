@@ -26,16 +26,20 @@ public record SaveScore(BlockPos pos, int coins, int shift) implements CustomPac
         r.playToServer(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> p.save(ctx)));
     }
 
-    /** Больше этого за столько смен не набрать (заведомо с запасом): явную подделку на диск не пишем. */
-    static int limit(int shift) {
-        return shift * (10 * 60 + 60 + 25);
+    /** Больше этого за столько уровней не набрать (заведомо с запасом): явную подделку на диск не пишем. */
+    static int limit(String game, int level) {
+        return level * switch (game) {
+            case RetroGames.LIDS -> 9 * 30 + 2 * 30 + 60 + 25 + 40 * 5;          // девять пар, золото, время, память, воришка
+            case RetroGames.GRANNY -> 5 * 15 + 5 * 10 + 20;                      // слои, запас попыток, серия
+            default -> 10 * 60 + 60 + 25;
+        };
     }
 
     private void save(IPayloadContext ctx) {
-        if (coins <= 0 || shift <= 0 || shift > 10_000 || coins > limit(shift) || ModNetwork.nearComputer(ctx, pos) == null) return;
+        if (coins <= 0 || shift <= 0 || shift > 10_000 || ModNetwork.nearComputer(ctx, pos) == null) return;
         if (!(ctx.player().level().getBlockEntity(pos) instanceof ComputerBlockEntity be)) return;
         ItemStack disc = be.disc();
-        if (!(disc.getItem() instanceof DiscItem)) return;
+        if (!(disc.getItem() instanceof DiscItem item) || coins > limit(item.program(disc), shift)) return;
         Map<UUID, Long> last = LAST.computeIfAbsent(ctx.player().getServer(), s -> new java.util.HashMap<>());
         long now = ctx.player().level().getGameTime();
         Long was = last.put(ctx.player().getUUID(), now);

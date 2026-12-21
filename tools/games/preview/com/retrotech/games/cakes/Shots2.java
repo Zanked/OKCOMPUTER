@@ -1,8 +1,10 @@
 package com.retrotech.games.cakes;
 
+import com.retrotech.games.engine.*;
+
 /** Снимки редких экранов: бирки, золото, пустые бирки, перемешанный пульт, ошибка, проигрыш, пауза, справка, рекорды. */
 public final class Shots2 {
-    static void to(Game.Screen s, float max) {
+    static void to(Shell.Screen s, float max) {
         for (float t = 0; t < max && Shots.g.screen() != s; t += Shots.DT) Shots.run(Shots.DT / 2);
     }
 
@@ -46,7 +48,7 @@ public final class Shots2 {
             g.jump(sh);
             Shots.mx = 420;
             Shots.my = 240;
-            to(Game.Screen.RUN, 10);
+            to(Shell.Screen.RUN, 10);
             for (int k = 0; k < (sh == 4 ? 40 : 3); k++) {
                 Shots.run(1.6F);
                 if (sh == 4 && g.rules().newest() != null && g.rules().newest().gold && !g.rules().moving) break;
@@ -56,7 +58,7 @@ public final class Shots2 {
             save("shift" + sh);
         }
         g.jump(3);
-        to(Game.Screen.RUN, 10);
+        to(Shell.Screen.RUN, 10);
         Shots.run(1.5F);
         Shots.serve(true);
         Shots.run(1.7F);
@@ -71,10 +73,10 @@ public final class Shots2 {
         Shots.run(0.3F);
         save("pause");
         g.escape();
-        to(Game.Screen.LOST, 120);
+        to(Shell.Screen.LOST, 120);
         Shots.run(1.2F);
         save("lost");
-        to(Game.Screen.OVER, 10);
+        to(Shell.Screen.OVER, 10);
         Shots.run(1.2F);
         save("over");
     }

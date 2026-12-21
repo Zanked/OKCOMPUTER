@@ -1,5 +1,7 @@
 package com.retrotech.games.cakes;
 
+import static com.retrotech.games.engine.Motion.ease;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -236,10 +238,6 @@ final class Rules {
         steps++;
         ev.moving();
         if (shift.shuffle && spawned > 1 && spawned % 3 == 2 && at(0) != null) shuffle();
-    }
-
-    static float ease(float t) {
-        return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t);
     }
 
     private void move(float dt) {

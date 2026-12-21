@@ -103,6 +103,21 @@ def cake(s,p,shape='round',r=.72,body=(('s',5,'van'),('c',2,'van'),('s',5,'van')
         y+=ice_h
     return y
 def ring(r,n,ph=0):return [(r*math.cos((i+ph)/n*2*math.pi),r*math.sin((i+ph)/n*2*math.pi)) for i in range(n)]
+# ---------------------------------------------------------------- лица котиков
+def eyes(T,kind,line=None):
+    """лицо: 0 обычное, 1 моргает, 2 радуется, 3 жмурится от досады, 4 сердится"""
+    if kind==0:return T
+    T=T.copy();fur=[T[y,75].copy() for y in range(20)];dk=rgb('2E2430');skin=lambda x,y:T[y,81 if x<80 else 79]
+    ey=[(x,y) for x in(76,77,82,83) for y in(13,14,15)]
+    base={y:T[y,78].copy() if y<16 else T[y,75].copy() for y in range(12,17)}
+    if kind in(1,2,3):
+        for x,y in ey:T[y,x]=base[y]
+    if kind==1:pts=[(76,15),(77,15),(82,15),(83,15)]
+    elif kind==2:pts=[(75,15),(76,14),(77,14),(78,15),(81,15),(82,14),(83,14),(84,15)]
+    elif kind==3:pts=[(75,13),(76,14),(77,14),(75,15),(84,13),(83,14),(82,14),(84,15)]
+    else:pts=[(75,11),(76,12),(77,12),(78,13),(84,11),(83,12),(82,12),(81,13)]
+    for x,y in pts:T[y,x,:3]=dk if line is None else rgb(line)
+    return T
 # ---------------------------------------------------------------- повара
 def hat(s,parts,tilt=0,k=1):
     M,t=parts['head'];M=M@rz(tilt);w=speck('FFFFFF',[-10,-5],7,p=.3);b=flat('E9E4F0')
@@ -177,3 +192,30 @@ def cloche(s,p,k=1,tilt=(0,0,0),face=True,sleep=True,c='D7DDEC'):
         for sx in(-1,1):s.box((sx*.17-.055)*k,.235*k,z-.06*k,(sx*.17+.055)*k,.262*k,z,d,M=M,o=p);s.box((sx*.29-.04)*k,.17*k,z-.14*k,(sx*.29+.04)*k,.2*k,z-.045*k,flat('FF9DB4'),M=M,o=p)
         for a0,b0,a1,b1 in((-.06,.165,-.038,.2),(-.045,.15,-.012,.172),(-.015,.165,.015,.2),(.012,.15,.045,.172),(.038,.165,.06,.2)):s.box(a0*k,b0*k,z-.02*k,a1*k,b1*k,z+.02*k,d,M=M,o=p)
 def plate(s,p,k=1,c='FFFFFF'):s.frus(.42*k,.56*k,0,.05*k,flat(rgb(c)*.94),flat(c),n=20,o=p);s.frus(.38*k,.38*k,.05*k,.053*k,flat('E6DDEE'),flat('F1EAF6'),n=20,o=p)
+# ---------------------------------------------------------------- крышка-котик по частям: начало координат — центр ободка
+LK=.98;LC='D7DDEC'
+FACES=('sleep','peek','wow','happy','sad','tick')
+def dome(s,k=LK,c=LC):
+    b=rgb(c);R=.5*k;s.frus(R*1.12,R*1.12,0,.045*k,flat(b*.86),flat(b*1.04),flat(b*.6),n=20);A=np.linspace(0,math.pi/2,7)
+    for i in range(6):
+        a0,a1=A[i],A[i+1];sh=[.88,1.0,1.07,1.12,1.13,1.15][i];s.frus(R*math.cos(a0),R*math.cos(a1),.045*k+R*.92*math.sin(a0),.045*k+R*.92*math.sin(a1),flat(np.minimum(255,b*sh)),None,flat(b*.55) if i==0 else None,n=16)
+    s.ball(.07*k,flat('FFD23F'),n=8,m=4,o=(0,.56*k,0))
+def lear(s,sx,k=LK,c=LC):
+    b=rgb(c)
+    for w,y0,y1 in((.13,.40,.48),(.095,.48,.55),(.055,.55,.61)):s.box((sx*.27-w)*k,y0*k,-.05*k,(sx*.27+w)*k,y1*k,.05*k,flat(np.minimum(255,b*1.05)));s.box((sx*.27-w*.5)*k,y0*k,.05*k,(sx*.27+w*.5)*k,(y1-.015)*k,.058*k,flat('FFB3C6'))
+def lface(s,kind,k=LK):
+    """мордочка из брусочков: sleep, peek, wow, happy, sad, tick"""
+    d=flat('5A4F7C');z=.462*k;w=flat('FFFFFF')
+    def b(x0,y0,x1,y1,t=d,q0=.06,q1=0.):s.box(x0*k,y0*k,z-q0*k,x1*k,y1*k,z+q1*k,t)
+    for sx in(-1,1):
+        s.box((sx*.29-.04)*k,.17*k,z-.14*k,(sx*.29+.04)*k,.2*k,z-.045*k,flat('FF9DB4'));c=sx*.17
+        if kind=='sleep' or kind=='peek' and sx<0:b(c-.055,.235,c+.055,.262)
+        elif kind in('wow','peek'):b(c-.05,.205,c+.05,.325,d,.09,.004);b(c-.03,.275,c+.005,.31,w,.06,.012)
+        elif kind=='happy':b(c-.06,.225,c-.03,.255);b(c-.035,.25,c+.035,.28);b(c+.03,.225,c+.06,.255)
+        elif kind=='tick':                                                  # зажмурилась: > <
+            for q,o in((0,-.045),(1,0),(2,.04),(3,0),(4,-.045)):b(c-sx*o-.022,.215+q*.024,c-sx*o+.022,.243+q*.024)
+        elif kind=='sad':b(c-.05,.215,c+.05,.30,d,.09,.004);b(c-.03,.265,c,.29,w,.06,.012);b(c-sx*.045-.03,.325,c-sx*.045+.03,.35);b(c+sx*.02-.03,.31,c+sx*.02+.03,.335)
+    if kind=='wow':b(-.035,.13,.035,.19,d,.03,.02);b(-.018,.145,.018,.175,flat('FF8FA8'),.0,.028)
+    elif kind=='sad':b(-.05,.16,.05,.178,d,.02,.02);b(-.065,.142,-.04,.166,d,.02,.02);b(.04,.142,.065,.166,d,.02,.02)
+    else:
+        for a0,b0,a1,b1 in((-.06,.165,-.038,.2),(-.045,.15,-.012,.172),(-.015,.165,.015,.2),(.012,.15,.045,.172),(.038,.165,.06,.2)):b(a0,b0,a1,b1,d,.02,.02)

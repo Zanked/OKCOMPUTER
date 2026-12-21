@@ -194,11 +194,39 @@ public class ShotsMod {
             }
         });
         wait(1, () -> shot("creative"));
+        if (net.neoforged.fml.ModList.get().isLoaded("cash")) money();
         step("done", () -> {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
         });
         LOG.info("SHOTS script: {} steps, language {}", steps.size(), lang);
+    }
+
+    /** Мод «Деньги», если его положили в run-shots/mods: автоматы и банкомат вблизи. */
+    private void money() {
+        step("close creative", () -> mc.setScreen(null));
+        server("money machines", (lv, p) -> {
+            p.getInventory().clearContent();
+            BlockPos b = pos.offset(0, -1, -26);
+            for (int x = -4; x <= 5; x++) for (int y = -1; y < 4; y++) lv.setBlock(b.offset(x, y, 1), Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+            String[] put = {"cash:vending_sky", "cash:atm_sky", "cash:vending_sakura", "cash:atm_cream"};
+            int[] at = {-3, -1, 1, 3};
+            for (int i = 0; i < put.length; i++) {
+                var st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(put[i])).defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH);
+                var half = net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF;
+                lv.setBlock(b.offset(at[i], 0, 0), st.setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER), 3);
+                lv.setBlock(b.offset(at[i], 1, 0), st.setValue(half, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            }
+            p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() - 4.2, 0, 2);
+        });
+        wait(3, () -> shot("money_row"));
+        server("closer", (lv, p) -> p.teleportTo(lv, pos.getX() - 2.5, pos.getY() - 1, pos.getZ() - 28.0, 0, 6));
+        wait(1.5, () -> shot("money_vending"));
+        server("closer", (lv, p) -> p.teleportTo(lv, pos.getX() - 0.5, pos.getY() - 1, pos.getZ() - 27.6, 0, 6));
+        wait(1.5, () -> shot("money_atm"));
+        server("aside", (lv, p) -> p.teleportTo(lv, pos.getX() - 5.5, pos.getY() - 1, pos.getZ() - 28.6, -40, 8));
+        wait(1.5, () -> shot("money_side"));
     }
 
     // ------------------------------------------------------------------ движок шагов

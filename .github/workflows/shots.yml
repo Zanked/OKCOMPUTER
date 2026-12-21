@@ -23,6 +23,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Screen without a monitor, OpenGL without a video card
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: The money mod, to look at its machines too
+        run: |
+          (cd cash && ./gradlew build -q)
+          mkdir -p run-shots/mods && cp cash/build/libs/cash-1*.jar run-shots/mods/ && ls -la run-shots/mods
       - name: Play
         shell: bash
         env:
@@ -43,4 +47,23 @@ jobs:
           for f in run-shots/shots/*.png; do
             n=$(basename "$f" .png); convert "$f" -quality 82 "/tmp/$n.jpg"
             echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+
+  jars:
+    # готовые моды — тоже строками в журнал (JAR), чтобы забрать их без скачивания артефактов
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build
+        run: ./gradlew build -q
+      - name: Print
+        run: |
+          for f in build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar; do
+            echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"
+            base64 -w 8000 "$f" | sed 's/^/JARDATA /'
           done

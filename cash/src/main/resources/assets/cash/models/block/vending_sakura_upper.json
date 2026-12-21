@@ -1,5 +1,85 @@
 {
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:solid",
+ "ambientocclusion": false,
  "textures": {
-  "particle": "cash:block/vending_sakura"
- }
+  "particle": "cash:block/vending_sakura",
+  "t": "cash:block/vending_sakura"
+ },
+ "elements": [
+  {
+   "name": "sign",
+   "from": [
+    0.5,
+    16.0,
+    1.5
+   ],
+   "to": [
+    15.5,
+    21.5,
+    11.0
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      4.0,
+      6.875,
+      8.0,
+      8.375
+     ],
+     "texture": "#t"
+    },
+    "south": {
+     "uv": [
+      6.75,
+      9.375,
+      7.0,
+      9.625
+     ],
+     "texture": "#t"
+    },
+    "east": {
+     "uv": [
+      6.75,
+      9.375,
+      7.0,
+      9.625
+     ],
+     "texture": "#t"
+    },
+    "west": {
+     "uv": [
+      6.75,
+      9.375,
+      7.0,
+      9.625
+     ],
+     "texture": "#t"
+    },
+    "up": {
+     "uv": [
+      11.0,
+      6.875,
+      15.0,
+      7.375
+     ],
+     "texture": "#t"
+    },
+    "down": {
+     "uv": [
+      7.0,
+      9.375,
+      7.25,
+      9.625
+     ],
+     "texture": "#t"
+    }
+   },
+   "neoforge_data": {
+    "block_light": 12,
+    "sky_light": 15,
+    "ambient_occlusion": false
+   }
+  }
+ ]
 }

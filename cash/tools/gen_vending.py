@@ -31,17 +31,19 @@ def drink(t, x, y, c, bottle):
         col = mix(c, WHT, 0.7) if j == 3 else c
         t.p(x, y + j, lit(col, 0.3)); t.p(x + 1, y + j, col); t.p(x + 2, y + j, tone(col, 0.8))
 
-@P("window", 26, 30)
+WH = 38                                                                      # высота витрины в пикселях (19 ед. модели)
+@P("window", 26, WH)
 def _(t, x, y, b, a, d):
-    """ниша витрины: светлый подсвеченный интерьер, три полки по 6 напитков"""
-    for j in range(30):
+    """ниша витрины: светлый подсвеченный интерьер и пустые полки (товары настраивают в игре, рисовать напитки не надо)"""
+    for j in range(WH):
         for i in range(26): t.p(x + i, y + j, (238, 240, 244) if j > 1 else (255, 253, 240))
     for i in range(26): t.p(x + i, y + 2, (214, 218, 226))                 # тень под лампой
-    for r, bottom in enumerate((9, 19, 29)):
-        for k in range(6):
-            drink(t, x + 2 + k * 4, y + bottom - 6, DRINKS[(r * 3 + k * 5) % len(DRINKS)], (k + r) % 3 == 1)
-        for i in range(26): t.p(x + i, y + bottom, (200, 204, 214))      # полка
-    for j in range(30): t.p(x, y + j, tone((238, 240, 244), 0.88)); t.p(x + 25, y + j, tone((238, 240, 244), 0.92))
+    for bottom in (11, 21, 31, 37):
+        for i in range(26):
+            t.p(x + i, y + bottom, (200, 204, 214))                          # полка
+            if bottom < 37: t.p(x + i, y + bottom + 1, (226, 228, 236))      # тень от полки
+        for k in range(6): t.p(x + 3 + k * 4, y + bottom, (236, 238, 244)); t.p(x + 4 + k * 4, y + bottom, (236, 238, 244))   # ценники
+    for j in range(WH): t.p(x, y + j, tone((238, 240, 244), 0.88)); t.p(x + 25, y + j, tone((238, 240, 244), 0.92))
 @P("strip", 26, 2)
 def _(t, x, y, b, a, d):
     """полоса кнопок выбора: белая, под каждым напитком подсвеченная кнопка"""
@@ -61,22 +63,25 @@ def _(t, x, y, b, a, d):
     for i in range(18):                                                      # волна акцента
         h = 2 + round(1.5 * (1 + __import__("math").sin(i / 2.6)))
         for j in range(h): t.p(x + 3 + i, y + 11 - j, b)
-    t.rect(x + 6, y + 3, 3, 5, (214, 64, 70)); t.rect(x + 10, y + 3, 3, 5, (80, 130, 220)); t.rect(x + 14, y + 3, 3, 5, (110, 190, 90))
-    for k, c in ((6, (214, 64, 70)), (10, (80, 130, 220)), (14, (110, 190, 90))):
-        t.p(x + k, y + 3, lit(c, 0.5)); t.p(x + k + 2, y + 7, tone(c, 0.8))
-        for i in range(3): t.p(x + k + i, y + 5, mix(c, WHT, 0.7))
+    coin = (242, 196, 70)                                                    # монета вместо банок
+    for j in range(2, 8):
+        for i in range(10, 16):
+            if (i in (10, 15) and j in (2, 7)): continue
+            t.p(x + i, y + j, coin if i < 14 else tone(coin, 0.82))
+    for j in range(3, 7): t.p(x + 12, y + j, tone(coin, 0.65))
+    t.p(x + 11, y + 3, lit(coin, 0.6))
     t.rect(x + 24, y + 11, 4, 2, (40, 42, 52))                               # возврат сдачи
     for i in range(32): t.p(x + i, y + 19, tone(b, 0.75))
 @P("top_f", 32, 4)
 def _(t, x, y, b, a, d):
     soft(t, x, y, 32, 4, b, 0.1, -0.05)
     for i in range(2, 30): t.p(x + i, y + 3, tone(b, 0.85))
-@P("pillar", 3, 30)
+@P("pillar", 3, WH)
 def _(t, x, y, b, a, d):
-    for j in range(30): t.p(x, y + j, lit(b, 0.2)); t.p(x + 1, y + j, b); t.p(x + 2, y + j, tone(b, 0.86))
-@P("inner_side", 2, 30)
+    for j in range(WH): t.p(x, y + j, lit(b, 0.2)); t.p(x + 1, y + j, b); t.p(x + 2, y + j, tone(b, 0.86))
+@P("inner_side", 2, WH)
 def _(t, x, y, b, a, d):
-    for j in range(30): t.p(x, y + j, (214, 218, 226)); t.p(x + 1, y + j, (226, 228, 234))
+    for j in range(WH): t.p(x, y + j, (214, 218, 226)); t.p(x + 1, y + j, (226, 228, 234))
 @P("side", 24, 55)
 def _(t, x, y, b, a, d):
     """бок: свой крупный рисунок — светлый круг с бутылкой и косые полосы"""
@@ -88,14 +93,11 @@ def _(t, x, y, b, a, d):
             dd = math.hypot(i - cx + 0.5, j - cy + 0.5)
             if dd <= r: t.p(x + i, y + j, (250, 250, 250))
             elif dd <= r + 1: t.p(x + i, y + j, tone(b, 0.85))
-    for j in range(11, 26):                                                  # бутылка в круге
-        w = 1 if j < 14 else 3
-        for i in range(12 - w // 2 - (1 if w == 3 else 0), 12 + w // 2 + (1 if w == 3 else 0) - (0 if w == 3 else 0)):
-            pass
-    for j in range(8, 25):
-        half = 0 if j < 13 else 1 if j < 15 else 2
-        for i in range(12 - half - 1, 12 + half + 1):
-            t.p(x + i, y + j, b if j not in (17, 18) else mix(b, WHT, 0.6))
+    for j in range(8, 25):                                                   # в круге — монета с прорезью
+        for i in range(24):
+            dd = math.hypot(i - cx + 0.5, j - cy + 0.5 - 0.0)
+            if dd <= 5.2: t.p(x + i, y + j, b if dd > 3.6 else mix(b, WHT, 0.35))
+    for j in range(12, 21): t.p(x + 11, y + j, tone(b, 0.8)); t.p(x + 12, y + j, tone(b, 0.8))
     for k in range(3):                                                       # косые полосы внизу
         for j in range(30, 52):
             i = (j - 30) // 2 + k * 6 - 4
@@ -111,6 +113,20 @@ def _(t, x, y, b, a, d):
 def _(t, x, y, b, a, d):
     soft(t, x, y, 32, 24, tone(b, 0.97), 0.03, -0.03)
     for i in range(2, 30): t.p(x + i, y + 2, tone(b, 0.9)); t.p(x + i, y + 21, tone(b, 0.9))
+@P("sign", 32, 12)
+def _(t, x, y, b, a, d):
+    """вывеска: светлая табличка в рамке цвета автомата, монета и три строки"""
+    soft(t, x, y, 32, 12, b, 0.08, -0.06)
+    t.rect(x + 2, y + 2, 28, 8, (250, 250, 250))
+    for i in range(2, 30): t.p(x + i, y + 9, (222, 224, 230))
+    coin = (242, 196, 70)
+    for j in range(3, 9):
+        for i in range(4, 10):
+            if i in (4, 9) and j in (3, 8): continue
+            t.p(x + i, y + j, coin if i < 9 else tone(coin, 0.82))
+    for j in range(4, 8): t.p(x + 7, y + j, tone(coin, 0.65))
+    for k, w in enumerate((14, 10, 12)):
+        for i in range(w): t.p(x + 12 + i, y + 3 + k * 2, a if k == 0 else (200, 204, 214))
 @P("tray", 20, 6)
 def _(t, x, y, b, a, d):
     t.rect(x, y, 20, 6, (60, 62, 72))
@@ -163,23 +179,32 @@ def atlas(name):
     return t.img
 
 def build():
-    """два блока, во всю ширину и почти на всю глубину (как японские автоматы): корпус, рама фасада, ниша витрины
-    с тремя полосами кнопок, нижняя панель со щитом, монетоприёмник, лоток, цоколь"""
+    """два блока в полный рост (32 ед.), во всю ширину и почти на всю глубину: корпус, рама фасада, ниша витрины
+    с четырьмя полками и полосами кнопок, нижняя панель со щитом, монетоприёмник, лоток, цоколь"""
     return [
-        E("kick", (0.5, 0, 3.0), (15.5, 0.8, 15.0), {k: F("kick") for k in ("north", "south", "east", "west", "down")}),
-        E("core", (0, 0.8, 3.5), (16, 28, 15.5), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
+        E("kick", (0.5, 0, 1.0), (15.5, 0.8, 15.5), {k: F("kick") for k in ("north", "south", "east", "west", "down")}),
+        E("core", (0, 0.8, 2.0), (16, 32, 15.5), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
                                                 "up": F("top"), "down": F("dark")}),
-        E("window", (1.6, 11.0, 3.4), (14.4, 26.0, 3.5), {"north": F("window")}, extra={"shade": False,
+        E("window", (1.6, 11.0, 1.9), (14.4, 30.0, 2.0), {"north": F("window")}, extra={"shade": False,
           "neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
-        E("top_f", (0, 26.0, 2.5), (16, 28.0, 3.5), {"north": F("top_f"), "east": F("flat"), "west": F("flat"), "up": F("flat"), "down": F("dark")}),
-        E("pillar_l", (14.4, 11.0, 2.5), (16, 26.0, 3.5), {"north": F("pillar"), "east": F("flat"), "west": F("inner_side")}),
-        E("pillar_r", (0, 11.0, 2.5), (1.6, 26.0, 3.5), {"north": F("pillar"), "west": F("flat"), "east": F("inner_side")}),
-        E("lower", (0, 0.8, 2.5), (16, 11.0, 3.5), {"north": F("lower"), "east": F("flat"), "west": F("flat"), "up": F("strip_top")}),
-        E("strip1", (1.6, 11.0, 2.7), (14.4, 12.0, 3.5), {"north": F("strip"), "up": F("strip_top")}),
-        E("strip2", (1.6, 16.0, 2.7), (14.4, 17.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("strip3", (1.6, 21.0, 2.7), (14.4, 22.0, 3.5), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
-        E("coin", (2.2, 6.0, 2.2), (4.2, 9.4, 2.5), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
-        E("tray", (3.0, 1.6, 2.2), (13.0, 4.4, 2.5), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
+        E("top_f", (0, 30.0, 1.0), (16, 32.0, 2.0), {"north": F("top_f"), "east": F("flat"), "west": F("flat"), "up": F("flat"), "down": F("dark")}),
+        E("pillar_l", (14.4, 11.0, 1.0), (16, 30.0, 2.0), {"north": F("pillar"), "east": F("flat"), "west": F("inner_side")}),
+        E("pillar_r", (0, 11.0, 1.0), (1.6, 30.0, 2.0), {"north": F("pillar"), "west": F("flat"), "east": F("inner_side")}),
+        E("lower", (0, 0.8, 1.0), (16, 11.0, 2.0), {"north": F("lower"), "east": F("flat"), "west": F("flat"), "up": F("strip_top")}),
+        E("strip1", (1.6, 11.0, 1.2), (14.4, 12.0, 2.0), {"north": F("strip"), "up": F("strip_top")}),
+        E("strip2", (1.6, 14.0, 1.2), (14.4, 15.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip3", (1.6, 19.0, 1.2), (14.4, 20.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("strip4", (1.6, 24.0, 1.2), (14.4, 25.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
+        E("coin", (2.2, 6.0, 0.7), (4.2, 9.4, 1.0), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
+        E("tray", (3.0, 1.6, 0.7), (13.0, 4.4, 1.0), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
+    ]
+
+def build_sign():
+    """вывеска над автоматом: лежит в верхней половине модели и торчит выше блока (координаты 16..22), светится"""
+    return [
+        E("sign", (0.5, 16.0, 1.5), (15.5, 21.5, 11.0), {"north": F("sign"), "south": F("flat"), "east": F("flat"), "west": F("flat"),
+                                                      "up": F("top_f"), "down": F("dark")},
+          extra={"neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
     ]
 
 # ---------------------------------------------------------------- газировка (спрайты 16x)
@@ -218,11 +243,12 @@ def generate(root, mod="cash"):
         if os.path.exists(f"{A_}/models/block/{bid}.json"): os.remove(f"{A_}/models/block/{bid}.json")
         wjson(f"{A_}/models/block/{bid}_lower.json", {"parent": "minecraft:block/block", "render_type": "minecraft:solid",
               "ambientocclusion": False, "textures": tex, "elements": els})
-        wjson(f"{A_}/models/block/{bid}_upper.json", {"textures": {"particle": f"{mod}:block/{bid}"}})
+        wjson(f"{A_}/models/block/{bid}_upper.json", {"parent": "minecraft:block/block", "render_type": "minecraft:solid",
+              "ambientocclusion": False, "textures": tex, "elements": build_sign()})
         wjson(f"{A_}/models/item/{bid}.json", {"parent": f"{mod}:block/{bid}_lower", "display": {
-            "gui": {"rotation": [25, 210, 0], "translation": [0, -3.6, 0], "scale": [0.5, 0.5, 0.5]},
+            "gui": {"rotation": [25, 210, 0], "translation": [0, -3.6, 0], "scale": [0.45, 0.45, 0.45]},
             "ground": {"translation": [0, 2, 0], "scale": [0.3, 0.3, 0.3]},
-            "fixed": {"rotation": [0, 180, 0], "translation": [0, -4.5, 0], "scale": [0.46, 0.46, 0.46]},
+            "fixed": {"rotation": [0, 180, 0], "translation": [0, -3.4, 0], "scale": [0.42, 0.42, 0.42]},
             "head": {"rotation": [0, 180, 0], "scale": [0.6, 0.6, 0.6]},
             "thirdperson_righthand": {"rotation": [75, 225, 0], "translation": [0, 1.5, 1.5], "scale": [0.25, 0.25, 0.25]},
             "thirdperson_lefthand": {"rotation": [75, 225, 0], "translation": [0, 1.5, 1.5], "scale": [0.25, 0.25, 0.25]},

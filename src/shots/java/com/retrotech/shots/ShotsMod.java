@@ -1,0 +1,402 @@
+package com.retrotech.shots;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import com.retrotech.block.ComputerBlock;
+import com.retrotech.block.ComputerBlockEntity;
+import com.retrotech.client.os.MonitorView;
+import com.retrotech.client.os.OsScreen;
+import com.retrotech.config.OsConfig;
+import com.retrotech.games.RetroGames;
+import com.retrotech.games.Scores;
+import com.retrotech.registry.ModBlocks;
+import java.io.File;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
+import org.slf4j.Logger;
+
+/** Проверка в настоящей игре: создаёт мир, садится за компьютер, играет в «Фабрику тортов» и сохраняет снимки экрана. */
+@Mod(value = "retrotech_shots", dist = Dist.CLIENT)
+public class ShotsMod {
+    private static final Logger LOG = LogUtils.getLogger();
+
+    private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private long stepAt = System.nanoTime();
+    private boolean failed, started;
+    private int shots;
+    private BlockPos pos = BlockPos.ZERO;
+    /** Бот: раз в сколько секунд нажимать и верно ли. */
+    private double react;
+    private long pressedAt;
+    private boolean honest = true;
+
+    public ShotsMod(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener(this::frame);
+        script();
+    }
+
+    // ------------------------------------------------------------------ сценарий
+    private void script() {
+        String lang = System.getProperty("shots.lang", "ru_ru");
+        until("title screen", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, this::world);
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, this::build);
+        wait(4, () -> shot("world"));
+        server("disc in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RetroGames.DISC_CAKES.get())));
+        wait(1.5, () -> shot("hand"));
+        step("insert", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(0.8, () -> shot("boot"));
+        wait(5, () -> shot("lock"));
+        step("unlock", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> shot("card"));
+        step("play", () -> key(GLFW.GLFW_KEY_ENTER));
+        until("game", () -> game() != null, 10, () -> {});
+        wait(1.2, () -> shot("game_title1"));
+        wait(4, () -> shot("game_title2"));
+        step("mouse", () -> mouse(240, 248));
+        wait(0.3, () -> shot("game_title_hover"));
+        step("start", () -> click(240, 248));
+        wait(0.35, () -> shot("game_wipe"));
+        wait(1.9, () -> shot("game_intro"));
+        until("first shift", () -> "RUN".equals(screen()), 20, () -> {});
+        wait(1.6, () -> shot("game_play1"));
+        step("mouse press", () -> {                                  // первый выбор — мышью, прямо по клавише пульта
+            int k = need();
+            click(110 + k / 3 * 97 + k % 3 * 31 + 14, 290);
+        });
+        wait(0.22, () -> shot("game_press"));
+        step("bot on", () -> react = 0.5);
+        until("shift done", () -> "SUMMARY".equals(screen()), 90, () -> react = 0);
+        wait(2.6, () -> shot("game_summary"));
+        step("next", () -> key(GLFW.GLFW_KEY_ENTER));
+        until("second shift", () -> "RUN".equals(screen()), 20, () -> react = 0.4);
+        wait(7, () -> shot("game_play2"));
+        until("shift 2 done", () -> "SUMMARY".equals(screen()), 120, () -> react = 0);
+        step("next", () -> key(GLFW.GLFW_KEY_ENTER));
+        until("third shift", () -> "RUN".equals(screen()), 20, () -> react = 0.35);
+        wait(6, () -> react = 0);
+        wait(1.4, () -> shot("game_play3"));
+        step("speed", () -> speed("game"));
+        until("measured", () -> measured, 60, () -> {});
+        step("escape", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> shot("game_pause"));
+        step("resume", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        step("errors", () -> {
+            honest = false;
+            react = 0.5;
+        });
+        wait(1.2, () -> shot("game_wrong"));
+        until("lost", () -> "OVER".equals(screen()), 90, () -> react = 0);
+        wait(1.5, () -> shot("game_over"));
+        step("check scores", () -> LOG.info("SHOTS scores on the disc: {}", mc.level.getBlockEntity(pos) instanceof ComputerBlockEntity be ? Scores.of(be.disc()) : "no computer"));
+        step("menu", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(3, () -> {});
+        step("quit", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(1.5, () -> shot("desktop"));
+        step("speed", () -> speed("desktop"));
+        until("measured", () -> measured, 60, () -> {});
+        step("shop", () -> os().openId("games"));
+        wait(1.5, () -> shot("shop"));
+        step("buy", () -> window(180, 118));
+        wait(0.6, () -> shot("shop_added"));
+        wait(0.2, () -> window(30, 77));
+        wait(0.8, () -> shot("shop_catalog"));
+        wait(0.2, () -> window(30, 104));
+        wait(0.8, () -> shot("shop_cart"));
+        step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 15));
+        wait(2, () -> shot("shop_order"));
+        step("leave computer", () -> mc.setScreen(null));
+        wait(26, () -> shot("courier1"));
+        wait(3, () -> shot("courier2"));
+        wait(3, () -> shot("courier3"));
+        server("eject", (lv, p) -> ComputerBlock.ejectDisc(lv, pos, p));
+        wait(1, () -> shot("ejected"));
+        step("done", () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+        LOG.info("SHOTS script: {} steps, language {}", steps.size(), lang);
+    }
+
+    // ------------------------------------------------------------------ движок шагов
+    private void until(String name, BooleanSupplier when, double max, Runnable run) {
+        steps.add(new Step(name, when, max, run));
+    }
+
+    private void wait(double sec, Runnable run) {
+        long[] at = {0};
+        steps.add(new Step("wait", () -> {
+            if (at[0] == 0) at[0] = System.nanoTime();
+            return System.nanoTime() - at[0] > sec * 1e9;
+        }, sec + 60, run));
+    }
+
+    private void step(String name, Runnable run) {
+        steps.add(new Step(name, () -> true, 10, run));
+    }
+
+    private interface OnServer {
+        void run(ServerLevel level, ServerPlayer player);
+    }
+
+    private void server(String name, OnServer job) {
+        step(name, () -> {
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> {
+                ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
+                job.run(p.serverLevel(), p);
+            });
+        });
+    }
+
+    private void frame(RenderFrameEvent.Post e) {
+        if (!started) {
+            started = true;
+            stepAt = System.nanoTime();
+        }
+        measure();
+        try {
+            bot();
+            if (steps.isEmpty()) return;
+            Step s = steps.peek();
+            if (s.when.getAsBoolean()) {
+                steps.poll();
+                stepAt = System.nanoTime();
+                if (!s.name.equals("wait")) LOG.info("SHOTS step: {}", s.name);
+                s.run.run();
+            } else if (System.nanoTime() - stepAt > s.max * 1e9) throw new IllegalStateException("too long: " + s.name + ", screen " + mc.screen + ", game " + screen());
+        } catch (Throwable t) {
+            if (failed) return;
+            failed = true;
+            LOG.error("SHOTS FAILED", t);
+            shot("failed");
+            steps.clear();
+            step("stop", mc::stop);
+        }
+    }
+
+    private void shot(String name) {
+        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        f.getParentFile().mkdirs();
+        try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            im.writeToFile(f);
+            LOG.info("SHOTS saved {}", f.getName());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    // ------------------------------------------------------------------ мир
+    private void world() {
+        OsConfig.CAMERA.set(true);
+        mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
+    }
+
+    private void build() {
+        var srv = mc.getSingleplayerServer();
+        srv.execute(() -> {
+            ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
+            ServerLevel lv = p.serverLevel();
+            lv.setDayTime(5000);
+            lv.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, srv);
+            lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, srv);
+            BlockPos b = p.blockPosition();
+            for (int x = -4; x <= 4; x++)
+                for (int z = 1; z <= 4; z++) {
+                    lv.setBlock(b.offset(x, -1, z), Blocks.CHERRY_PLANKS.defaultBlockState(), 3);
+                    if (z == 4) for (int y = 0; y < 4; y++) lv.setBlock(b.offset(x, y, z), Blocks.BIRCH_PLANKS.defaultBlockState(), 3);
+                }
+            for (int x = -1; x <= 1; x++) lv.setBlock(b.offset(x, 0, 3), Blocks.STRIPPED_CHERRY_WOOD.defaultBlockState(), 3);
+            pos = b.offset(0, 1, 3);
+            lv.setBlock(pos, ModBlocks.COMPUTERS.get(0).get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), 3);
+            p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() + 1.2, 0, 4);
+        });
+    }
+
+    private void use() {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false));
+    }
+
+    // ------------------------------------------------------------------ ввод
+    private OsScreen os() {
+        if (mc.screen instanceof OsScreen s) return s;
+        throw new IllegalStateException("computer is not open: " + mc.screen);
+    }
+
+    private void key(int k) {
+        os().keyPressed(k, 0, 0);
+        if (mc.screen != null) mc.screen.keyReleased(k, 0, 0);
+    }
+
+    /** Точка экрана ОС -> координаты мыши в окне: обратное к настоящему переводу мода, поэтому проверяет и его. */
+    private double[] gui(double x, double y) {
+        double gx = mc.getWindow().getGuiScaledWidth() / 2.0, gy = mc.getWindow().getGuiScaledHeight() / 2.0;
+        for (int i = 0; i < 40; i++) {
+            double[] f = MonitorView.mapF(gx, gy), a = MonitorView.mapF(gx + 0.5, gy), b = MonitorView.mapF(gx, gy + 0.5);
+            if (f == null || a == null || b == null) throw new IllegalStateException("point is off the screen " + x + "," + y);
+            double ex = x - f[0], ey = y - f[1];
+            if (Math.abs(ex) + Math.abs(ey) < 0.05) break;
+            double m00 = (a[0] - f[0]) * 2, m01 = (b[0] - f[0]) * 2, m10 = (a[1] - f[1]) * 2, m11 = (b[1] - f[1]) * 2, d = m00 * m11 - m01 * m10;
+            gx += Math.max(-60, Math.min(60, (ex * m11 - ey * m01) / d));
+            gy += Math.max(-60, Math.min(60, (ey * m00 - ex * m10) / d));
+        }
+        return new double[] {gx, gy};
+    }
+
+    private void mouse(double x, double y) {
+        double[] p = gui(x, y);
+        double k = mc.getWindow().getScreenWidth() / (double) mc.getWindow().getGuiScaledWidth();
+        try {                                                         // настоящий курсор под Xvfb не ездит — ставим поля мыши
+            for (String[] n : new String[][] {{"xpos", "0"}, {"ypos", "1"}}) {
+                Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(n[0]);
+                f.setAccessible(true);
+                f.setDouble(mc.mouseHandler, p[Integer.parseInt(n[1])] * k);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void click(double x, double y) {
+        mouse(x, y);
+        double[] p = gui(x, y);
+        os().mouseClicked(p[0], p[1], 0);
+        os().mouseReleased(p[0], p[1], 0);
+    }
+
+    /** Щелчок внутри переднего окна ОС: координаты — от его левого верхнего угла. */
+    private void window(int x, int y) {
+        try {
+            Object win = call(get(os(), "windows"), "front");
+            if (win == null) throw new IllegalStateException("no open window");
+            int[] r = (int[]) call(win, "rect");
+            click(r[0] + x, r[1] + y);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // ------------------------------------------------------------------ игра (через отражение: наружу она ничего не показывает)
+    private static Object get(Object o, String name) throws ReflectiveOperationException {
+        for (Class<?> c = o.getClass(); c != null; c = c.getSuperclass())
+            for (Field f : c.getDeclaredFields())
+                if (f.getName().equals(name)) {
+                    f.setAccessible(true);
+                    return f.get(o);
+                }
+        throw new NoSuchFieldException(name);
+    }
+
+    private static Object call(Object o, String name, Object... args) throws ReflectiveOperationException {
+        for (Method m : o.getClass().getDeclaredMethods())
+            if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                m.setAccessible(true);
+                return m.invoke(o, args);
+            }
+        throw new NoSuchMethodException(name);
+    }
+
+    private Object game() {
+        try {
+            if (!(mc.screen instanceof OsScreen s)) return null;
+            Object p = get(s, "program");
+            return p == null ? null : get(p, "game");
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private String screen() {
+        try {
+            Object g = game();
+            return g == null ? "—" : String.valueOf(call(g, "screen"));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Нужная клавиша 0..8 для первой станции, которая ждёт (−1 — никакая). */
+    private int need() {
+        try {
+            Object r = call(game(), "rules");
+            for (int s = 0; s < 3; s++)
+                if ((boolean) call(r, "waiting", s)) {
+                    int[] want = (int[]) get(call(r, "at", s), "want");
+                    return s * 3 + (int) call(r, "keyOf", s, honest ? want[s] : (want[s] + 1) % 3);
+                }
+            return -1;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void bot() {
+        if (react <= 0 || !"RUN".equals(screen()) || System.nanoTime() - pressedAt < react * 1e9) return;
+        int k = need();
+        if (k < 0) return;
+        pressedAt = System.nanoTime();
+        key(new int[] {GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C}[k]);
+    }
+
+    // ------------------------------------------------------------------ скорость: сколько занимает кадр ОС
+    private String measuring;
+    private boolean measured;
+    private int frames;
+    private long spent;
+
+    private void speed(String name) {
+        measuring = name;
+        measured = false;
+        frames = 0;
+        spent = 0;
+    }
+
+    private void measure() {
+        if (measuring == null || !(mc.screen instanceof OsScreen s)) return;
+        GL11.glFinish();
+        long t = System.nanoTime();
+        s.renderMonitor(0);
+        long cpu = System.nanoTime() - t;
+        GL11.glFinish();
+        long all = System.nanoTime() - t;
+        spent += cpu;
+        if (++frames < 60) return;
+        LOG.info("SHOTS speed {}: cpu {} ms per frame, last frame with software GL {} ms, fps {}", measuring, String.format("%.3f", spent / 1e6 / frames), String.format("%.2f", all / 1e6), mc.getFps());
+        measuring = null;
+        measured = true;
+    }
+}

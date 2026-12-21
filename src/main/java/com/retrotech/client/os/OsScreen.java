@@ -854,6 +854,10 @@ public class OsScreen extends Screen {
             } else program.key(keyCode, modifiers);
             return true;
         }
+        if (disc.cardOpen() && !busy() && !shell.popoverOpen() && (keyCode == InputConstants.KEY_RETURN || keyCode == InputConstants.KEY_NUMPADENTER)) {
+            disc.play();
+            return true;
+        }
         if (keyCode == InputConstants.KEY_ESCAPE && closingAt < 0) {
             if (disc.cardOpen()) {
                 disc.closeCard();

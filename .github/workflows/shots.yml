@@ -1,0 +1,42 @@
+name: Shots
+
+# Проверка в настоящей игре: запускается только при отправке в ветку, имя которой кончается на -shots.
+# Снимки экрана печатаются в журнал (строки B64), чтобы их можно было посмотреть без скачивания.
+on:
+  push:
+    branches: ['*-shots']
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Screen without a monitor, OpenGL without a video card
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run-shots
+          printf '%s\n' 'lang:ru_ru' 'onboardAccessibility:false' 'tutorialStep:none' 'skipMultiplayerWarning:true' 'joinedFirstServer:true' 'pauseOnLostFocus:false' 'renderDistance:3' 'simulationDistance:5' 'graphicsMode:0' 'ao:true' 'maxFps:260' 'enableVsync:false' 'guiScale:2' 'renderClouds:"false"' 'mipmapLevels:0' 'entityShadows:true' > run-shots/options.txt
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+      - name: What happened
+        if: always()
+        run: |
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.retrotech|/ERROR\]|Unable to play|missing model|Missing" shots.log | cut -c1-400 | head -300 || true
+          tail -40 shots.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            n=$(basename "$f" .png); convert "$f" -quality 82 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done

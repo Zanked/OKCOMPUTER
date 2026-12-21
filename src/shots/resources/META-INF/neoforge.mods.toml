@@ -1,0 +1,17 @@
+# Только для проверки на CI: сам играет и делает снимки (см. build.gradle, -Pshots). Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="retrotech_shots"
+version="1.0.0"
+displayName="RetroTech Shots"
+description='''Dev only: plays the game on CI and takes screenshots.'''
+
+[[dependencies.retrotech_shots]]
+    modId="retrotech_games"
+    type="required"
+    versionRange="[1.0.0,)"
+    ordering="AFTER"
+    side="CLIENT"

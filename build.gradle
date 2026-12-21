@@ -146,6 +146,30 @@ neoForge {
     addModdingDependenciesTo(sourceSets.games)
 }
 
+// Проверка в настоящей игре (CI, ./gradlew -Pshots runShots): мод из src/shots сам создаёт мир, садится за компьютер,
+// играет и сохраняет снимки экрана. В обычную сборку не входит.
+if (project.hasProperty('shots')) {
+    sourceSets { shots }
+    neoForge {
+        mods {
+            retrotech_shots { sourceSet(sourceSets.shots) }
+        }
+        addModdingDependenciesTo(sourceSets.shots)
+        runs {
+            shots {
+                client()
+                gameDirectory = project.file('run-shots')
+                programArguments.addAll '--width', '1280', '--height', '800'
+            }
+        }
+        runs.named('shots') { logLevel = org.slf4j.event.Level.INFO }
+    }
+    dependencies {
+        shotsImplementation sourceSets.main.output
+        shotsImplementation sourceSets.games.output
+    }
+}
+
 // Sets up a dependency configuration called 'localRuntime'.
 // This configuration should be used instead of 'runtimeOnly' to declare
 // a dependency that will be present for runtime testing but that is

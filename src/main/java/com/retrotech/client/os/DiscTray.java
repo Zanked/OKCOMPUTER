@@ -50,7 +50,7 @@ final class DiscTray {
     }
 
     void autoplay() {
-        autoUntil = System.nanoTime() + 8_000_000_000L;
+        autoUntil = System.nanoTime() + 180_000_000_000L;            // сначала ОС грузится, потом игрок снимает блокировку
     }
 
     // ------------------------------------------------------------------ значок на столе
@@ -124,6 +124,15 @@ final class DiscTray {
 
     void closeCard() {
         open = false;
+    }
+
+    /** Enter на открытой карточке — то же, что «Играть». */
+    void play() {
+        OsAddons.Program p = programOf(stack());
+        if (p == null) return;
+        os.click();
+        open = false;
+        os.launch(p);
     }
 
     private void eject() {
@@ -203,11 +212,8 @@ final class DiscTray {
         OsAddons.Program p = programOf(stack());
         if (p == null) return false;
         int[] b = box(p), q = playButton(p, b), e = ejectButton(p, b), c = closeButton(b);
-        if (in(q[0], q[1], q[2], q[3], x, y)) {
-            os.click();
-            open = false;
-            os.launch(p);
-        } else if (in(e[0], e[1], e[2], e[3], x, y)) {
+        if (in(q[0], q[1], q[2], q[3], x, y)) play();
+        else if (in(e[0], e[1], e[2], e[3], x, y)) {
             os.click();
             eject();
         } else if (!in(b[0], b[1], b[2], b[3], x, y) || in(c[0], c[1], c[2], c[3], x, y)) {

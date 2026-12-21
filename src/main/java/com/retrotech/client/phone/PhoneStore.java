@@ -73,8 +73,8 @@ final class PhoneStore implements PhoneApp {
     static final List<App> APPS = List.of(
             new App("a:msgs", "Chirp Team", 0, 6, 0xFF2DC653, new int[] {1420, 260, 58, 14, 21},
                     "Чирик теперь и в кармане", "Chirp, now in your pocket",
-                    "Вся переписка с компьютера — на телефоне. Облачка, реакции, «печатает…», стикеры и метки на карте: отправь своё место, и друг увидит маршрут.",
-                    "All your Chirp chats from the computer, on the phone. Bubbles, reactions, typing, stickers and map pins: send your spot and a friend gets directions.",
+                    "Вся переписка с компьютера — на телефоне. Облачка, реакции, «печатает…», эмодзи и метки на карте: отправь своё место, и друг увидит маршрут.",
+                    "All your Chirp chats from the computer, on the phone. Bubbles, reactions, typing, emoji and map pins: send your spot and a friend gets directions.",
                     List.of(r("Шипучка", 5, "наконец-то", "сидела в шахте и ответила другу не вылезая. это любовь", 2),
                             r("Noob228", 4, "норм", "стикер с котом лучший. сделайте ещё стикер с крипером пж", 5),
                             r("ГрибнойДождь", 5, "Маршрут спас", "кинули место деревни, нажал маршрут и дошёл сам. раньше бы заблудился ночью", 11)),

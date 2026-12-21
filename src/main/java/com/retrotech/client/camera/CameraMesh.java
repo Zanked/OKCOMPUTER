@@ -15,8 +15,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Геометрия фотоаппарата-лисички из Blender (tools/camera/export_camera.py): треугольники с UV развёртки 256x256
- * и сглаженными нормалями. Единицы Blender, центр рамки в нуле; X вправо, Y вверх, объектив смотрит на −Z.
+ * Геометрия фотоаппарата-лисички (tools/gen_camera_model.py, в одном стиле с телефоном): треугольники с UV атласа 256x256
+ * и нормалями. Единицы модели, центр рамки в нуле; X вправо, Y вверх, объектив смотрит на −Z.
  */
 public final class CameraMesh {
     private static final ResourceLocation MESH = ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "models/camera/camera.mesh");

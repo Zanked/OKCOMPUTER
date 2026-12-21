@@ -5,11 +5,15 @@ import static com.retrotech.client.os.OsDraw.*;
 import com.retrotech.chat.ChatData;
 import com.retrotech.chat.ChatData.Msg;
 import com.retrotech.chat.ChatData.Person;
+import com.retrotech.chat.Emoji;
 import com.retrotech.client.chat.ClientChat;
 import com.retrotech.client.chat.ClientChat.Room;
+import com.retrotech.client.chat.EmojiPicker;
 import com.retrotech.client.chat.Faces;
 import com.retrotech.client.chat.Waypoint;
 import com.retrotech.client.os.Anim;
+import com.retrotech.client.os.CharPair;
+import com.retrotech.client.os.EmojiArt;
 import com.retrotech.client.os.Sprite;
 import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.apps.Wrap;
@@ -26,7 +30,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * «Сообщения» телефона — переписка «Чирика» в стиле iMessage: список бесед, синие и серые облачка с хвостиком,
- * «Прочитано», «печатает…», реакции долгим нажатием, место и стикеры через «+». Беседы общие с компьютером.
+ * «Прочитано», «печатает…», реакции долгим нажатием, место и эмодзи через «+». Беседы общие с компьютером.
  */
 final class PhoneMessages implements PhoneApp {
     private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13, HEAD = 24, INPUT = 18;
@@ -34,8 +38,8 @@ final class PhoneMessages implements PhoneApp {
     private static final int MAXB = 84;                                     // ширина облачка
     private static final Sprite[] STICKERS = {OsAtlas.STICKER0, OsAtlas.STICKER1, OsAtlas.STICKER2, OsAtlas.STICKER3,
             OsAtlas.STICKER4, OsAtlas.STICKER5, OsAtlas.STICKER6, OsAtlas.STICKER7};
-    private static final Sprite[] REACT = {OsAtlas.G_HEART, OsAtlas.G_THUMB, OsAtlas.G_LOL, OsAtlas.G_FIRE, OsAtlas.G_GEM, OsAtlas.G_CREEPER};
-    private static final int[] REACT_COLOR = {0xFFFF4F6B, 0xFF1F8FEA, 0xFFF5B800, 0xFFFF8A1F, 0xFF2BC4C0, 0xFF4FB43F};
+    /** Быстрые реакции: ❤ 👍 😂 😮 😢 🔥; остальные — за «+». */
+    private static final int[] QUICK = {0, 1, 2, 34, 39, 3};
     private static final int[] NAME_COLORS = {0xFFE0533D, 0xFF2E8BD6, 0xFF2FA84F, 0xFF9B59D0, 0xFFE08A1E, 0xFF1AA6A0, 0xFFD6457F, 0xFF6C7A89};
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm"), DM = DateTimeFormatter.ofPattern("dd.MM");
 
@@ -51,6 +55,7 @@ final class PhoneMessages implements PhoneApp {
         List<String> lines;
         int y, h, bw, bh;
         boolean mine, tail;
+        int[] jumbo;                                // только эмодзи (до трёх) — крупно, без облачка
     }
 
     private final List<Hit> hits = new ArrayList<>();
@@ -68,7 +73,11 @@ final class PhoneMessages implements PhoneApp {
     private final StringBuilder input = new StringBuilder();
     private boolean focused;
     private long typingSentAt;
-    private int tray;                               // 0 нет, 1 вложения, 2 стикеры
+    private int tray;                               // 0 нет, 1 вложения, 2 эмодзи
+    private final EmojiPicker picker = new EmojiPicker(17);
+    /** Панель эмодзи открыта для реакции на это сообщение; 0 — вставляем в текст. */
+    private long reactTo;
+    private final CharPair pair = new CharPair();
     private long trayAt;
     // касания
     private boolean pressed, moved, longFired;
@@ -88,6 +97,7 @@ final class PhoneMessages implements PhoneApp {
         forward = fwd;
         pageAt = System.nanoTime();
         tray = 0;
+        reactTo = 0;
         reactRow = null;
         if (p != Page.CHAT) lScroll = lTarget = 0;
         PhoneOs.click(1.3F);
@@ -131,6 +141,7 @@ final class PhoneMessages implements PhoneApp {
         }
         if (tray != 0) {
             tray = 0;
+            reactTo = 0;
             return true;
         }
         if (page == Page.LIST) return false;
@@ -385,13 +396,18 @@ final class PhoneMessages implements PhoneApp {
     private int trayH() {
         if (tray == 0) return 0;
         float a = Anim.easeOut(Math.min(1, (System.nanoTime() - trayAt) / 1.8e8F));
-        return Math.round((tray == 1 ? 34 : 62) * a);
+        return Math.round((tray == 1 ? 34 : 3 * 17 + EmojiPicker.TABS + 4) * a);
     }
+
+    private Room layoutOf;
 
     /** Раскладка беседы: пересобираем, только когда сообщения поменялись. */
     private void layout(Room r) {
         int ver = r != null ? r.version : -2, id = r != null ? r.conv.id() : Integer.MIN_VALUE;
-        if (ver == layoutVersion && id == layoutConv) return;
+        if (ver == layoutVersion && id == layoutConv && r == layoutOf) return;
+        layoutOf = r;
+        long held = reactRow != null ? reactRow.msg.id() : 0, down = pressRow != null ? pressRow.msg.id() : 0;
+        reactRow = pressRow = null;                                    // строки пересобираются — найдём те же сообщения заново
         layoutVersion = ver;
         layoutConv = id;
         rows.clear();
@@ -451,6 +467,8 @@ final class PhoneMessages implements PhoneApp {
             b.h = b.bh + (m.reactions().isEmpty() ? 0 : 5) + (b.tail ? 4 : 2);
             if (!m.reactions().isEmpty()) b.y += 5;
             rows.add(b);
+            if (m.id() == held) reactRow = b;
+            if (m.id() == down) pressRow = b;
             y += b.h;
             lastFrom = m.from();
         }
@@ -489,6 +507,13 @@ final class PhoneMessages implements PhoneApp {
                 b.bh = 40;
             }
             case ChatData.TEXT -> {
+                b.jumbo = Emoji.only(m.text(), 3);
+                if (b.jumbo != null) {
+                    int s = b.jumbo.length < 3 ? 34 : 18;                // три крупных не влезли бы по ширине
+                    b.bw = b.jumbo.length * s - 2;
+                    b.bh = s - 2;
+                    break;
+                }
                 b.lines = Wrap.lines(m.text(), MAXB - 10, false);
                 if (b.lines.isEmpty()) b.lines = List.of("");
                 int w = 0;
@@ -540,6 +565,9 @@ final class PhoneMessages implements PhoneApp {
             g.pose().scale(1.5F * pop, 1.5F * pop, 1);
             sprite(g, STICKERS[s], -12, -12);
             g.pose().popPose();
+        } else if (it.jumbo != null) {
+            int k = it.jumbo.length < 3 ? 2 : 1;
+            for (int i = 0; i < it.jumbo.length; i++) EmojiArt.big(g, it.jumbo[i], x + i * (16 * k + 2), y, k);
         } else {
             rect(g, x, y, it.bw, it.bh, 6, bg);
             if (it.tail) tail(g, x, y, it, bg);
@@ -558,18 +586,22 @@ final class PhoneMessages implements PhoneApp {
         }
         // реакции — кружок над углом облачка
         if (!m.reactions().isEmpty()) {
-            boolean[] has = new boolean[ChatData.REACTIONS];
-            for (ChatData.Reaction re : m.reactions()) if (re.kind() >= 0 && re.kind() < has.length) has[re.kind()] = true;
-            int n = 0;
-            for (boolean b : has) if (b) n++;
-            int bw = Math.min(3, n) * 9 + 3, bx = it.mine ? x - 4 : x + it.bw - bw + 4, by = y - 6;
-            pill(g, bx - 1, by - 1, bw + 2, 12, Theme.BG);
-            pill(g, bx, by, bw, 10, Theme.dark ? 0xFF3A3A3F : 0xFFE9E9EB);
-            int k2 = 0;
-            for (int k = 0; k < has.length && k2 < 3; k++) {
-                if (!has[k]) continue;
-                glyph(g, REACT[k], bx + 2 + k2 * 9, by + 1, REACT_COLOR[k]);
-                k2++;
+            List<Integer> kinds = new ArrayList<>();
+            int total = 0;
+            for (ChatData.Reaction re : m.reactions()) {
+                if (!Emoji.valid(re.kind())) continue;
+                total++;
+                if (!kinds.contains(re.kind())) kinds.add(re.kind());
+            }
+            if (total > 0) {
+                int n = Math.min(3, kinds.size());
+                String count = total > 1 ? String.valueOf(total) : "";
+                int bw = n * 10 + 4 + (total > 1 ? width(count, false) + 1 : 0);
+                int bx = Math.max(2, Math.min(W - bw - 2, it.mine ? x - 6 : x + it.bw - bw + 6)), by = y - 6;
+                pill(g, bx - 1, by - 1, bw + 2, 14, Theme.BG);
+                pill(g, bx, by, bw, 12, Theme.dark ? 0xFF3A3A3F : 0xFFE9E9EB);
+                for (int k = 0; k < n; k++) EmojiArt.small(g, kinds.get(k), bx + 2 + k * 10, by + 2);
+                if (total > 1) text(g, count, bx + 3 + n * 10, by + 2, Theme.TEXT2, false, 20);
             }
         }
     }
@@ -623,12 +655,18 @@ final class PhoneMessages implements PhoneApp {
         }
     }
 
+    private static int myReaction(Msg m) {
+        UUID me = ClientChat.me();
+        for (ChatData.Reaction re : m.reactions()) if (re.who().equals(me)) return re.kind();
+        return -1;
+    }
+
     private void reactionBar(GuiGraphics g, Room r, int base, int mx, int my, int top) {
         Row it = reactRow;
         float a = Anim.easeOutBack(Math.min(1, (System.nanoTime() - reactAt) / 2.2e8F));
-        int bw = ChatData.REACTIONS * 13 + 5, bh = 15;
+        int bw = QUICK.length * 17 + 18, bh = 20;
         int y = Math.max(top + 2, base + it.y - bh - 4);
-        int x = it.mine ? W - 6 - bw : 6;
+        int x = it.mine ? W - 2 - bw : 2;
         g.pose().pushPose();
         g.pose().translate(x + bw / 2F, y + bh / 2F, 0);
         g.pose().scale(a, a, 1);
@@ -636,24 +674,38 @@ final class PhoneMessages implements PhoneApp {
         try {
             pill(g, x, y + 2, bw, bh, 0x33000000);
             pill(g, x, y, bw, bh, Theme.dark ? 0xFF3A3A3F : 0xFFFFFFFF);
-            UUID me = ClientChat.me();
-            for (int k = 0; k < ChatData.REACTIONS; k++) {
-                int gx = x + 3 + k * 13;
-                boolean mineR = false;
-                for (ChatData.Reaction re : it.msg.reactions()) if (re.kind() == k && re.who().equals(me)) mineR = true;
-                boolean over = in(gx, y, 13, bh, mx, my);
-                if (mineR || over) disc(g, gx, y + 1, 13, mineR ? Theme.alpha(BLUE, 0x40) : Theme.HOVER);
-                glyphCentered(g, REACT[k], gx + 6, y + 7, REACT_COLOR[k]);
-                int kind = k;
-                hits.add(new Hit(gx, y, 13, bh, () -> {
-                    if (r != null) ClientChat.react(r.conv.id(), it.msg.id(), kind);
+            int mine = myReaction(it.msg);
+            long id = it.msg.id();
+            for (int k = 0; k < QUICK.length; k++) {
+                int gx = x + 3 + k * 17, kind = QUICK[k];
+                boolean over = in(gx, y, 17, bh, mx, my);
+                if (kind == mine) rect(g, gx, y + 1, 17, 18, 4, Theme.alpha(BLUE, 0x50));
+                else if (over) rect(g, gx, y + 1, 17, 18, 4, Theme.HOVER);
+                EmojiArt.big(g, kind, gx, y + (over ? 1 : 2), 1);
+                hits.add(new Hit(gx, y, 17, bh, () -> {
+                    if (r != null) ClientChat.react(r.conv.id(), id, kind);
                     reactRow = null;
                     PhoneOs.click(1.5F);
                 }));
             }
+            int px = x + bw - 15;
+            disc(g, px, y + 4, 12, in(px, y, 15, bh, mx, my) ? Theme.CONTROL2 : Theme.CONTROL);
+            glyphCentered(g, OsAtlas.G_PLUS, px + 6, y + 10, Theme.TEXT2);
+            hits.add(new Hit(px, y, 15, bh, () -> {
+                reactRow = null;
+                openEmoji(id);
+            }));
         } finally {
             g.pose().popPose();
         }
+    }
+
+    /** Панель эмодзи: msg — для реакции на это сообщение, 0 — для текста. */
+    private void openEmoji(long msg) {
+        tray = 2;
+        trayAt = System.nanoTime();
+        reactTo = msg;
+        PhoneOs.click(1.3F);
     }
 
     // ------------------------------------------------------------------ поле ввода и «+»
@@ -666,6 +718,7 @@ final class PhoneMessages implements PhoneApp {
         glyphCentered(g, tray != 0 ? OsAtlas.G_X : OsAtlas.G_PLUS, 9, y + 9, Theme.TEXT2);
         hits.add(new Hit(1, y + 1, 17, 17, () -> {
             tray = tray == 0 ? 1 : 0;
+            reactTo = 0;
             trayAt = System.nanoTime();
             PhoneOs.click(1.3F);
         }));
@@ -673,17 +726,18 @@ final class PhoneMessages implements PhoneApp {
         rect(g, fx, fy, fw, fh, 6, Theme.BG);
         outline(g, fx, fy, fw, fh, 6, focused ? Theme.alpha(BLUE, 0xA0) : Theme.SEP);
         boolean has = input.length() > 0;
-        int tw = fw - (has ? 18 : 8);
+        int tw = fw - 18;
         if (!has && !focused) text(g, tr("os.retrotech.phone.msg.field"), fx + 5, fy + 3, Theme.TEXT3, false, tw);
         else {
             String s = input.toString().replace('\n', ' ');
-            while (width(s, false) > tw - 2 && s.length() > 1) s = s.substring(1);       // видна последняя часть
+            while (width(s, false) > tw - 2 && s.length() > 1) s = s.substring(s.offsetByCodePoints(0, 1));       // видна последняя часть
             text(g, s, fx + 5, fy + 3, Theme.TEXT, false, tw);
             if (focused && System.currentTimeMillis() / 500 % 2 == 0) fill(g, fx + 5 + width(s, false) + 1, fy + 3, 1, 7, BLUE);
         }
-        hits.add(new Hit(fx, fy, fw - (has ? 14 : 0), fh, () -> {
+        hits.add(new Hit(fx, fy, fw - 14, fh, () -> {
             focused = true;
             tray = 0;
+            reactTo = 0;
         }));
         if (has) {
             int sx = fx + fw - 12, sy = fy + 1;
@@ -691,6 +745,14 @@ final class PhoneMessages implements PhoneApp {
             disc(g, sx, sy, 11, os ? BLUE_DARK : BLUE);
             glyphCentered(g, OsAtlas.G_CHEV_U, sx + 5, sy + 5, Theme.WHITE);
             hits.add(new Hit(sx - 2, sy - 2, 15, 15, this::sendText));
+        } else {
+            int sx = fx + fw - 12;
+            boolean on = tray == 2 && reactTo == 0;
+            glyphCentered(g, OsAtlas.G_SMILE, sx + 5, fy + 6, on || in(sx - 2, fy, 14, fh, mx, my) ? BLUE : Theme.TEXT3);
+            hits.add(new Hit(sx - 2, fy - 1, 15, 15, () -> {
+                if (on) tray = 0;
+                else openEmoji(0);
+            }));
         }
     }
 
@@ -705,22 +767,28 @@ final class PhoneMessages implements PhoneApp {
                 tray = 0;
             });
             trayButton(g, W / 2 + 2, y + 6, OsAtlas.G_SMILE, 0xFFFF9F0A, tr("os.retrotech.phone.msg.sticker"), mx, my, () -> {
-                tray = 2;
-                trayAt = System.nanoTime() - 1_000_000_000L;
+                openEmoji(0);
+                trayAt -= 1_000_000_000L;
             });
         } else {
-            for (int i = 0; i < STICKERS.length; i++) {
-                int sx = 8 + (i % 4) * 28, sy = y + 4 + (i / 4) * 28;
-                if (sy + 26 > H - INPUT) continue;
-                boolean over = in(sx, sy, 26, 26, mx, my);
-                if (over) rect(g, sx, sy, 26, 26, 5, Theme.HOVER);
-                sprite(g, STICKERS[i], sx + 1, sy + 1);
-                int k = i;
-                hits.add(new Hit(sx, sy, 26, 26, () -> {
-                    send(ChatData.STICKER, "", List.of(k));
-                    tray = 0;
-                }));
-            }
+            int full = 3 * 17 + EmojiPicker.TABS + 4;
+            if (h < full) return;                                       // пока выезжает — только фон
+            Room r = room();
+            Msg target = null;
+            if (reactTo != 0) for (Row it : rows) if (it.kind == 2 && it.msg.id() == reactTo) target = it.msg;
+            long to = reactTo;
+            picker.render(g, 1, y + 2, 7, 3, mx, my, target != null ? myReaction(target) : -1, BLUE,
+                    (hx, hy, hw, hh, run) -> hits.add(new Hit(hx, hy, hw, hh, run)), k -> {
+                        PhoneOs.click(1.5F);
+                        if (to != 0) {
+                            if (r != null) ClientChat.react(r.conv.id(), to, k);
+                            tray = 0;
+                            reactTo = 0;
+                        } else {
+                            focused = true;
+                            insert(Emoji.text(k));
+                        }
+                    });
         }
     }
 
@@ -740,17 +808,18 @@ final class PhoneMessages implements PhoneApp {
     private void sendText() {
         String t = input.toString().strip();
         if (t.isEmpty()) return;
-        send(ChatData.TEXT, t, List.of());
-        input.setLength(0);
+        if (send(ChatData.TEXT, t, List.of())) input.setLength(0);             // слишком часто — текст остаётся в поле
     }
 
-    private void send(int kind, String text, List<Integer> ints) {
+    private boolean send(int kind, String text, List<Integer> ints) {
         Room r = room();
-        if (r != null) ClientChat.sendMsg(r.conv.id(), null, kind, text, ints, List.of());
-        else if (pendingTo != null) ClientChat.sendMsg(-1, pendingTo, kind, text, ints, List.of());
-        else return;
+        boolean ok = false;
+        if (r != null) ok = ClientChat.sendMsg(r.conv.id(), null, kind, text, ints, List.of());
+        else if (pendingTo != null) ok = ClientChat.sendMsg(-1, pendingTo, kind, text, ints, List.of());
+        if (!ok) return false;
         cTarget = 0;
         PhoneOs.click(1.6F);
+        return true;
     }
 
     @Override
@@ -760,8 +829,13 @@ final class PhoneMessages implements PhoneApp {
             if (input.length() > 0) input.setLength(input.offsetByCodePoints(input.length(), -1));
             return true;
         }
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER) {
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
             sendText();
+            return true;
+        }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_V && net.minecraft.client.gui.screens.Screen.hasControlDown()) {
+            String clip = Minecraft.getInstance().keyboardHandler.getClipboard();
+            if (clip != null) insert(clip.replace('\n', ' ').replace('\t', ' '));
             return true;
         }
         return false;
@@ -769,8 +843,19 @@ final class PhoneMessages implements PhoneApp {
 
     @Override
     public void typed(char c) {
-        if (!wantsText() || c < ' ' || input.length() >= ChatData.MAX_TEXT) return;
-        input.append(c);
+        if (!wantsText()) return;
+        String s = pair.accept(c);
+        if (s != null) insert(s);
+    }
+
+    private void insert(String s) {
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i), n = Character.charCount(c);
+            i += n;
+            if (c < ' ' || c == 127 || c == '§' || c >= 0xD800 && c <= 0xDFFF || Emoji.junk(c)) continue;
+            if (input.length() + n > ChatData.MAX_TEXT) break;
+            input.appendCodePoint(c);
+        }
         Room r = room();
         long now = System.currentTimeMillis();
         if (r != null && now - typingSentAt > 2500) {
@@ -828,7 +913,9 @@ final class PhoneMessages implements PhoneApp {
 
     @Override
     public void release(int x, int y) {
-        if (pressed && !moved && !longFired && y >= TOP) {
+        // кнопки реакций и эмодзи мелкие: небольшой сдвиг пальца — всё ещё нажатие
+        boolean tap = !moved || (reactRow != null || tray == 2) && Math.abs(x - pressX) < 9 && Math.abs(y - pressY) < 9;
+        if (pressed && tap && !longFired && y >= TOP) {
             boolean hit = false;
             int from = reactRow != null && reactHits >= 0 ? reactHits : 0;
             for (int i = hits.size() - 1; i >= from; i--) {
@@ -841,7 +928,10 @@ final class PhoneMessages implements PhoneApp {
             }
             if (!hit) {
                 if (reactRow != null) reactRow = null;                 // мимо панели реакций — закрыть
-                else if (tray != 0 && y < H - INPUT - trayH()) tray = 0;
+                else if (tray != 0 && y < H - INPUT - trayH()) {
+                    tray = 0;
+                    reactTo = 0;
+                }
                 else if (page == Page.CHAT && y < H - INPUT) focused = false;
             }
         }
@@ -851,6 +941,10 @@ final class PhoneMessages implements PhoneApp {
 
     @Override
     public void scroll(double delta) {
+        if (page == Page.CHAT && tray == 2) {
+            picker.scroll(delta);
+            return;
+        }
         if (page == Page.CHAT) cTarget = Math.max(0, Math.min(cMax, cTarget + (float) delta * 14));
         else lTarget = Math.max(0, Math.min(lMax, lTarget - (float) delta * 14));
     }

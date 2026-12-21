@@ -111,9 +111,14 @@ public final class ClientChat {
                 break;
             }
         }
+        Msg known = r.last();
+        if (!updated && known != null && m.id() <= known.id()) {      // реакция на давнее, ещё не загруженное — не новое сообщение
+            updated = true;
+        }
+        if (r.conv.last() != null && r.conv.last().id() == m.id()) r.conv = withLast(r.conv, m);
         if (!updated) {
             if (r.loaded && (r.msgs.isEmpty() || m.id() > r.msgs.get(r.msgs.size() - 1).id())) r.msgs.add(m);
-            r.conv = new Conv(r.conv.id(), r.conv.kind(), r.conv.name(), r.conv.color(), r.conv.members(), r.conv.unread(), m, r.conv.readByOthers());
+            r.conv = withLast(r.conv, m);
             r.lastAt = m.time();
             r.typing.remove(m.from());
             boolean mine = m.from().equals(me());
@@ -127,6 +132,10 @@ public final class ClientChat {
             reorder();
         }
         r.version++;
+    }
+
+    private static Conv withLast(Conv c, Msg m) {
+        return new Conv(c.id(), c.kind(), c.name(), c.color(), c.members(), c.unread(), m, c.readByOthers());
     }
 
     public static void event(ChatNet.EventP e) {
@@ -275,9 +284,17 @@ public final class ClientChat {
         send(new ChatNet.OpP(ChatNet.OpP.CANCEL_PARCEL, conv, msg, 0));
     }
 
-    /** Сообщение в беседу conv, а если её ещё нет — в личку игроку to. */
-    public static void sendMsg(int conv, UUID to, int kind, String text, List<Integer> ints, List<String> strs) {
+    /** Когда ушли последние сообщения: сервер берёт не больше 6 за 4 секунды, лишние молча пропадали бы. */
+    private static final long[] sentAt = new long[6];
+
+    /** Сообщение в беседу conv, а если её ещё нет — в личку игроку to. false — слишком часто, не отправлено. */
+    public static boolean sendMsg(int conv, UUID to, int kind, String text, List<Integer> ints, List<String> strs) {
+        long now = System.currentTimeMillis();
+        if (now - sentAt[0] < 4300) return false;
+        System.arraycopy(sentAt, 1, sentAt, 0, sentAt.length - 1);
+        sentAt[sentAt.length - 1] = now;
         send(new ChatNet.SendP(conv, to, kind, ChatData.clean(text, ChatData.MAX_TEXT), ints, strs));
+        return true;
     }
 
     public static void group(int op, int conv, String name, int color, List<UUID> members) {

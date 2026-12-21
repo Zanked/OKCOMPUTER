@@ -1,4 +1,5 @@
-"""Экспорт фотоаппарата-лисички из Blender (pip-пакет bpy) и его расцветок.
+"""НЕ ЗАПУСКАТЬ: прежний вид фотоаппарата, перезапишет новый (его делает tools/gen_camera_model.py).
+Экспорт фотоаппарата-лисички из Blender (pip-пакет bpy) и его расцветок.
 Запуск: python3 tools/camera/export_camera.py
 Меш (little-endian): "RTCM", int версия, 6 float — прямоугольник заднего экрана (minX, minY, maxX, maxY, z, 0),
 int nTris, на треугольник 3 вершины по 8 float (x, y, z, u, v, nx, ny, nz).

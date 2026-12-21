@@ -15,7 +15,9 @@ public final class ChatData {
     public static final int K_GLOBAL = 0, K_DM = 1, K_GROUP = 2;
     /** Виды сообщений. */
     public static final int TEXT = 0, COORDS = 1, PARCEL = 2, VIDEO = 3, STICKER = 4, SYSTEM = 5;
-    public static final int MAX_TEXT = 256, MAX_NAME = 24, MAX_MEMBERS = 16, STICKERS = 8, REACTIONS = 6, COLORS = 8;
+    public static final int MAX_TEXT = 256, MAX_NAME = 24, MAX_MEMBERS = 16, STICKERS = 8, COLORS = 8;
+    /** Реакция — номер эмодзи (первые шесть номеров — прежние реакции, старые миры читаются как раньше). */
+    public static final int REACTIONS = Emoji.COUNT;
     /** Статус посылки, кроме статусов заказа: отменена отправителем. */
     public static final int PARCEL_CANCELLED = 9;
 
@@ -103,16 +105,21 @@ public final class ChatData {
         }
     }
 
-    /** Текст без кодов форматирования (§) и управляющих символов, без пробелов по краям, не длиннее max. */
+    /**
+     * Текст без кодов форматирования (§), управляющих и невидимых символов, без «половинок» эмодзи, без пробелов по краям,
+     * не длиннее max.
+     */
     public static String clean(String s, int max) {
         if (s == null) return "";
         StringBuilder out = new StringBuilder(Math.min(s.length(), max));
-        for (int i = 0; i < s.length() && out.length() < max; i++) {
-            char c = s.charAt(i);
-            if (c == '§' || c < ' ' || c == 127 || (c >= '​' && c <= '‏') || (c >= '‪' && c <= '‮')) continue;
-            out.append(c);
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i), n = Character.charCount(c);
+            i += n;
+            if (c == '§' || c < ' ' || c == 127 || c >= 0x200B && c <= 0x200F || c >= 0x202A && c <= 0x202E || c == 0xFEFF) continue;
+            if (c >= 0xD800 && c <= 0xDFFF || Emoji.junk(c)) continue;
+            if (out.length() + n > max) break;
+            out.appendCodePoint(c);
         }
-        if (out.length() > 0 && Character.isHighSurrogate(out.charAt(out.length() - 1))) out.setLength(out.length() - 1);
         return out.toString().strip();
     }
 

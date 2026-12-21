@@ -623,7 +623,10 @@ public class OsScreen extends Screen {
         java.util.List<MenuItem> items = shell.dockMenu(x, y);
         if (items == null && y < 13) return;
         if (items == null && launchpad.visible()) items = launchpad.menu(x, y);
-        if (items == null && !widgets.editing() && covered(x, y)) return;   // по окну — у приложений своё
+        if (items == null && !widgets.editing() && covered(x, y)) {         // по окну — у приложений своё
+            windows.rightClick(x, y);
+            return;
+        }
         if (items == null) items = widgets.menu(x, y);
         if (items == null) items = desktopMenu();
         if (!items.isEmpty()) {

@@ -1,12 +1,12 @@
 package com.retrotech.client.chat;
 
+import com.retrotech.client.os.OsDraw;
 import java.util.UUID;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.toasts.Toast;
 import net.minecraft.client.gui.components.toasts.ToastComponent;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -29,8 +29,8 @@ final class ChatToast implements Toast {
         g.blit(skin, 8, 8, 16, 16, 8, 8, 8, 8, 64, 64);
         g.blit(skin, 8, 8, 16, 16, 40, 8, 8, 8, 64, 64);
         Font font = Minecraft.getInstance().font;
-        g.drawString(font, Component.literal(title), 30, 7, 0xFF7FD3FF, false);
-        FormattedCharSequence line = font.split(Component.literal(body), width() - 38).stream().findFirst().orElse(FormattedCharSequence.EMPTY);
+        g.drawString(font, OsDraw.comp(title, false), 30, 7, 0xFF7FD3FF, false);
+        FormattedCharSequence line = font.split(OsDraw.comp(body, false), width() - 38).stream().findFirst().orElse(FormattedCharSequence.EMPTY);
         g.drawString(font, line, 30, 18, 0xFFFFFFFF, false);
         return time >= 5000L * toasts.getNotificationDisplayTimeMultiplier() ? Visibility.HIDE : Visibility.SHOW;
     }

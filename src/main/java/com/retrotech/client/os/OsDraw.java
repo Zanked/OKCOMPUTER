@@ -169,7 +169,7 @@ public final class OsDraw {
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int c = faded(tint);
         if ((c >>> 24) == 0) return;
-        if (t == ATLAS || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
+        if (t == ATLAS || t == EmojiArt.TEX || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
             if (!SpriteBatch.pending()) g.flush();
             SpriteBatch.add(g, t, tw, th, x, y, w, h, u, v, uw, vh, c);
             return;
@@ -286,6 +286,7 @@ public final class OsDraw {
 
     // ------------------------------------------------------------------ text (шрифт Minecraft, 1:1, без тени)
     public static Component comp(String s, boolean bold) {
+        if (com.retrotech.chat.Emoji.has(s)) return EmojiArt.component(s, net.minecraft.network.chat.Style.EMPTY.withBold(bold));
         MutableComponent c = Component.literal(s);
         return bold ? c.withStyle(ChatFormatting.BOLD) : c;
     }
@@ -306,7 +307,7 @@ public final class OsDraw {
         if (width(s, bold) <= maxPx) out = s;
         else {
             int n = s.length();
-            while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n--;
+            while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n = s.offsetByCodePoints(n, -1);
             out = n == 0 ? "" : s.substring(0, n).stripTrailing() + "…";
         }
         if (FIT.size() > 2048) FIT.clear();     // язык или содержимое сменились — кэш просто пересобирается

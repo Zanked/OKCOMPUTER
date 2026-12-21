@@ -1,4 +1,5 @@
-"""Экспорт телефона из Blender (bpy): корпус, крышка и дисплей + атлас 128x64 из 8 текстур 32x32.
+"""НЕ ЗАПУСКАТЬ: прежний вид телефона, перезапишет новый (его делает tools/gen_phone_model.py).
+Экспорт телефона из Blender (bpy): корпус, крышка и дисплей + атлас 128x64 из 8 текстур 32x32.
 Запуск: python3 tools/phone/export_phone.py (нужен pip-пакет bpy)."""
 import bpy, struct, math, mathutils, os
 HERE = os.path.dirname(os.path.abspath(__file__))

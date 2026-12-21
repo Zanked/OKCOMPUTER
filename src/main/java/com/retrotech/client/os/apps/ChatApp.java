@@ -8,11 +8,14 @@ import com.retrotech.chat.ChatData.Msg;
 import com.retrotech.chat.ChatData.Person;
 import com.retrotech.chat.ChatData.Reaction;
 import com.retrotech.chat.ChatNet;
+import com.retrotech.chat.Emoji;
 import com.retrotech.client.chat.ClientChat;
 import com.retrotech.client.chat.ClientChat.Room;
+import com.retrotech.client.chat.EmojiPicker;
 import com.retrotech.client.chat.Faces;
 import com.retrotech.client.chat.Waypoint;
 import com.retrotech.client.os.Anim;
+import com.retrotech.client.os.EmojiArt;
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
@@ -44,15 +47,16 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * «Чирик» — мессенджер между компьютерами сервера: общий чат, личные, свои группы. Кроме текста — координаты с
- * маршрутом на экране игры, посылки другу через котика-курьера, видео из PearTube «смотреть вместе», стикеры и реакции.
+ * маршрутом на экране игры, посылки другу через котика-курьера, видео из PearTube «смотреть вместе», эмодзи и реакции.
  * Сообщения раскладываются один раз (при изменении беседы или ширины) и рисуются только видимые.
  */
 public final class ChatApp implements OsApp {
     static final int BLUE = 0xFF1F8FEA, GREEN = 0xFF2FA84F;
     private static final int KEY_PAGE_UP = 266, KEY_PAGE_DOWN = 267;           // GLFW
     private static final int SIDE = 128, HEAD = 28, INPUT = 26, ROW = 26;
-    private static final Sprite[] REACT = {OsAtlas.G_HEART, OsAtlas.G_THUMB, OsAtlas.G_LOL, OsAtlas.G_FIRE, OsAtlas.G_GEM, OsAtlas.G_CREEPER};
-    private static final int[] REACT_COLOR = {0xFFFF4F6B, 0xFF1F8FEA, 0xFFF5B800, 0xFFFF8A1F, 0xFF2BC4C0, 0xFF4FB43F};
+    /** Быстрые реакции: ❤ 👍 😂 😮 😢 🔥; остальные — за «+». */
+    private static final int[] QUICK = {0, 1, 2, 34, 39, 3};
+    private static final int BAR_W = QUICK.length * 18 + 20, BAR_H = 20;
     private static final Sprite[] STICKERS = {OsAtlas.STICKER0, OsAtlas.STICKER1, OsAtlas.STICKER2, OsAtlas.STICKER3,
             OsAtlas.STICKER4, OsAtlas.STICKER5, OsAtlas.STICKER6, OsAtlas.STICKER7};
     /** Цвета имён в группах (по игроку). */
@@ -84,7 +88,7 @@ public final class ChatApp implements OsApp {
     private int newBelow;
 
     // всплывающее
-    private enum Pop { NONE, ATTACH, STICKERS, VIDEO, PARCEL, PLACE, GROUP_NEW, GROUP_EDIT }
+    private enum Pop { NONE, ATTACH, EMOJI, VIDEO, PARCEL, PLACE, GROUP_NEW, GROUP_EDIT }
     private Pop pop = Pop.NONE;
     private long popAt;
     private final TextField dialogField = new TextField(ChatData.MAX_NAME);
@@ -92,6 +96,14 @@ public final class ChatApp implements OsApp {
     private final Set<UUID> picked = new LinkedHashSet<>();
     private final Map<Integer, Integer> parcelSlots = new java.util.LinkedHashMap<>();
     private float dialogScroll;
+    private final EmojiPicker picker = new EmojiPicker(18);
+    /** Панель эмодзи открыта для реакции на это сообщение; 0 — вставляем в текст. */
+    private long reactTo;
+
+    // полоска реакций: у какого сообщения, над каким сейчас мышь и с какого момента, когда мышь ушла
+    private long barMsg, hoverMsg;
+    private long hoverAt, barInside;
+    private boolean barPinned;
 
     private long lastSyncAsk;
     private long lastFrame = System.nanoTime();
@@ -108,7 +120,13 @@ public final class ChatApp implements OsApp {
         boolean mine, first, last;
         List<String> lines;
         int bw, bh;            // размер пузыря
+        int[] jumbo;           // сообщение только из 1–3 эмодзи — крупно и без пузыря
+        List<Chip> chips = List.of();
+        int chipRows;
     }
+
+    /** Реакция под сообщением: эмодзи, сколько раз, место в ряду и сам ряд, ширина. */
+    private record Chip(int kind, int count, int x, int row, int w) {}
 
     public ChatApp(OsScreen os) {
         this.os = os;
@@ -180,6 +198,8 @@ public final class ChatApp implements OsApp {
         layoutVersion = -1;
         newBelow = 0;
         lastSeenMsg = 0;
+        barMsg = hoverMsg = reactTo = 0;
+        barPinned = false;
         pop = Pop.NONE;
         input.set(drafts.getOrDefault(id == Integer.MIN_VALUE && to != null ? -to.hashCode() - 2 : id, ""));
         input.focused = true;
@@ -493,10 +513,13 @@ public final class ChatApp implements OsApp {
     }
 
     // ---- сообщения
+    private Room layoutOf;
+
     private void layout(Room r, int cw) {
         int ver = r != null ? r.version : 0;
         int id = r != null ? r.conv.id() : Integer.MIN_VALUE;
-        if (ver == layoutVersion && cw == layoutWidth && id == layoutRoom) return;
+        if (ver == layoutVersion && cw == layoutWidth && id == layoutRoom && r == layoutOf) return;
+        layoutOf = r;
         layoutVersion = ver;
         layoutWidth = cw;
         layoutRoom = id;
@@ -537,7 +560,31 @@ public final class ChatApp implements OsApp {
             y += it.h + 2;
             prev = m;
         }
-        contentH = y + 4;
+        contentH = y + 4 + (statusRow(r, prev) ? 10 : 0);
+    }
+
+    /** Под последним сообщением беседы, если оно моё, — «Отправлено» / «Прочитано». */
+    private static boolean statusRow(Room r, Msg last) {
+        return last != null && last.kind() != ChatData.SYSTEM && r.conv.kind() != ChatData.K_GLOBAL && last.from().equals(ClientChat.me());
+    }
+
+    /** Реакции сообщения рядами не шире maxW. */
+    private static void chips(Row it, int maxW) {
+        Map<Integer, Integer> counts = new java.util.LinkedHashMap<>();
+        for (Reaction re : it.msg.reactions()) if (Emoji.valid(re.kind())) counts.merge(re.kind(), 1, Integer::sum);
+        if (counts.isEmpty()) return;
+        it.chips = new ArrayList<>();
+        int x = 0, row = 0;
+        for (Map.Entry<Integer, Integer> e : counts.entrySet()) {
+            int cw = 19 + OsDraw.width(String.valueOf(e.getValue()), true);
+            if (x > 0 && x + cw > maxW) {
+                x = 0;
+                row++;
+            }
+            it.chips.add(new Chip(e.getKey(), e.getValue(), x, row, cw));
+            x += cw + 2;
+        }
+        it.chipRows = row + 1;
     }
 
     private void measure(Row it, boolean group, int maxB) {
@@ -546,6 +593,12 @@ public final class ChatApp implements OsApp {
         int nameH = showName ? 10 : 0;
         switch (m.kind()) {
             case ChatData.TEXT -> {
+                it.jumbo = Emoji.only(m.text(), 3);
+                if (it.jumbo != null) {
+                    it.bw = it.jumbo.length * 34 - 2;
+                    it.bh = 32 + 11 + nameH;
+                    break;
+                }
                 String time = shortTime(m.time());
                 int timeW = OsDraw.width(time, false) + 6;
                 it.lines = wrap(m.text(), maxB - 12);
@@ -585,7 +638,8 @@ public final class ChatApp implements OsApp {
                 it.bh = 18;
             }
         }
-        it.h = it.bh + (m.reactions().isEmpty() ? 0 : 13);
+        chips(it, maxB);
+        it.h = it.bh + it.chipRows * 14;
     }
 
     private void messages(GuiGraphics g, Room r, int x0, int top, int cw, int vh, int mx, int my) {
@@ -613,12 +667,11 @@ public final class ChatApp implements OsApp {
         if (fromBottomTarget < 2) newBelow = 0;
         // если всё помещается — прижимаем к низу; иначе низ контента у низа окна минус прокрутка
         int base = top + vh - total + Math.round(fromBottom);
+        msgBase = base;
         if (r.more && maxScroll - fromBottom < 40) ClientChat.loadOlder(r);
         if (r.loading && r.more) TubeApp.spinnerSmall(g, x0 + cw / 2, Math.max(top + 8, base - 8), Theme.TEXT3);
         boolean group = r.conv.kind() != ChatData.K_DM;
-        Row hover = null;
-        long myLast = 0;
-        for (Row it : items) if (it.msg != null && it.mine && it.msg.kind() != ChatData.SYSTEM) myLast = it.msg.id();
+        long myLast = statusRow(r, newest) ? newest.id() : 0;
         for (Row it : items) {
             int y = base + it.y;
             if (y > top + vh || y + it.h < top) continue;
@@ -629,12 +682,11 @@ public final class ChatApp implements OsApp {
                 continue;
             }
             int bx = bubbleX(it, x0, cw, group);
-            if (it.msg.kind() != ChatData.SYSTEM && in(bx - 4, y, it.bw + 8, it.bh, mx, my) && my > top && my < top + vh && pop == Pop.NONE) hover = it;
             drawMsg(g, r, it, bx, y, x0, cw, group, mx, my, it.msg.id() == myLast);
         }
         int ty = base + contentH;
         if (typingH > 0 && ty < top + vh) typingRow(g, r, x0 + 10, ty);
-        if (hover != null) reactionBar(g, r, hover, bubbleX(hover, x0, cw, group), base + hover.y, x0, cw);
+        updateBar(g, r, base, x0, top, cw, vh, group, mx, my);
         if (newBelow > 0 && fromBottomTarget > 8) {
             String s = tr("os.retrotech.chat.newmsgs", newBelow);
             int bw = OsDraw.width(s, true) + 18, bxx = x0 + cw - bw - 8, byy = top + vh - 18;
@@ -679,6 +731,17 @@ public final class ChatApp implements OsApp {
         int cy = y;
         switch (m.kind()) {
             case ChatData.TEXT -> {
+                if (it.jumbo != null) {
+                    if (showName) {
+                        text(g, ClientChat.name(m.from()), bx, y, nameColor(m.from()), true, 120);
+                        cy += 10;
+                    }
+                    for (int i = 0; i < it.jumbo.length; i++) EmojiArt.big(g, it.jumbo[i], bx + i * 34, cy, 2);
+                    String t = shortTime(m.time());
+                    if (it.mine) textRight(g, t, bx + it.bw, cy + 34, Theme.TEXT3, false, 40);
+                    else text(g, t, bx, cy + 34, Theme.TEXT3, false, 40);
+                    break;
+                }
                 rect(g, bx, y, it.bw, it.bh, 6, bg);
                 if (showName) {
                     text(g, ClientChat.name(m.from()), bx + 6, y + 4, nameColor(m.from()), true, it.bw - 12);
@@ -710,38 +773,26 @@ public final class ChatApp implements OsApp {
             default -> {}
         }
         // реакции
-        if (!m.reactions().isEmpty()) {
-            int[] counts = new int[ChatData.REACTIONS];
+        if (!it.chips.isEmpty()) {
             int mine = -1;
-            for (Reaction re : m.reactions()) {
-                if (re.kind() >= 0 && re.kind() < counts.length) counts[re.kind()]++;
-                if (re.who().equals(ClientChat.me())) mine = re.kind();
-            }
-            int rx = it.mine ? bx + it.bw : bx, ry = y + it.bh + 2;
-            List<int[]> chips = new ArrayList<>();
-            for (int k = 0; k < counts.length; k++) if (counts[k] > 0) chips.add(new int[] {k, counts[k]});
-            if (it.mine) {
-                int total = 0;
-                for (int[] c : chips) total += chipW(c[1]) + 2;
-                rx -= total;
-            }
-            for (int[] c : chips) {
-                int k = c[0], cwid = chipW(c[1]);
-                boolean me = k == mine;
-                pill(g, rx, ry, cwid, 11, me ? Theme.alpha(BLUE, 0x40) : Theme.CONTROL);
-                if (me) outline(g, rx, ry, cwid, 11, 5, Theme.alpha(BLUE, 0xA0));
-                glyph(g, REACT[k], rx + 4, ry + 2, REACT_COLOR[k]);
-                text(g, String.valueOf(c[1]), rx + 13, ry + 2, Theme.TEXT2, true, 20);
-                int kk = k;
-                hitIn(rx, ry, cwid, 11, () -> {
+            for (Reaction re : m.reactions()) if (re.who().equals(ClientChat.me())) mine = re.kind();
+            int[] rowW = new int[it.chipRows];
+            for (Chip c : it.chips) rowW[c.row] = c.x + c.w;
+            for (Chip c : it.chips) {
+                int rx = (it.mine ? bx + it.bw - rowW[c.row] : bx) + c.x, ry = y + it.bh + 2 + c.row * 14;
+                boolean me = c.kind == mine;
+                pill(g, rx, ry, c.w, 12, me ? Theme.alpha(BLUE, 0x40) : Theme.CONTROL);
+                if (me) outline(g, rx, ry, c.w, 12, 5, Theme.alpha(BLUE, 0xA0));
+                EmojiArt.small(g, c.kind, rx + 4, ry + 2);
+                text(g, String.valueOf(c.count), rx + 15, ry + 2, me ? BLUE : Theme.TEXT2, true, 20);
+                hitIn(rx, ry, c.w, 12, () -> {
                     os.click();
-                    ClientChat.react(roomId, m.id(), kk);
+                    ClientChat.react(r.conv.id(), m.id(), c.kind);
                 });
-                rx += cwid + 2;
             }
         }
         // прочитано / отправлено под последним своим
-        if (myLast && r.conv.kind() != ChatData.K_GLOBAL) {
+        if (myLast) {
             boolean read = r.readByOthers >= m.id();
             String s = tr(read ? "os.retrotech.chat.read" : "os.retrotech.chat.sent");
             int sw = OsDraw.width(s, false), sx = bx + it.bw - sw, sy = y + it.h + 1;
@@ -752,38 +803,134 @@ public final class ChatApp implements OsApp {
         }
     }
 
-    private static int chipW(int n) {
-        return 16 + OsDraw.width(String.valueOf(n), true);
-    }
-
     private static int nameColor(UUID id) {
         return NAME_COLORS[Math.floorMod(id.hashCode(), NAME_COLORS.length)];
     }
 
-    /** Наведение на сообщение — полоска реакций над ним. */
-    private void reactionBar(GuiGraphics g, Room r, Row it, int bx, int y, int x0, int cw) {
-        int bw = ChatData.REACTIONS * 12 + 4, bh = 13;
-        int x = it.mine ? bx + it.bw - bw : bx;
-        x = Math.max(x0 + 4, Math.min(x0 + cw - bw - 4, x));
-        int by = Math.max(HEAD + 2, y - bh + 2);
+    private Row rowOf(long id) {
+        if (id != 0) for (Row it : items) if (it.msg != null && it.msg.id() == id) return it;
+        return null;
+    }
+
+    private int[] barRect(Row it, int base, int x0, int cw, boolean group) {
+        int bx = bubbleX(it, x0, cw, group);
+        int x = it.mine ? bx + it.bw - BAR_W : bx;
+        return new int[] {Math.max(x0 + 4, Math.min(x0 + cw - BAR_W - 4, x)), Math.max(HEAD + 2, base + it.y - BAR_H)};
+    }
+
+    /**
+     * Полоска реакций: появляется, если задержать мышь на сообщении (или сразу по правой кнопке), и не исчезает, пока
+     * мышь на сообщении или на самой полоске, — до неё можно спокойно довести курсор.
+     */
+    private void updateBar(GuiGraphics g, Room r, int base, int x0, int top, int cw, int vh, boolean group, int mx, int my) {
+        if (pop != Pop.NONE) {
+            barMsg = 0;
+            barPinned = false;
+            return;
+        }
+        long now = System.nanoTime();
+        Row bar = rowOf(barMsg);
+        if (bar != null && (base + bar.y > top + vh || base + bar.y + bar.h < top)) bar = null;     // пролистали
+        if (bar == null) {
+            barMsg = 0;
+            barPinned = false;
+        }
+        boolean onBar = false;
+        if (bar != null) {
+            int[] b = barRect(bar, base, x0, cw, group);
+            onBar = in(b[0] - 4, b[1] - 4, BAR_W + 8, BAR_H + 6, mx, my);
+        }
+        Row over = null;
+        if (!onBar && my > top && my < top + vh) {
+            for (Row it : items) {
+                if (it.msg == null || it.msg.kind() == ChatData.SYSTEM) continue;
+                if (in(bubbleX(it, x0, cw, group) - 4, base + it.y, it.bw + 8, it.bh, mx, my)) over = it;
+            }
+        }
+        if (onBar || over != null && over == bar) barInside = now;
+        else if (over != null) {
+            if (over.msg.id() != hoverMsg) {
+                hoverMsg = over.msg.id();
+                hoverAt = now;
+            }
+            if (!barPinned && now - hoverAt > 300_000_000L) {
+                barMsg = hoverMsg;
+                barInside = now;
+                bar = over;
+            }
+        } else hoverMsg = 0;
+        if (bar != null && !barPinned && now - barInside > 350_000_000L) {
+            barMsg = 0;
+            bar = null;
+        }
+        if (bar != null) {
+            int[] b = barRect(bar, base, x0, cw, group);
+            reactionBar(g, r, bar.msg, b[0], b[1]);
+        }
+    }
+
+    private static int myReaction(Msg m) {
+        for (Reaction re : m.reactions()) if (re.who().equals(ClientChat.me())) return re.kind();
+        return -1;
+    }
+
+    private void reactionBar(GuiGraphics g, Room r, Msg m, int x, int y) {
+        int mine = myReaction(m);
         g.pose().pushPose();
         g.pose().translate(0, 0, 30);
-        shadow(g, x, by, bw, bh, 6, Theme.dark ? 0x60 : 0x28);
-        pill(g, x, by, bw, bh, Theme.POPOVER);
-        outline(g, x, by, bw, bh, 6, Theme.dark ? 0x26FFFFFF : 0x1A000000);
-        for (int k = 0; k < ChatData.REACTIONS; k++) {
-            int gx = x + 3 + k * 12;
-            boolean over = in(gx, by + 1, 12, 11, lastMx, lastMy);
-            if (over) disc(g, gx, by + 1, 11, Theme.HOVER);
-            glyph(g, REACT[k], gx + 2, by + 3, REACT_COLOR[k]);
-            int kk = k;
-            topHits.add(new Hit(gx, by + 1, 12, 11, () -> {
-                os.click();
-                ClientChat.react(r.conv.id(), it.msg.id(), kk);
-            }));
+        shadow(g, x, y, BAR_W, BAR_H, 6, Theme.dark ? 0x60 : 0x28);
+        rect(g, x, y, BAR_W, BAR_H, 5, Theme.dark ? 0xFF3A3A3F : 0xFFFFFFFF);
+        outline(g, x, y, BAR_W, BAR_H, 5, Theme.dark ? 0x26FFFFFF : 0x1A000000);
+        topHits.add(new Hit(x, y, BAR_W, BAR_H, () -> {}));
+        for (int k = 0; k < QUICK.length; k++) {
+            int kind = QUICK[k], gx = x + 2 + k * 18;
+            boolean over = in(gx, y + 1, 18, 18, lastMx, lastMy);
+            if (kind == mine) rect(g, gx, y + 1, 18, 18, 4, Theme.alpha(BLUE, 0x50));
+            else if (over) rect(g, gx, y + 1, 18, 18, 4, Theme.HOVER);
+            EmojiArt.big(g, kind, gx + 1, y + 2 - Math.round(Anim.hover(gx, y, 83, over)), 1);
+            topHits.add(new Hit(gx, y, 18, BAR_H, () -> react(r, m.id(), kind)));
         }
+        int px = x + BAR_W - 17;
+        boolean over = in(px, y, 17, BAR_H, lastMx, lastMy);
+        disc(g, px + 1, y + 3, 14, over ? Theme.CONTROL2 : Theme.CONTROL);
+        glyph(g, OsAtlas.G_PLUS, px + 5, y + 7, Theme.TEXT2);
+        topHits.add(new Hit(px, y, 17, BAR_H, () -> {
+            togglePop(Pop.EMOJI);
+            reactTo = m.id();
+        }));
         g.pose().popPose();
     }
+
+    private void react(Room r, long msg, int kind) {
+        os.click();
+        ClientChat.react(r.conv.id(), msg, kind);
+        barMsg = 0;
+        barPinned = false;
+        hoverMsg = msg;                                      // не выскакивать снова сразу под курсором
+        hoverAt = System.nanoTime() + 900_000_000L;
+    }
+
+    /** Правая кнопка по сообщению — реакции сразу. */
+    @Override
+    public boolean rightClick(int mx, int my) {
+        Room r = room();
+        if (r == null || !r.loaded || !chatVisible() || my <= HEAD || my >= h - INPUT) return false;
+        int x0 = chatX(), cw = w - x0;
+        boolean group = r.conv.kind() != ChatData.K_DM;
+        for (Row it : items) {
+            if (it.msg == null || it.msg.kind() == ChatData.SYSTEM) continue;
+            if (!in(bubbleX(it, x0, cw, group) - 4, msgBase + it.y, it.bw + 8, it.h, mx, my)) continue;
+            os.click();
+            pop = Pop.NONE;
+            barMsg = it.msg.id();
+            barPinned = true;
+            return true;
+        }
+        return false;
+    }
+
+    /** Верх содержимого переписки в окне на последнем кадре. */
+    private int msgBase;
 
     // ---- карточки
     private void cardName(GuiGraphics g, Row it, int x, int y) {
@@ -963,9 +1110,9 @@ public final class ChatApp implements OsApp {
         hit(bx, by, 14, 14, () -> togglePop(Pop.ATTACH));
         int sx = bx + 17;
         boolean overSt = in(sx, by, 14, 14, mx, my);
-        disc(g, sx, by, 14, overSt || pop == Pop.STICKERS ? Theme.CONTROL2 : Theme.CONTROL);
+        disc(g, sx, by, 14, overSt || pop == Pop.EMOJI ? Theme.CONTROL2 : Theme.CONTROL);
         glyph(g, OsAtlas.G_SMILE, sx + 4, by + 4, Theme.TEXT2);
-        hit(sx, by, 14, 14, () -> togglePop(Pop.STICKERS));
+        hit(sx, by, 14, 14, () -> togglePop(Pop.EMOJI));
         int fx = sx + 18, fw = x0 + cw - 24 - fx;
         pill(g, fx, by, fw, 14, Theme.CONTROL);
         if (input.focused) outline(g, fx - 1, by - 1, fw + 2, 16, 7, Theme.alpha(BLUE, 0x90));
@@ -986,17 +1133,18 @@ public final class ChatApp implements OsApp {
     private void sendText() {
         if (input.isEmpty()) return;
         os.click();
-        String t = input.text();
-        sendMsg(ChatData.TEXT, t, List.of(), List.of());
+        if (!sendMsg(ChatData.TEXT, input.text(), List.of(), List.of())) return;      // слишком часто — текст остаётся в поле
         input.set("");
         fromBottomTarget = 0;
     }
 
-    private void sendMsg(int kind, String text, List<Integer> ints, List<String> strs) {
+    private boolean sendMsg(int kind, String text, List<Integer> ints, List<String> strs) {
         Room r = room();
-        if (r != null) ClientChat.sendMsg(r.conv.id(), null, kind, text, ints, strs);
-        else if (pendingTo != null) ClientChat.sendMsg(-1, pendingTo, kind, text, ints, strs);
-        fromBottomTarget = 0;
+        boolean ok = false;
+        if (r != null) ok = ClientChat.sendMsg(r.conv.id(), null, kind, text, ints, strs);
+        else if (pendingTo != null) ok = ClientChat.sendMsg(-1, pendingTo, kind, text, ints, strs);
+        if (ok) fromBottomTarget = 0;
+        return ok;
     }
 
     // ------------------------------------------------------------------ всплывающие окна
@@ -1005,6 +1153,7 @@ public final class ChatApp implements OsApp {
         pop = pop == p ? Pop.NONE : p;
         popAt = System.nanoTime();
         dialogScroll = 0;
+        reactTo = 0;
     }
 
     private void openPlaceDialog() {
@@ -1034,7 +1183,7 @@ public final class ChatApp implements OsApp {
         g.pose().translate(0, 0, 120);
         switch (pop) {
             case ATTACH -> attachMenu(g, mx, my);
-            case STICKERS -> stickerPanel(g, mx, my);
+            case EMOJI -> emojiPanel(g, mx, my);
             case VIDEO -> videoPanel(g, mx, my);
             case PARCEL -> parcelPanel(g, mx, my);
             case PLACE -> placeDialog(g, mx, my);
@@ -1084,29 +1233,39 @@ public final class ChatApp implements OsApp {
                         parcelSlots.clear();
                     }
                     case 2 -> pop = Pop.VIDEO;
-                    default -> pop = Pop.STICKERS;
+                    default -> {
+                        pop = Pop.EMOJI;
+                        reactTo = 0;
+                    }
                 }
             }));
         }
     }
 
-    private void stickerPanel(GuiGraphics g, int mx, int my) {
-        int cols = 4, cell = 30, pw = cols * cell + 10, ph = 2 * cell + 22;
-        int[] p = panel(g, pw, ph);
-        text(g, tr("os.retrotech.chat.sticker.title"), p[0] + 7, p[1] + 6, Theme.TEXT2, true, pw - 14);
-        for (int i = 0; i < STICKERS.length; i++) {
-            int sx = p[0] + 5 + (i % cols) * cell, sy = p[1] + 17 + (i / cols) * cell;
-            boolean over = in(sx, sy, cell, cell, mx, my);
-            if (over) rect(g, sx, sy, cell, cell, 4, Theme.HOVER);
-            float lift = Anim.hover(sx, sy, 81, over);
-            sprite(g, STICKERS[i], sx + 3, sy + 3 - Math.round(lift * 2));
-            int k = i;
-            topHits.add(new Hit(sx, sy, cell, cell, () -> {
-                os.click();
-                pop = Pop.NONE;
-                sendMsg(ChatData.STICKER, "", List.of(k), List.of());
-            }));
+    /** Панель эмодзи: для текста не закрывается после выбора, для реакции — закрывается. */
+    private void emojiPanel(GuiGraphics g, int mx, int my) {
+        Room r = room();
+        Row target = rowOf(reactTo);
+        if (reactTo != 0 && (target == null || r == null)) {
+            pop = Pop.NONE;
+            return;
         }
+        int rows = Math.max(2, Math.min(5, (h - INPUT - HEAD - 28 - EmojiPicker.TABS) / 18));
+        int pw = 8 * 18 + 14, ph = 18 + rows * 18 + EmojiPicker.TABS + 5;
+        int[] p = panel(g, pw, ph);
+        text(g, tr(reactTo != 0 ? "os.retrotech.chat.emoji.react" : "os.retrotech.chat.emoji.title"), p[0] + 7, p[1] + 6, Theme.TEXT2, true, pw - 14);
+        picker.render(g, p[0] + 6, p[1] + 17, 8, rows, mx, my, target != null ? myReaction(target.msg) : -1, BLUE,
+                (x, y, w, h, run) -> topHits.add(new Hit(x, y, w, h, run)), k -> {
+                    if (reactTo != 0) {
+                        react(r, reactTo, k);
+                        pop = Pop.NONE;
+                        reactTo = 0;
+                    } else {
+                        os.click();
+                        input.focused = true;
+                        input.insert(Emoji.text(k));
+                    }
+                });
     }
 
     private void videoPanel(GuiGraphics g, int mx, int my) {
@@ -1389,10 +1548,12 @@ public final class ChatApp implements OsApp {
                 return true;
             }
         }
-        if (pop != Pop.NONE) {                               // щелчок мимо меню — закрыть
+        boolean typing = pop == Pop.EMOJI && reactTo == 0 && my >= h - INPUT && mx >= chatX();   // с панелью эмодзи поле ввода работает
+        if (pop != Pop.NONE && !typing) {                    // щелчок мимо меню — закрыть
             pop = Pop.NONE;
             return true;
         }
+        barPinned = false;
         search.focused = false;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit hh = hits.get(i);
@@ -1412,6 +1573,10 @@ public final class ChatApp implements OsApp {
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
+        if (pop == Pop.EMOJI) {
+            picker.scroll(delta);
+            return true;
+        }
         if (pop == Pop.GROUP_NEW || pop == Pop.GROUP_EDIT) {
             dialogScroll -= (float) delta * 15;
             return true;

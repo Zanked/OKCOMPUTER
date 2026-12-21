@@ -525,6 +525,14 @@ final class Windows {
         return w.app.scroll(x - w.x, y - w.y, delta) || true;
     }
 
+    /** Правая кнопка по содержимому окна. */
+    void rightClick(int x, int y) {
+        Win w = topAt(x, y);
+        if (w == null || w.anim != NONE) return;
+        if (w != front()) raise(w);
+        w.app.rightClick(x - w.x, y - w.y);
+    }
+
     /** Esc: шаг назад в приложении, иначе свернуть окно. */
     boolean back() {
         Win w = front();

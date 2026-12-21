@@ -39,6 +39,11 @@ public interface OsApp {
     /** true — клик обработан; иначе клик в верхних 22 px окна начинает перетаскивание окна. */
     boolean click(int mx, int my);
 
+    /** Правая кнопка мыши; true — обработано приложением. */
+    default boolean rightClick(int mx, int my) {
+        return false;
+    }
+
     default boolean scroll(int mx, int my, double delta) {
         return false;
     }

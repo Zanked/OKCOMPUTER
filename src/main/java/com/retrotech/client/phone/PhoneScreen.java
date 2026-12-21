@@ -75,7 +75,7 @@ public class PhoneScreen extends Screen {
             return true;
         }
         if (Phone.closing()) return true;
-        if (Phone.raise() > 0.98F && PhoneView.overButton(x, y)) {          // кнопка-сердечко под экраном — «Домой»
+        if (Phone.raise() > 0.98F && PhoneView.overButton(x, y)) {          // сердечко под экраном — «Домой»
             os.homeButton();
             return true;
         }

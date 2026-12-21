@@ -14,8 +14,8 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Геометрия телефона из Blender (tools/phone/export_phone.py): корпус, крышка и дисплей, треугольники с UV атласа
- * 128x64 и нормалями. Координаты — единицы Blender, центр закрытого телефона в нуле; X вправо, Y к шарниру, Z к лицу.
+ * Геометрия телефона (tools/gen_phone_model.py, стиль — как у компьютеров): корпус, крышка и дисплей, треугольники с UV
+ * атласа 128x128 и нормалями. Координаты — единицы модели, центр закрытого телефона в нуле; X вправо, Y к шарниру, Z к лицу.
  */
 public final class PhoneMesh {
     private static final java.util.Map<String, ResourceLocation> TEX = new java.util.HashMap<>();
@@ -70,7 +70,7 @@ public final class PhoneMesh {
         lidTransform(pose, lid);
         tris(vc, pose.last(), PhoneMesh.lid, light, overlay, 255);
         if (screenTex == null || glow <= 0.01F) {
-            tris(vc, pose.last(), screen, light, overlay, 70);                 // погасший экран — тёмное стекло
+            tris(vc, pose.last(), screen, light, overlay, 255);                // погасший экран — тёмное стекло (как у монитора)
         } else {
             int c = (int) (255 * Math.min(1, glow));
             int full = 0xF000F0;

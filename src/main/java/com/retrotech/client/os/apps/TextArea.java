@@ -3,6 +3,7 @@ package com.retrotech.client.os.apps;
 import static com.retrotech.client.os.OsDraw.*;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.retrotech.client.os.CharPair;
 import com.retrotech.client.os.OsDraw;
 import java.util.ArrayList;
 import java.util.List;
@@ -173,9 +174,12 @@ final class TextArea {
         wantX = -1;
     }
 
+    private final CharPair pair = new CharPair();
+
     boolean typed(char c) {
         if (!focused) return false;
-        insert(String.valueOf(c));
+        String s = pair.accept(c);
+        if (s != null) insert(s);
         return true;
     }
 

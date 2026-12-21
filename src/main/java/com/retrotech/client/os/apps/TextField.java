@@ -3,6 +3,8 @@ package com.retrotech.client.os.apps;
 import static com.retrotech.client.os.OsDraw.*;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.retrotech.chat.Emoji;
+import com.retrotech.client.os.CharPair;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.Theme;
 import net.minecraft.client.Minecraft;
@@ -15,6 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 final class TextField {
     private final StringBuilder text = new StringBuilder();
     private final int max;
+    private final CharPair pair = new CharPair();
     private int caret, scroll;
     private long movedAt = System.nanoTime();
     boolean focused;
@@ -31,7 +34,7 @@ final class TextField {
 
     void set(String s) {
         text.setLength(0);
-        text.append(s.length() > max ? s.substring(0, max) : s);
+        text.append(cut(s, max));
         caret = text.length();
         scroll = 0;
         movedAt = System.nanoTime();
@@ -41,18 +44,26 @@ final class TextField {
         return text.toString().isBlank();
     }
 
-    private void insert(String s) {
+    /** Первые n символов, не разрывая эмодзи пополам. */
+    private static String cut(String s, int n) {
+        if (s.length() <= n) return s;
+        return s.substring(0, n > 0 && Character.isHighSurrogate(s.charAt(n - 1)) ? n - 1 : n);
+    }
+
+    /** Вставить в место курсора (набор, буфер обмена, панель эмодзи). */
+    void insert(String s) {
         StringBuilder clean = new StringBuilder();
-        for (int i = 0; i < s.length(); i++) {
-            char c = s.charAt(i);
+        for (int i = 0; i < s.length(); ) {
+            int c = s.codePointAt(i);
+            i += Character.charCount(c);
             if (c == '\n' || c == '\t') c = ' ';
-            if (c < ' ' || c == 127 || c == '§') continue;
-            clean.append(c);
+            if (c < ' ' || c == 127 || c == '§' || c >= 0xD800 && c <= 0xDFFF || Emoji.junk(c)) continue;
+            clean.appendCodePoint(c);
         }
         int room = max - text.length();
         if (room <= 0 || clean.length() == 0) return;
-        String add = clean.length() > room ? clean.substring(0, room) : clean.toString();
-        if (!add.isEmpty() && Character.isHighSurrogate(add.charAt(add.length() - 1))) add = add.substring(0, add.length() - 1);
+        String add = cut(clean.toString(), room);
+        if (add.isEmpty()) return;
         text.insert(caret, add);
         caret += add.length();
         changed = true;
@@ -61,7 +72,8 @@ final class TextField {
 
     boolean typed(char c) {
         if (!focused) return false;
-        if (c >= ' ' && c != 127 && c != '§') insert(String.valueOf(c));
+        String s = pair.accept(c);
+        if (s != null) insert(s);
         return true;
     }
 
@@ -73,19 +85,19 @@ final class TextField {
         switch (key) {
             case InputConstants.KEY_BACKSPACE -> {
                 if (caret == 0) return true;
-                int from = ctrl ? wordStart(caret) : caret - (caret >= 2 && Character.isLowSurrogate(text.charAt(caret - 1)) ? 2 : 1);
+                int from = ctrl ? wordStart(caret) : text.offsetByCodePoints(caret, -1);
                 text.delete(from, caret);
                 caret = from;
                 changed = true;
             }
             case InputConstants.KEY_DELETE -> {
                 if (caret >= text.length()) return true;
-                int to = ctrl ? wordEnd(caret) : caret + (Character.isHighSurrogate(text.charAt(caret)) && caret + 1 < text.length() ? 2 : 1);
+                int to = ctrl ? wordEnd(caret) : text.offsetByCodePoints(caret, 1);
                 text.delete(caret, to);
                 changed = true;
             }
-            case InputConstants.KEY_LEFT -> caret = ctrl ? wordStart(caret) : Math.max(0, caret - 1);
-            case InputConstants.KEY_RIGHT -> caret = ctrl ? wordEnd(caret) : Math.min(text.length(), caret + 1);
+            case InputConstants.KEY_LEFT -> caret = ctrl ? wordStart(caret) : caret > 0 ? text.offsetByCodePoints(caret, -1) : 0;
+            case InputConstants.KEY_RIGHT -> caret = ctrl ? wordEnd(caret) : caret < text.length() ? text.offsetByCodePoints(caret, 1) : caret;
             case InputConstants.KEY_HOME -> caret = 0;
             case InputConstants.KEY_END -> caret = text.length();
             case InputConstants.KEY_V -> {
@@ -122,14 +134,15 @@ final class TextField {
     void render(GuiGraphics g, int x, int y, int w, String placeholder, int caretColor) {
         String s = text.toString();
         if (caret < scroll) scroll = caret;
+        // стёрли конец длинного текста — показываем, что поместится слева, а не пустое поле
+        while (scroll > 0 && OsDraw.width(s.substring(s.offsetByCodePoints(scroll, -1)), false) <= w - 2) scroll = s.offsetByCodePoints(scroll, -1);
         // курсор за правым краем — сдвигаем начало
-        while (scroll < caret && OsDraw.width(s.substring(scroll, caret), false) > w - 2) scroll++;
-        if (scroll > s.length()) scroll = s.length();
+        while (scroll < caret && OsDraw.width(s.substring(scroll, caret), false) > w - 2) scroll = s.offsetByCodePoints(scroll, 1);
         if (s.isEmpty() && placeholder != null) OsDraw.text(g, placeholder, x, y, Theme.TEXT3, false, w);
         else {
             String vis = s.substring(scroll);
             int end = vis.length();
-            while (end > 0 && OsDraw.width(vis.substring(0, end), false) > w) end--;
+            while (end > 0 && OsDraw.width(vis.substring(0, end), false) > w) end = vis.offsetByCodePoints(end, -1);
             OsDraw.text(g, vis.substring(0, end), x, y, Theme.TEXT, false, w + 8);
         }
         if (focused && ((System.nanoTime() - movedAt) / 530_000_000L) % 2 == 0) {
@@ -142,10 +155,11 @@ final class TextField {
     void clickAt(int x, int mx) {
         String s = text.toString();
         int best = scroll;
-        for (int i = scroll; i <= s.length(); i++) {
+        for (int i = Math.min(scroll, s.length()); ; i = s.offsetByCodePoints(i, 1)) {
             int px = x + OsDraw.width(s.substring(scroll, i), false);
             if (px <= mx + 2) best = i;
             else break;
+            if (i >= s.length()) break;
         }
         caret = best;
         movedAt = System.nanoTime();

@@ -101,7 +101,7 @@ final class Hud {
         return t / 60 + ":" + (t % 60 < 10 ? "0" : "") + t % 60;
     }
 
-    void plates(Rules r) {
+    void plates(Rules r, boolean live) {
         String cakes = host.tr("hud.cakes", r.delivered, r.shift.quota());
         ui.plate(6, 6, 23 + width(cakes, true) + 7, 22);
         ui.sprite(Art.CAKE16, 9, 9);
@@ -134,7 +134,7 @@ final class Hud {
         ui.fill(x + 8, 21, len, 3, col);
         ui.fill(x + 8, 21, len, 1, mix(col, WHITE, 0.55F));
 
-        if (r.combo >= 2) {
+        if (live && r.combo >= 2) {
             String s = host.tr("hud.combo", r.combo);
             int sw = width(s, true) + 10, sx = Cam.W - 6 - sw, up = Math.round(4 * (float) Math.sin(comboPop * Math.PI));
             ui.plate(sx, 31 - up, sw, 13, r.combo >= 5 ? 0xE0E8455E : 0xD0E8902E);

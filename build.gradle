@@ -149,14 +149,14 @@ neoForge {
 // Проверка в настоящей игре (CI, ./gradlew -Pshots runShots): мод из src/shots сам создаёт мир, садится за компьютер,
 // играет и сохраняет снимки экрана. В обычную сборку не входит.
 if (project.hasProperty('shots')) {
-    sourceSets { shots }
+    def shotsSet = sourceSets.create('shots')
     neoForge {
         mods {
-            retrotech_shots { sourceSet(sourceSets.shots) }
+            retrotech_shots { sourceSet(shotsSet) }
         }
-        addModdingDependenciesTo(sourceSets.shots)
+        addModdingDependenciesTo(shotsSet)
         runs {
-            shots {
+            create('shots') {
                 client()
                 gameDirectory = project.file('run-shots')
                 programArguments.addAll '--width', '1280', '--height', '800'

@@ -525,10 +525,18 @@ public final class Game implements Rules.Events {
     private void drawPlay() {
         boolean run = screen == Screen.RUN;
         hud.tags(rules, view, cam);
-        hud.plates(rules);
+        hud.plates(rules, run);
         hud.ticket(rules);
         hud.console(rules, run && !paused, hint());
         if (hint() >= 0) tip();
+        if (run && ui.over(6, 31, 17, 15)) ui.hot = true;
+        if (run) {
+            ui.plate(6, 31, 17, 15, ui.over(6, 31, 17, 15) ? 0xE05A4878 : 0xBE22183C);
+            ui.sprite(Art.PAUSE, 12, 35);
+        }
+        if (screen == Screen.INTRO) banner(host.tr("shift", shift), host.tr(introKey()), at, 2.5F, PINK);
+        else if (screen == Screen.CLEAR && at > 0.75F) banner(host.tr("clear"), host.tr("clear.sub"), at - 0.75F, 2.4F, GREEN);
+        else if (screen == Screen.LOST) banner(host.tr(lostByTime ? "lost.time" : "lost.hearts"), host.tr(lostByTime ? "lost.time.sub" : "lost.hearts.sub"), at, 3.2F, 0xFFD8405C);
         if (sayT > 0 && view.drive < 0.05F) {
             view.courierTop(cam);
             hud.bubble(say, cam.sx, cam.sy - 1, Math.min(1, sayT * 8));
@@ -538,14 +546,6 @@ public final class Game implements Rules.Events {
             hud.bubble(yum, cam.sx, cam.sy, Math.min(1, yumT * 8));
         }
         hud.pops();
-        if (run && ui.over(6, 31, 17, 15)) ui.hot = true;
-        if (run) {
-            ui.plate(6, 31, 17, 15, ui.over(6, 31, 17, 15) ? 0xE05A4878 : 0xBE22183C);
-            ui.sprite(Art.PAUSE, 12, 35);
-        }
-        if (screen == Screen.INTRO) banner(host.tr("shift", shift), host.tr(introKey()), at, 2.5F, PINK);
-        else if (screen == Screen.CLEAR && at > 0.75F) banner(host.tr("clear"), host.tr("clear.sub"), at - 0.75F, 2.4F, GREEN);
-        else if (screen == Screen.LOST) banner(host.tr(lostByTime ? "lost.time" : "lost.hearts"), host.tr(lostByTime ? "lost.time.sub" : "lost.hearts.sub"), at, 3.2F, 0xFFD8405C);
     }
 
     private String introKey() {
@@ -730,7 +730,7 @@ public final class Game implements Rules.Events {
         if (top) {
             String s = host.tr(place == 1 ? "over.best" : "over.top", place);
             ui.fit(s, Cam.W / 2F, y + 63, w - 24, time * 2 % 1 < 0.5F ? 0xFFE8638C : 0xFFD8902E, 0, true);
-        } else ui.center(host.tr("over.try"), Cam.W / 2F, y + 63, 0xFF8A74A8, 0, false);
+        } else ui.center(host.tr(rules.coins > 0 ? "over.try" : "over.zero"), Cam.W / 2F, y + 63, 0xFF8A74A8, 0, false);
         row(x + 34, y + 84, w - 68, host.tr("over.shift"), Integer.toString(shift), INK);
         row(x + 34, y + 100, w - 68, host.tr("over.cakes"), Integer.toString(cakes), INK);
         row(x + 34, y + 116, w - 68, host.tr("over.combo"), Integer.toString(bestCombo), INK);

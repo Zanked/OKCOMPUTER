@@ -24,7 +24,7 @@ class FakeHost implements Host {
         this.ru = ru;
         String s = Files.readString(new File(langDir, ru ? "ru_ru.json" : "en_us.json").toPath());
         Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(s);
-        while (m.find()) lang.put(m.group(1), m.group(2).replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\"));
+        while (m.find()) if (m.group(1).startsWith("retrotech_games.cakes.") && !m.group(1).endsWith(".cakes.name") && !m.group(1).endsWith(".cakes.info")) lang.put(m.group(1), m.group(2).replace("\\n", "\n").replace("\\\"", "\"").replace("\\\\", "\\"));
     }
 
     java.util.Set<String> keys() {

@@ -168,6 +168,12 @@ if (project.hasProperty('shots')) {
         shotsImplementation sourceSets.main.output
         shotsImplementation sourceSets.games.output
     }
+    // тот же мод файлом — чтобы проверять и готовые jar, положив всё в папку mods
+    tasks.register('shotsJar', Jar) {
+        archiveFileName = 'retrotech-shots.jar'
+        destinationDirectory = layout.buildDirectory.dir('tmp/shots')
+        from shotsSet.output
+    }
 }
 
 // Sets up a dependency configuration called 'localRuntime'.

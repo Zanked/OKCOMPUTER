@@ -39,8 +39,8 @@ PAD=art(['....WWW....WWW....','..WWWWWWWWWWWWWW..','.WWWWWWWWWWWWWWWW.','.WWWkWW
 CAKE=art(['........gg......','.......g........','......rrr.......','.....rRRrr......','.....rrrrr......','..WW..rrr..WW...','.pppppppppppppp.','pPpppppppppppppp','ppppppppppppppPp','ppwpppwppppwpppp','bpwbppwbppbwbppb','bbbbpbbbbpbbbbbb','cccccccccccccccc','bBbbbbbbBbbbbbBb','bbbbbbbbbbbbbbbb','WWWWWWWWWWWWWWWW'],{'g':'5C9A3A','r':'E22B4C','R':'FF9FB2','W':'FFFFFF','p':'FF9CC0','P':'FFD0E2','w':'F07FA8','b':'F2C27C','B':'DDA45C','c':'FFF6E4'})
 S['APP']=icon28('A98CF6','6A4AD6',PAD);S['DISC']=icon28('FFC2D6','F0628E',CAKE)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
-def stage(k,sx=0,cream=True):
-    s=new();static(s);s.f*=k
+def stage(k,lang):
+    s=new();static(s,lang);s.f*=k
     for i,x in enumerate((X1,X2,X3)):
         for a in(-1,1):ear(s,x,MC[i],a,ZF)
     spoon(s);press(s,'flower');claw(s)
@@ -62,8 +62,8 @@ def stage(k,sx=0,cream=True):
     s.lamps=LAMPS;s.render(ext=8,ao=.5,aor=.36,bloom=.5);return Image.fromarray(s.img.astype('uint8')).convert('RGBA')
 cx=r3.W//2
 def crop(im,k,ox,oy,w,h):x=int(cx+(ox-240)*k-w/2);y=int(160+(oy-160)*k-h/2);return im.crop((x,y,x+w,y+h))
-S['COVER']=crop(stage(.8),.8,187,145,132,88)
-hero=stage(.66);S['HERO']=hero.crop((600-420-94,71,600-94,71+128));S['THUMB']=crop(stage(.62),.62,316,160,96,56)
+for i,l in enumerate(('ru','en')):                                        # надписи на машинах — на языке игрока
+    S[f'COVER_{i}']=crop(stage(.8,l),.8,187,145,132,88);S[f'HERO_{i}']=stage(.66,l).crop((600-420-142,71,600-142,71+128));S[f'THUMB_{i}']=crop(stage(.62,l),.62,316,160,96,56)
 # слева баннер темнеет в фиолетовый — под текст
 sh=Image.new('RGBA',(210,128),(0,0,0,0))
 for y in range(128):
@@ -105,13 +105,18 @@ model={'credit':'tools/games/gen_games_gui.py','texture_size':[64,64],'textures'
  'elements':[body(1.5,1,14.5,15,'ud'),body(1,1.5,1.5,14.5,'wud'),body(14.5,1.5,15,14.5,'eud'),
   {'from':[4.5,10.2,7.1],'to':[11.5,15.15,8.9],'faces':{'south':F(0,32,14,42),'north':F(14,32,0,42),'up':F(16,44,30,46),'down':F(16,46,30,48),'west':F(16,44,18,48),'east':F(16,44,18,48)}}],
  'display':{'gui':{'rotation':[8,-22,3],'translation':[0,0,0],'scale':[1.02,1.02,1.02]},'ground':{'rotation':[0,0,0],'translation':[0,2,0],'scale':[.5,.5,.5]},'fixed':{'rotation':[0,180,0],'scale':[1,1,1]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[1,1,1]},
-  'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-18,6],'translation':[1,4.2,0],'scale':[.36,.36,.36]}}}
+  'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-18,6],'translation':[-.6,4.2,0],'scale':[.36,.36,.36]}}}
 os.makedirs(OUT+'models/item',exist_ok=True);json.dump(model,open(OUT+'models/item/disc_cakes.json','w'),indent=1)
 # ---------------------------------------------------------------- запись
 SZ=512;im,pos,used=pack(S,SZ,SZ);os.makedirs(OUT+'textures/gui',exist_ok=True);im.save(OUT+'textures/gui/games.png')
-j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Sprite;','import com.retrotech.games.RetroGames;','import net.minecraft.resources.ResourceLocation;','','/** Картинки в textures/gui/games.png. Файл создаёт tools/games/gen_games_gui.py — руками не править. */','final class GamesArt {','    static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroGames.MODID, "textures/gui/games.png");',f'    static final int SIZE = {SZ}, DISC_SHELL = 0x{SHELL};','','    private static Sprite s(int u, int v, int w, int h) {','        return new Sprite(u, v, w, h, TEX, SIZE);','    }','']
+j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Sprite;','import com.retrotech.games.RetroGames;','import net.minecraft.client.Minecraft;','import net.minecraft.resources.ResourceLocation;','','/** Картинки в textures/gui/games.png. Файл создаёт tools/games/gen_games_gui.py — руками не править. */','final class GamesArt {','    static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(RetroGames.MODID, "textures/gui/games.png");',f'    static final int SIZE = {SZ}, DISC_SHELL = 0x{SHELL};','','    private static Sprite s(int u, int v, int w, int h) {','        return new Sprite(u, v, w, h, TEX, SIZE);','    }','']
 for n in S:
-    if not n.startswith('SOON'):x=pos[n];j.append(f'    static final Sprite {n} = s({x[0]}, {x[1]}, {x[2]}, {x[3]});')
-j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = {'+', '.join(f's({", ".join(map(str,pos[f"SOON_{i}"]))})' for i in range(4))+'};');j+=['','    private GamesArt() {}','}']
+    if not n[-1].isdigit():x=pos[n];j.append(f'    static final Sprite {n} = s({x[0]}, {x[1]}, {x[2]}, {x[3]});')
+arr=lambda b,k:'{'+', '.join(f's({", ".join(map(str,pos[f"{b}_{i}"]))})' for i in range(k))+'}'
+j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = '+arr('SOON',4)+';')
+j.append('    /** С русскими и с английскими надписями на машинах. */');j+=[f'    private static final Sprite[] {b} = {arr(b,2)};' for b in('COVER','HERO','THUMB')]
+j+=['','    static boolean russian() {','        return Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");','    }']
+for b in('cover','hero','thumb'):j+=['',f'    static Sprite {b}() {{',f'        return {b.upper()}[russian() ? 0 : 1];','    }']
+j+=['','    private GamesArt() {}','}']
 os.makedirs(os.path.dirname(JAVA),exist_ok=True);open(JAVA,'w',encoding='utf-8').write('\n'.join(j)+'\n');print('занято',used,'из',SZ)
 bg=Image.new('RGBA',(SZ,used+80),(236,236,242,255));bg.alpha_composite(im.crop((0,0,SZ,used)));bg.alpha_composite(Image.open(OUT+'textures/item/disc_cakes.png'),(4,used+8));bg.resize((SZ*3,(used+80)*3),0).save('/tmp/g4/_gui.png')

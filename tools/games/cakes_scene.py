@@ -178,8 +178,9 @@ def chefpart(s,who,only,face=0,rot=None):
 CO=dict(pos=(4.95,0,.3),yaw=math.pi/2+.72,scale=2.35/32)
 def courierpart(s,only,face=0,rot=None):
     r={'head':(.04,.3,.04)};r.update(rot or {});return s.cat(CO['pos'],scale=CO['scale'],yaw=CO['yaw'],rot=r,T=eyes(CATS['ginger'],face),hide=('lids','parcel'),only=only)
-def static(s):
+LABELS={'ru':('БИСКВИТ','КРЕМ','ДЕКОР'),'en':('SPONGE','CREAM','DECOR')}
+def static(s,lang='ru'):
     room(s);belt(s)
-    for x,c,l in zip((X1,X2,X3),MC,('БИСКВИТ','КРЕМ','ДЕКОР')):machine(s,x,c,l)
+    for x,c,l in zip((X1,X2,X3),MC,LABELS[lang]):machine(s,x,c,l)
     bowl(s);tanks(s);globe(s)
     for x in(C1,C2):s.box(x-.5,0,-3.3,x+.5,.34,-2.5,WOODL)

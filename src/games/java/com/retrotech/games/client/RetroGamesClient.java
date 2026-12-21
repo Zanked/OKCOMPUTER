@@ -18,7 +18,7 @@ public class RetroGamesClient {
 
     private static void addons() {
         OsAddons.app(new OsAddons.App("games", GamesArt.APP, GamesApp::new));
-        OsAddons.program(new OsAddons.Program(RetroGames.CAKES, "retrotech_games.cakes.name", "retrotech_games.cakes.info", GamesArt.DISC, GamesArt.COVER,
+        OsAddons.program(new OsAddons.Program(RetroGames.CAKES, "retrotech_games.cakes.name", "retrotech_games.cakes.info", GamesArt.DISC, GamesArt.cover(),
                 disc -> Scores.of(disc).top().stream().findFirst().map(s -> I18n.get("retrotech_games.disc.best", s.coins(), s.name())).orElse(""), CakeProgram::new));
     }
 }

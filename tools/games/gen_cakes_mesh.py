@@ -40,7 +40,7 @@ st=mk(static);BODY_=['body','leg_l','leg_r'];HEAD_=['head','ear_l','ear_r'];chef
 ears=[mk(ear,x,MC[i],sx,ZF) for i,x in enumerate((X1,X2,X3)) for sx in(-1,1)];pr={k:mk(press,k) for k in SHAPE};cl=mk(claw);sp=mk(spoon)
 rest=merge(chefs,*ears,pr['round'],cl,sp)
 bk=Baker(AT,LAMPS).occluders(st,rest);vis=visible(st);add('static',st,(0,0,0),bk,keep=vis);print('статика',vis.sum(),'из',len(vis),round(time.time()-t0,1))
-for i,x in enumerate((X1,X2,X3)):add(f'label_en{i}',mk(label,x,MC[i],('SPONGE','CREAM','DECOR')[i]),(0,0,0),bk)
+for i,x in enumerate((X1,X2,X3)):add(f'label_en{i}',mk(label,x,MC[i],LABELS['en'][i]),(0,0,0),bk)
 for i,e in enumerate(ears):add(f'ear{i}',e,((X1,X2,X3)[i//2]+(-.66,.66)[i%2],TOPY,ZF-.2),bk)
 for k in SHAPE:add('press_'+k,pr[k],(X1,2.08,CZ),bk)
 add('claw',cl,(X3,1.86,CZ),bk);add('spoon',sp,(X1+.1,TOPY+.6,ZC+.2),bk)

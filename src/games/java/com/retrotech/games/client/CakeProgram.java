@@ -152,7 +152,7 @@ final class CakeProgram implements OsProgram, Host {
 
     @Override
     public boolean russian() {
-        return mc.getLanguageManager().getSelected().startsWith("ru");
+        return GamesArt.russian();
     }
 
     private static float loudness() {
@@ -203,7 +203,7 @@ final class CakeProgram implements OsProgram, Host {
 
     @Override
     public void submit(int coins, int shift) {
-        PacketDistributor.sendToServer(new SaveScore(os.pos, coins, shift));
+        if (mc.getConnection() != null) PacketDistributor.sendToServer(new SaveScore(os.pos, coins, shift));      // вышли из мира — записывать уже некуда
     }
 
     @Override

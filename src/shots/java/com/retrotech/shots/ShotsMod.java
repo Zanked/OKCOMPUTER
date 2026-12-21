@@ -126,6 +126,25 @@ public class ShotsMod {
         wait(3, () -> {});
         step("quit", () -> key(GLFW.GLFW_KEY_ESCAPE));
         wait(1.5, () -> shot("desktop"));
+        step("disc icon", () -> click(446, 44));                      // второй запуск: по значку на столе, рекорд уже на диске
+        wait(0.8, () -> shot("card_record"));
+        for (int i = 0; i < 4; i++) {
+            step("launch again", () -> {
+                long t = System.nanoTime();
+                key(GLFW.GLFW_KEY_ENTER);
+                LOG.info("SHOTS launch took {} ms", String.format("%.1f", (System.nanoTime() - t) / 1e6));
+            });
+            until("game again", () -> "TITLE".equals(screen()), 5, () -> {});
+            wait(0.7, i < 3 ? () -> key(GLFW.GLFW_KEY_ESCAPE) : () -> shot("game_title_record"));
+            if (i < 3) wait(0.5, () -> click(446, 44));
+            if (i < 3) wait(0.5, () -> {});
+        }
+        step("records", () -> click(126, 277));
+        wait(0.8, () -> shot("game_records"));
+        step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.4, () -> click(354, 277));                             // «Выход» мышью
+        until("closed by the button", () -> game() == null, 5, () -> {});
+        wait(0.6, () -> {});
         step("speed", () -> speed("desktop"));
         until("measured", () -> measured, 60, () -> {});
         step("shop", () -> os().openId("games"));

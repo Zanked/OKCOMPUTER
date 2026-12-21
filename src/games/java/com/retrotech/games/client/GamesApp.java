@@ -31,7 +31,7 @@ final class GamesApp extends ShopApp {
     // ------------------------------------------------------------------ главная
     /** Витрина ужимается вместе с окном, чтобы карточкам под ней всегда хватало места. */
     private int heroH() {
-        return Math.max(68, Math.min(GamesArt.HERO.h(), h - TOP - 107));
+        return Math.max(68, Math.min(GamesArt.hero().h(), h - TOP - 107));
     }
 
     private int[] buyButton() {
@@ -54,9 +54,9 @@ final class GamesApp extends ShopApp {
 
     @Override
     protected void home(GuiGraphics g, int mx, int my) {
-        int w = cw(), hh = heroH(), art = Math.min(w, GamesArt.HERO.w());
+        int w = cw(), hh = heroH(), art = Math.min(w, GamesArt.hero().w());
         rect(g, CX, TOP, w, hh, 3, HERO);
-        image(g, GamesArt.HERO, CX + w - art, TOP, art, hh, GamesArt.HERO.w() - art, Math.max(0, Math.min(GamesArt.HERO.h() - hh, 118 - hh)));
+        image(g, GamesArt.hero(), CX + w - art, TOP, art, hh, GamesArt.hero().w() - art, Math.max(0, Math.min(GamesArt.hero().h() - hh, 118 - hh)));
         int sw = Math.min(w, GamesArt.SHADE.w());
         image(g, GamesArt.SHADE, CX, TOP, sw, hh, 0, 0);
         roundCorners(g, CX, TOP, w, hh, Theme.BG);
@@ -118,11 +118,11 @@ final class GamesApp extends ShopApp {
     }
 
     private void row(GuiGraphics g, int i, int y, int mx, int my) {
-        int w = cw(), rh = ROW - 4, pw = Math.min(GamesArt.THUMB.w(), w / 3);
+        int w = cw(), rh = ROW - 4, pw = Math.min(GamesArt.thumb().w(), w / 3);
         boolean sale = i == 0, over = sale && in(CX, y, w, rh, mx, my);
         float hv = Anim.hover(CX, y, 70, over);
         rect(g, CX, y, w, rh, 3, Theme.mix(Theme.CARD, BRAND.color(), 0.05F * hv));
-        cover(g, sale ? GamesArt.THUMB : GamesArt.SOON[i - 1], CX + 2, y + 2, pw, rh - 4);
+        cover(g, sale ? GamesArt.thumb() : GamesArt.SOON[i - 1], CX + 2, y + 2, pw, rh - 4);
         if (!sale) fill(g, CX + 2, y + 2, pw, rh - 4, 0x502B2440);
         outline(g, CX, y, w, rh, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(BRAND.color(), 0x80), hv));
         int tx = CX + pw + 10, tw = w - pw - 16;

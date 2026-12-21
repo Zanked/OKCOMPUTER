@@ -64,10 +64,10 @@ cx=r3.W//2
 def crop(im,k,ox,oy,w,h):x=int(cx+(ox-240)*k-w/2);y=int(160+(oy-160)*k-h/2);return im.crop((x,y,x+w,y+h))
 S['COVER']=crop(stage(.8),.8,187,145,132,88)
 hero=stage(.66);S['HERO']=hero.crop((600-420-94,71,600-94,71+128));S['THUMB']=crop(stage(.62),.62,316,160,96,56)
-# слева баннер темнеет в фиолетовый — под текст (узор 4 пикселя высотой, повторяется вниз)
-sh=Image.new('RGBA',(210,4),(0,0,0,0))
-for y in range(4):
-    for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y][x&3]+.5)/16)/12;sh.putpixel((x,y),(92,66,190,int(255*t*.95)))
+# слева баннер темнеет в фиолетовый — под текст
+sh=Image.new('RGBA',(210,128),(0,0,0,0))
+for y in range(128):
+    for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(92,66,190,int(255*t*.95)))
 S['SHADE']=sh
 for i,n in enumerate(('pod-kryshkoy','babushkin-tort','kotik-kurier','gonki')):S[f'SOON_{i}']=Image.open(f'{HERE}art/{n}.png').convert('RGBA')
 # ---------------------------------------------------------------- дискета: 2 пикселя на единицу модели
@@ -105,7 +105,7 @@ model={'credit':'tools/games/gen_games_gui.py','texture_size':[64,64],'textures'
  'elements':[body(1.5,1,14.5,15,'ud'),body(1,1.5,1.5,14.5,'wud'),body(14.5,1.5,15,14.5,'eud'),
   {'from':[4.5,10.2,7.1],'to':[11.5,15.15,8.9],'faces':{'south':F(0,32,14,42),'north':F(14,32,0,42),'up':F(16,44,30,46),'down':F(16,46,30,48),'west':F(16,44,18,48),'east':F(16,44,18,48)}}],
  'display':{'gui':{'rotation':[8,-22,3],'translation':[0,0,0],'scale':[1.02,1.02,1.02]},'ground':{'rotation':[0,0,0],'translation':[0,2,0],'scale':[.5,.5,.5]},'fixed':{'rotation':[0,180,0],'scale':[1,1,1]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[1,1,1]},
-  'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'thirdperson_lefthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-90,25],'translation':[1.13,3.2,1.13],'scale':[.68,.68,.68]},'firstperson_lefthand':{'rotation':[0,90,-25],'translation':[1.13,3.2,1.13],'scale':[.68,.68,.68]}}}
+  'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-18,6],'translation':[1,4.2,0],'scale':[.36,.36,.36]}}}
 os.makedirs(OUT+'models/item',exist_ok=True);json.dump(model,open(OUT+'models/item/disc_cakes.json','w'),indent=1)
 # ---------------------------------------------------------------- запись
 SZ=512;im,pos,used=pack(S,SZ,SZ);os.makedirs(OUT+'textures/gui',exist_ok=True);im.save(OUT+'textures/gui/games.png')

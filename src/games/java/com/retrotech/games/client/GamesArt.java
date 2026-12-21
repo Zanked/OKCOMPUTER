@@ -13,14 +13,14 @@ final class GamesArt {
         return new Sprite(u, v, w, h, TEX, SIZE);
     }
 
-    static final Sprite APP = s(424, 0, 28, 28);
-    static final Sprite DISC = s(453, 0, 28, 28);
-    static final Sprite COVER = s(0, 129, 132, 88);
+    static final Sprite APP = s(0, 258, 28, 28);
+    static final Sprite DISC = s(29, 258, 28, 28);
+    static final Sprite COVER = s(211, 129, 132, 88);
     static final Sprite HERO = s(0, 0, 420, 128);
-    static final Sprite THUMB = s(230, 186, 96, 56);
-    static final Sprite SHADE = s(0, 243, 210, 4);
+    static final Sprite THUMB = s(405, 243, 96, 56);
+    static final Sprite SHADE = s(0, 129, 210, 128);
     /** Кадры будущих игр. */
-    static final Sprite[] SOON = {s(133, 129, 96, 56), s(230, 129, 96, 56), s(327, 129, 96, 56), s(133, 186, 96, 56)};
+    static final Sprite[] SOON = {s(344, 129, 96, 56), s(344, 186, 96, 56), s(211, 218, 96, 56), s(308, 243, 96, 56)};
 
     private GamesArt() {}
 }

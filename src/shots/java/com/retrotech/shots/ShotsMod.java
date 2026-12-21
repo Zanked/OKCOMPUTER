@@ -57,7 +57,7 @@ public class ShotsMod {
     private long stepAt = System.nanoTime();
     private boolean failed, started;
     private int shots;
-    private BlockPos pos = BlockPos.ZERO;
+    private BlockPos pos = BlockPos.ZERO, box = BlockPos.ZERO;
     /** Бот: раз в сколько секунд нажимать и верно ли. */
     private double react;
     private long pressedAt;
@@ -139,11 +139,42 @@ public class ShotsMod {
         step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 15));
         wait(2, () -> shot("shop_order"));
         step("leave computer", () -> mc.setScreen(null));
-        wait(26, () -> shot("courier1"));
-        wait(3, () -> shot("courier2"));
-        wait(3, () -> shot("courier3"));
+        wait(1.5, () -> shot("drive"));
         server("eject", (lv, p) -> ComputerBlock.ejectDisc(lv, pos, p));
-        wait(1, () -> shot("ejected"));
+        server("open field", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 9.5, 180, 8);
+        });
+        until("courier", () -> cat() != null, 90, () -> {});
+        until("courier is close", () -> look() < 7, 60, () -> shot("courier_ride"));
+        until("courier holds the parcel", () -> look() < 6 && holding(), 60, () -> {});
+        wait(1.2, () -> shot("courier_hold"));
+        step("take", () -> mc.gameMode.interact(mc.player, cat(), InteractionHand.MAIN_HAND));
+        wait(1, () -> shot("parcel_hand"));
+        step("put down", () -> {
+            BlockPos floor = mc.player.blockPosition().relative(mc.player.getDirection(), 2).below();
+            box = floor.above();
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false));
+            mc.player.setXRot(35);
+        });
+        wait(1, () -> shot("parcel_block"));
+        step("open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(box), Direction.UP, box, false)));
+        wait(0.7, () -> shot("parcel_open"));
+        wait(3, () -> {
+            LOG.info("SHOTS inventory after the parcel: {}", mc.player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList());
+            shot("parcel_done");
+        });
+        step("creative tab", () -> {
+            var tab = com.retrotech.registry.ModTabs.MAIN.get();
+            var s = new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true);
+            mc.setScreen(s);
+            try {
+                call(s, "selectTab", tab);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1, () -> shot("creative"));
         step("done", () -> {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
@@ -249,6 +280,27 @@ public class ShotsMod {
 
     private void use() {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0, -0.5), Direction.NORTH, pos, false));
+    }
+
+    private net.minecraft.world.entity.Entity cat() {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.retrotech.entity.CourierCat) return e;
+        return null;
+    }
+
+    /** Повернуться к курьеру; возвращает расстояние до него. */
+    private double look() {
+        var c = cat();
+        if (c == null) return 1e9;
+        mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, c.position().add(0, 0.7, 0));
+        return c.distanceTo(mc.player);
+    }
+
+    private boolean holding() {
+        try {
+            return cat() != null && (int) call(cat(), "state") == com.retrotech.entity.CourierCat.HOLDING;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     // ------------------------------------------------------------------ ввод

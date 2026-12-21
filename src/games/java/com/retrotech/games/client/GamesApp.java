@@ -6,7 +6,6 @@ import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
 import com.retrotech.client.os.Sprite;
-import com.retrotech.client.os.SpriteBatch;
 import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.apps.ShopApp;
@@ -44,7 +43,7 @@ final class GamesApp extends ShopApp {
     }
 
     private static void image(GuiGraphics g, Sprite s, int x, int y, int w, int h, int u, int v) {
-        SpriteBatch.add(g, s.tex(), s.size(), s.size(), x, y, w, h, s.u() + u, s.v() + v, w, h, OsDraw.faded(0xFFFFFFFF));
+        blit(g, s.tex(), x, y, w, h, s.u() + u, s.v() + v, w, h, s.size(), s.size());
     }
 
     /** Кусок картинки по центру, если она шире места. */
@@ -59,7 +58,7 @@ final class GamesApp extends ShopApp {
         rect(g, CX, TOP, w, hh, 3, HERO);
         image(g, GamesArt.HERO, CX + w - art, TOP, art, hh, GamesArt.HERO.w() - art, Math.max(0, Math.min(GamesArt.HERO.h() - hh, 118 - hh)));
         int sw = Math.min(w, GamesArt.SHADE.w());
-        for (int y = 0; y < hh; y += 4) image(g, GamesArt.SHADE, CX, TOP + y, sw, Math.min(4, hh - y), 0, 0);
+        image(g, GamesArt.SHADE, CX, TOP, sw, hh, 0, 0);
         roundCorners(g, CX, TOP, w, hh, Theme.BG);
         boolean roomy = hh >= 96;
         int tx = CX + 12, ty = TOP + (roomy ? 11 : 7);

@@ -253,6 +253,10 @@ def idle_screen(name):
         # щель и полоса прогресса
         box(40, 78, 88, 80, ink)
         box(54, 88, 74, 89, acc if f == 0 else lt(acc, 0.5))
+        frame_c = (27, 29, 36, 255)                                 # тёмное поле вокруг картинки, как у живого экрана (AtmLayer.INSET)
+        for y in range(96):
+            for x in range(128):
+                if x < 4 or x >= 124 or y < 3 or y >= 93: px[x, y] = frame_c
         frames.append(im)
     out = Image.new("RGBA", (128, 192)); out.paste(frames[0], (0, 0)); out.paste(frames[1], (0, 96))
     return out

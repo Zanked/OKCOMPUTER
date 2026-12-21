@@ -181,7 +181,7 @@ def atlas(name):
 def build():
     """два блока в полный рост (32 ед.), во всю ширину и почти на всю глубину: корпус, рама фасада, ниша витрины
     с четырьмя полками и полосами кнопок, нижняя панель со щитом, монетоприёмник, лоток, цоколь"""
-    return [
+    return widen([
         E("kick", (0.5, 0, 1.0), (15.5, 0.8, 15.5), {k: F("kick") for k in ("north", "south", "east", "west", "down")}),
         E("core", (0, 0.8, 2.0), (16, 32, 15.5), {"north": F("dark"), "south": F("back"), "east": F("side", flip=True), "west": F("side"),
                                                 "up": F("top"), "down": F("dark")}),
@@ -197,15 +197,21 @@ def build():
         E("strip4", (1.6, 24.0, 1.2), (14.4, 25.0, 2.0), {"north": F("strip"), "up": F("strip_top"), "down": F("strip_top")}),
         E("coin", (2.2, 6.0, 0.7), (4.2, 9.4, 1.0), {"north": F("coin"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
         E("tray", (3.0, 1.6, 0.7), (13.0, 4.4, 1.0), {"north": F("tray"), "east": F("metal"), "west": F("metal"), "up": F("metal"), "down": F("metal")}),
-    ]
+    ])
+
+WIDE = 1.5                                                                  # ширина относительно блока: выступает за блок поровну с обеих сторон
+def widen(els):
+    for e in els:
+        e["from"][0] = round((e["from"][0] - 8) * WIDE + 8, 3); e["to"][0] = round((e["to"][0] - 8) * WIDE + 8, 3)
+    return els
 
 def build_sign():
     """вывеска над автоматом: лежит в верхней половине модели и торчит выше блока (координаты 16..22), светится"""
-    return [
+    return widen([
         E("sign", (0.5, 16.0, 1.5), (15.5, 21.5, 11.0), {"north": F("sign"), "south": F("flat"), "east": F("flat"), "west": F("flat"),
                                                       "up": F("top_f"), "down": F("dark")},
           extra={"neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
-    ]
+    ])
 
 # ---------------------------------------------------------------- газировка (спрайты 16x)
 SODA = {"cherry": ((214, 64, 70), "Вишня", "Cherry"), "lime": ((110, 190, 90), "Лайм", "Lime"),

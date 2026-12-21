@@ -90,6 +90,7 @@ public class OsScreen extends Screen {
         super(Component.translatable("os.retrotech.name"));
         this.pos = pos.immutable();
         this.boot = boot;
+        OsDraw.clearCaches();                              // шрифт могли сменить в настройках игры
         boolean cam = OsConfig.CAMERA.get();
         this.delay = cam ? 0.45F : 0F;
         BlockState state = Minecraft.getInstance().level.getBlockState(pos);

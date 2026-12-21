@@ -21,6 +21,7 @@ import net.minecraft.world.item.ItemStack;
  */
 public final class OsDraw {
     public static final int W = 480, H = 320;
+    private static final Map<String, ResourceLocation> TEXTURES = new java.util.concurrent.ConcurrentHashMap<>();
     public static final ResourceLocation ATLAS = tex("atlas");
     /** Сколько пикселей срезать в каждой строке угла скругления радиуса r (совпадает с CORNER в gen_os.py). */
     private static final int[][] CORNER = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}, {5, 3, 2, 1, 1}};
@@ -65,11 +66,15 @@ public final class OsDraw {
     }
 
     public static ResourceLocation tex(String name) {
-        return ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/os/" + name + ".png");
+        return TEXTURES.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/os/" + n + ".png"));
     }
 
     public static String tr(String key, Object... args) {
-        return I18n.get(key, args);
+        if (args.length > 0 || !net.minecraft.client.Minecraft.getInstance().isSameThread()) return I18n.get(key, args);
+        checkLanguage();
+        String hit = LABELS.get(key);
+        if (hit == null) LABELS.put(key, hit = I18n.get(key));       // I18n каждый раз разбирает строку как шаблон — запоминаем
+        return hit;
     }
 
     public static Font font() {
@@ -141,7 +146,14 @@ public final class OsDraw {
     /** Рамка толщиной 1 px по контуру скруглённого прямоугольника. */
     public static void outline(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
         int[] p = corner(r);
+        // ниже углов рамка — просто две вертикальные линии: рисуем их целиком, а не по пикселю на строку
+        int mid = p.length + 1, len = h - 2 * mid;
+        if (len > 0) {
+            fill(g, x, y + mid, 1, len, color);
+            fill(g, x + w - 1, y + mid, 1, len, color);
+        }
         for (int row = 0; row < h; row++) {
+            if (len > 0 && row == mid) row = h - mid;
             int i = Math.min(row, h - 1 - row);
             int cut = i < p.length ? p[i] : 0;
             int l = x + cut, rr = x + w - cut;                       // внешний пролёт [l, rr)
@@ -295,34 +307,68 @@ public final class OsDraw {
         return font().width(comp(s, bold));
     }
 
-    private static final Map<String, String> FIT = new HashMap<>();
+    /** Готовая к рисованию строка: обрезанный текст, его компонент (внутри хранит раскладку глифов) и ширина. */
+    private record Line(String text, Component comp, int width) {}
 
-    /** Строка, обрезанная с «…» под maxPx. Результаты кэшируются: одни и те же подписи рисуются каждый кадр. */
-    public static String fit(String s, int maxPx, boolean bold) {
-        if (s == null) return "";
-        String key = maxPx + (bold ? "b" : "r") + s;
-        String hit = FIT.get(key);
-        if (hit != null) return hit;
-        String out;
-        if (width(s, bold) <= maxPx) out = s;
-        else {
-            int n = s.length();
-            while (n > 0 && width(s.substring(0, n).stripTrailing() + "…", bold) > maxPx) n = s.offsetByCodePoints(n, -1);
-            out = n == 0 ? "" : s.substring(0, n).stripTrailing() + "…";
+    private record LineKey(String s, int maxPx, boolean bold) {}
+
+    /** Одни и те же подписи рисуются каждый кадр — раскладываем их один раз. Давно не нужные строки вытесняются. */
+    private static final Map<LineKey, Line> LINES = new java.util.LinkedHashMap<>(256, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<LineKey, Line> e) {
+            return size() > 2048;
         }
-        if (FIT.size() > 2048) FIT.clear();     // язык или содержимое сменились — кэш просто пересобирается
-        FIT.put(key, out);
+    };
+    private static final Map<String, String> LABELS = new HashMap<>();
+    private static net.minecraft.locale.Language language;
+
+    /** Сменился язык или перезагрузились ресурсы (шрифт) — подписи надо считать заново. */
+    private static void checkLanguage() {
+        net.minecraft.locale.Language now = net.minecraft.locale.Language.getInstance();
+        if (now == language) return;
+        language = now;
+        clearCaches();
+    }
+
+    public static void clearCaches() {
+        LINES.clear();
+        LABELS.clear();
+    }
+
+    private static Line line(String s, int maxPx, boolean bold) {
+        checkLanguage();
+        LineKey key = new LineKey(s == null ? "" : s, maxPx, bold);
+        Line hit = LINES.get(key);
+        if (hit != null) return hit;
+        String t = key.s;
+        if (width(t, bold) > maxPx) {
+            int n = t.length();
+            while (n > 0 && width(t.substring(0, n).stripTrailing() + "…", bold) > maxPx) n = t.offsetByCodePoints(n, -1);
+            t = n == 0 ? "" : t.substring(0, n).stripTrailing() + "…";
+        }
+        Component c = comp(t, bold);
+        Line out = new Line(t, c, font().width(c));
+        LINES.put(key, out);
         return out;
+    }
+
+    /** Строка, обрезанная с «…» под maxPx. */
+    public static String fit(String s, int maxPx, boolean bold) {
+        return s == null ? "" : line(s, maxPx, bold).text;
     }
 
     /** Левый край в x, верх глифов в y (заглавные занимают 7 строк). Возвращает ширину. */
     public static int text(GuiGraphics g, String s, int x, int y, int color, boolean bold, int maxPx) {
-        String t = fit(s, maxPx, bold);
-        if (t.isEmpty()) return 0;
+        Line t = line(s, maxPx, bold);
+        if (t.text.isEmpty()) return 0;
+        draw(g, t, x, y, color);
+        return t.width;
+    }
+
+    private static void draw(GuiGraphics g, Line t, int x, int y, int color) {
         color = faded(color);
         SpriteBatch.flush();
-        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), x, y, color, false);
-        return width(t, bold);
+        if ((color >>> 24) > 4) g.drawString(font(), t.comp, x, y, color, false);
     }
 
     public static int text(GuiGraphics g, String s, int x, int y, int color) {
@@ -330,30 +376,24 @@ public final class OsDraw {
     }
 
     public static void textCentered(GuiGraphics g, String s, int cx, int y, int color, boolean bold, int maxPx) {
-        String t = fit(s, maxPx, bold);
-        color = faded(color);
-        SpriteBatch.flush();
-        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), cx - width(t, bold) / 2, y, color, false);
+        Line t = line(s, maxPx, bold);
+        draw(g, t, cx - t.width / 2, y, color);
     }
 
     public static void textRight(GuiGraphics g, String s, int rx, int y, int color, boolean bold, int maxPx) {
-        String t = fit(s, maxPx, bold);
-        color = faded(color);
-        SpriteBatch.flush();
-        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), rx - width(t, bold), y, color, false);
+        Line t = line(s, maxPx, bold);
+        draw(g, t, rx - t.width, y, color);
     }
 
     /** Крупный текст: каждый пиксель шрифта — scale x scale. Возвращает ширину. */
     public static int textBig(GuiGraphics g, String s, int x, int y, int color, int scale, boolean bold, int maxPx) {
-        String t = fit(s, maxPx / scale, bold);
+        Line t = line(s, maxPx / scale, bold);
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
-        color = faded(color);
-        SpriteBatch.flush();
-        if ((color >>> 24) > 4) g.drawString(font(), comp(t, bold), 0, 0, color, false);
+        draw(g, t, 0, 0, color);
         g.pose().popPose();
-        return width(t, bold) * scale;
+        return t.width * scale;
     }
 
     // ------------------------------------------------------------------ hit tests

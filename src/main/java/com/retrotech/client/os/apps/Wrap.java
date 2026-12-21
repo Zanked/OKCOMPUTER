@@ -2,13 +2,17 @@ package com.retrotech.client.os.apps;
 
 import com.retrotech.client.os.OsDraw;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /** Перенос текста по словам (длинные слова режутся посимвольно) с кэшем — для отзывов, описаний и заметок. */
 public final class Wrap {
-    private static final Map<String, List<String>> CACHE = new HashMap<>();
+    private static final Map<String, List<String>> CACHE = new java.util.LinkedHashMap<>(128, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, List<String>> e) {
+            return size() > 1200;
+        }
+    };
 
     public static List<String> lines(String s, int maxPx, boolean bold) {
         String key = maxPx + (bold ? "B|" : "|") + s;
@@ -22,7 +26,6 @@ public final class Wrap {
                 out.add(para.substring(a, b).stripTrailing());
             }
         }
-        if (CACHE.size() > 600) CACHE.clear();
         CACHE.put(key, out);
         return out;
     }

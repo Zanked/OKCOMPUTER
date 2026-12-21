@@ -122,6 +122,8 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
     }
 
     private final Font font;
+    private static long clockStamp = Long.MIN_VALUE;
+    private static String clock;
 
     public ComputerRenderer(BlockEntityRendererProvider.Context ctx) {
         this.font = ctx.getFont();
@@ -173,7 +175,11 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
             pose.scale(k, -k, k);
             Matrix4f tm = pose.last().pose();
             long[] t = WorldInfo.time(be.getLevel());
-            String clock = OsDraw.tr("os.retrotech.shell.day", t[2]) + "  " + WorldInfo.clock(be.getLevel());
+            long stamp = (t[2] * 24 + t[0]) * 60 + t[1];
+            if (stamp != clockStamp || clock == null) {              // собираем раз в игровую минуту, а не каждый кадр на каждый монитор
+                clockStamp = stamp;
+                clock = OsDraw.tr("os.retrotech.shell.day", t[2]) + "  " + WorldInfo.clock(be.getLevel());
+            }
             font.drawInBatch(clock, OsDraw.W - 8 - font.width(clock), 2, 0xFF1D1D1F, false, tm, buffers, Font.DisplayMode.POLYGON_OFFSET, 0, full);
             pose.popPose();
         }

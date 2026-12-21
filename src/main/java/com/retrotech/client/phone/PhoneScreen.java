@@ -33,6 +33,7 @@ public class PhoneScreen extends Screen {
 
     PhoneScreen() {
         super(Component.translatable("item.retrotech.phone"));
+        com.retrotech.client.os.OsDraw.clearCaches();
         os = SYSTEMS.computeIfAbsent(Phone.key(), PhoneOs::new);
         os.lockNow();
         PhoneView.LAYER.prepare();

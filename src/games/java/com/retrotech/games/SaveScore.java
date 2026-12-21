@@ -1,0 +1,54 @@
+package com.retrotech.games;
+
+import com.retrotech.block.ComputerBlockEntity;
+import com.retrotech.net.ModNetwork;
+import java.util.Map;
+import java.util.UUID;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/** Игра окончена: записать результат на диск, который лежит в дисководе этого компьютера. */
+public record SaveScore(BlockPos pos, int coins, int shift) implements CustomPacketPayload {
+    public static final Type<SaveScore> TYPE = new Type<>(RetroGames.id("save_score"));
+    public static final StreamCodec<RegistryFriendlyByteBuf, SaveScore> CODEC = StreamCodec.composite(
+            BlockPos.STREAM_CODEC, SaveScore::pos, ByteBufCodecs.VAR_INT, SaveScore::coins, ByteBufCodecs.VAR_INT, SaveScore::shift, SaveScore::new);
+    /** Когда игрок последний раз записывал результат: чаще раза в пару секунд забеги не кончаются. */
+    private static final Map<net.minecraft.server.MinecraftServer, Map<UUID, Long>> LAST = new WeakHashMap<>();
+
+    static void register(PayloadRegistrar r) {
+        r.playToServer(TYPE, CODEC, (p, ctx) -> ctx.enqueueWork(() -> p.save(ctx)));
+    }
+
+    /** Больше этого за столько смен не набрать (заведомо с запасом): явную подделку на диск не пишем. */
+    static int limit(int shift) {
+        return shift * (10 * 60 + 60 + 25);
+    }
+
+    private void save(IPayloadContext ctx) {
+        if (coins <= 0 || shift <= 0 || shift > 10_000 || coins > limit(shift) || ModNetwork.nearComputer(ctx, pos) == null) return;
+        if (!(ctx.player().level().getBlockEntity(pos) instanceof ComputerBlockEntity be)) return;
+        ItemStack disc = be.disc();
+        if (!(disc.getItem() instanceof DiscItem)) return;
+        Map<UUID, Long> last = LAST.computeIfAbsent(ctx.player().getServer(), s -> new java.util.HashMap<>());
+        long now = ctx.player().level().getGameTime();
+        Long was = last.put(ctx.player().getUUID(), now);
+        if (was != null && now >= was && now - was < 40) return;
+        Scores before = Scores.of(disc), after = before.with(new Scores.Entry(ctx.player().getGameProfile().getName(), coins, shift));
+        if (after.equals(before)) return;
+        ItemStack copy = disc.copy();
+        copy.set(RetroGames.SCORES.get(), after);
+        be.setDisc(copy);
+    }
+
+    @Override
+    public Type<SaveScore> type() {
+        return TYPE;
+    }
+}

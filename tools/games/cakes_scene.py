@@ -69,7 +69,7 @@ def chevron(s):
     c=flat(rgb(BEL)*1.62);h=Z1-Z0
     for sg in(-1,1):
         for k in range(7):
-            a=h/2*k/7;b=h/2*(k+1)/7;x=.86-k*.0625*2;s.poly([(x-.19,0,sg*a),(x,0,sg*a),(x,0,sg*b),(x-.19,0,sg*b)][::sg],[(0,0)]*4,c,(0,1,0),emi=1,a=.62,cast=False)
+            a=h/2*k/7;b=h/2*(k+1)/7;x=.86-k*.0625*2;s.poly([(x-.19,0,sg*a),(x,0,sg*a),(x,0,sg*b),(x-.19,0,sg*b)][::sg],[(0,0)]*4,c,(0,1,0),emi=1,a=.8,cast=False)
 # ---------------------------------------------------------------- машины
 def plate_tex(c,lab,w=44,h=27):
     b=rgb(c);p=Px(w,h).bevel(0,0,w,h,b);p.r(4,3,w-8,14,b*.72);p.r(5,4,w-10,12,'2E2748');p.text(w//2,18,lab,'FFFFFF',sh=b*.6,center=True)

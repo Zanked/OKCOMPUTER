@@ -1,0 +1,151 @@
+{
+  "cakes.click": {
+    "sounds": [
+      "retrotech_games:cakes/click"
+    ]
+  },
+  "cakes.key": {
+    "sounds": [
+      "retrotech_games:cakes/key"
+    ]
+  },
+  "cakes.nope": {
+    "sounds": [
+      "retrotech_games:cakes/nope"
+    ]
+  },
+  "cakes.press": {
+    "sounds": [
+      "retrotech_games:cakes/press"
+    ]
+  },
+  "cakes.puff": {
+    "sounds": [
+      "retrotech_games:cakes/puff"
+    ]
+  },
+  "cakes.cream": {
+    "sounds": [
+      "retrotech_games:cakes/cream"
+    ]
+  },
+  "cakes.drop": {
+    "sounds": [
+      "retrotech_games:cakes/drop"
+    ]
+  },
+  "cakes.ding": {
+    "sounds": [
+      "retrotech_games:cakes/ding"
+    ]
+  },
+  "cakes.wrong": {
+    "sounds": [
+      "retrotech_games:cakes/wrong"
+    ]
+  },
+  "cakes.yum": {
+    "sounds": [
+      "retrotech_games:cakes/yum"
+    ]
+  },
+  "cakes.box": {
+    "sounds": [
+      "retrotech_games:cakes/box"
+    ]
+  },
+  "cakes.whoosh": {
+    "sounds": [
+      "retrotech_games:cakes/whoosh"
+    ]
+  },
+  "cakes.coin": {
+    "sounds": [
+      "retrotech_games:cakes/coin"
+    ]
+  },
+  "cakes.belt": {
+    "sounds": [
+      "retrotech_games:cakes/belt"
+    ]
+  },
+  "cakes.engine": {
+    "sounds": [
+      "retrotech_games:cakes/engine"
+    ]
+  },
+  "cakes.horn": {
+    "sounds": [
+      "retrotech_games:cakes/horn"
+    ]
+  },
+  "cakes.tick": {
+    "sounds": [
+      "retrotech_games:cakes/tick"
+    ]
+  },
+  "cakes.star": {
+    "sounds": [
+      "retrotech_games:cakes/star"
+    ]
+  },
+  "cakes.fanfare": {
+    "sounds": [
+      "retrotech_games:cakes/fanfare"
+    ]
+  },
+  "cakes.lose": {
+    "sounds": [
+      "retrotech_games:cakes/lose"
+    ]
+  },
+  "cakes.paper": {
+    "sounds": [
+      "retrotech_games:cakes/paper"
+    ]
+  },
+  "cakes.shuffle": {
+    "sounds": [
+      "retrotech_games:cakes/shuffle"
+    ]
+  },
+  "cakes.gold": {
+    "sounds": [
+      "retrotech_games:cakes/gold"
+    ]
+  },
+  "cakes.meow": {
+    "sounds": [
+      "retrotech_games:cakes/meow"
+    ]
+  },
+  "cakes.angry": {
+    "sounds": [
+      "retrotech_games:cakes/angry"
+    ]
+  },
+  "cakes.music_title": {
+    "sounds": [
+      {
+        "name": "retrotech_games:cakes/music_title",
+        "stream": true
+      }
+    ]
+  },
+  "cakes.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:cakes/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "cakes.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:cakes/music_rush",
+        "stream": true
+      }
+    ]
+  }
+}

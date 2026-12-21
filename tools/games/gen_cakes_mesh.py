@@ -20,8 +20,9 @@ def add(name,scene,pivot,baker,shift=(0,0,0),keep=None):
     out=baker.part(moved(scene,shift) if any(shift) else scene,keep);pv=np.array(pivot,float)+np.array(shift,float);PARTS.append((name,np.array(pivot,float),[(P-pv,i,m,bl) for P,i,m,bl in out]))
 # ---------------------------------------------------------------- что видно с камер игры
 def eyes_range():
-    T=np.array([.95,1.8,-1.3])
-    for d in(8.0,9.2):
+    for ty in(1.8,2.5):
+      T=np.array([.95,ty,-1.3])
+      for d in(8.0,9.2):
         for h in(.14,.25,.36):
             for th in np.linspace(-.46,.46,9):
                 e=T+np.array([math.sin(th)*d*math.cos(h),math.sin(h)*d,math.cos(th)*d*math.cos(h)]);f=(T-e)/np.linalg.norm(T-e);yield e,math.atan2(-f[0],-f[2]),math.asin(f[1])

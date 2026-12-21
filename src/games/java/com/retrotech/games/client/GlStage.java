@@ -1,0 +1,226 @@
+package com.retrotech.games.client;
+
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexSorting;
+import com.retrotech.client.os.GlLayer;
+import com.retrotech.client.os.SpriteBatch;
+import com.retrotech.games.RetroGames;
+import com.retrotech.games.cakes.Art;
+import com.retrotech.games.cakes.Cam;
+import com.retrotech.games.cakes.Model;
+import com.retrotech.games.cakes.Spr;
+import com.retrotech.games.cakes.Stage;
+import java.nio.ByteBuffer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix4f;
+import org.joml.Matrix4fStack;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.system.MemoryUtil;
+
+/**
+ * Рисует игру видеокартой. Вся модель один раз лежит в её памяти; деталь — это только матрица и «нарисуй кусок буфера»,
+ * поэтому кадр стоит меньше сотни лёгких вызовов. Сцена рисуется в свой экранчик 480x320 (пиксели — как на концепте) и
+ * кладётся на монитор одной картинкой, интерфейс поверх — одним пакетом спрайтов.
+ */
+final class GlStage implements Stage {
+    private static final ResourceLocation SCENE = RetroGames.id("textures/cakes/scene.png"), UI = RetroGames.id("textures/cakes/ui.png");
+    /** Экранчик один на все запуски: буфер кадра заново не создаём. */
+    private static final GlLayer LAYER = new GlLayer(Cam.W, Cam.H);
+
+    private final Model model;
+    private final ByteBufferBuilder bytes = new ByteBufferBuilder(1 << 15);
+    private int vao, vbo;
+    private GuiGraphics out, in;
+    private final Matrix4f view = new Matrix4f(), part = new Matrix4f(), both = new Matrix4f();
+    private final Matrix4f proj = new Matrix4f().setPerspective((float) Math.toRadians(Cam.FOV), (float) Cam.W / Cam.H, Cam.NEAR, Cam.FAR);
+    private final float[] v = new float[16];
+    private ShaderInstance shader;
+    private boolean open, blending, depthWas, cullWas;
+    private BufferBuilder quads;
+
+    GlStage(Model model) {
+        this.model = model;
+        var tm = Minecraft.getInstance().getTextureManager();
+        tm.getTexture(SCENE);                                   // картинки — сразу, пока экран ещё тёмный
+        tm.getTexture(UI);
+        ByteBuffer b = MemoryUtil.memAlloc(model.data.length * 4);
+        try {
+            b.asFloatBuffer().put(model.data);
+            vao = GlStateManager._glGenVertexArrays();
+            vbo = GlStateManager._glGenBuffers();
+            BufferUploader.invalidate();
+            GlStateManager._glBindVertexArray(vao);
+            GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, vbo);
+            GlStateManager._glBufferData(GL15.GL_ARRAY_BUFFER, b, GL15.GL_STATIC_DRAW);
+            DefaultVertexFormat.POSITION_TEX.setupBufferState();
+            GlStateManager._glBindVertexArray(0);
+            GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
+        } finally {
+            MemoryUtil.memFree(b);
+        }
+    }
+
+    /** Куда рисовать этот кадр. */
+    void target(GuiGraphics g) {
+        out = g;
+    }
+
+    void close() {
+        if (vao != 0) GlStateManager._glDeleteVertexArrays(vao);
+        if (vbo != 0) GlStateManager._glDeleteBuffers(vbo);
+        vao = vbo = 0;
+        bytes.close();
+    }
+
+    // ------------------------------------------------------------------ сцена
+    @Override
+    public void begin(Cam cam) {
+        in = LAYER.begin();
+        open = true;
+        view.set(cam.view(v));
+        depthWas = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        cullWas = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.setShaderTexture(0, SCENE);
+        blending = false;
+        shader = GameRenderer.getPositionTexShader();
+        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, proj, Minecraft.getInstance().getWindow());
+        if (shader.PROJECTION_MATRIX != null) shader.PROJECTION_MATRIX.set(proj);
+        shader.apply();
+        BufferUploader.invalidate();
+        GlStateManager._glBindVertexArray(vao);
+    }
+
+    @Override
+    public void part(int id, float[] m, int color, boolean blend) {
+        int k = id * 2 + (blend ? 1 : 0), n = model.count[k];
+        if (n == 0 || shader == null) return;
+        if (blend != blending) {
+            blending = blend;
+            RenderSystem.depthMask(!blend);
+            if (blend) blend();
+            else RenderSystem.disableBlend();
+        }
+        view.mul(part.set(m), both);
+        if (shader.MODEL_VIEW_MATRIX != null) {
+            shader.MODEL_VIEW_MATRIX.set(both);
+            shader.MODEL_VIEW_MATRIX.upload();
+        }
+        if (shader.COLOR_MODULATOR != null) {
+            shader.COLOR_MODULATOR.set((color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F, (color >>> 24) / 255F);
+            shader.COLOR_MODULATOR.upload();
+        }
+        GL11.glDrawArrays(GL11.GL_TRIANGLES, model.first[k], n);
+    }
+
+    private static void blend() {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    /** Модель нарисована: вернуть шейдер в исходное состояние, дальше обычные четырёхугольники. */
+    private BufferBuilder quads() {
+        if (shader != null) {
+            if (shader.COLOR_MODULATOR != null) {
+                shader.COLOR_MODULATOR.set(1F, 1F, 1F, 1F);
+                shader.COLOR_MODULATOR.upload();
+            }
+            shader.clear();
+            shader = null;
+            GlStateManager._glBindVertexArray(0);
+            BufferUploader.invalidate();
+        }
+        if (quads == null) quads = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        return quads;
+    }
+
+    private static void corner(BufferBuilder b, float x, float y, float z, float u, float w, int color) {
+        b.addVertex(x, y, z).setUv(u / Art.W, w / Art.H).setColor(color);
+    }
+
+    @Override
+    public void quad(float[] p, Spr s, int color) {
+        BufferBuilder b = quads();
+        for (int i = 0; i < 4; i++) {
+            int k = i == 0 ? 0 : 4 - i;                          // обход: лево-верх, лево-низ, право-низ, право-верх
+            float x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
+            corner(b, view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
+                    view.m02() * x + view.m12() * y + view.m22() * z + view.m32(), s.u() + (k == 1 || k == 2 ? s.w() : 0), s.v() + (k >= 2 ? s.h() : 0), color);
+        }
+    }
+
+    @Override
+    public void spark(float x, float y, float w, float h, float depth, Spr s, int color) {
+        BufferBuilder b = quads();
+        float k = depth / Cam.F, x0 = (x - Cam.W / 2F) * k, x1 = (x + w - Cam.W / 2F) * k, y0 = (Cam.H / 2F - y) * k, y1 = (Cam.H / 2F - y - h) * k;
+        corner(b, x0, y0, -depth, s.u(), s.v(), color);
+        corner(b, x0, y1, -depth, s.u(), s.v() + s.h(), color);
+        corner(b, x1, y1, -depth, s.u() + s.w(), s.v() + s.h(), color);
+        corner(b, x1, y0, -depth, s.u() + s.w(), s.v(), color);
+    }
+
+    @Override
+    public void end() {
+        MeshData mesh = quads().build();
+        quads = null;
+        if (mesh != null) {
+            Matrix4fStack mv = RenderSystem.getModelViewStack();
+            mv.pushMatrix();
+            mv.identity();
+            RenderSystem.applyModelViewMatrix();
+            Matrix4f was = new Matrix4f(RenderSystem.getProjectionMatrix());
+            VertexSorting sorting = RenderSystem.getVertexSorting();
+            RenderSystem.setProjectionMatrix(proj, VertexSorting.DISTANCE_TO_ORIGIN);
+            RenderSystem.depthMask(false);
+            blend();
+            RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+            RenderSystem.setShaderTexture(0, UI);
+            BufferUploader.drawWithShader(mesh);
+            RenderSystem.setProjectionMatrix(was, sorting);
+            mv.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+        }
+        restore();
+        LAYER.draw(out, 0, 0, Cam.W, Cam.H, 0, 0, Cam.W, Cam.H, 1);
+    }
+
+    private void restore() {
+        RenderSystem.depthMask(true);
+        if (!depthWas) RenderSystem.disableDepthTest();
+        if (cullWas) RenderSystem.enableCull();
+        blend();
+        LAYER.end(in);
+        open = false;
+    }
+
+    /** Игра упала посреди кадра: вернуть всё, как было, чтобы ОС рисовала дальше. */
+    void abort() {
+        if (!open) return;
+        quads();
+        quads = null;
+        restore();
+    }
+
+    // ------------------------------------------------------------------ интерфейс
+    @Override
+    public void glyph(int u, int w, int uw, int vh, float x, float y, float dw, float dh, int color) {
+        SpriteBatch.add(out, UI, Art.W, Art.H, x, y, dw, dh, u, w, uw, vh, color);
+    }
+}

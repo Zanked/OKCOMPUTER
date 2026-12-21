@@ -65,9 +65,7 @@ public final class AtmView {
         if (Math.abs(w) < 1e-9) return null;
         double u = (inv[0] * nx + inv[1] * ny + inv[2]) / w, t = (inv[3] * nx + inv[4] * ny + inv[5]) / w;
         if (u < 0 || u > 1 || t < 0 || t > 1) return null;
-        double px = (u * AtmLayer.W - AtmLayer.OX) / AtmLayer.INSET, py = (t * AtmLayer.H - AtmLayer.OY) / AtmLayer.INSET;   // обратно из тёмного поля
-        if (px < -4 || px > AtmLayer.W + 4 || py < -4 || py > AtmLayer.H + 4) return null;
-        return new double[] {px, py};
+        return new double[] {u * AtmLayer.W, t * AtmLayer.H};
     }
 
     /** Единичный квадрат -> четырёхугольник q (Heckbert). */

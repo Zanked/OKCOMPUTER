@@ -19,9 +19,6 @@ import org.lwjgl.opengl.GL11;
  */
 public final class AtmLayer {
     public static final int W = 240, H = 180, DETAIL = 2;
-    /** Интерфейс рисуется чуть меньше буфера: вокруг остаётся тёмное поле, как у настоящего дисплея. */
-    public static final float INSET = 0.93F;
-    public static final float OX = W * (1 - INSET) / 2, OY = H * (1 - INSET) / 2;
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Cash.MODID, "dynamic/atm_screen");
     private static TextureTarget target;
     private static Matrix4f savedProj;
@@ -42,7 +39,7 @@ public final class AtmLayer {
         prepare();
         Minecraft mc = Minecraft.getInstance();
         mc.renderBuffers().bufferSource().endBatch();
-        target.setClearColor(0.106F, 0.114F, 0.141F, 1);
+        target.setClearColor(1, 1, 1, 1);
         target.clear(Minecraft.ON_OSX);
         target.bindWrite(true);
         savedProj = new Matrix4f(RenderSystem.getProjectionMatrix());
@@ -54,9 +51,6 @@ public final class AtmLayer {
         RenderSystem.applyModelViewMatrix();
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         g.pose().scale(DETAIL, DETAIL, 1);
-        g.pose().translate(OX, OY, 0);
-        g.pose().scale(INSET, INSET, 1);
-        g.fill(0, 0, W, H, 0xFFFFFFFF);                           // белый экран внутри тёмного поля
         return g;
     }
 

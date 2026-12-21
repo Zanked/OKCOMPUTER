@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 public final class AtmGeo {
     public static final float TILT = 22.5F;
     public static final float OY = 20.6F, OZ = 6.6F;
-    public static final float GX0 = 4.5F, GX1 = 11.5F, GT0 = 0.35F, GT1 = 5.6F;
+    public static final float GX0 = 4.675F, GX1 = 11.325F, GT0 = 0.5F, GT1 = 5.5F;
     /** Лицевая плоскость стекла относительно оси (к зрителю — минус). */
     public static final float GZ = -0.05F;
     public static final double SCREEN_W = (GX1 - GX0) / 16.0, SCREEN_H = (GT1 - GT0) / 16.0;

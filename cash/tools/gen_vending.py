@@ -213,29 +213,6 @@ def build_sign():
           extra={"neoforge_data": {"block_light": 12, "sky_light": 15, "ambient_occlusion": False}}),
     ])
 
-# ---------------------------------------------------------------- газировка (спрайты 16x)
-SODA = {"cherry": ((214, 64, 70), "Вишня", "Cherry"), "lime": ((110, 190, 90), "Лайм", "Lime"),
-        "berry": ((90, 120, 220), "Черника", "Blueberry"), "orange": ((240, 150, 60), "Апельсин", "Orange")}
-
-def soda_sprite(c):
-    im = Image.new("RGBA", (16, 16), (0, 0, 0, 0)); px = im.load()
-    c = c + (255,)
-    metal, metal_d = (214, 218, 226, 255), (150, 156, 170, 255)
-    for y in range(2, 15):
-        for x in range(5, 11):
-            col = c
-            if 7 <= y <= 10: col = mix(c, WHITE, 0.75) if y in (8, 9) else mix(c, WHITE, 0.35)
-            if x == 5: col = lit(col, 0.3) if False else mix(col, WHITE, 0.25)
-            if x == 10: col = mix(col, (0, 0, 0, 255), 0.25)
-            px[x, y] = col
-    for x in range(6, 10): px[x, 1] = metal; px[x, 15] = metal_d
-    for x in range(5, 11): px[x, 2] = metal; px[x, 14] = metal_d
-    px[5, 2] = px[10, 2] = metal_d
-    px[8, 1] = (120, 126, 140, 255)                                    # язычок
-    for y in (8, 9): px[7, y] = c; px[8, y] = mix(c, (0, 0, 0, 255), 0.1)     # логотип-капля
-    for y in range(3, 7): px[6, y] = mix(px[6, y], WHITE, 0.35)          # блик
-    return im
-
 def generate(root, mod="cash"):
     A_ = f"{root}/src/main/resources/assets/{mod}"; D_ = f"{root}/src/main/resources/data/{mod}"
     for d_ in (f"{A_}/textures/item",):
@@ -274,10 +251,6 @@ def generate(root, mod="cash"):
               "key": {"I": {"item": "minecraft:iron_ingot"}, "D": {"item": DYE[name]}, "G": {"item": "minecraft:glass"}, "R": {"item": "minecraft:redstone"}},
               "result": {"id": f"{mod}:{bid}", "count": 1}})
         ru[f"block.{mod}.{bid}"] = f"Торговый автомат ({VNAMES[name][0]})"; en[f"block.{mod}.{bid}"] = f"Vending machine ({VNAMES[name][1]})"
-    for f, (c, r, e) in SODA.items():
-        soda_sprite(c).save(f"{A_}/textures/item/soda_{f}.png")
-        wjson(f"{A_}/models/item/soda_{f}.json", {"parent": "minecraft:item/generated", "textures": {"layer0": f"{mod}:item/soda_{f}"}})
-        ru[f"item.{mod}.soda_{f}"] = f"Газировка «{r}»"; en[f"item.{mod}.soda_{f}"] = f"{e} soda"
     ru.update({"gui.cash.vending": "Торговый автомат", "gui.cash.v_cash": "Наличные: %s", "gui.cash.v_card": "Карта: %s",
                "gui.cash.v_no_card_short": "Карты нет", "gui.cash.v_empty": "Автомат пуст", "gui.cash.v_pick": "Выберите товар слева",
                "gui.cash.v_pack": "В покупке: %s шт.", "gui.cash.v_each": "Цена: %s", "gui.cash.v_total": "Итого: %s",

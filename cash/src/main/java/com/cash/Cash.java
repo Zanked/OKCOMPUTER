@@ -7,10 +7,6 @@ import com.cash.block.AtmBlock;
 import com.cash.block.AtmBlockEntity;
 import com.cash.block.VendingBlock;
 import com.cash.block.VendingBlockEntity;
-import com.cash.item.SodaItem;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.food.FoodProperties;
 import com.cash.item.MoneyItem;
 import java.util.ArrayList;
 import java.util.List;
@@ -86,22 +82,15 @@ public class Cash {
     public static final DeferredItem<Item> CARD_GOLD = card("card_gold");
     public static final DeferredItem<Item> CARD_BLACK = card("card_black");
 
-    /** Торговые автоматы четырёх расцветок и газировка из них. */
+    /** Торговые автоматы четырёх расцветок. */
     public static final List<DeferredBlock<VendingBlock>> VENDING = new ArrayList<>();
     public static final List<DeferredItem<BlockItem>> VENDING_ITEMS = new ArrayList<>();
-    public static final List<DeferredItem<Item>> SODAS = new ArrayList<>();
 
     private static void vending(String color, MapColor map) {
         DeferredBlock<VendingBlock> b = BLOCKS.register("vending_" + color, () -> new VendingBlock(BlockBehaviour.Properties.of()
                 .mapColor(map).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
         VENDING.add(b);
         VENDING_ITEMS.add(ITEMS.registerSimpleBlockItem("vending_" + color, b));
-    }
-
-    private static void soda(String flavor) {
-        SODAS.add(ITEMS.register("soda_" + flavor, () -> new SodaItem(new Item.Properties().stacksTo(16).food(new FoodProperties.Builder()
-                .nutrition(2).saturationModifier(0.3F).alwaysEdible().fast()
-                .effect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 300, 0), 1.0F).build()))));
     }
 
     private static DeferredBlock<AtmBlock> atm(String color, MapColor map) {
@@ -129,7 +118,6 @@ public class Cash {
         vending("honey", MapColor.COLOR_YELLOW);
         vending("sky", MapColor.COLOR_LIGHT_BLUE);
         vending("sakura", MapColor.COLOR_PINK);
-        for (String f : new String[] {"cherry", "lime", "berry", "orange"}) soda(f);
         TABS.register("money", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.cash.money"))
                 .icon(() -> new ItemStack(BILL_100.get()))
@@ -137,7 +125,6 @@ public class Cash {
                     ALL.forEach(i -> out.accept(i.get()));
                     ATM_ITEMS.forEach(i -> out.accept(i.get()));
                     VENDING_ITEMS.forEach(i -> out.accept(i.get()));
-                    SODAS.forEach(i -> out.accept(i.get()));
                 })
                 .build());
     }

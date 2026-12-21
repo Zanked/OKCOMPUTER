@@ -33,10 +33,9 @@ public class VendingBlockEntity extends BlockEntity {
         super(Cash.VENDING_BE.get(), pos, state);
     }
 
+    /** Новый автомат пуст: товары в нём выставляют админы. */
     public static List<Offer> defaults() {
-        List<Offer> out = new ArrayList<>();
-        for (var h : Cash.SODAS) out.add(new Offer(new ItemStack(h.get()), 100));
-        return out;
+        return new ArrayList<>();
     }
 
     public List<Offer> offers() {

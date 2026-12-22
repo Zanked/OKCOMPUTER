@@ -14,7 +14,7 @@ final class Match {
 
     static final int READY = 170, END = 230;
     final Setup set;
-    private final Arena.Events ev;
+    private Arena.Events ev;
     final byte[] kinds;
     final int[] won = new int[Arena.SEATS], kills = new int[Arena.SEATS], total = new int[Arena.SEATS];
     Arena arena;
@@ -27,6 +27,11 @@ final class Match {
         this.ev = ev;
         kinds = set.kinds.clone();
         next(null);
+    }
+
+    /** Кому рассказывать о событиях. */
+    void listen(Arena.Events e) {
+        ev = arena.ev = e;
     }
 
     private void next(Cat[] carry) {
@@ -85,11 +90,11 @@ final class Match {
         if (champion >= 0 && set.mode != Mode.TEAMS) champion = arena.winner;
     }
 
-    /** Человек вышел — его место занимает бот. */
-    void leave(int seat) {
-        if (kinds[seat] != 1) return;
-        kinds[seat] = 2;
-        if (arena.cats[seat].here) arena.bots[seat] = new Bot(arena, arena.cats[seat], 1);
+    /** Человек вышел — его место занимает бот; пришёл — забирает место у бота. */
+    void swap(int seat, int kind) {
+        if (kinds[seat] == 0 || kind < 1 || kind > 2 || kinds[seat] == kind) return;
+        kinds[seat] = (byte) kind;
+        arena.bots[seat] = kind == 2 ? new Bot(arena, arena.cats[seat], 1) : null;
     }
 
     /** Очки места за матч — для рекорда и рыбок. */

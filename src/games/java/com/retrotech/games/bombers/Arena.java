@@ -69,6 +69,10 @@ final class Arena {
         int mega, placed, respawn, safe, stun, dizzy, push, slip, tele, emote, emoteT, cool;
         /** Выбывший едет вдоль забора: место на обходе поля. */
         float rail;
+        /** Где был шаг назад (для плавной картинки); в правилах не участвует. */
+        float px, py;
+        /** Копия для предсказания собственного движения: ничего вокруг не толкает. */
+        boolean dry;
 
         int cell() {
             return at(Math.round(x), Math.round(y));
@@ -80,7 +84,7 @@ final class Arena {
     }
 
     static final class Bomb {
-        float x, y, fx, fy, tx, ty;
+        float x, y, fx, fy, tx, ty, px, py;
         int owner, range, fuse, state, dir, t, life, inside, holder = -1, id;
         float speed;
         boolean mega;
@@ -93,7 +97,7 @@ final class Arena {
     /** Враг в «Нашествии»: 0 — катышек, 1 — охотник, 2 — пылевой призрак, 3 — двойной, 4 — босс. */
     static final class Bug {
         int kind, hp = 1, dir = 2, safe, t, id;
-        float x, y;
+        float x, y, px, py;
         boolean small, dead;
 
         int cell() {
@@ -125,7 +129,7 @@ final class Arena {
     int tick, limit, wave, fallen, winner = -1, ids, crates;
     boolean over, hurry;
     private long rng;
-    private final Events ev;
+    Events ev;
     /** Через сколько шагов после начала сужения на клетку упадёт блок; −1 — никогда. */
     private static final int[] FALLS = falls();
 
@@ -225,8 +229,8 @@ final class Arena {
     }
 
     private void spot(Cat c) {
-        c.x = SX[c.seat];
-        c.y = SY[c.seat];
+        c.px = c.x = SX[c.seat];
+        c.py = c.y = SY[c.seat];
         c.dir = c.y == 0 ? 2 : 1;
     }
 
@@ -285,8 +289,8 @@ final class Arena {
     private Bug bug(int kind, int x, int y) {
         Bug b = new Bug();
         b.kind = kind;
-        b.x = x;
-        b.y = y;
+        b.px = b.x = x;
+        b.py = b.y = y;
         b.id = ids++;
         b.dir = 1 + rnd(4);
         if (tile[at(x, y)] == CRATE) tile[at(x, y)] = FLOOR;
@@ -304,6 +308,20 @@ final class Arena {
     void step(byte[] in, boolean edge) {
         if (over) return;
         tick++;
+        for (Cat c : cats) {
+            c.px = c.x;
+            c.py = c.y;
+        }
+        for (int i = 0; i < bombs.size(); i++) {
+            Bomb b = bombs.get(i);
+            b.px = b.x;
+            b.py = b.y;
+        }
+        for (int i = 0; i < bugs.size(); i++) {
+            Bug b = bugs.get(i);
+            b.px = b.x;
+            b.py = b.y;
+        }
         for (int c = 0; c < N; c++) {
             if (flame[c] > 0) flame[c]--;
             if (burnt[c] > 0) burnt[c]--;
@@ -312,7 +330,7 @@ final class Arena {
         for (Cat c : cats) {
             if (!c.here) continue;
             boolean bot = bots[c.seat] != null;
-            int k = bot ? bots[c.seat].think() : in[c.seat];
+            int k = bot ? bots[c.seat].think() : in[c.seat] & 255;
             act(c, k, edge || bot);
         }
         for (int i = 0; i < bombs.size(); i++) move(bombs.get(i));
@@ -360,23 +378,12 @@ final class Arena {
             c.stun--;
             return;
         }
-        if (c.dizzy > 0 && d > 0) d = d == 1 ? 2 : d == 2 ? 1 : d == 3 ? 4 : 3;
-        if (d > 0) {
-            c.dir = d;
-            c.moving = true;
-            walk(c, d, c.speed() * (holds(c) == null ? 1 : 0.82F));
-            c.slip = stage == Stage.ICE ? 14 : 0;
-        } else if (c.slip > 0) {                                // на льду докатывается до середины клетки
-            c.slip--;
-            float off = DX[c.dir] != 0 ? c.x - Math.round(c.x) : c.y - Math.round(c.y);
-            if (Math.abs(off) > 0.05F || c.slip > 8) walk(c, c.dir, c.speed() * 0.9F);
-        }
+        stride(c, d);
         int cell = c.cell();
-        if (belt[cell] > 0 && d == 0) walk(c, belt[cell], 1.25F / HZ);
         if (tele[cell] >= 0 && c.tele == 0 && Math.abs(c.x - Math.round(c.x)) < 0.25F && Math.abs(c.y - Math.round(c.y)) < 0.25F && bombAt(tele[cell]) == null) {
             int to = tele[cell];
-            c.x = to % W;
-            c.y = to / W;
+            c.px = c.x = to % W;
+            c.py = c.y = to / W;
             c.tele = 60;
             ev.teleport(c, cell);
         }
@@ -391,6 +398,41 @@ final class Arena {
     }
 
     // ------------------------------------------------------------------ ходьба
+    /** Только само движение за один шаг: ноги, лёд, лента. */
+    private void stride(Cat c, int d) {
+        if (c.dizzy > 0 && d > 0) d = d == 1 ? 2 : d == 2 ? 1 : d == 3 ? 4 : 3;
+        if (d > 0) {
+            c.dir = d;
+            c.moving = true;
+            walk(c, d, c.speed() * (holds(c) == null ? 1 : 0.82F));
+            c.slip = stage == Stage.ICE ? 14 : 0;
+        } else if (c.slip > 0) {                                // на льду докатывается до середины клетки
+            c.slip--;
+            float off = DX[c.dir] != 0 ? c.x - Math.round(c.x) : c.y - Math.round(c.y);
+            if (Math.abs(off) > 0.05F || c.slip > 8) walk(c, c.dir, c.speed() * 0.9F);
+        }
+        int cell = c.cell();
+        if (belt[cell] > 0 && d == 0) walk(c, belt[cell], 1.25F / HZ);
+    }
+
+    /** Где окажется котик, когда до правил дойдёт уже нажатое: копия идёт по нынешнему полю сама по себе, n шагов. */
+    void foresee(Cat from, Cat to, byte[] dirs, int n) {
+        to.seat = from.seat;
+        to.x = from.x;
+        to.y = from.y;
+        to.dir = from.dir;
+        to.skates = from.skates;
+        to.slip = from.slip;
+        to.dizzy = from.dizzy;
+        to.moving = from.moving;
+        to.dry = true;
+        for (int i = 0; i < n; i++) {
+            if (to.dizzy > 0) to.dizzy--;
+            to.moving = false;
+            stride(to, Math.min(4, dirs[i] & 7));
+        }
+    }
+
     boolean solid(int x, int y) {
         return !in(x, y) || tile[at(x, y)] != FLOOR;
     }
@@ -444,7 +486,7 @@ final class Arena {
     }
 
     private void push(Cat c, int d, int x, int y) {
-        if (!c.kick && stage != Stage.ICE || !in(x, y)) return;
+        if (c.dry || !c.kick && stage != Stage.ICE || !in(x, y)) return;
         Bomb b = bombAt(at(x, y));
         if (b == null || b.state != SIT || ++c.push < 5 || !roll(b, x + DX[d], y + DY[d])) return;
         c.push = 0;
@@ -478,8 +520,8 @@ final class Arena {
     private void place(Cat c) {
         if (!canPlace(c)) return;
         Bomb b = new Bomb();
-        b.x = Math.round(c.x);
-        b.y = Math.round(c.y);
+        b.px = b.x = Math.round(c.x);
+        b.py = b.y = Math.round(c.y);
         b.owner = c.seat;
         b.range = c.range;
         b.fuse = FUSE;
@@ -520,8 +562,8 @@ final class Arena {
         b.fy = y;
         b.tx = x + DX[d] * far;
         b.ty = y + DY[d] * far;
-        b.x = x;
-        b.y = y;
+        b.px = b.x = x;
+        b.py = b.y = y;
     }
 
     /** Куда на самом деле попадёт бомба, улетающая за край: поле замкнуто в кольцо. */
@@ -771,8 +813,8 @@ final class Arena {
                 best = n;
             }
         }
-        c.x = best % W;
-        c.y = best / W;
+        c.px = c.x = best % W;
+        c.py = c.y = best / W;
         c.safe = 150;
         ev.back(c);
     }

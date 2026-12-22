@@ -116,6 +116,8 @@ final class JigArt {
         return true;
     }
 
+    static void own(int[] px, Consumer<String> t) {}
+
     static void keep(Photo p, Consumer<String> t) {
         LATER.add(() -> t.accept("m:photo" + p.n));
     }

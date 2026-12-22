@@ -354,7 +354,9 @@ final class Table {
     /** true — нажали на что-то на столе. */
     boolean press(int x, int y) {
         idle = 0;
-        if (closed || s == null || b.finished() || hold >= 0) return false;
+        if (closed || s == null) return false;
+        letGo();                                                             // экран закрыли с кусочком в руке — отпускаем
+        if (b.finished()) return false;
         if (murrTap(x, y)) return true;
         if (in(tx, ty, tw, th, x, y)) {
             int p = trayAt(x, y);
@@ -1211,9 +1213,19 @@ final class Table {
         return s != null && (tray != null || trayCell == cell);
     }
 
+    /** Взять кусочек и держать над картинкой. */
+    void carryOne() {
+        for (int p : shuffled()) if (b.tray(p) && !b.edge(p)) {
+            take(p, bx + 90 + p * 7 % 90, by + 60 + p * 5 % 50, true);
+            moved = true;
+            return;
+        }
+    }
+
     /** Одним движением — следующий кусочек на место. */
     boolean step() {
         if (b.finished() || s == null) return false;
+        letGo();
         for (int p : shuffled()) if (b.tray(p)) {
             take(p, Math.round(sx(mid(p, true))) + 2, Math.round(sy(mid(p, false))) + 2, true);
             put(false);

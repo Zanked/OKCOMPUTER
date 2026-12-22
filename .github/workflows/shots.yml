@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [bombers, race, tower]
+        game: [bombers, race, tower, jigsaw]
     env:
       SHOTS_GAME: ${{ matrix.game }}
     runs-on: ubuntu-latest

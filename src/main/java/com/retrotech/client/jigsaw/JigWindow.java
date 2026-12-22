@@ -69,6 +69,30 @@ public final class JigWindow implements OsApp {
         return k.table != null && k.table.step();
     }
 
+    /** Пазл из своей картинки (как из фото): рисуем узор и кладём в общую папку. */
+    void own(int size) {
+        int[] px = new int[com.retrotech.jigsaw.JigBoard.W * com.retrotech.jigsaw.JigBoard.H];
+        java.util.Random r = new java.util.Random(8);
+        for (int i = 0; i < px.length; i++) {
+            int x = i % 264, y = i / 264;
+            px[i] = 0xFF000000 | x * 255 / 264 << 16 | y * 255 / 176 << 8 | (x / 22 + y / 22) % 2 * 120 + r.nextInt(60);
+        }
+        JigArt.own(px, key -> {
+            JigSave.mine(key, "Узор");
+            k.play(key, "Узор", size);
+        });
+    }
+
+    void carry() {
+        k.table.carryOne();
+    }
+
+    String scores() {
+        StringBuilder b = new StringBuilder();
+        for (var w : k.table.who) b.append(w.name()).append('=').append(w.put()).append(' ');
+        return b.toString();
+    }
+
     /** Повесить собранное. */
     void hang() {
         k.table.hang();

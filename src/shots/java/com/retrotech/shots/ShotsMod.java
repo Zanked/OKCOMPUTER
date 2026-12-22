@@ -115,6 +115,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("jigsaw".equals(only)) {                                  // короткая проверка: «Пазлы» и картины на стене
+            jigsaw();
+            finish();
+            return;
+        }
         if ("koty".equals(only)) {                                    // короткая проверка: три простые игры, «Башня», «Мурбол» и магазин
             casual();
             tower();
@@ -978,6 +983,182 @@ public class ShotsMod {
         wait(0.5, () -> {});
     }
 
+    // ------------------------------------------------------------------ «Пазлы»
+    private void getJigsaw() {
+        step("get", () -> com.retrotech.client.os.Installed.download("jigsaw", 2));
+        until("installed", () -> com.retrotech.client.os.Installed.has("jigsaw"), 20, () -> {});
+        wait(0.5, () -> os().openId("jigsaw"));
+    }
+
+    private String jig() {
+        return String.valueOf(quiet(app("jigsaw"), "state"));
+    }
+
+    private void jigsaw() {
+        step("computer", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> os().openId("store"));
+        step("page", () -> {
+            put(app("store"), "detail", "jigsaw");
+            put(app("store"), "scroll", 0F);
+            put(app("store"), "scrollTarget", 0F);
+        });
+        wait(1.0, () -> shot("jw_store"));
+        getJigsaw();
+        wait(2.0, () -> shot("jw_pics"));
+        step("speed", () -> speed("jigsaw pictures"));
+        until("measured", () -> measured, 60, () -> {});
+        step("down", () -> quiet(app("jigsaw"), "scroll", 300));
+        wait(0.6, () -> shot("jw_pics2"));
+        for (String q : new String[] {"PHOTOS", "DAY", "FRIENDS", "DONE"}) {
+            step("page " + q, () -> quiet(app("jigsaw"), "page", q));
+            wait(1.2, () -> shot("jw_" + q));
+        }
+        String[] pic = {"b:city", "b:reef", "b:start", "b:neon", "b:granny"};
+        int[] put = {4, 9, 26, 50, 70}, loose = {2, 3, 5, 6, 7};
+        for (int i = 0; i < 5; i++) {
+            int k = i;
+            step("table " + i, () -> quiet(app("jigsaw"), "play", pic[k], k, put[k], loose[k]));
+            until("cut", () -> jig().contains("ready true"), 20, () -> {});
+            wait(0.8, () -> shot("jw_table" + k));
+        }
+        step("speed", () -> speed("jigsaw table 150"));
+        until("measured", () -> measured, 60, () -> {});
+        step("murr", () -> quiet(app("jigsaw"), "murr"));
+        wait(1.0, () -> shot("jw_murr"));
+        step("small", () -> quiet(app("jigsaw"), "play", "b:pinball", 0, 0, 0));
+        until("cut", () -> jig().contains("ready true"), 20, () -> {});
+        for (int i = 0; i < 12; i++) wait(0.25, () -> quiet(app("jigsaw"), "step"));
+        until("done", () -> jig().contains("12/12"), 10, () -> {});
+        wait(0.8, () -> shot("jw_done1"));
+        wait(1.4, () -> shot("jw_done2"));
+        step("hang", () -> quiet(app("jigsaw"), "hang"));
+        wait(1.0, () -> shot("jw_hung"));
+        step("in the bag", () -> LOG.info("SHOTS bag {}", mc.player.getInventory().items.stream().filter(q -> !q.isEmpty()).map(q -> q.getHoverName().getString()).toList()));
+        step("invite", () -> {
+            quiet(app("jigsaw"), "play", "b:balloons", 2, 10, 4);
+            quiet(app("jigsaw"), "invite");
+        });
+        until("on the server", () -> jig().contains("net true ") && jig().contains("ready true"), 20, () -> {});
+        for (int i = 0; i < 6; i++) wait(0.3, () -> quiet(app("jigsaw"), "step"));
+        wait(0.8, () -> {
+            LOG.info("SHOTS jigsaw {}", jig());
+            shot("jw_net");
+        });
+        step("dark", () -> OsConfig.APPEARANCE.set(1));
+        step("table", () -> quiet(app("jigsaw"), "play", "b:moonlit", 2, 20, 5));
+        wait(1.5, () -> shot("jw_dark"));
+        step("page", () -> quiet(app("jigsaw"), "page", "PICS"));
+        wait(1.5, () -> shot("jw_dark_pics"));
+        step("light", () -> OsConfig.APPEARANCE.set(0));
+        step("leave the computer", () -> mc.setScreen(null));
+        server("wall", (lv, p) -> {
+            BlockPos b = pos.offset(0, 0, -26);
+            for (int x = -8; x <= 8; x++) for (int y = -1; y < 7; y++) lv.setBlock(b.offset(x, y, 0), Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+            for (int y = 0; y < 3; y++) for (int z = 1; z < 4; z++) lv.setBlock(b.offset(8, y, z), Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            String[] id = {"b:city", "b:reef", "b:neon", "b:winter", "b:picnic"};
+            int[][] at = {{-5, 1, 0}, {-1, 1, 0}, {3, 1, 0}, {-3, 4, 0}, {6, 4, 0}};
+            for (int i = 0; i < 5; i++) hangUp(lv, p, b.offset(at[i][0], at[i][1], 0), net.minecraft.core.Direction.SOUTH, id[i], i);
+            hangUp(lv, p, b.offset(8, 1, 2), net.minecraft.core.Direction.WEST, "b:beach", 2);
+            for (var e : lv.getEntitiesOfClass(com.retrotech.jigsaw.PictureEntity.class, p.getBoundingBox().inflate(80))) LOG.info("SHOTS picture {} {} {}", e.picture().pic(), e.wide(), e.getBoundingBox());
+            p.setItemInHand(InteractionHand.MAIN_HAND, com.retrotech.jigsaw.PictureItem.of(com.retrotech.registry.ModItems.PICTURE.get(), new com.retrotech.jigsaw.Picture("b:pinball", "Мурбол", 2, 7)));
+            p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() + 7.5, 180, -8);
+        });
+        wait(3.0, () -> shot("jw_wall"));
+        server("bigger", (lv, p) -> {
+            p.setShiftKeyDown(true);
+            for (var e : lv.getEntitiesOfClass(com.retrotech.jigsaw.PictureEntity.class, p.getBoundingBox().inflate(80))) if (e.picture().pic().equals("b:reef") || e.picture().pic().equals("b:picnic")) {
+                e.interact(p, InteractionHand.MAIN_HAND);
+                LOG.info("SHOTS resized {} {} {}", e.picture().pic(), e.wide(), e.survives());
+            }
+            p.setShiftKeyDown(false);
+        });
+        wait(1.5, () -> shot("jw_wall2"));
+        server("closer", (lv, p) -> p.teleportTo(lv, pos.getX() + 5.5, pos.getY(), pos.getZ() - 23.2, 250, 0));
+        wait(1.5, () -> shot("jw_side"));
+        server("break", (lv, p) -> {
+            for (var e : lv.getEntitiesOfClass(com.retrotech.jigsaw.PictureEntity.class, p.getBoundingBox().inflate(80))) if (e.picture().pic().equals("b:beach")) e.hurt(lv.damageSources().generic(), 1);
+            LOG.info("SHOTS dropped {}", lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(30)).stream().map(e -> e.getItem().getHoverName().getString()).toList());
+        });
+        step("inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(1.2, () -> shot("jw_inventory"));
+        step("close", () -> mc.setScreen(null));
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+        step("install on the phone", () -> {
+            try {
+                Class<?> c = Class.forName("com.retrotech.client.phone.PhonePrefs");
+                for (Method m : c.getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    m.invoke(null, quiet(phone(), "prefs"), "a:jigsaw");
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.5, () -> shot("jw_phone_home"));
+        step("phone app", () -> quiet(phone(), "openById", "a:jigsaw", 52, 70, 20, 20));
+        wait(1.8, () -> shot("jw_phone"));
+        for (String q : new String[] {"PHOTOS", "DAY", "DONE"}) {
+            step("page " + q, () -> quiet(field(phone(), "jigsaw"), "page", q));
+            wait(1.2, () -> shot("jw_phone_" + q));
+        }
+        int[] many = {5, 25, 60};
+        for (int i = 0; i < 3; i++) {
+            int k = i;
+            step("phone table " + i, () -> quiet(field(phone(), "jigsaw"), "show", pic[k], k + 1, many[k]));
+            wait(1.6, () -> shot("jw_phone_table" + k));
+        }
+        step("magnifier", () -> {
+            quiet(phone(), "press", 107, 147);
+            quiet(phone(), "release", 107, 147);
+        });
+        wait(1.5, () -> shot("jw_phone_zoom"));
+        step("solved", () -> quiet(field(phone(), "jigsaw"), "show", "b:winter", 1, 99));
+        wait(2.5, () -> shot("jw_phone_done"));
+        step("home", () -> quiet(phone(), "goHome"));
+        wait(0.8, () -> {});
+        step("put the phone away", () -> mc.setScreen(null));
+        server("empty hand", (lv, p) -> p.getInventory().clearContent());
+        wait(0.5, () -> {});
+    }
+
+    private static void hangUp(ServerLevel lv, ServerPlayer p, BlockPos on, net.minecraft.core.Direction side, String pic, int size) {
+        ItemStack s = com.retrotech.jigsaw.PictureItem.of(com.retrotech.registry.ModItems.PICTURE.get(), new com.retrotech.jigsaw.Picture(pic, "", size, 11));
+        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(on), side, on, false);
+        LOG.info("SHOTS hang {} {}", pic, s.getItem().useOn(new net.minecraft.world.item.context.UseOnContext(lv, p, InteractionHand.MAIN_HAND, s, hit)));
+    }
+
+    /** Вдвоём за одним столом: первый зовёт, второй подсаживается, ставят по очереди до конца. */
+    private void jigsawTogether(boolean host) {
+        getJigsaw();
+        if (host) {
+            step("own picture", () -> quiet(app("jigsaw"), "own", 1));
+            until("cut", () -> jig().contains("ready true"), 60, () -> {});
+            wait(1, () -> quiet(app("jigsaw"), "invite"));
+        } else {
+            until("table is listed", () -> (boolean) quiet(app("jigsaw"), "joinFirst"), 400, () -> {});
+        }
+        until("at the table", () -> jig().contains("net true ") && jig().contains("ready true"), 60, () -> {});
+        until("both here", () -> jig().endsWith("who 2"), 400, () -> {});
+        wait(2, () -> quiet(app("jigsaw"), "carry"));
+        wait(1.5, () -> shot("jw_two"));
+        for (int i = 0; i < 24; i++) wait(host ? 0.8 : 1.0, () -> quiet(app("jigsaw"), "step"));
+        until("done", () -> jig().contains("24/24"), 60, () -> {});
+        wait(2, () -> {
+            LOG.info("SHOTS net {} FINAL {} {}", FRIEND, jig(), quiet(app("jigsaw"), "scores"));
+            shot("jw_two_done");
+        });
+        step("hang", () -> quiet(app("jigsaw"), "hang"));
+        wait(1.5, () -> LOG.info("SHOTS net bag {}", mc.player.getInventory().items.stream().filter(q -> !q.isEmpty()).map(q -> q.getHoverName().getString()).toList()));
+        wait(host ? 12 : 2, () -> {});
+        finish();
+    }
+
     // ------------------------------------------------------------------ «2048», «Сладкий ряд» и «Котынка»
     private void casual() {
         step("computer", this::use);
@@ -1360,6 +1541,11 @@ public class ShotsMod {
         step("sit down", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        if ("jigsaw".equals(System.getenv("SHOTS_GAME"))) {
+            wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+            wait(2, () -> jigsawTogether(host));
+            return;
+        }
         for (int i = 0; i < 3; i++) {                                   // диск уже стоял в дисководе: значок на столе, потом «Играть»
             wait(2.5, () -> {
                 if (game() == null) click(446, 44);

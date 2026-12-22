@@ -9,7 +9,6 @@ import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.Sprite;
 import com.retrotech.jigsaw.JigBoard;
 import java.io.BufferedReader;
-import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -260,34 +259,32 @@ final class JigArt {
 
     /** Снимок — в пазл: обрезать, запомнить копию, вернуть ключ (null — не открылся). */
     static void keep(Photo p, Consumer<String> then) {
-        Photos.pixels(p.item, JigBoard.W, JigBoard.H, px -> {
-            String key = null;
-            if (px != null) try (NativeImage m = new NativeImage(NativeImage.Format.RGBA, JigBoard.W, JigBoard.H, false)) {
-                // пестрый снимок огрубляем, пока файл не станет достаточно лёгким, чтобы послать друзьям
-                byte[] data = null;
-                for (int bits = 0; bits <= 5; bits++) {
-                    int mask = 0xFF << bits & 0xFF, half = bits == 0 ? 0 : 1 << bits - 1;
-                    mask = 0xFF000000 | mask << 16 | mask << 8 | mask;
-                    int add = half << 16 | half << 8 | half;
-                    for (int i = 0; i < px.length; i++) m.setPixelRGBA(i % JigBoard.W, i / JigBoard.W, abgr(bits == 0 ? px[i] : px[i] & mask | add));
-                    data = m.asByteArray();
-                    if (JigBoard.good(data)) break;
-                }
-                String hash = JigBoard.hash(data);
-                store(hash, data);
-                if (Files.exists(file(hash))) key = "m:" + hash;
-            } catch (Throwable e) {
-                LOG.warn("jigsaw photo: {}", e.toString());
-            }
-            String k = key;
-            main(() -> then.accept(k));
-        });
+        Photos.pixels(p.item, JigBoard.W, JigBoard.H, px -> own(px, then));
     }
 
-    static int[] decode(byte[] data) {
-        try {
-            return decode(new ByteArrayInputStream(data));
-        } catch (Exception e) {
+    /** Своя картинка: записать копию и вернуть её ключ. */
+    static void own(int[] px, Consumer<String> then) {
+        run(() -> new String[] {write(px)}, k -> then.accept(k[0]));
+    }
+
+    private static String write(int[] px) {
+        if (px == null) return null;
+        try (NativeImage m = new NativeImage(NativeImage.Format.RGBA, JigBoard.W, JigBoard.H, false)) {
+            // пёстрый снимок огрубляем, пока файл не станет достаточно лёгким, чтобы послать друзьям
+            byte[] data = null;
+            for (int bits = 0; bits <= 5; bits++) {
+                int mask = 0xFF << bits & 0xFF, half = bits == 0 ? 0 : 1 << bits - 1;
+                mask = 0xFF000000 | mask << 16 | mask << 8 | mask;
+                int add = half << 16 | half << 8 | half;
+                for (int i = 0; i < px.length; i++) m.setPixelRGBA(i % JigBoard.W, i / JigBoard.W, abgr(bits == 0 ? px[i] : px[i] & mask | add));
+                data = m.asByteArray();
+                if (JigBoard.good(data)) break;
+            }
+            String hash = JigBoard.hash(data);
+            store(hash, data);
+            return Files.exists(file(hash)) ? "m:" + hash : null;
+        } catch (Throwable e) {
+            LOG.warn("jigsaw photo: {}", e.toString());
             return null;
         }
     }

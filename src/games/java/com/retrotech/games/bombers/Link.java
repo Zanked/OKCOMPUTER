@@ -50,6 +50,8 @@ final class Link extends Session {
     /** Сервер подтвердил, что всех позвали; новый матч начался. */
     boolean called, started;
     boolean heard;
+    /** Попросились выйти: пока сервер не ответил, вести о комнате уже не наши. */
+    private boolean leaving;
     private final ArrayDeque<Frame> queue = new ArrayDeque<>();
     private Frame now;
     private int left, frames, seq, want = 4, calm;
@@ -94,6 +96,7 @@ final class Link extends Session {
 
     void leave() {
         out.accept(new Pack(C_LEAVE).done());
+        leaving = true;
         room = null;
         match = null;
     }
@@ -136,7 +139,9 @@ final class Link extends Session {
     }
 
     private void take(Pack p) {
-        switch (p.u8()) {
+        int type = p.u8();
+        if (leaving && type != S_GONE && type != S_LIST) return;
+        switch (type) {
             case S_LIST -> {
                 List<Entry> l = new ArrayList<>();
                 for (int n = p.u8(); n > 0; n--) l.add(new Entry(p.i32(), p.text(), mode(p), stage(p), p.u8(), p.u8(), p.u8() == 1));
@@ -161,6 +166,7 @@ final class Link extends Session {
             }
             case S_GONE -> {
                 gone = p.u8();
+                leaving = false;
                 room = null;
                 match = null;
             }
@@ -242,7 +248,7 @@ final class Link extends Session {
 
     @Override
     void advance(float dt) {
-        if (match == null) return;
+        if (match == null || tapeLeft <= 0 && match.phase == Match.Phase.OVER) return;
         silent += dt;
         if (tapeLeft > 0) {
             rewind();

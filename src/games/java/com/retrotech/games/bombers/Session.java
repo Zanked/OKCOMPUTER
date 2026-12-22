@@ -55,14 +55,15 @@ abstract class Session {
         return c.moving;
     }
 
-    /** Один на один с компьютером или вдвоём за одной клавиатурой. */
+    /** Один против компьютера или вдвоём за одной клавиатурой: people — чьи места. */
     static final class Local extends Session {
         private final byte[] in = new byte[Arena.SEATS];
-        private final int people;
+        private final int[] people;
 
-        Local(Match.Setup set, int people, Arena.Events ev) {
+        Local(Match.Setup set, int[] people, Arena.Events ev) {
             match = new Match(set, ev);
             this.people = people;
+            if (people.length > 0) seat = people[0];
         }
 
         @Override
@@ -70,7 +71,7 @@ abstract class Session {
             part += dt * Arena.HZ;
             while (part >= 1) {
                 part--;
-                for (int i = 0; i < people; i++) {
+                for (int i : people) {
                     in[i] = (byte) (heading(i) | buttons[i]);
                     buttons[i] = 0;
                 }
@@ -80,7 +81,8 @@ abstract class Session {
 
         @Override
         boolean mine(int s) {
-            return s < people;
+            for (int p : people) if (p == s) return true;
+            return false;
         }
     }
 }

@@ -86,11 +86,12 @@ public final class Rooms {
         if (msg.length == 0 || msg.length > 64) return;
         Member m = members.get(who);
         if (m == null) {
+            if (msg[0] == C_LEAVE) wire.send(who, new Pack(S_GONE).u8(LEFT).done());
             if (msg[0] != C_LIST && msg[0] != C_CREATE && msg[0] != C_JOIN) return;
             members.put(who, m = new Member(who, name));
         }
         m.name = name;
-        if (--m.budget < 0) return;                              // слишком часто — просто не слушаем
+        if (--m.budget < 0 && msg[0] != C_LEAVE) return;                              // слишком часто — просто не слушаем
         try {
             Pack p = new Pack(msg);
             switch (p.u8()) {
@@ -107,6 +108,7 @@ public final class Rooms {
                 case C_JOIN -> join(m, p.i32(), look(p.u8()));
                 case C_LEAVE -> {
                     if (m.room != null) out(m, LEFT);
+                    else wire.send(m.id, new Pack(S_GONE).u8(LEFT).done());
                 }
                 case C_SETUP -> setup(m, p);
                 case C_SEAT -> seat(m, p.u8(), p.u8());

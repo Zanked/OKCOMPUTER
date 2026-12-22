@@ -14,7 +14,7 @@ import java.util.Random;
  * {@link Host}, поэтому один и тот же код работает и в Minecraft, и в проверках без него.
  */
 public abstract class Shell {
-    public enum Screen { TITLE, HELP, RECORDS, SELECT, GARAGE, INTRO, RUN, CLEAR, SUMMARY, LOST, OVER }
+    public enum Screen { TITLE, HELP, RECORDS, SELECT, GARAGE, LOBBY, ROOM, INTRO, RUN, CLEAR, SUMMARY, LOST, OVER }
 
     protected static final int GREEN = 0xFF5DB86A, PINK = 0xFFF2688A, BLUE = 0xFF5A9CE0, GREY = 0xFF8E82AE, AMBER = 0xFFE8A02E, RED = 0xFFD8405C;
     protected static final int GOOD = 0xFF3FA85A, MONEY = 0xFFB8741A, SOFT = 0xFF8A74A8;
@@ -101,6 +101,24 @@ public abstract class Shell {
 
     protected void drawGarage() {}
 
+    /** Игра с друзьями: список комнат и своя комната. */
+    protected void drawLobby() {}
+
+    protected void drawRoom() {}
+
+    /** Куда вернуться с этого экрана по Esc. */
+    protected Screen behind(Screen s) {
+        return s == Screen.GARAGE ? Screen.SELECT : Screen.TITLE;
+    }
+
+    /** По сети время не остановить: пауза — только меню поверх игры. */
+    protected boolean freezes() {
+        return true;
+    }
+
+    /** Отпустили клавишу. */
+    protected void released(int code) {}
+
     /** Программу закрывают прямо сейчас: своё сохранить до рекорда. */
     protected void stopping() {}
 
@@ -177,6 +195,15 @@ public abstract class Shell {
         }
     }
 
+    /** Окно игры не на виду: поставить паузу, если это никому не мешает. */
+    public final void idle() {
+        if (freezes()) pause();
+    }
+
+    public final void keyUp(int code) {
+        released(code);
+    }
+
     /** Клавиша паузы: поставить или снять. */
     public final void pauseKey() {
         if (paused) paused = false;
@@ -236,8 +263,7 @@ public abstract class Shell {
             case TITLE -> {
                 return false;
             }
-            case HELP, RECORDS, SELECT -> go(Screen.TITLE);
-            case GARAGE -> go(Screen.SELECT);
+            case HELP, RECORDS, SELECT, GARAGE, LOBBY, ROOM -> go(behind(screen));
             case OVER -> wipe(this::title);
             case LOST -> {}
             default -> pause();
@@ -263,7 +289,7 @@ public abstract class Shell {
             }
             if (wipe >= 1) wipe = -1;
         }
-        if (paused) return;
+        if (paused && freezes()) return;
         at += dt;
         orbitT += dt;
         flat.update(dt);
@@ -290,6 +316,8 @@ public abstract class Shell {
             case RECORDS -> drawRecords();
             case SELECT -> drawSelect();
             case GARAGE -> drawGarage();
+            case LOBBY -> drawLobby();
+            case ROOM -> drawRoom();
             case SUMMARY -> drawSummary();
             case OVER -> drawOver();
             default -> drawPlay();
@@ -534,7 +562,7 @@ public abstract class Shell {
         if (ui.button(x + 14, y + 32, w - 28, 22, host.tr("pause.go"), PINK, Art.PLAY)) paused = false;
         if (ui.button(x + 14, y + 60, w - 28, 20, host.tr(m ? "music.on" : "music.off"), m ? BLUE : GREY, m ? Art.NOTE : Art.NOTE_OFF)) host.flag("music", true, !m);
         if (ui.button(x + 14, y + 86, w - 28, 20, host.tr(s ? "sound.on" : "sound.off"), s ? BLUE : GREY, s ? Art.BELL : Art.BELL_OFF)) host.flag("sound", true, !s);
-        if (ui.button(x + 14, y + 112, w - 28, 20, host.tr("pause.again"), AMBER, null)) {
+        if (freezes() && ui.button(x + 14, y + 112, w - 28, 20, host.tr("pause.again"), AMBER, null)) {
             submit();
             wipe(this::start);
         }

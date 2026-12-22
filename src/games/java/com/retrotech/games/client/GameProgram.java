@@ -84,7 +84,7 @@ final class GameProgram implements OsProgram, Host {
         long now = System.nanoTime();
         float dt = Math.min(0.25F, (now - last) / 1e9F);
         last = now;
-        if (!mc.isWindowActive()) game.pause();
+        if (!mc.isWindowActive()) game.idle();
         stage.target(g);
         try {
             game.frame(stage, mx, my, dt);
@@ -108,6 +108,7 @@ final class GameProgram implements OsProgram, Host {
     @Override
     public void keyUp(int key) {
         held.remove(key);
+        game.keyUp(key);
     }
 
     @Override

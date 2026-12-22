@@ -14,7 +14,7 @@ public final class SoftStage implements Stage {
     private final int[] scene, ui;
     private final int sw, sh, uw, uh;
     private final float[] view = new float[16], mv = new float[16];
-    private float F = Cam.F, fog = 1;
+    private float F = Cam.F, fog = 1, far = Cam.FAR;
     private Air air;
     private boolean bend = true;
     /** Ничего не рисовать (пока игра просто проматывается к нужному месту). */
@@ -40,6 +40,7 @@ public final class SoftStage implements Stage {
         Arrays.fill(zb, Float.MAX_VALUE);
         cam.view(view);
         F = cam.f;
+        far = cam.far;
         air = cam.air;
         fog = 1;
         bend = true;
@@ -155,7 +156,7 @@ public final class SoftStage implements Stage {
                 if (u < 0 || w < 0 || g < 0) continue;
                 float iz = u * ia + w * ib + g * ic, z = 1 / iz;
                 int o = y * W + x;
-                if (z > zb[o]) continue;
+                if (z > zb[o] || z > far) continue;
                 int tu = (int) Math.floor((u * a[3] * ia + w * b[3] * ib + g * c[3] * ic) * z), tv = (int) Math.floor((u * a[4] * ia + w * b[4] * ib + g * c[4] * ic) * z);
                 int t = tex[Math.max(0, Math.min(th - 1, tv)) * tw + Math.max(0, Math.min(tw - 1, tu))];
                 if (t >>> 24 == 0) continue;

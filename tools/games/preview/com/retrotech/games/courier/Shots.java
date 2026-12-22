@@ -143,6 +143,18 @@ public final class Shots {
             save("garage");
         }
         if (what.equals("all") || what.equals("play")) play();
+        if (what.equals("near")) {
+            for (World w : World.values()) {
+                g.jump(Mode.ORDERS, w, 1 + w.ordinal());
+                run(0.35F, false);
+                save("face" + w.ordinal());
+                until(() -> r().clients.stream().anyMatch(c -> c.state == 0 && c.d - r().way < 6.5), 40);
+                run(0.02F, false);
+                save("near" + w.ordinal());
+                run(0.75F, true);
+                save("near" + w.ordinal() + "b");
+            }
+        }
         if (what.equals("all") || what.equals("maps")) for (World w : World.values()) {
             g.jump(Mode.ENDLESS, w, 1);
             run(1.0F, true);

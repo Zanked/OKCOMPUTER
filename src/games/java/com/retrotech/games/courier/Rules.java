@@ -837,8 +837,9 @@ final class Rules {
         else if (own == Kind.HIGH) line(d - 1.5, s, 3, 1);
         else if (rnd.nextInt(100) < (rush ? 90 : 55)) line(d - 2, s, 4, 1);
         if (rush) {
-            int n = (int) ((gap - 3) / 1.5);                    // рыбный дождь: полосы на всех дорожках от ряда до ряда
-            for (int l = 0; l < 3; l++) if (busy[l] < d) line(d + 2.4, l, n, 1);
+            int n = (int) ((gap - 3) / 1.5);                    // рыбный дождь: полосы от ряда до ряда, одна дорожка отдыхает
+            int rest = rnd.nextInt(3);
+            for (int l = 0; l < 3; l++) if (l != rest && busy[l] < d) line(d + 2.4, l, n, 1);
             if (rnd.nextInt(3) == 0) fish(d + gap * 0.5, laneX(rnd.nextInt(3)), 2.1F, 5);
         } else if (rnd.nextInt(100) < 40) line(d + gap * 0.4, s, 3, rnd.nextInt(14) == 0 ? 5 : 1);
         safeLane = s;

@@ -14,7 +14,9 @@ public final class Holes {
             Shots.g.jump(Mode.ENDLESS, w, 1);
             int bad = 0, worst = 0;
             for (int i = 0; i < 260; i++) {
-                Shots.run(i < 40 ? 0.1F : 0.4F, true);
+                Shots.run(i < 40 ? 0.1F : 0.4F, i % 90 < 60);
+                if (i % 40 == 39 && Shots.g.screen() == Shell.Screen.RUN) Shots.g.rules().turbo = 3;
+                if (Shots.g.screen() == Shell.Screen.OVER) Shots.g.jump(Mode.ENDLESS, w, 1);
                 int n = 0, at = 0;
                 for (int p = 0; p < Shots.st.rgb.length; p++) if ((Shots.st.rgb[p] & 0xFFFFFF) == 0xFF00FF) {
                     n++;

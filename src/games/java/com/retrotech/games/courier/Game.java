@@ -388,6 +388,7 @@ public final class Game extends Shell implements Rules.Events {
 
     private void finish() {
         submit();
+        if (mode == Mode.ORDERS) order = level;                 // «ещё раз» — с того же заказа, на котором застряли
         if (!done) host.sound(Snd.LOSE, 0.8F, 1);
         if (place <= 5 && score() > 0) confetti(60);
         go(Screen.OVER);
@@ -442,7 +443,7 @@ public final class Game extends Shell implements Rules.Events {
             }
             default -> cam.mix(back, back, 0);
         }
-        cam.zoom(camF, 130);
+        cam.zoom(camF, 700);
         view.draw(st, cam, rules, cat(), behind, screen == Screen.RUN);
     }
 
@@ -712,6 +713,8 @@ public final class Game extends Shell implements Rules.Events {
 
     // ------------------------------------------------------------------ для проверок
     void jump(Mode m, World w, int lv) {
+        bank();
+        demo = true;                                            // счёт прошлого заезда уже записан
         mode = m;
         map = w;
         order = lv;

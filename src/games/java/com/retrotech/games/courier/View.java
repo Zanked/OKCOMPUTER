@@ -16,7 +16,7 @@ final class View {
     private static final int[] MIST = {0xFFF0D2DC, 0xFF9A3C98, 0xFF2C2078, 0xFF5CC4DA}, TINT = {0xFFFFFFFF, 0xFFD8C8F8, 0xFFE4E0FF, 0xFFDCF2FA};
     private static final float[] KERB = {0.14F, 0.15F, 0.0F, 0.05F}, MISTY = {0.80F, 0.62F, 0.50F, 0.86F};
     /** Где стоит заказчик и где начинается небо. */
-    static final float SIDE = 3.95F, SKY = 118;
+    static final float SIDE = 4.3F, SKY = 118;
 
     private final Model md;
     private final Parts parts;
@@ -30,7 +30,7 @@ final class View {
     private final float[] q = new float[12];
     final Air air = new Air();
     final Fx fx = new Fx();
-    private float time, squash, tilt, hop, ambient, bendTo, bendT, shake, headY, wave, spin, puffs, hunt = 1, huntTo = 1;
+    private float time, squash, tilt, hop, ambient, bendTo, bendT, shake, headY, wave, spin, puffs, hunt = 1, huntTo = 1, lag;
     float flash, kick;
     private int salt;
     /** Посылка летит от котика к заказчику. */
@@ -39,7 +39,7 @@ final class View {
 
     View(Model md) {
         this.md = md;
-        parts = new Parts(md, 460);
+        parts = new Parts(md, 700);
         sky = md.all("sky_", MAPS);
         for (int m = 0; m < 4; m++) {
             seg[m] = md.all(MAPS[m] + "_seg", "0", "1", "2", "3");
@@ -153,6 +153,7 @@ final class View {
         spin += dt * 7;
         if (Math.abs(r.x) > 1) huntTo = r.x > 0 ? -1 : 1;       // пылесос жмётся к другой обочине, чтобы не закрывать дорогу
         hunt = chase(hunt, huntTo, 3, dt);
+        lag = chase(lag, r.x, 4, dt);
         headY = chase(headY, r.roll * 0.4F, 8, dt);
         if (toss >= 0) {
             toss += dt / 0.42F;
@@ -238,7 +239,7 @@ final class View {
         for (int i = 0; i < r.fish.size(); i++) {
             Rules.Fish f = r.fish.get(i);
             float z = (float) (r.way - f.d);
-            if (z > (f.worth > 1 ? 1 : 2.4F) || z < -88) continue;
+            if (z > (f.worth > 1 ? 1 : 2.4F) || z < -80) continue;
             Mat m = parts.put(fish).move(f.x, f.y + 0.06F * sin(time * 4 + (float) f.d), z).rotY(spin * 0.5F + (float) f.d * 0.3F);
             if (f.worth > 1) m.scale(1.7F);
         }
@@ -369,7 +370,7 @@ final class View {
     }
 
     private float chaserX(Rules r) {
-        return hunt * 3.35F + 0.12F * sin(time * 2.1F);
+        return lag + hunt * 2.6F + 0.12F * sin(time * 2.1F);
     }
 
     private float chaserZ(Rules r) {
@@ -391,7 +392,7 @@ final class View {
         float up = KERB[w], jump = c.state == 1 ? 0.45F * Math.abs(sin(c.t * 8)) * Math.max(0, 1 - c.t * 0.5F) : 0;
         if (w == 2) parts.put(stand).move(x, up + 0.05F * sin(time * 1.4F), z);
         float yaw = (float) Math.PI + s * (z < 0 ? 0.55F : 1.2F);
-        root.at(x, up + jump, z).rotY(yaw).scale(1.22F);
+        root.at(x, up + jump, z).rotY(yaw).scale(1.5F);
         int[] g = guest[c.coat];
         float sway = 0.06F * sin(time * 3 + c.no);
         joint(g[4], root, root, -1, 0, 0, 0, tint);
@@ -471,7 +472,7 @@ final class View {
             float z = (float) (r.way - c.d);
             if (c.state != 0 || z > 1 || z < -88) continue;
             float hop = 0.10F * Math.abs(sin(time * 4)), far = Math.min(1, 0.55F + -z / 60);
-            board(st, cam, Art.FOOD[Hud.food(c)], side(c), KERB[c.world.ordinal()] + 2.70F + hop, z, 0.95F * (1 + far * 0.5F), 0xFFFFFFFF);
+            board(st, cam, Art.FOOD[Hud.food(c)], side(c), KERB[c.world.ordinal()] + 3.15F + hop, z, 0.95F * (1 + far * 0.5F), 0xFFFFFFFF);
             if (guide) board(st, cam, Art.ARROW, Rules.laneX(c.lane), 2.15F + hop * 2, z, 0.62F * (1 + far), 0xFFFFFFFF);
         }
         for (int i = 0; i < r.fish.size(); i++) {

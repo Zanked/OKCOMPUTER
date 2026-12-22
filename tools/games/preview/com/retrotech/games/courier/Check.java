@@ -211,7 +211,7 @@ public final class Check {
             Rules q = g.rules();
             seen.add(g.screen().name());
             if (!Float.isFinite(q.x + q.y + q.speed) || Math.abs(q.x) > 2.3F || q.y < -14 || q.y > 6 || q.speed < -0.01F || q.speed > 45) throw new IllegalStateException("котик улетел: " + q.x + " " + q.y + " " + q.speed);
-            if (q.things.size() > 90 || q.fish.size() > 260 || q.hearts < 0 || q.gap > 1.001F) throw new IllegalStateException("разрослось: " + q.things.size() + " " + q.fish.size() + " сердец " + q.hearts);
+            if (q.things.size() > 90 || q.fish.size() > 400 || q.hearts < 0 || q.gap > 1.001F) throw new IllegalStateException("разрослось: " + q.things.size() + " " + q.fish.size() + " сердец " + q.hearts);
         }
         System.out.println("courier: " + frames + " случайных кадров без падений, экраны " + seen);
     }

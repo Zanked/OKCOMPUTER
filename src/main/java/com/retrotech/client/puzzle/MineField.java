@@ -204,7 +204,14 @@ public final class MineField {
     // ------------------------------------------------------------------ подсказка
     public MineLogic.Hint hint() {
         if (over()) return null;
-        if (phase == Phase.READY) return new MineLogic.Hint(h / 2 * w + w / 2, MineLogic.START, -1, -1, new int[0], 0);
+        if (phase == Phase.READY) {                          // середина поля, а если там уже флажок — ближайшая клетка без него
+            int mid = h / 2 * w + w / 2;
+            for (int k = 0; k < n; k++) {
+                int c = (mid + k) % n;
+                if (state[c] == CLOSED) return new MineLogic.Hint(c, MineLogic.START, -1, -1, new int[0], 0);
+            }
+            return null;
+        }
         for (int c = 0; c < n; c++) if (state[c] == FLAG && !mine[c]) return new MineLogic.Hint(c, MineLogic.WRONG_FLAG, -1, -1, new int[0], 0);
         byte[] seen = new byte[n];
         for (int c = 0; c < n; c++) seen[c] = state[c] == OPEN ? near[c] : -1;

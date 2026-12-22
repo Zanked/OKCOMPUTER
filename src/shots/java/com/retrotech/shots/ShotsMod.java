@@ -835,10 +835,10 @@ public class ShotsMod {
             });
             wait(0.9, () -> shot("ic_page_" + id));
         }
-        step("glass", () -> com.retrotech.client.os.OsConfig.GLASS.set(true));
+        step("glass", () -> com.retrotech.config.OsConfig.GLASS.set(true));
         wait(0.3, () -> key(GLFW.GLFW_KEY_F4));
         wait(1.2, () -> shot("ic_glass"));
-        step("glass off", () -> com.retrotech.client.os.OsConfig.GLASS.set(false));
+        step("glass off", () -> com.retrotech.config.OsConfig.GLASS.set(false));
         step("leave the computer", () -> mc.setScreen(null));
         server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
                 net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));

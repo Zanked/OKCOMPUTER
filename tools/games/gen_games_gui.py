@@ -13,7 +13,6 @@ def hx(s):return tuple(int(s[i:i+2],16) for i in(0,2,4))
 BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]
 def dq(v,x,y,st=8):return max(0,min(255,int(math.floor(v/st+(BAYER[y&3][x&3]+.5)/16)*st)))
 def mixt(a,b,t):return tuple(int(round(a[i]+(b[i]-a[i])*t)) for i in range(3))
-_a=Image.open(REPO+'src/main/resources/assets/retrotech/textures/gui/os/atlas.png').convert('RGBA')
 def art(rows,pal):
     im=Image.new('RGBA',(max(map(len,rows)),len(rows)),(0,0,0,0))
     for j,r in enumerate(rows):

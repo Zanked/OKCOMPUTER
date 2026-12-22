@@ -40,6 +40,7 @@ public final class OsDraw {
 
     private static int[] image(ResourceLocation t) {
         return IMG.computeIfAbsent(t.name(), n -> {
+            if (n.startsWith("dyn/")) throw new RuntimeException("нет текстуры " + n);
             try {
                 BufferedImage b = ImageIO.read(new File(root + "/src/main/resources/assets/retrotech/textures/gui/os/" + n + ".png"));
                 SIZE.put(n, new int[] {b.getWidth(), b.getHeight()});
@@ -48,6 +49,18 @@ public final class OsDraw {
                 throw new RuntimeException(n, e);
             }
         });
+    }
+
+    /** Текстура, нарисованная на ходу. */
+    public static void put(ResourceLocation t, int[] px, int size) {
+        IMG.put(t.name(), px);
+        SIZE.put(t.name(), new int[] {size, size});
+    }
+
+    public static void drop(ResourceLocation t) {
+        IMG.remove(t.name());
+        SIZE.remove(t.name());
+        TEX.remove(t.name());
     }
 
     private static Map<String, String> strings() {
@@ -136,6 +149,10 @@ public final class OsDraw {
             out[i] = s < 0 ? (int) r : Math.max(0, (int) Math.ceil(r - Math.sqrt(s) - 0.5));
         }
         return out;
+    }
+
+    public static void disc(GuiGraphics g, int x, int y, int d, int color) {
+        rect(g, x, y, d, d, d / 2, color);
     }
 
     public static int[] corner(int r) {

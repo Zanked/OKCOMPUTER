@@ -45,6 +45,7 @@ final class PhoneOs {
     private final GameSnake snake;
     private final PhonePuzzle mines = new PhonePuzzle(new com.retrotech.client.puzzle.PocketMines()), sudoku = new PhonePuzzle(new com.retrotech.client.puzzle.PocketSudoku());
     private final PhoneEnglish english = new PhoneEnglish();
+    private final PhoneJigsaw jigsaw = new PhoneJigsaw();
     private final PhonePuzzle tiles = new PhonePuzzle(new com.retrotech.client.puzzle.PlayPocket("tiles")), sweets = new PhonePuzzle(new com.retrotech.client.puzzle.PlayPocket("sweets")),
             cards = new PhonePuzzle(new com.retrotech.client.puzzle.PlayPocket("cards"));
     private final PhonePhotos photos;
@@ -112,6 +113,7 @@ final class PhoneOs {
             case "a:mines" -> mines;
             case "a:sudoku" -> sudoku;
             case "a:english" -> english;
+            case "a:jigsaw" -> jigsaw;
             case "a:tiles" -> tiles;
             case "a:sweets" -> sweets;
             case "a:cards" -> cards;
@@ -236,6 +238,7 @@ final class PhoneOs {
         if (app == null) return;
         if (app instanceof PhonePuzzle) com.retrotech.client.puzzle.PuzzleStore.saveAll();
         if (app == english) english.hide();
+        if (app == jigsaw) jigsaw.hide();
         closingApp = app;
         app = null;
         appAt = System.nanoTime();

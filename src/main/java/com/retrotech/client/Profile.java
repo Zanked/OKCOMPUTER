@@ -99,6 +99,7 @@ public final class Profile {
 
     private static void flushAll() {
         com.retrotech.client.english.Progress.flush();
+        com.retrotech.client.jigsaw.JigSave.flush();
         com.retrotech.client.os.apps.Events.flushForSwitch();
         com.retrotech.client.phone.Phone.flushForSwitch();
         com.retrotech.client.puzzle.PuzzleStore.saveAll();

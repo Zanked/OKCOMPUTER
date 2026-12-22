@@ -153,6 +153,7 @@ public class PhoneScreen extends Screen {
         PhoneNotes.flush();
         com.retrotech.client.puzzle.PuzzleStore.saveAll();
         com.retrotech.client.english.Progress.flush();
+        com.retrotech.client.jigsaw.JigSave.flush();
         if (!finished) Phone.reset();                                   // экран сменили чем-то другим (смерть, чат)
         PhoneView.invalidate();
     }

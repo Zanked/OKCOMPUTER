@@ -1,0 +1,42 @@
+#town|Город котиков|Cat Town
+city|Крыши|Rooftops
+towers|Котобашни|Cat Towers
+moonlit|Луна-кошка|Cat Moon
+street|Флажки|Flag Street
+village|Кошкин двор|Village
+balloons|Котошары|Cat Balloons
+#sweet|Сладкий стол|Sweet Table
+picnic|Пикник|Picnic
+showcase|Витрина|Showcase
+granny|У бабушки|At Granny's
+factory|Фабрика|Cake Factory
+cafe|Кафе|Evening Cafe
+bakery|Шоколад|Chocolate
+#race|Кото-ралли|Cat Rally
+start|Побережье|Seaside
+table|На столе|Tabletop
+ice|Ледник|Icy Turn
+night|Ночь|Night Race
+mine|Старая шахта|Old Mine
+orbitrace|Орбита|Orbit
+#space|Космос и неон|Space and Neon
+moon|На Луне|On the Moon
+starway|Звёзды|Star Road
+orbit|Станция|Station
+neon|Неон-сити|Neon City
+club|Неон-клуб|Neon Club
+vending|Автоматы|Vending
+#nature|Море и снег|Sea and Snow
+beach|Пляж|Beach
+reef|Сокровище|Treasure
+seaway|Под водой|Undersea
+winter|Новый год|New Year
+rink|Каток|Ice Rink
+garden|Сад|Garden
+#games|Игровая|Game Room
+desk|Старые компы|Old PCs
+discs|Диски|Disc Shelf
+podium|Победа!|Victory!
+pinball|Мурбол|Purrball
+pinspace|Звездопад|Starfall
+pinlava|Лава|Lava Table

@@ -165,6 +165,14 @@ final class PhoneStore implements PhoneApp {
                             r("Мила", 4, "", "кот грустит, когда я ошибаюсь. учу, чтобы он не грустил", 5)),
                     List.of(r("VovaRepeats", 5, "got an A!", "I study in a minecart on my way to the mine", 1),
                             r("Mila", 4, "", "the cat gets sad when I make mistakes. I study so he won't be", 5))),
+            new App("a:jigsaw", "Пиксель Плэй", 4, 9, 0xFFFF9C3C, new int[] {1980, 230, 40, 10, 12},
+                    "Собери картинку", "Put the picture together",
+                    "Пазлы из 36 картинок и твоих фото: от 12 до 150 кусочков. Тяни кусочек из лотка вверх. Пазл дня, столы друзей и воришка Мурр. Начатое на компьютере продолжается здесь.",
+                    "Puzzles from 36 pictures and your own photos, 12 to 150 pieces. Drag a piece up from the tray. A daily puzzle, friends' tables and Murr the thief. Continue what you started on the computer.",
+                    List.of(r("Кусочек", 5, "Щёлк!", "собираю в вагонетке. с лупой даже 150 нормально", 2),
+                            r("Бабушка_Зина", 5, "", "внук прислал фото, собрала из него пазл", 4)),
+                    List.of(r("LastPiece", 5, "Click!", "I play in a minecart. with the magnifier even 150 is fine", 2),
+                            r("Granny_Zina", 5, "", "my grandson sent a photo and I made it a puzzle", 4))),
             new App("a:mines", "Пиксель Плэй", 4, 3, 0xFF4FB43F, new int[] {1730, 240, 48, 11, 16},
                     "Не разбуди котобомбу", "Don't wake the kitty bombs",
                     "Сапёр с котиками. Касание копает, долгое касание ставит флажок. Поля без угадываний, поле дня и пять тем. Начатое на компьютере продолжается здесь.",
@@ -651,6 +659,11 @@ final class PhoneStore implements PhoneApp {
         rect(g, x, y, w, h, 5, Theme.dark ? 0xFF1C1C1E : 0xFFF2F2F7);
         if (a.id.equals("a:english")) {
             com.retrotech.client.english.Showcase.phone(g, k, x + 1, y + 1, w - 2, h - 2);
+            outline(g, x, y, w, h, 5, Theme.SEP);
+            return;
+        }
+        if (a.id.equals("a:jigsaw")) {
+            com.retrotech.client.jigsaw.Showcase.phone(g, k, x + 1, y + 1, w - 2, h - 2);
             outline(g, x, y, w, h, 5, Theme.SEP);
             return;
         }

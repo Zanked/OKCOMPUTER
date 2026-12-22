@@ -16,6 +16,7 @@ public final class ClientModEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.COMPUTER.get(), ComputerRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PARCEL.get(), ParcelRenderer::new);
         event.registerEntityRenderer(ModEntities.COURIER.get(), CourierRenderer::new);
+        event.registerEntityRenderer(ModEntities.PICTURE.get(), com.retrotech.client.jigsaw.PictureRenderer::new);
     }
 
     @SubscribeEvent
@@ -51,6 +52,16 @@ public final class ClientModEvents {
                 return null;
             }
         }, com.retrotech.registry.ModItems.CAMERAS.stream().map(h -> h.get()).toArray(net.minecraft.world.item.Item[]::new));
+        // собранный пазл показывает в инвентаре свою картинку
+        event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private com.retrotech.client.jigsaw.PictureRenderer.Hand renderer;
+
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (renderer == null) renderer = new com.retrotech.client.jigsaw.PictureRenderer.Hand();
+                return renderer;
+            }
+        }, com.retrotech.registry.ModItems.PICTURE.get());
     }
 
     private ClientModEvents() {}

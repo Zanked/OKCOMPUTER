@@ -19,6 +19,14 @@ public final class ModEntities {
                     .fireImmune()
                     .build("courier"));
 
+    /** Собранный пазл на стене. */
+    public static final DeferredHolder<EntityType<?>, EntityType<com.retrotech.jigsaw.PictureEntity>> PICTURE = ENTITIES.register("picture",
+            () -> EntityType.Builder.<com.retrotech.jigsaw.PictureEntity>of(com.retrotech.jigsaw.PictureEntity::new, MobCategory.MISC)
+                    .sized(0.5F, 0.5F)
+                    .clientTrackingRange(10)
+                    .updateInterval(Integer.MAX_VALUE)
+                    .build("picture"));
+
     public static void attributes(EntityAttributeCreationEvent event) {
         event.put(COURIER.get(), CourierCat.attributes().build());
     }

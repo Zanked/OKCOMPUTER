@@ -63,5 +63,9 @@ public final class ClientAccess {
         com.retrotech.client.apps.ClientApps.sky(p.sky());
     }
 
+    public static void jigsaw(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        com.retrotech.client.jigsaw.JigNet.on(p);
+    }
+
     private ClientAccess() {}
 }

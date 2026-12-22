@@ -114,6 +114,11 @@ def english():
     p.fill(box(9, 9, 19, 12), "2C3A6E"); p.soft(poly((3.4, 7.6), (14, 3.2), (24.6, 7.6), (14, 12)), "42548F", "35447A", (0, 1)); p.fill(rows(22, 8, "X\nX\nX\nX\nX"), "FFC93C"); return p
 
 
+def jigsaw():
+    p = Pic(); b = box(6, 9, 19, 22, 1.6) | ell(12.5, 7.6, 2.9) | box(11, 8, 14, 11) | ell(20.8, 15.5, 2.9) | box(18, 14, 20, 17); h = ell(7.6, 15.5, 2.7) | ell(12.5, 20.6, 2.7)
+    p.soft(b & ~h, W, "FFF0D8", (0, 1)); return p
+
+
 def music():
     p = Pic(); p.soft(poly((9.6, 6.6), (21, 4.6), (21, 8.4), (9.6, 10.4)) | box(9, 7, 11, 20) | box(19, 5, 21, 18) | ell(8, 20, 3.3, 2.7) | ell(18, 18, 3.3, 2.7), W, S, (0, 1)); return p
 
@@ -228,7 +233,7 @@ ALL = dict(food=("FF9A5A", "F2505A", food), tools=("4CC6E8", "2C86DC", tools), c
            sweets=("FFF0D2", "FFD9A6", sweets), paint=("A88AFF", "6E50EE", paint), mines=("A4E070", "5CBC50", mines), tube=("FF6A64", "E42C40", tube), mail=("5CB8FF", "2A74F0", mail),
            bank=("48D48C", "1A9C62", bank), weather=("5CB8FF", "2C7CEC", weather), sudoku=("FF9CBE", "EC6494", sudoku), cards=("4CC08C", "20905E", cards), cat=("FFF0D2", "FFD9A6", cat),
            blocks=("5C60A8", "3C3E7C", blocks), bird=("86DAFF", "48B4F0", bird), snake=("4CCCA4", "22A27C", snake), calc=("5E6272", "3A3D4A", calc), notes=("FFF6DC", "F6DE9C", notes),
-           english=("74BCFF", "3A80F2", english), music=("C486FF", "F0589C", music), phone=("6CE684", "26BC52", phone), msgs=("6CE684", "26BC52", msgs), pad=("A48AFA", "7454E2", pad), settings=("F4F5F8", "D2D6DF", settings), photos=("FFFFFF", "EEF0F5", photos))
+           jigsaw=("FFCE58", "FF9C3C", jigsaw), english=("74BCFF", "3A80F2", english), music=("C486FF", "F0589C", music), phone=("6CE684", "26BC52", phone), msgs=("6CE684", "26BC52", msgs), pad=("A48AFA", "7454E2", pad), settings=("F4F5F8", "D2D6DF", settings), photos=("FFFFFF", "EEF0F5", photos))
 DISCS = [("FFE3EC", "FFB9D0", d_cakes), ("8C7CE0", "5A48B4", d_lids), ("8EDCC4", "4CAE96", d_granny), ("7CCCFA", "4488E2", d_courier),
          ("FFD877", "F8A638", d_bombers), ("A8E070", "5CB850", d_race), ("FFA88C", "EC6A8C", d_tower), ("7EA4FF", "4A56D4", d_pinball)]
 def icons(): return {n: (a, b, f().img()) for n, (a, b, f) in ALL.items()}

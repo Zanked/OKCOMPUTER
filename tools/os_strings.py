@@ -390,7 +390,7 @@ for k, ru, en in (("food", "Еда с доставкой котом", "Food deli
                   ("mail", "Письма и посылки друзьям", "Letters and parcels"), ("weather", "Прогноз по таймерам мира", "Forecast from world timers"),
                   ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone"), ("paint", "Рисуй пикселями", "Draw in pixels"),
                   ("mines", "Не разбуди котобомбу", "Don't wake the kitty bombs"), ("sudoku", "Цифры и котик-помощник", "Digits and a helpful cat"),
-                  ("tiles", "Вырасти звёздного кота", "Raise the star cat"), ("sweets", "Три в ряд в кондитерской", "Match three in a bakery"), ("cards", "Косынка, где короли — коты", "Solitaire with cat kings"), ("english", "Английский с котом", "English with a cat")):
+                  ("tiles", "Вырасти звёздного кота", "Raise the star cat"), ("sweets", "Три в ряд в кондитерской", "Match three in a bakery"), ("cards", "Косынка, где короли — коты", "Solitaire with cat kings"), ("english", "Английский с котом", "English with a cat"), ("jigsaw", "Собери картинку", "Put the picture together")):
     S(f"os.retrotech.store.sub.{k}", ru, en, 150)
 for k, ru, en in ((0, "Главная", "Discover"), (1, "Работа", "Work"), (2, "Развлечения", "Fun"), (3, "Утилиты", "Utilities"), (4, "Мои приложения", "My Apps")):
     S(f"os.retrotech.store.nav{k}", ru, en, 88)
@@ -1251,6 +1251,8 @@ S("os.retrotech.app.cards", "Котынка", "Catlitaire", 84, True)
 S("os.retrotech.phone.app.tiles", "2048", "2048", 94, True)
 S("os.retrotech.phone.app.sweets", "Сладкий ряд", "Sweet Row", 94, True)
 S("os.retrotech.phone.app.cards", "Котынка", "Catlitaire", 94, True)
+S("os.retrotech.app.jigsaw", "Пазлы", "Jigsaw", 84, True)
+S("os.retrotech.phone.app.jigsaw", "Пазлы", "Jigsaw", 94, True)
 S("os.retrotech.app.english", "Котоглиш", "Kotoglish", 84, True)
 S("os.retrotech.phone.app.english", "Котоглиш", "Kotoglish", 94, True)
 for k, ru, en in (("classic", "Классика", "Classic"), ("big", "Большое поле", "Big board"), ("daily", "Котики дня", "Daily cats")):

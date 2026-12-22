@@ -42,6 +42,10 @@ public final class ModItems {
         return ITEMS.register("camera_" + color, () -> new CameraItem(color, new Item.Properties().stacksTo(1)));
     }
 
+    /** Собранный пазл, который вешают на стену. */
+    public static final DeferredItem<com.retrotech.jigsaw.PictureItem> PICTURE = ITEMS.register("picture",
+            () -> new com.retrotech.jigsaw.PictureItem(new Item.Properties().stacksTo(16)));
+
     static {
         for (DeferredBlock<ComputerBlock> block : ModBlocks.COMPUTERS) {
             COMPUTERS.add(ITEMS.registerSimpleBlockItem(block.getId().getPath(), block));

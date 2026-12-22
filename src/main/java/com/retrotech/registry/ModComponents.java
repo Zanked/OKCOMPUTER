@@ -16,5 +16,9 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PHONE_ID = COMPONENTS.registerComponentType("phone_id",
             b -> b.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
 
+    /** Собранный пазл-картина: какая картинка и как нарезана. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.retrotech.jigsaw.Picture>> PICTURE = COMPONENTS.registerComponentType("picture",
+            b -> b.persistent(com.retrotech.jigsaw.Picture.CODEC).networkSynchronized(com.retrotech.jigsaw.Picture.STREAM));
+
     private ModComponents() {}
 }

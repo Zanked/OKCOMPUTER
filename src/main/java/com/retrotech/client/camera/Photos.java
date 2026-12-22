@@ -646,6 +646,23 @@ public final class Photos {
         return out;
     }
 
+    /** Снимок, обрезанный по центру до w x h, в ARGB (для «Пазлов»); done — в фоновом потоке, null — не открылся. */
+    public static void pixels(Item i, int w, int h, java.util.function.Consumer<int[]> done) {
+        POOL.execute(() -> {
+            int[] px = null;
+            try (NativeImage src = read(i.file()); NativeImage c = cover(src, w, h)) {
+                px = new int[w * h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                    int v = c.getPixelRGBA(x, y);
+                    px[y * w + x] = 0xFF000000 | (v & 0xFF) << 16 | v & 0xFF00 | v >> 16 & 0xFF;
+                }
+            } catch (Throwable e) {
+                px = null;
+            }
+            done.accept(px);
+        });
+    }
+
     /** Размытие для «стекла»: уменьшить в 4 раза, три прохода коробкой, растянуть обратно. */
     private static NativeImage blur(NativeImage src) {
         int w = src.getWidth(), h = src.getHeight(), sw = w / 4, sh = h / 4;

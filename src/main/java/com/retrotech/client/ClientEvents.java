@@ -187,6 +187,7 @@ public final class ClientEvents {
         com.retrotech.client.apps.ClientApps.reset();
         com.retrotech.client.phone.ClientCalls.reset();
         com.retrotech.client.chat.Waypoint.clear();
+        com.retrotech.client.jigsaw.JigNet.reset();
     }
 
     private ClientEvents() {}

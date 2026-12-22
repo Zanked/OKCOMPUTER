@@ -5,11 +5,11 @@ from uikit import *
 OUT=REPO+'src/games/resources/assets/retrotech_games/textures/ui.png';JAVA=REPO+'src/games/java/com/retrotech/games/engine/Art.java';W0=1024
 def load(m):
     """картинки одного набора; пока его исходники не менялись — готовые из временной папки"""
-    src=''.join(open(HERE+f+'.py',encoding='utf-8').read() for f in(m,'uikit','kit','r3','paw')+{'ui_common':(),'ui_cakes':('cakes_scene',),'ui_lids':('lids_scene',),'ui_granny':('granny_scene',),'ui_courier':('courier_scene','courier_things'),'ui_bombers':('courier_scene','courier_things','bombers_scene','bombers_things'),'ui_race':('race_things','race_karts','race_items','bombers_things')}[m])+(''.join(hashlib.md5(open(HERE+f'art/art_race_map_{i}.png','rb').read()).hexdigest() for i in range(6)) if m=='ui_race' else '');c=f'{tempfile.gettempdir()}/rt_ui_{m}_{hashlib.md5(src.encode()).hexdigest()[:12]}.pkl'
+    src=''.join(open(HERE+f+'.py',encoding='utf-8').read() for f in(m,'uikit','kit','r3','paw')+{'ui_common':(),'ui_cakes':('cakes_scene',),'ui_lids':('lids_scene',),'ui_granny':('granny_scene',),'ui_courier':('courier_scene','courier_things'),'ui_bombers':('courier_scene','courier_things','bombers_scene','bombers_things'),'ui_race':('race_things','race_karts','race_items','bombers_things'),'ui_tower':('logo3','loafs'),'ui_pinball':('logo3','loafs')}[m])+(''.join(hashlib.md5(open(HERE+f'art/art_race_map_{i}.png','rb').read()).hexdigest() for i in range(6)) if m=='ui_race' else '');c=f'{tempfile.gettempdir()}/rt_ui_{m}_{hashlib.md5(src.encode()).hexdigest()[:12]}.pkl'
     if not os.path.exists(c):q=importlib.import_module(m);pickle.dump((q.S,getattr(q,'PAW',{})),open(c,'wb'))
     return pickle.load(open(c,'rb'))
 t0=time.time();S={};PAW={};NOTE=[]
-for m in('ui_common','ui_cakes','ui_lids','ui_granny','ui_courier','ui_bombers','ui_race'):
+for m in('ui_common','ui_cakes','ui_lids','ui_granny','ui_courier','ui_bombers','ui_race','ui_tower','ui_pinball'):
     if not os.path.exists(HERE+m+'.py'):continue
     QS,QP=load(m)
     for k in QS:assert k not in S,k

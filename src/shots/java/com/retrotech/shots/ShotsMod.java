@@ -1203,25 +1203,30 @@ public class ShotsMod {
     private boolean measured;
     private int frames;
     private long spent;
+    private long ownSpent;
 
     private void speed(String name) {
         measuring = name;
         measured = false;
         frames = 0;
         spent = 0;
+        ownSpent = 0;
     }
 
     private void measure() {
         if (measuring == null || !(mc.screen instanceof OsScreen s)) return;
         GL11.glFinish();
+        var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        long own = threads.getCurrentThreadCpuTime();             // без ожидания программной отрисовки: её считают другие потоки
         long t = System.nanoTime();
         s.renderMonitor(0);
         long cpu = System.nanoTime() - t;
+        ownSpent += threads.getCurrentThreadCpuTime() - own;
         GL11.glFinish();
         long all = System.nanoTime() - t;
         spent += cpu;
         if (++frames < 60) return;
-        LOG.info("SHOTS speed {}: cpu {} ms per frame, last frame with software GL {} ms, fps {}", measuring, String.format("%.3f", spent / 1e6 / frames), String.format("%.2f", all / 1e6), mc.getFps());
+        LOG.info("SHOTS speed {}: own {} ms, cpu {} ms per frame, last frame with software GL {} ms, fps {}", measuring, String.format("%.3f", ownSpent / 1e6 / frames), String.format("%.3f", spent / 1e6 / frames), String.format("%.2f", all / 1e6), mc.getFps());
         measuring = null;
         measured = true;
     }

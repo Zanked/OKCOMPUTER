@@ -304,6 +304,46 @@
       "retrotech_games:sfx/honk"
     ]
   },
+  "sfx.flip": {
+    "sounds": [
+      "retrotech_games:sfx/flip"
+    ]
+  },
+  "sfx.bump": {
+    "sounds": [
+      "retrotech_games:sfx/bump"
+    ]
+  },
+  "sfx.sling": {
+    "sounds": [
+      "retrotech_games:sfx/sling"
+    ]
+  },
+  "sfx.target": {
+    "sounds": [
+      "retrotech_games:sfx/target"
+    ]
+  },
+  "sfx.launch": {
+    "sounds": [
+      "retrotech_games:sfx/launch"
+    ]
+  },
+  "sfx.drain": {
+    "sounds": [
+      "retrotech_games:sfx/drain"
+    ]
+  },
+  "sfx.ramp": {
+    "sounds": [
+      "retrotech_games:sfx/ramp"
+    ]
+  },
+  "sfx.jackpot": {
+    "sounds": [
+      "retrotech_games:sfx/jackpot"
+    ]
+  },
   "cakes.music_title": {
     "sounds": [
       {
@@ -516,6 +556,54 @@
     "sounds": [
       {
         "name": "retrotech_games:race/music_snow",
+        "stream": true
+      }
+    ]
+  },
+  "tower.music_tower": {
+    "sounds": [
+      {
+        "name": "retrotech_games:tower/music_tower",
+        "stream": true
+      }
+    ]
+  },
+  "tower.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:tower/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "tower.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:tower/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "tower.music_space": {
+    "sounds": [
+      {
+        "name": "retrotech_games:tower/music_space",
+        "stream": true
+      }
+    ]
+  },
+  "pinball.music_pinball": {
+    "sounds": [
+      {
+        "name": "retrotech_games:pinball/music_pinball",
+        "stream": true
+      }
+    ]
+  },
+  "pinball.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:pinball/music_rush",
         "stream": true
       }
     ]

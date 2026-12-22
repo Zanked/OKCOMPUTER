@@ -369,6 +369,7 @@ public final class Game extends Shell implements Rules.Show {
         float q = shake > 0 ? shake * 0.55F * sin(time * 70) : 0, sway = screen == Screen.RUN || screen == Screen.OVER ? 0 : sin(orbitT * 0.35F), in = screen == Screen.RUN ? ease(at / 0.9F) : 1;
         cam.look(sway * 2.2F + q, 19.6F + (1 - in) * 3, 7.6F + (1 - in) * 2 - (screen == Screen.TITLE ? 0.4F : 0), q * 0.6F, 0, screen == Screen.TITLE ? -7.4F : -6.35F);
         cam.zoom(40.5F, 120);
+        if (pose != null) cam.zoom(pose[0], 120).look(pose[1], pose[2], pose[3], pose[4], pose[5], pose[6]);
         view.draw(st, cam, r);
     }
 
@@ -378,8 +379,9 @@ public final class Game extends Shell implements Rules.Show {
     }
 
     // ------------------------------------------------------------------ интерфейс
-    /** Проверочной программе: кадр без надписей — на обложку. */
+    /** Проверочной программе: кадр без надписей и своя камера (угол, откуда, куда) — на обложку. */
     boolean bare;
+    float[] pose;
 
     @Override
     protected void drawPlay() {

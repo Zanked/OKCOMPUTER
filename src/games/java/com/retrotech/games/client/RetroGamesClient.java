@@ -40,6 +40,8 @@ public class RetroGamesClient {
         program(RetroGames.COURIER, 3, com.retrotech.games.courier.Game::new);
         program(RetroGames.BOMBERS, 4, com.retrotech.games.bombers.Game::new);
         program(RetroGames.RACE, 5, com.retrotech.games.race.Game::new);
+        program(RetroGames.TOWER, 6, com.retrotech.games.tower.Game::new);
+        program(RetroGames.PINBALL, 7, com.retrotech.games.pinball.Game::new);
     }
 
     /** Программа с диска; art — номер игры в картинках магазина. */

@@ -447,6 +447,7 @@ public final class Game extends Shell implements Match.Events {
             return;
         }
         aim(cam, seat, 0, Cam.W);
+        if (pose != null) cam.zoom(pose[0], 150).set(pose[1], pose[2], pose[3], pose[4], pose[5]);
         view.draw(st, cam, g, seat, true);
     }
 
@@ -458,6 +459,7 @@ public final class Game extends Shell implements Match.Events {
 
     @Override
     protected void drawPlay() {
+        if (bare) return;
         boolean solo = g.crowd() == 1;
         if (two) {
             labels(cam, 0);
@@ -482,6 +484,10 @@ public final class Game extends Shell implements Match.Events {
         }
         toast();
     }
+
+    /** Проверочной программе: кадр без надписей и своя камера (угол, место, поворот, наклон) — на обложку. */
+    boolean bare;
+    float[] pose;
 
     private void labels(Cam c, int s) {
         Tower t = g.towers[s];

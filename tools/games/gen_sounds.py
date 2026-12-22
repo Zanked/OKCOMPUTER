@@ -398,22 +398,42 @@ def rally(bpm,theme,kind,shift=0):
     if kind=='rock':return song(bpm,128,[(lead,.29,mel),(super_,.11,mel),(crunch,.15,pw),(sbass,.27,bs),(kick,.42,kk),(snare,.20,two+roll),(ride,.07,four),(wood,.05,[(q+k,900,.1) for q in Q if q%4==0 for k in(.5,1.75,3.5)])])
     if kind=='star':return song(bpm,128,[(steel,.27,mel),(super_,.07,mel),(pad,.075,hold),(bass,.40,bs),(bell_,.035,ar[::2]),(pluck,.055,ar),(boom,.36,four),(hat,.10,[(q+.5,1,.1) for q in Q]),(clap,.08,two)])
     return song(bpm,128,[(bell_,.15,mel),(lead,.23,[(q,f/2,d) for q,f,d in mel]),(bass,.42,bs),(pluck,.11,off),(mbox,.04,ar[::2]),(sleigh,.10,eight),(kick,.36,kk),(snare,.12,two+roll)])
+CLIMB=("F5 .5 A5 .5 C6 .75 A5 .25 G5 .5 F5 .5 C5 1|D5 .5 F5 .5 Bb5 .75 A5 .25 G5 1 F5 1|E5 .5 G5 .5 C6 .75 Bb5 .25 A5 .5 G5 .5 E5 1|F5 .5 G5 .5 A5 .5 C6 .5 A5 1 R 1|F5 .5 A5 .5 C6 .75 D6 .25 C6 .5 A5 .5 F5 1|D5 .5 F5 .5 Bb5 .5 D6 .5 C6 .5 Bb5 .5 G5 1|C6 .75 Bb5 .25 A5 .5 G5 .5 E5 .5 F5 .5 G5 1|A5 .5 G5 .5 F5 1.5 R 1.5",
+ "D6 1 A5 .5 F5 .5 A5 .5 D6 .5 C6 1|Bb5 1 G5 .5 D5 .5 G5 .5 Bb5 .5 A5 1|G5 1 C6 .5 E6 .5 D6 .5 C6 .5 Bb5 1|A5 .5 C6 .5 F6 1 E6 .5 C6 .5 A5 1|D6 1 A5 .5 F5 .5 D5 .5 F5 .5 A5 1|Bb5 .5 D6 .5 F6 1 D6 .5 Bb5 .5 G5 1|C6 .5 E6 .5 G6 1 E6 .5 C6 .5 Bb5 1|A5 .5 G5 .5 E5 .5 G5 .5 C5 1 R 1",
+ 'F Bb C F F Bb C F'.split(),'Dm Gm C F Dm Bb C C'.split())
+PURR=("C5 .25 R .25 Eb5 .5 G5 .5 C5 .5 Bb5 .75 G5 .25 F5 1|Eb5 .25 R .25 F5 .5 G5 .5 Bb5 .5 C6 1 R 1|Ab5 .5 C6 .5 Eb6 .75 C6 .25 Bb5 .5 Ab5 .5 F5 1|G5 .5 B5 .5 D6 .75 B5 .25 G5 1 R 1|C5 .25 R .25 Eb5 .5 G5 .5 C6 .5 Eb6 .75 D6 .25 C6 1|Bb5 .5 G5 .5 Eb5 .5 G5 .5 Bb5 1 G5 1|Ab5 .5 G5 .5 F5 .5 Eb5 .5 F5 .5 Ab5 .5 C6 1|B5 .5 G5 .5 D5 .5 G5 .5 B5 1 R 1",
+ "Eb6 1 C6 .5 Ab5 .5 C6 .5 Eb6 .5 C6 1|D6 1 Bb5 .5 F5 .5 Bb5 .5 D6 .5 Bb5 1|G5 .5 Bb5 .5 Eb6 1 D6 .5 Bb5 .5 G5 1|C6 1.5 G5 .5 Eb5 .5 G5 .5 C6 1|Ab5 .5 C6 .5 F6 .75 Eb6 .25 C6 .5 Ab5 .5 F5 1|Bb5 .5 D6 .5 F6 1 D6 .5 Bb5 .5 F5 1|Eb6 .5 D6 .5 C6 .5 Bb5 .5 Ab5 .5 G5 .5 F5 1|G5 .5 B5 .5 D6 .5 F6 .5 D6 1 R 1",
+ 'Cm Eb Ab G Cm Eb Fm G'.split(),'Ab Bb Eb Cm Fm Bb Ab G'.split())
+# ---------------------------------------------------------------- «Мурбол»
+def flip():return mix(.09,(0,.9,blip(210,120,.04,tri)),(0,.5,bp(noise(500),1900,1.2)*env(500,.001,.004,7)),(.03,.25,bp(noise(400),2800,1.4)*env(400,.001,.004,7)))
+def bump():return room(mix(.34,(0,.9,blip(520,980,.09,pulse,3)*.5),(0,.7,blip(170,80,.10)),(.02,.4,bell(1318.5,.26,c=7))),.1,.12)
+def sling():return mix(.16,(0,.8,blip(760,300,.10,tri)),(0,.5,bp(noise(700),2300,1.1)*env(700,.001,.01,6)),(0,.5,blip(150,80,.07)))
+def target():return room(mix(.42,(0,.6,blip(340,160,.05,tri)),(.03,.55,bell(1046.5,.3,c=6)),(.09,.5,bell(1568,.3,c=6))),.12,.12)
+def launch():n=int(.5*SR);t=T(.5);return mix(.6,(0,.9,blip(120,60,.10)),(0,.5,bp(noise(n),500+2600*(t/.5)**.6,1.3)*np.sin(np.pi*(t/.5)**.5)**1.2),(.02,.35,sine(180+520*(t/.5)**.7+14*np.sin(2*np.pi*31*t),n)*np.exp(-t*7)))
+def drain():return room(mix(1.0,*[(i*.12,.55,blip(f,f*.86,.16,tri,3)) for i,f in enumerate((523,466,415,349,294,233))],(.70,.5,blip(130,60,.2))),.2,.16)
+def rampup():return room(mix(.7,*[(i*.045,.42,bell(f,.3,c=7)) for i,f in enumerate((784,880,1046.5,1174.7,1318.5,1568,1760,2093))],(0,.25,bp(noise(int(.4*SR)),np.linspace(700,3600,int(.4*SR)),1.4)*np.sin(np.pi*T(.4)/.4))),.2,.14)
+def jackpot():
+    o=[(t,.5,lead(hz(x),d)) for t,x,d in((0,'C5',.09),(.10,'E5',.09),(.20,'G5',.09),(.30,'C6',.09),(.40,'G5',.09),(.50,'C6',.09),(.60,'E6',.50))]+[(.60,.28,pluck(hz(x),.5)) for x in('C4','E4','G4','C5')]+[(.60+i*.06,.22,bell(f,.4,c=6)) for i,f in enumerate((2093,2637,3136,2637,3136,4186))];return room(mix(1.4,*o),.25)
 SFX=dict(click=click,key=key,nope=nope,press=press,puff=puff,cream=cream,drop=drop,ding=ding,wrong=wrong,yum=yum,box=box,whoosh=whoosh,coin=coin,belt=belt,engine=engine,horn=horn,tick=tick,star=star,fanfare=fanfare,lose=lose,paper=paper,shuffle=shuffle,gold=gold,meow=meow,angry=angry,
  lid=lid,shut=shut,giggle=giggle,yelp=yelp,bell=deskbell,sip=sip,switch=switch,pop=pop,
  jump=hop,land=land,slide=skid,crash=crash,fish=fishy,power=power,turbo=turbo,portal=portal,bubble=bubbles,serve=serve,near=near,count=count,go=go,
  fuse=fuse,boom=explosion,kick=kickball,toss=toss,bonk=bonk,thud=thud,oven=ovenfire,out=out,emote=emote_,
- spark=sparkle,slam=slam,splash=splash,zap=zap,vacuum=vacuum_,honk=honk)
+ spark=sparkle,slam=slam,splash=splash,zap=zap,vacuum=vacuum_,honk=honk,
+ flip=flip,bump=bump,sling=sling,target=target,launch=launch,drain=drain,ramp=rampup,jackpot=jackpot)
 LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65,lid=.45,shut=.5,giggle=.55,yelp=.6,bell=.5,sip=.5,switch=.6,pop=.5,
  jump=.45,land=.45,slide=.35,crash=.7,fish=.4,power=.5,turbo=.55,portal=.6,bubble=.45,serve=.55,near=.35,count=.4,go=.5,
  fuse=.35,boom=.85,kick=.5,toss=.4,bonk=.5,thud=.6,oven=.6,out=.6,emote=.4,
- spark=.4,slam=.8,splash=.5,zap=.4,vacuum=.5,honk=.4)
-DRIVE=dict(title=1.2,play=2.6,rush=2.6,neon=2.4,space=1.8,sea=2.4,snow=2.2,rally=1.4,drive=2.6,dash=2.6,mine=2.6)                                      # мягкое сжатие: барабаны не заглушают мелодию
+ spark=.4,slam=.8,splash=.5,zap=.4,vacuum=.5,honk=.4,
+ flip=.45,bump=.55,sling=.5,target=.5,launch=.6,drain=.55,ramp=.5,jackpot=.6)
+DRIVE=dict(title=1.2,play=2.6,rush=2.6,neon=2.4,space=1.8,sea=2.4,snow=2.2,rally=1.4,drive=2.6,dash=2.6,mine=2.6,tower=1.6,pinball=2.4)                                      # мягкое сжатие: барабаны не заглушают мелодию
 MUSIC={'cakes':dict(title=lambda:title_song(),play=lambda:play_song(126),rush=lambda:play_song(156,2)),
  'lids':dict(title=lambda:cafe(92,0,True),play=lambda:cafe(122),rush=lambda:cafe(150,2)),
  'granny':dict(title=lambda:kitchen(84,0,True),play=lambda:kitchen(104),rush=lambda:kitchen(132,2)),
  'courier':dict(title=lambda:city(108,True),play=lambda:city(136),rush=lambda:neon(158,2,True),neon=lambda:neon(122),space=lambda:cosmos(112),sea=lambda:reef(118)),
  'bombers':dict(title=lambda:bombers(112,'calm'),play=lambda:bombers(140,'play'),neon=lambda:bombers(132,'neon'),rush=lambda:bombers(164,'rush',2),snow=lambda:snow(136)),
- 'race':dict(rally=lambda:rally(118,SUN,'calm'),drive=lambda:rally(152,SUN,'sun'),dash=lambda:rally(172,SUN,'dash',2),neon=lambda:rally(148,NIGHT,'night'),mine=lambda:rally(154,ROCK,'rock'),space=lambda:rally(140,STAR,'star'),snow=lambda:rally(150,FROST,'frost'))}
+ 'race':dict(rally=lambda:rally(118,SUN,'calm'),drive=lambda:rally(152,SUN,'sun'),dash=lambda:rally(172,SUN,'dash',2),neon=lambda:rally(148,NIGHT,'night'),mine=lambda:rally(154,ROCK,'rock'),space=lambda:rally(140,STAR,'star'),snow=lambda:rally(150,FROST,'frost')),
+ 'tower':dict(tower=lambda:rally(100,CLIMB,'calm'),play=lambda:rally(128,CLIMB,'sun'),rush=lambda:rally(156,CLIMB,'dash',2),space=lambda:rally(116,CLIMB,'star')),
+ 'pinball':dict(pinball=lambda:rally(126,PURR,'night'),rush=lambda:rally(152,PURR,'dash',2))}
 def save(x,path,peak,q,wav=None):
     x=x-x.mean();x=x/(np.abs(x).max()+1e-9)*peak;x=np.tanh(x*1.1)/1.1 if peak>.6 else x;p=(np.clip(x,-1,1)*32767).astype('<i2').tobytes()
     a=['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a',str(q),'-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact',path]

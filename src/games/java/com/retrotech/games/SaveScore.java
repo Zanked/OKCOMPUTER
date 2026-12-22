@@ -28,12 +28,14 @@ public record SaveScore(BlockPos pos, int coins, int shift) implements CustomPac
 
     /** Больше этого за столько уровней не набрать (заведомо с запасом): явную подделку на диск не пишем. */
     static int limit(String game, int level) {
+        if (game.equals(RetroGames.PINBALL)) return 999_999_999;               // в пинболе потолка нет: один шарик может прыгать часами
         return level * switch (game) {
             case RetroGames.LIDS -> 9 * 30 + 2 * 30 + 60 + 25 + 40 * 5;          // девять пар, золото, время, память, воришка
             case RetroGames.COURIER -> 250;                                     // уровень здесь — метры; турбо с рыбками и x10
             case RetroGames.BOMBERS -> 1600;                                    // уровень — раунды: победа, подорванные, рыбки и краска
             case RetroGames.RACE -> 4000;                                       // уровень — место на финише: очки кубка и рыбки
             case RetroGames.GRANNY -> 5 * 15 + 5 * 10 + 20;                      // слои, запас попыток, серия
+            case RetroGames.TOWER -> 6000;                                      // уровень — метры; упавшие котики счёт не отнимают
             default -> 10 * 60 + 60 + 25;
         };
     }

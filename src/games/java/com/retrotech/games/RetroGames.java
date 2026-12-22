@@ -32,12 +32,14 @@ public class RetroGames {
             b -> b.persistent(Scores.CODEC).networkSynchronized(Scores.STREAM_CODEC));
 
     /** Номера игр на дисках. */
-    public static final String CAKES = "cakes", LIDS = "lids", GRANNY = "granny", COURIER = "courier", BOMBERS = "bombers", RACE = "race";
+    public static final String CAKES = "cakes", LIDS = "lids", GRANNY = "granny", COURIER = "courier", BOMBERS = "bombers", RACE = "race", TOWER = "tower", PINBALL = "pinball";
     public static final DeferredItem<DiscItem> DISC_CAKES = disc(CAKES, 0xF7A9C6), DISC_LIDS = disc(LIDS, 0x9A86E0), DISC_GRANNY = disc(GRANNY, 0x7CC8B4), DISC_COURIER = disc(COURIER, 0x5C8CE8),
-            DISC_BOMBERS = disc(BOMBERS, 0xF7B04A), DISC_RACE = disc(RACE, 0xF25A62);
+            DISC_BOMBERS = disc(BOMBERS, 0xF7B04A), DISC_RACE = disc(RACE, 0xF25A62),
+            DISC_TOWER = disc(TOWER, 0xF28A5C), DISC_PINBALL = disc(PINBALL, 0x4A6CE0);
 
     /** Номера товаров в магазине (меняться не должны: их помнят заказы в сохранениях). */
-    public static final int GOODS_CAKES = Catalog.EXTRA_FROM, GOODS_LIDS = GOODS_CAKES + 1, GOODS_GRANNY = GOODS_CAKES + 2, GOODS_COURIER = GOODS_CAKES + 3, GOODS_BOMBERS = GOODS_CAKES + 4, GOODS_RACE = GOODS_CAKES + 5;
+    public static final int GOODS_CAKES = Catalog.EXTRA_FROM, GOODS_LIDS = GOODS_CAKES + 1, GOODS_GRANNY = GOODS_CAKES + 2, GOODS_COURIER = GOODS_CAKES + 3, GOODS_BOMBERS = GOODS_CAKES + 4, GOODS_RACE = GOODS_CAKES + 5,
+            GOODS_TOWER = GOODS_CAKES + 6, GOODS_PINBALL = GOODS_CAKES + 7;
 
     public RetroGames(IEventBus modBus) {
         ITEMS.register(modBus);
@@ -47,9 +49,11 @@ public class RetroGames {
             SaveScore.register(e.registrar("2"));
             BombersNet.register(e.registrar("2"));
             RaceNet.register(e.registrar("2"));
+            TowerNet.register(e.registrar("2").optional());
         });
         BombersNet.events();
         RaceNet.events();
+        TowerNet.events();
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (!e.getTabKey().equals(ModTabs.MAIN.getKey())) return;
             e.accept(DISC_CAKES.get());
@@ -58,6 +62,8 @@ public class RetroGames {
             e.accept(DISC_COURIER.get());
             e.accept(DISC_BOMBERS.get());
             e.accept(DISC_RACE.get());
+            e.accept(DISC_TOWER.get());
+            e.accept(DISC_PINBALL.get());
         });
     }
 
@@ -69,6 +75,8 @@ public class RetroGames {
         Catalog.extend(new Catalog.Entry(GOODS_COURIER, "disc_courier", DISC_COURIER.get(), 1, 4, Catalog.EMERALD), Order.GAMES);
         Catalog.extend(new Catalog.Entry(GOODS_BOMBERS, "disc_bombers", DISC_BOMBERS.get(), 1, 5, Catalog.EMERALD), Order.GAMES);
         Catalog.extend(new Catalog.Entry(GOODS_RACE, "disc_race", DISC_RACE.get(), 1, 5, Catalog.EMERALD), Order.GAMES);
+        Catalog.extend(new Catalog.Entry(GOODS_TOWER, "disc_tower", DISC_TOWER.get(), 1, 4, Catalog.EMERALD), Order.GAMES);
+        Catalog.extend(new Catalog.Entry(GOODS_PINBALL, "disc_pinball", DISC_PINBALL.get(), 1, 4, Catalog.EMERALD), Order.GAMES);
     }
 
     private static DeferredItem<DiscItem> disc(String game, int shell) {

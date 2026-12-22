@@ -25,7 +25,8 @@ final class GamesApp extends ShopApp {
 
     private static final Game[] GAMES = {new Game(RetroGames.CAKES, RetroGames.GOODS_CAKES, 0xFF5C42BE), new Game(RetroGames.LIDS, RetroGames.GOODS_LIDS, 0xFF3C2E80),
             new Game(RetroGames.GRANNY, RetroGames.GOODS_GRANNY, 0xFF26685C), new Game(RetroGames.COURIER, RetroGames.GOODS_COURIER, 0xFF341C70),
-            new Game(RetroGames.BOMBERS, RetroGames.GOODS_BOMBERS, 0xFF225C30), new Game(RetroGames.RACE, RetroGames.GOODS_RACE, 0xFF1E4C8C)};
+            new Game(RetroGames.BOMBERS, RetroGames.GOODS_BOMBERS, 0xFF225C30), new Game(RetroGames.RACE, RetroGames.GOODS_RACE, 0xFF1E4C8C),
+            new Game(RetroGames.TOWER, RetroGames.GOODS_TOWER, 0xFF8A3C78), new Game(RetroGames.PINBALL, RetroGames.GOODS_PINBALL, 0xFF2A2468)};
     private static final int[] ALL = Arrays.stream(GAMES).mapToInt(Game::goods).toArray();
     private static final Catalog.Shop SHOP = new Catalog.Shop("retrotech_games.shop.title", "", "", RetroGames.GOODS_CAKES, -1, List.of(new Catalog.Category("games", ALL)), ALL);
     private static final int TOP = 24, GAP = 6, ROW = 64;

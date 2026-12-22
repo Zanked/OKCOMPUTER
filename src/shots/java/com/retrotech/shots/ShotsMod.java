@@ -105,6 +105,27 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("koty".equals(only)) {                                    // короткая проверка: три простые игры, «Башня», «Мурбол» и магазин
+            casual();
+            tower();
+            pinball();
+            step("open again", this::use);
+            until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+            until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+            wait(2, () -> key(GLFW.GLFW_KEY_ENTER));
+            until("title", () -> "TITLE".equals(screen()), 20, () -> {});
+            wait(1, () -> key(GLFW.GLFW_KEY_ESCAPE));
+            wait(1, () -> os().openId("games"));
+            wait(1.0, () -> shot("shop"));
+            step("tower in the shop", () -> window(74 + 312 - 12 - 22 + 2, 24 + 128 - 13 + 2));
+            wait(0.8, () -> shot("shop_tower"));
+            wait(0.2, () -> window(30, 77));
+            wait(0.8, () -> shot("shop_catalog"));
+            for (int i = 0; i < 6; i++) wait(0.1, () -> quiet(app("games"), "scroll", 200, 150, -1.0));
+            wait(0.6, () -> shot("shop_catalog2"));
+            finish();
+            return;
+        }
         puzzles();
         if ("puzzles".equals(only)) {                                 // короткая проверка: только «Сапёр» и «Судоку»
             finish();
@@ -235,6 +256,9 @@ public class ShotsMod {
         wait(1, () -> shot("creative"));
         step("back to the computer", () -> mc.setScreen(null));
         server("sit down", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 1.8, 0, 4));
+        casual();
+        tower();
+        pinball();
         rally();
         bombers();
         courier();
@@ -300,6 +324,10 @@ public class ShotsMod {
             step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
             wait(0.5, () -> click(409, 290));
         }
+        if (id.equals("tower") || id.equals("pinball")) {            // выбор режима или стола
+            wait(0.8, () -> shot(id + "_select"));
+            step("go", () -> click(id.equals("tower") ? 370 : 340, 268));
+        }
         until("run", () -> "RUN".equals(screen()), 20, () -> {});
     }
 
@@ -309,6 +337,7 @@ public class ShotsMod {
     }
 
     private Object match() {
+        if (game().getClass().getName().contains(".tower.")) return quiet(game(), "match");
         return field(session(), "match");
     }
 
@@ -738,6 +767,281 @@ public class ShotsMod {
         score("race");
     }
 
+    // ------------------------------------------------------------------ «2048», «Сладкий ряд» и «Котынка»
+    private void casual() {
+        step("computer", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> os().openId("store"));
+        for (String id : new String[] {"tiles", "sweets", "cards"}) {
+            wait(0.8, () -> {
+                put(app("store"), "detail", id);
+                put(app("store"), "scroll", 0F);
+                put(app("store"), "scrollTarget", 0F);
+            });
+            wait(1.0, () -> shot("cs_page_" + id));
+            step("get " + id, () -> com.retrotech.client.os.Installed.download(id, 3));
+            until("installed " + id, () -> com.retrotech.client.os.Installed.has(id), 20, () -> {});
+        }
+        step("close the store", () -> window(12, 10));
+        wait(1.0, () -> shot("cs_dock"));
+        step("2048", () -> os().openId("tiles"));
+        wait(1.4, () -> shot("cs_tiles_menu"));
+        step("classic", () -> quiet(table("Tiles"), "play", 0, true));
+        for (int i = 0; i < 260; i++) wait(0.02, () -> {
+            Object b = field(table("Tiles"), "b");
+            if ((boolean) quiet(b, "stuck")) return;
+            int d = (int) quiet(b, "advise");
+            if (d >= 0) quiet(table("Tiles"), "shift", d);
+        });
+        step("a real key", () -> {
+            Object b = field(table("Tiles"), "b");
+            int was = (int) field(b, "moves");
+            for (int k : new int[] {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN}) key(k);
+            if ((int) field(b, "moves") == was) throw new IllegalStateException("arrows do not move the tiles");
+        });
+        wait(0.8, () -> shot("cs_tiles_play"));
+        step("speed", () -> speed("tiles"));
+        until("measured", () -> measured, 60, () -> {});
+        step("close", () -> window(12, 10));
+        wait(0.8, () -> os().openId("sweets"));
+        wait(1.4, () -> shot("cs_sweets_menu"));
+        step("level", () -> quiet(table("Sweets"), "play", 11, true));
+        wait(2.0, () -> shot("cs_sweets_start"));
+        for (int i = 0; i < 6; i++) {
+            until("calm", () -> "IDLE".equals(String.valueOf(field(table("Sweets"), "phase"))) || "DONE".equals(String.valueOf(field(table("Sweets"), "phase"))), 20, () -> {
+                int[] m = (int[]) quiet(field(table("Sweets"), "b"), "best", true);
+                if (m != null) quiet(table("Sweets"), "swap", m[0], m[1]);
+            });
+            int k = i;
+            wait(0.45, () -> {
+                if (k % 2 == 0) shot("cs_sweets_move" + k);
+            });
+        }
+        step("speed", () -> speed("sweets"));
+        until("measured", () -> measured, 60, () -> {});
+        step("maximize", () -> window(34, 10));
+        wait(1.0, () -> shot("cs_sweets_max"));
+        step("back to the size", () -> window(34, 10));
+        wait(0.8, () -> window(12, 10));
+        wait(0.8, () -> os().openId("cards"));
+        wait(1.4, () -> shot("cs_cards_menu"));
+        step("deal", () -> quiet(table("Cards"), "play", 0, true));
+        wait(2.0, () -> shot("cs_cards_deal"));
+        for (int i = 0; i < 46; i++) wait(0.05, () -> {
+            Object b = field(table("Cards"), "b");
+            int[] m = (int[]) quiet(b, "hint");
+            if (m == null) return;
+            if (m[2] == 0) quiet(table("Cards"), "deal");
+            else quiet(b, "move", m[0], m[1], m[2]);
+        });
+        wait(1.0, () -> shot("cs_cards_play"));
+        step("speed", () -> speed("cards"));
+        until("measured", () -> measured, 60, () -> {});
+        step("leave the computer", () -> mc.setScreen(null));
+        wait(1.0, () -> LOG.info("SHOTS puzzles.txt: {}", puzzleFile()));
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+        step("install on the phone", () -> {
+            try {
+                Class<?> c = Class.forName("com.retrotech.client.phone.PhonePrefs");
+                for (Method m : c.getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : new String[] {"tiles", "sweets", "cards"}) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.5, () -> shot("cs_phone_home"));
+        for (String id : new String[] {"tiles", "sweets", "cards"}) {
+            String cls = id.equals("tiles") ? "Tiles" : id.equals("sweets") ? "Sweets" : "Cards";
+            step("phone " + id, () -> quiet(phone(), "openById", "a:" + id, 52, 70, 20, 20));
+            wait(1.3, () -> shot("cs_phone_" + id));
+            step("play", () -> quiet(table(cls), "play", id.equals("sweets") ? 11 : 0, false));
+            wait(2.0, () -> shot("cs_phone_" + id + "_play"));
+            step("home", () -> quiet(phone(), "goHome"));
+            wait(0.8, () -> {});
+        }
+        step("put the phone away", () -> mc.setScreen(null));
+        server("empty hand", (lv, p) -> p.getInventory().clearContent());
+        wait(0.5, () -> {});
+    }
+
+    // ------------------------------------------------------------------ «Башня котиков» и «Мурбол»
+    private Object builder, builderOf;
+    private int builderWit = 2;
+    private long builtAt;
+
+    /** Котиков роняет бот — как это сделал бы игрок. */
+    private void builder() {
+        long now = System.nanoTime();
+        float d = Math.min(0.1F, (now - builtAt) / 1e9F);
+        builtAt = now;
+        Object g = game();
+        if (g == null || !"RUN".equals(screen())) return;
+        String c = g.getClass().getName();
+        if (c.contains(".tower.")) {
+            Object m = quiet(g, "match");
+            if (builderWit < 0 || !"PLAY".equals(String.valueOf(field(m, "phase")))) return;
+            if (builderOf != m) {
+                builderOf = m;
+                builder = create("tower.Bot", builderWit, 77L + FRIEND);
+            }
+            quiet(builder, "step", ((Object[]) field(m, "towers"))[(int) quiet(g, "seat")], d);
+        } else if (c.contains(".pinball.")) {
+            Object r = quiet(g, "rules");
+            if (builderWit < 0) return;
+            if (builderOf != r) {
+                builderOf = r;
+                builder = create("pinball.Auto", 5L, 0.95F);
+            }
+            quiet(builder, "step", field(r, "t"), d);
+        }
+    }
+
+    private Object myTower() {
+        return ((Object[]) field(quiet(game(), "match"), "towers"))[(int) quiet(game(), "seat")];
+    }
+
+    private void tower() {
+        step("hands off", () -> builderWit = -1);
+        disc("tower", RetroGames.DISC_TOWER);
+        until("go", () -> phase("PLAY"), 20, () -> {});
+        wait(0.6, () -> key(GLFW.GLFW_KEY_SPACE));
+        wait(1.2, () -> {
+            if ((int) field(myTower(), "placed") + (int) field(myTower(), "lost") < 1) throw new IllegalStateException("space does not drop the cat");
+            shot("tower_first");
+            builderWit = 2;
+        });
+        for (int m : new int[] {15, 40, 80, 125}) {
+            until("metres " + m, () -> (int) quiet(myTower(), "metres") >= m || !"RUN".equals(screen()), 260, () -> shot("tower_" + m));
+            step("speed", () -> speed("tower_" + m));
+            until("measured", () -> measured, 60, () -> {});
+        }
+        step("clumsy", () -> builderWit = -1);
+        for (int i = 0; i < 16; i++) wait(0.8, () -> {
+            if ("RUN".equals(screen())) key(GLFW.GLFW_KEY_SPACE);
+        });
+        wait(0.3, () -> shot("tower_fall"));
+        for (int i = 0; i < 60; i++) wait(0.5, () -> {
+            if ("RUN".equals(screen())) key(GLFW.GLFW_KEY_SPACE);
+        });
+        until("over", () -> "OVER".equals(screen()), 30, () -> {});
+        wait(1.5, () -> shot("tower_over"));
+        step("race", () -> {
+            builderWit = 1;
+            quiet(game(), "jump", 2, 3, 1);
+        });
+        wait(22, () -> shot("tower_race"));
+        step("speed", () -> speed("tower_race"));
+        until("measured", () -> measured, 60, () -> {});
+        step("two players", () -> quiet(game(), "jump", 3, 1, 1));
+        wait(14, () -> shot("tower_duo"));
+        step("speed", () -> speed("tower_duo"));
+        until("measured", () -> measured, 60, () -> {});
+        step("pause", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.6, () -> shot("tower_pause"));
+        step("to menu", () -> click(240, 222));
+        until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+        wait(1, () -> click(240, 248));
+        until("select", () -> "SELECT".equals(screen()), 10, () -> {});
+        wait(0.8, () -> click(200, 263));
+        until("lobby", () -> "LOBBY".equals(screen()), 5, () -> {});
+        wait(1, () -> shot("tower_lobby"));
+        step("new room", () -> click(330, 280));
+        until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+        wait(1, () -> shot("tower_room"));
+        step("leave the room", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.6, () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.6, () -> key(GLFW.GLFW_KEY_ESCAPE));
+        until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+        score("tower");
+    }
+
+    private void pinball() {
+        step("hands off", () -> builderWit = -1);
+        disc("pinball", RetroGames.DISC_PINBALL);
+        wait(2.4, () -> shot("pinball_wait"));
+        step("hold space", () -> down(GLFW.GLFW_KEY_SPACE));
+        wait(0.7, () -> shot("pinball_pull"));
+        step("let go", () -> up(GLFW.GLFW_KEY_SPACE));
+        wait(0.8, () -> {
+            if (quiet(field(rules(), "t"), "waiting") != null) throw new IllegalStateException("the ball was not launched");
+            down(GLFW.GLFW_KEY_LEFT);
+            down(GLFW.GLFW_KEY_RIGHT);
+        });
+        wait(0.2, () -> {
+            float[] a = (float[]) field(field(rules(), "t"), "angle");
+            if (a[0] < 0.4F || a[1] < 0.4F) throw new IllegalStateException("the paws do not move");
+            shot("pinball_paws");
+            up(GLFW.GLFW_KEY_LEFT);
+            up(GLFW.GLFW_KEY_RIGHT);
+            builderWit = 2;
+        });
+        wait(8, () -> shot("pinball_play"));
+        step("jerks", this::jerks);
+        step("speed", () -> speed("pinball"));
+        until("measured", () -> measured, 60, () -> {});
+        step("jerks", () -> jerks("pinball"));
+        until("three balls", () -> !"RUN".equals(screen()) || (boolean) field(rules(), "multiball"), 200, () -> {});
+        wait(2.2, () -> shot("pinball_multi"));
+        for (int i = 1; i < 3; i++) {
+            int k = i;
+            step("table " + i, () -> quiet(game(), "jump", k, k));
+            wait(9, () -> shot("pinball_table" + k));
+        }
+        until("over", () -> "OVER".equals(screen()), 400, () -> {});
+        wait(1.5, () -> shot("pinball_over"));
+        step("menu", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+        wait(1, () -> click(240, 248));
+        wait(0.8, () -> shot("pinball_select2"));
+        step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> {});
+        score("pinball");
+    }
+
+    /** «Башня» вдвоём на сервере: комната, гонка до 40 метров, одинаковый итог у обоих. */
+    private void towers(boolean host) {
+        step("hands off", () -> builderWit = -1);
+        step("play", () -> click(240, 248));
+        until("select", () -> "SELECT".equals(screen()), 5, () -> {});
+        wait(0.8, () -> click(200, 263));
+        until("lobby", () -> "LOBBY".equals(screen()), 5, () -> {});
+        if (host) {
+            wait(1, () -> click(330, 280));
+            until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+            wait(1, () -> click(330, 192));                           // «Позвать всех»
+            for (int i = 0; i < 2; i++) wait(0.7, () -> click(120, 192));       // до гонки
+            until("friend came", () -> (int) quiet(field(link(), "room"), "people") == 2, 300, () -> {});
+            wait(1.5, () -> shot("room"));
+            step("start", () -> click(340, 256));
+        } else {
+            until("room is listed", () -> !((java.util.List<?>) field(link(), "list")).isEmpty(), 300, () -> {});
+            wait(1, () -> shot("lobby"));
+            step("join", () -> click(382, 76));
+            until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+            wait(1, () -> shot("room"));
+        }
+        until("net play", () -> phase("PLAY"), 120, () -> builderWit = host ? 2 : 1);
+        wait(12, () -> shot("net1"));
+        wait(8, () -> shot("net2"));
+        until("over", () -> "OVER".equals(screen()), 400, () -> {});
+        step("result", () -> LOG.info("SHOTS net {} FINAL {} winner {} mode {}", FRIEND, java.util.Arrays.toString((int[]) field(match(), "result")), field(match(), "winner"), field(match(), "mode")));
+        wait(2, () -> shot("over"));
+        step("to the room", () -> click(180, 241));
+        until("room again", () -> "ROOM".equals(screen()), 10, () -> {});
+        wait(1, () -> shot("room2"));
+        step("done", () -> {
+            LOG.info("SHOTS finished: friend {}, {} shots", FRIEND, shots);
+            mc.stop();
+        });
+    }
+
     /** Игра, которой играют друзья: «Бомберы» или гонки. */
     private static final boolean RACE = "race".equals(System.getenv("SHOTS_GAME"));
 
@@ -855,6 +1159,10 @@ public class ShotsMod {
         }
         until("title", () -> "TITLE".equals(screen()), 20, () -> {});
         wait(1, () -> {});
+        if ("tower".equals(System.getenv("SHOTS_GAME"))) {
+            towers(host);
+            return;
+        }
         toLobby();
         if (host) {
             wait(1, () -> click(338, 281));
@@ -1135,7 +1443,9 @@ public class ShotsMod {
     // ------------------------------------------------------------------ «Сапёр» и «Судоку»: окна на компьютере и телефон
     private static Object table(String kind) {
         try {
-            return Class.forName("com.retrotech.client.puzzle." + kind).getMethod("get").invoke(null);
+            Method m = Class.forName("com.retrotech.client.puzzle." + kind).getDeclaredMethod("get");
+            m.setAccessible(true);
+            return m.invoke(null);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -1464,6 +1774,7 @@ public class ShotsMod {
             bakeCake();
             pilot();
             driver();
+            builder();
             if (steps.isEmpty()) return;
             Step s = steps.peek();
             if (s.when.getAsBoolean()) {

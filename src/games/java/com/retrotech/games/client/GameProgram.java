@@ -15,6 +15,7 @@ import com.retrotech.games.RaceNet;
 import com.retrotech.games.RetroGames;
 import com.retrotech.games.SaveScore;
 import com.retrotech.games.Scores;
+import com.retrotech.games.TowerNet;
 import com.retrotech.games.engine.Host;
 import com.retrotech.games.engine.Model;
 import com.retrotech.games.engine.Rehearsal;
@@ -204,6 +205,7 @@ final class GameProgram implements OsProgram, Host {
     private void mail(boolean on) {
         if (id.equals(RetroGames.BOMBERS)) BombersNet.open(on);
         if (id.equals(RetroGames.RACE)) RaceNet.open(on);
+        if (id.equals(RetroGames.TOWER)) TowerNet.open(on);
     }
 
     // ------------------------------------------------------------------ что нужно игре
@@ -335,17 +337,20 @@ final class GameProgram implements OsProgram, Host {
 
     @Override
     public boolean online() {
-        return (id.equals(RetroGames.BOMBERS) || id.equals(RetroGames.RACE)) && mc.getConnection() != null;
+        var c = mc.getConnection();
+        if (c == null) return false;
+        if (id.equals(RetroGames.TOWER)) return c.hasChannel(TowerNet.Up.TYPE);      // на сервере может стоять аддон постарше, без этой игры
+        return id.equals(RetroGames.BOMBERS) || id.equals(RetroGames.RACE);
     }
 
     @Override
     public void send(byte[] msg) {
-        if (online()) PacketDistributor.sendToServer(id.equals(RetroGames.RACE) ? new RaceNet.Up(os.pos, msg) : new BombersNet.Up(os.pos, msg));
+        if (online()) PacketDistributor.sendToServer(id.equals(RetroGames.RACE) ? new RaceNet.Up(os.pos, msg) : id.equals(RetroGames.TOWER) ? new TowerNet.Up(os.pos, msg) : new BombersNet.Up(os.pos, msg));
     }
 
     @Override
     public byte[] receive() {
-        return id.equals(RetroGames.BOMBERS) ? BombersNet.poll() : id.equals(RetroGames.RACE) ? RaceNet.poll() : null;
+        return id.equals(RetroGames.BOMBERS) ? BombersNet.poll() : id.equals(RetroGames.RACE) ? RaceNet.poll() : id.equals(RetroGames.TOWER) ? TowerNet.poll() : null;
     }
 
     @Override

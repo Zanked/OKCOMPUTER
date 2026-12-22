@@ -48,6 +48,10 @@ BMB=art(['..............y...','.............yWy..','...........k..y...','..#....
 S['DISC_4']=icon28('FFD98A','F08A34',BMB)
 KRT=art(['....oo......oo....','....oPo....oPo....','....RRRRWWRRRR....','....RRRRWWRRRR....','....okkooookko....','....oooowwoooo....','.kkk.oowffwoo.kkk.','.kkkRRRRRRRRRRkkk.','.kKkRyRRWWRRyRkKk.','.kKkRRRRWWRRRRkKk.','.kkkwwwwwwwwwwkkk.','.kkk..........kkk.'],{'o':'F2A05A','P':'FFB3C6','R':'E8384C','W':'FFFFFF','w':'FFFFFF','k':'3A2A4C','K':'B4AED0','y':'FFE27A','f':'FF8FA8'})
 S['DISC_5']=icon28('D4F28A','4FA83E',KRT)
+TWR=art(['.....oo...oo....','.....oPoooPo....','.wwwwoookooko...','.wwwwoowwfwwo...','.wwwwwooowooo...','..gg...gg.......','..gPgggPg.......','..gkgggkggGGGG..','..gwwfwwggGGGGg.','...gwwwgggGGGg..','.....bb...bb....','.....bPbbbPb....','.BBBBbkbbbkb....','.BBBBbwwfwwbb...','..BBBbbwwwbb....'],{'o':'FBE8CC','w':'FFFFFF','P':'FF9DB8','k':'2A1710','f':'E8607E','g':'98A4BE','G':'727E9C','b':'F2953F','B':'D2712A'})
+S['DISC_6']=icon28('FFB48A','D8508C',TWR)
+PNB=art(['......WWWW......','....WWWBBBBB....','...WWWBBBBBBB...','..WWWBBBBBBBBB..','..WWBBBBBBBBBB..','..BBBBBBBBBBBb..','..BBBBBBBBBBbb..','...BBBBBBBBbb...','....BBBBBbbb....','......bbbb......','.oo..........oo.','oooodoo..oodoooo','oyoodooWWoodooyo','.oooddoWWoddooo.','...oooWWWWooo...'],{'W':'FFFFFF','B':'B4C2EA','b':'7282B8','o':'F2953F','d':'C8661E','y':'FFE27A'})
+S['DISC_7']=icon28('7CC8FF','3A3AB8',PNB)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
 def stage(k,lang):
     s=new();static(s,lang);s.f*=k
@@ -145,8 +149,11 @@ S['COVER_5']=cut(bombers(.86),196,92,132,88);w5=r3.W;S['HERO_5']=cut(bombers(1.1
 # ---- свора «Кото-ралли»: кадры самой игры, их снимает проверочная программа race.Poster
 def pic(n,x,y,w,h):return cut(Image.open(f'{HERE}art/art_race_{n}.png').convert('RGBA'),x,y,w,h)
 S['COVER_6']=pic('cover',174,132,132,88);S['HERO_6']=pic('hero',42,120,420,128);S['THUMB_6']=pic('thumb',192,142,96,56)
+for g,q in(('tower',7),('pinball',8)):
+    for n in('cover','hero','thumb'):
+        x,y,w,h={'cover':(174,116,132,88),'hero':(30,96,420,128),'thumb':(192,132,96,56)}[n];S[f'{n.upper()}_{q}']=cut(Image.open(f'{HERE}art/art_{g}_{n}.png').convert('RGBA'),x,y,w,h)
 # слева баннер темнеет — под текст; у каждой игры своим цветом
-for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92),(52,28,112),(34,92,48),(30,76,140))):
+for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92),(52,28,112),(34,92,48),(30,76,140),(138,60,120),(42,36,104))):
     sh=Image.new('RGBA',(210,128),(0,0,0,0))
     for y in range(128):
         for x in range(210):t=max(0,min(1,((206-x)/120 if i<5 else (182-x)/104)));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(*c,int(255*t*.95)))
@@ -177,7 +184,9 @@ TINYG=art(['...f..f.....','...w..b.....','.pppppppppp.','.PpPppPppPp.','.bbbbbbb
 TINYK=art(['.....oo..oo.','.....orrrro.','RRR..okooko.','RwR..owffwoW','RRRooooooo.W','..ooooooo.W.','...oooo...W.','.RRRRRRRRRW.','kkk......kkk'],{'o':'F2A05A','r':'E8384C','R':'E8384C','w':'FFFFFF','W':'8A84A8','k':'3A2A4C','f':'FF8FA8'})
 TINYB=art(['.........y..','........yWy.','..#....#.y..','..##..##k...','..######.k..','.##w##w##k..','.##k##k##...','.########...','..######....'],{'#':'4A3A7A','w':'FFFFFF','k':'8C6CF0','y':'FFD23F','W':'FFFFFF'})
 TINYR=art(['...o....o...','...RRWWRR...','...okooko...','...oowwoo...','kk.RRRRRR.kk','kkRRRWWRRRkk','kkyRRWWRRykk','kkwwwwwwwwkk','kk........kk'],{'o':'F2A05A','R':'E8384C','W':'FFFFFF','w':'D8D4EA','k':'3A2A4C','y':'FFC93C'})
-DISCS={'cakes':('F7A9C6','F2688A',TINY),'lids':('9A86E0','5B48B0',TINYL),'granny':('7CC8B4','E8606E',TINYG),'courier':('5C8CE8','FF9A3C',TINYK),'bombers':('F7B04A','5B48B0',TINYB),'race':('F25A62','3A2A4C',TINYR)}
+TINYT=art(['..o...o.....','..oPooP.....','..okook.ww..','..owwoowwww.','.gg..gg.....','.gPggPg.....','.gkgkgGGGg..','..gwwggGGg..'],{'o':'F2953F','P':'FF9DB8','k':'2A1710','w':'FFF1DC','g':'98A4BE','G':'727E9C'})
+TINYP=art(['....WBBB....','...WWBBBB...','...WBBBBb...','...BBBBbb...','....BBbb....','oo........oo','oyodo..odoyo','.ooWWooWWoo.','...WW..WW...'],{'W':'FFFFFF','B':'B4C2EA','b':'7282B8','o':'F2953F','d':'C8661E','y':'FFE27A'})
+DISCS={'cakes':('F7A9C6','F2688A',TINY),'lids':('9A86E0','5B48B0',TINYL),'granny':('7CC8B4','E8606E',TINYG),'courier':('5C8CE8','FF9A3C',TINYK),'bombers':('F7B04A','5B48B0',TINYB),'race':('F25A62','3A2A4C',TINYR),'tower':('F28A5C','8A4CC0',TINYT),'pinball':('4A6CE0','FF6EB4',TINYP)}
 os.makedirs(OUT+'textures/item',exist_ok=True)
 for n,(sh_,lb,mo) in DISCS.items():Image.fromarray(disc(sh_,lb,mo).clip(0,255).astype('uint8'),'RGBA').save(OUT+f'textures/item/disc_{n}.png')
 F=lambda u0,v0,u1,v1:{'uv':[u0/4,v0/4,u1/4,v1/4],'texture':'#0'}
@@ -201,8 +210,8 @@ j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Spri
 for n in S:
     if not n[-1].isdigit():x=pos[n];j.append(f'    static final Sprite {n} = s({x[0]}, {x[1]}, {x[2]}, {x[3]});')
 arr=lambda b,k:'{'+', '.join(f's({", ".join(map(str,pos[f"{b}_{i}"]))})' for i in range(k))+'}'
-j.append('    /** По играм: значок на стол, цветная тень под текст баннера. */');j+=[f'    static final Sprite[] {b} = {arr(b,6)};' for b in('DISC','SHADE')]
-j.append('    /** 0 и 1 — «Фабрика» с русскими и с английскими надписями на машинах, дальше — остальные игры. */');j+=[f'    private static final Sprite[] {b} = {arr(b,7)};' for b in('COVER','HERO','THUMB')]
+j.append('    /** По играм: значок на стол, цветная тень под текст баннера. */');j+=[f'    static final Sprite[] {b} = {arr(b,8)};' for b in('DISC','SHADE')]
+j.append('    /** 0 и 1 — «Фабрика» с русскими и с английскими надписями на машинах, дальше — остальные игры. */');j+=[f'    private static final Sprite[] {b} = {arr(b,9)};' for b in('COVER','HERO','THUMB')]
 j+=['','    static boolean russian() {','        return Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");','    }']
 j+=['','    private static int at(int game) {','        return game > 0 ? game + 1 : russian() ? 0 : 1;','    }']
 for b in('cover','hero','thumb'):j+=['',f'    static Sprite {b}(int game) {{',f'        return {b.upper()}[at(game)];','    }']

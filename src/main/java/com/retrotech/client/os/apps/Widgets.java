@@ -237,7 +237,8 @@ public class Widgets {
         String deg = WorldInfo.degrees(w.temp());
         textBig(g, deg, x, y + 13, Theme.WHITE, OsDraw.width(deg, false) * 3 <= r[2] - 14 ? 3 : 2, false, r[2] - 14);
         text(g, tr(w.key()), x, y + 44, Theme.WHITE, false, r[2] - 14);
-        String hl = tr("os.retrotech.weather.hl", WorldInfo.degrees(w.temp() + 3), WorldInfo.degrees(w.temp() - 5));
+        int[] day = os.app("weather") instanceof WeatherApp a ? a.today(level) : new int[] {w.temp() - 5, w.temp() + 3};
+        String hl = tr("os.retrotech.weather.hl", WorldInfo.degrees(day[1]), WorldInfo.degrees(day[0]));
         text(g, hl, x, y + 55, 0xCCFFFFFF, false, r[2] - 14);
     }
 

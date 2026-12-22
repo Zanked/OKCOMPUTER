@@ -514,7 +514,7 @@
   "os.retrotech.store.results": "Search",
   "os.retrotech.store.results_for": "Results for “%s”",
   "os.retrotech.store.none": "Nothing found. Try another word.",
-  "os.retrotech.store.apps_n": "%s in Dock",
+  "os.retrotech.store.apps_n": "Apps: %s",
   "os.retrotech.store.get": "Get",
   "os.retrotech.store.open": "Open",
   "os.retrotech.store.date": "FRESH IN PEARSTORE",

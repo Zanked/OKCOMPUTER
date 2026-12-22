@@ -694,6 +694,7 @@ final class PhoneHome {
         int d = h - 8, cx = x + 4 + d / 2, cy = y + 4 + d / 2;
         dial(g, x + 4, y + 4, d, t, 4, 8);
         String time = WorldInfo.clock(level);
+        textBig(g, time, x + d + 13, y + (h - 14) / 2 + 1, 0x66201038, 2, true, w - d - 16);         // тень: на светлых обоях белое терялось
         textBig(g, time, x + d + 12, y + (h - 14) / 2, WHITE, 2, true, w - d - 16);
     }
 

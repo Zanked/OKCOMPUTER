@@ -129,7 +129,8 @@ final class PhoneSettings implements PhoneApp {
             playerFace(g, player.getSkin(), 11, y + 5, 16);
             text(g, player.getGameProfile().getName(), 32, y + 5, Theme.TEXT, true, W - 44);
         }
-        text(g, tr("os.retrotech.phone.model." + color), 32, y + 14, Theme.TEXT2, false, W - 44);
+        int at = color.indexOf('@');                                     // ключ данных — «цвет@номер», а название есть у цвета
+        text(g, tr("os.retrotech.phone.model." + (at < 0 ? color : color.substring(0, at))), 32, y + 14, Theme.TEXT2, false, W - 44);
         y += 32;
         rect(g, 6, y, W - 12, 2 * 16, 6, Theme.CARD);
         y = toggle(g, y, OsAtlas.G_WIFI, BLUE, tr("os.retrotech.phone.s.wifi"), p.wifi, mx, my, () -> {

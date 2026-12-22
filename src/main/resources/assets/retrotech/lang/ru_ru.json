@@ -514,7 +514,7 @@
   "os.retrotech.store.results": "Поиск",
   "os.retrotech.store.results_for": "Результаты: «%s»",
   "os.retrotech.store.none": "Ничего не нашлось. Попробуйте другое слово.",
-  "os.retrotech.store.apps_n": "%s в доке",
+  "os.retrotech.store.apps_n": "Программ: %s",
   "os.retrotech.store.get": "Загрузить",
   "os.retrotech.store.open": "Открыть",
   "os.retrotech.store.date": "СВЕЖЕЕ В PEARSTORE",

@@ -434,11 +434,13 @@ public class ShotsMod {
     /** Строки последнего кадра, которые пересеклись. Тень — та же строка со сдвигом в точку — не в счёт. */
     private void overlaps(String where) {
         int n = 0;
+        float unit = full.stream().map(l -> (l.y1 - l.y0) / 7).min(Float::compare).orElse(1F);
+        for (Label l : full) if (l.s.contains("retrotech.") && told.add(where + l.s)) LOG.info("SHOTS raw key {}: {}", where, l.s);
         for (int i = 0; i < full.size(); i++) for (int j = i + 1; j < full.size(); j++) {
             Label a = full.get(i), b = full.get(j);
             float w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-            if (w < 2 || h < 3 || a.s.isBlank() || b.s.isBlank()) continue;
-            if (a.s.equals(b.s) && Math.abs(a.x0 - b.x0) < 3 && Math.abs(a.y0 - b.y0) < 3) continue;
+            if (w < 1.5F * unit || h < 1.5F * unit || a.s.isBlank() || b.s.isBlank()) continue;
+            if (a.s.equals(b.s) && Math.abs(a.x0 - b.x0) < 2.5F * unit && Math.abs(a.y0 - b.y0) < 2.5F * unit) continue;
             if (told.add(where + "|" + a.s + "|" + b.s)) LOG.info("SHOTS overlap {}: «{}» и «{}» на {}x{} у {},{}", where, a.s, b.s, Math.round(w), Math.round(h), Math.round(b.x0), Math.round(b.y0));
             n++;
         }
@@ -484,6 +486,8 @@ public class ShotsMod {
         double[] b = gui(x, y);
         os().mouseReleased(b[0], b[1], 0);
     }
+
+    private static final String[] PHONE_APPS = {"phone", "msgs", "music", "bank", "notes", "store", "photos", "settings", "cat", "blocks", "bird", "snake", "mines", "sudoku"};
 
     private void tidy() {
         server("disc in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RetroGames.DISC_CAKES.get())));
@@ -543,6 +547,12 @@ public class ShotsMod {
             for (String id : OsScreen.IDS) {
                 step("open " + id, () -> os().openId(id));
                 look("app_" + id, 1.8);
+                int inner = id.equals("settings") ? 6 : id.equals("store") ? 5 : 0;           // внутренние страницы
+                for (int k = 1; k < inner; k++) {
+                    int page = k;
+                    step("page", () -> put(app(id), "page", page));
+                    look("app_" + id + k, 0.5);
+                }
                 step("close " + id, () -> {
                     Object ws = field(os(), "windows");
                     for (Object w : new java.util.ArrayList<>((java.util.Collection<?>) field(ws, "stack"))) quiet(ws, "close", w);
@@ -578,10 +588,25 @@ public class ShotsMod {
         step("fresh ones", () -> com.retrotech.client.os.Notifs.all().forEach(n -> put(n, "at", System.currentTimeMillis())));
         look("phone_lock_fresh", 0.4);
         step("unlock", () -> quiet(phone(), "unlock"));
+        step("install everything", () -> {
+            try {
+                for (Method m : Class.forName("com.retrotech.client.phone.PhonePrefs").getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : PHONE_APPS) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
         look("phone_home", 1.6);
-        for (String id : new String[] {"phone", "msgs", "music", "bank", "notes", "store", "photos", "settings", "cat", "blocks", "bird", "snake", "mines", "sudoku"}) {
+        for (String id : PHONE_APPS) {
             step("phone " + id, () -> quiet(phone(), "openById", "a:" + id, 52, 70, 20, 20));
             look("phone_" + id, 1.4);
+            for (int k = 1; id.equals("settings") && k < 5; k++) {
+                int page = k;
+                step("page", () -> put(field(phone(), "settings"), "page", field(field(phone(), "settings"), "page").getClass().getEnumConstants()[page]));
+                look("phone_settings" + k, 0.4);
+            }
             step("home", () -> quiet(phone(), "goHome"));
             wait(0.7, () -> {});
         }

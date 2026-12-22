@@ -246,6 +246,18 @@ public final class WeatherApp implements OsApp {
         content(g, x0, w - x0, level, model, v, sky, pal, now, mx, my);
     }
 
+    private int[] range;
+    private long rangeAt;
+
+    /** {минимум, максимум} за сегодня там, где стоит игрок: виджет на столе показывает то же, что и само приложение. */
+    int[] today(Level level) {
+        if (range == null || System.nanoTime() - rangeAt > 1_000_000_000L) {
+            rangeAt = System.nanoTime();
+            range = dayRange(mine(level), new WeatherModel(ClientApps.sky(), level.isRaining(), level.isThundering()), level.getDayTime(), 0);
+        }
+        return range;
+    }
+
     // ---- небо: полосы градиента, солнце/луна, звёзды, облака, осадки, молнии
     private void skyBackground(GuiGraphics g, int x, int y, int bw, int bh, int[] pal, WorldInfo.Sky sky, View v, long dayTime, float t) {
         for (int yy = 0; yy < bh; yy += 2) fill(g, x, y + yy, bw, Math.min(2, bh - yy), Theme.mix(pal[0], pal[1], yy / (float) Math.max(1, bh - 1)));
@@ -292,7 +304,7 @@ public final class WeatherApp implements OsApp {
             case SNOW -> 6;
             default -> 8;
         };
-        int cc = switch (sky) {
+        int thick = switch (sky) {
             case RAIN -> 0x40D8E0EA;
             case THUNDER -> 0x50404658;
             case SNOW -> 0x48FFFFFF;
@@ -304,6 +316,10 @@ public final class WeatherApp implements OsApp {
             int cwid = 34 + (i * 37) % 40;
             int cx = x - cwid + Math.floorMod((int) (t * speed) + i * 173, bw + cwid * 2);
             int cy = y + 8 + (i * 53) % Math.max(10, bh / 3);
+            // у крупных градусов облако тает и проступает с другой стороны: белое на белом не прочитать
+            int mid = (side() ? SIDE + w : w) / 2, gap = Math.max(cx - mid, mid - cx - cwid) - 64;
+            int cc = Theme.alpha(thick, Math.round((thick >>> 24) * Math.max(0, Math.min(1, gap / 26F))));
+            if (cc >>> 24 == 0) continue;
             pill(g, cx, cy + 6, cwid, 9, cc);
             pill(g, cx + cwid / 5, cy + 1, cwid / 2, 10, cc);
             pill(g, cx + cwid / 2, cy + 3, cwid / 3, 8, cc);

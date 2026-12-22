@@ -373,21 +373,21 @@ final class PhoneOs {
             textBig(g, time, W / 2 - tw / 2, dy + 37, WHITE, scale, true, W);
             // уведомления: до двух последних. Время — под значком: рядом с заголовком ему не хватает места
             List<Notifs.Notif> list = prefs().lockNotes ? Notifs.all() : List.of();
-            int ny = dy + 71;
+            int ny = dy + 67;
             for (int i = 0; i < Math.min(2, list.size()); i++) {
                 Notifs.Notif n = list.get(i);
-                List<String> body = n.body.isEmpty() ? List.of() : Wrap.clamp(n.body.replace('\n', ' '), W - 37, false, 2);
+                List<String> body = n.body.isEmpty() ? List.of() : Wrap.clamp(n.body.replace('\n', ' '), W - 39, false, 2);
                 int h = body.size() > 1 ? 33 : 29;
                 rect(g, 5, ny, W - 10, h, 6, 0x59201038);                      // тёмное стекло: белый текст читается на любых обоях
                 rect(g, 5, ny, W - 10, h, 6, 0x26FFFFFF);
                 outline(g, 5, ny, W - 10, h, 6, 0x40FFFFFF);
-                com.retrotech.client.os.Glass.appIcon(g, n.icon, 9, ny + 4, 0.5F);        // значок приложения 14 px
+                com.retrotech.client.os.Glass.appIcon(g, n.icon, 10, ny + 4, 0.5F);       // значок приложения 14 px
                 String ago = Notifs.agoShort(n.at);
-                if (ago.isEmpty()) disc(g, 14, ny + 21, 4, 0xFF7CF29A);                    // только что — зелёная точка
-                else textCentered(g, ago, 16, ny + 20, SOFT, false, 20);
+                if (ago.isEmpty()) disc(g, 15, ny + 21, 4, 0xFF7CF29A);                    // только что — зелёная точка
+                else textCentered(g, ago, 17, ny + 20, SOFT, false, 20);
                 int ty = ny + (body.size() > 1 ? 3 : body.isEmpty() ? 11 : 6);
-                text(g, n.title.isEmpty() ? n.app : n.title, 27, ty, WHITE, true, W - 37);
-                for (String line : body) text(g, line, 27, ty += 10, SOFT, false, W - 37);
+                text(g, n.title.isEmpty() ? n.app : n.title, 29, ty, WHITE, true, W - 39);
+                for (String line : body) text(g, line, 29, ty += 10, SOFT, false, W - 39);
                 ny += h + 2;
             }
             // подсказка и полоска «домой»
@@ -458,7 +458,7 @@ final class PhoneOs {
     }
 
     private void controlCenter(GuiGraphics g, int mx, int my, float c) {
-        fill(g, 0, 0, W, H, alphaOf(0xFF140F24, (int) (0xE0 * c)));
+        fill(g, 0, 0, W, H, alphaOf(0xFF140F24, (int) (0xFA * c)));
         com.retrotech.client.os.OsDraw.fade = c;
         g.pose().pushPose();
         g.pose().translate(0, Math.round(-18 * (1 - c)), 0);

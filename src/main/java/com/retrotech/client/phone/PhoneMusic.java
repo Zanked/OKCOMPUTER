@@ -422,8 +422,10 @@ final class PhoneMusic implements PhoneApp {
                 if (over) fill(g, 0, y, W, rh, Theme.HOVER);
                 if (cur) bars(g, 8, y + 4);
                 else textRight(g, String.valueOf(numbers && t.number() > 0 ? t.number() : i + 1), 15, y + 3, Theme.TEXT3, false, 12);
-                text(g, t.title(), 20, y + 3, cur ? RED : Theme.TEXT, false, W - 50);
-                if (t.seconds() > 0) textRight(g, Library.time(t.seconds()), W - 7, y + 3, Theme.TEXT3, false, 28);
+                String len = t.seconds() > 0 ? Library.time(t.seconds()) : "";
+                int lw = width(len, false);
+                text(g, t.title(), 20, y + 3, cur ? RED : Theme.TEXT, false, W - 31 - lw);
+                if (lw > 0) textRight(g, len, W - 7, y + 3, Theme.TEXT3, false, lw + 2);
                 fill(g, 20, y + rh - 1, W - 20, 1, Theme.SEP);
                 int k = i;
                 hits.add(new Hit(0, y, W, rh, () -> play(tracks, k)));

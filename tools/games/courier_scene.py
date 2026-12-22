@@ -16,6 +16,10 @@ def face(s,sg,x,z0,z1,y0,y1,t,emi=0,a=1,cast=False):
     s.poly(P,[(0,0),(w,0),(w,h),(0,h)],t,(-sg,0,0),emi=emi,a=a,cast=cast)
 def front(s,x0,x1,y0,y1,z,t,emi=0,a=1,cast=False):h,w=t.shape[:2];s.poly([(x0,y1,z),(x1,y1,z),(x1,y0,z),(x0,y0,z)],[(0,0),(w,0),(w,h),(0,h)],t,(0,0,1),emi=emi,a=a,cast=cast)
 def ground(s,x0,x1,t,y=0,z0=0,z1=-L,k=12,a=1,emi=0):s.poly([(x0,y,z1),(x1,y,z1),(x1,y,z0),(x0,y,z0)],[(x0*k,z1*k),(x1*k,z1*k),(x1*k,z0*k),(x0*k,z0*k)],t,(0,1,0),a=a,emi=emi)
+def skirt(s,*bands):
+    """торец куска к игроку: на стыке двух карт земля разной высоты, без него между ними просвечивает небо"""
+    for x0,x1,y,c in bands:
+        for sg in((-1,1) if x0>0 else(1,)):front(s,*sorted((sg*x0,sg*x1)),-.7,y,0,flat(c))
 def dashes(s,c,a=1,y=.012):
     for x in(-LX/2,LX/2):
         for z in range(0,L,2):s.poly([(x-.05,y,-z-1.35),(x+.05,y,-z-1.35),(x+.05,y,-z-.25),(x-.05,y,-z-.25)],[(0,0)]*4,flat(c),(0,1,0),emi=1,a=a,cast=False)
@@ -82,7 +86,7 @@ def flags(s,z):
 WALLS=['E8DCC4','D9E4F2','F2D6DE','DCEBD8','EADCF2','F6E4B8'];ROOFS=['C8465C','4A8C78','5A78C8','D98A3C','7A5AB0','B0567E']
 def seg_city(s,v):
     r=random.Random(40+v);cob=tex(32,16,lambda x,y:rgb('C9BFD8')*(.82 if y%4==0 or (x+(4 if y//4%2 else 0))%8==0 else (.95+.10*(((x+(4 if y//4%2 else 0))//8*5+y//4*3)%4)/3)))
-    ground(s,-RW,RW,cob,k=12);dashes(s,'F6ECD2',.85);sandt=speck('E9CFA0',[-10,8],3,p=.3);gr=speck('8ACC6A',[-14,12],4,p=.4)
+    skirt(s,(-RW,RW,0,'A99CBC'),(3.3,3.6,.18,'E89AB2'),(3.6,5.3,.14,'C9AC82'),(5.3,17,.10,'74AC58'));ground(s,-RW-.08,RW+.08,cob,k=12);dashes(s,'F6ECD2',.85);sandt=speck('E9CFA0',[-10,8],3,p=.3);gr=speck('8ACC6A',[-14,12],4,p=.4)
     for sg in(-1,1):
         ground(s,*sorted((sg*3.55,sg*5.3)),sandt,y=.14,k=10);ground(s,*sorted((sg*5.3,sg*17)),gr,y=.10,k=5)
         for q in range(8):bx(s,sg*RW,0,-q*2,sg*3.6,.18,-q*2-2,'F6A4BC' if q%2 else 'F1E8F6')
@@ -143,7 +147,7 @@ def garland(s,z):
         if i:c=(MG,CY,YE)[i%3];q=p(i);s.box(q[0]-.11,q[1]-.30,z-.11,q[0]+.11,q[1]-.04,z+.11,flat(c),emi=1.25,cast=False);front(s,q[0]-.42,q[0]+.42,q[1]-.6,q[1]+.26,z-.12,soft(c,10,10,.5),emi=1,a=.99)
 NSH=[('МЯУ-БАР',MG,0),('СУШИ 24',CY,1),('РАМЕН',YE,2),('РЫБКА',CY,1),('КОФЕ',MG,0),('ИГРЫ',GR,2),('ЦВЕТЫ',MG,0),('ВИНИЛ',VI,2)];NV=[('КАФЕ',MG),('РЫБА',CY),('24/7',YE),('МУР',MG),('КИНО',CY),('ЧАЙ',GR),('МЯУ',YE),('ОТЕЛЬ',CY)]
 def seg_neon(s,v):
-    pv=tex(16,16,lambda x,y:rgb('3A2E74')*(.80 if x%8==7 or y%8==7 else 1))
+    pv=tex(16,16,lambda x,y:rgb('3A2E74')*(.80 if x%8==7 or y%8==7 else 1));skirt(s,(3.42,5.12,.15,'2A2158'))
     for j,sg in enumerate((-1,1)):
         ground(s,*sorted((sg*3.42,sg*5.12)),pv,y=.15,k=10);bx(s,sg*3.3,0,0,sg*3.42,.17,-L,MG if sg<0 else CY,emi=1.25,cast=False);t=soft(MG if sg<0 else CY,16,1,.5)
         s.poly([(sg*3.36-.8,.16,-L),(sg*3.36+.8,.16,-L),(sg*3.36+.8,.16,0),(sg*3.36-.8,.16,0)],[(0,.5),(16,.5),(16,.5),(0,.5)],np.repeat(soft(MG if sg<0 else CY,16,3,.55)[1:2],2,0),(0,1,0),emi=1,a=.99,cast=False)
@@ -253,9 +257,9 @@ def jelly(s,x,y,z,k,c):
     for sg in(-1,1):s.box(x+sg*.17*k-.04*k,y+.14*k,z+.44*k,x+sg*.17*k+.04*k,y+.26*k,z+.50*k,flat('4A2A5C'),emi=1,cast=False)
 def seg_sea(s,v):
     r=random.Random(80+v);road=tex(16,16,lambda x,y:rgb('8FB6C4')*(.80 if y in(0,8) or x==(0 if y<8 else 8) else 1.07 if y in(1,9) else 1));wv=tex(16,16,lambda x,y:rgb('EBCF96')*(.92 if (y+[0,0,1,1,2,2,1,1][x%8])%8==0 else 1))
-    ground(s,-RW,RW,road,k=12);dashes(s,'F4FFFF',.85)
+    skirt(s,(-RW,RW,0,'78A0B0'),(3.3,17,.05,'CDB27C'));ground(s,-RW-.08,RW+.08,road,k=12);dashes(s,'F4FFFF',.85)
     for sg in(-1,1):
-        ground(s,*sorted((sg*RW,sg*17)),wv,y=.05,k=6)
+        ground(s,*sorted((sg*RW,sg*17)),wv,y=.05,k=6);face(s,sg,sg*RW,0,-L,-.02,.05,flat('E3C78E'),cast=False)      # обрез песка: без него под краем видно пустоту
         for q in range(16):s.box(sg*3.42-.14,0,-q-.62,sg*3.42+.14,r.uniform(.12,.2),-q-.38,flat(r.choice(['FFD9E4','FFF3DC','F2B8C8','CFE8F2'])))
     for _ in range(9):x,z=r.uniform(-3,3),r.uniform(-15,-1);w,l=r.uniform(.25,.8),r.uniform(.06,.12);s.poly([(x-w,.014,z),(x,.014,z+l),(x+w,.014,z),(x,.014,z-l)],[(0,0)]*4,flat('F2FFF6'),(0,1,0),emi=1.0,a=.4,two=True,cast=False)
     A=[('FFB8CE','FF9ABC'),('A8D8F2','8CC4EA'),('FFE0A8','FFCC86'),('CDB8F2','B49CEA')];B=['C98A5A','D69A66','B0789C','A88060']

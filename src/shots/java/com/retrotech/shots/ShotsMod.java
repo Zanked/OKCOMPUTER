@@ -6,6 +6,7 @@ import com.retrotech.block.ComputerBlock;
 import com.retrotech.block.ComputerBlockEntity;
 import com.retrotech.client.os.MonitorView;
 import com.retrotech.client.os.OsScreen;
+import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.config.OsConfig;
 import com.retrotech.games.RetroGames;
 import com.retrotech.games.Scores;
@@ -15,6 +16,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -95,6 +97,11 @@ public class ShotsMod {
             wait(0.8, () -> shot("shop_card"));
             wait(0.2, () -> window(30, 77));
             wait(0.8, () -> shot("shop_catalog"));
+            finish();
+            return;
+        }
+        if ("texts".equals(only)) {                                   // короткая проверка: стол, значок диска, уведомления, подписи
+            tidy();
             finish();
             return;
         }
@@ -409,6 +416,181 @@ public class ShotsMod {
         step("to menu", () -> click(240, 222));
         until("title", () -> "TITLE".equals(screen()), 10, () -> {});
         score("bombers");
+    }
+
+    // ------------------------------------------------------------------ порядок на столе и подписи, налезшие друг на друга
+    private record Label(String s, float x0, float y0, float x1, float y1) {}
+
+    private List<Label> labels = new java.util.ArrayList<>(), full = List.of();
+    private final java.util.Set<String> told = new java.util.HashSet<>();
+
+    /** Каждый кадр: что нарисовано целиком — в full. */
+    private void turn() {
+        if (com.retrotech.client.os.OsDraw.probe == null) return;
+        full = labels;
+        labels = new java.util.ArrayList<>();
+    }
+
+    /** Строки последнего кадра, которые пересеклись. Тень — та же строка со сдвигом в точку — не в счёт. */
+    private void overlaps(String where) {
+        int n = 0;
+        for (int i = 0; i < full.size(); i++) for (int j = i + 1; j < full.size(); j++) {
+            Label a = full.get(i), b = full.get(j);
+            float w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+            if (w < 2 || h < 3 || a.s.isBlank() || b.s.isBlank()) continue;
+            if (a.s.equals(b.s) && Math.abs(a.x0 - b.x0) < 3 && Math.abs(a.y0 - b.y0) < 3) continue;
+            if (told.add(where + "|" + a.s + "|" + b.s)) LOG.info("SHOTS overlap {}: «{}» и «{}» на {}x{} у {},{}", where, a.s, b.s, Math.round(w), Math.round(h), Math.round(b.x0), Math.round(b.y0));
+            n++;
+        }
+        LOG.info("SHOTS texts {}: строк {}, пересечений {}", where, full.size(), n);
+    }
+
+    private void look(String name, double sec) {
+        wait(sec, () -> {
+            overlaps(name);
+            shot("t_" + name);
+        });
+    }
+
+    private static com.retrotech.client.os.Notifs.Notif note(com.retrotech.client.os.Sprite icon, String app, String title, String body, long ago) {
+        com.retrotech.client.os.Notifs.add(icon, app, title, body, null);
+        var n = com.retrotech.client.os.Notifs.all().get(0);
+        put(n, "at", System.currentTimeMillis() - ago);
+        return n;
+    }
+
+    private int[] disc() {
+        Object d = field(os(), "disc");
+        return new int[] {(int) field(d, "ix"), (int) field(d, "iy")};
+    }
+
+    private void clear(String when) {
+        int[] d = disc();
+        LOG.info("SHOTS disc icon {}: {},{}", when, d[0], d[1]);
+        if (com.retrotech.client.os.Desk.overlaps(null, d[0], d[1], 56, 54)) throw new IllegalStateException("the disc icon covers a widget: " + when);
+    }
+
+    private void pull(double x0, double y0, double x1, double y1) {
+        mouse(x0, y0);
+        double[] a = gui(x0, y0);
+        os().mouseClicked(a[0], a[1], 0);
+        for (int i = 1; i <= 6; i++) {
+            double[] b = gui(x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6);
+            os().mouseDragged(b[0], b[1], 0, 0, 0);
+        }
+    }
+
+    private void drop(double x, double y) {
+        double[] b = gui(x, y);
+        os().mouseReleased(b[0], b[1], 0);
+    }
+
+    private void tidy() {
+        server("disc in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RetroGames.DISC_CAKES.get())));
+        wait(1.2, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> click(8, 200));                                  // мимо карточки — закрыть
+        step("widgets like on the screenshot", () -> {
+            com.retrotech.client.os.Desk.widgets().clear();
+            for (Object[] w : new Object[][] {{"clock", 12, 22, 0}, {"day", 116, 22, 0}, {"music", 12, 110, 1}, {"weather", 356, 20, 0}})
+                com.retrotech.client.os.Desk.widgets().add(new com.retrotech.client.os.Desk.Widget((String) w[0], (int) w[1], (int) w[2], (int) w[3]));
+            com.retrotech.client.os.Desk.changed();
+            com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
+        });
+        wait(1.5, () -> clear("next to the weather"));
+        look("desk", 0.2);
+        step("drag the icon", () -> {
+            int[] d = disc();
+            pull(d[0] + 28, d[1] + 20, 270, 200);
+        });
+        wait(0.3, () -> shot("t_desk_drag"));
+        step("let go", () -> drop(270, 200));
+        wait(0.8, () -> clear("dragged"));
+        look("desk_moved", 0.1);
+        step("a widget right on top", () -> {
+            int[] d = disc();
+            pull(400, 60, d[0] + 72, d[1] + 60);
+            drop(d[0] + 72, d[1] + 60);
+        });
+        wait(1.2, () -> clear("under a dropped widget"));
+        look("desk_dodge", 0.1);
+        step("open the card", () -> {
+            int[] d = disc();
+            click(d[0] + 28, d[1] + 20);
+        });
+        look("disc_card", 0.8);
+        step("close the card", () -> click(8, 200));
+        step("notifications", () -> {
+            com.retrotech.client.os.Notifs.clear();
+            var shop = OsScreen.ICONS[java.util.Arrays.asList(OsScreen.IDS).indexOf("games")];
+            note(OsAtlas.APP_CALENDAR, "Календарь", "Собрание совета деревни", "Завтра в 12:30, не опаздывать, взять с собой карту", 26 * 3600_000L);
+            note(OsAtlas.APP_MAIL, "Почта", "Мастер Степан", "Кирка готова, забирай", 3 * 3600_000L);
+            note(shop, "Магазин игр", "Магазин игр", "В корзине: Котик-курьер", 59 * 60_000L);
+            note(shop, "Магазин игр", "Магазин игр", "В корзине: Кото-ралли", 70_000L);
+        });
+        step("notification center", () -> quiet(field(os(), "nc"), "toggle"));
+        look("notif_center", 1.2);
+        step("close it", () -> quiet(field(os(), "nc"), "toggle"));
+        step("no widgets", () -> {
+            com.retrotech.client.os.Desk.widgets().clear();
+            com.retrotech.client.os.Desk.changed();
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+        });
+        step("ids", () -> {
+            java.util.List<Step> after = new java.util.ArrayList<>(steps);
+            steps.clear();
+            for (String id : OsScreen.IDS) {
+                step("open " + id, () -> os().openId(id));
+                look("app_" + id, 1.8);
+                step("close " + id, () -> {
+                    Object ws = field(os(), "windows");
+                    for (Object w : new java.util.ArrayList<>((java.util.Collection<?>) field(ws, "stack"))) quiet(ws, "close", w);
+                });
+                wait(0.6, () -> {});
+            }
+            steps.addAll(after);
+        });
+        step("lock", () -> quiet(field(os(), "lock"), "lock"));
+        look("lock", 1.5);
+        step("away", () -> mc.setScreen(null));
+        // телефон
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        step("old calls", () -> {
+            var l = com.retrotech.client.phone.ClientCalls.recents();
+            long now = System.currentTimeMillis();
+            l.clear();
+            l.add(new com.retrotech.client.phone.ClientCalls.Recent("Kotofey_The_16th", "", 2, now - 20_000, 0));
+            l.add(new com.retrotech.client.phone.ClientCalls.Recent("Barsik", "", 1, now - 59 * 60_000L, 754));
+            l.add(new com.retrotech.client.phone.ClientCalls.Recent("WWWWWWWWWWWWWWWW", "", 0, now - 23 * 3600_000L, 3599));
+        });
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        look("phone_lock", 1.6);
+        step("two long ones", () -> {
+            var all = com.retrotech.client.os.Notifs.all();
+            var a = all.get(3);
+            all.remove(a);
+            all.add(0, a);
+            put(all.get(1), "at", System.currentTimeMillis() - 12 * 86400_000L);
+        });
+        look("phone_lock_long", 0.4);
+        step("fresh ones", () -> com.retrotech.client.os.Notifs.all().forEach(n -> put(n, "at", System.currentTimeMillis())));
+        look("phone_lock_fresh", 0.4);
+        step("unlock", () -> quiet(phone(), "unlock"));
+        look("phone_home", 1.6);
+        for (String id : new String[] {"phone", "msgs", "music", "bank", "notes", "store", "photos", "settings", "cat", "blocks", "bird", "snake", "mines", "sudoku"}) {
+            step("phone " + id, () -> quiet(phone(), "openById", "a:" + id, 52, 70, 20, 20));
+            look("phone_" + id, 1.4);
+            step("home", () -> quiet(phone(), "goHome"));
+            wait(0.7, () -> {});
+        }
+        step("control centre", () -> quiet(phone(), "setCc", true));
+        look("phone_cc", 0.8);
+        step("put the phone away", () -> mc.setScreen(null));
+        step("courier", () -> com.retrotech.client.os.OsDraw.probe = null);
+        disc("courier", RetroGames.DISC_COURIER);
+        wait(2, () -> shot("t_courier"));
     }
 
     // ------------------------------------------------------------------ «Кото-ралли»
@@ -1250,6 +1432,7 @@ public class ShotsMod {
             stepAt = System.nanoTime();
         }
         measure();
+        turn();
         try {
             bot();
             seekLid();

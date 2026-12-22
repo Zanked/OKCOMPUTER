@@ -124,5 +124,14 @@ public final class Notifs {
         return OsDraw.tr("os.retrotech.nc.days", s / 86400);
     }
 
+    /** Совсем коротко, для телефона: «5м», «2ч», «3д»; пустая строка — только что. */
+    public static String agoShort(long at) {
+        long s = (System.currentTimeMillis() - at) / 1000;
+        if (s < 60) return "";
+        if (s < 3600) return OsDraw.tr("os.retrotech.nc.s.min", s / 60);
+        if (s < 86400) return OsDraw.tr("os.retrotech.nc.s.hours", s / 3600);
+        return OsDraw.tr("os.retrotech.nc.s.days", Math.min(99, s / 86400));
+    }
+
     private Notifs() {}
 }

@@ -3,6 +3,35 @@
 непрозрачные, потом полупрозрачные."""
 from bake import *
 import struct,time,sys
+def sliced(tr,step):
+    """треугольники (n,3,5) разрезать плоскостями z = k*step: мир в игре гнётся по вершинам, и длинный лист рядом с короткими
+    кусками иначе прогнулся бы по-своему — между ними видна щель"""
+    out=[]
+    for t in np.asarray(tr,np.float64):
+        k0=int(np.floor(t[:,2].min()/step+1e-4));k1=int(np.ceil(t[:,2].max()/step-1e-4))
+        if k1-k0<2:out.append(t);continue
+        for k in range(k0,k1):
+            p=list(t)
+            for z,s in((k*step,1),((k+1)*step,-1)):
+                q=[]
+                for i in range(len(p)):
+                    a,b=p[i],p[(i+1)%len(p)];da=(a[2]-z)*s;db=(b[2]-z)*s
+                    if da>=-1e-6:q.append(a)
+                    if da>1e-6 and db<-1e-6 or da<-1e-6 and db>1e-6:c=a+(b-a)*(da/(da-db));c[2]=z;q.append(c)
+                p=q
+                if len(p)<3:break
+            for i in range(1,len(p)-1):out.append(np.array([p[0],p[i],p[i+1]]))
+    return np.array(out,np.float32).reshape(-1,3,5)
+def rewrite(binf,step,want):
+    """то же для готового файла: want(имя) — какие детали резать"""
+    b=open(binf,'rb').read();n,w,h=struct.unpack_from('<iii',b,4);p=16;o=bytearray(b[:16]);was=now=0
+    for _ in range(n):
+        k,=struct.unpack_from('<H',b,p);q=p+2+k+12;name=b[p+2:p+2+k].decode();o+=b[p:q];p=q
+        for _ in range(2):
+            c,=struct.unpack_from('<i',b,p);t=np.frombuffer(b,'<f4',c*5,p+4).reshape(-1,3,5);p+=4+c*20;was+=len(t)
+            if want(name) and len(t):t=sliced(t,step)
+            now+=len(t);o+=struct.pack('<i',len(t)*3)+t.astype('<f4').tobytes()
+    open(binf,'wb').write(o);print(binf.split('/')[-1],'треугольников',was,'->',now,'файл',len(o)//1024,'KB')
 class Mesh:
     def __init__(s,new,lamps,size=1024,**light):s.new=new;s.at=Atlas(size,size);s.size=size;s.parts=[];s.lamps=lamps;s.light=light;s.t0=time.time()
     def baker(s,lamps=None):return Baker(s.at,s.lamps if lamps is None else lamps,**s.light)

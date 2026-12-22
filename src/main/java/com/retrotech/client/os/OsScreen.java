@@ -755,7 +755,7 @@ public class OsScreen extends Screen {
             return true;
         }
         if (windows.click(x, y)) return true;
-        if (disc.clickIcon(x, y)) return true;
+        if (disc.press(x, y)) return true;
         widgets.press(x, y);
         return true;
     }
@@ -801,6 +801,7 @@ public class OsScreen extends Screen {
         int[] p = at(gx, gy);
         if (p == null) return true;
         if (shell.drag(p[0], p[1])) return true;
+        if (disc.drag(p[0], p[1])) return true;
         if (widgets.drag(p[0], p[1])) return true;
         if (launchpad.visible()) return true;
         windows.drag(p[0], p[1]);
@@ -816,6 +817,7 @@ public class OsScreen extends Screen {
             return true;
         }
         shell.release(x, y);
+        disc.release();
         widgets.release(x, y);
         windows.release();
         return true;

@@ -14,11 +14,12 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * Диск в дисководе: значок на рабочем столе справа вверху и карточка «Играть / Извлечь». Карточка сама открывается,
- * когда диск только что вставили. Без диска здесь ничего не рисуется.
+ * Диск в дисководе: значок на рабочем столе и карточка «Играть / Извлечь». Значок живёт справа вверху, его можно
+ * перетащить; если на его месте виджет — сам отъезжает на ближайшее свободное. Карточка сама открывается, когда диск
+ * только что вставили. Без диска здесь ничего не рисуется.
  */
 final class DiscTray {
-    private static final int IX = W - 62, IY = 20, IW = 56, IH = 54;
+    private static final int HOME_X = W - 62, HOME_Y = 20, IW = 56, IH = 54;
     private static final int PAD = 12, TEXT_W = 142;
 
     private final OsScreen os;
@@ -28,6 +29,12 @@ final class DiscTray {
     private boolean open;
     private long openAt;
     private long autoUntil;
+    /** Место значка: где стоит, где нарисован сейчас (едет плавно) и для какой раскладки стола посчитано. */
+    private int ix = HOME_X, iy = HOME_Y, desk = Integer.MIN_VALUE;
+    private float ax = HOME_X, ay = HOME_Y;
+    private long movedAt;
+    private boolean pressed, dragged;
+    private int pressX, pressY, offX, offY;
 
     DiscTray(OsScreen os) {
         this.os = os;
@@ -53,11 +60,41 @@ final class DiscTray {
         autoUntil = System.nanoTime() + 180_000_000_000L;            // сначала ОС грузится, потом игрок снимает блокировку
     }
 
+    // ------------------------------------------------------------------ место на столе
+    /** Ближайшее к (x, y) место, где значок ничего не закрывает; весь стол занят — остаётся там, где просили. */
+    private static int[] free(int x, int y) {
+        if (!Desk.overlaps(null, x, y, IW, IH)) return new int[] {x, y};
+        int[] s = Desk.freeSpot(null, x, y, IW, IH);
+        return s != null ? s : new int[] {x, y};
+    }
+
+    /** Место под курсором, куда значок встанет, если отпустить: по той же сетке, что и виджеты. */
+    private int[] landing() {
+        return free(Math.max(4, Math.min(W - 4 - IW, Math.round(ax / 4) * 4)), Math.max(Desk.TOP, Math.min(Desk.BOTTOM - IH, Math.round(ay / 4) * 4)));
+    }
+
+    private void place(boolean jump) {
+        if (desk != Desk.version) {
+            desk = Desk.version;
+            int[] want = Desk.disc(IW, IH), at = want == null ? free(HOME_X, HOME_Y) : free(want[0], want[1]);
+            ix = at[0];
+            iy = at[1];
+        }
+        long now = System.nanoTime();
+        float k = 1 - (float) Math.exp(-Math.min(0.1, (now - movedAt) / 1e9) * 14);
+        movedAt = now;
+        if (dragged) return;
+        ax = jump || Math.abs(ix - ax) < 0.5F ? ix : ax + (ix - ax) * k;
+        ay = jump || Math.abs(iy - ay) < 0.5F ? iy : ay + (iy - ay) * k;
+    }
+
     // ------------------------------------------------------------------ значок на столе
     void renderIcon(GuiGraphics g, int mx, int my) {
         OsAddons.Program p = programOf(stack());
         String id = p == null ? "" : p.id();
-        if (!id.equals(shown)) {
+        boolean fresh = !id.equals(shown);
+        if (fresh) {
+            pressed = dragged = false;
             shown = id;
             shownAt = System.nanoTime();
             if (p == null) open = false;
@@ -67,20 +104,27 @@ final class DiscTray {
             if (System.nanoTime() < autoUntil) openCard();
             autoUntil = 0;
         }
-        boolean over = in(IX, IY, IW, IH, mx, my);
-        float hv = Anim.to(Anim.key(IX, IY, 40), over, 1);
-        if (hv > 0.02F) rect(g, IX, IY, IW, IH, 4, Theme.alpha(0xFFFFFFFF, (int) (50 * hv)));
+        place(fresh);
+        if (dragged) {
+            int[] at = landing();
+            rect(g, at[0], at[1], IW, IH, 4, 0x30FFFFFF);
+            outline(g, at[0], at[1], IW, IH, 4, 0x80FFFFFF);
+        }
+        int x = Math.round(ax), y = Math.round(ay);
+        boolean over = dragged || in(x, y, IW, IH, mx, my);
+        float hv = Anim.to(Anim.key(HOME_X, HOME_Y, 40), over, 1);
+        if (hv > 0.02F) rect(g, x, y, IW, IH, 4, Theme.alpha(0xFFFFFFFF, (int) (50 * hv)));
         float pop = Anim.easeOutBack((System.nanoTime() - shownAt) / 1e9F / 0.4F);
         float sc = 0.4F + 0.6F * pop;
-        int cx = IX + IW / 2;
+        int cx = x + IW / 2;
         g.pose().pushPose();
-        g.pose().translate(cx - 14 * sc, IY + 4 + 14 * (1 - sc), 0);
+        g.pose().translate(cx - 14 * sc, y + 4 + 14 * (1 - sc), 0);
         Glass.appIcon(g, p.icon(), 0, 0, sc);
         g.pose().popPose();
         String t = tr(p.title());
         int cut = t.length() > 9 ? split(t) : -1;
-        label(g, cut < 0 ? t : t.substring(0, cut), cx, IY + 35);
-        if (cut >= 0) label(g, t.substring(cut + 1), cx, IY + 44);
+        label(g, cut < 0 ? t : t.substring(0, cut), cx, y + 35);
+        if (cut >= 0) label(g, t.substring(cut + 1), cx, y + 44);
     }
 
     /** Подпись под значком: белая с тенью, чтобы читалась на любых обоях. */
@@ -97,16 +141,41 @@ final class DiscTray {
         return best;
     }
 
-    boolean clickIcon(int x, int y) {
-        if (shown.isEmpty() || !in(IX, IY, IW, IH, x, y)) return false;
-        os.click();
-        openCard();
+    /** Нажали на значок: отпустят на месте — откроется карточка, потянут — поедет за мышью. */
+    boolean press(int x, int y) {
+        pressed = dragged = false;
+        if (shown.isEmpty() || !in(ix, iy, IW, IH, x, y)) return false;
+        pressed = true;
+        pressX = x;
+        pressY = y;
+        offX = x - ix;
+        offY = y - iy;
         return true;
+    }
+
+    boolean drag(int x, int y) {
+        if (!pressed || shown.isEmpty()) return false;
+        if (Math.abs(x - pressX) > 3 || Math.abs(y - pressY) > 3) dragged = true;
+        if (dragged) {
+            ax = x - offX;
+            ay = y - offY;
+        }
+        return true;
+    }
+
+    void release() {
+        if (!pressed) return;
+        pressed = false;
+        os.click();
+        if (dragged) {
+            dragged = false;
+            Desk.disc(landing());
+        } else openCard();
     }
 
     List<MenuItem> menu(int x, int y) {
         OsAddons.Program p = programOf(stack());
-        if (p == null || !in(IX, IY, IW, IH, x, y)) return null;
+        if (p == null || !in(ix, iy, IW, IH, x, y)) return null;
         return List.of(MenuItem.of(tr("os.retrotech.disc.play"), OsAtlas.G_PLAY, () -> os.launch(p)),
                 MenuItem.of(tr("os.retrotech.disc.open"), OsAtlas.G_INFO, this::openCard), MenuItem.SEP,
                 MenuItem.of(tr("os.retrotech.disc.eject"), OsAtlas.G_BOX, this::eject));

@@ -6,6 +6,7 @@ import com.retrotech.client.music.Library;
 import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.Desk;
 import com.retrotech.client.os.Notifs;
+import com.retrotech.client.os.apps.Wrap;
 import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.WorldInfo;
 import com.retrotech.client.os.gen.OsAtlas;
@@ -370,18 +371,24 @@ final class PhoneOs {
             int tw = width(time, true) * scale;
             textBig(g, time, W / 2 - tw / 2 + 1, dy + 38, 0x33000000, scale, true, W);
             textBig(g, time, W / 2 - tw / 2, dy + 37, WHITE, scale, true, W);
-            // уведомления: до двух последних
+            // уведомления: до двух последних. Время — под значком: рядом с заголовком ему не хватает места
             List<Notifs.Notif> list = prefs().lockNotes ? Notifs.all() : List.of();
-            int ny = dy + 72;
+            int ny = dy + 71;
             for (int i = 0; i < Math.min(2, list.size()); i++) {
                 Notifs.Notif n = list.get(i);
-                rect(g, 5, ny, W - 10, 26, 6, 0x59FFFFFF);
-                outline(g, 5, ny, W - 10, 26, 6, 0x40FFFFFF);
-                com.retrotech.client.os.Glass.appIcon(g, n.icon, 9, ny + 6, 0.5F);        // значок приложения 14 px
-                text(g, n.title.isEmpty() ? n.app : n.title, 9 + 18, ny + 4, WHITE, true, W - 46);
-                text(g, n.body, 9 + 18, ny + 14, SOFT, false, W - 40);
-                textRight(g, Notifs.ago(n.at), W - 9, ny + 4, DIM, false, 30);
-                ny += 29;
+                List<String> body = n.body.isEmpty() ? List.of() : Wrap.clamp(n.body.replace('\n', ' '), W - 37, false, 2);
+                int h = body.size() > 1 ? 33 : 29;
+                rect(g, 5, ny, W - 10, h, 6, 0x59201038);                      // тёмное стекло: белый текст читается на любых обоях
+                rect(g, 5, ny, W - 10, h, 6, 0x26FFFFFF);
+                outline(g, 5, ny, W - 10, h, 6, 0x40FFFFFF);
+                com.retrotech.client.os.Glass.appIcon(g, n.icon, 9, ny + 4, 0.5F);        // значок приложения 14 px
+                String ago = Notifs.agoShort(n.at);
+                if (ago.isEmpty()) disc(g, 14, ny + 21, 4, 0xFF7CF29A);                    // только что — зелёная точка
+                else textCentered(g, ago, 16, ny + 20, SOFT, false, 20);
+                int ty = ny + (body.size() > 1 ? 3 : body.isEmpty() ? 11 : 6);
+                text(g, n.title.isEmpty() ? n.app : n.title, 27, ty, WHITE, true, W - 37);
+                for (String line : body) text(g, line, 27, ty += 10, SOFT, false, W - 37);
+                ny += h + 2;
             }
             // подсказка и полоска «домой»
             float pulse = 0.6F + 0.4F * (float) Math.sin((System.nanoTime() - openedAt) / 4e8);

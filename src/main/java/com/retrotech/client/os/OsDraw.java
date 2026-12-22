@@ -376,8 +376,23 @@ public final class OsDraw {
         return t.width;
     }
 
+    /** Подсматривает за каждой нарисованной строкой: так проверки находят подписи, которые налезли друг на друга. */
+    public interface Probe {
+        void text(String s, float x0, float y0, float x1, float y1);
+    }
+
+    /** null — никто не смотрит (так всегда, кроме проверок). */
+    public static Probe probe;
+
+    private static void watch(GuiGraphics g, Line t, int x, int y) {
+        org.joml.Matrix4f m = g.pose().last().pose();
+        org.joml.Vector3f a = m.transformPosition(x, y, 0, new org.joml.Vector3f()), b = m.transformPosition(x + t.width - 1, y + 7, 0, new org.joml.Vector3f());
+        probe.text(t.text, a.x, a.y, b.x, b.y);
+    }
+
     private static void draw(GuiGraphics g, Line t, int x, int y, int color) {
         color = faded(color);
+        if (probe != null && (color >>> 24) > 40) watch(g, t, x, y);
         SpriteBatch.flush();
         if ((color >>> 24) > 4) g.drawString(font(), t.comp, x, y, color, false);
     }

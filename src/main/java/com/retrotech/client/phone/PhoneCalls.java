@@ -82,11 +82,13 @@ final class PhoneCalls implements PhoneApp {
                 boolean over = in(0, y, W, rh, mx, my);
                 if (over) fill(g, 0, y, W, rh, Theme.HOVER);
                 face(g, r.name(), 7, y + 3, 14);
-                text(g, r.name(), 26, y + 2, r.kind() == 2 ? RED : Theme.TEXT, true, W - 62);
+                String ago = Notifs.ago(r.at());
+                int aw = width(ago, false);
+                text(g, r.name(), 26, y + 2, r.kind() == 2 ? RED : Theme.TEXT, true, W - 37 - aw);
                 String kind = tr("os.retrotech.call.k." + (r.kind() == 0 ? "out" : r.kind() == 1 ? "in" : "missed"));
                 if (r.secs() > 0) kind += " · " + ClientCalls.clock(r.secs());
-                text(g, kind, 26, y + 11, Theme.TEXT2, false, W - 62);
-                textRight(g, Notifs.ago(r.at()), W - 7, y + 6, Theme.TEXT3, false, 34);
+                text(g, kind, 26, y + 11, Theme.TEXT2, false, W - 37 - aw);
+                textRight(g, ago, W - 7, y + 6, Theme.TEXT3, false, aw + 2);
                 fill(g, 26, y + rh - 1, W - 26, 1, Theme.SEP);
                 String n = r.name();
                 hits.add(new Hit(0, y, W, rh, () -> call(n)));

@@ -51,3 +51,4 @@ for coat in WHO:
     for n,only in(('body',['body']),('head',['head','ear_l','ear_r']),('arm_l',['arm_l']),('arm_r',['arm_r'])):add(f'{coat}_c{n}',mk(cat,coat,only,False,{'arm_l':(1.5,0,0),'arm_r':(1.5,0,0)},('cap','bag')),pv[n][1],bk)
     for n in('leg_l','leg_r'):add(f'{coat}_c{n}',mk(cat,coat,[n],False),pv[n][1],bk)
 M.write(OUT+'courier/courier.bin',OUT+'textures/courier/scene.png')
+rewrite(OUT+'courier/courier.bin',2.,lambda n:'_seg' in n or n.startswith('neon_mir') or n=='neon_road')      # дорога гнётся вся одинаково

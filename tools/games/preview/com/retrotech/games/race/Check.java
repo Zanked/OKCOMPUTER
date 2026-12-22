@@ -9,7 +9,7 @@ import java.util.*;
 
 /**
  * Проверки «Кото-ралли»: тексты, кнопки, трассы без дыр, езда ботов, комнаты и сеть с задержками, случайная игра, скорость.
- * usage: run.sh race.Check [texts|buttons|holes|bots|net|fuzz|speed …]
+ * usage: run.sh race.Check [texts|buttons|holes|cracks|bots|net|fuzz|speed …]
  */
 public final class Check {
     static Model md;
@@ -571,6 +571,63 @@ public final class Check {
         }
     }
 
+    static void cracks(String res) throws Exception {
+        FakeHost h = new FakeHost(new File(res + "/lang"), "race", true);
+        SoftStage st = new SoftStage(md, new File(res + "/textures/race/scene.png"), new File(res + "/textures/ui.png"));
+        View v = new View(md, h);
+        for (int c = 0; c < 6; c++) {
+            while (!v.ready(c)) Thread.sleep(2);
+            v.reset();
+            int blue = v.world().sky;
+            st.skip = id -> id == blue;                              // без неба щели между кусками видно сразу
+            st.hunt = true;
+            st.top = 150;
+            int[] looks = new int[6];
+            for (int i = 0; i < 6; i++) looks[i] = Look.of(i, i, i, 0, i);
+            Session.Local s = new Session.Local(new Match.Setup(Mode.RACE, c, new byte[] {2, 0, 0, 0, 0, 0}, looks, 1, 3, 9), new int[0], new Race.Events() {});
+            Race r = s.match.race;
+            while (r.tick < 30) s.advance(1 / 60F);
+            Kart k = r.karts[0];
+            int shots = 0, bad = 0, parts = 0, tris = 0;
+            for (int w = 0; w < r.course.ways.length; w++) {
+                Course.Way way = r.course.ways[w];
+                for (float d = 1; d < way.len - 1; d += 3.1F) for (int side = -1; side <= 1; side += 2) {
+                    float t = d / way.ds;
+                    k.way = w;
+                    k.t = t;
+                    k.lat = side * way.hw[way.at(Math.round(t))] * 0.7F;
+                    k.x = way.px(t, k.lat);
+                    k.z = way.pz(t, k.lat);
+                    k.y = Math.max(way.mix(way.y, t), r.course.ground(w, t, k.lat));
+                    k.h = k.m = way.yaw(t) + side * 0.25F;
+                    k.v = 16;
+                    k.air = false;
+                    k.hurt = 0;
+                    k.remember();
+                    Cam cam = new Cam();
+                    Session.Pose p = new Session.Pose();
+                    Session.blend(k, 1, p);
+                    Chase e = new Chase();
+                    e.behind = shots % 5 == 4;
+                    e.follow(cam, p, k, r.course, v.world().far, 1 / 60F, 0);
+                    v.draw(st, cam, s, looks, true);
+                    st.end();
+                    int n = st.cracks;
+                    if (n > 2) {
+                        if (bad++ < 3) {
+                            System.out.println("  щель " + n + " точек: " + Course.IDS[c] + ", линия " + w + ", метр " + d + ", сторона " + side);
+                            st.save("/tmp/crack_" + Course.IDS[c] + "_" + bad + ".png", 2);
+                        }
+                    }
+                    shots++;
+                    parts = Math.max(parts, st.parts);
+                    tris = Math.max(tris, st.tris);
+                }
+            }
+            System.out.println("race: " + Course.IDS[c] + " — кадров " + shots + ", со щелями " + bad + ", деталей до " + parts + ", треугольников до " + tris);
+        }
+    }
+
     // ------------------------------------------------------------------ боты
     /** Боты доезжают на всех трассах, никто не застревает, сильные быстрее слабых, повтор совпадает шаг в шаг. */
     static void bots() {
@@ -842,6 +899,7 @@ public final class Check {
         if (all || what.contains("texts")) Trial.texts(a[0], "race", Check::make, Check::tour);
         if (all || what.contains("buttons")) buttons(a[0]);
         if (all || what.contains("holes")) holes(a[0]);
+        if (what.contains("cracks")) cracks(a[0]);
         if (all || what.contains("bots")) bots();
         if (all || what.contains("net")) network(all ? 10 : 30);
         if (all || what.contains("fuzz")) fuzz(a[0], all ? 400_000 : 1_000_000);

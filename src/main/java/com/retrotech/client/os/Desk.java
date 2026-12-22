@@ -43,6 +43,8 @@ public final class Desk {
         /** Приложения аддонов, которые уже показывались в доке: убрал — сами больше не возвращаются. */
         List<String> seen = new ArrayList<>();
         boolean seeded, wifiOff;
+        /** Куда игрок перетащил значок диска; пусто — справа вверху. */
+        Integer discX, discY;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -219,6 +221,19 @@ public final class Desk {
             }
         }
         return out;
+    }
+
+    /** Где игрок хочет видеть значок диска w x h; null — не двигал. */
+    static int[] disc(int w, int h) {
+        Data q = d();
+        if (q.discX == null || q.discY == null) return null;
+        return new int[] {Math.max(4, Math.min(OsDraw.W - 4 - w, q.discX)), Math.max(TOP, Math.min(BOTTOM - h, q.discY))};
+    }
+
+    static void disc(int[] at) {
+        d().discX = at[0];
+        d().discY = at[1];
+        changed();
     }
 
     public static void reload() {

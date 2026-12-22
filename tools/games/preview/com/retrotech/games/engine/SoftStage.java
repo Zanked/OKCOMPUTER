@@ -40,6 +40,41 @@ public final class SoftStage implements Stage {
         }
     }
 
+    /** Какие детали не рисовать: без неба щели между кусками земли видны сразу. */
+    public java.util.function.IntPredicate skip = id -> false;
+
+    /**
+     * Щели: пустые точки (без неба — розовые), у которых в паре точек по обе стороны одна и та же поверхность — на близкой
+     * глубине. Просветы между далёкими друг от друга предметами не в счёт.
+     */
+    public int cracks;
+    /** Считать щели в каждом кадре, как только готово 3D. */
+    public boolean hunt;
+    /** С какой строки экрана искать: выше дороги просветы между флажками и ветками — это нормально. */
+    public int top;
+
+    private int hunt() {
+        boolean mark = true;
+        int n = 0;
+        int[] was = rgb.clone();
+        for (int y = Math.max(3, top); y < H - 3; y++) for (int x = 3; x < W - 3; x++) {
+            if (was[y * W + x] != 0xFFFF00FF) continue;
+            boolean hit = false;
+            for (int[] d : new int[][] {{1, 0}, {0, 1}}) {
+                int a = 0, b = 0;
+                for (int k = 1; k <= 3 && a == 0; k++) if (was[(y - d[1] * k) * W + x - d[0] * k] != 0xFFFF00FF) a = k;
+                for (int k = 1; k <= 3 && b == 0; k++) if (was[(y + d[1] * k) * W + x + d[0] * k] != 0xFFFF00FF) b = k;
+                if (a == 0 || b == 0 || a + b > 4) continue;
+                float za = zb[(y - d[1] * a) * W + x - d[0] * a], zc = zb[(y + d[1] * b) * W + x + d[0] * b];
+                hit |= Math.abs(za - zc) < 0.06F * Math.min(za, zc);
+            }
+            if (!hit) continue;
+            n++;
+            if (mark) rgb[y * W + x] = 0xFF00FF00;
+        }
+        return n;
+    }
+
     /** Ничего не рисовать (пока игра просто проматывается к нужному месту). */
     public boolean off;
     /** Статистика кадра: деталей, треугольников, картинок интерфейса. */
@@ -114,7 +149,7 @@ public final class SoftStage implements Stage {
 
     @Override
     public void part(int id, float[] m, int color, boolean blend) {
-        if (off) return;
+        if (off || skip.test(id)) return;
         boolean far = id >= LAND;
         Model md = far ? land : this.md;
         int[] scene = far ? landTex : this.scene;
@@ -235,7 +270,9 @@ public final class SoftStage implements Stage {
     }
 
     @Override
-    public void end() {}
+    public void end() {
+        if (hunt && !off) cracks = hunt();
+    }
 
     @Override
     public void glyph(int u, int v, int gw, int gh, float x, float y, float w, float h, int color) {

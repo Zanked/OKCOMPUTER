@@ -149,7 +149,7 @@ final class GameProgram implements OsProgram, Host {
         if (motor != null) motor.leave();
         music = motor = null;
         stage.close();
-        for (String s : sheets.keySet()) mc.getTextureManager().release(sheet(s));
+        sheets.forEach((s, f) -> f.thenRunAsync(() -> mc.getTextureManager().release(sheet(s)), mc));     // какая ещё читается — уберём, как дочитает
         sheets.clear();
     }
 

@@ -133,7 +133,7 @@ final class Hud {
     void place(Session s, int seat, int x, int y) {
         Race r = s.match.race;
         Kart q = r.karts[seat];
-        int n = r.mode == Mode.KNOCK || r.mode == Mode.BOMB ? r.alive() : count(r), p = Math.min(q.place, 5);
+        int n = (r.mode == Mode.KNOCK || r.mode == Mode.BOMB) && !q.out ? r.alive() : count(r), p = Math.min(q.place, 5);
         String big = Integer.toString(q.place + 1), of = "/" + n, word = host.tr("hud.place");
         int up = Math.round(4 * sin(jump[seat] * Trig.PI));
         ui.plate(x, y, 26 + Math.max(width(of, true), width(word, false)) + 6, 22);

@@ -84,7 +84,9 @@ public class ShotsMod {
             step("open again", this::use);
             until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
             until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
-            wait(2, () -> key(GLFW.GLFW_KEY_ESCAPE));
+            wait(2, () -> key(GLFW.GLFW_KEY_ENTER));                   // из карточки диска Esc закрыл бы весь компьютер — выходим через игру
+            until("title", () -> "TITLE".equals(screen()), 20, () -> {});
+            wait(1, () -> key(GLFW.GLFW_KEY_ESCAPE));
             wait(1, () -> os().openId("games"));
             wait(1.0, () -> shot("shop"));
             step("choose", () -> window(74 + 312 - 12 - 11 + 2, 24 + 128 - 13 + 2));

@@ -23,7 +23,8 @@ final class View {
     private static final class Body {
         float wheel, steer, pitch, roll, slide, squash = 1, bounce, twist, blink, glad, sad, flame, carton, vac, tail, smoke, spark, loops, flip, dust;
         int flameKind = 1;
-        boolean trail;
+        /** После беды карт мигает, пока его нельзя задеть. */
+        boolean trail, dazed;
         float lx, lz, rx, rz, ty;
     }
 
@@ -63,7 +64,7 @@ final class View {
     private CompletableFuture<Scenery> loading;
     private int wanted = -1;
     /** Каким светом залито всё сейчас. */
-    private float lr = 1, lg = 1, lb = 1;
+    private float lr = 1, lg = 1, lb = 1, la = 1;
     /** Скрыть своего призрака и чужие карты в заезде на время. */
     Ghost ghost;
 
@@ -278,6 +279,7 @@ final class View {
         }
         b.sad = 1.6F;
         b.glad = 0;
+        b.dazed = true;
         if (type == Kart.FALL) return;
         for (int i = 0; i < 7; i++) {
             float a = i * 0.9F;
@@ -405,6 +407,7 @@ final class View {
         for (int i = 0; i < SEATS; i++) {
             Kart k = s.kart(i);
             if (!k.here || k.out) continue;
+            if (k.safe == 0 && k.hurt == 0) cars[i].dazed = false;
             car(cars[i], k, r, dt);
             for (int j = 0; j < n; j++) effects(cars[i], k, r.course, r.course.ways[k.way]);
         }
@@ -513,7 +516,7 @@ final class View {
     // ------------------------------------------------------------------ рисование
     private int lit(int c) {
         int r = Math.min(255, Math.round((c >> 16 & 255) * lr)), g = Math.min(255, Math.round((c >> 8 & 255) * lg)), b = Math.min(255, Math.round((c & 255) * lb));
-        return c & 0xFF000000 | r << 16 | g << 8 | b;
+        return Math.round((c >>> 24) * la) << 24 | r << 16 | g << 8 | b;
     }
 
     private void light(Scenery w) {
@@ -600,7 +603,7 @@ final class View {
         gates(c, r, cam);
         things(c, r, cam, s.part);
         for (int i = 0; i < SEATS; i++) racer(s, i, looks[i], cam, r);
-        if (ghost != null && r.tick > 0) spirit(ghost, now, cam);
+        if (ghost != null && r.tick > 0) spirit(ghost, now, cam, s);
         lights(c, r, cam, now);
         pulse = false;
         for (Puff p : puffs) {
@@ -764,8 +767,9 @@ final class View {
     private void portal(Way w, float t, boolean open, Cam cam) {
         float x = w.px(t, 0), z = w.pz(t, 0), y = w.mix(w.y, t);
         if (!cam.sees(x, y + 1.4F, z, 3)) return;
-        float k = open ? 1 + 0.05F * sin(time * 5) : 0.62F;
-        far.put(world.id(open ? "portal" : "portal_off")).move(x, y + 1.4F, z).rotY(w.yaw(t)).rotZ(open ? time * 2.4F : 0).scale(k, k, 1).move(0, -1.4F, 0);
+        float k = open ? 1 + 0.05F * sin(time * 5) : 0.62F, near = dist(cam, x, z);
+        int id = world.id(open ? "portal" : "portal_off");       // камера догоняет карт: круг перед ней тает, чтобы не заслонял
+        (near > 7 ? far.put(id) : spirits.put(id, Ui.alpha(0xFFFFFFFF, Math.max(0, (near - 2.5F) / 4.5F)))).move(x, y + 1.4F, z).rotY(w.yaw(t)).rotZ(open ? time * 2.4F : 0).scale(k, k, 1).move(0, -1.4F, 0);
         if (open && pulse && fx.rnd.nextInt(3) == 0) fx.add(Fx.PLUS, x + r(fx.rnd, 2), y + 1.4F + r(fx.rnd, 1.8F), z + r(fx.rnd, 1), 0, 0.8F, 0, 0.6F, fx.rnd.nextBoolean() ? 0xFFFF9CE0 : 0xFFC8A0FF, 0);
     }
 
@@ -819,8 +823,11 @@ final class View {
         float d = dist(cam, pose.x, pose.z);
         if (!cam.sees(pose.x, pose.y + 0.8F, pose.z, 2.2F)) return;
         boolean near = d < 24, up = k.hurt == Kart.FALL && k.hurtT <= BACK_T - 26;
-        if (k.safe > 0 && k.hurt == 0 && !k.tube && k.vac == 0 && (int) (time * 14) % 2 == 0) return;
         place(k, b, pose);
+        if (b.dazed && k.safe > 0 && k.hurt == 0 && (int) (time * 12) % 2 == 0) {
+            kart(spirits, look, b, b.wheel, near, 2, 0);
+            return;
+        }
         boolean hurt = k.hurt != 0 || b.sad > 0 || k.flat > 0;
         int face = hurt ? 2 : b.glad > 0 || k.boost > 0 ? 3 : b.blink < 0.13F ? 1 : 0;
         kart(main, look, b, b.wheel, near, face, k.done ? 1 : 0);
@@ -881,8 +888,11 @@ final class View {
     }
 
     /** Призрак лучшего заезда. */
-    private void spirit(Ghost g, float now, Cam cam) {
+    private void spirit(Ghost g, float now, Cam cam, Session s) {
+        s.pose(s.seat, pose);
+        float mx = pose.x, mz = pose.z;
         if (!g.at(now, pose) || !cam.sees(pose.x, pose.y + 0.8F, pose.z, 2) || dist(cam, pose.x, pose.z) < 1.2F) return;
+        la = Math.max(0.25F, Math.min(1, (float) Math.hypot(pose.x - mx, pose.z - mz) / 2 - 0.3F));                 // едет колесо в колесо — почти не видно
         base.at(pose.x, pose.y, pose.z).rotY(pose.h);
         float a = lr, b = lg, c = lb;
         lr = 0.95F;
@@ -892,6 +902,7 @@ final class View {
         lr = a;
         lg = b;
         lb = c;
+        la = 1;
     }
 
     private final Body blank = new Body();

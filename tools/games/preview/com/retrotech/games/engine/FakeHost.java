@@ -58,6 +58,16 @@ public class FakeHost implements Host {
         log.add(String.format(java.util.Locale.ROOT, "%.3f %s %.2f %.2f", now, s, volume, pitch));
     }
 
+    private float hum, tone;
+
+    @Override
+    public void motor(float volume, float pitch) {
+        if (Math.abs(volume - hum) < 0.004F && Math.abs(pitch - tone) < 0.01F) return;
+        hum = volume;
+        tone = pitch;
+        log.add(String.format(java.util.Locale.ROOT, "%.3f MOTOR %.3f %.3f", now, volume, pitch));
+    }
+
     @Override
     public void music(Track t) {
         if (t != track) log.add(String.format(java.util.Locale.ROOT, "%.3f MUSIC %s", now, t));

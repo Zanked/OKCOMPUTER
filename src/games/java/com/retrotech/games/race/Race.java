@@ -182,6 +182,15 @@ final class Race {
         return (int) ((rng >>> 33) % n);
     }
 
+    /** Проверкам: подсмотреть, что нажал бы бот, не потратив случайных чисел гонки. */
+    long dice() {
+        return rng;
+    }
+
+    void dice(long v) {
+        rng = v;
+    }
+
     /** Гонка на время, а не на круги. */
     boolean timed() {
         return mode == Mode.FISH;
@@ -1151,16 +1160,25 @@ final class Race {
         for (int i = 0; i < SEATS; i++) karts[order[i]].place = i;
     }
 
-    /** Боты подстраиваются под лучшего человека, но совсем чуть-чуть: гонка остаётся честной. */
+    /**
+     * Боты держатся вокруг лучшего человека, чтобы всегда было кого догонять и от кого уходить: первому боту положено быть
+     * чуть впереди, последнему — чуть позади. Котята поддаются заметно, гонщики — почти нет.
+     */
+    private static final float[][] GOAL = {{0, -8, -18, -28, -40}, {18, 6, -6, -16, -28}, {8, 0, -8, -16, -24}};
+    private static final float[] EASE = {0.36F, 0.28F, 0.10F}, PUSH = {0.03F, 0.03F, 0.01F};
+
     private void pace() {
         float man = Float.NEGATIVE_INFINITY;
         for (Kart k : karts) if (!k.out && !k.done && bots[k.seat] == null) man = Math.max(man, k.prog);
-        for (Kart k : karts) {
-            if (bots[k.seat] == null || k.out) continue;
-            float want = bots[k.seat].speed();
-            if (man > Float.NEGATIVE_INFINITY && laps()) {
-                float d = k.prog - man;
-                want *= d > 0 ? 1 - Math.min(level == 2 ? 0.03F : 0.06F, d * 0.0011F) : 1 + Math.min(0.04F, -d * 0.0009F);
+        boolean near = man > Float.NEGATIVE_INFINITY && (laps() || mode == Mode.KNOCK);
+        int n = 0;
+        for (int s : order) {
+            Kart k = karts[s];
+            if (bots[s] == null || k.out) continue;
+            float want = bots[s].speed();
+            if (near) {
+                float d = k.prog - man - GOAL[level][Math.min(4, n++)];
+                want *= d > 0 ? 1 - Math.min(EASE[level], d * EASE[level] * 0.045F) : 1 + Math.min(PUSH[level], -d * 0.0012F);
             }
             k.pace += (want - k.pace) * 0.1F;
         }

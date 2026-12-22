@@ -34,6 +34,10 @@ final class Bot {
         base = level == 0 ? 0.945F + r.random(30) / 1000F : level == 1 ? 0.975F + r.random(25) / 1000F : 0.995F + r.random(20) / 1000F;
     }
 
+    boolean of(Race q) {
+        return r == q;
+    }
+
     float speed() {
         return base;
     }

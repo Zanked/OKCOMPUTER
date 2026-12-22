@@ -48,6 +48,20 @@ final class Look {
         return o;
     }
 
+    /** Друзья на одинаковых картах: у первого краска своя, следующим — ближайшая свободная, чтобы не путаться на трассе. */
+    static int[] apart(int[] looks) {
+        int used = 0;
+        int[] o = looks.clone();
+        for (int i = 0; i < o.length; i++) {
+            if (o[i] < 0) continue;
+            int p = paint(o[i]), q = p;
+            for (int n = 0; n < PAINTS && (used >> q & 1) == 1; n++) q = n;
+            used |= 1 << q;
+            if (q != p) o[i] = of(coat(o[i]), body(o[i]), wheels(o[i]), hat(o[i]), q);
+        }
+        return o;
+    }
+
     /** Число, пришедшее от чужого компьютера, — в допустимых пределах. */
     static int safe(int look) {
         return of(coat(look), body(look), wheels(look), hat(look), paint(look));

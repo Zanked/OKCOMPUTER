@@ -161,6 +161,13 @@ public final class Rooms {
         r.laps = Math.max(1, Math.min(5, laps));
     }
 
+    /** Кто на чём в этой комнате; у ботов и пустых мест −1. */
+    private static int[] looks(Room r) {
+        int[] l = new int[SEATS];
+        for (int i = 0; i < SEATS; i++) l[i] = r.seat[i] == null ? -1 : r.seat[i].look;
+        return Look.apart(l);
+    }
+
     private void join(Member m, int id, int look) {
         m.look = look;
         m.budget -= 10;
@@ -249,9 +256,7 @@ public final class Rooms {
     private void start(Member m) {
         Room r = m.room;
         if (r == null || r.host != m || r.match != null || !ready(r.kinds)) return;
-        int[] looks = new int[SEATS];
-        for (int i = 0; i < SEATS; i++) looks[i] = r.seat[i] == null ? -1 : r.seat[i].look;
-        r.match = new Match(new Match.Setup(r.mode, r.map, r.kinds.clone(), Look.cast(looks, rnd), r.level, r.laps, rnd.nextLong()), Race.QUIET);
+        r.match = new Match(new Match.Setup(r.mode, r.map, r.kinds.clone(), Look.cast(looks(r), rnd), r.level, r.laps, rnd.nextLong()), Race.QUIET);
         r.frames = r.len = 0;
         r.log = new byte[8192];
         r.swaps.clear();
@@ -381,12 +386,13 @@ public final class Rooms {
     }
 
     private void tell(Room r) {
+        int[] look = looks(r);
         for (int i = 0; i < SEATS; i++) {
             if (r.seat[i] == null) continue;
             Pack p = new Pack(S_ROOM).i32(r.id).u8(i).u8(r.host.seat).u8(r.mode.ordinal()).u8(r.map).u8(r.level).u8(r.laps).u8(r.match != null ? 1 : 0);
             for (int k = 0; k < SEATS; k++) {
                 Member q = r.seat[k];
-                p.u8(r.kinds[k]).i32(q == null ? 0 : q.look).text(q == null ? "" : q.name);
+                p.u8(r.kinds[k]).i32(q == null ? 0 : look[k]).text(q == null ? "" : q.name);
             }
             wire.send(r.seat[i].id, p.done());
         }

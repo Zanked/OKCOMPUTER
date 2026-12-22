@@ -425,7 +425,7 @@ public class ShotsMod {
         until("play", () -> phase("PLAY"), 20, this::auto);
         until("round over", () -> phase("END"), 200, () -> {});
         wait(1.8, () -> shot("bombers_win"));
-        until("podium", () -> "OVER".equals(screen()), 20, () -> {});
+        until("podium", () -> "OVER".equals(screen()), 400, () -> {});             // первый раунд может кончиться ничьей
         wait(2.5, () -> shot("bombers_over"));
         step("other game", () -> click(376, 295));
         until("select", () -> "SELECT".equals(screen()), 10, () -> {});

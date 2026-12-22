@@ -172,17 +172,20 @@ final class Link {
             }
             case S_GONE -> {
                 gone = p.u8();
+                started = false;                                 // начало и конец в одном кадре: игры уже нет
                 leaving = false;
                 room = null;
                 match = null;
             }
             case S_START -> {
-                seat = p.u8() % SEATS;
+                int me = p.u8() % SEATS;
                 Mode m = mode(p);
                 int who = p.u8();
+                long seed = p.i64();                             // сперва дочитать письмо целиком: испорченное не должно ничего сдвинуть
                 byte[] kinds = new byte[SEATS];
-                for (int i = 0; i < SEATS; i++) kinds[i] = i == seat ? Match.HERE : (who >> i & 1) == 1 ? Match.FAR : Match.NONE;
-                match = new Match(m, kinds, 0, p.i64(), ev);
+                for (int i = 0; i < SEATS; i++) kinds[i] = i == me ? Match.HERE : (who >> i & 1) == 1 ? Match.FAR : Match.NONE;
+                seat = me;
+                match = new Match(m, kinds, 0, seed, ev);
                 started = true;
                 told = false;
             }

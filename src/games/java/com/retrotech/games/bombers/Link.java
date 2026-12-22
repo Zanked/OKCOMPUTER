@@ -166,6 +166,7 @@ final class Link extends Session {
             }
             case S_GONE -> {
                 gone = p.u8();
+                started = false;                                 // начало и конец в одном кадре: игры уже нет
                 leaving = false;
                 room = null;
                 match = null;

@@ -185,7 +185,7 @@ final class StoreData {
                     List.of(r("Pixel_Fox", 5, "Drawing icons for our server", "Drew our village flag and saved it — it's instantly in Photos. Set it as my wallpaper.", 1),
                             r("Builder_Gena", 5, "Sketches before building", "I draw a house plan in pixels and then build from the picture. Fill and lines are great.", 3),
                             r("xXEnderXx", 4, "", "eraser and spray are cool but i'd like layers", 6, "Layers are planned. For now draw in steps and roll back with Ctrl+Z."))),
-            new Info("english", "Кото-школа", 0, 24, "1.0", 15, 0xFF2F7BF6, new int[] {2140, 260, 44, 9, 12},
+            new Info("english", "Кото-школа", 0, 28, "1.0", 15, 0xFF2F7BF6, new int[] {2140, 260, 44, 9, 12},
                     "Английский с котом Мурром — с самого нуля до свободной речи. 96 тем: кафе и путешествия, техника, архитектура, дизайн, игры, космос и, конечно, Майнкрафт. Больше 2600 слов с картинками, 576 уроков, вся грамматика простыми словами и 96 смешных историй. Каждое слово и фраза озвучены живым английским голосом, есть «помедленнее». Слова, которые начали забываться, сами приходят на повторение. А ещё мини-игры, экзамены, клубок за дни подряд и тридцать нарядов для Мурра.",
                     "An English course for Russian speakers: the lessons and the interface are in Russian. 96 topics from the very first words to fluency, over 2600 words, 576 lessons, 96 funny stories and a real English voice for everything.",
                     "Первая версия! Начни с нуля или проверь свой уровень. Успехи общие с телефоном и со всеми мирами.",

@@ -8,7 +8,7 @@ on:
 
 env:
   # race — короткая проверка: «Кото-ралли» и магазин; puzzles — «Сапёр» и «Судоку»; koty — «2048», «Сладкий ряд», «Котынка», «Башня», «Мурбол»; пусто — весь сценарий
-  SHOTS_ONLY: ''
+  SHOTS_ONLY: 'koty'
   OPTIONS: |
     onboardAccessibility:false
     tutorialStep:none

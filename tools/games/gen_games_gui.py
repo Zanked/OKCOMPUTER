@@ -14,39 +14,16 @@ BAYER=[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]
 def dq(v,x,y,st=8):return max(0,min(255,int(math.floor(v/st+(BAYER[y&3][x&3]+.5)/16)*st)))
 def mixt(a,b,t):return tuple(int(round(a[i]+(b[i]-a[i])*t)) for i in range(3))
 _a=Image.open(REPO+'src/main/resources/assets/retrotech/textures/gui/os/atlas.png').convert('RGBA')
-import re
-u,v=map(int,re.search(r'APP_FOOD = new Sprite\((\d+), (\d+)',open(REPO+'src/main/java/com/retrotech/client/os/gen/OsAtlas.java').read()).groups())
-SQ=[[_a.getpixel((u+x,v+y))[3]>0 for x in range(28)] for y in range(28)]                                  # та же форма плитки
-def tile28(top,bottom):
-    im=Image.new('RGBA',(28,28),(0,0,0,0));px=im.load();top,bottom=hx(top),hx(bottom)
-    for y in range(28):
-        c=mixt(top,bottom,y/27)
-        for x in range(28):
-            if SQ[y][x]:px[x,y]=(dq(c[0],x,y),dq(c[1],x,y),dq(c[2],x,y),255)
-    m=lambda x,y,c,t:px.__setitem__((x,y),(*mixt(px[x,y][:3],c,t),255))
-    for x in range(28):
-        ys=[y for y in range(28) if SQ[y][x]];m(x,ys[0],(255,)*3,.45);m(x,ys[0]+1,(255,)*3,.15);m(x,ys[-1],(0,0,0),.22)
-    for y in range(28):
-        xs=[x for x in range(28) if SQ[y][x]];m(xs[0],y,(0,0,0),.12);m(xs[-1],y,(0,0,0),.12)
-    return im
 def art(rows,pal):
     im=Image.new('RGBA',(max(map(len,rows)),len(rows)),(0,0,0,0))
     for j,r in enumerate(rows):
         for i,ch in enumerate(r):
             if ch in pal:im.putpixel((i,j),(*hx(pal[ch]),255))
     return im
-def icon28(top,bottom,motif):
-    im=tile28(top,bottom);x,y=(28-motif.width)//2,(28-motif.height)//2;sh=Image.new('RGBA',motif.size,(0,0,0,0));sh.paste((0,0,0,70),(0,0),motif.getchannel('A').point(lambda v:255 if v else 0));im.alpha_composite(sh,(x,y+1));im.alpha_composite(motif,(x,y));return im
 sys.path.insert(0,REPO+'tools')
 import icons as ICO                                                                                       # рисунки значков — общие с системой: tools/icons.py
-def tile_icon(top,bottom,m):
-    im=tile28(top,bottom);sh=Image.new('RGBA',(28,28),(0,0,0,0));sh.paste((*(int(v*.3) for v in hx(bottom)),110),(0,1),m.getchannel('A'))
-    for y in range(28):
-        for x in range(28):
-            if not SQ[y][x]:sh.putpixel((x,y),(0,0,0,0))
-    im.alpha_composite(sh);im.alpha_composite(m);return im
-S['APP']=tile_icon(*ICO.icons()['pad'])
-for i,v in enumerate(ICO.discs()):S[f'DISC_{i}']=tile_icon(*v)
+S['APP']=ICO.tile(*ICO.icons()['pad'])
+for i,v in enumerate(ICO.discs()):S[f'DISC_{i}']=ICO.tile(*v)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
 def stage(k,lang):
     s=new();static(s,lang);s.f*=k

@@ -682,18 +682,17 @@ def squircle(n=28, power=5.0):
             m[y][x] = dx ** power + dy ** power <= 1.0
     return m
 SQ = squircle()
-def tile28(top, bottom, step=8):
+def tile28(top, bottom, step=1):
     im = gradient_shape(28, 28, SQ, hexc(top), hexc(bottom), step=step, hl=False); px = im.load()
     for x in range(28):
         ys = [y for y in range(28) if SQ[y][x]]
         if not ys: continue
-        px[x, ys[0]] = mix(px[x, ys[0]], (255, 255, 255, 255), 0.45)
-        px[x, ys[0] + 1] = mix(px[x, ys[0] + 1], (255, 255, 255, 255), 0.15)
-        px[x, ys[-1]] = mix(px[x, ys[-1]], (0, 0, 0, 255), 0.22)
+        px[x, ys[0]] = mix(px[x, ys[0]], (255, 255, 255, 255), 0.28)
+        px[x, ys[-1]] = mix(px[x, ys[-1]], (0, 0, 0, 255), 0.10)
     for y in range(28):
         xs = [x for x in range(28) if SQ[y][x]]
         if not xs: continue
-        for x in (xs[0], xs[-1]): px[x, y] = mix(px[x, y], (0, 0, 0, 255), 0.12)
+        for x in (xs[0], xs[-1]): px[x, y] = mix(px[x, y], (0, 0, 0, 255), 0.04)
     return im
 def symbol(im, motif, x, y, shadow=70):
     sh = Image.new("RGBA", motif.size, (0, 0, 0, 0)); sp = sh.load(); mp = motif.load()
@@ -1114,24 +1113,16 @@ def sudoku_icon():
             if mp[x, y][3]: sp[x, y] = (110, 20, 60, 80)
     im.alpha_composite(sh, (5, 6)); im.alpha_composite(m, (5, 5)); return im
 C["app_sudoku"] = sudoku_icon()
-# Почти все значки — из tools/icons.py: один стиль, объёмный предмет без обводки (рисунки выше остались символами интерфейса)
+# Почти все значки — из tools/icons.py: один стиль, простой символ с одной мягкой тенью (рисунки выше остались символами интерфейса)
 import icons as app_icons
 ICONS = {n: v for n, v in app_icons.icons().items() if n != "pad"}
-def tinted(im, tile, k=.62):
-    """Тень предмета — тёмный тон плитки, а не чёрный."""
-    m = im.getchannel("A"); sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); c = tuple(int(v * .30) for v in hexc(tile)[:3])
-    sh.paste(Image.new("RGBA", (28, 28), c + (int(255 * k * .7),)), (0, 1), m)
-    for y in range(28):
-        for x in range(28):
-            if not SQ[y][x]: sh.putpixel((x, y), (0, 0, 0, 0))
-    return sh
 for n, (a, b, m) in ICONS.items():
-    im = tile28(a, b); im.alpha_composite(tinted(m, b)); im.alpha_composite(m); C["app_" + n] = im
+    C["app_" + n] = app_icons.tile(a, b, m)
 def relief(m):
     """Стеклянный вид: белый рельеф рисунка — светлое плотнее, тёмное прозрачнее."""
     p = m.load(); L = {(x, y): .3 * p[x, y][0] + .59 * p[x, y][1] + .11 * p[x, y][2] for y in range(28) for x in range(28) if p[x, y][3]}
     lo, hi = min(L.values()), max(L.values()); out = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
-    for q, v in L.items(): out.putpixel(q, (255, 255, 255, int(70 + 185 * (v - lo) / max(1, hi - lo))))
+    for q, v in L.items(): out.putpixel(q, (255, 255, 255, int(115 + 140 * (v - lo) / max(1, hi - lo))))
     return out
 GAMEPAD = art("""
 ..XXXXXXXXXX..
@@ -1681,9 +1672,9 @@ for i, f in enumerate((s_wave, s_love, s_creeper, s_diamond, s_gg, s_cake, s_pea
     C[f"sticker{i}"] = sticker(f)
 def folder28():
     im = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
-    tab = gradient_shape(11, 5, rrect_mask(11, 5, 1), hexc("4AA6F2"), hexc("3D98EA"), hl=False)
-    back = gradient_shape(26, 18, rrect_mask(26, 18, 2), hexc("48A2F0"), hexc("2E82D8"), hl=False)
-    front = gradient_shape(26, 15, rrect_mask(26, 15, 2), hexc("94D3FF"), hexc("58B2F7"))
+    tab = gradient_shape(11, 5, rrect_mask(11, 5, 1), hexc("4AA6F2"), hexc("3D98EA"), hl=False, step=1)
+    back = gradient_shape(26, 18, rrect_mask(26, 18, 2), hexc("48A2F0"), hexc("2E82D8"), hl=False, step=1)
+    front = gradient_shape(26, 15, rrect_mask(26, 15, 2), hexc("94D3FF"), hexc("58B2F7"), step=1)
     paste(im, tab, 1, 4); paste(im, back, 1, 7); paste(im, front, 1, 11)
     note = mask(G["note"]).copy(); n = note.load()
     for y in range(note.height):

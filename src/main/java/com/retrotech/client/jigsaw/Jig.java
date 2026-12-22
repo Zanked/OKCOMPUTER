@@ -148,7 +148,7 @@ final class Jig extends Kit {
         JigNet.create(from.pic, from.title, from.size, from.b.seed, from.b.save(), from.ms);
     }
 
-    private void join(JigRooms.Info i) {
+    void join(JigRooms.Info i) {
         joining = true;
         joinFrom = JigNet.stateAt;
         JigNet.join(i.id());
@@ -547,7 +547,7 @@ final class Jig extends Kit {
     // ------------------------------------------------------------------ свои фото
     private int photos(GuiGraphics g, int x, int y, int cw) {
         List<JigArt.Photo> l = JigArt.photos();
-        if (l.isEmpty()) return empty(g, x, y, cw, tr("Здесь будут твои фото", "Your photos go here"), tr("Сделай снимок на фотоаппарат или нажми F2 — и собери его как пазл.", "Take a photo with the camera or press F2, then turn it into a puzzle."));
+        if (l.isEmpty()) return empty(g, x, y, cw, tr("Здесь будут твои фото", "Your photos go here"), small ? tr("Сделай снимок или нажми F2", "Take a photo or press F2") : tr("Сделай снимок на фотоаппарат или нажми F2 — и собери его как пазл.", "Take a photo with the camera or press F2, then turn it into a puzzle."));
         y = head(g, tr("Мои фото", "My photos"), small ? tr("собери как пазл", "make a puzzle") : tr("Выбери снимок — он разрежется на кусочки", "Pick a photo and it is cut into pieces"), x, y, cw) + (small ? 2 : 4);
         y = sizes(g, x, y, cw) + 8;
         return grid(g, x, y, cw, l.size(), (i, px, py, tw, th) -> {
@@ -588,7 +588,7 @@ final class Jig extends Kit {
     private int empty(GuiGraphics g, int x, int y, int cw, String s, String sub) {
         EnglishArt.Fr[] f = EnglishArt.CATS[small ? 2 : 1][EnglishArt.IDLE];
         EnglishArt.Fr q = f[(int) (t * 1.4F) % f.length];
-        int foot = small ? 86 : h / 2 + 18, cx = x + cw / 2;
+        int foot = small ? 80 : h / 2 + 18, cx = x + cw / 2;
         stretch(g, q.s(), cx + q.dx(), foot + q.dy(), q.s().w(), q.s().h(), WHITE);
         int yy = foot + (small ? 4 : 10);
         yy = bold(s) && width(s, true) <= cw ? centered(g, s, cx, yy, cw) : paraC(g, s, cx, yy, cw, Theme.TEXT) + 2;
@@ -609,7 +609,7 @@ final class Jig extends Kit {
         }
         List<JigRooms.Info> l = JigNet.rooms();
         String how = tr("Начни любой пазл и нажми на человечков вверху: друзья увидят стол здесь.", "Start any puzzle and tap the people icon on top: friends will see the table here.");
-        if (l.isEmpty()) return empty(g, x, y, cw, tr("Пока никто не собирает", "No tables yet"), how);
+        if (l.isEmpty()) return empty(g, x, y, cw, tr("Пока никто не собирает", "No tables yet"), small ? tr("Начни пазл и позови сам", "Start one and invite") : how);
         y = head(g, tr("С друзьями", "Friends"), small ? tr("подсаживайся", "join in") : tr("Подсаживайся к столу — кусочков хватит всем", "Join a table, there are pieces for everyone"), x, y, cw);
         for (JigRooms.Info i : l) {
             int hh = small ? 44 : 60;
@@ -643,7 +643,7 @@ final class Jig extends Kit {
     // ------------------------------------------------------------------ собранные
     private int finished(GuiGraphics g, int x, int y, int cw) {
         List<String[]> a = started(), b = collection();
-        if (a.isEmpty() && b.isEmpty()) return empty(g, x, y, cw, tr("Здесь будет коллекция", "Your collection"), tr("Собранные картинки можно повесить на стену в мире.", "Finished pictures can be hung on a wall in the world."));
+        if (a.isEmpty() && b.isEmpty()) return empty(g, x, y, cw, tr("Здесь будет коллекция", "Your collection"), small ? tr("Готовое можно повесить на стену", "Finished ones hang on a wall") : tr("Собранные картинки можно повесить на стену в мире.", "Finished pictures can be hung on a wall in the world."));
         if (!a.isEmpty()) {
             y = heading(g, tr("Начатые", "In progress"), x, y, cw);
             y = grid(g, x, y, cw, a.size(), (i, px, py, tw, th) -> {

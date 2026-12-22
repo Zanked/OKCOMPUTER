@@ -69,9 +69,14 @@ final class Shots {
         for (boolean s : new boolean[] {false, true}) {
             Jig k = new Jig();
             JigArt.photos = 0;
+            java.lang.reflect.Field d = JigSave.class.getDeclaredField("data");
+            d.setAccessible(true);
+            d.set(null, null);
+            JigSave.version++;
+            JigNet.reset();
+            com.retrotech.client.Profile.dir = Path.of("/tmp/jw/profile" + System.nanoTime());
             k.open();
             for (Jig.Page p : new Jig.Page[] {Jig.Page.PHOTOS, Jig.Page.FRIENDS, Jig.Page.DONE}) {
-                if (s && p != Jig.Page.DONE) continue;
                 k.go(p);
                 save("00_empty_" + p, k, s, -99, -99);
             }

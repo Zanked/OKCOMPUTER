@@ -60,7 +60,7 @@ public final class JigWindow implements OsApp {
         k.go(Jig.Page.FRIENDS);
         JigNet.list();
         if (JigNet.rooms().isEmpty()) return false;
-        JigNet.join(JigNet.rooms().get(0).id());
+        k.join(JigNet.rooms().get(0));
         return true;
     }
 

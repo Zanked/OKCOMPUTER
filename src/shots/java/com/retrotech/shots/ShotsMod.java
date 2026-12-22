@@ -995,6 +995,8 @@ public class ShotsMod {
     }
 
     private void jigsaw() {
+        step("screenshot for a puzzle", () -> net.minecraft.client.Screenshot.grab(mc.gameDirectory, mc.getMainRenderTarget(), c -> {}));
+        wait(1.0, () -> {});
         step("computer", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
@@ -1016,6 +1018,11 @@ public class ShotsMod {
             step("page " + q, () -> quiet(app("jigsaw"), "page", q));
             wait(1.2, () -> shot("jw_" + q));
         }
+        step("page PHOTOS", () -> quiet(app("jigsaw"), "page", "PHOTOS"));
+        wait(1.5, () -> window(150, 95));
+        until("photo is cut", () -> jig().contains("ready true"), 20, () -> {});
+        for (int i = 0; i < 9; i++) wait(0.15, () -> quiet(app("jigsaw"), "step"));
+        wait(0.8, () -> shot("jw_photo"));
         String[] pic = {"b:city", "b:reef", "b:start", "b:neon", "b:granny"};
         int[] put = {4, 9, 26, 50, 70}, loose = {2, 3, 5, 6, 7};
         for (int i = 0; i < 5; i++) {

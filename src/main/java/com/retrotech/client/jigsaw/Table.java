@@ -262,7 +262,7 @@ final class Table {
             ty = 109;
             tw = 118;
             th = 30;
-            cell = b.n <= 24 ? 28 : 14;
+            cell = b.n <= 24 ? 28 : b.n <= 54 ? 20 : 14;
             rows = 28 / cell;
             cols = tw / cell;
         } else {
@@ -409,7 +409,7 @@ final class Table {
 
     /** Клетка лотка. */
     private int[] slot(int i) {
-        if (k.small) return new int[] {tx + 2 + i / rows * cell - Math.round(slide), ty + 1 + i % rows * cell};
+        if (k.small) return new int[] {tx + 2 + i / rows * cell - Math.round(slide), ty + (th - rows * cell) / 2 + i % rows * cell};
         return new int[] {tx + (tw - 3 - cols * cell) / 2 + i % cols * cell, ty + 20 + i / cols * cell - Math.round(slide)};
     }
 
@@ -784,11 +784,13 @@ final class Table {
                 r -= 26;
             }
         }
-        String c = Kit.clock(ms);
-        int cw = width(c, false);
-        textRight(g, c, r - 2, 9, Theme.TEXT2, false, 60);
-        Kit.draw(g, Kit.CLOCK, r - 12 - cw, 10, Theme.TEXT3);
-        r -= 22 + cw;
+        if (!view) {
+            String c = Kit.clock(ms);
+            int cw = width(c, false);
+            textRight(g, c, r - 2, 9, Theme.TEXT2, false, 60);
+            Kit.draw(g, Kit.CLOCK, r - 12 - cw, 10, Theme.TEXT3);
+            r -= 22 + cw;
+        }
         String n = b.placed() + "/" + b.n;
         textRight(g, n, r, 9, Theme.TEXT2, false, 60);
         r -= width("150/150", false) + 5;
@@ -1149,7 +1151,7 @@ final class Table {
         }
         long best = JigSave.best(pic, size);
         textCentered(g, view ? Kit.pieces(b.n) : Kit.tr("Собрано!", "Done!"), mx, fy + 8, Theme.TEXT, true, tw - 12);
-        textCentered(g, view ? best > 0 ? Kit.tr("рекорд ", "best ") + Kit.clock(best) : Kit.tr("собрано с друзьями", "done with friends") : record && !net ? Kit.clock(ms) + "  " + Kit.tr("рекорд!", "best!") : line, mx, fy + 20, record ? Theme.ACCENT : Theme.TEXT2, false, tw - 10);
+        textCentered(g, view ? best > 0 ? Kit.tr("рекорд ", "best ") + Kit.clock(best) : Kit.tr("в коллекции", "in your collection") : record && !net ? Kit.clock(ms) + "  " + Kit.tr("рекорд!", "best!") : line, mx, fy + 20, record ? Theme.ACCENT : Theme.TEXT2, false, tw - 10);
         if (ly > 0) {
             List<JigRooms.Who> l = new ArrayList<>(who);
             l.sort((c, d) -> d.put() - c.put());
@@ -1226,7 +1228,7 @@ final class Table {
     boolean step() {
         if (b.finished() || s == null) return false;
         letGo();
-        for (int p : shuffled()) if (b.tray(p)) {
+        for (int p : shuffled()) if (b.tray(p) || b.loose(p) && !held(b.group(p))) {
             take(p, Math.round(sx(mid(p, true))) + 2, Math.round(sy(mid(p, false))) + 2, true);
             put(false);
             return true;

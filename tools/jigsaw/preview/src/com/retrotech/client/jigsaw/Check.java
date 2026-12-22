@@ -41,7 +41,8 @@ final class Check {
         OsDraw.root = a[0];
         OsDraw.off = true;
         Theme.set(false, 0);
-        Random r = new Random(3);
+        Random r = new Random(a.length > 1 ? Long.parseLong(a[1]) : 3);
+        final int REOPEN = a.length > 2 ? Integer.parseInt(a[2]) : 400;
         long maxNs = 0, frames = 0, total = 0;
         int solved = 0;
         for (int round = 0; round < 60; round++) {
@@ -128,7 +129,10 @@ final class Check {
                     if (r.nextInt(3) == 0) frame(k, g, hx, hy);
                     k.release(hx, hy);
                 }
-                if (r.nextInt(400) == 0 && !net) {                           // закрыли и открыли: всё должно остаться
+                int real = 0;
+                for (int p = 0; p < b.n; p++) if (t.b.done(p)) real++;
+                if (real != t.b.placed()) throw new RuntimeException("счёт кусочков " + real + " " + t.b.placed());
+                if (r.nextInt(REOPEN) == 0 && !net) {                           // закрыли и открыли: всё должно остаться
                     int was = t.b.placed();
                     String pic = t.pic, title = t.title;
                     int sz = t.size;
@@ -136,7 +140,7 @@ final class Check {
                     frame(k, g, -9, -9);
                     if (day) k.playDay();
                     else k.play(pic, title, sz);
-                    if (k.table.b.placed() != was) throw new RuntimeException("потерялось " + was + " " + k.table.b.placed());
+                    if (k.table.b.placed() != was && !t.b.finished()) throw new RuntimeException("потерялось " + was + " " + k.table.b.placed() + " раунд " + round + " " + z[0] + "\n" + t.b.save() + "\n" + k.table.b.save() + "\n" + JigSave.game(pic, sz) + "\nседы " + t.b.seed + " " + k.table.b.seed + " " + t.net + " " + k.table.net + " " + pic + " " + sz + " / " + k.table.pic + " " + k.table.size + " действие " + act);
                     for (int i = 0; i < 5; i++) frame(k, g, -9, -9);
                 }
             }

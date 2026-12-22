@@ -175,6 +175,30 @@ final class PhoneStore implements PhoneApp {
                             r("Пиксель_Маша", 5, "рыбки вместо цифр", "включила картинки, и дочка тоже втянулась", 4)),
                     List.of(r("Aunt_Lucy", 5, "Every morning", "I do the daily one while my iron smelts", 2),
                             r("PixelMasha", 5, "fish instead of digits", "turned on pictures and my daughter got hooked too", 4))),
+            new App("a:tiles", "Пиксель Плэй", 4, 2, 0xFF6A5CD8, new int[] {1610, 220, 44, 10, 13},
+                    "Вырасти звёздного кота", "Raise the star cat",
+                    "Смахивай поле: одинаковые коты обнимаются и превращаются в следующего. Котёнок, повар, пират, король… а кто последний? Партия общая с компьютером.",
+                    "Swipe the board: matching cats hug and turn into the next one. Kitten, chef, pirate, king… and who comes last? The game is shared with your computer.",
+                    List.of(r("Числовик", 5, "Король есть!", "собрал короля в шахтёрском лифте. остался звёздный", 1),
+                            r("Мила", 5, "ещё разок и спать", "третий час говорю себе ещё разок", 4)),
+                    List.of(r("NumberNerd", 5, "Got the king!", "made the king while riding a minecart. the star cat is next", 1),
+                            r("Mila", 5, "one more and off to bed", "been saying one more for three hours", 4))),
+            new App("a:sweets", "Пиксель Плэй", 4, 4, 0xFFF2688E, new int[] {1820, 250, 52, 13, 17},
+                    "Три в ряд в кондитерской", "Match three in a bakery",
+                    "Собирай сладости по три, запускай рыбок-ракет, взрывай торты и буди котят, которые уснули в коробках. Шестьдесят уровней и уровень дня.",
+                    "Line up sweets, launch rocket fish, blow up cakes and wake kittens asleep in their boxes. Sixty levels plus a daily one.",
+                    List.of(r("Пончик_Лена", 5, "две рыбки сразу", "поменяла местами две рыбки и поле просто исчезло. ору", 2),
+                            r("Сладкоежка", 4, "", "после игры всегда хочется есть, но котята милые", 5)),
+                    List.of(r("DonutLena", 5, "two fish at once", "swapped two fish and the board just vanished. screaming", 2),
+                            r("SweetTooth", 4, "", "always makes me hungry, but the kittens are adorable", 5))),
+            new App("a:cards", "Пиксель Плэй", 4, 3, 0xFF2E9A6C, new int[] {1480, 190, 33, 7, 9},
+                    "Косынка, где короли — коты", "Solitaire with cat kings",
+                    "Косынка с котами вместо валетов, дам и королей. Все расклады сходятся, есть отмена, подсказки, пасьянс дня, пять рубашек и четыре цвета стола.",
+                    "Klondike with cats for jacks, queens and kings. Every deal can be won, with undo, hints, a daily deal, five card backs and four table colours.",
+                    List.of(r("Дед_Пихто", 5, "как на старом компьютере", "в конце карты прыгают! чуть не прослезился", 3),
+                            r("Ася", 5, "все сходятся", "проверила двадцать раз, правда сходятся", 6)),
+                    List.of(r("OldTimer", 5, "just like the old PC", "the cards bounce at the end! nearly shed a tear", 3),
+                            r("Asya", 5, "they all work out", "checked twenty times, they really do", 6))),
             new App("a:photos", "Paranoid Labs", 1, 5, 0xFFFF9F0A, new int[] {1390, 200, 41, 9, 11},
                     "Те же снимки, что на ПК", "Same photos as on your computer",
                     "Медиатека снимков фотоаппарата и снимков экрана, всегда та же, что на компьютере. Воспоминания, избранное, фильтры, обои из фото и маршрут к месту съёмки.",
@@ -617,6 +641,12 @@ final class PhoneStore implements PhoneApp {
     private static void shot(GuiGraphics g, App a, int x, int y, int k) {
         int w = 34, h = 60;
         rect(g, x, y, w, h, 5, Theme.dark ? 0xFF1C1C1E : 0xFFF2F2F7);
+        int play = List.of("a:tiles", "a:sweets", "a:cards").indexOf(a.id);
+        if (play >= 0) {
+            com.retrotech.client.puzzle.StoreShots.pocket(g, play, k, x + 1, y + 1, w - 2, h - 2);
+            outline(g, x, y, w, h, 5, Theme.SEP);
+            return;
+        }
         if (a.id.equals("a:mines") || a.id.equals("a:sudoku")) {
             com.retrotech.client.puzzle.StoreShots.phone(g, a.id.equals("a:mines"), k, x + 1, y + 1, w - 2, h - 2);
             outline(g, x, y, w, h, 5, Theme.SEP);

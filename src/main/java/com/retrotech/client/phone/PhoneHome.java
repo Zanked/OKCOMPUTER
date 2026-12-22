@@ -547,6 +547,9 @@ final class PhoneHome {
             case "a:snake" -> OsAtlas.APP_SNAKE;
             case "a:mines" -> OsAtlas.APP_MINES;
             case "a:sudoku" -> OsAtlas.APP_SUDOKU;
+            case "a:tiles" -> OsAtlas.APP_TILES;
+            case "a:sweets" -> OsAtlas.APP_SWEETS;
+            case "a:cards" -> OsAtlas.APP_CARDS;
             case "a:photos" -> OsAtlas.APP_PHOTOS;
             default -> OsAtlas.APP_SETTINGS;
         };
@@ -581,6 +584,9 @@ final class PhoneHome {
             case "a:snake" -> tr("os.retrotech.phone.app.snake");
             case "a:mines" -> tr("os.retrotech.phone.app.mines");
             case "a:sudoku" -> tr("os.retrotech.phone.app.sudoku");
+            case "a:tiles" -> tr("os.retrotech.phone.app.tiles");
+            case "a:sweets" -> tr("os.retrotech.phone.app.sweets");
+            case "a:cards" -> tr("os.retrotech.phone.app.cards");
             case "a:photos" -> tr("os.retrotech.phone.app.photos");
             default -> tr("os.retrotech.phone.w." + id.substring(2));
         };
@@ -1258,7 +1264,7 @@ final class PhoneHome {
 
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
-            {"recent"}, {"social", "a:phone", "a:msgs"}, {"games", "a:cat", "a:blocks", "a:bird", "a:snake", "a:mines", "a:sudoku"}, {"media", "a:music", "a:photos"},
+            {"recent"}, {"social", "a:phone", "a:msgs"}, {"games", "a:cat", "a:blocks", "a:bird", "a:snake", "a:mines", "a:sudoku", "a:tiles", "a:sweets", "a:cards"}, {"media", "a:music", "a:photos"},
             {"utils", "a:notes", "a:bank", "a:store", "a:settings"}};
 
     /** Прямоугольник значка в библиотеке (из кадра); запасной — под пальцем. */

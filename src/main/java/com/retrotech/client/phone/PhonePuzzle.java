@@ -1,10 +1,10 @@
 package com.retrotech.client.phone;
 
-import com.retrotech.client.puzzle.Pocket;
+import com.retrotech.client.puzzle.PocketGame;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** «Сапёр» и «Судоку» на телефоне: сами игры — в client.puzzle, здесь только переходник к оболочке. */
-record PhonePuzzle(Pocket game) implements PhoneApp {
+/** «Сапёр», «Судоку», «2048», «Сладкий ряд» и «Котынка» на телефоне: сами игры — в client.puzzle, здесь только переходник к оболочке. */
+record PhonePuzzle(PocketGame game) implements PhoneApp {
     @Override
     public void render(GuiGraphics g, int mx, int my) {
         game.render(g, mx, my);

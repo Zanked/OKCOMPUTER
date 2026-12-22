@@ -10,7 +10,7 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 
 /** Головоломка на телефоне (экран 124x160): меню с уровнями, темами и переключателями, карточка итога, касания. */
-public abstract class Pocket {
+public abstract class Pocket implements PocketGame {
     protected static final int W = 124, H = 160, TOP = 13;
 
     record Hit(int x, int y, int w, int h, Runnable run) {}

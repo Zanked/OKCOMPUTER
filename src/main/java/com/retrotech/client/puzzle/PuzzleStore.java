@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Рекорды, начатые партии и настройки «Сапёра» и «Судоку» — одни на компьютер и телефон, свои в каждом мире:
+ * Рекорды, начатые партии и настройки «Сапёра», «Судоку», «2048», «Сладкого ряда» и «Котынки» — одни на компьютер и телефон, свои в каждом мире:
  * paranoid/worlds/&lt;мир&gt;/puzzles.txt, строки «ключ=значение». Запись — в фоне и не чаще раза в пару секунд.
  */
 public final class PuzzleStore {
@@ -89,6 +89,9 @@ public final class PuzzleStore {
     public static void saveAll() {
         MineTable.saveOpen();
         SudokuTable.saveOpen();
+        Tiles.saveOpen();
+        Sweets.saveOpen();
+        Cards.saveOpen();
         flush();
     }
 

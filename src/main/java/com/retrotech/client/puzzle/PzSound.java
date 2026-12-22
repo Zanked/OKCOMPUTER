@@ -76,6 +76,67 @@ final class PzSound {
         play(SoundEvents.CAT_AMBIENT, 1.3F, 0.35F);
     }
 
+    // ---- «2048», «Сладкий ряд», «Котынка»
+    private static final float[] SCALE = {0.75F, 0.84F, 0.94F, 1.0F, 1.12F, 1.26F, 1.335F, 1.5F, 1.68F, 1.89F, 2.0F, 2.0F, 2.0F, 2.0F};
+
+    static void slide() {
+        play(SoundEvents.WOOL_STEP, 1.6F * wob(0.15F), 0.22F);
+    }
+
+    /** Коты слились: чем старше кот, тем выше нота; короли мурлычут. */
+    static void merge(int v) {
+        play(SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SCALE[Math.min(v, SCALE.length) - 1], 0.35F);
+        if (v >= 8) play(SoundEvents.CAT_PURREOW, 1.1F, 0.4F);
+    }
+
+    /** Сладости исчезли; combo — какой это каскад подряд. */
+    static void eat(int combo) {
+        play(SoundEvents.NOTE_BLOCK_XYLOPHONE.value(), SCALE[Math.min(2 + combo, SCALE.length - 1)], 0.4F);
+        play(SoundEvents.GENERIC_EAT, 1.5F * wob(0.1F), 0.18F);
+    }
+
+    static void fish() {
+        play(SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.7F, 0.16F);
+        play(SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.4F, 0.18F);
+    }
+
+    static void cake() {
+        play(SoundEvents.GENERIC_EXPLODE.value(), 1.6F, 0.22F);
+    }
+
+    static void zap(int k) {
+        later(k * 35L, 1.0F + k % 12 * 0.08F, 0);
+    }
+
+    static void special() {
+        play(SoundEvents.NOTE_BLOCK_BELL.value(), 1.5F, 0.35F);
+    }
+
+    static void meow() {
+        play(SoundEvents.CAT_AMBIENT, 1.6F * wob(0.2F), 0.45F);
+    }
+
+    static void crack() {
+        play(SoundEvents.WOOD_BREAK, 1.4F * wob(0.15F), 0.35F);
+    }
+
+    static void swap(boolean ok) {
+        play(ok ? SoundEvents.WOOL_PLACE : SoundEvents.NOTE_BLOCK_BASS.value(), ok ? 1.5F : 0.9F, ok ? 0.4F : 0.35F);
+    }
+
+    static void card() {
+        play(SoundEvents.BOOK_PAGE_TURN, 1.5F * wob(0.2F), 0.5F);
+    }
+
+    static void home(int rank) {
+        play(SoundEvents.BOOK_PAGE_TURN, 1.6F, 0.35F);
+        play(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.9F + rank * 0.085F, 0.25F);
+    }
+
+    static void shuffle() {
+        for (int i = 0; i < 6; i++) later(i * 55L, 1.4F + i * 0.06F, 2);
+    }
+
     static void click() {
         play(SoundEvents.UI_BUTTON_CLICK.value(), 1.4F, 0.2F);
     }
@@ -91,7 +152,7 @@ final class PzSound {
             long[] n = it.next();
             if (n[0] > now) continue;
             it.remove();
-            if (now - n[0] < 500_000_000L) play(n[2] == 0 ? SoundEvents.NOTE_BLOCK_CHIME.value() : SoundEvents.NOTE_BLOCK_PLING.value(), n[1] / 1000F, n[2] == 0 ? 0.16F : 0.4F);
+            if (now - n[0] < 500_000_000L) play(n[2] == 2 ? SoundEvents.BOOK_PAGE_TURN : n[2] == 0 ? SoundEvents.NOTE_BLOCK_CHIME.value() : SoundEvents.NOTE_BLOCK_PLING.value(), n[1] / 1000F, n[2] == 0 ? 0.16F : 0.4F);
         }
     }
 

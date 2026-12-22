@@ -16,5 +16,18 @@ final class PzSound {
     static void wrong() { calls++; }
     static void hint() { calls++; }
     static void click() { calls++; }
+    static void slide() { calls++; }
+    static void merge(int v) { calls++; }
+    static void eat(int c) { calls++; }
+    static void fish() { calls++; }
+    static void cake() { calls++; }
+    static void zap(int k) { calls++; }
+    static void special() { calls++; }
+    static void meow() { calls++; }
+    static void crack() { calls++; }
+    static void swap(boolean ok) { calls++; }
+    static void card() { calls++; }
+    static void home(int r) { calls++; }
+    static void shuffle() { calls++; }
     static void tick() {}
 }

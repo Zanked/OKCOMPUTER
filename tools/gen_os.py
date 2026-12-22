@@ -1114,6 +1114,10 @@ def sudoku_icon():
             if mp[x, y][3]: sp[x, y] = (110, 20, 60, 80)
     im.alpha_composite(sh, (5, 6)); im.alpha_composite(m, (5, 5)); return im
 C["app_sudoku"] = sudoku_icon()
+# «2048», «Сладкий ряд», «Котынка»: рисунки готовит gen_casual.py
+CASUAL = {n: Image.open(f"{HERE}/casual/icon_{n}.png").convert("RGBA") for n in ("tiles", "sweets", "cards")}
+for n, (a, b) in dict(tiles=("8E7CF0", "4E3AAE"), sweets=("FFD0DE", "F2688E"), cards=("5CC492", "1F7A56")).items():
+    im = tile28(a, b); sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); sh.paste(Image.new("RGBA", (28, 28), (20, 10, 40, 70)), (0, 1), CASUAL[n].getchannel("A")); im.alpha_composite(Image.composite(sh, Image.new("RGBA", (28, 28), (0, 0, 0, 0)), im.getchannel("A"))); im.alpha_composite(CASUAL[n]); C["app_" + n] = im
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1348,6 +1352,7 @@ C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
 C["glass_paint"] = framed(white_mask(PAINTART, 0.05))
 C["glass_mines"] = framed(white_mask(pz.bomb(16), 0.1))
 C["glass_sudoku"] = framed(sudoku_grid(True))
+for n in CASUAL: C["glass_" + n] = framed(white_mask(CASUAL[n].crop(CASUAL[n].getbbox()), 0.12))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

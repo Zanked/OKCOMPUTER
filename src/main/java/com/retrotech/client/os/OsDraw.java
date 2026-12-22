@@ -181,7 +181,7 @@ public final class OsDraw {
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int c = faded(tint);
         if ((c >>> 24) == 0) return;
-        if (t == ATLAS || t == EmojiArt.TEX || t == com.retrotech.client.os.gen.PuzzleAtlas.TEX || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
+        if (t == ATLAS || t == EmojiArt.TEX || t == com.retrotech.client.os.gen.PuzzleAtlas.TEX || t == com.retrotech.client.os.gen.CasualAtlas.TEX || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
             if (!SpriteBatch.pending()) g.flush();
             SpriteBatch.add(g, t, tw, th, x, y, w, h, u, v, uw, vh, c);
             return;

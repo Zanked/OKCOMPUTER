@@ -29,7 +29,7 @@ import net.minecraft.client.gui.components.PlayerFaceRenderer;
  */
 public final class StoreApp implements OsApp {
     private static final int SIDE = 120, BLUE = 0xFF0A84FF, PAD = 14;
-    private static final String[] REMOVABLE = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "mines", "sudoku"};
+    private static final String[] REMOVABLE = {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "mines", "sudoku", "tiles", "sweets", "cards"};
     private static final String[] SOON = {"arcade", "camera", "maps"};
     private static final int[] SOON_COLORS = {0xFF8E44EC, 0xFF3A3A3F, 0xFF2FB36B};
     private static final Sprite[] SOON_ICONS = {OsAtlas.G_CREEPER, OsAtlas.G_IMAGE, OsAtlas.G_NAVI};
@@ -401,7 +401,7 @@ public final class StoreApp implements OsApp {
         }
         // новые игры
         y = sectionTitle(g, tr("os.retrotech.store.games"), x, y, cw);
-        y = grid(g, new String[] {"mines", "sudoku"}, x, y, cw, mx, my) + 8;
+        y = grid(g, new String[] {"tiles", "sweets", "cards", "mines", "sudoku"}, x, y, cw, mx, my) + 8;
         // приложения, которые мы любим
         y = sectionTitle(g, tr("os.retrotech.store.love"), x, y, cw);
         String[] loved = {"tube", "chat", "notes", "calendar", "calc", "music"};
@@ -1089,6 +1089,7 @@ public final class StoreApp implements OsApp {
                 }
             }
             case 10, 11 -> com.retrotech.client.puzzle.StoreShots.window(g, info.shot() == 10, v, px, py + 9, pw, ph - 9);
+            case 12, 13, 14 -> com.retrotech.client.puzzle.StoreShots.play(g, info.shot() - 12, v, px, py + 9, pw, ph - 9);
             case 9 -> {                                     // рисовалка: холст, мазки и палитра
                 int pw2 = Math.max(10, cw2 - 12);
                 fill(g, cx, cy, pw2, chh, 0xFFFFFFFF);

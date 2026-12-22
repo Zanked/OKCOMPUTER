@@ -1192,8 +1192,9 @@ public class ShotsMod {
 
     // ------------------------------------------------------------------ рывки: самый долгий кадр на отрезке
     private final float[] spans = new float[8192];
-    private int spanN = -1;
-    private long frameCpu;
+    private volatile int spanN = -1;
+    private volatile long frameCpu;
+    private Thread watch;
 
     private static long cpu() {
         return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
@@ -1201,6 +1202,28 @@ public class ShotsMod {
 
     private void jerks() {
         spanN = 0;
+        if (watch != null) return;
+        Thread render = Thread.currentThread();
+        var threads = java.lang.management.ManagementFactory.getThreadMXBean();
+        watch = new Thread(() -> {                                 // кадр затянулся — записать, чем он занят
+            for (int told = 0; told < 60; ) {
+                try {
+                    Thread.sleep(6);
+                } catch (InterruptedException e) {
+                    return;
+                }
+                long busy = threads.getThreadCpuTime(render.threadId()) - frameCpu;
+                if (spanN < 0 || busy < 26_000_000L) continue;
+                StringBuilder o = new StringBuilder();
+                int n = 0;
+                for (StackTraceElement q : render.getStackTrace())
+                    if (n++ < 18) o.append(q.getClassName().replaceAll(".*\\.", "")).append('.').append(q.getMethodName()).append(':').append(q.getLineNumber()).append(" < ");
+                LOG.info("SHOTS jerk {} ms, frame {}: {}", busy / 1_000_000, spanN, o);
+                told++;
+            }
+        }, "shots-jerks");
+        watch.setDaemon(true);
+        watch.start();
     }
 
     private void jerks(String name) {

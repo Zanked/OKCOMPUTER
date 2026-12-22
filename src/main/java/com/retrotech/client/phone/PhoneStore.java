@@ -130,7 +130,7 @@ final class PhoneStore implements PhoneApp {
                             r("CreeperVasya", 4, "", "poked his tail, he got upset and turned away. fair. want him to play with a ball too", 6),
                             r("Fluffy", 3, "always hungry", "came in the morning and he already wants fish. feeding him daily like a real one", 10))),
             new App("a:blocks", "Пиксель Плэй", 4, 4, 0xFFB18BF2, new int[] {1890, 310, 66, 15, 22},
-                    "Собери линию — и она исчезнет", "Clear a line and watch it vanish",
+                    "Собери ряд, и он исчезнет", "Clear a line and watch it vanish",
                     "Падающие фигуры в пастельных цветах. Двигай пальцем, тапай для поворота, свайпни вниз — фигура упадёт сразу. Каждые десять линий — новый уровень и быстрее.",
                     "Falling pieces in pastel colours. Drag to move, tap to rotate, swipe down to drop. Every ten lines brings a new level and more speed.",
                     List.of(r("Тетрадка", 5, "затягивает", "сел на минутку, очнулся через час. четыре линии разом это кайф", 2),
@@ -150,7 +150,7 @@ final class PhoneStore implements PhoneApp {
                             r("Hawk", 5, "gold!", "forty points and the gold medal. so proud", 4),
                             r("Squarey", 2, "hard", "really difficult, but I guess that's the point", 8))),
             new App("a:snake", "Пиксель Плэй", 4, 2, 0xFF7FD3A6, new int[] {1320, 240, 50, 12, 14},
-                    "Ешь клубнику, расти длиннее", "Eat strawberries, grow longer",
+                    "Ешь ягоды, расти длиннее", "Eat berries, grow longer",
                     "Мятная змейка ест клубнику и становится длиннее и быстрее. Иногда появляется золотая — за неё три очка, но она быстро исчезает.",
                     "A mint snake eats strawberries and gets longer and faster. Sometimes a golden one appears: three points, but it vanishes fast.",
                     List.of(r("Удав_Кеша", 5, "классика", "как на старом телефоне только красивее. золотая клубника топ", 3),
@@ -176,7 +176,7 @@ final class PhoneStore implements PhoneApp {
                     List.of(r("Aunt_Lucy", 5, "Every morning", "I do the daily one while my iron smelts", 2),
                             r("PixelMasha", 5, "fish instead of digits", "turned on pictures and my daughter got hooked too", 4))),
             new App("a:photos", "Paranoid Labs", 1, 5, 0xFFFF9F0A, new int[] {1390, 200, 41, 9, 11},
-                    "Снимки — те же, что на компьютере", "Same photos as on your computer",
+                    "Те же снимки, что на ПК", "Same photos as on your computer",
                     "Медиатека снимков фотоаппарата и снимков экрана, всегда та же, что на компьютере. Воспоминания, избранное, фильтры, обои из фото и маршрут к месту съёмки.",
                     "Your camera photos and screenshots, always the same as on the computer. Memories, favorites, filters, wallpapers from photos and directions to where a shot was taken.",
                     List.of(r("Фотолис", 5, "как на айфоне", "листаю пальцем, двойной тап увеличивает. сердечко ставлю лучшим", 2),
@@ -390,6 +390,8 @@ final class PhoneStore implements PhoneApp {
         LocalDate d = LocalDate.now();
         Locale loc = ru() ? Locale.forLanguageTag("ru") : Locale.ENGLISH;
         String date = d.getDayOfWeek().getDisplayName(TextStyle.FULL, loc) + ", " + d.format(DateTimeFormatter.ofPattern("d MMMM", loc));
+        if (width(date.toUpperCase(loc), false) > W - 14)                        // «Wednesday, 30 September» — день недели короче
+            date = d.getDayOfWeek().getDisplayName(TextStyle.SHORT, loc) + ", " + d.format(DateTimeFormatter.ofPattern("d MMMM", loc));
         text(g, date.toUpperCase(loc), 7, y + 2, Theme.TEXT3, false, W - 14);
         y = bigTitle(g, tr("os.retrotech.phone.store.today"), y + 9, true);
         // приложение дня: меняется каждый день, сначала из тех, что ещё не стоят

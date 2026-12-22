@@ -22,3 +22,6 @@ S['PH_0']=outline(art(['...oooooooo..www..','.oooodooodoowwwwww','oyyoodooodooww
 S['PH_1']=outline(art(['..#.......#..','.###.....###.','.###########.','#############','##kk#####kk##','##kk#####kk##','#####www#####','.####wpw####.','..#########..','.yyyyyyyyyyy.','yyyyyyyyyyyyy','.yyyyyyyyyyy.'],{'#':'98A4BE','k':'2A1710','w':'F2F4FC','p':'E8607E','y':'FFD23F'}),INK)
 S['PH_2']=outline(art(['..#.......#..','.###.....###.','.###########.','#############','##kk#####kk##','##kk#####kk##','####rrrrr####','.###rrprr###.','.###rrrrr###.','..#########..'],{'#':'F2953F','k':'2A1710','r':'4A1428','p':'FF7A9C'}),INK)
 S['PH_3']=outline(art(['....wwwwww...','...w......w..','..wbbbbbbbbw.','.wbbbbyyb.bbw','.wbbyyyyyybbw','.wbbbbyybbbbw','..wbbbbbbbbw.','...wwwwwwww..','..yyyyyyyyyy.'],{'w':'DDF6FF','b':'4EA8F0','y':'FFC23A'}),INK)
+# ---------------------------------------------------------------- столы: кадры самой игры, их снимает pinball.Poster
+for i in range(3):
+    p=f'{HERE}art/art_pinball_{i}.png';S[f'TABLE_{i}']=Image.open(p).convert('RGBA').crop((130,30,350,130)).resize((120,55),Image.LANCZOS) if os.path.exists(p) else Image.new('RGBA',(120,55),(60,60,120,255))

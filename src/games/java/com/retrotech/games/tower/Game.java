@@ -413,7 +413,7 @@ public final class Game extends Shell implements Match.Events {
                 go(Screen.LOBBY);
                 link.watch();
             }
-            if (why != Rooms.LEFT) say("gone." + why);
+            if (why > Rooms.LEFT && why <= Rooms.CROWD) say("gone." + why);
         }
         if (link.room != null && screen == Screen.LOBBY) go(Screen.ROOM);
     }

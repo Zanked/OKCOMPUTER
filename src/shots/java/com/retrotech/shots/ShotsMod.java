@@ -78,6 +78,14 @@ public class ShotsMod {
         until("title screen", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, this::world);
         until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, this::build);
         wait(4, () -> shot("world"));
+        puzzles();
+        if ("puzzles".equals(System.getenv("SHOTS_ONLY"))) {          // короткая проверка: только «Сапёр» и «Судоку»
+            step("done", () -> {
+                LOG.info("SHOTS finished: {} shots", shots);
+                mc.stop();
+            });
+            return;
+        }
         server("disc in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RetroGames.DISC_CAKES.get())));
         wait(1.5, () -> shot("hand"));
         step("insert", this::use);
@@ -707,6 +715,202 @@ public class ShotsMod {
         }
         boolean right = !clumsy && n < 1 + tries * 2, near = clumsy && n < tries % secret.length;
         key(GLFW.GLFW_KEY_1 + (right || near ? secret[n] : (secret[n] + 1) % 4));
+    }
+
+    // ------------------------------------------------------------------ «Сапёр» и «Судоку»: окна на компьютере и телефон
+    private static Object table(String kind) {
+        try {
+            return Class.forName("com.retrotech.client.puzzle." + kind).getMethod("get").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private Object app(String id) {
+        return os().app(id);
+    }
+
+    /** Клетка поля сапёра -> щелчок по ней кнопкой b настоящей мышью. */
+    private void cell(int c, int b) {
+        Object a = app("mines"), f = field(table("MineTable"), "f");
+        int s = (int) field(a, "cell"), w = (int) field(f, "w"), x = (int) field(a, "fx") + c % w * s + s / 2, y = (int) field(a, "fy") + c / w * s + s / 2;
+        Object win = quiet(field(os(), "windows"), "front");
+        int[] r = (int[]) quiet(win, "rect");
+        if (b == 0) {
+            click(r[0] + x, r[1] + y);
+            return;
+        }
+        mouse(r[0] + x, r[1] + y);
+        double[] p = gui(r[0] + x, r[1] + y);
+        os().mouseClicked(p[0], p[1], b);
+        os().mouseReleased(p[0], p[1], b);
+    }
+
+    private void hintMove() {
+        Object t = table("MineTable"), f = field(t, "f");
+        if (!"PLAY".equals(String.valueOf(field(f, "phase")))) return;
+        Object h = quiet(f, "hint");
+        cell((int) quiet(h, "cell"), (int) quiet(h, "why") == 6 ? 1 : 0);
+    }
+
+    private boolean minesOver() {
+        String p = String.valueOf(field(field(table("MineTable"), "f"), "phase"));
+        return p.equals("WON") || p.equals("LOST");
+    }
+
+    private void puzzles() {
+        step("computer", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> os().openId("store"));
+        wait(1.2, () -> shot("pz_store"));
+        step("scroll the store", () -> quiet(app("store"), "scroll", 200, 150, -9.0));
+        wait(1.0, () -> shot("pz_store_games"));
+        for (String id : new String[] {"mines", "sudoku"}) {
+            step("page " + id, () -> put(app("store"), "detail", id));
+            wait(1.0, () -> shot("pz_page_" + id));
+            step("scroll the page", () -> quiet(app("store"), "scroll", 200, 150, -6.0));
+            wait(1.0, () -> shot("pz_page2_" + id));
+            step("get " + id, () -> com.retrotech.client.os.Installed.download(id, 3));
+            until("installed " + id, () -> com.retrotech.client.os.Installed.has(id), 20, () -> {});
+        }
+        wait(1.0, () -> shot("pz_dock"));
+        step("open mines", () -> os().openId("mines"));
+        wait(1.4, () -> shot("pz_mines_menu"));
+        step("medium", () -> window(280, 97));
+        wait(1.0, () -> {
+            if (field(table("MineTable"), "f") == null) throw new IllegalStateException("the field did not open");
+            cell(136, 0);
+        });
+        wait(1.2, () -> shot("pz_mines_first"));
+        for (int i = 0; i < 14; i++) wait(0.12, this::hintMove);
+        step("flag", () -> {
+            Object f = field(table("MineTable"), "f");
+            int n = 0;
+            for (int c = 0; c < (int) field(f, "n") && n < 6; c++) {
+                if (!(boolean) quiet(f, "mine", c) || (int) quiet(f, "state", c) != 0) continue;
+                cell(c, 1);
+                n++;
+            }
+            if ((int) field(f, "flags") < 1) throw new IllegalStateException("the right button did not plant a flag");
+        });
+        wait(0.6, () -> shot("pz_mines_play"));
+        step("hint", () -> key(GLFW.GLFW_KEY_H));
+        wait(0.6, () -> shot("pz_mines_hint"));
+        step("speed", () -> speed("mines"));
+        until("measured", () -> measured, 60, () -> {});
+        step("maximize", () -> window(34, 10));
+        wait(1.0, () -> shot("pz_mines_max"));
+        step("back to the size", () -> window(34, 10));
+        wait(1.0, () -> {
+            Object f = field(table("MineTable"), "f");
+            for (int c = 0; c < (int) field(f, "n"); c++) if ((boolean) quiet(f, "mine", c) && (int) quiet(f, "state", c) == 0) {
+                cell(c, 0);
+                return;
+            }
+        });
+        wait(0.7, () -> shot("pz_mines_boom"));
+        wait(1.6, () -> shot("pz_mines_lost"));
+        step("menu", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> window(181 + 10 + 2 * 26 + 8, 47 + 7 + 120 + 3 + 15 + 3 + 8));   // третья тема — «Сакура»
+        wait(0.8, () -> shot("pz_mines_sakura"));
+        step("easy", () -> window(280, 66));
+        wait(0.6, () -> cell(40, 0));
+        for (int i = 0; i < 70; i++) wait(0.06, () -> {
+            if (!minesOver()) hintMove();
+        });
+        until("won", this::minesOver, 10, () -> {});
+        wait(0.9, () -> shot("pz_mines_won"));
+        wait(1.6, () -> shot("pz_mines_result"));
+        step("close mines", () -> window(12, 10));
+        wait(0.8, () -> os().openId("sudoku"));
+        wait(1.4, () -> shot("pz_sudoku_menu"));
+        step("hard", () -> window(280, 36 + 7 + 2 * 26 + 10));
+        until("puzzle", () -> field(table("SudokuTable"), "g") != null, 20, () -> {});
+        wait(1.2, () -> shot("pz_sudoku_start"));
+        step("keys", () -> {
+            Object g = field(table("SudokuTable"), "g");
+            for (int i = 0; i < 9; i++) {
+                Object h = quiet(g, "hint");
+                put(table("SudokuTable"), "sel", quiet(h, "cell"));
+                key(GLFW.GLFW_KEY_0 + (int) quiet(h, "digit"));
+                if ((int) quiet(g, "value", (int) quiet(h, "cell")) != (int) quiet(h, "digit")) throw new IllegalStateException("the digit key did not work");
+            }
+            quiet(table("SudokuTable"), "fillNotes");
+        });
+        wait(0.8, () -> shot("pz_sudoku_play"));
+        step("hint", () -> key(GLFW.GLFW_KEY_H));
+        wait(0.6, () -> shot("pz_sudoku_hint"));
+        step("speed", () -> speed("sudoku"));
+        until("measured", () -> measured, 60, () -> {});
+        step("solve", () -> {
+            for (int i = 0; i < 200 && !(boolean) field(field(table("SudokuTable"), "g"), "won"); i++) key(GLFW.GLFW_KEY_H);
+        });
+        wait(0.8, () -> shot("pz_sudoku_wave"));
+        wait(1.8, () -> shot("pz_sudoku_result"));
+        step("leave the computer", () -> mc.setScreen(null));
+        wait(1.5, () -> LOG.info("SHOTS puzzles.txt: {}", puzzleFile()));
+        // телефон
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone_sakura")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+        step("install on the phone", () -> {
+            try {
+                Class<?> c = Class.forName("com.retrotech.client.phone.PhonePrefs");
+                for (Method m : c.getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    m.invoke(null, quiet(phone(), "prefs"), "a:mines");
+                    m.invoke(null, quiet(phone(), "prefs"), "a:sudoku");
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.5, () -> shot("pz_phone_home"));
+        for (String id : new String[] {"mines", "sudoku"}) {
+            boolean m = id.equals("mines");
+            step("phone " + id, () -> quiet(phone(), "openById", "a:" + id, 52, 70, 20, 20));
+            wait(1.2, () -> shot("pz_phone_" + id));
+            step("play", () -> tap(40, m ? 72 : 48));
+            until("ready", () -> field(table(m ? "MineTable" : "SudokuTable"), m ? "f" : "g") != null, 20, () -> {});
+            wait(0.8, () -> {
+                if (m) tap(62, 84);
+                else for (int i = 0; i < 6; i++) {
+                    Object h = quiet(field(table("SudokuTable"), "g"), "hint");
+                    put(table("SudokuTable"), "sel", quiet(h, "cell"));
+                    tap(4 + ((int) quiet(h, "digit") - 1) * 13 + 6, 150);
+                }
+            });
+            wait(1.2, () -> shot("pz_phone_" + id + "_play"));
+            step("bulb", () -> tap(116, 20));
+            wait(0.8, () -> shot("pz_phone_" + id + "_hint"));
+            step("home", () -> quiet(phone(), "goHome"));
+            wait(0.8, () -> {});
+        }
+        step("put the phone away", () -> mc.setScreen(null));
+        wait(1, () -> LOG.info("SHOTS puzzles.txt after the phone: {}", puzzleFile()));
+        server("empty hand", (lv, p) -> p.getInventory().clearContent());
+        wait(0.5, () -> {});
+    }
+
+    private Object phone() {
+        if (mc.screen == null || !mc.screen.getClass().getSimpleName().equals("PhoneScreen")) throw new IllegalStateException("phone is not open: " + mc.screen);
+        return field(mc.screen, "os");
+    }
+
+    private void tap(int x, int y) {
+        quiet(phone(), "press", x, y);
+        quiet(phone(), "release", x, y);
+    }
+
+    private static String puzzleFile() {
+        try {
+            com.retrotech.client.SaveIo.drain();
+            return java.nio.file.Files.readString(com.retrotech.client.Profile.file("puzzles.txt")).replaceAll("(=.{60})[^\n]*", "$1…").replace('\n', ' ');
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Мод «Деньги», если его положили в run-shots/mods: автоматы и банкомат вблизи. */

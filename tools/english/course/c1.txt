@@ -89,7 +89,7 @@ B: Is that a malfunction?=Это неисправность?
 A: No. I spent weeks calibrating it.=Нет. Я неделями его калибровал.
 ? На чём ездит кот?|На роботе-пылесосе|На дроне|На машинке
 ? Почему пылесос врезается в собаку?|Кот так настроил|Он сломан|Собака мешает
-#u modernarch|Архитектура сегодня|Стекло, форма и устойчивость|helmet
+#u modernarch|Новая архитектура|Стекло, форма и устойчивость|helmet
 w skyline=силуэт города;glazing=остекление;cantilever=консоль (навес);load-bearing=несущий;open-plan=открытой планировки;landmark=достопримечательность;blend in=вписываться;brief=техническое задание;commission=заказывать (проект);footprint=площадь застройки;insulation=теплоизоляция;prefabricated=сборный;vernacular=местный, народный (о стиле);minimalist=минималистичный;brutalist=бруталистский;controversial=спорный;eyesore=бельмо на глазу;iconic=культовый;spacious=просторный;airy=полный воздуха;ornate=вычурный;functional=функциональный;envision=представлять себе;resemble=напоминать;integrate=встраивать;reclaimed wood=дерево вторичного использования;daylight=дневной свет;curved=изогнутый
 s The building seems to float above the water.=Здание словно парит над водой.
 s Critics called it an eyesore; now it is a landmark.=Критики звали его бельмом на глазу, а теперь это достопримечательность.

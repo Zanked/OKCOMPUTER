@@ -105,6 +105,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("english".equals(only)) {                                 // короткая проверка: «Котоглиш»
+            english();
+            finish();
+            return;
+        }
         if ("koty".equals(only)) {                                    // короткая проверка: три простые игры, «Башня», «Мурбол» и магазин
             casual();
             tower();
@@ -767,6 +772,128 @@ public class ShotsMod {
             }
         });
         score("race");
+    }
+
+    // ------------------------------------------------------------------ «Котоглиш»
+    private void english() {
+        step("computer", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> os().openId("store"));
+        wait(1.0, () -> shot("en_store"));
+        step("page", () -> {
+            put(app("store"), "detail", "english");
+            put(app("store"), "scroll", 0F);
+            put(app("store"), "scrollTarget", 0F);
+        });
+        wait(1.0, () -> shot("en_store_page"));
+        step("get", () -> com.retrotech.client.os.Installed.download("english", 3));
+        until("installed", () -> com.retrotech.client.os.Installed.has("english"), 20, () -> {});
+        wait(0.5, () -> window(12, 10));
+        wait(1.0, () -> shot("en_dock"));
+        step("open", () -> os().openId("english"));
+        wait(1.4, () -> shot("en_hello"));
+        step("from zero", () -> window(320, 111));
+        wait(1.2, () -> shot("en_home"));
+        step("voices", () -> LOG.info("SHOTS voices: {}", quiet(app("english"), "voices")));
+        step("first lesson", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.2, () -> shot("en_lesson"));
+        step("listen", () -> key(GLFW.GLFW_KEY_SPACE));
+        wait(0.6, () -> LOG.info("SHOTS sounds playing: {}", mc.getSoundManager().getDebugString()));
+        for (int i = 0; i < 70; i++) wait(0.06, () -> {
+            if (String.valueOf(quiet(app("english"), "state")).startsWith("task")) quiet(app("english"), "auto", true);
+        });
+        wait(1.4, () -> shot("en_result"));
+        step("speed", () -> speed("english result"));
+        until("measured", () -> measured, 60, () -> {});
+        step("go on", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.0, () -> shot("en_home2"));
+        String[] kinds = {"INTRO", "RULE", "PICK_RU", "PICTURE", "HEAR", "TYPE", "SPELL", "PAIRS", "BUILD", "GAP", "LINE", "ASK"};
+        int[] units = {1, 40, 34, 1, 50, 33, 1, 48, 66, 75, 91, 14};
+        for (int i = 0; i < kinds.length; i++) {
+            int k = i;
+            step("task " + kinds[i], () -> quiet(app("english"), "task", units[k], kinds[k]));
+            wait(0.9, () -> shot("en_" + kinds[k]));
+            if (kinds[i].equals("TYPE")) {
+                step("type", () -> {
+                    os().charTyped('d', 0);
+                    os().charTyped('e', 0);
+                });
+                wait(0.4, () -> shot("en_TYPE_typed"));
+            }
+            step("answer", () -> quiet(app("english"), "auto", k % 3 > 0));
+            wait(0.8, () -> {
+                if (!kinds[k].equals("INTRO") && !kinds[k].equals("RULE") && !kinds[k].equals("LINE")) shot("en_" + kinds[k] + "_ans");
+            });
+        }
+        step("speed", () -> speed("english task"));
+        until("measured", () -> measured, 60, () -> {});
+        String[] pages = {"TOPICS", "WORDS", "STORIES", "STORY", "RULES", "RULE", "GAMES", "CAT", "CAT", "CAT", "CAT", "LEVEL"};
+        int[] tabs = {0, 2, 0, 0, 0, 0, 0, 0, 1, 2, 3, 0};
+        for (int i = 0; i < pages.length; i++) {
+            int k = i;
+            step("page " + pages[i], () -> quiet(app("english"), "show", pages[k], tabs[k], 35 + k, 4));
+            wait(0.6, () -> shot("en_page_" + pages[k] + tabs[k]));
+        }
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            step("game " + i, () -> quiet(app("english"), "play", k));
+            wait(3.0, () -> shot("en_game" + k));
+        }
+        step("speed", () -> speed("english game"));
+        until("measured", () -> measured, 60, () -> {});
+        step("slow voice", () -> quiet(app("english"), "say", 20, true));
+        step("home", () -> quiet(app("english"), "show", "HOME", 0, 52, 0));
+        step("maximize", () -> window(34, 10));
+        wait(1.0, () -> shot("en_max"));
+        step("speed", () -> speed("english home"));
+        until("measured", () -> measured, 60, () -> {});
+        step("dark", () -> OsConfig.APPEARANCE.set(1));
+        wait(0.8, () -> shot("en_dark"));
+        step("dark task", () -> quiet(app("english"), "task", 54, "BUILD"));
+        wait(0.8, () -> shot("en_dark_task"));
+        step("light", () -> OsConfig.APPEARANCE.set(0));
+        step("leave the computer", () -> mc.setScreen(null));
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+        step("install on the phone", () -> {
+            try {
+                Class<?> c = Class.forName("com.retrotech.client.phone.PhonePrefs");
+                for (Method m : c.getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    m.invoke(null, quiet(phone(), "prefs"), "a:english");
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.5, () -> shot("en_phone_home"));
+        step("phone app", () -> quiet(phone(), "openById", "a:english", 52, 70, 20, 20));
+        wait(1.3, () -> shot("en_phone"));
+        int[][] taps = {{44, 128}, {62, 144}, {30, 145}, {50, 145}, {70, 145}, {92, 145}, {112, 145}};
+        for (int i = 0; i < taps.length; i++) {
+            int k = i;
+            step("tap " + i, () -> {
+                quiet(phone(), "press", taps[k][0], taps[k][1]);
+                quiet(phone(), "release", taps[k][0], taps[k][1]);
+            });
+            wait(1.0, () -> shot("en_phone" + k));
+            if (i == 0) {
+                step("cross", () -> {
+                    quiet(phone(), "press", 8, 19);
+                    quiet(phone(), "release", 8, 19);
+                });
+                wait(0.5, () -> {});
+            }
+        }
+        step("home", () -> quiet(phone(), "goHome"));
+        wait(0.8, () -> {});
+        step("put the phone away", () -> mc.setScreen(null));
+        server("empty hand", (lv, p) -> p.getInventory().clearContent());
+        wait(0.5, () -> {});
     }
 
     // ------------------------------------------------------------------ «2048», «Сладкий ряд» и «Котынка»

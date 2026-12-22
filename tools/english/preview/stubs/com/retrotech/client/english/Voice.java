@@ -10,4 +10,8 @@ final class Voice {
     }
 
     static void stop() {}
+
+    static int length(Course.Unit u, String s) throws java.io.IOException {
+        return 1000;
+    }
 }

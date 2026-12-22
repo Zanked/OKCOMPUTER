@@ -1,10 +1,10 @@
 package com.retrotech.games.engine;
 
-/** Детали одного кадра. Каждая рисуется дважды: сперва непрозрачная часть, потом полупрозрачная. Память не выделяет. */
+/** Детали одного кадра. Каждая рисуется дважды: сперва непрозрачная часть, потом полупрозрачная. Память выделяет заранее; не хватило — один раз добавит. */
 public final class Parts {
     private final Model md;
-    private final int[] ids, tint;
-    private final Mat[] mats;
+    private int[] ids, tint;
+    private Mat[] mats;
     private int n;
 
     public Parts(Model md, int max) {
@@ -21,9 +21,18 @@ public final class Parts {
 
     /** Добавить деталь; вернётся её матрица — пока в начале координат. color — множитель цвета. */
     public Mat put(int id, int color) {
+        if (n == ids.length) grow();
         ids[n] = id;
         tint[n] = color;
         return mats[n++].id();
+    }
+
+    private void grow() {
+        int more = n * 2;
+        ids = java.util.Arrays.copyOf(ids, more);
+        tint = java.util.Arrays.copyOf(tint, more);
+        mats = java.util.Arrays.copyOf(mats, more);
+        for (int i = n; i < more; i++) mats[i] = new Mat();
     }
 
     public Mat put(int id) {
@@ -41,6 +50,11 @@ public final class Parts {
 
     public Mat home(int id, int color) {
         return home(put(id, color), id);
+    }
+
+    /** Все детали целиком, но полупрозрачными. */
+    public void faint(Stage st, float a) {
+        for (int i = 0; i < n; i++) st.ghost(ids[i], mats[i].m, Ui.alpha(tint[i], a));
     }
 
     public void draw(Stage st, boolean blend) {

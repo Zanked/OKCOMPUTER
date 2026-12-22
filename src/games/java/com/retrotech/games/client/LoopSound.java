@@ -6,13 +6,13 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
-/** Музыка игры: играет по кругу, плавно появляется и плавно уходит. */
+/** Музыка игры или гул мотора: играет по кругу, плавно появляется и плавно уходит. */
 final class LoopSound extends AbstractTickableSoundInstance {
-    private float want;
+    private float want, tone = 1;
     private boolean leaving;
 
-    LoopSound(String name) {
-        super(SoundEvent.createVariableRangeEvent(RetroGames.id(name)), SoundSource.RECORDS, SoundInstance.createUnseededRandom());
+    LoopSound(String name, SoundSource source) {
+        super(SoundEvent.createVariableRangeEvent(RetroGames.id(name)), source, SoundInstance.createUnseededRandom());
         looping = true;
         delay = 0;
         relative = true;
@@ -22,6 +22,11 @@ final class LoopSound extends AbstractTickableSoundInstance {
 
     void want(float volume) {
         if (!leaving) want = volume;
+    }
+
+    /** Высота звука: мотор на скорости поёт выше. */
+    void tone(float pitch) {
+        tone = pitch;
     }
 
     void leave() {
@@ -37,6 +42,7 @@ final class LoopSound extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         volume += (want - volume) * (leaving ? 0.45F : 0.2F);
+        pitch += (tone - pitch) * 0.45F;
         if (leaving && volume < 0.02F) stop();
     }
 }

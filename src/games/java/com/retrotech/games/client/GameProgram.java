@@ -10,6 +10,7 @@ import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.OsScreen;
 import com.retrotech.config.OsConfig;
 import com.retrotech.games.BombersNet;
+import com.retrotech.games.RaceNet;
 import com.retrotech.games.RetroGames;
 import com.retrotech.games.SaveScore;
 import com.retrotech.games.Scores;
@@ -21,15 +22,23 @@ import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -50,8 +59,12 @@ final class GameProgram implements OsProgram, Host {
     private final Path prefsFile;
     private final Set<Integer> held = new HashSet<>();
     private long last = System.nanoTime(), vanillaMusicAt;
-    private LoopSound music;
+    private LoopSound music, motor;
     private Track playing;
+    /** Картинки местности, прочитанные заранее; самая давняя — первая. */
+    private final Map<String, CompletableFuture<Void>> sheets = new LinkedHashMap<>(4, 0.75F, true);
+    private static final int SHEETS = 2;
+    private final Map<String, byte[]> notes = new HashMap<>();
     private Scores shown = Scores.EMPTY;
     private List<Score> list = List.of();
 
@@ -66,7 +79,7 @@ final class GameProgram implements OsProgram, Host {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        if (id.equals(RetroGames.BOMBERS)) BombersNet.open(true);
+        mail(true);
         stage = new GlStage(model, RetroGames.id("textures/" + id + "/scene.png"));
         game = maker.make(model, this, System.nanoTime());
     }
@@ -131,13 +144,74 @@ final class GameProgram implements OsProgram, Host {
     @Override
     public void stop() {
         game.leave();
-        if (id.equals(RetroGames.BOMBERS)) BombersNet.open(false);
+        mail(false);
         if (music != null) music.leave();
-        music = null;
+        if (motor != null) motor.leave();
+        music = motor = null;
         stage.close();
+        for (String s : sheets.keySet()) mc.getTextureManager().release(sheet(s));
+        sheets.clear();
+    }
+
+    /** Игра с друзьями: пока она открыта, письма от сервера складываются в ящик. */
+    private void mail(boolean on) {
+        if (id.equals(RetroGames.BOMBERS)) BombersNet.open(on);
+        if (id.equals(RetroGames.RACE)) RaceNet.open(on);
     }
 
     // ------------------------------------------------------------------ что нужно игре
+    @Override
+    public InputStream open(String path) throws IOException {
+        return mc.getResourceManager().open(RetroGames.id(path));
+    }
+
+    private static ResourceLocation sheet(String name) {
+        return RetroGames.id("textures/" + name + ".png");
+    }
+
+    /** Картинка читается в стороне, в кадре остаётся только отдать её видеокарте. Давно не нужные — убираем. */
+    @Override
+    public void prepare(String sheet) {
+        if (sheets.get(sheet) != null) return;
+        sheets.put(sheet, mc.getTextureManager().preload(sheet(sheet), Util.backgroundExecutor()));
+        for (var it = sheets.entrySet().iterator(); sheets.size() > SHEETS && it.hasNext(); ) {
+            var e = it.next();
+            if (e.getKey().equals(sheet) || !e.getValue().isDone()) continue;
+            mc.getTextureManager().release(sheet(e.getKey()));
+            it.remove();
+        }
+    }
+
+    @Override
+    public boolean prepared(String sheet) {
+        CompletableFuture<Void> f = sheets.get(sheet);
+        if (f == null) prepare(sheet);
+        return f != null && f.isDone();
+    }
+
+    private Path noteFile(String name) {
+        return Profile.file("games_" + id + "_" + name + ".txt");
+    }
+
+    @Override
+    public byte[] note(String name) {
+        byte[] b = notes.get(name);
+        if (b != null) return b;
+        try {
+            Path f = noteFile(name);
+            if (Files.exists(f)) notes.put(name, b = Base64.getDecoder().decode(Files.readString(f).trim()));
+        } catch (Exception ignored) {
+            // записка испорчена — как будто её нет
+        }
+        return b;
+    }
+
+    @Override
+    public void note(String name, byte[] data) {
+        notes.put(name, data);
+        SaveIo.write(noteFile(name), Base64.getEncoder().encodeToString(data));
+    }
+
     @Override
     public String tr(String key, Object... args) {
         String own = "retrotech_games." + id + "." + key;        // сперва своё, потом общее для всех игр
@@ -168,7 +242,7 @@ final class GameProgram implements OsProgram, Host {
             music = null;
             playing = t;
             if (t != null) {
-                music = new LoopSound(id + ".music_" + t.name().toLowerCase(Locale.ROOT));
+                music = new LoopSound(id + ".music_" + t.name().toLowerCase(Locale.ROOT), SoundSource.RECORDS);
                 mc.getSoundManager().play(music);
             }
         }
@@ -179,6 +253,18 @@ final class GameProgram implements OsProgram, Host {
                 mc.getMusicManager().stopPlaying();
             }
         }
+    }
+
+    @Override
+    public void motor(float volume, float pitch) {
+        if (!flag("sound", true)) volume = 0;
+        if (motor == null) {
+            if (volume <= 0) return;
+            motor = new LoopSound(id + ".motor", SoundSource.MASTER);
+            mc.getSoundManager().play(motor);
+        }
+        motor.want(volume * loudness());
+        motor.tone(pitch);
     }
 
     private ItemStack disc() {
@@ -202,17 +288,17 @@ final class GameProgram implements OsProgram, Host {
 
     @Override
     public boolean online() {
-        return id.equals(RetroGames.BOMBERS) && mc.getConnection() != null;
+        return (id.equals(RetroGames.BOMBERS) || id.equals(RetroGames.RACE)) && mc.getConnection() != null;
     }
 
     @Override
     public void send(byte[] msg) {
-        if (online()) PacketDistributor.sendToServer(new BombersNet.Up(os.pos, msg));
+        if (online()) PacketDistributor.sendToServer(id.equals(RetroGames.RACE) ? new RaceNet.Up(os.pos, msg) : new BombersNet.Up(os.pos, msg));
     }
 
     @Override
     public byte[] receive() {
-        return id.equals(RetroGames.BOMBERS) ? BombersNet.poll() : null;
+        return id.equals(RetroGames.BOMBERS) ? BombersNet.poll() : id.equals(RetroGames.RACE) ? RaceNet.poll() : null;
     }
 
     @Override

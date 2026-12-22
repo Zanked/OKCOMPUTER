@@ -18,7 +18,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
-/** Серверная половина проверки «с друзьями»: каждому вошедшему — компьютер с диском «Бомберы». */
+/** Серверная половина проверки «с друзьями»: каждому вошедшему — компьютер с диском «Бомберы» или «Кото-ралли». */
 @Mod(value = "retrotech_shots", dist = Dist.DEDICATED_SERVER)
 public class ShotsServer {
     public ShotsServer(IEventBus bus) {
@@ -29,7 +29,7 @@ public class ShotsServer {
             BlockPos pos = new BlockPos(host ? 0 : 6, -59, 3);
             lv.setBlock(pos.below(), Blocks.STRIPPED_CHERRY_WOOD.defaultBlockState(), 3);
             lv.setBlock(pos, ModBlocks.COMPUTERS.get(host ? 0 : 1).get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), 3);
-            if (lv.getBlockEntity(pos) instanceof ComputerBlockEntity be) be.setDisc(new ItemStack(RetroGames.DISC_BOMBERS.get()));
+            if (lv.getBlockEntity(pos) instanceof ComputerBlockEntity be) be.setDisc(new ItemStack(("race".equals(System.getenv("SHOTS_GAME")) ? RetroGames.DISC_RACE : RetroGames.DISC_BOMBERS).get()));
             p.setGameMode(GameType.CREATIVE);
             p.teleportTo(lv, pos.getX() + 0.5, -60, pos.getZ() - 1.8, 0, 4);
             LogUtils.getLogger().info("SHOTS server: {} sits at {}", p.getGameProfile().getName(), pos);

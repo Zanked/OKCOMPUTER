@@ -17,13 +17,39 @@ public final class SoftStage implements Stage {
     private float F = Cam.F, fog = 1, far = Cam.FAR;
     private Air air;
     private boolean bend = true;
+    /** Местность: вторая модель и её картинка. */
+    private Model land;
+    private String landSheet;
+    private int[] landTex;
+    private int lw, lh;
+    /** Окно, в которое рисуем: экран или его половина. */
+    private int vx, vy, vw = W, vh = H;
+
+    @Override
+    public void land(Model m, String sheet) {
+        land = m;
+        if (m == null || sheet.equals(landSheet)) return;
+        landSheet = sheet;
+        try {
+            BufferedImage a = ImageIO.read(new File(root, "textures/" + sheet + ".png"));
+            lw = a.getWidth();
+            lh = a.getHeight();
+            landTex = a.getRGB(0, 0, lw, lh, null, 0, lw);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     /** Ничего не рисовать (пока игра просто проматывается к нужному месту). */
     public boolean off;
     /** Статистика кадра: деталей, треугольников, картинок интерфейса. */
     public int parts, tris, glyphs, quads;
 
+    private final File root;
+
     public SoftStage(Model md, File sceneTex, File uiTex) throws Exception {
         this.md = md;
+        root = sceneTex.getParentFile().getParentFile().getParentFile();
         BufferedImage a = ImageIO.read(sceneTex), b = ImageIO.read(uiTex);
         sw = a.getWidth();
         sh = a.getHeight();
@@ -38,13 +64,23 @@ public final class SoftStage implements Stage {
         if (off) return;
         Arrays.fill(rgb, 0xFFFF00FF);                       // дырка в сцене сразу бросится в глаза
         Arrays.fill(zb, Float.MAX_VALUE);
+        parts = tris = glyphs = quads = 0;
+        again(cam);
+    }
+
+    @Override
+    public void again(Cam cam) {
+        if (off) return;
+        vx = cam.vx;
+        vy = cam.vy;
+        vw = cam.vw;
+        vh = cam.vh;
         cam.view(view);
         F = cam.f;
-        far = cam.far;
+        far = cam.far * cam.deep;
         air = cam.air;
         fog = 1;
         bend = true;
-        parts = tris = glyphs = quads = 0;
     }
 
     @Override
@@ -67,10 +103,23 @@ public final class SoftStage implements Stage {
         return o;
     }
 
+    private boolean spirit;
+
+    @Override
+    public void ghost(int id, float[] m, int color) {
+        spirit = true;
+        part(id, m, color, false);
+        spirit = false;
+    }
+
     @Override
     public void part(int id, float[] m, int color, boolean blend) {
         if (off) return;
-        int k = id * 2 + (blend ? 1 : 0), n = md.count[k], at = md.first[k] * Model.FLOATS;
+        boolean far = id >= LAND;
+        Model md = far ? land : this.md;
+        int[] scene = far ? landTex : this.scene;
+        int sw = far ? lw : this.sw, sh = far ? lh : this.sh;
+        int k = (id & LAND - 1) * 2 + (blend ? 1 : 0), n = md.count[k], at = md.first[k] * Model.FLOATS;
         if (n == 0) return;
         parts++;
         mul(view, m, mv);
@@ -87,7 +136,7 @@ public final class SoftStage implements Stage {
             }
             curve(v);
             misty = air != null && fog > 0;
-            tri(v, scene, sw, sh, color, blend);
+            tri(v, scene, sw, sh, color, blend || spirit);
             misty = false;
         }
     }
@@ -145,11 +194,11 @@ public final class SoftStage implements Stage {
 
     private void raster(float[] a, float[] b, float[] c, int[] tex, int tw, int th, int color, boolean blend) {
         float ia = -1 / a[2], ib = -1 / b[2], ic = -1 / c[2];
-        float ax = W / 2F + a[0] * ia * F, ay = H / 2F - a[1] * ia * F, bx = W / 2F + b[0] * ib * F, by = H / 2F - b[1] * ib * F, cx = W / 2F + c[0] * ic * F, cy = H / 2F - c[1] * ic * F;
+        float mx = vx + vw / 2F, my = vy + vh / 2F, ax = mx + a[0] * ia * F, ay = my - a[1] * ia * F, bx = mx + b[0] * ib * F, by = my - b[1] * ib * F, cx = mx + c[0] * ic * F, cy = my - c[1] * ic * F;
         float d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
         if (Math.abs(d) < 1e-9F) return;
-        int x0 = Math.max(0, (int) Math.floor(Math.min(ax, Math.min(bx, cx)))), x1 = Math.min(W - 1, (int) Math.ceil(Math.max(ax, Math.max(bx, cx))));
-        int y0 = Math.max(0, (int) Math.floor(Math.min(ay, Math.min(by, cy)))), y1 = Math.min(H - 1, (int) Math.ceil(Math.max(ay, Math.max(by, cy))));
+        int x0 = Math.max(vx, (int) Math.floor(Math.min(ax, Math.min(bx, cx)))), x1 = Math.min(vx + vw - 1, (int) Math.ceil(Math.max(ax, Math.max(bx, cx))));
+        int y0 = Math.max(vy, (int) Math.floor(Math.min(ay, Math.min(by, cy)))), y1 = Math.min(vy + vh - 1, (int) Math.ceil(Math.max(ay, Math.max(by, cy))));
         for (int y = y0; y <= y1; y++)
             for (int x = x0; x <= x1; x++) {
                 float px = x + 0.5F, py = y + 0.5F, u = ((by - cy) * (px - cx) + (cx - bx) * (py - cy)) / d, w = ((cy - ay) * (px - cx) + (ax - cx) * (py - cy)) / d, g = 1 - u - w;
@@ -182,7 +231,7 @@ public final class SoftStage implements Stage {
     public void spark(float x, float y, float w, float h, float depth, Spr s, int color) {
         if (off) return;
         quads++;
-        blit(s.u(), s.v(), s.w(), s.h(), x, y, w, h, color, depth);
+        blit(s.u(), s.v(), s.w(), s.h(), x, y, w, h, color, depth, vx, vy, vx + vw, vy + vh);
     }
 
     @Override
@@ -192,13 +241,13 @@ public final class SoftStage implements Stage {
     public void glyph(int u, int v, int gw, int gh, float x, float y, float w, float h, int color) {
         if (off) return;
         glyphs++;
-        blit(u, v, gw, gh, x, y, w, h, color, -1);
+        blit(u, v, gw, gh, x, y, w, h, color, -1, 0, 0, W, H);
     }
 
-    private void blit(int u, int v, int gw, int gh, float x, float y, float w, float h, int color, float depth) {
-        int x0 = Math.max(0, (int) Math.ceil(x - 0.5F)), y0 = Math.max(0, (int) Math.ceil(y - 0.5F));
-        for (int py = y0; py < H && py + 0.5F < y + h; py++)
-            for (int px = x0; px < W && px + 0.5F < x + w; px++) {
+    private void blit(int u, int v, int gw, int gh, float x, float y, float w, float h, int color, float depth, int cx0, int cy0, int cx1, int cy1) {
+        int x0 = Math.max(cx0, (int) Math.ceil(x - 0.5F)), y0 = Math.max(cy0, (int) Math.ceil(y - 0.5F));
+        for (int py = y0; py < cy1 && py + 0.5F < y + h; py++)
+            for (int px = x0; px < cx1 && px + 0.5F < x + w; px++) {
                 int o = py * W + px;
                 if (depth >= 0 && depth > zb[o]) continue;
                 int tu = u + Math.min(gw - 1, (int) ((px + 0.5F - x) / w * gw)), tv = v + Math.min(gh - 1, (int) ((py + 0.5F - y) / h * gh)), t = ui[tv * uw + tu];

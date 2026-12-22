@@ -25,6 +25,7 @@ public class FakeHost implements Host {
 
     public FakeHost(File langDir, String game, boolean ru) throws Exception {
         this.game = "retrotech_games." + game + ".";
+        res = langDir.getParentFile();
         this.ru = ru;
         String s = Files.readString(new File(langDir, ru ? "ru_ru.json" : "en_us.json").toPath());
         Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(s);
@@ -102,6 +103,24 @@ public class FakeHost implements Host {
     @Override
     public byte[] receive() {
         return inbox.poll();
+    }
+
+    private final File res;
+    public final Map<String, byte[]> notes = new HashMap<>();
+
+    @Override
+    public java.io.InputStream open(String path) throws java.io.IOException {
+        return new java.io.FileInputStream(new File(res, path));
+    }
+
+    @Override
+    public byte[] note(String name) {
+        return notes.get(name);
+    }
+
+    @Override
+    public void note(String name, byte[] data) {
+        notes.put(name, data);
     }
 
     @Override

@@ -81,7 +81,7 @@ class Baker:
         c=lambda a:a.ctypes.data_as(ctypes.c_void_p);p=np.asarray(p,np.float32).copy();n=np.asarray(n,np.float32).copy();o=np.zeros((len(p),5),np.float32);sun=s.sun.astype(np.float32).copy();L=s.L
         BK.light(len(p),c(p),c(n),c(sun),ctypes.c_float(L['soft']),ns,ctypes.c_float(L['aor']),na,c(s.A),None,c(o))
         up,dn=np.array(L['up']),np.array(L['dn']);t=(n[:,1:2]+1)/2;amb=(dn+(up-dn)*t)*(1+.07*n[:,2:3]-.05*n[:,0:1]);oc=1-np.clip(o[:,1:2]*1.7,0,1)*L['ao']
-        l=amb*oc+np.array(L['suncol'])*np.clip(n@s.sun,0,1)[:,None]*o[:,:1]*(.6+.4*oc)+o[:,2:]*L['bounce']
+        l=amb*oc+np.array(L['suncol'])*np.clip(n@s.sun,0,1)[:,None]*o[:,:1]*(.6+.4*oc)+o[:,2:]*L['bounce']+np.array(L.get('front',(0,0,0)))*np.clip(-n[:,2:3],0,1)*oc
         for (x,y,z,col,r) in s.lamps:
             d=np.array([x,y,z])-p;dd=np.linalg.norm(d,axis=1,keepdims=True);l=l+np.array(col)*(np.clip(1-dd/r,0,1)**2*(np.clip((n*d).sum(1,keepdims=True)/(dd+1e-6),0,1)*.75+.25))*oc
         return l

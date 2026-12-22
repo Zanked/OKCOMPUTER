@@ -274,6 +274,36 @@
       "retrotech_games:sfx/emote"
     ]
   },
+  "sfx.spark": {
+    "sounds": [
+      "retrotech_games:sfx/spark"
+    ]
+  },
+  "sfx.slam": {
+    "sounds": [
+      "retrotech_games:sfx/slam"
+    ]
+  },
+  "sfx.splash": {
+    "sounds": [
+      "retrotech_games:sfx/splash"
+    ]
+  },
+  "sfx.zap": {
+    "sounds": [
+      "retrotech_games:sfx/zap"
+    ]
+  },
+  "sfx.vacuum": {
+    "sounds": [
+      "retrotech_games:sfx/vacuum"
+    ]
+  },
+  "sfx.honk": {
+    "sounds": [
+      "retrotech_games:sfx/honk"
+    ]
+  },
   "cakes.music_title": {
     "sounds": [
       {
@@ -432,6 +462,67 @@
         "name": "retrotech_games:bombers/music_snow",
         "stream": true
       }
+    ]
+  },
+  "race.music_rally": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_rally",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_drive": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_drive",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_dash": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_dash",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_neon": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_neon",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_mine": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_mine",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_space": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_space",
+        "stream": true
+      }
+    ]
+  },
+  "race.music_snow": {
+    "sounds": [
+      {
+        "name": "retrotech_games:race/music_snow",
+        "stream": true
+      }
+    ]
+  },
+  "race.motor": {
+    "sounds": [
+      "retrotech_games:race/motor"
     ]
   }
 }

@@ -34,6 +34,29 @@ public interface Host {
 
     void number(String name, int def, int value);
 
+    /** Файл игры из ресурсов аддона (например, race/coast.bin). */
+    default java.io.InputStream open(String path) throws java.io.IOException {
+        throw new java.io.FileNotFoundException(path);
+    }
+
+    /** Заранее, в стороне от кадра, прочитать картинку местности (имя без textures/ и .png). */
+    default void prepare(String sheet) {}
+
+    /** Готова ли эта картинка к показу; если её ещё не читали — начать. */
+    default boolean prepared(String sheet) {
+        return true;
+    }
+
+    /** Записка, которую игра хранит между запусками (призраки заездов); null — нет такой. */
+    default byte[] note(String name) {
+        return null;
+    }
+
+    default void note(String name, byte[] data) {}
+
+    /** Гул мотора: громкость 0 — тишина. Вызывается каждый кадр. */
+    default void motor(float volume, float pitch) {}
+
     /** Есть ли связь с сервером: игра с друзьями возможна. */
     default boolean online() {
         return false;
@@ -50,7 +73,8 @@ public interface Host {
     enum Snd { CLICK, KEY, NOPE, PRESS, PUFF, CREAM, DROP, DING, WRONG, YUM, BOX, WHOOSH, COIN, BELT, ENGINE, HORN, TICK, STAR, FANFARE, LOSE, PAPER, SHUFFLE, GOLD, MEOW, ANGRY,
         LID, SHUT, GIGGLE, YELP, BELL, SIP, SWITCH, POP,
         JUMP, LAND, SLIDE, CRASH, FISH, POWER, TURBO, PORTAL, BUBBLE, SERVE, NEAR, COUNT, GO,
-        FUSE, BOOM, KICK, TOSS, BONK, THUD, OVEN, OUT, EMOTE }
+        FUSE, BOOM, KICK, TOSS, BONK, THUD, OVEN, OUT, EMOTE,
+        SPARK, SLAM, SPLASH, ZAP, VACUUM, HONK }
 
-    enum Track { TITLE, PLAY, RUSH, NEON, SPACE, SEA, SNOW }
+    enum Track { TITLE, PLAY, RUSH, NEON, SPACE, SEA, SNOW, RALLY, DRIVE, DASH, MINE }
 }

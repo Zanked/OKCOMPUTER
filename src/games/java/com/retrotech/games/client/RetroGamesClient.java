@@ -22,7 +22,7 @@ public class RetroGamesClient {
         modBus.addListener(RetroGamesClient::shaders);
     }
 
-    /** Туман и изгиб дороги в «Котике-курьере». */
+    /** Туман и изгиб дороги в «Котике-курьере» и «Кото-ралли». */
     private static void shaders(RegisterShadersEvent e) {
         try {
             e.registerShader(new ShaderInstance(e.getResourceProvider(), RetroGames.id("road"), DefaultVertexFormat.POSITION_TEX), s -> GlStage.road = s);
@@ -39,6 +39,7 @@ public class RetroGamesClient {
         program(RetroGames.GRANNY, 2, com.retrotech.games.granny.Game::new);
         program(RetroGames.COURIER, 3, com.retrotech.games.courier.Game::new);
         program(RetroGames.BOMBERS, 4, com.retrotech.games.bombers.Game::new);
+        program(RetroGames.RACE, 5, com.retrotech.games.race.Game::new);
     }
 
     /** Программа с диска; art — номер игры в картинках магазина. */

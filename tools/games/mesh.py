@@ -2,7 +2,7 @@
 Формат .bin: 'RTM1', число деталей, размеры атласа; у детали — имя, опорная точка и треугольники (x y z u v), сперва
 непрозрачные, потом полупрозрачные."""
 from bake import *
-import struct,time
+import struct,time,sys
 class Mesh:
     def __init__(s,new,lamps,size=1024,**light):s.new=new;s.at=Atlas(size,size);s.size=size;s.parts=[];s.lamps=lamps;s.light=light;s.t0=time.time()
     def baker(s,lamps=None):return Baker(s.at,s.lamps if lamps is None else lamps,**s.light)
@@ -35,9 +35,10 @@ class Mesh:
         """тень-наклейка: насколько предметы extra затемняют пол или стол"""
         w,h=int((x1-x0)*k),int((z1-z0)*k);zz,xx=np.mgrid[0:h,0:w];p=np.c_[x0+(xx.ravel()+.5)/k,np.full(w*h,y),z0+(zz.ravel()+.5)/k];n=np.tile([0,1,0.],(w*h,1));b=s.baker(lamps);a=b.occluders(*base).shade(p,n,48,96);c=b.occluders(*base,*extra).shade(p,n,48,96);r=np.clip(1-(c/a).mean(1),0,.8);r=np.where(r<.02,0,r).reshape(h,w)
         t=np.dstack([np.tile(np.array(col,np.uint8),(h,w,1)),(r*255).astype(np.uint8)]);i=s.at.add(t);P=np.array([(x0,y,z0),(x1,y,z0),(x1,y,z1),(x0,y,z1)],float)-np.array(pivot);s.parts.append((name,np.array(pivot,float),[(P,i,np.array([(0.03,0.03),(w-.03,.03),(w-.03,h-.03),(.03,h-.03)]),True)]))
-    def write(s,binf,png):
+    def write(s,binf,png,exact=False):
         s.at.pack();h=s.size
-        while h>=2*s.at.used and h>64 or h//2>=s.at.used:h//=2
+        if exact:h=min(h,(s.at.used+63)//64*64)
+        while not exact and (h>=2*s.at.used and h>64 or h//2>=s.at.used):h//=2
         im=s.at.im[:h];os.makedirs(os.path.dirname(binf),exist_ok=True);os.makedirs(os.path.dirname(png),exist_ok=True);Image.fromarray(im,'RGBA').save(png)
         nt=0;b=bytearray(b'RTM1');b+=struct.pack('<iii',len(s.parts),s.size,h)
         for name,pv,polys in s.parts:

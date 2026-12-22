@@ -9,8 +9,12 @@ public final class Cam {
     public float x, y, z, yaw, pitch;
     /** Угол обзора этой камеры и сколько пикселей в единице на расстоянии 1. */
     public float fov = FOV, f = F, far = FAR;
+    /** Во сколько раз дальше far видеокарта ещё рисует: купол неба под ногами и над головой не должен срезаться. */
+    public float deep = 1;
     /** Туман и изгиб мира; null — ничего этого нет. */
     public Air air;
+    /** Окно экрана, в которое смотрит камера: в игре вдвоём — своя половина. */
+    public int vx, vy, vw = W, vh = H;
     /** Поворот мира в глаза камеры (строками). */
     private final float[] r = new float[9];
     /** Последняя точка из {@link #project}: пиксели экрана и глубина. */
@@ -38,9 +42,26 @@ public final class Cam {
     /** Другой угол обзора и дальность. */
     public Cam zoom(float degrees, float farthest) {
         fov = degrees;
-        f = (float) (H / 2.0 / Math.tan(Math.toRadians(degrees) / 2));
+        f = (float) (vh / 2.0 / Math.tan(Math.toRadians(degrees) / 2));
         far = farthest;
         return this;
+    }
+
+    /** Смотреть в часть экрана; после этого заново вызвать {@link #zoom}. */
+    public Cam window(int x, int y, int w, int h) {
+        vx = x;
+        vy = y;
+        vw = w;
+        vh = h;
+        return this;
+    }
+
+    /** Видно ли шар: center — середина, r — радиус. */
+    public boolean sees(float px, float py, float pz, float rad) {
+        float a = px - x, b = py - y, c = pz - z, d = -(r[6] * a + r[7] * b + r[8] * c);
+        if (d < -rad || d - rad > far) return false;
+        float side = Math.abs(r[0] * a + r[1] * b + r[2] * c), up = Math.abs(r[3] * a + r[4] * b + r[5] * c), kx = vw / 2F / f, ky = vh / 2F / f;
+        return side < d * kx + rad * (float) Math.sqrt(1 + kx * kx) && up < d * ky + rad * (float) Math.sqrt(1 + ky * ky);
     }
 
     /** Камера между a и b. */
@@ -74,8 +95,8 @@ public final class Cam {
             vx += air.bendX * sd * sd;
             vy -= air.bendY * sd * sd;
         }
-        sx = W / 2F + vx / sd * f;
-        sy = H / 2F - vy / sd * f;
+        sx = this.vx + vw / 2F + vx / sd * f;
+        sy = this.vy + vh / 2F - vy / sd * f;
         return this;
     }
 }

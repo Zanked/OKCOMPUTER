@@ -46,6 +46,37 @@ public final class Model {
         data = java.util.Arrays.copyOf(d, at);
     }
 
+    /** Собрать модель из готовых кусков: имена и вершины (непрозрачные и полупрозрачные) каждой детали. */
+    public Model(java.util.List<String> names, java.util.List<float[]> solid, java.util.List<float[]> clear) {
+        int n = names.size(), all = 0;
+        first = new int[n * 2];
+        count = new int[n * 2];
+        pivot = new float[n * 3];
+        for (int i = 0; i < n; i++) all += solid.get(i).length + clear.get(i).length;
+        data = new float[all];
+        int at = 0;
+        for (int i = 0; i < n; i++) {
+            ids.put(names.get(i), i);
+            for (int k = 0; k < 2; k++) {
+                float[] v = k == 0 ? solid.get(i) : clear.get(i);
+                first[i * 2 + k] = at / FLOATS;
+                count[i * 2 + k] = v.length / FLOATS;
+                System.arraycopy(v, 0, data, at, v.length);
+                at += v.length;
+            }
+        }
+    }
+
+    /** Вершины детали: непрозрачные или полупрозрачные. */
+    public float[] part(int id, boolean blend) {
+        int k = id * 2 + (blend ? 1 : 0), from = first[k] * FLOATS;
+        return java.util.Arrays.copyOfRange(data, from, from + count[k] * FLOATS);
+    }
+
+    public java.util.Set<String> names() {
+        return ids.keySet();
+    }
+
     public static Model read(InputStream in) throws IOException {
         return new Model(ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN));
     }

@@ -1,4 +1,4 @@
-#l c1|Свободное владение|Сложные темы, точные слова и живые обороты
+#l c1|Свободно|Сложные темы, точные слова и живые обороты
 #u security|Кибербезопасность|Взломы, шифры и человеческий фактор|headset
 w cybersecurity=кибербезопасность;hacker=хакер;malware=вредоносные программы;encryption=шифрование;breach=взлом, утечка;vulnerability=уязвимость;firewall=межсетевой экран;identity theft=кража личности;phishing=фишинг;authentication=проверка подлинности;threat=угроза;loophole=лазейка;safeguard=мера защиты;surveillance=слежка;tamper with=вмешиваться в;leak=утекать;compromise=ставить под угрозу;encrypt=шифровать;expose=раскрывать;monitor=отслеживать;suspicious=подозрительный;malicious=злонамеренный;foolproof=абсолютно надёжный;confidential=конфиденциальный;negligence=халатность;precaution=мера предосторожности;gullible=доверчивый;anonymous=анонимный
 s Never before had we seen such an attack.=Никогда прежде мы не видели такой атаки.
@@ -419,7 +419,7 @@ B: And "raining cats and dogs"? Is anyone hurt?=А «дождь из кошек 
 A: English is a cruel language.=Английский — жестокий язык.
 ? Что значит идиома про мешок?|Выдать секрет|Купить кота|Потерять вещь
 ? Почему кот обижен?|Идиомы жестоки к котам|Его посадили в мешок|Идёт дождь
-#u speaking|Публичные выступления|Держать зал и не бояться|megaphone
+#u speaking|Выступления|Держать зал и не бояться|megaphone
 w speech=речь (выступление);presentation=презентация;stage fright=боязнь сцены;eye contact=зрительный контакт;body language=язык тела;slide=слайд;handout=раздаточный материал;keynote=главный доклад;outline=план выступления;pause=пауза;anecdote=забавная история;punchline=ударная фраза в шутке;takeaway=главный вывод;rehearse aloud=репетировать вслух;address=обращаться к;emphasize=подчёркивать;summarize=подводить итог;engage the audience=увлечь зал;get across=донести (мысль);digress=отклоняться от темы;concise=сжатый;articulate=ясно выражающий мысли;monotonous=монотонный;compelling=убедительный и яркий;eloquent=красноречивый;off the cuff=экспромтом;to sum up=подводя итог;without further ado=без лишних слов
 s Today I'd like to talk about silence.=Сегодня я хотел бы поговорить о тишине.
 s Let me start with a short story.=Позвольте начать с короткой истории.
@@ -449,7 +449,7 @@ B: He is snoring into the microphone.=Он храпит в микрофон.
 A: Still the best talk of the day.=И всё равно это лучший доклад дня.
 ? Что делает докладчик?|Спит|Молчит для эффекта|Читает слайды
 ? Как оценили доклад?|Лучший за день|Скучный|Слишком длинный
-#u mc_story|Майнкрафт: летопись мира|Рассказываем большую историю|book
+#u mc_story|Майнкрафт: сага|Рассказываем большую историю|book
 w chronicle=летопись;kingdom=королевство;ruler=правитель;siege=осада;alliance=союз;betrayal=предательство;treasure=сокровище;expedition=экспедиция;ruins=руины;legend=легенда;quest for=поиски;outpost=застава;fortification=укрепление;ambush=засада;downfall=крах;era=эра;found a city=основать город;flourish=процветать;conquer=завоёвывать;wander=странствовать;vanish=исчезать без следа;unearth=откопать;abandon=покидать;long-forgotten=давно забытый;mighty=могучий;desolate=безлюдный;eventually=в конце концов;meanwhile=тем временем
 s The kingdom had flourished for a hundred days before the siege.=До осады королевство процветало сто дней.
 s Little did they know that the ruins were a trap.=Они и не подозревали, что руины — это ловушка.

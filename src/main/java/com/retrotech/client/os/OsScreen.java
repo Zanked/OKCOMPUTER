@@ -70,6 +70,7 @@ public class OsScreen extends Screen {
     private final com.retrotech.client.os.apps.PaintApp paint = new com.retrotech.client.os.apps.PaintApp(this);
     private final com.retrotech.client.puzzle.MinesApp mines = new com.retrotech.client.puzzle.MinesApp();
     private final com.retrotech.client.puzzle.SudokuApp sudoku = new com.retrotech.client.puzzle.SudokuApp();
+    private final OsApp english = new com.retrotech.client.english.KotoWindow();
     private final OsApp tiles = com.retrotech.client.puzzle.PlayWindow.tiles(), sweets = com.retrotech.client.puzzle.PlayWindow.sweets(), cards = com.retrotech.client.puzzle.PlayWindow.cards();
     /** Все приложения ОС в порядке дока; системные стоят всегда, остальные — если установлены из магазина. */
     public static final String[] IDS;
@@ -80,10 +81,10 @@ public class OsScreen extends Screen {
     private static final java.util.List<OsAddons.App> ADDONS = OsAddons.apps();
     static {
         java.util.List<String> ids = new java.util.ArrayList<>(java.util.List.of("food", "tools", "music", "tube", "chat", "mail", "notes", "calc",
-                "calendar", "weather", "bank", "photos", "paint", "mines", "sudoku", "tiles", "sweets", "cards", "store", "settings"));
+                "calendar", "weather", "bank", "photos", "paint", "english", "mines", "sudoku", "tiles", "sweets", "cards", "store", "settings"));
         java.util.List<Sprite> ic = new java.util.ArrayList<>(java.util.List.of(OsAtlas.APP_FOOD, OsAtlas.APP_TOOLS, OsAtlas.APP_MUSIC, OsAtlas.APP_TUBE,
                 OsAtlas.APP_CHAT, OsAtlas.APP_MAIL, OsAtlas.APP_NOTES, OsAtlas.APP_CALC, OsAtlas.APP_CALENDAR, OsAtlas.APP_WEATHER, OsAtlas.APP_BANK,
-                OsAtlas.APP_PHOTOS, OsAtlas.APP_PAINT, OsAtlas.APP_MINES, OsAtlas.APP_SUDOKU,
+                OsAtlas.APP_PHOTOS, OsAtlas.APP_PAINT, OsAtlas.APP_ENGLISH, OsAtlas.APP_MINES, OsAtlas.APP_SUDOKU,
                 OsAtlas.APP_TILES, OsAtlas.APP_SWEETS, OsAtlas.APP_CARDS, OsAtlas.APP_STORE, OsAtlas.APP_SETTINGS));
         java.util.Set<String> sys = new java.util.LinkedHashSet<>(java.util.List.of("store", "settings"));
         for (OsAddons.App a : ADDONS) {
@@ -95,7 +96,7 @@ public class OsScreen extends Screen {
         ICONS = ic.toArray(new Sprite[0]);
         SYSTEM = java.util.Collections.unmodifiableSet(sys);
     }
-    private final OsApp[] all = withAddons(food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, paint, mines, sudoku, tiles, sweets, cards, store, settings);
+    private final OsApp[] all = withAddons(food, tools, music, tube, chat, mail, notes, calc, calendar, weather, bank, photos, paint, english, mines, sudoku, tiles, sweets, cards, store, settings);
 
     private OsApp[] withAddons(OsApp... own) {
         java.util.List<OsApp> out = new java.util.ArrayList<>(java.util.List.of(own));
@@ -955,6 +956,7 @@ public class OsScreen extends Screen {
         notes.closed();
         calendar.closed();
         com.retrotech.client.puzzle.PuzzleStore.saveAll();
+        com.retrotech.client.english.Progress.flush();
         CameraAnim.close();
         MonitorView.hide();
         setCursorHidden(false);

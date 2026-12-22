@@ -92,7 +92,13 @@ public final class Profile {
         return f;
     }
 
+    /** Файл, общий для всех миров и серверов. */
+    public static Path shared(String name) {
+        return root().resolve(name);
+    }
+
     private static void flushAll() {
+        com.retrotech.client.english.Progress.flush();
         com.retrotech.client.os.apps.Events.flushForSwitch();
         com.retrotech.client.phone.Phone.flushForSwitch();
         com.retrotech.client.puzzle.PuzzleStore.saveAll();

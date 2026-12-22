@@ -152,6 +152,7 @@ public class PhoneScreen extends Screen {
         PhonePrefs.flush();
         PhoneNotes.flush();
         com.retrotech.client.puzzle.PuzzleStore.saveAll();
+        com.retrotech.client.english.Progress.flush();
         if (!finished) Phone.reset();                                   // экран сменили чем-то другим (смерть, чат)
         PhoneView.invalidate();
     }

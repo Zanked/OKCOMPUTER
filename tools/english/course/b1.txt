@@ -1,4 +1,4 @@
-#l b1|Свободнее|Техника, игры, архитектура, дизайн: говорим о том, что интересно
+#l b1|Свободнее|Говорим о технике, играх, архитектуре и дизайне
 #u hardware|Компьютер изнутри|Процессор, память и кто всё это собирает|headset
 w hardware=железо (компьютера);processor=процессор;memory=память;motherboard=материнская плата;graphics card=видеокарта;hard drive=жёсткий диск;power supply=блок питания;fan=вентилятор;cable=кабель;port=разъём;device=устройство;chip=микросхема;case=корпус;storage=хранилище;performance=производительность;overheat=перегреваться;plug in=подключать к сети;replace=заменять;repair=ремонтировать;connect=соединять;support=поддерживать;store=хранить;powerful=мощный;latest=новейший;built-in=встроенный;component=деталь;upgrade=улучшать;warranty=гарантия
 s The computer is made of many components.=Компьютер состоит из множества деталей.
@@ -58,7 +58,7 @@ B: Press the green button. See? He wants tea.=Нажми зелёную кноп
 A: Two days of my life...=Два дня моей жизни...
 ? Сколько кот сражается с боссом?|Два дня|Два часа|Неделю
 ? Как надо было победить?|Поговорить|Взять лук|Убежать
-#u house|Архитектура: строим дом|От фундамента до крыши|helmet
+#u house|Архитектура: дом|От фундамента до крыши|helmet
 w architecture=архитектура;architect=архитектор;foundation=фундамент;roof=крыша;ceiling=потолок;column=колонна;arch=арка;staircase=лестница (в доме);balcony=балкон;basement=подвал;brick=кирпич;concrete=бетон;steel=сталь;beam=балка;tower=башня;castle=замок;skyscraper=небоскрёб;floor=этаж;entrance=вход;construction site=стройка;engineer=инженер;design=проектировать;construct=сооружать;destroy=разрушать;ancient=древний;height=высота;solid=прочный;storey=этаж (здания)
 s The castle was built in the twelfth century.=Замок построили в двенадцатом веке.
 s The bridge was designed by a young engineer.=Мост спроектировал молодой инженер.
@@ -88,7 +88,7 @@ B: Then how do guests come in?=А как войдут гости?
 A: What guests?=Какие гости?
 ? Зачем дому сорок окон?|Смотреть на птиц|Для света|Для красоты
 ? Чего нет в доме?|Двери|Крыши|Кухни
-#u design|Дизайн: цвет, форма, шрифт|Почему одно красиво, а другое нет|paint
+#u design|Основы дизайна|Почему одно красиво, а другое нет|paint
 w designer=дизайнер;shape=форма;font=шрифт;layout=макет;background=фон;contrast=контраст;shade=оттенок;texture=текстура;balance=равновесие;symbol=символ;logo=логотип;brand=бренд;sketch=набросок;draft=черновик;creative=творческий;elegant=элегантный;ugly=уродливый;stylish=стильный;detail=деталь;edge=край;margin=поле (страницы);align=выравнивать;combine=сочетать;attract=привлекать;improve=улучшать;express=выражать;harmony=гармония;feedback=отзыв
 s A designer is a person who solves problems.=Дизайнер — это человек, который решает проблемы.
 s This is the logo that I drew yesterday.=Это логотип, который я нарисовал вчера.
@@ -447,7 +447,7 @@ B: Why do you smell of fish, then?=А почему от тебя пахнет р
 A: No comment.=Без комментариев.
 ? Что видел свидетель?|Рыжий хвост|Чёрную маску|Большую сумку
 ? Что кот сказал полиции?|Что он спал|Что он ел рыбу|Что он в отпуске
-#u mc_red|Майнкрафт: редстоун|Механизмы, фермы и автоматика|pick
+#u mc_red|Майнкрафт: схемы|Механизмы, фермы и автоматика|pick
 w machine=механизм;circuit=схема;lever=рычаг;switch=переключатель;piston=поршень;trap=ловушка;signal=сигнал;automatic=автоматический;farm=ферма;crop=урожай;wheat=пшеница;seed=семя;harvest=собирать урожай;grow=расти;activate=включать, активировать;trigger=запускать;pull a lever=потянуть рычаг;press=нажимать;repeat=повторять;delay=задержка;input=вход (данных);output=выход (данных);loop=цикл;complicated=сложный;useful=полезный;useless=бесполезный;invisible=невидимый;work out=разобраться
 s Pull the lever to open the gate.=Потяни рычаг, чтобы открыть ворота.
 s I built a farm so that we wouldn't starve.=Я построил ферму, чтобы мы не голодали.

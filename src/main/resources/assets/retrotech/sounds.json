@@ -1,4 +1,12 @@
 {
+  "os_voice": {
+    "sounds": [
+      {
+        "name": "retrotech:stream_stub",
+        "stream": true
+      }
+    ]
+  },
   "os_music": {
     "sounds": [
       {

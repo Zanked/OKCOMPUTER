@@ -29,7 +29,7 @@ B: Better. You were one word away from the garden.=Лучше. Ты был в о
 A: Synonyms are a minefield.=Синонимы — минное поле.
 ? Какое слово обидело кота?|Skinny|Slim|Elegant
 ? Что могло случиться?|Выставили бы на улицу|Лишили бы ужина|Ничего
-#u academic|Академический английский|Статьи, тезисы и аргументы|cap
+#u academic|Язык науки|Статьи, тезисы и аргументы|cap
 w thesis=тезис;abstract of a paper=аннотация статьи;citation=цитирование;peer review=рецензирование коллегами;framework of theory=теоретическая основа;literature review=обзор литературы;footnote=сноска;premise=предпосылка;counterargument=контраргумент;findings=результаты исследования;limitation=ограничение (работы);discrepancy=расхождение;substantiate=обосновывать;refute=опровергать;hypothesize=выдвигать гипотезу;elaborate on=подробнее остановиться на;pertain to=относиться к;constitute=составлять собой;yield results=давать результаты;account for=объяснять, составлять долю;plausible=правдоподобный;empirical=основанный на опыте;inconclusive=не дающий ответа;rigorous=строгий, тщательный;albeit=хотя и;hence=следовательно;thereby=тем самым;in light of=в свете (чего-либо)
 s The findings are plausible, albeit preliminary.=Результаты правдоподобны, хотя и предварительны.
 s This paper examines the causes of insomnia in cats.=В статье рассматриваются причины бессонницы у котов.
@@ -209,7 +209,7 @@ B: But the bowl is completely empty.=Но миска совершенно пус
 A: I had to be thorough.=Я обязан был быть основательным.
 ? Что рецензирует кот?|Корм|Фильм|Книгу
 ? Что выдаёт его настоящее мнение?|Пустая миска|Улыбка|Длинный текст
-#u contracts|Договоры и мелкий шрифт|Язык документов без боли|tie
+#u contracts|Мелкий шрифт|Язык документов без боли|tie
 w clause=пункт договора;party=сторона (договора);liability=ответственность;breach of contract=нарушение договора;terms and conditions=условия;terminate=расторгать;void=недействительный;binding=имеющий обязательную силу;hereby=настоящим;henceforth=отныне;notwithstanding=невзирая на;shall=обязан (в документах);null and void=не имеющий силы;in the event of=в случае;provided that=при условии что;entitle=давать право;comply with=соблюдать;waive=отказываться от (права);compensate=возмещать;expire=истекать;amend=вносить поправки;stipulate=оговаривать;fine print=мелкий шрифт;loophole in a contract=лазейка в договоре;signature=подпись;negotiable=обсуждаемый;valid=действительный;dispute=спор
 s Always read the fine print.=Всегда читайте мелкий шрифт.
 s This agreement is legally binding.=Это соглашение имеет юридическую силу.
@@ -269,7 +269,7 @@ B: The sound of purring. It is absolutely polished.=Звук мурчания. �
 A: I'd buy it.=Я бы купил.
 ? Сколько лет делают игру?|Девять|Два|Пять
 ? Что уже готово?|Звук мурчания|Главный герой|Уровни
-#u future|Технологии завтрашнего дня|Кванты, импланты и осторожность|robot
+#u future|Техника будущего|Кванты, импланты и осторожность|robot
 w quantum computer=квантовый компьютер;implant=имплант;gene editing=редактирование генома;nanotechnology=нанотехнологии;fusion power=термоядерная энергия;augmented reality=дополненная реальность;virtual reality=виртуальная реальность;longevity=долголетие;disruption=коренная ломка рынка;scalability=возможность масштабировать;obsolete=безнадёжно устаревший;ubiquitous=вездесущий;unprecedented=беспрецедентный;exponential=экспоненциальный;far-sighted=дальновидный;hinge on=зависеть от;pave the way for=проложить путь к;usher in=возвещать начало;render useless=сделать бесполезным;outpace=опережать;double-edged sword=палка о двух концах;tipping point=переломный момент;unintended consequences=непредвиденные последствия;in its infancy=в зачаточном состоянии;speculate=строить догадки;sceptical=скептический;revolutionary=революционный (меняющий всё);foreseeable future=обозримое будущее
 s The technology is still in its infancy.=Технология ещё в зачаточном состоянии.
 s Everything hinges on the cost.=Всё зависит от стоимости.

@@ -157,6 +157,14 @@ final class PhoneStore implements PhoneApp {
                             r("Мятка", 4, "", "свайпать удобно, но иногда врезаюсь в себя от жадности", 6)),
                     List.of(r("BoaKesha", 5, "a classic", "like on an old phone but prettier. golden strawberry is the best", 3),
                             r("Minty", 4, "", "swiping is comfy, but I keep hitting myself out of greed", 6))),
+            new App("a:english", "Кото-школа", 1, 24, 0xFF2F7BF6, new int[] {2140, 260, 44, 9, 12},
+                    "Английский с котом", "English with a cat",
+                    "От первых слов до свободной речи: 96 тем, больше 2600 слов, истории, правила и мини-игры. Всё озвучено живым английским голосом. Успехи общие с компьютером.",
+                    "An English course for Russian speakers: 96 topics, over 2600 words, stories, grammar and mini-games, all with a real English voice. Shared with your computer.",
+                    List.of(r("Второгодник_Вова", 5, "получил пятёрку!", "учу в вагонетке по дороге к шахте", 1),
+                            r("Мила", 4, "", "кот грустит, когда я ошибаюсь. учу, чтобы он не грустил", 5)),
+                    List.of(r("VovaRepeats", 5, "got an A!", "I study in a minecart on my way to the mine", 1),
+                            r("Mila", 4, "", "the cat gets sad when I make mistakes. I study so he won't be", 5))),
             new App("a:mines", "Пиксель Плэй", 4, 3, 0xFF4FB43F, new int[] {1730, 240, 48, 11, 16},
                     "Не разбуди котобомбу", "Don't wake the kitty bombs",
                     "Сапёр с котиками. Касание копает, долгое касание ставит флажок. Поля без угадываний, поле дня и пять тем. Начатое на компьютере продолжается здесь.",
@@ -641,6 +649,11 @@ final class PhoneStore implements PhoneApp {
     private static void shot(GuiGraphics g, App a, int x, int y, int k) {
         int w = 34, h = 60;
         rect(g, x, y, w, h, 5, Theme.dark ? 0xFF1C1C1E : 0xFFF2F2F7);
+        if (a.id.equals("a:english")) {
+            com.retrotech.client.english.Showcase.phone(g, k, x + 1, y + 1, w - 2, h - 2);
+            outline(g, x, y, w, h, 5, Theme.SEP);
+            return;
+        }
         int play = List.of("a:tiles", "a:sweets", "a:cards").indexOf(a.id);
         if (play >= 0) {
             com.retrotech.client.puzzle.StoreShots.pocket(g, play, k, x + 1, y + 1, w - 2, h - 2);

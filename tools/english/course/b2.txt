@@ -1,4 +1,4 @@
-#l b2|Уверенно|Программирование, ИИ, геймдизайн, стили архитектуры, бизнес
+#l b2|Уверенно|Программы, нейросети, геймдизайн и бизнес
 #u code|Программирование|Код, баги и бессонные ночи|headset
 w code=код;programmer=программист;software=программы;bug=ошибка в программе;feature=функция программы;variable=переменная;function=функция;array=массив;database=база данных;server=сервер;version=версия;release=выпуск;developer=разработчик;interface=интерфейс;compile=компилировать;debug=отлаживать;run a program=запускать программу;crash=падать (о программе);test=проверять;backup=резервная копия;open source=с открытым кодом;syntax=синтаксис;error message=сообщение об ошибке;documentation=документация;framework=каркас программы;merge=сливать;efficient=эффективный;maintain=поддерживать в порядке
 s I had fixed the bug before you called.=Я исправил ошибку ещё до твоего звонка.
@@ -28,7 +28,7 @@ A: Oh. I had fallen asleep on the keyboard.=А. Я заснул на клави�
 B: So the bug is orange and has a tail.=Значит, баг рыжий и с хвостом.
 ? Что было на двенадцатой строке?|Сорок букв z|Пустое место|Чужой код
 ? Откуда взялась ошибка?|Кот спал на клавиатуре|Сломался сервер|Вышло обновление
-#u ai|Искусственный интеллект|Как машины учатся|robot
+#u ai|Нейросети и ИИ|Как машины учатся|robot
 w artificial intelligence=искусственный интеллект;algorithm=алгоритм;data=данные;neural network=нейросеть;machine learning=машинное обучение;model=модель;robot=робот;assistant=помощник;pattern recognition=распознавание образов;prediction=предсказание;accuracy=точность;bias=предвзятость;privacy=конфиденциальность;automation=автоматизация;speech=речь;generate=создавать;recognize=узнавать;translate=переводить;imitate=подражать;analyse=анализировать;replace=вытеснять, заменять;reliable=надёжный;human=человеческий;conscious=обладающий сознанием;ethical=этичный;limited=ограниченный;impressive=впечатляющий;trustworthy=заслуживающий доверия
 s By 2040, robots will have replaced some jobs.=К 2040 году роботы вытеснят некоторые профессии.
 s The model was trained on millions of images.=Модель обучили на миллионах картинок.
@@ -87,7 +87,7 @@ B: If there had been a jump button, I would have.=Если бы была кно�
 A: Ah. I knew I had forgotten something.=А. Так и знал, что что-то забыл.
 ? Что забыл разработчик?|Кнопку прыжка|Музыку|Врагов
 ? Сколько раз упал игрок?|Дважды|Ни разу|Десять
-#u esports|Киберспорт и стримы|Турниры, зрители и усталые пальцы|headset
+#u esports|Киберспорт|Турниры, зрители и усталые пальцы|headset
 w tournament=турнир;competition=соревнование;opponent=соперник;spectator=зритель;prize pool=призовой фонд;sponsor=спонсор;stream=трансляция;streamer=стример;viewer=зритель (онлайн);reaction time=время реакции;teamwork=командная работа;tactics=тактика;final=финал;referee=судья (спорт);victory=победа;defeat=поражение;schedule=расписание;contract=контракт;compete=соревноваться;dominate=доминировать;concentrate=сосредоточиться;cheat=жульничать;ban=запрещать;exhausted=измотанный;legendary=легендарный;underestimate=недооценивать;in real time=в реальном времени;pressure=давление
 s He is considered the best player in the world.=Его считают лучшим игроком мира.
 s The final was watched by five million people.=Финал смотрели пять миллионов человек.
@@ -117,7 +117,7 @@ B: I wish I had known. I'm not even watching.=Жаль, я не знал. Я д�
 A: Then just my mum. She says I should eat.=Тогда только мама. Говорит, мне надо поесть.
 ? Сколько на самом деле зрителей?|Один|Двое|Миллион
 ? Что советует зритель?|Поесть|Играть лучше|Закончить стрим
-#u styles|Архитектурные стили|От готики до модернизма|helmet
+#u styles|Стили архитектуры|От готики до модернизма|helmet
 w cathedral=собор;Gothic=готический;Baroque=барочный;modernist=модернистский;classical=классический;facade=фасад;dome=купол;ornament=орнамент;stained glass=витраж;symmetry=симметрия;proportion=пропорция;marble=мрамор;monument=памятник;palace=дворец;temple=храм;fortress=крепость;restore=реставрировать;preserve=сохранять;influence=влиять;inspire=вдохновлять;impress=впечатлять;date back to=восходить к (эпохе);magnificent=великолепный;decorative=декоративный;geometric=геометрический;outstanding=выдающийся;century=век;heritage=наследие
 s The cathedral dates back to the thirteenth century.=Собор восходит к тринадцатому веку.
 s Gothic churches are famous for stained glass.=Готические церкви славятся витражами.
@@ -205,7 +205,7 @@ A: Someone brings you food.=Тебе принесут еду.
 B: This is the best interface in history.=Это лучший интерфейс в истории.
 ? Сколько кнопок в приложении?|Одна|Десять|Ни одной
 ? Что делает кнопка?|Приносит еду|Включает музыку|Зовёт собаку
-#u brand|Бренд и типографика|Буквы, логотипы и характер|paint
+#u brand|Бренд и шрифты|Буквы, логотипы и характер|paint
 w typography=типографика;typeface=гарнитура;bold=жирный (шрифт);italic=курсив;capital letter=заглавная буква;lowercase=строчные буквы;spacing=расстояние между;heading=заголовок;paragraph=абзац;packaging=упаковка;slogan=лозунг;identity=фирменный стиль;audience=аудитория;impression=впечатление;recognition=узнаваемость;reputation=репутация;legible=разборчивый;timeless=вне времени;outdated=устаревший;distinctive=отличительный;subtle=едва заметный;convey=передавать (смысл);evoke=вызывать (чувства);stand out=выделяться;redesign=переделывать дизайн;print=печатать;guideline=руководство;mood board=доска образов
 s Designed in 1957, this font is still popular.=Созданный в 1957 году, этот шрифт до сих пор популярен.
 s The logo stands out on any background.=Логотип выделяется на любом фоне.
@@ -443,7 +443,7 @@ B: Did you follow the blueprint?=Ты следовал чертежу?
 A: I sat on it. It was very comfortable.=Я на нём сидел. Очень удобно.
 ? Что собирал кот?|Шкаф|Кровать|Машину
 ? Как он использовал чертёж?|Сидел на нём|Изучал его|Рисовал на нём
-#u mc_server|Майнкрафт: сервер и моды|Играем вместе и меняем правила|pick
+#u mc_server|Майнкрафт: моды|Играем вместе и меняем правила|pick
 w mod=мод;plugin=плагин;administrator=администратор;permission=разрешение;command=команда;community=сообщество;lag=задержка (лаг);connection=соединение;host=размещать (сервер);join=присоединиться;kick=выгнать;invite link=ссылка-приглашение;whitelist=белый список;texture pack=набор текстур;compatible=совместимый;unstable=нестабильный;custom=пользовательский;configure=настраивать;download speed=скорость загрузки;trade=обмениваться;cooperate=сотрудничать;griefing=вредительство;respawn=возрождаться;settle=поселиться;settlement=поселение;territory=территория;expand=расширять;contribute=вносить вклад
 s The server is down for maintenance.=Сервер закрыт на обслуживание.
 s Unless you update the mod, it won't start.=Если не обновить мод, он не запустится.

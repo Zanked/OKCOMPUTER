@@ -1116,7 +1116,8 @@ def sudoku_icon():
 C["app_sudoku"] = sudoku_icon()
 # «2048», «Сладкий ряд», «Котынка»: рисунки готовит gen_casual.py
 CASUAL = {n: Image.open(f"{HERE}/casual/icon_{n}.png").convert("RGBA") for n in ("tiles", "sweets", "cards")}
-for n, (a, b) in dict(tiles=("8E7CF0", "4E3AAE"), sweets=("FFD0DE", "F2688E"), cards=("5CC492", "1F7A56")).items():
+CASUAL["english"] = Image.open(f"{HERE}/english/art/icon_english.png").convert("RGBA")          # «Котоглиш»: tools/english/art/cat.py
+for n, (a, b) in dict(tiles=("8E7CF0", "4E3AAE"), sweets=("FFD0DE", "F2688E"), cards=("5CC492", "1F7A56"), english=("6CB4FF", "2468E0")).items():
     im = tile28(a, b); sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); sh.paste(Image.new("RGBA", (28, 28), (20, 10, 40, 70)), (0, 1), CASUAL[n].getchannel("A")); im.alpha_composite(Image.composite(sh, Image.new("RGBA", (28, 28), (0, 0, 0, 0)), im.getchannel("A"))); im.alpha_composite(CASUAL[n]); C["app_" + n] = im
 GAMEPAD = art("""
 ..XXXXXXXXXX..

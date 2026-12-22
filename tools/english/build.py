@@ -125,7 +125,7 @@ if __name__=='__main__':
                 f.write(f"L{l['id']}|{l['name']}|{l['sub']}\n")
                 for u in l['units']:
                     f.write(f"U{u['id']}|{u['name']}|{u['sub']}|{u['prop']}\n")
-                    for a,b in u['w']:f.write(f"W{a}|{b}|{rus(P[a])}\n")
+                    for a,b in u['w']:f.write(f"W{a}|{b}|{rus(P[a]) if a.count(' ')<2 else ''}\n")
                     for a,b in u['s']:f.write(f"S{a}|{b}\n")
                     f.write('R'+'|'.join(u['r'])+'\n')
                     for a,b,o in u['g']:f.write(f"G{a}|{b}\n")

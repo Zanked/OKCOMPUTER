@@ -152,6 +152,20 @@ public final class OsDraw {
         fill(g, x, y + n, w, h - 2 * n, color);
     }
 
+    public static void rect(GuiGraphics g, int x, int y, int w, int h, int r, int color, int corners) {
+        int[] p = corner(r);
+        for (int i = 0; i < h; i++) {
+            int k = Math.min(i, h - 1 - i), c = k < p.length ? p[k] : 0;
+            boolean top = i < h / 2;
+            int l = (corners & (top ? TL : BL)) != 0 ? c : 0, q = (corners & (top ? TR : BR)) != 0 ? c : 0;
+            fill(g, x + l, y + i, w - l - q, 1, color);
+        }
+    }
+
+    public static void shadow(GuiGraphics g, int x, int y, int w, int h, int r, int strength) {
+        rect(g, x - 1, y + 2, w + 2, h, r, strength / 2 << 24);
+    }
+
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int[] im = image(t);
         int[] s = SIZE.get(t.name());

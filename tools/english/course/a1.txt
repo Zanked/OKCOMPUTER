@@ -452,7 +452,7 @@ A: Do you like my music?=Тебе нравится моя музыка?
 B: I like sleeping.=Мне нравится спать.
 ? На чём играет кот?|На гитаре|На пианино|На барабанах
 ? Почему сосед недоволен?|Кот играет ночью|Гитара старая|Он не любит котов
-#u mc_start|Майнкрафт: первый день|Дерево, кирка и первая ночь|pick
+#u mc_start|Майнкрафт: день 1|Дерево, кирка и первая ночь|pick
 w block=блок;world=мир;tree=дерево;wood=древесина;stone=камень;tool=инструмент;pickaxe=кирка;axe=топор;shovel=лопата;sword=меч;torch=факел;chest=сундук;furnace=печь;sand=песок;dirt=земля;mountain=гора;river=река;cave=пещера;monster=монстр;build=строить;dig=копать;break=ломать;make=делать;find=находить;survive=выживать;dangerous=опасный;safe=безопасный;player=игрок
 s I am building a house.=Я строю дом.
 s He is digging a hole.=Он копает яму.

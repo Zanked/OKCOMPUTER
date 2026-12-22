@@ -848,7 +848,7 @@ ADo you like my music?|Тебе нравится моя музыка?
 BI like sleeping.|Мне нравится спать.
 QНа чём играет кот?|На гитаре|На пианино|На барабанах
 QПочему сосед недоволен?|Кот играет ночью|Гитара старая|Он не любит котов
-Umc_start|Майнкрафт: первый день|Дерево, кирка и первая ночь|pick
+Umc_start|Майнкрафт: день 1|Дерево, кирка и первая ночь|pick
 Wblock|блок|блок
 Wworld|мир|уёлд
 Wtree|дерево|три
@@ -981,7 +981,7 @@ Wisland|остров|Айлэнд
 Wtourist|турист|тУэрист
 Wguide|гид|гайд
 Wpack|собирать вещи|пэк
-Wbook a room|забронировать номер|бук э рум
+Wbook a room|забронировать номер|
 Wdelay|задержка|дилЭй
 Wborder|граница|бОдэ
 Wadventure|приключение|эдвЭнчэ
@@ -1158,7 +1158,7 @@ Wsweet|сладкий|суит
 Wsour|кислый|сауэ
 Wspicy|острый|спАйси
 Wburn|сжечь|бён
-Whalf an hour|полчаса|хаф эн ауэ
+Whalf an hour|полчаса|
 SFirst, cut the onion.|Сначала нарежьте лук.
 SThen add some salt and pepper.|Потом добавьте соль и перец.
 SBoil the eggs for ten minutes.|Варите яйца десять минут.
@@ -1212,7 +1212,7 @@ Wheavy|тяжёлый|хЭви
 Wempty|пустой|Эмпти
 Wfull|полный|фул
 Wmodern|современный|мОдэн
-Wcatch the bus|успеть на автобус|кэч thэ бас
+Wcatch the bus|успеть на автобус|
 Wmiss|опоздать на|мис
 Won foot|пешком|он фут
 Wplatform|платформа|плЭтфом
@@ -1712,7 +1712,7 @@ Wcosy|уютный|кОузи
 Wsimple|простой|симпэл
 Wplain|однотонный|плэйн
 Wnarrow|узкий|нЭроу
-Wpaint the wall|покрасить стену|пэйнт thэ уол
+Wpaint the wall|покрасить стену|
 Whang|вешать|хэнг
 Wmeasure|измерять|мЭжэ
 Wtoo|слишком|ту
@@ -1801,7 +1801,7 @@ BAnd if something explodes?|А если что-нибудь взорвётся?
 AWhat is that sound behind me?|Что это за звук у меня за спиной?
 QГде лежит алмаз?|За лавой|В сундуке|Под водой
 QКак кот хочет его достать?|Построить мост|Прыгнуть|Попросить друга
-Lb1|Свободнее|Техника, игры, архитектура, дизайн: говорим о том, что интересно
+Lb1|Свободнее|Говорим о технике, играх, архитектуре и дизайне
 Uhardware|Компьютер изнутри|Процессор, память и кто всё это собирает|headset
 Whardware|железо (компьютера)|хАдуэа
 Wprocessor|процессор|прОусэсэ
@@ -1914,7 +1914,7 @@ BPress the green button. See? He wants tea.|Нажми зелёную кнопк
 ATwo days of my life...|Два дня моей жизни...
 QСколько кот сражается с боссом?|Два дня|Два часа|Неделю
 QКак надо было победить?|Поговорить|Взять лук|Убежать
-Uhouse|Архитектура: строим дом|От фундамента до крыши|helmet
+Uhouse|Архитектура: дом|От фундамента до крыши|helmet
 Warchitecture|архитектура|Акитэкчэ
 Warchitect|архитектор|Акитэкт
 Wfoundation|фундамент|фаундЭйшэн
@@ -1970,7 +1970,7 @@ BThen how do guests come in?|А как войдут гости?
 AWhat guests?|Какие гости?
 QЗачем дому сорок окон?|Смотреть на птиц|Для света|Для красоты
 QЧего нет в доме?|Двери|Крыши|Кухни
-Udesign|Дизайн: цвет, форма, шрифт|Почему одно красиво, а другое нет|paint
+Udesign|Основы дизайна|Почему одно красиво, а другое нет|paint
 Wdesigner|дизайнер|дизАйнэ
 Wshape|форма|шэйп
 Wfont|шрифт|фонт
@@ -2365,18 +2365,18 @@ QКакую хорошую черту назвал кот?|Любопытств�
 QЧто решил психолог?|Кот нормальный|Коту нужен отдых|Кот грустит
 Urelations|Отношения|Фразовые глаголы о людях|heart
 Wrelationship|отношения|рилЭйшэншип
-Wget on with|ладить с|гэт он уиth
+Wget on with|ладить с|
 Wfall out|ссориться|фол аут
 Wmake up|мириться|мэйк ап
-Wgo out with|встречаться с|гоу аут уиth
+Wgo out with|встречаться с|
 Wbreak up|расставаться|брэйк ап
 Wgrow up|вырастать|гроу ап
 Wlook after|заботиться о|лук Эфтэ
-Wlook forward to|ждать с нетерпением|лук фОуэд ту
+Wlook forward to|ждать с нетерпением|
 Wgive up|сдаваться|гив ап
 Wturn up|появиться|тён ап
 Wlet down|подвести|лэт даун
-Wput up with|терпеть|пут ап уиth
+Wput up with|терпеть|
 Wrun into|случайно встретить|ран инту
 Wcouple|пара|капэл
 Wpartner|партнёр|пАтнэ
@@ -2642,7 +2642,7 @@ BWhy do you smell of fish, then?|А почему от тебя пахнет ры
 ANo comment.|Без комментариев.
 QЧто видел свидетель?|Рыжий хвост|Чёрную маску|Большую сумку
 QЧто кот сказал полиции?|Что он спал|Что он ел рыбу|Что он в отпуске
-Umc_red|Майнкрафт: редстоун|Механизмы, фермы и автоматика|pick
+Umc_red|Майнкрафт: схемы|Механизмы, фермы и автоматика|pick
 Wmachine|механизм|мэшИн
 Wcircuit|схема|сЁкит
 Wlever|рычаг|лИвэ
@@ -2657,7 +2657,7 @@ Wharvest|собирать урожай|хАвист
 Wgrow|расти|гроу
 Wactivate|включать, активировать|Эктивэйт
 Wtrigger|запускать|трИгэ
-Wpull a lever|потянуть рычаг|пул э лИвэ
+Wpull a lever|потянуть рычаг|
 Wpress|нажимать|прэс
 Winput|вход (данных)|Инпут
 Woutput|выход (данных)|Аутпут
@@ -2695,7 +2695,7 @@ BToo late. Why is the floor moving?|Поздно. Почему пол едет?
 AThat is the trap for unwanted guests.|Это ловушка для незваных гостей.
 QЧто делает рычаг?|Открывает дверь|Включает свет|Двигает пол
 QЧто случилось после кнопки?|Сработала ловушка|Открылся сундук|Погас свет
-Lb2|Уверенно|Программирование, ИИ, геймдизайн, стили архитектуры, бизнес
+Lb2|Уверенно|Программы, нейросети, геймдизайн и бизнес
 Ucode|Программирование|Код, баги и бессонные ночи|headset
 Wcode|код|коуд
 Wprogrammer|программист|прОугрэмэ
@@ -2713,7 +2713,7 @@ Wdeveloper|разработчик|дивЭлэпэ
 Winterface|интерфейс|Интэфэйс
 Wcompile|компилировать|кэмпАйл
 Wdebug|отлаживать|дИбаг
-Wrun a program|запускать программу|ран э прОугрэм
+Wrun a program|запускать программу|
 Wbackup|резервная копия|бЭкап
 Wopen source|с открытым кодом|Оупэн сос
 Wsyntax|синтаксис|сИнтэкс
@@ -2750,7 +2750,7 @@ AOh. I had fallen asleep on the keyboard.|А. Я заснул на клавиа�
 BSo the bug is orange and has a tail.|Значит, баг рыжий и с хвостом.
 QЧто было на двенадцатой строке?|Сорок букв z|Пустое место|Чужой код
 QОткуда взялась ошибка?|Кот спал на клавиатуре|Сломался сервер|Вышло обновление
-Uai|Искусственный интеллект|Как машины учатся|robot
+Uai|Нейросети и ИИ|Как машины учатся|robot
 Wartificial intelligence|искусственный интеллект|атифИшэл интЭлиджэнс
 Walgorithm|алгоритм|Элгэриthэм
 Wdata|данные|дЭйтэ
@@ -2860,7 +2860,7 @@ BIf there had been a jump button, I would have.|Если бы была кноп�
 AAh. I knew I had forgotten something.|А. Так и знал, что что-то забыл.
 QЧто забыл разработчик?|Кнопку прыжка|Музыку|Врагов
 QСколько раз упал игрок?|Дважды|Ни разу|Десять
-Uesports|Киберспорт и стримы|Турниры, зрители и усталые пальцы|headset
+Uesports|Киберспорт|Турниры, зрители и усталые пальцы|headset
 Wtournament|турнир|тУэнэмэнт
 Wcompetition|соревнование|компэтИшэн
 Wopponent|соперник|эпОунэнт
@@ -2886,7 +2886,7 @@ Wban|запрещать|бэн
 Wexhausted|измотанный|эгзОстид
 Wlegendary|легендарный|лЭджэндэри
 Wunderestimate|недооценивать|андэрЭстимэт
-Win real time|в реальном времени|ин риэл тайм
+Win real time|в реальном времени|
 Wpressure|давление|прЭшэ
 SHe is considered the best player in the world.|Его считают лучшим игроком мира.
 SThe final was watched by five million people.|Финал смотрели пять миллионов человек.
@@ -2916,7 +2916,7 @@ BI wish I had known. I'm not even watching.|Жаль, я не знал. Я да�
 AThen just my mum. She says I should eat.|Тогда только мама. Говорит, мне надо поесть.
 QСколько на самом деле зрителей?|Один|Двое|Миллион
 QЧто советует зритель?|Поесть|Играть лучше|Закончить стрим
-Ustyles|Архитектурные стили|От готики до модернизма|helmet
+Ustyles|Стили архитектуры|От готики до модернизма|helmet
 Wcathedral|собор|кэthИдрэл
 WGothic|готический|гОthик
 WBaroque|барочный|бэрОук
@@ -2938,7 +2938,7 @@ Wpreserve|сохранять|призЁв
 Winfluence|влиять|Инфлуэнс
 Winspire|вдохновлять|инспАйэ
 Wimpress|впечатлять|импрЭс
-Wdate back to|восходить к (эпохе)|дэйт бэк ту
+Wdate back to|восходить к (эпохе)|
 Wmagnificent|великолепный|мэгнИфисэнт
 Wdecorative|декоративный|дЭкрэтив
 Wgeometric|геометрический|джиоумЭтрик
@@ -3085,7 +3085,7 @@ ASomeone brings you food.|Тебе принесут еду.
 BThis is the best interface in history.|Это лучший интерфейс в истории.
 QСколько кнопок в приложении?|Одна|Десять|Ни одной
 QЧто делает кнопка?|Приносит еду|Включает музыку|Зовёт собаку
-Ubrand|Бренд и типографика|Буквы, логотипы и характер|paint
+Ubrand|Бренд и шрифты|Буквы, логотипы и характер|paint
 Wtypography|типографика|тайпОгрэфи
 Wtypeface|гарнитура|тАйпфэйс
 Wbold|жирный (шрифт)|боулд
@@ -3159,8 +3159,8 @@ Wmarket research|исследование рынка|мАкит рисЁч
 Wrisk|риск|риск
 Wgrowth|рост|гроуth
 Wstrategy meeting|совещание о стратегии|стрЭтэджи мИтинг
-Wlaunch a product|выпустить продукт|лонч э прОдакт
-Wrun a business|вести дело|ран э бИзнэс
+Wlaunch a product|выпустить продукт|
+Wrun a business|вести дело|
 Wgo bankrupt|обанкротиться|гоу бЭнгкрапт
 Wtake over|поглотить, перенять|тэйк Оувэ
 Wbreak even|выйти в ноль|брэйк Ивэн
@@ -3215,7 +3215,7 @@ Wcatchy|цепляющий|кЭчи
 Wconvincing|убедительный|кэнвИнсинг
 Wmisleading|вводящий в заблуждение|мислИдинг
 Wfree sample|бесплатный образец|фри сэмпэл
-Wword of mouth|сарафанное радио|уёд ов мауth
+Wword of mouth|сарафанное радио|
 Wspecial offer|особое предложение|спэшэл Офэ
 Wbrand new|совершенно новый|брэнд ню
 Wlimited edition|ограниченный выпуск|лИмитид идИшэн
@@ -3380,7 +3380,7 @@ Winnocent|невиновный|Инэсэнт
 Wpunishment|наказание|пАнишмэнт
 Wprison|тюрьма|прИзэн
 Wfine|штраф|файн
-Wevidence in court|улики в суде|Эвидэнс ин кот
+Wevidence in court|улики в суде|
 Welection|выборы|илЭкшэн
 Wvote|голосовать|воут
 Wprotest|протест|прОутэст
@@ -3438,13 +3438,13 @@ Wvolume|громкость|вОлюм
 Wstudio|студия|стЮдиоу
 Wrehearsal|репетиция|рихЁсэл
 Wtalent|талант|тЭлэнт
-Wgenre of music|музыкальный жанр|жОнрэр ов мЮзик
+Wgenre of music|музыкальный жанр|
 Wrecord|записывать|рЭкод
 Wperform|выступать|пэфОм
 Wcompose|сочинять|кэмпОуз
 Wtune|настраивать|тюн
 Wlive music|живая музыка|лайв мЮзик
-Wout of tune|фальшиво|аутэв тюн
+Wout of tune|фальшиво|
 Wdeaf|глухой|дэф
 Wapplause|аплодисменты|эплОз
 SThe song was recorded in one take.|Песню записали с одного дубля.
@@ -3531,7 +3531,7 @@ BDid you follow the blueprint?|Ты следовал чертежу?
 AI sat on it. It was very comfortable.|Я на нём сидел. Очень удобно.
 QЧто собирал кот?|Шкаф|Кровать|Машину
 QКак он использовал чертёж?|Сидел на нём|Изучал его|Рисовал на нём
-Umc_server|Майнкрафт: сервер и моды|Играем вместе и меняем правила|pick
+Umc_server|Майнкрафт: моды|Играем вместе и меняем правила|pick
 Wmod|мод|мод
 Wplugin|плагин|плАгин
 Wadministrator|администратор|эдмИнистрэйтэ
@@ -3585,7 +3585,7 @@ AThe players will complain.|Игроки будут жаловаться.
 BThe dogs will. The cats won't.|Собаки будут. Коты — нет.
 QКакое правило у администратора?|Поступать честно|Никого не выгонять|Строить замки
 QЧего захотел новый админ?|Чтобы криперы мяукали|Больше алмазов|Вечную ночь
-Lc1|Свободное владение|Сложные темы, точные слова и живые обороты
+Lc1|Свободно|Сложные темы, точные слова и живые обороты
 Usecurity|Кибербезопасность|Взломы, шифры и человеческий фактор|headset
 Wcybersecurity|кибербезопасность|сайбэсикЮэрити
 Whacker|хакер|хЭкэ
@@ -3648,7 +3648,7 @@ Wstatistics|статистика|стэтИстикс
 Wcorrelation|корреляция|корилЭйшэн
 Wcausation|причинность|косЭйшэн
 Wsample|выборка|сэмпэл
-Wmargin of error|погрешность|мАджин ов Эрэ
+Wmargin of error|погрешность|
 Woutlier|выброс (в данных)|Аутлайэ
 Wdataset|набор данных|дЭйтэсэт
 Winsight|ценное наблюдение|Инсайт
@@ -3671,7 +3671,7 @@ Woverall|в целом|оувэрОл
 Wraw data|необработанные данные|ро дЭйтэ
 Wflawed|с изъяном|флод
 Wcomprehensive|всеобъемлющий|комприхЭнсив
-Wto some extent|в какой-то мере|тэ сам экстЭнт
+Wto some extent|в какой-то мере|
 SCorrelation does not imply causation.|Корреляция не означает причинной связи.
 SWhat the data shows is a slow decline.|Что показывают данные, так это медленный спад.
 SThe sample was too small to be reliable.|Выборка была слишком мала, чтобы ей доверять.
@@ -3830,10 +3830,10 @@ Wtackle|браться за|тэкэл
 Wdiscard|отбрасывать|дискАд
 Wclarify|прояснять|клЭрифай
 Woverlook|упускать из виду|оувэлУк
-Wchallenge an assumption|оспорить допущение|чЭлиндж эн эсАмпшэн
+Wchallenge an assumption|оспорить допущение|
 Wnarrow down|сужать (выбор)|нЭроу даун
-Wcome up with|придумать|кам ап уиth
-Wthink outside the box|мыслить нестандартно|thингк аутсАйд thэ бокс
+Wcome up with|придумать|
+Wthink outside the box|мыслить нестандартно|
 Wuser-friendly|удобный для пользователя|ЮзэфрЭндли
 Wversatility|универсальность|вёсэтИлити
 Wfeasible|осуществимый|фИзибэл
@@ -3841,7 +3841,7 @@ Wviable|жизнеспособный|вайэбэл
 Wdesirable|желанный|дизАйэрэбэл
 Wambiguous|неоднозначный|эмбИгюэс
 Wroot cause|первопричина|рут коз
-Wtrial and error|метод проб и ошибок|трайэл энд Эрэ
+Wtrial and error|метод проб и ошибок|
 Woutcome|итог|Ауткам
 SWe came up with fifty ideas in an hour.|За час мы придумали пятьдесят идей.
 SFall in love with the problem, not the solution.|Влюбляйся в проблему, а не в решение.
@@ -3955,7 +3955,7 @@ Wsubjective|субъективный|сабджЭктив
 Wobjective|объективный|обджЭктив
 Winevitable|неизбежный|инЭвитэбэл
 Wprofound|глубокий (о мысли)|прэфАунд
-Wto be honest|честно говоря|тэби Онист
+Wto be honest|честно говоря|
 SIs it ever right to lie?|Бывает ли ложь оправданна?
 SThe end does not justify the means.|Цель не оправдывает средства.
 SThere is no simple answer to this dilemma.|У этой дилеммы нет простого ответа.
@@ -4010,7 +4010,7 @@ Wscarce|дефицитный|скэас
 Wsteady|устойчивый|стЭди
 Wsharp decline|резкий спад|шап диклАйн
 Wstagnant|застойный|стЭгнэнт
-Wcost of living|стоимость жизни|кост ов лИвинг
+Wcost of living|стоимость жизни|
 Winterest rate|процентная ставка|Интрэст рэйт
 SPrices have soared since last spring.|С прошлой весны цены взлетели.
 SThere is a growing shortage of skilled workers.|Нарастает нехватка квалифицированных работников.
@@ -4058,7 +4058,7 @@ Wconsensus|единое мнение|кэнсЭнсэс
 Wsettle for|согласиться на (меньшее)|сэтэл фо
 Wback down|отступить|бэк даун
 Wmeet halfway|пойти навстречу|мит хАфуэй
-Wstand one's ground|стоять на своём|стэнд уонз граунд
+Wstand one's ground|стоять на своём|
 Wbring up|поднимать (тему)|бринг ап
 Wcall off|отменять|кол оф
 Wreluctant|неохотный|рилАктэнт
@@ -4182,7 +4182,7 @@ Wvague|туманный|вэйг
 Wtragic|трагический|трЭджик
 Wwitty|остроумный|уИти
 Wpage-turner|книга, от которой не оторваться|пЭйджтЁнэ
-Wopen to interpretation|допускающий толкования|Оупэн ту интёпритЭйшэн
+Wopen to interpretation|допускающий толкования|
 SThe story unfolds in a small seaside town.|История разворачивается в приморском городке.
 SI couldn't put the book down.|Я не мог оторваться от книги.
 SThe narrator is not to be trusted.|Рассказчику верить нельзя.
@@ -4232,9 +4232,9 @@ Wclose-up|крупный план|клОусАп
 Wbackground actor|актёр массовки|бЭкграунд Эктэ
 Wcinematography|операторское искусство|синимэтОгрэфи
 Wimprovise|импровизировать|Импрэвайз
-Wshoot on location|снимать на натуре|шут он лоукЭйшэн
-Wcut a scene|вырезать сцену|кат э син
-Wsteal the show|затмить всех|стил thэ шоу
+Wshoot on location|снимать на натуре|
+Wcut a scene|вырезать сцену|
+Wsteal the show|затмить всех|
 Wflop|провал|флоп
 Woverrated|переоценённый|оувэрЭйтид
 Wunderrated|недооценённый|андэрЭйтид
@@ -4285,10 +4285,10 @@ Wurgency|срочность|Ёджэнси
 Wscarcity|нехватка (ресурсов)|скЭасити
 Wtransition|переход|трэнсИшэн
 Wimpact|воздействие|Импэкт
-Wtackle climate change|бороться с изменением климата|тэкэл клАймэт чэйндж
+Wtackle climate change|бороться с изменением климата|
 Wphase out|постепенно отказываться от|фэйз аут
-Wrun out of|исчерпать|ран аутэв
-Wcut down on|сокращать|кат даун он
+Wrun out of|исчерпать|
+Wcut down on|сокращать|
 Wcope with|справляться с|коуп уиth
 Wdeplete|истощать|диплИт
 Wmitigate|смягчать|мИтигэйт
@@ -4296,7 +4296,7 @@ Wirreversible|необратимый|иривЁсибэл
 Wdrastic|радикальный|дрЭстик
 Weco-friendly|экологически чистый|ИкоуфрЭндли
 Wfar-reaching|далеко идущий|фАрИчинг
-Win the long run|в долгосрочной перспективе|инthэ лонг ран
+Win the long run|в долгосрочной перспективе|
 SWe are running out of time.|У нас заканчивается время.
 SIn the long run, clean energy pays off.|В долгосрочной перспективе чистая энергия окупается.
 SSome changes may already be irreversible.|Некоторые перемены, возможно, уже необратимы.
@@ -4326,34 +4326,34 @@ ANobody is perfect.|Никто не идеален.
 QКак кот помогает климату?|Почти не двигается|Сажает деревья|Не ест мяса
 QЧто портит его достижение?|Сон на батарее|Поездки|Лишняя еда
 Uidioms1|Идиомы для жизни|Говорим образно и к месту|bow
-Wpiece of cake|проще простого|пис ов кэйк
-Wbreak the ice|растопить лёд|брэйк thи айс
-Whit the nail on the head|попасть в точку|хит thэ нэйл онthэ хэд
-Wonce in a blue moon|раз в сто лет|уанс ин э блу мун
-Wunder the weather|нездоровится|андэ thэ уЭthэ
-Wcost an arm and a leg|стоить целое состояние|кост эн ам энд э лэг
-Wlet the cat out of the bag|проболтаться|лэт thэ кэт аутэв thэ бэг
-Wkill two birds with one stone|убить двух зайцев|кил ту бёдз уиth уон стоун
-Wbite off more than you can chew|взять на себя слишком много|байт оф мо thэн ю кэн чу
-Wcall it a day|закончить на сегодня|кол ит э дэй
-Wget cold feet|струсить|гэт коулд фит
-Wpull someone's leg|разыгрывать кого-то|пул сАмуонз лэг
-Wsit on the fence|не принимать ничью сторону|сит онthэ фэнс
-Wthe last straw|последняя капля|thэ лэст стро
-Wmiss the boat|упустить шанс|мис thэ боут
-Wspill the beans|выболтать секрет|спил thэ бинз
-Won the same page|на одной волне|онthэ сэйм пэйдж
+Wpiece of cake|проще простого|
+Wbreak the ice|растопить лёд|
+Whit the nail on the head|попасть в точку|
+Wonce in a blue moon|раз в сто лет|
+Wunder the weather|нездоровится|
+Wcost an arm and a leg|стоить целое состояние|
+Wlet the cat out of the bag|проболтаться|
+Wkill two birds with one stone|убить двух зайцев|
+Wbite off more than you can chew|взять на себя слишком много|
+Wcall it a day|закончить на сегодня|
+Wget cold feet|струсить|
+Wpull someone's leg|разыгрывать кого-то|
+Wsit on the fence|не принимать ничью сторону|
+Wthe last straw|последняя капля|
+Wmiss the boat|упустить шанс|
+Wspill the beans|выболтать секрет|
+Won the same page|на одной волне|
 Wcut corners|халтурить|кат кОнэз
-Wthink on your feet|быстро соображать|thингк он йо фит
-Wrain cats and dogs|лить как из ведра|рэйн кэтс энд догз
+Wthink on your feet|быстро соображать|
+Wrain cats and dogs|лить как из ведра|
 Wby heart|наизусть|бай хат
-Wout of the blue|как гром среди ясного неба|аутэв thэ блу
-Wbeat around the bush|ходить вокруг да около|бит эрАунд thэ буш
-Wkeep an eye on|присматривать за|кип эн ай он
-Win hot water|в беде|ин хот уОтэ
-Wa blessing in disguise|нет худа без добра|э блЭсинг ин дисгАйз
-Weasier said than done|легче сказать, чем сделать|Изиэ сэд thэн дан
-Wso far so good|пока всё хорошо|соу фа соу гуд
+Wout of the blue|как гром среди ясного неба|
+Wbeat around the bush|ходить вокруг да около|
+Wkeep an eye on|присматривать за|
+Win hot water|в беде|
+Wa blessing in disguise|нет худа без добра|
+Weasier said than done|легче сказать, чем сделать|
+Wso far so good|пока всё хорошо|
 SThe exam was a piece of cake.|Экзамен был проще простого.
 SLet's call it a day.|Давай на сегодня закончим.
 SYou hit the nail on the head.|Ты попал в самую точку.
@@ -4382,7 +4382,7 @@ BAnd "raining cats and dogs"? Is anyone hurt?|А «дождь из кошек и
 AEnglish is a cruel language.|Английский — жестокий язык.
 QЧто значит идиома про мешок?|Выдать секрет|Купить кота|Потерять вещь
 QПочему кот обижен?|Идиомы жестоки к котам|Его посадили в мешок|Идёт дождь
-Uspeaking|Публичные выступления|Держать зал и не бояться|megaphone
+Uspeaking|Выступления|Держать зал и не бояться|megaphone
 Wpresentation|презентация|прэзэнтЭйшэн
 Wstage fright|боязнь сцены|стэйдж фрайт
 Weye contact|зрительный контакт|ай кОнтэкт
@@ -4399,7 +4399,7 @@ Wrehearse aloud|репетировать вслух|рихЁс элАуд
 Waddress|обращаться к|эдрЭс
 Wemphasize|подчёркивать|Эмфэсайз
 Wsummarize|подводить итог|сАмэрайз
-Wengage the audience|увлечь зал|энггЭйдж thи Одиэнс
+Wengage the audience|увлечь зал|
 Wget across|донести (мысль)|гэт экрОс
 Wdigress|отклоняться от темы|дайгрЭс
 Wconcise|сжатый|кэнсАйс
@@ -4407,9 +4407,9 @@ Warticulate|ясно выражающий мысли|атИкюлэйт
 Wmonotonous|монотонный|мэнОтэнэс
 Wcompelling|убедительный и яркий|кэмпЭлинг
 Weloquent|красноречивый|Элэкуэнт
-Woff the cuff|экспромтом|оф thэ каф
-Wto sum up|подводя итог|тэ сам ап
-Wwithout further ado|без лишних слов|уиthаут фЁthэр эдУ
+Woff the cuff|экспромтом|
+Wto sum up|подводя итог|
+Wwithout further ado|без лишних слов|
 SToday I'd like to talk about silence.|Сегодня я хотел бы поговорить о тишине.
 SLet me start with a short story.|Позвольте начать с короткой истории.
 SThis brings me to my next point.|Это подводит меня к следующему пункту.
@@ -4438,7 +4438,7 @@ BHe is snoring into the microphone.|Он храпит в микрофон.
 AStill the best talk of the day.|И всё равно это лучший доклад дня.
 QЧто делает докладчик?|Спит|Молчит для эффекта|Читает слайды
 QКак оценили доклад?|Лучший за день|Скучный|Слишком длинный
-Umc_story|Майнкрафт: летопись мира|Рассказываем большую историю|book
+Umc_story|Майнкрафт: сага|Рассказываем большую историю|book
 Wchronicle|летопись|крОникэл
 Wkingdom|королевство|кИнгдэм
 Wruler|правитель|рУлэ
@@ -4455,7 +4455,7 @@ Wfortification|укрепление|фотификЭйшэн
 Wambush|засада|Эмбуш
 Wdownfall|крах|дАунфол
 Wera|эра|Иэрэ
-Wfound a city|основать город|фаунд э сИти
+Wfound a city|основать город|
 Wflourish|процветать|флАриш
 Wconquer|завоёвывать|кОнгкэ
 Wwander|странствовать|уОндэ
@@ -4517,7 +4517,7 @@ Wpeek|подглядывать|пик
 Wgaze|любоваться, смотреть неотрывно|гэйз
 Wgiggle|хихикать|гигэл
 Wchuckle|посмеиваться|чакэл
-Wroar with laughter|хохотать|ро уиth лЭфтэ
+Wroar with laughter|хохотать|
 Wstroll|прогуливаться|строул
 Wtrudge|плестись|традж
 Wtiptoe|красться на цыпочках|тИптоу
@@ -4553,12 +4553,12 @@ BBetter. You were one word away from the garden.|Лучше. Ты был в од
 ASynonyms are a minefield.|Синонимы — минное поле.
 QКакое слово обидело кота?|Skinny|Slim|Elegant
 QЧто могло случиться?|Выставили бы на улицу|Лишили бы ужина|Ничего
-Uacademic|Академический английский|Статьи, тезисы и аргументы|cap
+Uacademic|Язык науки|Статьи, тезисы и аргументы|cap
 Wthesis|тезис|thИсис
-Wabstract of a paper|аннотация статьи|Эбстрэкт эвэ пЭйпэ
+Wabstract of a paper|аннотация статьи|
 Wcitation|цитирование|сайтЭйшэн
 Wpeer review|рецензирование коллегами|пиэ ривЮ
-Wframework of theory|теоретическая основа|фрЭймуёк ов thИэри
+Wframework of theory|теоретическая основа|
 Wliterature review|обзор литературы|лИтричэ ривЮ
 Wfootnote|сноска|фУтноут
 Wpremise|предпосылка|прЭмис
@@ -4581,7 +4581,7 @@ Wrigorous|строгий, тщательный|рИгэрэс
 Walbeit|хотя и|олбИит
 Whence|следовательно|хэнс
 Wthereby|тем самым|thэабАй
-Win light of|в свете (чего-либо)|ин лайт ов
+Win light of|в свете (чего-либо)|
 SThe findings are plausible, albeit preliminary.|Результаты правдоподобны, хотя и предварительны.
 SThis paper examines the causes of insomnia in cats.|В статье рассматриваются причины бессонницы у котов.
 SThe evidence remains inconclusive.|Данные пока не позволяют сделать вывод.
@@ -4616,15 +4616,15 @@ Wrecipient|получатель|рисИпиэнт
 Wattachment|вложение|этЭчмэнт
 Wenquiry|запрос (вежливо)|энгкуАйэри
 Wacknowledge|подтверждать получение|экнОлидж
-Wfollow up on|вернуться к (вопросу)|фОлоу ап он
-Wat your earliest convenience|как только вам будет удобно|эт йор Ёлиист кэнвИниэнс
-Wwith regard to|касательно|уиth ригАд ту
-Won behalf of|от имени|он бихАф ов
+Wfollow up on|вернуться к (вопросу)|
+Wat your earliest convenience|как только вам будет удобно|
+Wwith regard to|касательно|
+Won behalf of|от имени|
 Wfurther to|в дополнение к|фЁthэ ту
-Wplease find attached|прилагаю|плиз файнд этЭчт
-WI look forward to|с нетерпением жду|ай лук фОуэд ту
+Wplease find attached|прилагаю|
+WI look forward to|с нетерпением жду|
 WYours sincerely|с уважением|йоз синсИэли
-WDear Sir or Madam|уважаемые господа|диэ сё о мЭдэм
+WDear Sir or Madam|уважаемые господа|
 Wprompt reply|быстрый ответ|промпт риплАй
 Woutstanding issue|нерешённый вопрос|аутстЭндинг Ишу
 Winconvenience|неудобство|ингкэнвИниэнс
@@ -4686,16 +4686,16 @@ Wmock|высмеивать|мок
 Wridicule|насмешка|рИдикюл
 Wwitticism|острота|уИтисизэм
 Wbluntly|прямо, без обиняков|блАнтли
-Wjust what I needed|только этого не хватало|джаст уот ай нИдид
-Wtell me about it|и не говори|тэл ми эбАут ит
+Wjust what I needed|только этого не хватало|
+Wtell me about it|и не говори|
 Wbig deal|подумаешь|биг дил
 Wno kidding|да что ты говоришь|ноу кИдинг
 Was if|ага, конечно|эз иф
 Wnot exactly|не то чтобы|нот эгзЭктли
 Wfair enough|ладно, справедливо|фэар инАф
-WI couldn't care less|мне совершенно всё равно|ай кудэнт кэа лэс
-Wget the joke|понять шутку|гэт thэ джоук
-Wtake with a pinch of salt|относиться скептически|тэйк уиth э пинч ов солт
+WI couldn't care less|мне совершенно всё равно|
+Wget the joke|понять шутку|
+Wtake with a pinch of salt|относиться скептически|
 SOh great, just what I needed.|Отлично, только этого мне не хватало.
 SHe's not exactly a genius.|Он не то чтобы гений.
 STake his stories with a pinch of salt.|К его рассказам относись скептически.
@@ -4750,7 +4750,7 @@ Wmy bad|мой косяк|май бэд
 Wfancy|хотеть, нравиться (брит.)|фЭнси
 Wwhat's up|как жизнь|уотс ап
 Wsort of|типа|сот ов
-Wyou know what I mean|ну ты понимаешь|ю ноу уот ай мин
+Wyou know what I mean|ну ты понимаешь|
 Wwhatever|да какая разница|уотЭвэ
 Wfor real|серьёзно|фо риэл
 SI'm gonna grab a coffee. Wanna come?|Пойду возьму кофе. Ты со мной?
@@ -4843,7 +4843,7 @@ Wcritic|критик|крИтик
 Wcritique|критический разбор|критИк
 Wpacing|темп (повествования)|пЭйсинг
 Wexecution|исполнение|эксикЮшэн
-Wpremise of a story|завязка истории|прЭмис эвэ стОри
+Wpremise of a story|завязка истории|
 Wnuanced|тонкий, с нюансами|нЮэнст
 Whalf-baked|недодуманный|хАфбЭйкт
 Wfar-fetched|притянутый за уши|фАфЭчт
@@ -4856,15 +4856,15 @@ Wbreathtaking|захватывающий дух|брЭthтэйкинг
 Wtedious|нудный|тИдиэс
 Wflawless|безупречный|флОлэс
 Wunderwhelming|не впечатляющий|андэуЭлминг
-Wlive up to|оправдать (ожидания)|лайв ап ту
+Wlive up to|оправдать (ожидания)|
 Wfall flat|не сработать, провалиться|фол флэт
 Wresonate with|находить отклик у|рЭзэнэйт уиth
-Wfall short of|не дотягивать до|фол шот ов
-Wstand the test of time|выдержать проверку временем|стэнд thэ тэст ов тайм
+Wfall short of|не дотягивать до|
+Wstand the test of time|выдержать проверку временем|
 Whit-and-miss|то удачно, то нет|хИтэндмИс
 Wa must-see|обязательно к просмотру|э мАстсИ
-Wto its credit|надо отдать должное|ту итс крЭдит
-Wat its core|в основе своей|эт итс ко
+Wto its credit|надо отдать должное|
+Wat its core|в основе своей|
 Wshortcoming|недостаток|шОткаминг
 Wmerit|достоинство|мЭрит
 SThe film doesn't live up to the hype.|Фильм не оправдывает шумихи.
@@ -4895,11 +4895,11 @@ BBut the bowl is completely empty.|Но миска совершенно пуст
 AI had to be thorough.|Я обязан был быть основательным.
 QЧто рецензирует кот?|Корм|Фильм|Книгу
 QЧто выдаёт его настоящее мнение?|Пустая миска|Улыбка|Длинный текст
-Ucontracts|Договоры и мелкий шрифт|Язык документов без боли|tie
+Ucontracts|Мелкий шрифт|Язык документов без боли|tie
 Wclause|пункт договора|клоз
 Wliability|ответственность|лайэбИлити
-Wbreach of contract|нарушение договора|брич ов кОнтрэкт
-Wterms and conditions|условия|тёмз энд кэндИшэнз
+Wbreach of contract|нарушение договора|
+Wterms and conditions|условия|
 Wterminate|расторгать|тЁминэйт
 Wvoid|недействительный|войд
 Wbinding|имеющий обязательную силу|бАйндинг
@@ -4907,8 +4907,8 @@ Whereby|настоящим|хИэбай
 Whenceforth|отныне|хЭнсфоth
 Wnotwithstanding|невзирая на|нотуиthстЭндинг
 Wshall|обязан (в документах)|шэл
-Wnull and void|не имеющий силы|нал энд войд
-Win the event of|в случае|инthи ивЭнт ов
+Wnull and void|не имеющий силы|
+Win the event of|в случае|
 Wprovided that|при условии что|прэвАйдид thэт
 Wentitle|давать право|энтАйтэл
 Wcomply with|соблюдать|кэмплАй уиth
@@ -4918,7 +4918,7 @@ Wexpire|истекать|экспАйэ
 Wamend|вносить поправки|эмЭнд
 Wstipulate|оговаривать|стИпюлэйт
 Wfine print|мелкий шрифт|файн принт
-Wloophole in a contract|лазейка в договоре|лУпхоул ин э кОнтрэкт
+Wloophole in a contract|лазейка в договоре|
 Wsignature|подпись|сИгничэ
 Wnegotiable|обсуждаемый|нигОушиэбэл
 Wvalid|действительный|вЭлид
@@ -4969,7 +4969,7 @@ Wroadmap|план развития|рОудмэп
 Wmilestone|этап, веха|мАйлстоун
 Woverhaul|капитальная переделка|оувэхОл
 Wpatch|исправление, патч|пэч
-Wcancel a project|закрыть проект|кэнсэл э прОджэкт
+Wcancel a project|закрыть проект|
 Woutsource|отдавать подрядчикам|аутсОс
 Wburn out|выгореть|бён аут
 Wcater to|угождать, подстраиваться под|кЭйтэ ту
@@ -4978,7 +4978,7 @@ Wbloated|раздутый|блОутид
 Wpolished|отшлифованный|пОлишт
 Wcult following|преданные поклонники|калт фОлоуинг
 Wsleeper hit|неожиданный хит|слИпэ хит
-Wlabour of love|дело, сделанное с любовью|лЭйбэр ов лав
+Wlabour of love|дело, сделанное с любовью|
 SThe game was delayed three times before release.|До выхода игру переносили три раза.
 SAfter the backlash, they removed the feature.|После волны недовольства функцию убрали.
 SIt started as a labour of love.|Всё начиналось как дело, сделанное с любовью.
@@ -5007,7 +5007,7 @@ BThe sound of purring. It is absolutely polished.|Звук мурчания. О�
 AI'd buy it.|Я бы купил.
 QСколько лет делают игру?|Девять|Два|Пять
 QЧто уже готово?|Звук мурчания|Главный герой|Уровни
-Ufuture|Технологии завтрашнего дня|Кванты, импланты и осторожность|robot
+Ufuture|Техника будущего|Кванты, импланты и осторожность|robot
 Wquantum computer|квантовый компьютер|куОнтэм кэмпЮтэ
 Wimplant|имплант|Имплэнт
 Wgene editing|редактирование генома|джин Эдитинг
@@ -5024,14 +5024,14 @@ Wunprecedented|беспрецедентный|анпрЭсидэнтид
 Wexponential|экспоненциальный|экспэнЭншэл
 Wfar-sighted|дальновидный|фАсАйтид
 Whinge on|зависеть от|хиндж он
-Wpave the way for|проложить путь к|пэйв thэ уэй фо
+Wpave the way for|проложить путь к|
 Wusher in|возвещать начало|Ашэр ин
 Wrender useless|сделать бесполезным|рЭндэ Юслэс
 Woutpace|опережать|аутпЭйс
 Wdouble-edged sword|палка о двух концах|дАбэлЭджд сод
 Wtipping point|переломный момент|тИпинг пойнт
 Wunintended consequences|непредвиденные последствия|анинтЭндид кОнсикуэнсиз
-Win its infancy|в зачаточном состоянии|ин итс Инфэнси
+Win its infancy|в зачаточном состоянии|
 Wspeculate|строить догадки|спЭкюлэйт
 Wsceptical|скептический|скЭптикэл
 Wrevolutionary|революционный (меняющий всё)|рэвэлУшэнэри
@@ -5066,7 +5066,7 @@ QИз какого года прибыл кот?|Из 3000-го|Из 2100-го|�
 QЧто изменилось для котов?|Ничего|Всё|Еда
 Uarchlang|Архитектура как язык|Читаем здания как текст|helmet
 Wspatial|пространственный|спэйшэл
-Wthreshold of a house|порог дома|thрЭшоулд эвэ хаус
+Wthreshold of a house|порог дома|
 Wjuxtaposition|контрастное соседство|джакстэпэзИшэн
 Wscale|масштаб|скэйл
 Winterplay|взаимодействие, игра|интэплЭй
@@ -5082,7 +5082,7 @@ Wsilhouette|силуэт|силууЭт
 Wpatina|налёт времени|пЭтинэ
 Wreverence|благоговение|рЭвэрэнс
 Wembody|воплощать|эмбОди
-Wevoke a feeling|вызывать чувство|ивОук э фИлинг
+Wevoke a feeling|вызывать чувство|
 Wtranscend|выходить за рамки|трэнсЭнд
 Wpermeate|пронизывать|пЁмиэйт
 Wdwarf|делать крошечным рядом|дуоф
@@ -5091,8 +5091,8 @@ Wloom|грозно нависать|лум
 Wanchor|служить опорой|Энгкэ
 Wsoften|смягчать|сОфэн
 Whuman scale|человеческий масштаб|хЮмэн скэйл
-Wsense of place|дух места|сэнс ов плэйс
-Win harmony with|в гармонии с|ин хАмэни уиth
+Wsense of place|дух места|
+Win harmony with|в гармонии с|
 SThe tower dwarfs everything around it.|Рядом с башней всё кажется крошечным.
 SA cabin nestles among the pines.|Хижина уютно притаилась среди сосен.
 SLight is the first material of architecture.|Свет — первый материал архитектуры.
@@ -5137,9 +5137,9 @@ Wrevamp|обновить целиком|ривЭмп
 Wdeclutter|убрать лишнее|диклАтэ
 Woverdo|перестараться|оувэдУ
 Wtone down|приглушить|тоун даун
-Wstrike a balance|найти баланс|страйк э бЭлэнс
-Wdraw the eye|притягивать взгляд|дро thи ай
-Wat first glance|на первый взгляд|эт фёст глэнс
+Wstrike a balance|найти баланс|
+Wdraw the eye|притягивать взгляд|
+Wat first glance|на первый взгляд|
 Wspeak volumes|говорить о многом|спик вОлюмз
 Wcohesive|целостный|коухИсив
 Wjarring|режущий глаз|джАринг
@@ -5149,7 +5149,7 @@ Wsleek|гладкий и стильный|слик
 Wcrude|грубо сделанный|круд
 Wpolish|доводить до блеска|пОлиш
 Wpurposeful|осмысленный|пЁпэсфэл
-Wless is more|меньше — лучше|лэс из мо
+Wless is more|меньше — лучше|
 SWhat draws the eye first?|Что первым притягивает взгляд?
 SThe palette is cohesive but a little cold.|Палитра целостная, но чуть холодная.
 SI'd tone down the red.|Я бы приглушил красный.
@@ -5206,7 +5206,7 @@ Wcrowd-pleaser|то, что нравится толпе|крАудплИзэ
 Wemotive|эмоционально окрашенный|имОутив
 Wcoherent|связный|коухИэрэнт
 Warticulation|чёткость изложения|атикюлЭйшэн
-Win a nutshell|в двух словах|ин э нАчэл
+Win a nutshell|в двух словах|
 SAsk not what they say, but why they say it.|Спрашивайте не что говорят, а почему.
 SRepeating a claim does not make it true.|Повторить утверждение — не значит сделать его правдой.
 SShe conceded the point gracefully.|Она изящно признала правоту собеседника.
@@ -5236,34 +5236,34 @@ AThank you. I shall now sleep on it.|Спасибо. А теперь я с эт�
 QКакой приём использует кот?|Риторические вопросы|Угрозы|Статистику
 QЧто он обещает?|Более долгий сон|Новые миски|Мир с собаками
 Uidioms2|Идиомы мастера|Редкие, меткие, запоминающиеся|bow
-Wburn the midnight oil|работать до глубокой ночи|бён thэ мИднайт ойл
-Wthe elephant in the room|то, о чём все молчат|thи Элифэнт инthэ рум
-Wa storm in a teacup|буря в стакане воды|э стом ин э тИкап
-Wat the drop of a hat|по первому зову|эт thэ дроп эвэ хэт
-Wbarking up the wrong tree|идти по ложному следу|бАкинг ап thэ ронг три
-Wbite the bullet|стиснуть зубы и сделать|байт thэ бУлит
-Wcross that bridge when we come to it|решать проблемы по мере поступления|крос thэт бридж уэн уи кам ту ит
-Wevery cloud has a silver lining|нет худа без добра (пословица)|Эври клауд хэз э сИлвэ лАйнинг
-Wget out of hand|выйти из-под контроля|гэт аутэв хэнд
-Whave a chip on your shoulder|быть вечно обиженным|хэв э чип он йо шОулдэ
-Wjump on the bandwagon|примкнуть к модному|джамп онthэ бЭндуэгэн
-Wleave no stone unturned|перевернуть всё вверх дном|лив ноу стоун антЁнд
-Wread between the lines|читать между строк|рид битуин thэ лайнз
-Wtake the bull by the horns|взять быка за рога|тэйк thэ бул бай thэ хонз
-Wthe ball is in your court|дело за тобой|thэ бол из ин йо кот
-Wthe tip of the iceberg|верхушка айсберга|thэ тип овthи Айсбёг
-Wthrow in the towel|сдаться|thроу инthэ тауэл
-Wturn a blind eye|закрывать глаза на|тён э блайнд ай
-Wup in the air|ещё не решено|ап инthи эа
-Wwild goose chase|погоня за призраком|уайлд гус чэйс
-Wcuriosity killed the cat|любопытной Варваре нос оторвали|кюэриОсити килд thэ кэт
-Wlook before you leap|не зная броду, не суйся в воду|лук бифо ю лип
-Wpractice makes perfect|повторение — мать учения|прЭктис мэйкс пЁфэкт
-Wactions speak louder than words|дела важнее слов|Экшэнз спик лАудэ thэн уёдз
-Wbetter late than never|лучше поздно, чем никогда|бЭтэ лэйт thэн нЭвэ
-Wthe early bird catches the worm|кто рано встаёт, тому Бог подаёт|thи Ёли бёд кЭчиз thэ уём
-Wwhen in Rome|в чужой монастырь со своим уставом не ходят|уэн ин роум
-Wat a crossroads|на распутье|этэ крОсроудз
+Wburn the midnight oil|работать до глубокой ночи|
+Wthe elephant in the room|то, о чём все молчат|
+Wa storm in a teacup|буря в стакане воды|
+Wat the drop of a hat|по первому зову|
+Wbarking up the wrong tree|идти по ложному следу|
+Wbite the bullet|стиснуть зубы и сделать|
+Wcross that bridge when we come to it|решать проблемы по мере поступления|
+Wevery cloud has a silver lining|нет худа без добра (пословица)|
+Wget out of hand|выйти из-под контроля|
+Whave a chip on your shoulder|быть вечно обиженным|
+Wjump on the bandwagon|примкнуть к модному|
+Wleave no stone unturned|перевернуть всё вверх дном|
+Wread between the lines|читать между строк|
+Wtake the bull by the horns|взять быка за рога|
+Wthe ball is in your court|дело за тобой|
+Wthe tip of the iceberg|верхушка айсберга|
+Wthrow in the towel|сдаться|
+Wturn a blind eye|закрывать глаза на|
+Wup in the air|ещё не решено|
+Wwild goose chase|погоня за призраком|
+Wcuriosity killed the cat|любопытной Варваре нос оторвали|
+Wlook before you leap|не зная броду, не суйся в воду|
+Wpractice makes perfect|повторение — мать учения|
+Wactions speak louder than words|дела важнее слов|
+Wbetter late than never|лучше поздно, чем никогда|
+Wthe early bird catches the worm|кто рано встаёт, тому Бог подаёт|
+Wwhen in Rome|в гостях живи по их правилам|
+Wat a crossroads|на распутье|
 SLet's address the elephant in the room.|Давайте поговорим о том, о чём все молчат.
 SYou're barking up the wrong tree.|Ты идёшь по ложному следу.
 SThe ball is in your court now.|Теперь дело за тобой.
@@ -5297,18 +5297,18 @@ Wopening line|первая строка|Оупэнинг лайн
 Wsuspense|напряжённое ожидание|сэспЭнс
 Wcharacter arc|путь героя|кЭриктэр ак
 Wturning point|поворотный момент|тЁнинг пойнт
-Wpoint of view|точка зрения|пойнт ов вю
+Wpoint of view|точка зрения|
 Wvivid detail|яркая деталь|вИвид дИтэйл
 Wflashback|возвращение в прошлое|флЭшбэк
 Wcliffhanger|обрыв на самом интересном|клИфхэнгэ
 Wsubtext|подтекст|сАбтэкст
 Warchetype|архетип|Акитайп
-Wdraft a chapter|набросать главу|дрэфт э чЭптэ
+Wdraft a chapter|набросать главу|
 Wwriter's block|творческий ступор|рАйтэз блок
 Wplot hole|дыра в сюжете|плот хоул
-Wset the scene|описать обстановку|сэт thэ син
-Wbuild up tension|нагнетать напряжение|билд ап тЭншэн
-Wkeep in the dark|держать в неведении|кип инthэ дак
+Wset the scene|описать обстановку|
+Wbuild up tension|нагнетать напряжение|
+Wkeep in the dark|держать в неведении|
 Wdraw in|втягивать|дро ин
 Wreveal|раскрывать (тайну)|ривИл
 Wlinger|задерживаться, не уходить|лИнггэ
@@ -5319,8 +5319,8 @@ Wrelatable|близкий и понятный|рилЭйтэбэл
 Wbittersweet|горько-сладкий|бИтэсуит
 Wunforeseen|непредвиденный|анфосИн
 Wpoignant|щемящий|пОйнйэнт
-Wout of nowhere|из ниоткуда|аутэв нОууэа
-Wonce upon a time|жили-были|уанс эпон э тайм
+Wout of nowhere|из ниоткуда|
+Wonce upon a time|жили-были|
 SIt was the last train, and nobody was driving it.|Это был последний поезд, и им никто не управлял.
 SShow, don't tell.|Показывай, а не рассказывай.
 SThe silence lingered long after she had left.|Тишина держалась ещё долго после её ухода.
@@ -5359,25 +5359,25 @@ Wnative speaker|носитель языка|нЭйтив спИкэ
 Wmother tongue|родной язык|мАthэ танг
 Wbilingual|двуязычный|байлИнггуэл
 Wimmerse yourself|погрузиться с головой|имЁс йосЭлф
-Wbrush up on|освежить (знания)|браш ап он
+Wbrush up on|освежить (знания)|
 Wpick up|нахвататься, выучить на слух|пик ап
 Wcome naturally|даваться само собой|кам нЭчэрэли
-Wslip of the tongue|оговорка|слип овthэ танг
-Wlost for words|не находить слов|лост фо уёдз
-Wat your fingertips|под рукой|эт йо фИнггэтипс
+Wslip of the tongue|оговорка|
+Wlost for words|не находить слов|
+Wat your fingertips|под рукой|
 Wexpress yourself|выражать себя|экспрЭс йосЭлф
-Wmake yourself understood|объясниться|мэйк йосЭлф андэстУд
-Wgo the extra mile|приложить особые усилия|гоу thи Экстрэ майл
-Wcome a long way|пройти большой путь|кам э лонг уэй
+Wmake yourself understood|объясниться|
+Wgo the extra mile|приложить особые усилия|
+Wcome a long way|пройти большой путь|
 Wworthwhile|стоящий затраченных сил|уёthуАйл
 Wrewarding experience|ценный опыт|риуОдинг экспИэриэнс
 Wsecond nature|вторая натура|сЭкэнд нЭйчэ
 Wfrom scratch|с нуля|фром скрэч
-Wlittle by little|мало-помалу|литэл бай литэл
-Wkeep it up|так держать|кип ит ап
-Wthe sky is the limit|нет предела|thэ скай из thэ лИмит
-Wbe proud of yourself|гордиться собой|би прауд ов йосЭлф
-Wthe world is your oyster|весь мир у твоих ног|thэ уёлд из йор Ойстэ
+Wlittle by little|мало-помалу|
+Wkeep it up|так держать|
+Wthe sky is the limit|нет предела|
+Wbe proud of yourself|гордиться собой|
+Wthe world is your oyster|весь мир у твоих ног|
 SYou have come a long way.|Ты прошёл большой путь.
 SLanguage is not a subject; it is a door.|Язык — не предмет, а дверь.
 SLittle by little, it became second nature.|Мало-помалу это стало второй натурой.

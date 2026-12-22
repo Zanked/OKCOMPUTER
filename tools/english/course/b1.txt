@@ -252,7 +252,7 @@ s This dish comes from Italy.=Это блюдо родом из Италии.
 s The soup smells better than it tastes.=Суп пахнет лучше, чем он на вкус.
 s Could we order two starters to share?=Можно заказать две закуски на всех?
 s It looks strange but it's tasty.=Выглядит странно, но вкусно.
-r Taste, look, smell + какой|После глаголов чувств — прилагательное, а не наречие.|The cake tastes sweet. You look tired. It sounds great.|Не tastes sweetly!|Look like + предмет: It looks like a cloud.|Так же: feel soft, smell bad, seem strange.
+r Taste, look, smell + какой|После глаголов чувств — прилагательное, а не наречие.|The cake tastes sweet. You look tired. It sounds great.|Так нельзя: It tastes sweetly.|Look like + предмет: It looks like a cloud.|Так же: feel soft, smell bad, seem strange.
 g This soup {tastes good/tastes well/is tasting well}.=Этот суп вкусный.
 g You {look tired/look tiredly/are looking like tired}.=Ты выглядишь уставшим.
 g It {looks like/looks/looks as} a cat.=Это похоже на кота.

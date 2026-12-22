@@ -298,7 +298,7 @@ final class Koto extends Ui {
         if (small) {
             text(g, "Глава " + (u.index + 1) + "  " + u.level.id, x, y, Theme.TEXT2, false, 80);
             textRight(g, String.valueOf(Progress.streak()), x + cw, y, WARM, true, 24);
-            stretch(g, EnglishArt.YARN, x + cw - 30 - (Progress.streak() > 99 ? 8 : 0), y - 4, 13, 12, WHITE);
+            pic(g, EnglishArt.YARN_S, x + cw - 11 - EnglishArt.YARN_S.w() - (width(String.valueOf(Progress.streak()), true) - 6), y - 1);
             boolean bb = bold(u.name);
             List<String> n = wrap(u.name, cw, bb);
             for (int i = 0; i < Math.min(2, n.size()); i++) text(g, n.get(i), x, y + 11 + i * 9, Theme.TEXT, bb, cw);
@@ -618,7 +618,7 @@ final class Koto extends Ui {
             List<String> nm = wrap(name.of(u), tw, false);
             if (small && nm.size() > 1) {                                  // длинное название — в две строки вместо подписи
                 text(g, nm.get(0), tx, py + 2, ink, false, tw);
-                text(g, nm.get(1), tx, py + 11, ink, false, tw);
+                text(g, nm.size() > 2 ? nm.get(1) + " " + nm.get(2) : nm.get(1), tx, py + 11, ink, false, tw);
             } else {
                 text(g, name.of(u), tx, py + (small ? 2 : 4), ink, false, tw);
                 if (small) text(g, u.level.id + ", глава " + (u.index + 1), tx, py + 11, Theme.TEXT3, false, tw);
@@ -966,7 +966,7 @@ final class Koto extends Ui {
         rect(g, x + 4, y + 4, 20, 20, 5, toast.color());
         Glyphs.mid(g, toast.icon(), x + 14, y + 14, WHITE, 1);
         text(g, toast.name(), x + 29, y + 5, Theme.TEXT, false, tw - 33);
-        text(g, "Награда: +" + toast.fish() + " рыбок", x + 29, y + 16, Theme.TEXT2, false, tw - 33);
+        text(g, (small ? "Приз: +" : "Награда: +") + toast.fish() + " рыбок", x + 29, y + 16, Theme.TEXT2, false, tw - 33);
     }
 
     // ------------------------------------------------------------------ ввод

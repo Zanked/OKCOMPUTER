@@ -458,14 +458,15 @@ public final class StoreApp implements OsApp {
             int ii = i;
             dots.add(new Hit(dx - 3, dy - 3, 10, 10, () -> switchHero(ii)));
         }
-        if (over) {
-            boolean ol = in(x + 4, y + bh / 2 - 8, 14, 16, mx, my), or = in(x + bw - 18, y + bh / 2 - 8, 14, 16, mx, my);
-            rect(g, x + 4, y + bh / 2 - 8, 14, 16, 4, ol ? 0x66000000 : 0x33000000);
-            rect(g, x + bw - 18, y + bh / 2 - 8, 14, 16, 4, or ? 0x66000000 : 0x33000000);
-            glyph(g, OsAtlas.G_CHEV_L, x + 9, y + bh / 2 - 3, Theme.WHITE);
-            glyph(g, OsAtlas.G_CHEV_R, x + bw - 13, y + bh / 2 - 3, Theme.WHITE);
-            dots.add(new Hit(x + 4, y + bh / 2 - 8, 14, 16, () -> switchHero((hero + 2) % 3)));
-            dots.add(new Hit(x + bw - 18, y + bh / 2 - 8, 14, 16, () -> switchHero((hero + 1) % 3)));
+        if (over) {                                                       // стрелки рядом с точками: слева они закрывали бы текст
+            int al = x + bw / 2 - 35, ar = x + bw / 2 + 18, ay = y + bh - 13;
+            boolean ol = in(al, ay, 14, 13, mx, my), or = in(ar, ay, 14, 13, mx, my);
+            rect(g, al, ay, 14, 11, 4, ol ? 0x66000000 : 0x33000000);
+            rect(g, ar, ay, 14, 11, 4, or ? 0x66000000 : 0x33000000);
+            glyph(g, OsAtlas.G_CHEV_L, al + 5, ay + 2, Theme.WHITE);
+            glyph(g, OsAtlas.G_CHEV_R, ar + 5, ay + 2, Theme.WHITE);
+            dots.add(new Hit(al, ay, 14, 13, () -> switchHero((hero + 2) % 3)));
+            dots.add(new Hit(ar, ay, 14, 13, () -> switchHero((hero + 1) % 3)));
         }
         String id = heroApp(hero);
         hits.add(new Hit(x, y, bw, bh, () -> {

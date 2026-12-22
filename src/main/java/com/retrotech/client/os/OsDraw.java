@@ -413,13 +413,23 @@ public final class OsDraw {
 
     /** Крупный текст: каждый пиксель шрифта — scale x scale. Возвращает ширину. */
     public static int textBig(GuiGraphics g, String s, int x, int y, int color, int scale, boolean bold, int maxPx) {
-        Line t = line(s, maxPx / scale, bold);
+        boolean soft = bold && scale > 1 && color >>> 24 == 255 && cyrillic(s);                   // жирные «ш», «ж», «ы» слипаются в кирпич: толщина +1 пиксель экрана, а не шрифта
+        Line t = line(s, (maxPx - (soft ? 1 : 0)) / scale, bold && !soft);
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(scale, scale, 1);
         draw(g, t, 0, 0, color);
+        if (soft) {
+            g.pose().translate(1F / scale, 0, 0);
+            draw(g, t, 0, 0, color);
+        }
         g.pose().popPose();
-        return t.width * scale;
+        return t.width * scale + (soft ? 1 : 0);
+    }
+
+    private static boolean cyrillic(String s) {
+        for (int i = 0; i < s.length(); i++) if (s.charAt(i) >= 0x400 && s.charAt(i) < 0x460) return true;
+        return false;
     }
 
     // ------------------------------------------------------------------ hit tests

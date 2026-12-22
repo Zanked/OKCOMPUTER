@@ -148,6 +148,7 @@ public final class EnglishArt {
     public static final Sprite YARN = new Sprite(41, 110, 22, 17, THINGS, 512);
     public static final Sprite FISH = new Sprite(79, 110, 15, 11, THINGS, 512);
     public static final Sprite COIN = new Sprite(64, 110, 14, 14, THINGS, 512);
+    public static final Sprite YARN_S = new Sprite(95, 110, 13, 10, THINGS, 512);
 
     private EnglishArt() {}
 }

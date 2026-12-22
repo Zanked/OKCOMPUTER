@@ -270,7 +270,7 @@ if __name__=='__main__':
                 if nm=='HOMES' and i:continue
                 im,dx,dy=shot(lambda s:cat3(s,look=l,L=L,R_=R_,yaw=.16,tilt=-.04 if L!='chin' else .06,bow=None if p=='tie' else '3E86F2',prop=None if p=='bow' else p),px);hats[f'{nm}_{p}_{i}']=im;off[f'{nm}_{p}_{i}']=(dx,dy)
     things={n:thing(f) for n,f in TH.items()}
-    for n in('yarn','fish','coin'):things['i_'+n]=thing(dict(yarn=yarn,fish=fsh,coin=t_coin)[n],{'yarn':22,'fish':15,'coin':14}[n])
+    for n in('yarn','fish','coin','yarn_s'):things['i_'+n]=thing(dict(yarn=yarn,fish=fsh,coin=t_coin,yarn_s=yarn)[n],{'yarn':22,'fish':15,'coin':14,'yarn_s':13}[n])
     J=['package com.retrotech.client.os.gen;','','import com.retrotech.client.os.Sprite;','import net.minecraft.resources.ResourceLocation;','','/** Картинки «Котоглиша»: собрано tools/english/art/cat.py, руками не править. */','public final class EnglishArt {',
        '    /** Кадр кота: картинка и её левый верхний угол от точки между задними лапами. */','    public record Fr(Sprite s, int dx, int dy) {}','','    private static ResourceLocation t(String n) {','        return com.retrotech.client.os.OsDraw.tex("english_" + n);','    }','']
     D=R0+'/src/main/resources/assets/retrotech/textures/gui/os/'
@@ -285,7 +285,7 @@ if __name__=='__main__':
         if nm=='hats':
             J.append('    public static final String[] LOOK_IDS = {'+', '.join(f'"{p}"' for p in IDS)+'};');J.append('    /** Наряды: радостный и спокойный кадр для компьютера, кадр для телефона. */');J.append('    public static final Fr[][] LOOKS = {');J+=['        {'+', '.join(fr(k) for k in(f'HOME_{p}_0',f'HOME_{p}_1',f'HOMES_{p}_0'))+'},' for p in IDS];J.append('    };')
         if nm=='things':
-            J.append('    public static final String[] THING_IDS = {'+', '.join(f'"{p}"' for p in TH)+'};');J.append('    public static final Sprite[] THINGS_40 = {');J+=[f'        {sp(p)},' for p in TH];J.append('    };');J+=[f'    public static final Sprite {n.upper()} = {sp("i_"+n)};' for n in('yarn','fish','coin')]
+            J.append('    public static final String[] THING_IDS = {'+', '.join(f'"{p}"' for p in TH)+'};');J.append('    public static final Sprite[] THINGS_40 = {');J+=[f'        {sp(p)},' for p in TH];J.append('    };');J+=[f'    public static final Sprite {n.upper()} = {sp("i_"+n)};' for n in('yarn','fish','coin','yarn_s')]
     J+=['','    private EnglishArt() {}','}'];open(R0+'/src/main/java/com/retrotech/client/os/gen/EnglishArt.java','w').write('\n'.join(J)+'\n')
     os.system(f'ls -la {D}english_*')
     # значок приложения: голова Мурра в шапочке учёного

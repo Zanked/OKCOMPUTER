@@ -701,7 +701,7 @@ public final class Game extends Shell implements Arena.Events {
             case PLAY -> {
                 if (goT >= 0 && goT < 0.9F) big(host.tr("go"), goT, 0xFFFFE27A);
                 else if (hurryT < 2.2F) banner(host.tr("hurry"), host.tr("hurry.sub"), hurryT, 2.2F, RED, 110);
-                else if (c.ghost && !paused) hud.hint(host.tr("hint.ghost"));
+                else if (c.ghost && !paused) hud.hint(c.cool == 0 ? host.tr("hint.ghost") : null);
                 else if (!paused) hud.hint(hint(a));
             }
             case END -> {

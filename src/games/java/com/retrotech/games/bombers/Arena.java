@@ -57,7 +57,7 @@ final class Arena {
     /** Направления: 0 — стоять, дальше вверх, вниз, влево, вправо. */
     static final int[] DX = {0, 0, 0, -1, 1}, DY = {0, -1, 1, 0, 0};
     static final byte FLOOR = 0, PILLAR = 1, CRATE = 2, BLOCK = 3;
-    static final int FUSE = 150, FLAME = 30, RESPAWN = 140, SHRINK = 75 * HZ, FALL_GAP = 58, FALL_WARN = 48, OVEN_EVERY = 520, OVEN_WARN = 100, OVEN_BURN = 45;
+    static final int FUSE = 150, FLAME = 30, RESPAWN = 140, SHRINK = 65 * HZ, FALL_GAP = 58, FALL_WARN = 48, OVEN_EVERY = 520, OVEN_WARN = 100, OVEN_BURN = 45;
     static final int SIT = 0, SLIDE = 1, FLY = 2, HELD = 3;
     /** Ввод одного места: младшие три бита — направление, дальше «бомба», «взять или кинуть» и эмоция. */
     static final int IN_BOMB = 8, IN_GRAB = 16, IN_EMOTE = 32;
@@ -1092,6 +1092,15 @@ final class Arena {
     }
 
     // ------------------------------------------------------------------ сверка
+    /** Счётчик случайных чисел: проверкам, чтобы «подумать за игрока» и ничего не сдвинуть. */
+    long dice() {
+        return rng;
+    }
+
+    void dice(long v) {
+        rng = v;
+    }
+
     /** Число, по которому видно, что у всех игроков одна и та же картина. */
     long hash() {
         long h = tick * 31L + rng;

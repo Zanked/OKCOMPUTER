@@ -427,12 +427,8 @@ public class ShotsMod {
         step("sit down", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
-        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
-        wait(2, () -> {
-            if (game() == null) key(GLFW.GLFW_KEY_ENTER);
-        });
-        wait(1.5, () -> {
-            if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+        for (int i = 0; i < 3; i++) wait(3, () -> {                     // диск уже стоял в дисководе: игра — значком на столе
+            if (game() == null) click(446, 44);
         });
         until("title", () -> "TITLE".equals(screen()), 20, () -> {});
         wait(1, () -> {});

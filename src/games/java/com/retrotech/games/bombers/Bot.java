@@ -39,6 +39,10 @@ final class Bot {
         this.wit = wit;
     }
 
+    Arena arena() {
+        return a;
+    }
+
     int think() {
         int emote = me.streak >= 2 && a.rnd(400) == 0 ? IN_EMOTE * (1 + a.rnd(4)) : 0;
         if (me.respawn > 0 || !me.here) return 0;

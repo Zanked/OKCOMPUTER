@@ -32,6 +32,13 @@ def bill(n,fn,w,h,k):q=mk(billboard,fn,w,h,k);add(n,q,O,M.baker().occluders(q))
 for i in range(3):bill(f'cloud{i}',cloudpic(i+1,('FFE4DC','FFB8C4','E48CBC')),104,56,8);bill(f'night{i}',cloudpic(i+4,('8C7CD0','6A5AB8','4E4298')),104,56,8);bill(f'white{i}',cloudpic(i+7,('FFFFFF','F4D8EC','D8A8DC')),104,56,8)
 bill('moon',moonpic,96,96,8);bill('planet0',planetpic(('F6A05C','FFC27D'),('FFF0C8','E8B0D0','B888D0')),100,60,8);bill('planet1',planetpic(('5AC8D8','7CE0E4')),44,44,8);bill('planet2',planetpic(('E889B8','F8B0D0')),30,30,8);bill('sun',sunpic,120,120,4)
 q=mk(skystrip);add('sky',q,O,M.baker().occluders(q))
+def stars(s,k):
+    """звёзды одним листом 96x64: пиксель экрана на таком расстоянии — 0.16"""
+    r=random.Random(40+k);u=.16
+    for i in range(34):
+        x,y=r.uniform(-48,48),r.uniform(0,64);c=r.choice(('FFFFFF','FFFFFF','FFE9B0','CFE0FF'));q=[(-.5,-.5,.5,.5)] if i%6 else [(-.5,-2.5,.5,2.5),(-2.5,-.5,-.5,.5),(.5,-.5,2.5,.5)]
+        for x0,y0,x1,y1 in q:s.poly([(x+a*u,y+b*u,0) for a,b in((x0,y1),(x1,y1),(x1,y0),(x0,y0))],[(0,0)]*4,flat(c),(0,0,1),emi=1,a=.98,two=True,cast=False)
+for k in range(3):q=mk(stars,k);add(f'stars{k}',q,O,M.baker().occluders(q))
 s=nw();s.disc(0,0,0,1,flat('2A1040'),n=16,a=.42,emi=1);add('shade',s,O,M.baker().occluders(s))
 s=nw();s.box(-.035,-.055,-.035,.035,.055,.035,flat('FFFFFF'),emi=1.2,a=.85);add('dash',s,O,M.baker().occluders(s))
 s=nw();star3(s,(0,-.15,0),1);add('star',s,O,M.baker().occluders(s))

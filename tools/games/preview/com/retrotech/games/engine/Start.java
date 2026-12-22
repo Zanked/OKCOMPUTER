@@ -10,7 +10,7 @@ import java.util.concurrent.CompletableFuture;
 /**
  * Запуск игры как в Minecraft: модель читается и игра репетирует в стороне, кадры идут по часам. Печатает самые долгие
  * кадры первых секунд (без видеокарты); упавшая репетиция — ошибка. Каждую игру лучше мерить своим запуском Java:
- * run.sh engine.Start [cakes|lids|granny|courier|bombers|race] [0 — без репетиции]
+ * run.sh engine.Start [cakes|lids|granny|courier|bombers|race|tower|pinball] [0 — без репетиции]
  */
 public final class Start {
     private interface Maker {
@@ -47,6 +47,8 @@ public final class Start {
             case "courier" -> com.retrotech.games.courier.Game::new;
             case "bombers" -> com.retrotech.games.bombers.Game::new;
             case "race" -> com.retrotech.games.race.Game::new;
+            case "tower" -> com.retrotech.games.tower.Game::new;
+            case "pinball" -> com.retrotech.games.pinball.Game::new;
             default -> throw new IllegalArgumentException(id);
         };
     }
@@ -82,7 +84,7 @@ public final class Start {
             t = System.nanoTime();
             String what = String.valueOf(g.screen());
             if (i == 180) g.click(mx = 240, my = 248);                                        // «Играть»
-            if (i == 260) g.click(mx = id.equals("race") ? 420 : 390, my = 288);
+            if (i == 260) g.click(mx = id.equals("race") ? 420 : id.equals("tower") || id.equals("pinball") ? 370 : 390, my = id.equals("tower") || id.equals("pinball") ? 266 : 288);
             if (i == 340) g.keyDown('E');
             if (i == 341) g.keyUp('E');
             g.frame(st, mx, my, 1 / 60F);
@@ -97,7 +99,7 @@ public final class Start {
     }
 
     public static void main(String[] a) throws Exception {
-        String[] all = {"cakes", "lids", "granny", "courier", "bombers", "race"};
+        String[] all = {"cakes", "lids", "granny", "courier", "bombers", "race", "tower", "pinball"};
         boolean dry = a.length < 3 || !a[2].equals("0");
         for (String id : a.length > 1 ? new String[] {a[1]} : all) start(a[0], id, dry);
         System.exit(0);

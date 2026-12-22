@@ -32,7 +32,7 @@ final class View {
     }
 
     private final int[][] body = new int[KINDS][COATS], head = new int[5][COATS], tail = new int[2][COATS];
-    private final int[] paws = new int[COATS], hind = new int[COATS], sit = new int[COATS], umb = new int[4], pillow = new int[4], town = new int[3], balloon = new int[4], cloud = new int[3], night = new int[3], white = new int[3], planet = new int[3];
+    private final int[] paws = new int[COATS], hind = new int[COATS], sit = new int[COATS], umb = new int[4], pillow = new int[4], town = new int[3], balloon = new int[4], cloud = new int[3], night = new int[3], white = new int[3], planet = new int[3], stars = new int[3];
     private final int hub, clawL, clawR, chimney, roof, vane, ufo, sat, moon, sun, sky, dash;
     private final Parts back, main;
     private final Mat m = new Mat(), q = new Mat();
@@ -63,6 +63,7 @@ final class View {
             night[i] = md.id("night" + i);
             white[i] = md.id("white" + i);
             planet[i] = md.id("planet" + i);
+            stars[i] = md.id("stars" + i);
         }
         hub = md.id("hub");
         clawL = md.id("claw_l");
@@ -193,7 +194,7 @@ final class View {
 
     // ------------------------------------------------------------------ кадр
     /** Одна башня крупно (self), остальные — рядом на соседних крышах. */
-    void draw(Stage st, Cam cam, Match g, int self, boolean first) {
+    void draw(Stage st, Cam cam, Match g, int self, boolean first, boolean last) {
         float rise = Math.max(0, cam.y - 3.75F);
         air.color = 0xFF000000 | haze(rise);
         cam.air = air;
@@ -205,7 +206,6 @@ final class View {
         st.air(0, false);
         back.draw(st, false);
         back.draw(st, true);
-        stars(st, cam, rise);
         ground(cam, g, self);
         float lo = cam.y - cam.vh / 2F / cam.f * (cam.z + 1.5F) - 1.6F, hi = cam.y + cam.vh / 2F / cam.f * (cam.z + 2) + 2;
         for (int i = 0; i < Match.SEATS; i++) if (g.towers[i] != null) {
@@ -219,7 +219,7 @@ final class View {
         main.draw(st, true);
         st.air(0, false);
         fx.draw3(st, cam);
-        st.end();
+        if (last) st.end();
     }
 
     private static int haze(float rise) {
@@ -244,6 +244,7 @@ final class View {
         float far = -52, go = Math.min(66, rise * 1.33F), y = cam.y - 16.6F - go;
         back.put(sky).move(cam.x, y, far - 2).scale(1, 0.68F, 1);
         back.put(sky).move(cam.x, y, far - 2).scale(1, -0.10F, 1);
+        stars(cam, rise);
         if (rise < 30) back.put(sun).move(cam.x * 0.9F + 17.7F, cam.y - 5.8F - rise * 1.05F, far);
         float mo = cam.y + 34 - rise * 0.75F;                    // луна-котик: появляется ночью и медленно уходит вниз
         if (rise > 20 && mo > cam.y - 34) back.put(moon).move(cam.x * 0.9F - 17, mo, far + 1).scale(1.25F).rotZ(0.10F * sin(time * 0.4F));
@@ -265,16 +266,17 @@ final class View {
         }
     }
 
-    private void stars(Stage st, Cam cam, float rise) {
-        float a = Math.min(1, rise / 26 + 0.22F);
-        for (int i = 0; i < 90; i++) {
-            float y = unit(i, 11) * 360 + rise * 5.2F;
-            y %= 360;
-            if (rise < 26 && y > 150 + rise * 8) continue;
-            float x = unit(i, 12) * cam.vw, b = a * (0.35F + 0.65F * unit(i, 13)) * (0.7F + 0.3F * sin(time * (1 + unit(i, 14) * 2) + i));
-            Spr s = i % 9 == 0 ? Art.P_PLUS : Ui.PIXEL;
-            float w = i % 9 == 0 ? s.w() : 1;
-            if (y < cam.vh) st.spark(cam.vx + Math.round(x), cam.vy + Math.round(y), w, w, 58, s, Ui.alpha(i % 4 == 0 ? 0xFFFFE9B0 : 0xFFFFFFFF, b));
+    /** Звёзды: три листа мерцают вразнобой и повторяются по высоте. */
+    private void stars(Cam cam, float rise) {
+        float a = Math.min(1, rise / 26 + 0.25F);
+        for (int i = 0; i < 3; i++) {
+            float off = (rise * 0.85F + i * 11) % 64, b = a * (0.62F + 0.38F * sin(time * (0.9F + i * 0.35F) + i * 2));
+            for (int k = -1; k < 2; k++) {
+                float y = cam.y - 32 + k * 64 - off + 32;
+                if (y > cam.y + 34 || y + 64 < cam.y - (rise > 26 ? 34 : 2)) continue;
+                if (rise < 26 && k < 0) continue;
+                back.put(stars[i], Ui.alpha(0xFFFFFFFF, b)).move(cam.x * 0.95F, y, -53.5F);
+            }
         }
     }
 

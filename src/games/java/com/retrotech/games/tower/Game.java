@@ -441,14 +441,14 @@ public final class Game extends Shell implements Match.Events {
     protected void scene(Stage st) {
         if (two) {
             aim(cam, 0, 0, Cam.W / 2);
-            view.draw(st, cam, g, 0, true);
+            view.draw(st, cam, g, 0, true, false);
             aim(right, 1, Cam.W / 2, Cam.W / 2);
-            view.draw(st, right, g, 1, false);
+            view.draw(st, right, g, 1, false, true);
             return;
         }
         aim(cam, seat, 0, Cam.W);
         if (pose != null) cam.zoom(pose[0], 150).set(pose[1], pose[2], pose[3], pose[4], pose[5]);
-        view.draw(st, cam, g, seat, true);
+        view.draw(st, cam, g, seat, true, true);
     }
 
     // ------------------------------------------------------------------ интерфейс игры
@@ -495,6 +495,7 @@ public final class Game extends Shell implements Match.Events {
             if (g.mode == Mode.RACE) hud.line(c, Tower.FLOOR + Match.GOAL / Tower.METRES, host.tr("line.goal", Match.GOAL), 0xFF9CF27A, t.center());
             else if (best >= 5 && !two && !beaten) hud.line(c, Tower.FLOOR + best / Tower.METRES, host.tr("line.best", best), Hud.YELLOW, t.center());
         }
+        hud.tags();
         for (int i = 0; i < Match.SEATS; i++) if (i != s && g.towers[i] != null) hud.rival(c, g, i, s, names[i]);
         hud.shouts(c, s, t.center(), t.height());
     }

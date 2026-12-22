@@ -795,11 +795,11 @@ public class ShotsMod {
             int d = (int) quiet(b, "advise");
             if (d >= 0) quiet(table("Tiles"), "shift", d);
         });
-        step("a real key", () -> {
-            Object b = field(table("Tiles"), "b");
-            int was = (int) field(b, "moves");
-            for (int k : new int[] {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN}) key(k);
-            if ((int) field(b, "moves") == was) throw new IllegalStateException("arrows do not move the tiles");
+        int[] was = {0};
+        wait(0.8, () -> was[0] = (int) field(field(table("Tiles"), "b"), "moves"));
+        for (int k : new int[] {GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN}) wait(0.5, () -> key(k));
+        wait(0.5, () -> {
+            if ((int) field(field(table("Tiles"), "b"), "moves") == was[0]) throw new IllegalStateException("arrows do not move the tiles");
         });
         wait(0.8, () -> shot("cs_tiles_play"));
         step("speed", () -> speed("tiles"));

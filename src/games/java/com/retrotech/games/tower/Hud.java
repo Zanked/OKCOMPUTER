@@ -198,6 +198,13 @@ final class Hud {
         ui.center(t, x, y, alpha(color, a), 0, big);
     }
 
+    private final float[] tagX = new float[Match.SEATS], tagY = new float[Match.SEATS], tagW = new float[Match.SEATS];
+    private int tags;
+
+    void tags() {
+        tags = 0;
+    }
+
     /** Имя и высота над башней соперника; не видно — стрелка у края. */
     void rival(Cam cam, Match g, int seat, int self, String name) {
         Tower t = g.towers[seat];
@@ -207,6 +214,10 @@ final class Hud {
         float half = width(s, false) / 2F + 6, l = cam.vx, r = cam.vx + cam.vw, px = Math.max(l + half + 2, Math.min(r - half - 2, cam.sx)), py = cam.sy - 14;
         boolean over = py < 54, under = py > 268;
         py = Math.max(54, Math.min(268, py));
+        for (int i = 0; i < tags; i++) if (Math.abs(px - tagX[i]) < half + tagW[i] + 2 && Math.abs(py - tagY[i]) < 14) py = tagY[i] < 70 || under ? tagY[i] + (under ? -14 : 14) : tagY[i] - 14;     // не наезжать на соседнюю
+        tagX[tags] = px;
+        tagY[tags] = py;
+        tagW[tags++] = half;
         ui.plate(px - half, py, half * 2, 13, 0xD022183C);
         ui.fill(px - half + 2, py + 12, half * 2 - 4, 1, View.SEAT[seat]);
         ui.center(s, px, py + 3, t.gust > 0 && ui.time * 5 % 1 < 0.5F ? 0xFF9FE3FF : WHITE, SHADE, false);

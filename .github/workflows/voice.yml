@@ -7,41 +7,19 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
-  say:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Tools
-        run: |
-          pip install -q kokoro-onnx sherpa-onnx soundfile
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
-          B=https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0
-          curl -sSLO $B/kokoro-v1.0.onnx; curl -sSLO $B/voices-v1.0.bin
-          curl -sSL https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8.tar.bz2 | tar xj
-      - name: Speak
-        run: python tools/english/voice/say.py tools/english/voice/say.txt out ${{ matrix.n }} 14
-      - uses: actions/upload-artifact@v4
-        with:
-          name: voice-${{ matrix.n }}
-          path: out
   collect:
-    needs: say
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with:
           path: all
+          pattern: voice-*
           merge-multiple: true
+          run-id: 51099344980
+          github-token: ${{ github.token }}
       - name: Push
         run: |
           ls all | wc -l; cat all/log*.txt | sort -n | head -150

@@ -106,7 +106,6 @@ z ////XXXXX/...X/..X/.X/XXXXX
 Л //.XXXX/.X..X/.X..X/.X..X/.X..X/.X..X/XX..X
 М ///XX.XX/XX.XX/X.X.X/X.X.X/X.X.X/X...X
 Н //X...X/X...X/X...X/XXXXX/X...X/X...X/X...X
-О //XXXXX/X...X/X...X/X...X/X...X/X...X/X...X/X...X/XXXXX
 П //XXXXX/X...X/X...X/X...X/X...X/X...X/X...X
 Р //.XXX/X...X/X...X/X...X/XXXX/X/X
 С //.XXX/X...X/X...X/X/X...X/X...X/.XXX
@@ -168,3 +167,4 @@ z ////XXXXX/...X/..X/.X/XXXXX
 ’ //X/XX
 “ //X.X/X.X
 ” //X.X/X.X
+О //.XXX./X...X/X...X/X...X/X...X/X...X/.XXX.

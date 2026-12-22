@@ -199,7 +199,7 @@ public final class MinesApp extends PuzzleWindow {
                 else if (tb.cursor >= 0) tb.dig(tb.cursor);
                 else tb.step(0, 0);
             }
-            case GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_E -> tb.flag(tb.cursor);
+            case GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_E -> tb.flag(tb.cursor >= 0 ? tb.cursor : tb.hover);
             case GLFW.GLFW_KEY_H -> tb.askHint();
             case GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_R -> go(tb.f.level, true);
             default -> {

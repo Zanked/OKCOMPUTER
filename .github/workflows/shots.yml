@@ -8,7 +8,7 @@ on:
 
 env:
   # puzzles — короткая проверка: только «Сапёр» и «Судоку»; пусто — весь сценарий
-  SHOTS_ONLY: 'puzzles'
+  SHOTS_ONLY: ''
   OPTIONS: |
     onboardAccessibility:false
     tutorialStep:none

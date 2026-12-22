@@ -176,7 +176,7 @@ public final class MineTable implements MineField.Events {
     }
 
     void flag(int c) {
-        if (f == null || f.over() || c < 0 || f.phase == MineField.Phase.READY || f.state(c) == MineField.OPEN) return;
+        if (f == null || f.over() || c < 0 || f.state(c) == MineField.OPEN) return;
         f.flag(c);
         moved();
         PzSound.flag(f.state(c) == MineField.FLAG);

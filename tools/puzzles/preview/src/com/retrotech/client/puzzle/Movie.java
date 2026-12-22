@@ -34,10 +34,7 @@ public final class Movie {
             OsDraw.rect(g, ox - 1, oy + 3, q.w + 2, q.h + 2, 5, 0x50000000);
             for (int y = 0; y < q.h; y++) for (int x = 0; x < q.w; x++) if (!corner(x, y, q.w, q.h)) g.px[(oy + y) * W + ox + x] = q.px[y * q.w + x];
         }
-        if (left != null) {
-            phone(g, left, 90);
-            phone(g, right, 266);
-        } else for (int y = 0; y < ARROW.length; y++) for (int x = 0; x < ARROW[y].length(); x++) {
+        if (left == null) for (int y = 0; y < ARROW.length; y++) for (int x = 0; x < ARROW[y].length(); x++) {
             char c = ARROW[y].charAt(x);
             if (c != ' ') OsDraw.fill(g, Math.round(cx) + x, Math.round(cy) + y, 1, 1, c == 'X' ? 0xFF101018 : 0xFFFFFFFF);
         }
@@ -47,6 +44,10 @@ public final class Movie {
             ROW[i + 1] = (byte) (p >> 8);
             ROW[i + 2] = (byte) p;
         }
+        if (left != null) {
+            phone(left, 64);
+            phone(right, 524);
+        }
         OUT.write(ROW);
     }
 
@@ -55,18 +56,28 @@ public final class Movie {
         return a + b < 3;
     }
 
-    static void phone(GuiGraphics g, Pocket p, int ox) {
-        GuiGraphics q = new GuiGraphics(124, 160);
-        p.render(q, -99, -99);
+    /** Телефон втрое крупнее пикселя ОС: корпус и экран 372x480 прямо в готовый кадр. */
+    static void phone(Pocket p, int ox) {
+        GuiGraphics q = new GuiGraphics(144, 206);
+        OsDraw.rect(q, 0, 0, 144, 206, 12, 0xFFE88FB0);
+        OsDraw.rect(q, 2, 2, 140, 201, 10, 0xFFFFC9DB);
+        OsDraw.rect(q, 7, 9, 130, 166, 5, 0xFF2A2030);
+        OsDraw.rect(q, 63, 182, 18, 13, 6, 0xFFFF8FB1);
+        OsDraw.glyph(q, com.retrotech.client.os.gen.PuzzleAtlas.G_HEART, 69, 186, 0xFFFFFFFF);
+        GuiGraphics g = new GuiGraphics(124, 160);
+        p.render(g, -99, -99);
         int c = p.lightStatus() ? 0xFF2A2A30 : 0xFFFFFFFF;
-        OsDraw.text(q, "12:40", 5, 3, c, true, 60);
-        OsDraw.rect(q, 104, 4, 13, 6, 1, c);
-        int oy = 80;
-        OsDraw.rect(g, ox - 9, oy - 9, 142, 196, 12, 0xFFE88FB0);
-        OsDraw.rect(g, ox - 7, oy - 7, 138, 190, 10, 0xFFFFC9DB);
-        OsDraw.rect(g, ox - 3, oy - 3, 130, 166, 5, 0xFF2A2030);
-        for (int y = 0; y < 160; y++) System.arraycopy(q.px, y * 124, g.px, (oy + y) * W + ox, 124);
-        OsDraw.rect(g, ox + 54, oy + 167, 16, 11, 5, 0xFFFF8FB1);
+        OsDraw.text(g, "12:40", 5, 3, c, true, 60);
+        OsDraw.rect(g, 104, 4, 13, 6, 1, c);
+        for (int y = 0; y < 160; y++) System.arraycopy(g.px, y * 124, q.px, (12 + y) * 144 + 10, 124);
+        int oy = (H * K - 206 * 3) / 2;
+        for (int y = 0; y < 206 * 3; y++) for (int x = 0; x < 144 * 3; x++) {
+            int v = q.px[y / 3 * 144 + x / 3], i = ((oy + y) * W * K + ox - 24 + x) * 3;
+            if (v >>> 24 == 0 || ox - 24 + x < 0 || ox - 24 + x >= W * K) continue;
+            ROW[i] = (byte) (v >> 16);
+            ROW[i + 1] = (byte) (v >> 8);
+            ROW[i + 2] = (byte) v;
+        }
     }
 
     static void play(double s) throws Exception {

@@ -172,7 +172,7 @@ def disc(shell,label,motif):
             p.r(x+15,y+17,2,2,'8A90A8')
     face(0,0,True);face(32,0,False)
     m=rgb('D3D8E6');p.r(0,32,14,10,m);p.r(0,32,14,1,m+(255-m)*.6);p.r(0,41,14,1,m*.86);p.r(8,33,3,7,'575172');p.r(3,34,2,5,m*.9);p.r(5,34,1,5,m*1.05)          # шторка
-    p.r(0,44,16,4,b*.92);p.r(0,44,16,1,lt);p.r(16,44,16,4,m*.95);return p.t()
+    p.r(0,44,16,4,b*.92);p.r(0,44,16,1,b+(255-b)*.28);p.r(28,0,3,28,b*.94);p.r(28,0,3,1,b+(255-b)*.28);p.r(28,27,3,1,dk);p.r(16,44,16,4,m*.95);return p.t()
 TINY=art(['.....g......','....g.......','...rr.......','W..rrr..W...'.replace('...','...',1),'pppppppppppp','pPppppppppPp','bpbbppbbpbpb','cccccccccccc','bbbbbbbbbbbb'],{'g':'5C9A3A','r':'E22B4C','W':'E9E0F2','p':'FF9CC0','P':'FFD0E2','b':'F2C27C','c':'FFF1DC'})
 TINYL=art(['.w........w.','wpw..yy..wpw','.WWWWyyWWWW.','WWWWWWWWWWWW','WkkWWWWWWkkW','rWWkWkkWkWWr','WWWWWWWWWWWW','vvvvvvvvvvvv'],{'W':'EDE8FA','w':'CFC6EA','p':'FF9DB4','y':'FFC93C','k':'4A3F78','r':'FFA9BE','v':'A79BD0'})
 TINYG=art(['...f..f.....','...w..b.....','.pppppppppp.','.PpPppPppPp.','.bbbbbbbbbb.','.cccccccccc.','.ssssssssss.','.cccccccccc.','.kkkkkkkkkk.'],{'f':'FFB43C','w':'7CC4F2','b':'A9E6CB','p':'FF9CC0','P':'FFD0E2','c':'FFF1DC','s':'FF7F9F','k':'8A5638'})
@@ -189,8 +189,8 @@ def body(x0,y0,x1,y1,cut):
     u=lambda x,y:((x-1)*2,(15-y)*2);a,b=u(x0,y1),u(x1,y0);f={'south':F(a[0],a[1],b[0],b[1]),'north':F(32+(15-x1)*2,a[1],32+(15-x0)*2,b[1])}
     if 'u' in cut:f['up']=F(0,44,16,45)
     if 'd' in cut:f['down']=F(0,47,16,48)
-    if 'w' in cut:f['west']=F(0,44,4,48)
-    if 'e' in cut:f['east']=F(0,44,4,48)
+    if 'w' in cut:f['west']=F(28,a[1],31,b[1])
+    if 'e' in cut:f['east']=F(28,a[1],31,b[1])
     return {'from':[x0,y0,7.25],'to':[x1,y1,8.75],'faces':f}
 model={'credit':'tools/games/gen_games_gui.py','texture_size':[64,64],'textures':{'0':'retrotech_games:item/disc_cakes','particle':'retrotech_games:item/disc_cakes'},'gui_light':'front',
  'elements':[body(1.5,1,14.5,15,'udwe'),body(1,1.5,1.5,14.5,'wud'),body(14.5,1.5,15,14.5,'eud'),

@@ -792,7 +792,7 @@ public class ShotsMod {
                 double a = Math.toRadians(yaw[i % 4]) / 2;
                 String cmd = String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.2f %.2f %.2f {item:{id:\"retrotech_games:disc_%s\",count:1},brightness:{sky:15,block:15},transformation:{left_rotation:[0f,%.4ff,0f,%.4ff],right_rotation:[%.4ff,0f,0f,%.4ff],translation:[0f,0f,0f],scale:[1f,1f,1f]}}",
                         b.getX() + 2.4 - (i % 4) * 1.3, b.getY() + (i < 4 ? 2.3 : 0.9), b.getZ() - 0.6, id[i], Math.sin(a), Math.cos(a), Math.sin(i < 4 ? 0.25 : -0.25), Math.cos(0.25));
-                lv.getServer().getCommands().performPrefixedCommand(lv.getServer().createCommandSourceStack(), cmd);
+                lv.getServer().getCommands().performPrefixedCommand(lv.getServer().createCommandSourceStack().withSuppressedOutput(), cmd);
             }
             p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() - 3.4, 0, 0);
         });

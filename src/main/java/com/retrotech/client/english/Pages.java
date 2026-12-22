@@ -98,8 +98,8 @@ final class Pages {
             int c = l.second() ? Theme.dark ? 0xFF2F4A6E : 0xFFDCEBFF : Theme.dark ? Theme.CONTROL : 0xFFEFEFF3;
             rect(g, bx, by, w, h, s ? 4 : 6, c);
             for (int k = 0; k < 4; k++) fill(g, l.second() ? bx + w : bx - 4 + k, by + 8 + (l.second() ? k : k), l.second() ? 4 - k : 4 - k, 1, c);
-            int yy = u.english(g, l.en(), bx + pad, by + (s ? 4 : 6), bw - pad * 2, now ? Theme.TEXT : Theme.TEXT2, false);
-            u.para(g, l.ru(), bx + pad, yy, bw - pad * 2, now ? Theme.TEXT2 : Theme.TEXT3, false);
+            int yy = u.english(g, l.en(), bx + pad, by + (s ? 4 : 6), bw - pad * 2, now ? Theme.TEXT : Theme.mix(Theme.TEXT, c, 0.25F), false);
+            u.para(g, l.ru(), bx + pad, yy, bw - pad * 2, Theme.mix(Theme.TEXT, c, now ? 0.38F : 0.5F), false);
             u.hit(bx, by, w, h, () -> Voice.play(unit, l.en(), false));
             ty += h + (s ? 3 : 6);
         }

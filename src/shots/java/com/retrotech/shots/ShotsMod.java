@@ -427,9 +427,14 @@ public class ShotsMod {
         step("sit down", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
-        for (int i = 0; i < 3; i++) wait(3, () -> {                     // диск уже стоял в дисководе: игра — значком на столе
-            if (game() == null) click(446, 44);
-        });
+        for (int i = 0; i < 3; i++) {                                   // диск уже стоял в дисководе: значок на столе, потом «Играть»
+            wait(2.5, () -> {
+                if (game() == null) click(446, 44);
+            });
+            wait(1, () -> {
+                if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+            });
+        }
         until("title", () -> "TITLE".equals(screen()), 20, () -> {});
         wait(1, () -> {});
         toLobby();

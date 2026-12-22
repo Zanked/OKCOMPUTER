@@ -1,9 +1,9 @@
-"""Видеозапись игры со звуком (без Minecraft: тот же код, программный рендер). usage: movie.py cakes|lids|granny|courier <куда.mp4> [ru|en]"""
+"""Видеозапись игры со звуком (без Minecraft: тот же код, программный рендер). usage: movie.py cakes|lids|granny|courier|bombers <куда.mp4> [ru|en]"""
 import subprocess,sys,os,tempfile,numpy as np
 H=os.path.dirname(os.path.abspath(__file__))+'/';A=os.path.abspath(H+'../../../src/games/resources/assets/retrotech_games/sounds')+'/';SR=44100
 game,out=sys.argv[1:3];lang=sys.argv[3] if len(sys.argv)>3 else 'ru';d=tempfile.mkdtemp();log=d+'/log.txt';v=d+'/v.mp4'
 g=subprocess.Popen([H+'run.sh',game+'.Movie',log,lang],stdout=subprocess.PIPE)
-subprocess.run(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','480x320','-r','30','-i','-','-vf','scale=960:640:flags=neighbor' if game=='courier' else 'scale=1440:960:flags=neighbor','-c:v','libx264','-preset','medium','-crf','27' if game=='courier' else '24','-pix_fmt','yuv420p',v],stdin=g.stdout,check=True);g.wait()
+subprocess.run(['ffmpeg','-y','-v','error','-f','rawvideo','-pix_fmt','rgb24','-s','480x320','-r','30','-i','-','-vf','scale=960:640:flags=neighbor' if game in('courier','bombers') else 'scale=1440:960:flags=neighbor','-c:v','libx264','-preset','medium','-crf','27' if game in('courier','bombers') else '24','-pix_fmt','yuv420p',v],stdin=g.stdout,check=True);g.wait()
 n=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',v],capture_output=True,text=True).stdout);o=np.zeros(int((n+1)*SR))
 _c={}
 def snd(k):

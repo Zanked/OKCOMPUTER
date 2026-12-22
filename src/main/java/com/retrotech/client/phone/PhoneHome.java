@@ -997,7 +997,7 @@ final class PhoneHome {
     private int galleryRow(GuiGraphics g, String id, int y, int rh, boolean sep, int mx, int my, int clipTop) {
         boolean vis = y + rh > clipTop - 21 && y < H;
         if (vis) {
-            if (id.startsWith("a:")) icon(g, id, 11, y + 2, 14 / 28F);
+            if (id.startsWith("a:")) Glass.plainIcon(g, appIcon(id), 11, y + 2, 14 / 28F);
             else preview(g, id, 10, y + 3, 30, rh - 6);
             int tx = id.startsWith("a:") ? 31 : 45;
             int[] s = PhonePrefs.size(id);

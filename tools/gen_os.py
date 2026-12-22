@@ -1363,6 +1363,24 @@ C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))
 C["glass_bank"] = framed(white_mask(BANKI))
 for n in ICONS: C["glass_" + n] = relief(ICONS[n][2])
+# «Магазин игр» и диски аддона: рисунки общие, поэтому и стеклянные символы лежат здесь
+C["glass_pad"] = relief(app_icons.icons()["pad"][2])
+for n, (a, b, m) in enumerate(app_icons.discs()): C[f"glass_disc_{n}"] = relief(m)
+def glass_tile():
+    """Стеклянная плитка той же формы, что цветные значки: сама форма и блики по краю (сверху ярче, снизу тусклее)."""
+    base = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); rim = base.copy(); b, r = base.load(), rim.load()
+    on = lambda x, y: 0 <= x < 28 and 0 <= y < 28 and SQ[y][x]
+    for y in range(28):
+        for x in range(28):
+            if not SQ[y][x]: continue
+            b[x, y] = (255, 255, 255, 255)
+            a = 20 if y < 14 else 0
+            if not on(x, y - 1): a = 178
+            elif not on(x - 1, y) and y < 14: a = 104
+            elif not (on(x - 1, y) and on(x + 1, y) and on(x, y + 1)): a = 66
+            if a: r[x, y] = (255, 255, 255, a)
+    return base, rim
+C["glass_tile"], C["glass_rim"] = glass_tile()
 C["glass_calendar"] = shape_mask(C["app_calendar"])
 C["glass_launchpad"] = shape_mask(C["app_launchpad"], False)
 def glass_trash(full):

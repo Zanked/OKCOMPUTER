@@ -814,7 +814,7 @@ public class ShotsMod {
         until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
         wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
         step("get everything", () -> {
-            for (String id : new String[] {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "english", "mines", "sudoku", "tiles", "sweets", "cards"})
+            for (String id : new String[] {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "english", "mines", "sudoku", "tiles", "sweets", "cards", "jigsaw"})
                 if (!com.retrotech.client.os.Installed.has(id)) com.retrotech.client.os.Installed.download(id, 1);
         });
         until("all here", () -> com.retrotech.client.os.Installed.has("cards"), 60, () -> {});
@@ -840,9 +840,18 @@ public class ShotsMod {
             });
             wait(0.9, () -> shot("ic_page_" + id));
         }
-        step("glass", () -> com.retrotech.config.OsConfig.GLASS.set(true));
-        wait(0.3, () -> key(GLFW.GLFW_KEY_F4));
+        server("disc", (lv, p) -> ((ComputerBlockEntity) lv.getBlockEntity(pos)).setDisc(new ItemStack(RetroGames.DISC_CAKES.get())));
+        step("glass", () -> {
+            com.retrotech.config.OsConfig.GLASS.set(true);
+            com.retrotech.config.OsConfig.GLASS_TINT.set(5);
+            window(12, 10);
+        });
+        step("note", () -> com.retrotech.client.os.Notifs.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Значок на белой карточке", null));
+        wait(1.5, () -> shot("ic_glass_dock"));
+        step("launchpad", () -> key(GLFW.GLFW_KEY_F4));
         wait(1.2, () -> shot("ic_glass"));
+        step("clear", () -> com.retrotech.config.OsConfig.GLASS_TINT.set(0));
+        wait(0.5, () -> shot("ic_glass_clear"));
         step("glass off", () -> com.retrotech.config.OsConfig.GLASS.set(false));
         step("leave the computer", () -> mc.setScreen(null));
         server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
@@ -860,6 +869,18 @@ public class ShotsMod {
             }
         });
         wait(1.8, () -> shot("ic_phone"));
+        step("glass on the phone", () -> {
+            put(quiet(phone(), "prefs"), "glass", true);
+            put(quiet(phone(), "prefs"), "tint", 0);
+        });
+        wait(1.0, () -> shot("ic_phone_glass"));
+        step("store", () -> quiet(phone(), "openById", "a:store", 52, 70, 20, 20));
+        wait(1.5, () -> shot("ic_phone_store"));
+        step("list", () -> {
+            quiet(phone(), "press", 93, 149);
+            quiet(phone(), "release", 93, 149);
+        });
+        wait(1.2, () -> shot("ic_phone_store_list"));
     }
 
     private void english() {

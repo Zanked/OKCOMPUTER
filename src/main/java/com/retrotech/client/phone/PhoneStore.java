@@ -385,11 +385,9 @@ final class PhoneStore implements PhoneApp {
         }
     }
 
-    /** Значок приложения: тот же, что на экране «Домой» (со стеклом). */
-    private static final class Glass2 {
-        static void icon(GuiGraphics g, String id, int x, int y, float scale) {
-            com.retrotech.client.os.Glass.appIcon(g, PhoneHome.appIcon(id), x, y, scale);
-        }
+    /** Значок приложения в магазине — всегда цветной: на белом фоне стекла не видно. */
+    private static void icon(GuiGraphics g, String id, int x, int y, float scale) {
+        com.retrotech.client.os.Glass.plainIcon(g, PhoneHome.appIcon(id), x, y, scale);
     }
 
     private void tabBar(GuiGraphics g, int mx, int my) {
@@ -471,7 +469,7 @@ final class PhoneStore implements PhoneApp {
         // пиксельный узор: крупные полупрозрачные клетки
         for (int i = 0; i < 6; i++) fill(g, x + w - 44 + (i % 3) * 13, y + 18 + (i / 3) * 13, 11, 11, 0x14FFFFFF);
         rect(g, x + w - 38, y + 25, 28, 28, 7, 0x26000000);
-        Glass2.icon(g, a.id, x + w - 38, y + 22, 1);
+        icon(g, a.id, x + w - 38, y + 22, 1);
         text(g, tr("os.retrotech.phone.store.aotd"), x + 6, y + 6, 0xCCFFFFFF, true, w - 12);
         text(g, PhoneHome.name(a.id), x + 6, y + 18, Theme.WHITE, true, w - 50);
         List<String> tag = Wrap.clamp(a.tag(), w - 50, false, 3);
@@ -498,7 +496,7 @@ final class PhoneStore implements PhoneApp {
     private void appRow(GuiGraphics g, App a, int x, int y, int w, int rh, int mx, int my, boolean sep) {
         if (y + rh < TOP || y > H) return;
         if (in(x, y, w - 20, rh, mx, my)) fill(g, x, y + 1, w, rh - 2, Theme.HOVER);
-        Glass2.icon(g, a.id, x + 5, y + 3, 18 / 28F);
+        icon(g, a.id, x + 5, y + 3, 18 / 28F);
         text(g, PhoneHome.name(a.id), x + 28, y + 4, Theme.TEXT, true, w - 47);
         boolean builtin = PhonePrefs.BUILTIN.contains(a.id);
         String sub = builtin ? tr("os.retrotech.store.builtin") : tr("os.retrotech.phone.store.cat" + a.cat);
@@ -574,7 +572,7 @@ final class PhoneStore implements PhoneApp {
         App a = detail;
         if (a == null) return y;
         boolean builtin = PhonePrefs.BUILTIN.contains(a.id);
-        Glass2.icon(g, a.id, 7, y + 2, 32 / 28F);
+        icon(g, a.id, 7, y + 2, 32 / 28F);
         text(g, PhoneHome.name(a.id), 45, y + 3, Theme.TEXT, true, W - 51);
         text(g, a.dev, 45, y + 12, Theme.TEXT3, false, W - 51);
         button(g, a, W - 6, y + 23, mx, my, false);

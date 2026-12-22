@@ -138,7 +138,7 @@ final class Shell {
 
     private void notificationBody(GuiGraphics g, int x, int y, int w, int h) {
         panel(g, x, y, w, h);
-        Glass.appIcon(g, noteIcon, x + 5, y + 4, 1);
+        Glass.plainIcon(g, noteIcon, x + 5, y + 4, 1);
         String now = tr("os.retrotech.shell.now");
         textRight(g, now, x + w - 7, y + 7, Theme.TEXT3, false, 40);
         text(g, noteTitle, x + 35, y + 7, Theme.TEXT, true, w - 48 - width(now, false));
@@ -945,7 +945,7 @@ final class Shell {
             int ix = x + 6 + (i % TR_COLS) * TR_CELL, iy = y + 26 + (i / TR_COLS) * 46;
             boolean over = in(ix, iy, TR_CELL, 44, mx, my);
             if (over) rect(g, ix, iy, TR_CELL, 44, 4, Theme.dark ? 0x22FFFFFF : 0x14000000);
-            Glass.appIcon(g, OsScreen.ICONS[k], ix + 8, iy + 3, 1);
+            Glass.plainIcon(g, OsScreen.ICONS[k], ix + 8, iy + 3, 1);
             OsApp a = os.app(id);
             textCentered(g, a != null ? a.title() : id, ix + TR_CELL / 2, iy + 33, over ? Theme.TEXT : Theme.TEXT2, false, TR_CELL - 2);
         }

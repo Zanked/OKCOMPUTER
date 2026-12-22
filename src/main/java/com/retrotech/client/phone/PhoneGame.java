@@ -177,7 +177,7 @@ abstract class PhoneGame implements PhoneApp {
         dim(g);
         int cw = 96, ch = 92, y = (H - ch) / 2 + 4;
         card(g, cw, ch, () -> {
-            com.retrotech.client.os.Glass.appIcon(g, icon(), W / 2 - 14, y + 7, 1);
+            com.retrotech.client.os.Glass.plainIcon(g, icon(), W / 2 - 14, y + 7, 1);
             textCentered(g, title(), W / 2, y + 39, 0xFF5A4E70, true, cw - 10);
             textCentered(g, tr("os.retrotech.phone.game.best", best()), W / 2, y + 50, 0xFF9A8FAF, false, cw - 10);
             bigButton(g, tr("os.retrotech.phone.game.play"), y + 66, mx, my, () -> {

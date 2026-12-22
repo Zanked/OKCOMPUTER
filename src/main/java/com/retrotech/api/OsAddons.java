@@ -31,10 +31,17 @@ public final class OsAddons {
     public static synchronized void app(App app) {
         APPS.removeIf(a -> a.id().equals(app.id()));
         APPS.add(app);
+        com.retrotech.client.os.Glass.known(app.id(), app.icon());
     }
 
     public static synchronized void program(Program program) {
         PROGRAMS.put(program.id(), program);
+        com.retrotech.client.os.Glass.known(program.id(), program.icon());
+    }
+
+    /** Белый символ 28x28 для значка icon: им он рисуется, когда включено стекло. Без него значок остаётся цветным. */
+    public static void glass(Sprite icon, Sprite glyph) {
+        com.retrotech.client.os.Glass.extra(icon, glyph);
     }
 
     public static synchronized List<App> apps() {

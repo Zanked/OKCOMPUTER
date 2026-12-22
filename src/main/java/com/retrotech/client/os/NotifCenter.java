@@ -199,7 +199,7 @@ final class NotifCenter {
         boolean over = in(x, y, CW, h, mx, my);
         shadow(g, x, y, CW, h, 4, Theme.dark ? 0x40 : 0x18);
         rect(g, x, y, CW, h, 5, over ? Theme.mix(bg, Theme.ACCENT, 0.06F) : bg);
-        Glass.appIcon(g, n.icon, x + 6, y + 6, 16 / 28F);
+        Glass.plainIcon(g, n.icon, x + 6, y + 6, 16 / 28F);
         String app = n.app.toUpperCase(java.util.Locale.ROOT) + (extra > 0 ? "  +" + extra : "");
         String ago = Notifs.ago(n.at);
         int aw = width(ago, false);

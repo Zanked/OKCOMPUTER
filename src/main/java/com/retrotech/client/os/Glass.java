@@ -176,20 +176,36 @@ public final class Glass {
         fill(g, x + cut + 2, y + h - 1, w - 2 * cut - 4, 1, 0x30FFFFFF);
     }
 
-    /** Стеклянная плитка иконки size x size и белый символ поверх (glyph — маска 28x28). */
+    /** Стеклянная плитка иконки (той же формы, что цветная) и белый символ поверх (glyph — маска 28x28). */
     public static void icon(GuiGraphics g, Sprite glyph, int x, int y, float scale) {
-        int size = Math.round(28 * scale), r = Math.max(4, Math.round(7 * scale));
         int base = clearTint() ? 0x40FFFFFF : Theme.alpha(Theme.mix(TINT, 0xFFFFFFFF, 0.15F), tintIndex == 7 ? 0xD0 : 0xB8);
-        rect(g, x, y, size, size, r, base);
-        rect(g, x, y, size, size / 2, r, 0x14FFFFFF, TL | TR);
-        rim(g, x, y, size, size, r);
-        if (glyph == null) return;
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         if (scale != 1) g.pose().scale(scale, scale, 1);
-        glyph(g, glyph, 0, 1, 0x40000000);                      // мягкая тень под символом
-        glyph(g, glyph, 0, 0, 0xFFFFFFFF);
+        glyph(g, OsAtlas.GLASS_TILE, 0, 0, base);
+        if (glyph != null) {
+            if (glyph != OsAtlas.GLASS_CALENDAR) glyph(g, glyph, 0, 1, 0x40000000);      // мягкая тень под символом
+            glyph(g, glyph, 0, 0, 0xFFFFFFFF);
+        }
+        glyph(g, OsAtlas.GLASS_RIM, 0, 0, 0xFFFFFFFF);
         g.pose().popPose();
+    }
+
+    private static final Sprite[] DISCS = {OsAtlas.GLASS_DISC_0, OsAtlas.GLASS_DISC_1, OsAtlas.GLASS_DISC_2, OsAtlas.GLASS_DISC_3,
+            OsAtlas.GLASS_DISC_4, OsAtlas.GLASS_DISC_5, OsAtlas.GLASS_DISC_6, OsAtlas.GLASS_DISC_7};
+    private static final java.util.List<String> DISC_IDS = java.util.List.of("cakes", "lids", "granny", "courier", "bombers", "race", "tower", "pinball");
+    /** Значки аддонов: цветной → стеклянный символ. */
+    private static final java.util.Map<Sprite, Sprite> EXTRA = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Стеклянный символ (маска 28x28) для значка аддона. */
+    public static void extra(Sprite icon, Sprite glyph) {
+        if (icon != null && glyph != null) EXTRA.put(icon, glyph);
+    }
+
+    /** Значок аддона «Игры» по номеру приложения или диска — символы для них уже есть в атласе. */
+    public static void known(String id, Sprite icon) {
+        int k = DISC_IDS.indexOf(id);
+        extra(icon, k >= 0 ? DISCS[k] : id.equals("games") ? OsAtlas.GLASS_PAD : null);
     }
 
     /** Стеклянный символ для цветной иконки приложения (null — у этой иконки стеклянной версии нет). */
@@ -225,24 +241,27 @@ public final class Glass {
         if (appIcon == OsAtlas.APP_LAUNCHPAD) return OsAtlas.GLASS_LAUNCHPAD;
         if (appIcon == OsAtlas.APP_TRASH) return OsAtlas.GLASS_TRASH;
         if (appIcon == OsAtlas.APP_TRASH_FULL) return OsAtlas.GLASS_TRASH_FULL;
-        return null;
+        return appIcon == null ? null : EXTRA.get(appIcon);
     }
 
     /** Иконка приложения: в режиме стекла — стеклянная, иначе обычная цветная. */
     public static void appIcon(GuiGraphics g, Sprite icon, int x, int y, float scale) {
         Sprite gl = ON ? glyphFor(icon) : null;
-        if (gl != null) {
-            icon(g, gl, x, y, scale);
+        if (gl != null) icon(g, gl, x, y, scale);
+        else plainIcon(g, icon, x, y, scale);
+    }
+
+    /** Всегда цветная иконка — для белых карточек и списков: стекло на них пропадает. */
+    public static void plainIcon(GuiGraphics g, Sprite icon, int x, int y, float scale) {
+        if (scale == 1) {
+            sprite(g, icon, x, y);
             return;
         }
-        if (scale == 1) sprite(g, icon, x, y);
-        else {
-            g.pose().pushPose();
-            g.pose().translate(x, y, 0);
-            g.pose().scale(scale, scale, 1);
-            sprite(g, icon, 0, 0);
-            g.pose().popPose();
-        }
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(scale, scale, 1);
+        sprite(g, icon, 0, 0);
+        g.pose().popPose();
     }
 
     private Glass() {}

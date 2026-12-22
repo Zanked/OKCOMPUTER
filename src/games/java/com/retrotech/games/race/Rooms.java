@@ -137,6 +137,7 @@ public final class Rooms {
     }
 
     private void create(Member m, Pack p) {
+        Course.warm();                                           // чтобы старт гонки не задержал сервер
         Room r = new Room();
         options(r, p);
         m.look = Look.safe(p.i32());

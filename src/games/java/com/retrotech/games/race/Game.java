@@ -51,6 +51,7 @@ public final class Game extends Shell implements Race.Events {
 
     public Game(Model model, Host host, long seed) {
         super(host, seed);
+        Course.warm();
         view = new View(model, host);
         hud = new Hud(ui, host);
         link = new Link(host::send, host::receive, this);
@@ -83,12 +84,27 @@ public final class Game extends Shell implements Race.Events {
         System.arraycopy(Look.cast(looks, rnd), 0, looks, 0, SEATS);
         s = new Session.Local(new Match.Setup(Mode.RACE, c, new byte[] {2, 2, 2, 2, 2, 2}, looks.clone(), 2, 9, rnd.nextLong()), new int[0], this);
         s.match.t = 1;
-        for (int i = 0; i < 420; i++) s.advance(1F / HZ);
+        roll = 420;
         view.reset();
         hud.reset();
         view.ghost = null;
-        demoT = 0;
         view.want(c);
+    }
+
+    /** Сколько шагов боты на заставке ещё проедут за кулисами, чтобы не стоять на старте. */
+    private int roll;
+
+    /** За кулисами едут понемногу: семь секунд гонки за один кадр были бы заметным рывком. */
+    private void roll() {
+        long t = System.nanoTime();
+        while (roll > 0 && (roll % 8 != 0 || System.nanoTime() - t < 1_500_000L)) {
+            s.advance(1F / HZ);
+            roll--;
+        }
+        if (roll > 0) return;
+        view.reset();
+        hud.reset();
+        demoT = 0;
     }
 
     @Override
@@ -107,6 +123,7 @@ public final class Game extends Shell implements Race.Events {
         bank();
         quit();
         demo = online = false;
+        roll = 0;
         boolean trial = mode == Mode.TRIAL, two = duo && !trial;
         java.util.Arrays.fill(looks, -1);
         looks[P1] = look();
@@ -701,7 +718,8 @@ public final class Game extends Shell implements Race.Events {
             return;
         }
         if (s.match == null) return;
-        if (!view.ready(course()) && !online) {
+        if (roll > 0) roll();
+        if ((roll > 0 || !view.ready(course())) && !online) {
             view.idle(dt);
             motor(null);
             return;
@@ -709,7 +727,10 @@ public final class Game extends Shell implements Race.Events {
         steer();
         s.advance(dt * (fast ? 8 : 1));
         if (s.match == null) return;
-        if (demo && s.match.phase != Match.Phase.RACE) attract();
+        if (demo && s.match.phase != Match.Phase.RACE) {
+            attract();
+            return;
+        }
         if (screen == Screen.RUN) run();
         if (!view.ready(course())) {
             view.idle(dt);
@@ -744,6 +765,7 @@ public final class Game extends Shell implements Race.Events {
             link.started = false;
             online = true;
             demo = false;
+            roll = 0;
             s = link;
             view.ghost = null;
             System.arraycopy(link.match.set.looks(), 0, looks, 0, SEATS);
@@ -890,7 +912,7 @@ public final class Game extends Shell implements Race.Events {
             theatre(st);
             return;
         }
-        if (s.match == null || online && link.loaded() < 1 || !view.ready(course()) || cam.far < 1) {
+        if (s.match == null || roll > 0 || online && link.loaded() < 1 || !view.ready(course()) || cam.far < 1) {
             cam.window(0, 0, Cam.W, Cam.H);
             cam.set(1.4F, 2.2F, 6.4F, 0.10F, -0.16F).zoom(46, 60);
             view.show(st, cam, View.Set.GARAGE, new View.Actor[] {new View.Actor(look(), -1.35F, 0.16F, 0, Trig.PI + 0.7F + time, 1, false, false)});

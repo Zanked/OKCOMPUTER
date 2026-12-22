@@ -7,6 +7,7 @@ import com.retrotech.block.ComputerBlockEntity;
 import com.retrotech.client.Profile;
 import com.retrotech.client.SaveIo;
 import com.retrotech.client.music.MusicPlayer;
+import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
 import com.retrotech.config.OsConfig;
 import com.retrotech.games.BombersNet;
@@ -16,6 +17,7 @@ import com.retrotech.games.SaveScore;
 import com.retrotech.games.Scores;
 import com.retrotech.games.engine.Host;
 import com.retrotech.games.engine.Model;
+import com.retrotech.games.engine.Rehearsal;
 import com.retrotech.games.engine.Shell;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,6 +33,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -49,12 +52,22 @@ final class GameProgram implements OsProgram, Host {
         Shell make(Model model, Host host, long seed);
     }
 
+    /** Какие игры за этот сеанс уже разогреты. */
+    private static final Set<String> WARM = ConcurrentHashMap.newKeySet();
 
     private final Minecraft mc = Minecraft.getInstance();
     private final OsScreen os;
-    private final GlStage stage;
     private final String id;
-    private final Shell game;
+    private final Maker maker;
+    private final ResourceLocation scene;
+    /** Модель и картинки читаются в стороне от кадра: пока их нет, экран просто тёмный. */
+    private final CompletableFuture<Model> reading;
+    private final CompletableFuture<Void> pictures;
+    private final long opened = System.nanoTime();
+    private long raised;
+    /** Пусто, пока всё не прочитано. */
+    private GlStage stage;
+    private Shell game;
     private final JsonObject prefs;
     private final Path prefsFile;
     private final Set<Integer> held = new HashSet<>();
@@ -71,17 +84,45 @@ final class GameProgram implements OsProgram, Host {
     GameProgram(OsScreen os, String id, Maker maker) {
         this.os = os;
         this.id = id;
+        this.maker = maker;
         prefsFile = Profile.file("games.json");
         prefs = load(prefsFile);
+        scene = RetroGames.id("textures/" + id + "/scene.png");
+        mail(true);
+        var tm = mc.getTextureManager();
+        pictures = CompletableFuture.allOf(tm.preload(scene, Util.backgroundExecutor()), tm.preload(GlStage.UI, Util.backgroundExecutor()));
+        reading = CompletableFuture.supplyAsync(this::read, Util.backgroundExecutor());
+    }
+
+    /** В стороне от кадра: прочитать модель, а в первый запуск — ещё и прогнать игру вхолостую. */
+    private Model read() {
         Model model;
         try (InputStream in = mc.getResourceManager().open(RetroGames.id(id + "/" + id + ".bin"))) {
             model = Model.read(in);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        mail(true);
-        stage = new GlStage(model, RetroGames.id("textures/" + id + "/scene.png"));
-        game = maker.make(model, this, System.nanoTime());
+        if (WARM.add(id)) Rehearsal.run(h -> maker.make(model, h, opened), 12);
+        return model;
+    }
+
+    /** Всё прочитано — поднять занавес. false — ещё рано. */
+    private boolean raise(long now) {
+        if (game != null) return true;
+        if (!reading.isDone() || !pictures.isDone()) return false;
+        Model model = reading.join();                            // не прочиталась — ОС закроет программу и скажет об этом
+        stage = new GlStage(model, scene);
+        game = maker.make(model, this, opened);
+        raised = now;
+        last = now - 16_000_000L;
+        return true;
+    }
+
+    /** Тёмный экран; если чтение затянулось — три точки. */
+    private void waiting(GuiGraphics g, long now) {
+        OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, 0xFF000000);
+        float t = (now - opened) / 1e9F - 0.7F;
+        if (t > 0) for (int i = 0; i < 3; i++) OsDraw.rawFill(g, 226 + i * 12, 158, 230 + i * 12, 162, (int) (t * 4) % 3 == i ? 0xFFFFFFFF : 0xFF5A5070);
     }
 
     private static JsonObject load(Path f) {
@@ -97,6 +138,10 @@ final class GameProgram implements OsProgram, Host {
     @Override
     public void render(GuiGraphics g, double mx, double my) {
         long now = System.nanoTime();
+        if (!raise(now)) {
+            waiting(g, now);
+            return;
+        }
         float dt = Math.min(0.25F, (now - last) / 1e9F);
         last = now;
         if (!mc.isWindowActive()) game.idle();
@@ -107,28 +152,30 @@ final class GameProgram implements OsProgram, Host {
             stage.abort();
             throw e;
         }
+        float in = (now - raised) / 0.25e9F;                     // из темноты
+        if (in < 1) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, (int) ((1 - in) * 255) << 24);
     }
 
     @Override
     public void press(double x, double y, int button) {
-        if (button == 0) game.click(x, y);
+        if (button == 0 && game != null) game.click(x, y);
     }
 
     @Override
     public boolean key(int key, int mods) {
-        if (held.add(key)) game.keyDown(key);                    // автоповтор зажатой клавиши игре не нужен
+        if (held.add(key) && game != null) game.keyDown(key);    // автоповтор зажатой клавиши игре не нужен
         return true;
     }
 
     @Override
     public void keyUp(int key) {
         held.remove(key);
-        game.keyUp(key);
+        if (game != null) game.keyUp(key);
     }
 
     @Override
     public boolean escape() {
-        return game.escape();
+        return game != null && game.escape();
     }
 
     @Override
@@ -138,17 +185,17 @@ final class GameProgram implements OsProgram, Host {
 
     @Override
     public boolean finished() {
-        return game.finished();
+        return game != null && game.finished();
     }
 
     @Override
     public void stop() {
-        game.leave();
+        if (game != null) game.leave();
         mail(false);
         if (music != null) music.leave();
         if (motor != null) motor.leave();
         music = motor = null;
-        stage.close();
+        if (stage != null) stage.close();
         sheets.forEach((s, f) -> f.thenRunAsync(() -> mc.getTextureManager().release(sheet(s)), mc));     // какая ещё читается — уберём, как дочитает
         sheets.clear();
     }

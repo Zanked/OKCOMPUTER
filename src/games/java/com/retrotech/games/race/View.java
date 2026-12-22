@@ -159,7 +159,7 @@ final class View {
             kept[i] = s;
             stamp[i] = ++clock;
         }
-        if (loading != null || wanted < 0) return;
+        if (loading != null || wanted < 0 || !host.real()) return;
         int c = wanted;
         for (Scenery s : kept) if (s != null && s.course == c) return;
         host.prepare("race/" + Course.IDS[c]);

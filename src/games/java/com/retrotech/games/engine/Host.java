@@ -34,6 +34,11 @@ public interface Host {
 
     void number(String name, int def, int value);
 
+    /** false — репетиция ({@link Rehearsal}): тяжёлое с диска не читать. */
+    default boolean real() {
+        return true;
+    }
+
     /** Файл игры из ресурсов аддона (например, race/coast.bin). */
     default java.io.InputStream open(String path) throws java.io.IOException {
         throw new java.io.FileNotFoundException(path);

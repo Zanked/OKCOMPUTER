@@ -3,8 +3,8 @@ package com.retrotech.games.race;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * Трасса глазами правил: осевые линии дороги и срезок, ширина, стены, покрытие, трамплины, коробки, рыбки, препятствия.
@@ -182,19 +182,34 @@ final class Course {
     Way main;
     float len;
 
-    private static final Map<String, Course> ALL = new HashMap<>();
+    private static final AtomicReferenceArray<Course> ALL = new AtomicReferenceArray<>(IDS.length);
+    private static final Object[] GATE = java.util.stream.IntStream.range(0, IDS.length).mapToObj(i -> new Object()).toArray();
 
-    /** Трасса по номеру; читается один раз. */
-    static synchronized Course get(int index) {
-        String id = IDS[Math.floorMod(index, IDS.length)];
-        return ALL.computeIfAbsent(id, k -> {
-            try (InputStream in = Course.class.getResourceAsStream("/assets/retrotech_games/race/" + k + ".trk")) {
-                if (in == null) throw new IOException("no course " + k);
-                return new Course(k, new DataInputStream(new java.io.ByteArrayInputStream(in.readAllBytes())));
-            } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
-            }
+    /** Трасса по номеру; читается один раз. Пока читается одна, другие, уже готовые, никого не ждут. */
+    static Course get(int index) {
+        int i = Math.floorMod(index, IDS.length);
+        Course c = ALL.get(i);
+        if (c != null) return c;
+        synchronized (GATE[i]) {
+            if (ALL.get(i) == null) ALL.set(i, read(IDS[i]));
+            return ALL.get(i);
+        }
+    }
+
+    /** Прочитать все трассы в стороне от кадра: чтение каждой — это несколько миллисекунд. */
+    static void warm() {
+        CompletableFuture.runAsync(() -> {
+            for (int i = 0; i < IDS.length; i++) get(i);
         });
+    }
+
+    private static Course read(String id) {
+        try (InputStream in = Course.class.getResourceAsStream("/assets/retrotech_games/race/" + id + ".trk")) {
+            if (in == null) throw new IOException("no course " + id);
+            return new Course(id, new DataInputStream(new java.io.ByteArrayInputStream(in.readAllBytes())));
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
     }
 
     private Course(String id, DataInputStream in) throws IOException {

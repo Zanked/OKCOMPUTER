@@ -39,7 +39,7 @@ import org.lwjgl.system.MemoryUtil;
  * трассы со своей картинкой; она меняется вместе с трассой.
  */
 final class GlStage implements Stage {
-    private static final ResourceLocation UI = RetroGames.id("textures/ui.png");
+    static final ResourceLocation UI = RetroGames.id("textures/ui.png");
     /** Экранчик один на все запуски: буфер кадра заново не создаём. */
     private static final GlLayer LAYER = new GlLayer(Cam.W, Cam.H);
 
@@ -100,7 +100,7 @@ final class GlStage implements Stage {
 
     GlStage(Model model, ResourceLocation scene) {
         var tm = Minecraft.getInstance().getTextureManager();
-        tm.getTexture(scene);                                   // картинки — сразу, пока экран ещё тёмный
+        tm.getTexture(scene);                                   // уже прочитаны заранее — здесь только на случай, если нет
         tm.getTexture(UI);
         own = new Mesh(model, scene);
     }

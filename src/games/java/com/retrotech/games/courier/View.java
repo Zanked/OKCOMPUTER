@@ -256,7 +256,7 @@ final class View {
             float k = ease(toss), x = tossX + (tossSide * SIDE - tossX) * k, z = tossZ * k;
             parts.put(parcel, tint).move(x, r.y * (1 - k) + 1.1F + 1.5F * (float) Math.sin(k * Math.PI), z).rotY(toss * 9).rotX(toss * 6);
         }
-        boolean seen = r.safe <= 0 || r.falling || r.over() || r.turbo > 0 || time * 9 % 1 < 0.6F;
+        boolean seen = r.ouch <= 0 || r.falling || r.over() || time * 8 % 1 < 0.7F;
         if (seen) rider(r, coat, tint);
         for (int i = 0; i < r.bubbles.size(); i++) {
             Rules.Bubble b = r.bubbles.get(i);
@@ -428,7 +428,7 @@ final class View {
         float s = Math.min(1, r.slide * 6), fly = r.turbo > 0 ? 1 : 0, sq = 1 - 0.16F * Math.max(0, squash) + 0.10F * Math.max(0, -squash);
         float bounce = r.ground ? 0.018F * Math.abs(sin((float) r.way * 1.9F)) : 0, wob = r.slow > 0.4F ? 0.10F * sin(time * 24) * r.slow : 0;
         root.at(r.x, r.y + bounce, 0).rotY(-0.24F * r.roll + (r.falling ? time * 9 : 0)).rotZ(-0.24F * r.roll + wob + fly * 0.06F * sin(time * 5)).rotX(tilt + fly * 0.10F).scale(1 + (1 - sq) * 0.6F, sq, 1);
-        parts.put(c[0], tint).set(root).move(md.pivot[c[0] * 3], md.pivot[c[0] * 3 + 1], md.pivot[c[0] * 3 + 2]);
+        parts.put(c[0], tint).set(root).scale(1, 1 - 0.20F * s, 1).move(md.pivot[c[0] * 3], md.pivot[c[0] * 3 + 1], md.pivot[c[0] * 3 + 2]);
         rider.set(root).move(0, 0.30F - 0.30F * (1 - 0.42F * s) - 0.03F * s, 0).scale(1 + 0.06F * s, 1 - 0.42F * s, 1);
         joint(c[1], rider, rider, -1, 0, 0, 0, tint);
         joint(c[2], rider, rider, -1, 0.7F * Math.max(0, tilt * 2), 0, 0, tint);

@@ -143,6 +143,19 @@ public final class Shots {
             save("garage");
         }
         if (what.equals("all") || what.equals("play")) play();
+        if (what.equals("strip")) {
+            g.jump(Mode.ENDLESS, World.CITY, 1);
+            until(() -> g.screen() == Shell.Screen.RUN && r().slide > 0.5F, 60);
+            for (int i = 0; i < 6; i++) {
+                run(0.09F, true);
+                save("slide" + i);
+            }
+            until(() -> r().things.stream().anyMatch(t -> t.kind == Rules.Kind.RAMP && t.lane == r().lane && t.d - r().way < 0.5 && t.d - r().way > 0), 200);
+            for (int i = 0; i < 12; i++) {
+                run(0.13F, true);
+                save("ramp" + i);
+            }
+        }
         if (what.equals("near")) {
             for (World w : World.values()) {
                 g.jump(Mode.ORDERS, w, 1 + w.ordinal());

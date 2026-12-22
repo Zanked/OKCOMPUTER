@@ -127,7 +127,8 @@ final class Rules {
     // котик
     double way;
     int lane = 1;
-    float x, y, vy, speed, slide, safe, slow, turbo, magnet, twice, air = 1, roll;
+    /** ouch — сколько ещё мигать после удара. */
+    float x, y, vy, speed, slide, safe, ouch, slow, turbo, magnet, twice, air = 1, roll;
     boolean ground = true, shield, falling;
     private float fallT, wantJump, wantSlide;
     private int fromLane = 1;
@@ -274,6 +275,7 @@ final class Rules {
         way += speed * dt;
         move(dt);
         safe = Math.max(0, safe - dt);
+        ouch = Math.max(0, ouch - dt);
         magnet = Math.max(0, magnet - dt);
         twice = Math.max(0, twice - dt);
         near = Math.max(0, near - dt);
@@ -330,7 +332,7 @@ final class Rules {
                 falling = false;
                 y = 2.6F;
                 vy = -2;
-                safe = 2.2F;
+                safe = ouch = 2.2F;
                 ground = false;
                 ev.back();
             }
@@ -521,6 +523,7 @@ final class Rules {
         combo = 0;
         slow = 1;
         safe = Math.max(safe, 1.7F);
+        ouch = safe;
         slide = 0;
         switch (mode) {
             case CHASE -> gap -= 0.34F;

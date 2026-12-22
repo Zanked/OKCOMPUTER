@@ -14,7 +14,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * страницы (колесо), правая кнопка — то же меню, что в доке. Esc, щелчок мимо или F4 — закрыть.
  */
 final class Launchpad {
-    private static final int COLS = 6, ROWS = 3, CELL_W = 72, CELL_H = 64, TOP = 58, ICON = 40;
+    private static final int COLS = 6, ROWS = 3, CELL_W = 76, CELL_H = 64, TOP = 57, ICON = 42;
 
     private final OsScreen os;
     private boolean visible;
@@ -77,7 +77,7 @@ final class Launchpad {
         cells.clear();
         if (a <= 0) return;
         // затемнение с лёгким цветом — как размытый стол
-        fill(g, 0, MENU_TOP, W, H - MENU_TOP, Theme.alpha(0xFF14141C, (int) (0xCC * a)));
+        fill(g, 0, MENU_TOP, W, H - MENU_TOP, Theme.alpha(0xFF14141C, (int) (0xE4 * a)));
         OsDraw.fade = a;
         try {
             // поиск
@@ -122,7 +122,7 @@ final class Launchpad {
                 shadow(g, ix + 3, iy + 4, ICON - 6, ICON - 6, 8, (int) (40 + 40 * hv));
                 float dl = os.downloadProgress(app);
                 if (dl >= 0) tint(0.55F, 0.55F, 0.55F, 0.9F);
-                // иконка 28 px, увеличенная до 40: экран монитора рисуется подробнее холста, так что без «лесенки»
+                // иконка 28 px, увеличенная в полтора раза: экран монитора рисуется подробнее холста, пиксели ложатся ровно, без «лесенки»
                 Glass.appIcon(g, os.iconOf(app), ix, iy, ICON / 28F);
                 if (dl >= 0) {
                     untint();
@@ -135,7 +135,7 @@ final class Launchpad {
                     }
                 }
                 if (os.running(app)) disc(g, x + CELL_W / 2 - 1, y + ICON + 3, 3, 0xCCFFFFFF);
-                textCentered(g, app.title(), x + CELL_W / 2, y + ICON + 8, Theme.WHITE, false, CELL_W - 4);
+                textCentered(g, app.title(), x + CELL_W / 2, y + ICON + 8, Theme.WHITE, false, CELL_W + 2);
                 cells.add(new Cell(app, x, y));
             }
             g.pose().popPose();

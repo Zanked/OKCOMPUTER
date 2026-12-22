@@ -303,6 +303,8 @@ WASD или стрелки, пробел — бомба, E — поднять б
 текстуры монитора в мире, `OsAtlas.java` и строки ru/en. Строки лежат в `tools/os_strings.py`: генератор проверяет каждую
 по ширинам шрифта Minecraft и падает, если она не влезает в своё место.
 
+Значки приложений и дисков — один стиль, все рисунки в `tools/icons.py`; их берут `gen_os.py` и `tools/games/gen_games_gui.py`.
+
 «Сапёр» и «Судоку»: `python3 tools/gen_puzzles.py` — клетки, котик, цифры, пейзажи тем и `PuzzleAtlas.java`. «2048», «Сладкий ряд»
 и «Котынка»: `python3 tools/gen_casual.py`, проверка — `tools/puzzles/preview/run.sh PlayCheck`.
 `tools/puzzles/preview/run.sh Check` гоняет настоящие окна без Minecraft (тексты, кнопки, случайная игра),

@@ -105,6 +105,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("icons".equals(only)) {                                   // короткая проверка: значки и диски
+            icons();
+            finish();
+            return;
+        }
         if ("english".equals(only)) {                                 // короткая проверка: «Котоглиш»
             english();
             finish();
@@ -775,6 +780,83 @@ public class ShotsMod {
     }
 
     // ------------------------------------------------------------------ «Котоглиш»
+    private void icons() {
+        step("discs", () -> {});
+        server("discs", (lv, p) -> {
+            p.getInventory().clearContent();
+            BlockPos b = pos.offset(0, -1, -26);
+            for (int x = -5; x <= 5; x++) for (int y = -1; y < 5; y++) lv.setBlock(b.offset(x, y, 1), Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+            String[] id = {"cakes", "lids", "granny", "courier", "bombers", "race", "tower", "pinball"};
+            float[] yaw = {-55, 35, 125, 65};
+            for (int i = 0; i < 8; i++) {
+                double a = Math.toRadians(yaw[i % 4]) / 2;
+                String cmd = String.format(java.util.Locale.ROOT, "summon minecraft:item_display %.2f %.2f %.2f {item:{id:\"retrotech_games:disc_%s\",count:1},brightness:{sky:15,block:15},transformation:{left_rotation:[0f,%.4ff,0f,%.4ff],right_rotation:[%.4ff,0f,0f,%.4ff],translation:[0f,0f,0f],scale:[1f,1f,1f]}}",
+                        b.getX() + 2.4 - (i % 4) * 1.3, b.getY() + (i < 4 ? 2.3 : 0.9), b.getZ() - 0.6, id[i], Math.sin(a), Math.cos(a), Math.sin(i < 4 ? 0.25 : -0.25), Math.cos(0.25));
+                lv.getServer().getCommands().performPrefixedCommand(lv.getServer().createCommandSourceStack(), cmd);
+            }
+            p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() - 3.4, 0, 0);
+        });
+        wait(3, () -> shot("ic_discs"));
+        server("disc in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech_games", "disc_cakes")))));
+        wait(1.2, () -> shot("ic_disc_hand"));
+        server("back", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 1.8, 0, 4);
+        });
+        wait(1.5, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        step("get everything", () -> {
+            for (String id : new String[] {"food", "tools", "music", "tube", "chat", "mail", "notes", "calc", "calendar", "weather", "bank", "photos", "paint", "english", "mines", "sudoku", "tiles", "sweets", "cards"})
+                if (!com.retrotech.client.os.Installed.has(id)) com.retrotech.client.os.Installed.download(id, 1);
+        });
+        until("all here", () -> com.retrotech.client.os.Installed.has("cards"), 60, () -> {});
+        wait(4, () -> shot("ic_dock"));
+        step("launchpad", () -> key(GLFW.GLFW_KEY_F4));
+        wait(1.2, () -> shot("ic_grid"));
+        step("page 2", () -> {
+            try {
+                quiet(get(os(), "launchpad"), "scroll", -1.0);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.4, () -> shot("ic_grid2"));
+        step("close", () -> key(GLFW.GLFW_KEY_F4));
+        wait(0.8, () -> os().openId("store"));
+        wait(1.2, () -> shot("ic_store"));
+        for (String id : new String[] {"tiles", "chat"}) {
+            step("page " + id, () -> {
+                put(app("store"), "detail", id);
+                put(app("store"), "scroll", 0F);
+                put(app("store"), "scrollTarget", 0F);
+            });
+            wait(0.9, () -> shot("ic_page_" + id));
+        }
+        step("glass", () -> com.retrotech.client.os.Glass.ON = true);
+        wait(0.3, () -> key(GLFW.GLFW_KEY_F4));
+        wait(1.2, () -> shot("ic_glass"));
+        step("glass off", () -> com.retrotech.client.os.Glass.ON = false);
+        step("leave the computer", () -> mc.setScreen(null));
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+        step("install on the phone", () -> {
+            try {
+                for (Method m : Class.forName("com.retrotech.client.phone.PhonePrefs").getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : PHONE_APPS) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.8, () -> shot("ic_phone"));
+    }
+
     private void english() {
         step("computer", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});

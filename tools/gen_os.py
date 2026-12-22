@@ -1114,11 +1114,25 @@ def sudoku_icon():
             if mp[x, y][3]: sp[x, y] = (110, 20, 60, 80)
     im.alpha_composite(sh, (5, 6)); im.alpha_composite(m, (5, 5)); return im
 C["app_sudoku"] = sudoku_icon()
-# «2048», «Сладкий ряд», «Котынка»: рисунки готовит gen_casual.py
-CASUAL = {n: Image.open(f"{HERE}/casual/icon_{n}.png").convert("RGBA") for n in ("tiles", "sweets", "cards")}
-CASUAL["english"] = Image.open(f"{HERE}/english/art/icon_english.png").convert("RGBA")          # «Котоглиш»: tools/english/art/cat.py
-for n, (a, b) in dict(tiles=("8E7CF0", "4E3AAE"), sweets=("FFD0DE", "F2688E"), cards=("5CC492", "1F7A56"), english=("6CB4FF", "2468E0")).items():
-    im = tile28(a, b); sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); sh.paste(Image.new("RGBA", (28, 28), (20, 10, 40, 70)), (0, 1), CASUAL[n].getchannel("A")); im.alpha_composite(Image.composite(sh, Image.new("RGBA", (28, 28), (0, 0, 0, 0)), im.getchannel("A"))); im.alpha_composite(CASUAL[n]); C["app_" + n] = im
+# Почти все значки — из tools/icons.py: один стиль, объёмный предмет без обводки (рисунки выше остались символами интерфейса)
+import icons as app_icons
+ICONS = {n: v for n, v in app_icons.icons().items() if n != "pad"}
+def tinted(im, tile, k=.62):
+    """Тень предмета — тёмный тон плитки, а не чёрный."""
+    m = im.getchannel("A"); sh = Image.new("RGBA", (28, 28), (0, 0, 0, 0)); c = tuple(int(v * .30) for v in hexc(tile)[:3])
+    sh.paste(Image.new("RGBA", (28, 28), c + (int(255 * k * .7),)), (0, 1), m)
+    for y in range(28):
+        for x in range(28):
+            if not SQ[y][x]: sh.putpixel((x, y), (0, 0, 0, 0))
+    return sh
+for n, (a, b, m) in ICONS.items():
+    im = tile28(a, b); im.alpha_composite(tinted(m, b)); im.alpha_composite(m); C["app_" + n] = im
+def relief(m):
+    """Стеклянный вид: белый рельеф рисунка — светлое плотнее, тёмное прозрачнее."""
+    p = m.load(); L = {(x, y): .3 * p[x, y][0] + .59 * p[x, y][1] + .11 * p[x, y][2] for y in range(28) for x in range(28) if p[x, y][3]}
+    lo, hi = min(L.values()), max(L.values()); out = Image.new("RGBA", (28, 28), (0, 0, 0, 0))
+    for q, v in L.items(): out.putpixel(q, (255, 255, 255, int(70 + 185 * (v - lo) / max(1, hi - lo))))
+    return out
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1353,11 +1367,11 @@ C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
 C["glass_paint"] = framed(white_mask(PAINTART, 0.05))
 C["glass_mines"] = framed(white_mask(pz.bomb(16), 0.1))
 C["glass_sudoku"] = framed(sudoku_grid(True))
-for n in CASUAL: C["glass_" + n] = framed(white_mask(CASUAL[n].crop(CASUAL[n].getbbox()), 0.12))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))
 C["glass_bank"] = framed(white_mask(BANKI))
+for n in ICONS: C["glass_" + n] = relief(ICONS[n][2])
 C["glass_calendar"] = shape_mask(C["app_calendar"])
 C["glass_launchpad"] = shape_mask(C["app_launchpad"], False)
 def glass_trash(full):

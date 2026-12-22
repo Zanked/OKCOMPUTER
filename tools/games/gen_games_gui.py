@@ -6,7 +6,7 @@ from kit import *
 from uikit import pack
 import cakes_scene as C,lids_scene as L,granny_scene as N
 from cakes_scene import *
-import json,pickle
+import json,pickle,sys
 OUT=REPO+'src/games/resources/assets/retrotech_games/';JAVA=REPO+'src/games/java/com/retrotech/games/client/GamesArt.java';S={}
 # ---------------------------------------------------------------- значки 28x28 — как у остальных приложений
 def hx(s):return tuple(int(s[i:i+2],16) for i in(0,2,4))
@@ -37,21 +37,16 @@ def art(rows,pal):
     return im
 def icon28(top,bottom,motif):
     im=tile28(top,bottom);x,y=(28-motif.width)//2,(28-motif.height)//2;sh=Image.new('RGBA',motif.size,(0,0,0,0));sh.paste((0,0,0,70),(0,0),motif.getchannel('A').point(lambda v:255 if v else 0));im.alpha_composite(sh,(x,y+1));im.alpha_composite(motif,(x,y));return im
-PAD=art(['....WWW....WWW....','..WWWWWWWWWWWWWW..','.WWWWWWWWWWWWWWWW.','.WWWkWWWWWWWWrWWW.','WWWWkWWWWWWWWWWWWW','WWkkkkkWWWWWyWbWWW','WWWWkWWWWWWWWWWWWW','WWWWkWWWWWWWWgWWWW','WWWWWWWWWWWWWWWWWW','WWWWWwwwwwwwwWWWWW','WWWWwwwwwwwwwwWWWW','WWWw..........wWWW','.WWw..........wWW.'],{'W':'FFFFFF','w':'E8E2F6','k':'6A4FD0','r':'F0506E','y':'FFC02E','b':'4AA6F0','g':'46C07A'})
-CAKE=art(['........gg......','.......g........','......rrr.......','.....rRRrr......','.....rrrrr......','..WW..rrr..WW...','.pppppppppppppp.','pPpppppppppppppp','ppppppppppppppPp','ppwpppwppppwpppp','bpwbppwbppbwbppb','bbbbpbbbbpbbbbbb','cccccccccccccccc','bBbbbbbbBbbbbbBb','bbbbbbbbbbbbbbbb','WWWWWWWWWWWWWWWW'],{'g':'5C9A3A','r':'E22B4C','R':'FF9FB2','W':'FFFFFF','p':'FF9CC0','P':'FFD0E2','w':'F07FA8','b':'F2C27C','B':'DDA45C','c':'FFF6E4'})
-LIDP=art(['..w..........w..','.wpw........wpw.','.wppw..yy..wppw.','.wWWWWWyyWWWWWw.','..WWWWWWWWWWWW..','.WWWWWWWWWWWWWW.','WWWWWWWWWWWWWWWW','WWkkWWWWWWWWkkWW','WrrWWkWkkWkWWrrW','wwwwwwkwwkwwwwww','WWWWWWWWWWWWWWWW','.vvvvvvvvvvvvvv.'],{'W':'F6F2FF','w':'D3CBEC','p':'FF9DB4','y':'FFC93C','k':'4A3F78','r':'FFA9BE','v':'A79BD0'})
-GRAN=art(['....ff...ff.....','....yy...yy.....','....ww...bb.....','..PPPPPPPPPPPP..','..pPpppPppPppp..','..pbbpbbbpbbbp..','..bBbbbbbbbBbb..','..cccccccccccc..','..ssssssssssss..','..sSssssssSsss..','..cccccccccccc..','..kkkkkkkkkkkk..','..kKkkkkkkKkkk..','.WWWWWWWWWWWWWW.'],{'f':'FFE27A','y':'FFB43C','w':'7CC4F2','P':'FFC2DA','p':'FF9CC0','b':'A9E6CB','B':'86D2B0','c':'FFF6E8','s':'FF7F9F','S':'E8688A','k':'8A5638','K':'6E4028','W':'FFFFFF'})
-S['APP']=icon28('A98CF6','6A4AD6',PAD);S['DISC_0']=icon28('FFC2D6','F0628E',CAKE);S['DISC_1']=icon28('8F7CE0','4A3A9C',LIDP);S['DISC_2']=icon28('9ADCCB','3F9484',GRAN)
-KUR=art(['......oo..oo....','......oPooPo....','......orrrro....','.RRR..okookoWW..','.RwR..owffwoW...','.RRRooooooo.W...','..oooooooooww...','.oo.ooooo..W....','.o..ooooo..W....','....oo.oo..W....','.RRRRRRRRRRRW...','.kkk.......kkk..','.kwk.......kwk..','.kkk.......kkk..'],{'o':'F2A05A','P':'FFB3C6','r':'E8384C','R':'E8384C','w':'FFFFFF','W':'D8D4EA','k':'3A2A4C','f':'FF8FA8'})
-S['DISC_3']=icon28('8CE0FF','3E6ED0',KUR)
-BMB=art(['..............y...','.............yWy..','...........k..y...','..#.....#..k......','.###...###.k......','.#########.k......','.##########.......','############......','##WW##WW####......','##Wk##Wk####......','#p##pp##p###......','.###########......','..#########.......','...#######........'],{'#':'4A3A8C','W':'FFFFFF','k':'8C6CF0','y':'FFE27A','p':'FF8FA8'})
-S['DISC_4']=icon28('FFD98A','F08A34',BMB)
-KRT=art(['....oo......oo....','....oPo....oPo....','....RRRRWWRRRR....','....RRRRWWRRRR....','....okkooookko....','....oooowwoooo....','.kkk.oowffwoo.kkk.','.kkkRRRRRRRRRRkkk.','.kKkRyRRWWRRyRkKk.','.kKkRRRRWWRRRRkKk.','.kkkwwwwwwwwwwkkk.','.kkk..........kkk.'],{'o':'F2A05A','P':'FFB3C6','R':'E8384C','W':'FFFFFF','w':'FFFFFF','k':'3A2A4C','K':'B4AED0','y':'FFE27A','f':'FF8FA8'})
-S['DISC_5']=icon28('D4F28A','4FA83E',KRT)
-TWR=art(['.....oo...oo....','.....oPoooPo....','.wwwwoookooko...','.wwwwoowwfwwo...','.wwwwwooowooo...','..gg...gg.......','..gPgggPg.......','..gkgggkggGGGG..','..gwwfwwggGGGGg.','...gwwwgggGGGg..','.....bb...bb....','.....bPbbbPb....','.BBBBbkbbbkb....','.BBBBbwwfwwbb...','..BBBbbwwwbb....'],{'o':'FBE8CC','w':'FFFFFF','P':'FF9DB8','k':'2A1710','f':'E8607E','g':'98A4BE','G':'727E9C','b':'F2953F','B':'D2712A'})
-S['DISC_6']=icon28('FFB48A','D8508C',TWR)
-PNB=art(['......WWWW......','....WWWBBBBB....','...WWWBBBBBBB...','..WWWBBBBBBBBB..','..WWBBBBBBBBBB..','..BBBBBBBBBBBb..','..BBBBBBBBBBbb..','...BBBBBBBBbb...','....BBBBBbbb....','......bbbb......','.oo..........oo.','oooodoo..oodoooo','oyoodooWWoodooyo','.oooddoWWoddooo.','...oooWWWWooo...'],{'W':'FFFFFF','B':'B4C2EA','b':'7282B8','o':'F2953F','d':'C8661E','y':'FFE27A'})
-S['DISC_7']=icon28('7CC8FF','3A3AB8',PNB)
+sys.path.insert(0,REPO+'tools')
+import icons as ICO                                                                                       # рисунки значков — общие с системой: tools/icons.py
+def tile_icon(top,bottom,m):
+    im=tile28(top,bottom);sh=Image.new('RGBA',(28,28),(0,0,0,0));sh.paste((*(int(v*.3) for v in hx(bottom)),110),(0,1),m.getchannel('A'))
+    for y in range(28):
+        for x in range(28):
+            if not SQ[y][x]:sh.putpixel((x,y),(0,0,0,0))
+    im.alpha_composite(sh);im.alpha_composite(m);return im
+S['APP']=tile_icon(*ICO.icons()['pad'])
+for i,v in enumerate(ICO.discs()):S[f'DISC_{i}']=tile_icon(*v)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
 def stage(k,lang):
     s=new();static(s,lang);s.f*=k
@@ -198,7 +193,7 @@ def body(x0,y0,x1,y1,cut):
     if 'e' in cut:f['east']=F(0,44,4,48)
     return {'from':[x0,y0,7.25],'to':[x1,y1,8.75],'faces':f}
 model={'credit':'tools/games/gen_games_gui.py','texture_size':[64,64],'textures':{'0':'retrotech_games:item/disc_cakes','particle':'retrotech_games:item/disc_cakes'},'gui_light':'front',
- 'elements':[body(1.5,1,14.5,15,'ud'),body(1,1.5,1.5,14.5,'wud'),body(14.5,1.5,15,14.5,'eud'),
+ 'elements':[body(1.5,1,14.5,15,'udwe'),body(1,1.5,1.5,14.5,'wud'),body(14.5,1.5,15,14.5,'eud'),
   {'from':[4.5,10.2,7.1],'to':[11.5,15.15,8.9],'faces':{'south':F(0,32,14,42),'north':F(14,32,0,42),'up':F(16,44,30,46),'down':F(16,46,30,48),'west':F(16,44,18,48),'east':F(16,44,18,48)}}],
  'display':{'gui':{'rotation':[8,-22,3],'translation':[0,0,0],'scale':[1.02,1.02,1.02]},'ground':{'rotation':[0,0,0],'translation':[0,2,0],'scale':[.5,.5,.5]},'fixed':{'rotation':[0,180,0],'scale':[1,1,1]},'head':{'rotation':[0,180,0],'translation':[0,13,7],'scale':[1,1,1]},
   'thirdperson_righthand':{'rotation':[0,0,0],'translation':[0,3,1],'scale':[.55,.55,.55]},'firstperson_righthand':{'rotation':[0,-18,6],'translation':[-.6,4.2,0],'scale':[.36,.36,.36]}}}

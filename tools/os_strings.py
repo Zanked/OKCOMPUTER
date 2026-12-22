@@ -401,6 +401,7 @@ S("os.retrotech.store.get", "Загрузить", "Get", 70, True)
 S("os.retrotech.store.open", "Открыть", "Open", 70, True)
 S("os.retrotech.store.date", "СВЕЖЕЕ В PEARSTORE", "FRESH IN PEARSTORE", 300, True)
 S("os.retrotech.store.love", "Приложения, которые мы любим", "Apps We Love", 300, True)
+S("os.retrotech.store.games", "Новые игры", "New Games", 300, True)
 S("os.retrotech.store.soon", "Скоро в PearStore", "Coming Soon", 300, True)
 S("os.retrotech.store.soon.arcade", "Аркада", "Arcade", 70, True)
 S("os.retrotech.store.soon.camera", "Камера", "Camera", 70, True)
@@ -1148,10 +1149,10 @@ S("os.retrotech.disc.failed.t", "Диск не читается", "Can't read th
 S("os.retrotech.disc.failed", "Подробности в логе игры", "See the game log", 150)
 
 # ---- «Сапёр» и «Судоку» (компьютер и телефон)
-S("os.retrotech.app.mines", "Сапёр", "Mines", 84)
-S("os.retrotech.app.sudoku", "Судоку", "Sudoku", 84)
-S("os.retrotech.phone.app.mines", "Сапёр", "Mines", 32)
-S("os.retrotech.phone.app.sudoku", "Судоку", "Sudoku", 36)
+S("os.retrotech.app.mines", "Сапёр", "Mines", 84, True)
+S("os.retrotech.app.sudoku", "Судоку", "Sudoku", 84, True)
+S("os.retrotech.phone.app.mines", "Сапёр", "Mines", 94, True)
+S("os.retrotech.phone.app.sudoku", "Судоку", "Sudoku", 94, True)
 S("os.retrotech.puzzle.lang", "ru", "en", 40)
 S("os.retrotech.puzzle.menu", "В меню", "Menu", 180)
 S("os.retrotech.puzzle.hint", "Подсказка", "Hint", 180)
@@ -1169,7 +1170,7 @@ for k, (ru, en) in enumerate((("января", "January"), ("февраля", "F
                               ("августа", "August"), ("сентября", "September"), ("октября", "October"), ("ноября", "November"), ("декабря", "December")), 1):
     S(f"os.retrotech.puzzle.month.{k}", ru, en, 60)
 
-for k, ru, en in (("easy", "Лёгкий", "Easy"), ("medium", "Средний", "Medium"), ("hard", "Сложный", "Hard"), ("daily", "Поле дня", "Daily field")):
+for k, ru, en in (("easy", "Лёгкий", "Easy"), ("medium", "Средний", "Medium"), ("hard", "Сложный", "Hard"), ("daily", "Поле дня", "Daily")):
     S(f"os.retrotech.mines.level.{k}", ru, en, 64, True)
 S("os.retrotech.mines.count", "%s котобомб", "%s kitty bombs", 84)
 S("os.retrotech.mines.fair", "Без угадываний", "No guessing", 150)

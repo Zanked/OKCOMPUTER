@@ -23,6 +23,10 @@ public final class SudokuTable {
         return table;
     }
 
+    static void saveOpen() {
+        if (table != null && epoch == PuzzleStore.epoch) table.pause();
+    }
+
     private final Random rnd = new Random();
     public SudokuGame g;
     /** Новая задача собирается в фоне, чтобы кадр не дёрнулся. */

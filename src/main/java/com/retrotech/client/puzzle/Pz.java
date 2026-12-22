@@ -58,10 +58,10 @@ public final class Pz {
         return w - 1;
     }
 
-    /** Время «3:07» или «1:02:45» цифрами set; возвращает ширину. draw = false — только измерить. */
+    /** Время «3:07», «75:20», а после ста минут — «1:42:45» цифрами set; возвращает ширину. draw = false — только измерить. */
     static int clock(GuiGraphics g, Sprite[] set, long ms, int x, int y, int color, boolean draw) {
         long t = ms / 1000;
-        String s = t >= 3600 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
+        String s = t >= 6000 ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", t / 3600, t / 60 % 60, t % 60)
                 : String.format(java.util.Locale.ROOT, "%d:%02d", t / 60, t % 60);
         int cx = x, h = set[0].h();
         for (int i = 0; i < s.length(); i++) {

@@ -1079,6 +1079,41 @@ def paint_icon():
     return im
 PAINTART = paint_art(True)
 C["app_paint"] = paint_icon()
+# «Сапёр» и «Судоку»: котобомба с флажком и доска с цифрами (рисунки — tools/puzzles)
+sys.path.insert(0, HERE + "/puzzles")
+import glyphs as pz
+def mines_icon():
+    im = tile28("A6E36C", "4FA83A"); px = im.load()
+    for y in range(28):                                      # клетки поля
+        for x in range(28):
+            if SQ[y][x] and (x // 7 + y // 7) % 2: px[x, y] = mix(px[x, y], (255, 255, 255, 255), 0.13)
+    b = pz.bomb(16); sh = Image.new("RGBA", b.size, (0, 0, 0, 0)); sp = sh.load(); bp = b.load()
+    for y in range(16):
+        for x in range(16):
+            if bp[x, y][3]: sp[x, y] = (20, 60, 10, 90)
+    im.alpha_composite(sh, (5, 9)); im.alpha_composite(b, (4, 8)); im.alpha_composite(pz.art(pz.FLAG[10], pz.FPAL), (17, 4))
+    return im
+C["app_mines"] = mines_icon()
+def sudoku_grid(mono=False):
+    """Доска 3x3 клеток 18x18 с парой цифр."""
+    im = Image.new("RGBA", (18, 18), (0, 0, 0, 0)); px = im.load()
+    show = {(0, 0): 5, (2, 0): 3, (1, 1): 9, (0, 2): 2, (2, 2): 7}; col = {(1, 1): "FF9FC0", (2, 0): "FFE08A", (0, 2): "BFE6FF"}
+    for j in range(3):
+        for i in range(3):
+            for y in range(5):
+                for x in range(5): px[i * 6 + x, j * 6 + y] = (255, 255, 255, 255) if mono or (i, j) not in col else hexc(col[i, j])
+            if (i, j) in show:
+                for y, r in enumerate(pz.TINY[show[i, j]].split("\n")):
+                    for x, ch in enumerate(r):
+                        if ch == "X": px[i * 6 + 1 + x, j * 6 + y] = (0, 0, 0, 0) if mono else hexc("5C3148")
+    return im
+def sudoku_icon():
+    im = tile28("FFA9C6", "D94F82"); sh = Image.new("RGBA", (18, 18), (0, 0, 0, 0)); sp = sh.load(); m = sudoku_grid(); mp = m.load()
+    for y in range(18):
+        for x in range(18):
+            if mp[x, y][3]: sp[x, y] = (110, 20, 60, 80)
+    im.alpha_composite(sh, (5, 6)); im.alpha_composite(m, (5, 5)); return im
+C["app_sudoku"] = sudoku_icon()
 GAMEPAD = art("""
 ..XXXXXXXXXX..
 .XXXXXXXXXXXX.
@@ -1311,6 +1346,8 @@ C["glass_bird"] = framed(white_mask(CHICK))
 C["glass_snake"] = framed(white_mask(GAMEPAD))
 C["glass_photos"] = framed(white_mask(FLOWER, 0.1))
 C["glass_paint"] = framed(white_mask(PAINTART, 0.05))
+C["glass_mines"] = framed(white_mask(pz.bomb(16), 0.1))
+C["glass_sudoku"] = framed(sudoku_grid(True))
 C["glass_settings"] = framed(white_mask(gear28(), 0.15))
 C["glass_weather"] = framed(white_mask(WXI))
 C["glass_mail"] = framed(white_mask(MAILI))

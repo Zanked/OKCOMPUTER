@@ -42,6 +42,7 @@ final class PhoneOs {
     private final GameBlocks blocks;
     private final GameBird bird;
     private final GameSnake snake;
+    private final PhonePuzzle mines = new PhonePuzzle(new com.retrotech.client.puzzle.PocketMines()), sudoku = new PhonePuzzle(new com.retrotech.client.puzzle.PocketSudoku());
     private final PhonePhotos photos;
     private final PhoneSettings settings;
     private final PhoneHome homeScreen;
@@ -104,6 +105,8 @@ final class PhoneOs {
             case "a:blocks" -> blocks;
             case "a:bird" -> bird;
             case "a:snake" -> snake;
+            case "a:mines" -> mines;
+            case "a:sudoku" -> sudoku;
             case "a:photos" -> photos;
             case "a:settings" -> settings;
             default -> null;
@@ -223,6 +226,7 @@ final class PhoneOs {
 
     void goHome() {
         if (app == null) return;
+        if (app instanceof PhonePuzzle) com.retrotech.client.puzzle.PuzzleStore.saveAll();
         closingApp = app;
         app = null;
         appAt = System.nanoTime();

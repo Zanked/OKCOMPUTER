@@ -125,7 +125,7 @@ public abstract class Pocket {
             if (is >= 13) Pz.round(g, x + 2, y + 2, is, is, 3, r.color());
             Pz.centered(g, r.icon(), x + 2 + is / 2, y + 2 + is / 2, is >= 13 ? Pz.WHITE : r.color());
             int right = x + rw - 5, cy = y + h / 2;
-            long ms = r.done() > 0 ? r.done() : r.started() >= 0 ? r.started() : r.best();
+            long ms = Math.min(5_999_000, r.done() > 0 ? r.done() : r.started() >= 0 ? r.started() : r.best());
             if (ms > 0 || r.started() >= 0) {
                 int tw = Pz.clock(g, NUM_S, ms, 0, 0, 0, false);
                 boolean go = r.done() == 0 && r.started() >= 0;
@@ -136,7 +136,9 @@ public abstract class Pocket {
                 else glyph(g, r.done() > 0 ? G_CHECK : G_CUP, right - tw - 11, cy - 4, r.done() > 0 ? 0xFF3DBB5A : 0xFFE8A92A);
                 right -= tw + 15;
             }
-            text(g, r.color() == rows.get(n - 1).color() ? tr("os.retrotech.puzzle.today") : r.name(), x + is + 7, cy - 3, look.ink(), true, right - x - is - 7);
+            String name = r.color() == rows.get(n - 1).color() ? tr("os.retrotech.puzzle.today") : r.name();
+            int room = right - x - is - 6;
+            text(g, name, x + is + 6, cy - 3, look.ink(), width(name, true) <= room, room);
             hit(x, y - 1, rw, rh, () -> go(r.level(), false));
             y += rh;
         }

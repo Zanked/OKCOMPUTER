@@ -57,7 +57,7 @@ public final class PocketMines extends Pocket {
         }
     }
 
-    private void look(int c) {
+    void look(int c) {
         MineField f = table().f;
         int x = c % f.w * S + S / 2, y = c / f.w * S + S / 2;
         if (f.w * S > W && (px + x < 20 || px + x > W - 20)) px = W / 2F - x;

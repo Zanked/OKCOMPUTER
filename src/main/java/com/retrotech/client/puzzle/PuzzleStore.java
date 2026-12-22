@@ -85,6 +85,13 @@ public final class PuzzleStore {
         SaveIo.write(file(), b.toString());
     }
 
+    /** Ушли от компьютера, убрали телефон, сменили мир: дописать начатые партии вместе с их временем. */
+    public static void saveAll() {
+        MineTable.saveOpen();
+        SudokuTable.saveOpen();
+        flush();
+    }
+
     /** Другой мир — свои рекорды и партии. */
     public static void reload() {
         data = null;

@@ -26,6 +26,10 @@ public final class OsDraw {
     private static final Map<Character, Integer> ADV = new HashMap<>();
     private static final Map<Character, String[]> GLYPH = new HashMap<>();
     private static final Map<String, Map<String, String>> LANG = new HashMap<>();
+    /** Не красить пиксели, только считать (для быстрых проверок). */
+    public static boolean off;
+    /** Строки, вылезшие за край холста. */
+    public static final TreeSet<String> OUTSIDE = new TreeSet<>();
     /** Для проверки: обрезанные строки и ключи без перевода, показанные ключи. */
     public static final TreeSet<String> CUT = new TreeSet<>(), MISSING = new TreeSet<>();
     public static final TreeMap<String, Integer> USED = new TreeMap<>();
@@ -94,6 +98,7 @@ public final class OsDraw {
         int ca = color >>> 24;
         if (ca == 0 || w <= 0 || h <= 0) return;
         g.quads++;
+        if (off) return;
         var p = g.pose();
         float x0 = p.x + x * p.sx, y0 = p.y + y * p.sy, x1 = x0 + w * p.sx, y1 = y0 + h * p.sy;
         for (int py = Math.max(0, (int) Math.ceil(y0 - 0.5F)); py < Math.min(g.h, (int) Math.ceil(y1 - 0.5F)); py++)
@@ -195,6 +200,9 @@ public final class OsDraw {
     public static int text(GuiGraphics g, String s, int x, int y, int color, boolean bold, int max) {
         s = fit(s, max, bold);
         g.texts++;
+        float x0 = g.pose().x + x * g.pose().sx, y0 = g.pose().y + y * g.pose().sy;
+        if (!s.isEmpty() && (color >>> 24) > 4 && (x0 < 0 || x0 + width(s, bold) > g.w || y0 < 0 || y0 + 8 > g.h)) OUTSIDE.add(lang + " «" + s + "» " + (int) x0 + "," + (int) y0 + " в " + g.w + "x" + g.h);
+        if (off) return width(s, bold);
         int cx = x;
         for (char c : s.toCharArray()) {
             String[] r = GLYPH.get(c);

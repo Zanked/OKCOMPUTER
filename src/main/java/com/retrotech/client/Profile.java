@@ -95,6 +95,7 @@ public final class Profile {
     private static void flushAll() {
         com.retrotech.client.os.apps.Events.flushForSwitch();
         com.retrotech.client.phone.Phone.flushForSwitch();
+        com.retrotech.client.puzzle.PuzzleStore.saveAll();
     }
 
     private static void reloadAll() {
@@ -104,6 +105,7 @@ public final class Profile {
         com.retrotech.client.os.apps.Events.reload();
         com.retrotech.client.phone.ClientCalls.reload();
         com.retrotech.client.phone.Phone.reloadForSwitch();
+        com.retrotech.client.puzzle.PuzzleStore.reload();
     }
 
     private Profile() {}

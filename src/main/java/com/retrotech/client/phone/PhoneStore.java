@@ -157,6 +157,24 @@ final class PhoneStore implements PhoneApp {
                             r("Мятка", 4, "", "свайпать удобно, но иногда врезаюсь в себя от жадности", 6)),
                     List.of(r("BoaKesha", 5, "a classic", "like on an old phone but prettier. golden strawberry is the best", 3),
                             r("Minty", 4, "", "swiping is comfy, but I keep hitting myself out of greed", 6))),
+            new App("a:mines", "Пиксель Плэй", 4, 3, 0xFF4FB43F, new int[] {1730, 240, 48, 11, 16},
+                    "Не разбуди котобомбу", "Don't wake the kitty bombs",
+                    "Сапёр с котиками. Касание копает, долгое касание ставит флажок. Поля без угадываний, поле дня и пять тем. Начатое на компьютере продолжается здесь.",
+                    "Minesweeper with cats. Tap to dig, hold to plant a flag. No-guess fields, a daily field and five themes. Continue what you started on the computer.",
+                    List.of(r("Шахтёр_Боря", 5, "как в детстве", "только котики. играю в шахте в игру про шахту", 1),
+                            r("Ксюша", 5, "Котик объясняет!", "нажала лампочку и наконец поняла, как играть", 3),
+                            r("Криперёнок", 3, "", "бабах. бабах. ладно ещё раз", 8)),
+                    List.of(r("Miner_Bob", 5, "like the old days", "but with cats. playing a mine game in a mine", 1),
+                            r("Kate", 5, "The cat explains!", "tapped the bulb and finally got how to play", 3),
+                            r("creeperling", 3, "", "boom. boom. ok one more", 8))),
+            new App("a:sudoku", "Пиксель Плэй", 4, 3, 0xFFE0608C, new int[] {1540, 215, 39, 8, 12},
+                    "Цифры, карандаш и котик", "Digits, a pencil and a cat",
+                    "Четыре уровня и судоку дня, пометки, отмена и подсказки с объяснением. Можно играть картинками вместо цифр.",
+                    "Four levels and a daily puzzle, notes, undo and hints that explain themselves. You can play with pictures instead of digits.",
+                    List.of(r("Тётя_Люда", 5, "Каждое утро", "решаю судоку дня, пока плавится железо", 2),
+                            r("Пиксель_Маша", 5, "рыбки вместо цифр", "включила картинки, и дочка тоже втянулась", 4)),
+                    List.of(r("Aunt_Lucy", 5, "Every morning", "I do the daily one while my iron smelts", 2),
+                            r("PixelMasha", 5, "fish instead of digits", "turned on pictures and my daughter got hooked too", 4))),
             new App("a:photos", "Paranoid Labs", 1, 5, 0xFFFF9F0A, new int[] {1390, 200, 41, 9, 11},
                     "Снимки — те же, что на компьютере", "Same photos as on your computer",
                     "Медиатека снимков фотоаппарата и снимков экрана, всегда та же, что на компьютере. Воспоминания, избранное, фильтры, обои из фото и маршрут к месту съёмки.",
@@ -597,6 +615,11 @@ final class PhoneStore implements PhoneApp {
     private static void shot(GuiGraphics g, App a, int x, int y, int k) {
         int w = 34, h = 60;
         rect(g, x, y, w, h, 5, Theme.dark ? 0xFF1C1C1E : 0xFFF2F2F7);
+        if (a.id.equals("a:mines") || a.id.equals("a:sudoku")) {
+            com.retrotech.client.puzzle.StoreShots.phone(g, a.id.equals("a:mines"), k, x + 1, y + 1, w - 2, h - 2);
+            outline(g, x, y, w, h, 5, Theme.SEP);
+            return;
+        }
         outline(g, x, y, w, h, 5, Theme.SEP);
         int acc = a.accent;
         fill(g, x + 4, y + 5, 14, 3, Theme.TEXT2);

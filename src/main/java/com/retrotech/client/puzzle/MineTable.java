@@ -26,6 +26,10 @@ public final class MineTable implements MineField.Events {
     }
 
     private static final float GONE = 0.16F;
+    static void saveOpen() {
+        if (table != null && epoch == PuzzleStore.epoch) table.pause();
+    }
+
     private final Random rnd = new Random();
     public MineField f;
     /** Когда (в секундах {@link #now()}) клетка раскрывается, получает флажок, взрывается. */
@@ -43,8 +47,11 @@ public final class MineTable implements MineField.Events {
     private long lastNs, rest;
     private static final long T0 = System.nanoTime();
 
+    /** Перемотка часов — только для проверок без игры. */
+    static float ahead;
+
     static float now() {
-        return (System.nanoTime() - T0) / 1e9F;
+        return (System.nanoTime() - T0) / 1e9F + ahead;
     }
 
     // ------------------------------------------------------------------ партии

@@ -1,6 +1,7 @@
 package com.retrotech.games.client;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -12,6 +13,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.retrotech.client.os.GlLayer;
 import com.retrotech.client.os.SpriteBatch;
 import com.retrotech.games.RetroGames;
+import com.retrotech.games.engine.Air;
 import com.retrotech.games.engine.Art;
 import com.retrotech.games.engine.Cam;
 import com.retrotech.games.engine.Model;
@@ -45,9 +47,14 @@ final class GlStage implements Stage {
     private int vao, vbo;
     private GuiGraphics out, in;
     private final Matrix4f view = new Matrix4f(), part = new Matrix4f(), both = new Matrix4f();
-    private final Matrix4f proj = new Matrix4f().setPerspective((float) Math.toRadians(Cam.FOV), (float) Cam.W / Cam.H, Cam.NEAR, Cam.FAR);
+    private final Matrix4f proj = new Matrix4f();
     private final float[] v = new float[16];
     private ShaderInstance shader;
+    /** Шейдер с туманом и изгибом мира: обычный рисует без них. */
+    static ShaderInstance road;
+    private Air air;
+    private float fog = 1, unit = Cam.F;
+    private boolean bend = true;
     private boolean open, blending, depthWas, cullWas;
     private BufferBuilder quads;
 
@@ -92,6 +99,11 @@ final class GlStage implements Stage {
         in = LAYER.begin();
         open = true;
         view.set(cam.view(v));
+        proj.setPerspective((float) Math.toRadians(cam.fov), (float) Cam.W / Cam.H, Cam.NEAR, cam.far);
+        unit = cam.f;
+        air = road == null ? null : cam.air;
+        fog = 1;
+        bend = true;
         depthWas = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         cullWas = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         RenderSystem.disableCull();
@@ -102,12 +114,38 @@ final class GlStage implements Stage {
         RenderSystem.setShaderColor(1, 1, 1, 1);
         RenderSystem.setShaderTexture(0, scene);
         blending = false;
-        shader = GameRenderer.getPositionTexShader();
+        shader = air != null ? road : GameRenderer.getPositionTexShader();
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view, proj, Minecraft.getInstance().getWindow());
         if (shader.PROJECTION_MATRIX != null) shader.PROJECTION_MATRIX.set(proj);
+        if (air != null) {
+            shader.safeGetUniform("AirColor").set((air.color >> 16 & 255) / 255F, (air.color >> 8 & 255) / 255F, (air.color & 255) / 255F, air.max);
+            shader.safeGetUniform("AirFog").set(air.near, air.far, fog);
+            shader.safeGetUniform("Bend").set(air.bendX, air.bendY);
+        }
         shader.apply();
         BufferUploader.invalidate();
         GlStateManager._glBindVertexArray(vao);
+    }
+
+    @Override
+    public void air(float k, boolean on) {
+        if (air == null || shader == null) return;
+        if (k != fog) {
+            fog = k;
+            Uniform u = shader.getUniform("AirFog");
+            if (u != null) {
+                u.set(air.near, air.far, fog);
+                u.upload();
+            }
+        }
+        if (on != bend) {
+            bend = on;
+            Uniform u = shader.getUniform("Bend");
+            if (u != null) {
+                u.set(on ? air.bendX : 0, on ? air.bendY : 0);
+                u.upload();
+            }
+        }
     }
 
     @Override
@@ -163,15 +201,20 @@ final class GlStage implements Stage {
         for (int i = 0; i < 4; i++) {
             int k = i == 0 ? 0 : 4 - i;                          // обход: лево-верх, лево-низ, право-низ, право-верх
             float x = p[k * 3], y = p[k * 3 + 1], z = p[k * 3 + 2];
-            corner(b, view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
-                    view.m02() * x + view.m12() * y + view.m22() * z + view.m32(), s.u() + (k == 1 || k == 2 ? s.w() : 0), s.v() + (k >= 2 ? s.h() : 0), color);
+            float vx = view.m00() * x + view.m10() * y + view.m20() * z + view.m30(), vy = view.m01() * x + view.m11() * y + view.m21() * z + view.m31(),
+                    vz = view.m02() * x + view.m12() * y + view.m22() * z + view.m32();
+            if (air != null) {
+                vx += air.bendX * vz * vz;
+                vy -= air.bendY * vz * vz;
+            }
+            corner(b, vx, vy, vz, s.u() + (k == 1 || k == 2 ? s.w() : 0), s.v() + (k >= 2 ? s.h() : 0), color);
         }
     }
 
     @Override
     public void spark(float x, float y, float w, float h, float depth, Spr s, int color) {
         BufferBuilder b = quads();
-        float k = depth / Cam.F, x0 = (x - Cam.W / 2F) * k, x1 = (x + w - Cam.W / 2F) * k, y0 = (Cam.H / 2F - y) * k, y1 = (Cam.H / 2F - y - h) * k;
+        float k = depth / unit, x0 = (x - Cam.W / 2F) * k, x1 = (x + w - Cam.W / 2F) * k, y0 = (Cam.H / 2F - y) * k, y1 = (Cam.H / 2F - y - h) * k;
         corner(b, x0, y0, -depth, s.u(), s.v(), color);
         corner(b, x0, y1, -depth, s.u(), s.v() + s.h(), color);
         corner(b, x1, y1, -depth, s.u() + s.w(), s.v() + s.h(), color);

@@ -29,8 +29,14 @@ public interface Host {
 
     void flag(String name, boolean def, boolean value);
 
-    enum Snd { CLICK, KEY, NOPE, PRESS, PUFF, CREAM, DROP, DING, WRONG, YUM, BOX, WHOOSH, COIN, BELT, ENGINE, HORN, TICK, STAR, FANFARE, LOSE, PAPER, SHUFFLE, GOLD, MEOW, ANGRY,
-        LID, SHUT, GIGGLE, YELP, BELL, SIP, SWITCH, POP }
+    /** Число, которое игра помнит между запусками (рыбки, покупки, лучшие заезды). */
+    int number(String name, int def);
 
-    enum Track { TITLE, PLAY, RUSH }
+    void number(String name, int def, int value);
+
+    enum Snd { CLICK, KEY, NOPE, PRESS, PUFF, CREAM, DROP, DING, WRONG, YUM, BOX, WHOOSH, COIN, BELT, ENGINE, HORN, TICK, STAR, FANFARE, LOSE, PAPER, SHUFFLE, GOLD, MEOW, ANGRY,
+        LID, SHUT, GIGGLE, YELP, BELL, SIP, SWITCH, POP,
+        JUMP, LAND, SLIDE, CRASH, FISH, POWER, TURBO, PORTAL, BUBBLE, SERVE, NEAR, COUNT, GO }
+
+    enum Track { TITLE, PLAY, RUSH, NEON, SPACE, SEA }
 }

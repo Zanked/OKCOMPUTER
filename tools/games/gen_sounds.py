@@ -223,13 +223,99 @@ def kitchen(bpm,shift=0,calm=False):
         if i>=16 and not calm:tr2+=[(q+k*.25,hz(tr[2])*m*(1 if k%2 else 1.0),.16) for k in range(16) if i%4==3]
     if calm:return song(bpm,128,[(mbox,.26,at(one,0)+at(one,64)),(flute,.12,at(b,64,.5)),(bass,.34,bs),(bal,.075,ch)])
     N_=range(128);return song(bpm,128,[(bal,.50,at(one,0)+at(one,64)),(harm,.17,at(b,0,.5)+at(one,64,.5)),(harm,.05,[(i*4+k,hz(x)*m,.4) for i,c in enumerate(prog) for k in(1,3) for x in CH[c][2][:2]]),(bass,.33,bs),(bal,.10,ch),(bal,.05,tr2),(spoons,.09,[(q+k,1,.1) for q in N_ for k in((.5,) if q%4 in(0,2) else (0,.25,.5) if q%8==7 else (0,.5))]),(kick,.19,[(q,1,.2) for q in N_ if q%2==0]),(snare,.05,[(q,1,.2) for q in N_ if q%2])])
+# ---------------------------------------------------------------- «Котик-курьер»
+def hop():return mix(.2,(0,.8,blip(300,760,.13,tri,3)),(0,.35,blip(600,1500,.10)),(0,.2,bp(noise(1500),1800,1.2)*env(1500)))
+def land():n=int(.12*SR);return mix(.16,(0,1,lp(noise(n),520)*env(n,.001,.03,7)*1.6),(0,.6,blip(150,70,.09)),(.01,.15,blip(900,700,.02)))
+def skid():n=int(.42*SR);t=T(.42);return bp(noise(n),np.linspace(3000,1700,n),2.2)*np.minimum(1,t/.02)*np.exp(-t*5)*(1+.35*np.sin(2*np.pi*55*t))*1.5
+def crash():
+    n=int(.22*SR);m=sum(a*sine(f,int(.4*SR))*env(int(.4*SR),.001,.05,6) for f,a in((412,.4),(633,.3),(987,.25),(1471,.18)))
+    return room(mix(.6,(0,1,lp(noise(n),np.linspace(5200,500,n))*env(n,.001,.05,4)*1.5),(0,.8,blip(180,55,.2)),(.01,.45,m),(.12,.35,blip(300,140,.18,tri)),(.2,.25,bp(noise(1800),2300,1.5)*env(1800))),.14,.14)
+def fishy():return mix(.17,(0,.6,bell(1568,.15,((1,1),(2.0,.35)),7)),(.035,.7,bell(2349,.13,((1,1),(2.0,.3)),7)))
+def power():return room(mix(.62,*[(i*.055,.5,pluck(hz(x),.2)) for i,x in enumerate(('C5','E5','G5','C6','E6'))],(.27,.45,bell(2093,.32)),(0,.3,blip(300,1400,.3))),.16)
+def turbo():
+    d=.85;n=int(d*SR);t=T(d);w=lp(saw(80+240*(t/d)**2,n),np.interp(t,[0,.3,d],[500,2600,900]),1.4)*.6;return (w+bp(noise(n),np.interp(t,[0,.25,d],[500,2400,900]),.9)*1.5)*np.minimum(1,t/.03)*np.minimum(1,(d-t)/.35)
+def portal():
+    d=1.1;n=int(d*SR);t=T(d);x=sum(sine(f*(1+.9*(t/d)**1.5)*(1+.01*np.sin(2*np.pi*(5+i)*t)),n)*.22 for i,f in enumerate((220,331,440,663)));return room(mix(d,(0,1,(x+bp(noise(n),600+3200*t/d,1.6)*.8)*np.sin(np.pi*t/d)**.8),*[(.35+i*.05,.25,bell(f,.4)) for i,f in enumerate((1318,1760,2093,2637,3136))]),.3,.22)
+def bubbles():return mix(.32,*[(t,g,blip(f,f*2.1,d)) for t,g,f,d in((0,.8,240,.09),(.06,.6,380,.06),(.11,.5,520,.05),(.17,.4,700,.05))])
+def serve():return room(mix(.75,(0,.5,blip(420,1100,.12)),(.12,.6,bell(hz('G5'),.3)),(.20,.6,bell(hz('C6'),.3)),(.28,.7,bell(hz('E6'),.42)),(.12,.3,bp(noise(1200),3000,1)*env(1200))),.18)
+def near():n=int(.26*SR);t=T(.26);return mix(.3,(0,1,bp(noise(n),np.interp(t,[0,.1,.26],[900,4200,1500]),1.4)*np.sin(np.pi*t/.26)**1.2*1.5),(.08,.22,bell(2637,.16)))
+def count():return room(mix(.22,(0,.8,pulse(523.25,int(.14*SR),.5)*env(int(.14*SR),.003,.03,2)),(0,.4,sine(1046.5,int(.14*SR))*env(int(.14*SR)))),.1,.1)
+def go():return room(mix(.55,*[(0,.4,pulse(hz(x),int(.42*SR),.3)*env(int(.42*SR),.003,.1,2.4)) for x in('C5','E5','G5','C6')],(0,.4,blip(500,1600,.2))),.16)
+def chord(c):
+    """аккорд: бас внизу и трезвучие около первой октавы"""
+    k=N[c[0]];i=1
+    if c[1:2] in('b','#'):k+=-1 if c[1]=='b' else 1;i=2
+    q=c[i:];tr=[k,k+(3 if q.startswith('m') else 4),k+7]+([k+11] if q=='j' else [k+10] if q.endswith('7') else []);n=sorted(60+(x-60)%12+(12 if (x-60)%12<2 else 0) for x in tr);h=lambda m:440*2**((m-69)/12);b=36+k%12
+    if b<40:b+=12
+    return h(b),h(b+7),[h(m) for m in n]
+def tune(bars,q0=0,m=1.,k=1.):
+    """мелодия строкой: такты через |, «нота длина», R — пауза"""
+    o=[];q=q0
+    for i,b in enumerate(bars.split('|')):
+        w=b.split();t=0
+        for x,d in zip(w[::2],w[1::2]):
+            if x!='R':o.append((q+t,hz(x)*m,float(d)*k))
+            t+=float(d)
+        assert abs(t%4)<1e-6,(i,b,t);q+=t
+    return o
+def mar(f,d):n=int(max(.3,d)*SR);return (sine(f,n)+.35*sine(3.93*f,n)*np.exp(-T(max(.3,d))*30)+.12*sine(2*f,n))*env(n,.002,.04,6)
+def steel(f,d):n=int(max(.45,d*1.3)*SR);t=np.arange(n)/SR;return (sine(f,n)+.55*sine(2.01*f,n)*np.exp(-t*4)+.28*sine(3.02*f,n)*np.exp(-t*7))*(1+.10*np.sin(2*np.pi*6*t))*env(n,.004,.05,4)*.7
+def super_(f,d):
+    n=int(d*SR);t=T(d);v=1+.005*np.sin(2*np.pi*5.4*t)*np.minimum(1,np.maximum(0,t-.15)/.2);x=saw(f*.994*v,n)+saw(f*1.006*v,n)+pulse(f*v,n,.4)*.6;return lp(x,np.interp(t,[0,.06,max(.07,d)],[1500,4200,2400]))*np.minimum(1,t/.008)*np.minimum(1,(d-t)/.05)*.5
+def sbass(f,d):n=int(d*SR);t=T(d);return (lp(saw(f,n)+pulse(f,n,.5)*.5,np.interp(t,[0,.03,max(.04,d)],[500,1500,320]),1.3)+sine(f,n)*.5)*env(n,.003,.02,1.8)*.8
+def pad(f,d):n=int(d*SR);t=T(d);return lp(saw(f*.996,n)+saw(f*1.004,n)+sine(f*.5,n)*.4,900+300*np.sin(2*np.pi*.3*t))*np.minimum(1,t/.25)*np.minimum(1,(d-t)/.25)*.5
+def clap(_,d):n=int(.22*SR);t=T(.22);return bp(noise(n),1500,.8)*(np.exp(-t*22)+.7*np.exp(-np.abs(t-.012)*300)+.35*(t<.16)*np.exp(-t*5))*1.4
+def hat(_,d):n=int(.035*SR);return hp(noise(n),7500)*env(n,.001,.01,6)
+def boom(_,d):n=int(.2*SR);t=T(.2);return sine(140*np.exp(-t*26)+48,n)*env(n,.001,.04,3.4)
+CITY=("E5 .5 E5 .25 R .25 G5 .5 E5 .5 C5 .5 D5 .5 E5 .5 G5 .5|D5 .5 R .25 D5 .25 B4 .5 D5 .5 G5 1 R .5 F5 .5|E5 .5 R .25 E5 .25 C5 .5 E5 .5 A5 .5 G5 .5 E5 .5 C5 .5|F5 .75 E5 .25 D5 .5 C5 .5 A4 1 C5 .5 D5 .5|"
+ "E5 .5 E5 .25 R .25 G5 .5 E5 .5 C5 .5 D5 .5 E5 .5 G5 .5|D5 .5 R .25 D5 .25 G5 .5 F5 .5 D5 .5 B4 .5 G4 .5 B4 .5|A4 .5 C5 .5 F5 .5 A5 .5 G5 .5 F5 .5 E5 .5 D5 .5|G5 .5 F5 .25 E5 .25 D5 .5 B4 .5 C5 1 R 1",
+ "A5 1 C6 .5 A5 .5 F5 1 A5 .5 G5 .5|G5 1 B5 .5 G5 .5 D5 1 F5 .5 E5 .5|G5 .5 E5 .5 B4 .5 E5 .5 G5 1 B5 1|A5 1.5 G5 .25 A5 .25 E5 1 R 1|F5 .5 A5 .5 D5 .5 F5 .5 A5 1 C6 .5 B5 .5|B5 .5 G5 .5 D5 .5 G5 .5 B5 1 D6 .5 B5 .5|C6 .5 G5 .5 E5 .5 G5 .5 C6 1 E6 .5 D6 .5|D6 .5 B5 .5 G5 .5 D5 .5 F5 .5 E5 .5 D5 .5 B4 .5",
+ 'C G Am F C G F C'.split(),'F G Em Am Dm G C G'.split())
+def city(bpm,calm=False):
+    """улица днём: самокатная песенка, аккорды на слабую долю"""
+    A,B,ca,cb=CITY;prog=ca+ca+cb+ca;mel=tune(A)+tune(A,32)+tune(B,64)+tune(A,96);bs,ch,hi=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;bs+=[(q,lo,.45),(q+1.5,lo,.35),(q+2,fi,.45),(q+3,lo*2,.4),(q+3.5,fi,.35)] if not calm else [(q,lo,1.6),(q+2,fi,1.6)]
+        ch+=[(q+k+.5,x,.22) for k in range(4) for x in tr] if not calm else [(q+k,x,.6) for k in(1,3) for x in tr]
+        if i>=8:hi+=[(q+k*.5,tr[(0,1,2,1)[k%4]]*2,.3) for k in range(8)]
+    Q=range(128)
+    if calm:return song(bpm,128,[(mar,.42,mel),(flute,.13,tune(B,64)),(bass,.36,bs),(pluck,.09,ch),(mar,.06,hi),(shaker,.04,[(q+.5,1,.1) for q in Q])],swing=.12)
+    return song(bpm,128,[(lead,.30,mel),(mar,.16,mel),(flute,.10,tune(B,64,.5)),(bass,.44,bs),(pluck,.10,ch),(mar,.055,hi),(kick,.34,[(q,1,.1) for q in Q if q%2==0]+[(q+2.5,1,.1) for q in Q if q%4==0]),(snare,.12,[(q,1,.1) for q in Q if q%2]),(shaker,.06,[(q+k,1,.1) for q in Q for k in(0,.5)]),(wood,.05,[(q+k,1100,.1) for q in Q if q%4==0 for k in(.75,1.5,3.25)])],swing=.10)
+NEON=("A4 1.5 C5 .5 E5 1.5 D5 .5|C5 1 B4 .5 C5 .5 A4 2|C5 1.5 F5 .5 A5 1.5 G5 .5|F5 1 E5 .5 F5 .5 C5 2|E5 1.5 G5 .5 C6 1.5 B5 .5|G5 1 F5 .5 E5 .5 G5 2|D5 1.5 G5 .5 B5 1.5 A5 .5|G5 .5 F5 .5 E5 .5 D5 .5 B4 1 R 1",
+ "A5 1 R .5 A5 .5 C6 .5 A5 .5 F5 .5 A5 .5|B5 1 R .5 B5 .5 D6 .5 B5 .5 G5 .5 B5 .5|C6 1.5 B5 .5 A5 1 E5 1|A5 .5 G5 .5 E5 .5 D5 .5 E5 2|A5 1 R .5 A5 .5 C6 .5 A5 .5 F5 .5 C5 .5|D5 .5 G5 .5 B5 .5 D6 .5 B5 1 G5 1|E6 1.5 D6 .5 C6 1 G5 1|G#5 .5 B5 .5 E6 .5 D6 .5 B5 1 G#5 1",
+ 'Am Am F F C C G G'.split(),'F G Am Am F G C E'.split())
+def neon(bpm,shift=0,rush=False):
+    """ночной неон: синтезаторный бас восьмыми, гулкий барабан, широкая мелодия"""
+    A,B,ca,cb=NEON;m=2**(shift/12);prog=ca+ca+cb+cb;mel=tune(A,32,m)+tune(B,64,m)+tune(B,96,m);intro=tune(A,0,m*(2 if rush else 1));bs,ar,pd=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;bs+=[(q+k*.5,lo*m*(2 if k in(3,6) else 1),.42) for k in range(8)];st=tr+[tr[0]*2];ar+=[(q+k*.25,st[(0,1,2,3,2,1,2,1)[k%8]]*2*m,.2) for k in range(16)];pd+=[(q,x*m,4) for x in tr]
+    Q=range(128);return song(bpm,128,[(super_,.24,mel),(super_ if rush else pluck,.20 if rush else .30,intro),(super_,.07,[(q+.75,f,d) for q,f,d in mel]),(sbass,.40,bs),(pluck,.075,ar),(pad,.075,pd),(boom,.52,[(q,1,.1) for q in Q if rush or q%2==0 or q%8==5]),(clap,.17,[(q,1,.1) for q in Q if q%2]),(hat,.06,[(q+k,1,.1) for q in Q for k in((.5,) if not rush else(.25,.5,.75))])])
+def cosmos(bpm):
+    """невесомость: перезвон, мягкий фон, редкие удары"""
+    A="E5 2 B5 2|D5 3 G5 1|F#5 2 A5 1 D6 1|B5 4|G5 2 E5 1 C6 1|B5 2 G5 2|A5 1.5 F#5 .5 D5 2|E5 4";B="C6 1.5 B5 .5 A5 2|G5 1.5 A5 .5 B5 2|E5 1 G5 1 C6 1 B5 1|A5 4|C6 1.5 D6 .5 E6 2|B5 1.5 D6 .5 G5 2|E5 1 G5 1 E6 1 D6 1|A5 2 F#5 2";ca='Cj G D Em Cj G D Em'.split();cb='Am Em Cj D Am Em Cj D'.split();prog=ca+cb+ca+cb;mel=tune(A)+tune(B,32)+tune(A,64)+tune(B,96);bs,ar,pd=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;bs+=[(q,lo,1.4),(q+1.5,lo,.45),(q+2.5,fi,1.2)];st=tr[:3];ar+=[(q+k*.5,st[(0,1,2,1,2,0,1,2)[k]]*2,.45) for k in range(8)]+([(q+k*.5+.25,st[(2,0,1,2,0,1,2,1)[k]]*4,.25) for k in range(8)] if i>=16 else []);pd+=[(q,x,4) for x in tr]
+    Q=range(128);return song(bpm,128,[(vibe,.36,mel),(flute,.12,[(q,f/2,d) for q,f,d in mel if q>=32]),(bell_,.05,[(q+.5,f*2,d) for q,f,d in mel if q>=64]),(sbass,.30,bs),(mar,.11,ar),(pad,.12,pd),(boom,.34,[(q,1,.1) for q in Q if q%4==0]+[(q+2.5,1,.1) for q in Q if q%4==0]),(clap,.08,[(q,1,.1) for q in Q if q%4==2]),(hat,.035,[(q+k,1,.1) for q in Q for k in(0,.5)])])
+def bell_(f,d):return bell(f,max(.5,d))
+def reef(bpm):
+    """морское дно: маримба и стальные барабаны"""
+    A="C5 .5 F5 .5 A5 .5 F5 .25 A5 .25 C6 .5 A5 .5 F5 .5 A5 .5|Bb5 .75 A5 .25 G5 .5 F5 .5 D5 1 F5 1|E5 .5 G5 .5 C6 .5 G5 .25 C6 .25 Bb5 .5 G5 .5 E5 .5 G5 .5|A5 .75 G5 .25 F5 .5 C5 .5 F5 1 R 1|C5 .5 F5 .5 A5 .5 F5 .25 A5 .25 C6 .5 A5 .5 F5 .5 A5 .5|D6 .75 C6 .25 A5 .5 F5 .5 A5 1 D5 1|Bb5 .5 D6 .5 G5 .5 Bb5 .5 A5 .5 G5 .5 F5 .5 E5 .5|F5 .5 R .25 F5 .25 E5 .5 G5 .5 F5 1 R 1"
+    B="D5 .5 F5 .5 Bb5 1 A5 .5 Bb5 .5 D6 1|C6 .75 Bb5 .25 G5 .5 E5 .5 G5 1 C6 1|A5 .5 C6 .5 E6 1 D6 .5 C6 .5 A5 1|F5 .75 A5 .25 D6 .5 A5 .5 F5 2|G5 .5 Bb5 .5 D6 1 C6 .5 Bb5 .5 A5 .5 G5 .5|E5 .5 G5 .5 C6 1 Bb5 .5 A5 .5 G5 .5 E5 .5|F5 .5 A5 .5 C6 .5 F6 .5 E6 .5 C6 .5 A5 .5 G5 .5|F5 1 C5 .5 F5 .5 F5 1 R 1"
+    ca='F Bb C F F Dm Gm C'.split();cb='Bb C Am Dm Gm C F F'.split();prog=ca+ca+cb+ca;mel=tune(A)+tune(A,32)+tune(B,64)+tune(A,96);bs,ch,ar=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;bs+=[(q,lo,.7),(q+1.5,lo,.4),(q+2.5,fi,.45),(q+3,lo,.6)];ch+=[(q+k,x,.25) for k in(.5,1.5,2,3,3.5) for x in tr]
+        if i>=8:ar+=[(q+k*.5,tr[(0,2,1,2)[k%4]]*2,.25) for k in range(8)]
+    Q=range(128);return song(bpm,128,[(steel,.32,mel),(mar,.16,mel),(bass,.42,bs),(mar,.10,ch),(mar,.055,ar),(kick,.30,[(q,1,.1) for q in Q if q%4==0]+[(q+2.5,1,.1) for q in Q if q%4==0]),(wood,.07,[(q+k,900 if k<2 else 1200,.1) for q in Q if q%4==0 for k in(0,.75,1.5,2.5,3)]),(shaker,.07,[(q+k,1,.1) for q in Q for k in(0,.25,.5,.75)]),(brush,.05,[(q,1,.1) for q in Q if q%4==2])],swing=.06)
 SFX=dict(click=click,key=key,nope=nope,press=press,puff=puff,cream=cream,drop=drop,ding=ding,wrong=wrong,yum=yum,box=box,whoosh=whoosh,coin=coin,belt=belt,engine=engine,horn=horn,tick=tick,star=star,fanfare=fanfare,lose=lose,paper=paper,shuffle=shuffle,gold=gold,meow=meow,angry=angry,
- lid=lid,shut=shut,giggle=giggle,yelp=yelp,bell=deskbell,sip=sip,switch=switch,pop=pop)
-LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65,lid=.45,shut=.5,giggle=.55,yelp=.6,bell=.5,sip=.5,switch=.6,pop=.5)
-DRIVE=dict(title=1.2,play=2.6,rush=2.6)                                      # мягкое сжатие: барабаны не заглушают мелодию
+ lid=lid,shut=shut,giggle=giggle,yelp=yelp,bell=deskbell,sip=sip,switch=switch,pop=pop,
+ jump=hop,land=land,slide=skid,crash=crash,fish=fishy,power=power,turbo=turbo,portal=portal,bubble=bubbles,serve=serve,near=near,count=count,go=go)
+LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65,lid=.45,shut=.5,giggle=.55,yelp=.6,bell=.5,sip=.5,switch=.6,pop=.5,
+ jump=.45,land=.45,slide=.35,crash=.7,fish=.4,power=.5,turbo=.55,portal=.6,bubble=.45,serve=.55,near=.35,count=.4,go=.5)
+DRIVE=dict(title=1.2,play=2.6,rush=2.6,neon=2.4,space=1.8,sea=2.4)                                      # мягкое сжатие: барабаны не заглушают мелодию
 MUSIC={'cakes':dict(title=lambda:title_song(),play=lambda:play_song(126),rush=lambda:play_song(156,2)),
  'lids':dict(title=lambda:cafe(92,0,True),play=lambda:cafe(122),rush=lambda:cafe(150,2)),
- 'granny':dict(title=lambda:kitchen(84,0,True),play=lambda:kitchen(104),rush=lambda:kitchen(132,2))}
+ 'granny':dict(title=lambda:kitchen(84,0,True),play=lambda:kitchen(104),rush=lambda:kitchen(132,2)),
+ 'courier':dict(title=lambda:city(108,True),play=lambda:city(136),rush=lambda:neon(158,2,True),neon=lambda:neon(122),space=lambda:cosmos(112),sea=lambda:reef(118))}
 def save(x,path,peak,q,wav=None):
     x=x-x.mean();x=x/(np.abs(x).max()+1e-9)*peak;x=np.tanh(x*1.1)/1.1 if peak>.6 else x;p=(np.clip(x,-1,1)*32767).astype('<i2').tobytes()
     a=['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a',str(q),'-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact',path]

@@ -14,6 +14,7 @@ public class FakeHost implements Host {
     private static final String UI = "retrotech_games.ui.";
     private final Map<String, String> lang = new HashMap<>();
     private final Map<String, Boolean> flags = new HashMap<>();
+    public final Map<String, Integer> numbers = new HashMap<>();
     public final List<Score> scores = new ArrayList<>();
     public final Map<Snd, Integer> heard = new HashMap<>();
     public final List<String> log = new ArrayList<>();
@@ -72,6 +73,16 @@ public class FakeHost implements Host {
         scores.add(new Score(player(), coins, shift));
         scores.sort((a, b) -> b.coins() - a.coins());
         while (scores.size() > 5) scores.remove(5);
+    }
+
+    @Override
+    public int number(String name, int def) {
+        return numbers.getOrDefault(name, def);
+    }
+
+    @Override
+    public void number(String name, int def, int value) {
+        numbers.put(name, value);
     }
 
     @Override

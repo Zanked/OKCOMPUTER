@@ -211,4 +211,21 @@ final class GameProgram implements OsProgram, Host {
         prefs.addProperty(name, value);
         SaveIo.write(prefsFile, prefs.toString());
     }
+
+    @Override
+    public int number(String name, int def) {
+        String key = id + "." + name;
+        try {
+            return prefs.has(key) ? prefs.get(key).getAsInt() : def;
+        } catch (RuntimeException e) {                           // в файле не число — как будто пусто
+            return def;
+        }
+    }
+
+    @Override
+    public void number(String name, int def, int value) {
+        if (number(name, def) == value) return;
+        prefs.addProperty(id + "." + name, value);
+        SaveIo.write(prefsFile, prefs.toString());
+    }
 }

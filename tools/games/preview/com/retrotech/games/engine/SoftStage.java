@@ -14,6 +14,9 @@ public final class SoftStage implements Stage {
     private final int[] scene, ui;
     private final int sw, sh, uw, uh;
     private final float[] view = new float[16], mv = new float[16];
+    private float F = Cam.F, fog = 1;
+    private Air air;
+    private boolean bend = true;
     /** Ничего не рисовать (пока игра просто проматывается к нужному месту). */
     public boolean off;
     /** Статистика кадра: деталей, треугольников, картинок интерфейса. */
@@ -36,7 +39,26 @@ public final class SoftStage implements Stage {
         Arrays.fill(rgb, 0xFFFF00FF);                       // дырка в сцене сразу бросится в глаза
         Arrays.fill(zb, Float.MAX_VALUE);
         cam.view(view);
+        F = cam.f;
+        air = cam.air;
+        fog = 1;
+        bend = true;
         parts = tris = glyphs = quads = 0;
+    }
+
+    @Override
+    public void air(float k, boolean on) {
+        fog = k;
+        bend = on;
+    }
+
+    private void curve(float[] v) {
+        if (air == null || !bend) return;
+        for (int j = 0; j < 15; j += 5) {
+            float d = Math.max(0, -v[j + 2]);
+            v[j] += air.bendX * d * d;
+            v[j + 1] -= air.bendY * d * d;
+        }
     }
 
     private static float[] mul(float[] a, float[] b, float[] o) {
@@ -62,7 +84,10 @@ public final class SoftStage implements Stage {
                 v[j * 5 + 3] = md.data[p + 3] * sw;
                 v[j * 5 + 4] = md.data[p + 4] * sh;
             }
+            curve(v);
+            misty = air != null && fog > 0;
             tri(v, scene, sw, sh, color, blend);
+            misty = false;
         }
     }
 
@@ -81,8 +106,17 @@ public final class SoftStage implements Stage {
         float[] v = new float[15];
         for (int[] t : new int[][] {{0, 1, 2}, {0, 2, 3}}) {
             for (int j = 0; j < 3; j++) System.arraycopy(c[t[j]], 0, v, j * 5, 5);
+            curve(v);
             tri(v, ui, uw, uh, color, true);
         }
+    }
+
+    private boolean misty;
+
+    private int mist(int c, float d) {
+        if (!misty) return c;
+        float t = (float) Math.pow(Math.max(0, Math.min(1, (d - air.near) / (air.far - air.near))), 1.1) * air.max * fog;
+        return Ui.mix(c, c & 0xFF000000 | air.color & 0xFFFFFF, t);
     }
 
     private static float[][] clip(float[] v) {
@@ -110,7 +144,7 @@ public final class SoftStage implements Stage {
 
     private void raster(float[] a, float[] b, float[] c, int[] tex, int tw, int th, int color, boolean blend) {
         float ia = -1 / a[2], ib = -1 / b[2], ic = -1 / c[2];
-        float ax = W / 2F + a[0] * ia * Cam.F, ay = H / 2F - a[1] * ia * Cam.F, bx = W / 2F + b[0] * ib * Cam.F, by = H / 2F - b[1] * ib * Cam.F, cx = W / 2F + c[0] * ic * Cam.F, cy = H / 2F - c[1] * ic * Cam.F;
+        float ax = W / 2F + a[0] * ia * F, ay = H / 2F - a[1] * ia * F, bx = W / 2F + b[0] * ib * F, by = H / 2F - b[1] * ib * F, cx = W / 2F + c[0] * ic * F, cy = H / 2F - c[1] * ic * F;
         float d = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy);
         if (Math.abs(d) < 1e-9F) return;
         int x0 = Math.max(0, (int) Math.floor(Math.min(ax, Math.min(bx, cx)))), x1 = Math.min(W - 1, (int) Math.ceil(Math.max(ax, Math.max(bx, cx))));
@@ -127,8 +161,9 @@ public final class SoftStage implements Stage {
                 if (t >>> 24 == 0) continue;
                 if (!blend) {
                     zb[o] = z;
-                    rgb[o] = 0xFF000000 | over(0, t | 0xFF000000, color | 0xFF000000);
-                } else rgb[o] = over(rgb[o], t, color);
+                    rgb[o] = mist(0xFF000000 | over(0, t | 0xFF000000, color | 0xFF000000), z);
+                } else if (misty) rgb[o] = over(rgb[o], mist(t & 0xFF000000 | over(0, t | 0xFF000000, color | 0xFF000000) & 0xFFFFFF, z), color & 0xFF000000 | 0xFFFFFF);
+                else rgb[o] = over(rgb[o], t, color);
             }
     }
 

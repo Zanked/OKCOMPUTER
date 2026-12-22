@@ -30,13 +30,14 @@ public record SaveScore(BlockPos pos, int coins, int shift) implements CustomPac
     static int limit(String game, int level) {
         return level * switch (game) {
             case RetroGames.LIDS -> 9 * 30 + 2 * 30 + 60 + 25 + 40 * 5;          // девять пар, золото, время, память, воришка
+            case RetroGames.COURIER -> 250;                                     // уровень здесь — метры; турбо с рыбками и x10
             case RetroGames.GRANNY -> 5 * 15 + 5 * 10 + 20;                      // слои, запас попыток, серия
             default -> 10 * 60 + 60 + 25;
         };
     }
 
     private void save(IPayloadContext ctx) {
-        if (coins <= 0 || shift <= 0 || shift > 10_000 || ModNetwork.nearComputer(ctx, pos) == null) return;
+        if (coins <= 0 || shift <= 0 || shift > 200_000 || ModNetwork.nearComputer(ctx, pos) == null) return;
         if (!(ctx.player().level().getBlockEntity(pos) instanceof ComputerBlockEntity be)) return;
         ItemStack disc = be.disc();
         if (!(disc.getItem() instanceof DiscItem item) || coins > limit(item.program(disc), shift)) return;

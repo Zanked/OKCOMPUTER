@@ -8,6 +8,9 @@ public interface Stage {
     /** Деталь модели: матрица 4x4 столбцами, множитель цвета 0xAARRGGBB; blend — её полупрозрачная половина. */
     void part(int id, float[] m, int color, boolean blend);
 
+    /** Для следующих деталей: доля тумана (0 — нет) и гнуть ли их вместе с миром. Работает, если у камеры есть {@link Air}. */
+    default void air(float fog, boolean bend) {}
+
     /** Картинка на плоскости в мире: 4 угла (лево-верх, право-верх, право-низ, лево-низ). Светится сама. */
     void quad(float[] p, Spr s, int color);
 

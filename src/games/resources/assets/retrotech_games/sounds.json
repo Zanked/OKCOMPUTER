@@ -164,6 +164,71 @@
       "retrotech_games:sfx/pop"
     ]
   },
+  "sfx.jump": {
+    "sounds": [
+      "retrotech_games:sfx/jump"
+    ]
+  },
+  "sfx.land": {
+    "sounds": [
+      "retrotech_games:sfx/land"
+    ]
+  },
+  "sfx.slide": {
+    "sounds": [
+      "retrotech_games:sfx/slide"
+    ]
+  },
+  "sfx.crash": {
+    "sounds": [
+      "retrotech_games:sfx/crash"
+    ]
+  },
+  "sfx.fish": {
+    "sounds": [
+      "retrotech_games:sfx/fish"
+    ]
+  },
+  "sfx.power": {
+    "sounds": [
+      "retrotech_games:sfx/power"
+    ]
+  },
+  "sfx.turbo": {
+    "sounds": [
+      "retrotech_games:sfx/turbo"
+    ]
+  },
+  "sfx.portal": {
+    "sounds": [
+      "retrotech_games:sfx/portal"
+    ]
+  },
+  "sfx.bubble": {
+    "sounds": [
+      "retrotech_games:sfx/bubble"
+    ]
+  },
+  "sfx.serve": {
+    "sounds": [
+      "retrotech_games:sfx/serve"
+    ]
+  },
+  "sfx.near": {
+    "sounds": [
+      "retrotech_games:sfx/near"
+    ]
+  },
+  "sfx.count": {
+    "sounds": [
+      "retrotech_games:sfx/count"
+    ]
+  },
+  "sfx.go": {
+    "sounds": [
+      "retrotech_games:sfx/go"
+    ]
+  },
   "cakes.music_title": {
     "sounds": [
       {
@@ -232,6 +297,54 @@
     "sounds": [
       {
         "name": "retrotech_games:granny/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_title": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_title",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_neon": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_neon",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_space": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_space",
+        "stream": true
+      }
+    ]
+  },
+  "courier.music_sea": {
+    "sounds": [
+      {
+        "name": "retrotech_games:courier/music_sea",
         "stream": true
       }
     ]

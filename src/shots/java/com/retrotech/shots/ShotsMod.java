@@ -150,8 +150,8 @@ public class ShotsMod {
         step("shop", () -> os().openId("games"));
         wait(1.0, () -> shot("shop"));
         wait(6.6, () -> shot("shop_turn"));
-        step("choose", () -> window(74 + 312 - 12 - 22 + 2, 24 + 128 - 13 + 2));       // точка второй игры на витрине
-        wait(0.5, () -> shot("shop_lids"));
+        step("choose", () -> window(74 + 312 - 12 - 11 + 2, 24 + 128 - 13 + 2));       // точка последней игры на витрине — «Котик-курьер»
+        wait(0.5, () -> shot("shop_courier"));
         step("buy", () -> window(180, 118));
         wait(0.6, () -> shot("shop_added"));
         wait(0.2, () -> window(30, 77));
@@ -199,6 +199,7 @@ public class ShotsMod {
         wait(1, () -> shot("creative"));
         step("back to the computer", () -> mc.setScreen(null));
         server("sit down", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 1.8, 0, 4));
+        courier();
         lids();
         granny();
         if (net.neoforged.fml.ModList.get().isLoaded("cash")) money();
@@ -230,7 +231,96 @@ public class ShotsMod {
         until("title", () -> "TITLE".equals(screen()), 10, () -> {});
         wait(3, () -> shot(id + "_title"));
         step("play", () -> click(240, 248));
+        if (id.equals("courier")) {                                  // у курьера сперва выбор заезда и гараж
+            wait(0.8, () -> shot("courier_select"));
+            step("garage", () -> click(170, 288));
+            wait(0.8, () -> shot("courier_garage"));
+            step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
+            wait(0.5, () -> click(390, 288));
+            wait(1.9, () -> shot("courier_intro"));
+        }
         until("run", () -> "RUN".equals(screen()), 20, () -> {});
+    }
+
+    /** Котик едет сам: тот же автопилот, что на заставке. */
+    private Object pilot;
+    private boolean ride;
+    private long rodeAt;
+
+    private void pilot() {
+        long now = System.nanoTime();
+        float dt = Math.min(0.1F, (now - rodeAt) / 1e9F);
+        rodeAt = now;
+        if (!ride || !"RUN".equals(screen())) return;
+        try {
+            if (pilot == null) {
+                var c = Class.forName("com.retrotech.games.courier.Pilot").getDeclaredConstructor();
+                c.setAccessible(true);
+                pilot = c.newInstance();
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        quiet(pilot, "drive", rules(), dt);
+    }
+
+    private static void put(Object o, String name, Object v) {
+        try {
+            Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(o, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Начать заезд нужного режима на нужной карте. */
+    private void race(int mode, int map, int level) {
+        Object m = field(rules(), "mode"), w = field(rules(), "world");
+        quiet(game(), "jump", m.getClass().getEnumConstants()[mode], w.getClass().getEnumConstants()[map], level);
+    }
+
+    private void courier() {
+        disc("courier", RetroGames.DISC_COURIER);
+        step("steer by keys", () -> {
+            int was = (int) field(rules(), "lane");
+            key(GLFW.GLFW_KEY_A);
+            int left = (int) field(rules(), "lane");
+            key(GLFW.GLFW_KEY_RIGHT);
+            LOG.info("SHOTS lanes: {} then A {} then right {}", was, left, field(rules(), "lane"));
+            ride = true;
+        });
+        until("first cat served", () -> (int) field(rules(), "served") > 0, 60, () -> shot("courier_served"));
+        until("order done", () -> "SUMMARY".equals(screen()), 120, () -> {});
+        wait(2.8, () -> shot("courier_summary"));
+        for (int i = 0; i < 4; i++) {
+            int map = i;
+            step("map " + i, () -> race(1, map, 1));
+            until("run", () -> "RUN".equals(screen()), 20, () -> {});
+            wait(3.2, () -> shot("courier_map" + map));
+            step("speed", () -> speed("courier_map" + map));
+            until("measured", () -> measured, 60, () -> shot("courier_mapb" + map));
+        }
+        step("turbo", () -> put(rules(), "turbo", 3.0F));
+        wait(0.9, () -> shot("courier_turbo"));
+        step("chase", () -> race(2, 1, 1));
+        until("run", () -> "RUN".equals(screen()), 20, () -> {});
+        wait(3, () -> put(rules(), "gap", 0.14F));
+        wait(0.7, () -> shot("courier_chase"));
+        step("pause", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> shot("courier_pause"));
+        step("resume", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        step("caught", () -> put(rules(), "gap", 0.001F));
+        until("over", () -> "OVER".equals(screen()), 30, () -> ride = false);
+        wait(1.8, () -> shot("courier_over"));
+        step("saved", () -> {
+            try {
+                LOG.info("SHOTS saved numbers: {}", java.nio.file.Files.readString(com.retrotech.client.Profile.file("games.json")));
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        score("courier");
     }
 
     private static Object quiet(Object o, String name, Object... args) {
@@ -434,6 +524,7 @@ public class ShotsMod {
             bot();
             seekLid();
             bakeCake();
+            pilot();
             if (steps.isEmpty()) return;
             Step s = steps.peek();
             if (s.when.getAsBoolean()) {

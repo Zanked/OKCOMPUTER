@@ -32,11 +32,11 @@ public class RetroGames {
             b -> b.persistent(Scores.CODEC).networkSynchronized(Scores.STREAM_CODEC));
 
     /** Номера игр на дисках. */
-    public static final String CAKES = "cakes", LIDS = "lids", GRANNY = "granny";
-    public static final DeferredItem<DiscItem> DISC_CAKES = disc(CAKES, 0xF7A9C6), DISC_LIDS = disc(LIDS, 0x9A86E0), DISC_GRANNY = disc(GRANNY, 0x7CC8B4);
+    public static final String CAKES = "cakes", LIDS = "lids", GRANNY = "granny", COURIER = "courier";
+    public static final DeferredItem<DiscItem> DISC_CAKES = disc(CAKES, 0xF7A9C6), DISC_LIDS = disc(LIDS, 0x9A86E0), DISC_GRANNY = disc(GRANNY, 0x7CC8B4), DISC_COURIER = disc(COURIER, 0x5C8CE8);
 
     /** Номера товаров в магазине (меняться не должны: их помнят заказы в сохранениях). */
-    public static final int GOODS_CAKES = Catalog.EXTRA_FROM, GOODS_LIDS = GOODS_CAKES + 1, GOODS_GRANNY = GOODS_CAKES + 2;
+    public static final int GOODS_CAKES = Catalog.EXTRA_FROM, GOODS_LIDS = GOODS_CAKES + 1, GOODS_GRANNY = GOODS_CAKES + 2, GOODS_COURIER = GOODS_CAKES + 3;
 
     public RetroGames(IEventBus modBus) {
         ITEMS.register(modBus);
@@ -48,6 +48,7 @@ public class RetroGames {
             e.accept(DISC_CAKES.get());
             e.accept(DISC_LIDS.get());
             e.accept(DISC_GRANNY.get());
+            e.accept(DISC_COURIER.get());
         });
     }
 
@@ -56,6 +57,7 @@ public class RetroGames {
         Catalog.extend(new Catalog.Entry(GOODS_CAKES, "disc_cakes", DISC_CAKES.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
         Catalog.extend(new Catalog.Entry(GOODS_LIDS, "disc_lids", DISC_LIDS.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
         Catalog.extend(new Catalog.Entry(GOODS_GRANNY, "disc_granny", DISC_GRANNY.get(), 1, 3, Catalog.EMERALD), Order.GAMES);
+        Catalog.extend(new Catalog.Entry(GOODS_COURIER, "disc_courier", DISC_COURIER.get(), 1, 4, Catalog.EMERALD), Order.GAMES);
     }
 
     private static DeferredItem<DiscItem> disc(String game, int shell) {

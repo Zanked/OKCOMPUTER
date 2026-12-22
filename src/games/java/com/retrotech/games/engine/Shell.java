@@ -14,7 +14,7 @@ import java.util.Random;
  * {@link Host}, поэтому один и тот же код работает и в Minecraft, и в проверках без него.
  */
 public abstract class Shell {
-    public enum Screen { TITLE, HELP, RECORDS, INTRO, RUN, CLEAR, SUMMARY, LOST, OVER }
+    public enum Screen { TITLE, HELP, RECORDS, SELECT, GARAGE, INTRO, RUN, CLEAR, SUMMARY, LOST, OVER }
 
     protected static final int GREEN = 0xFF5DB86A, PINK = 0xFFF2688A, BLUE = 0xFF5A9CE0, GREY = 0xFF8E82AE, AMBER = 0xFFE8A02E, RED = 0xFFD8405C;
     protected static final int GOOD = 0xFF3FA85A, MONEY = 0xFFB8741A, SOFT = 0xFF8A74A8;
@@ -91,6 +91,19 @@ public abstract class Shell {
 
     protected abstract int level();
 
+    /** «Играть» на заставке: сразу забег или сперва свой экран выбора. */
+    protected void play() {
+        wipe(this::start);
+    }
+
+    /** Свои экраны игры: выбор забега и гараж. */
+    protected void drawSelect() {}
+
+    protected void drawGarage() {}
+
+    /** Программу закрывают прямо сейчас: своё сохранить до рекорда. */
+    protected void stopping() {}
+
     /** Кончик лапы-курсора: картинка и её точка. */
     protected Spr paw() {
         return Art.PAW_CREAM;
@@ -149,6 +162,7 @@ public abstract class Shell {
 
     /** Программу закрывают: сохранить, что успели. */
     public final void leave() {
+        stopping();
         if (running() || screen == Screen.LOST) submit();
     }
 
@@ -222,7 +236,8 @@ public abstract class Shell {
             case TITLE -> {
                 return false;
             }
-            case HELP, RECORDS -> go(Screen.TITLE);
+            case HELP, RECORDS, SELECT -> go(Screen.TITLE);
+            case GARAGE -> go(Screen.SELECT);
             case OVER -> wipe(this::title);
             case LOST -> {}
             default -> pause();
@@ -273,6 +288,8 @@ public abstract class Shell {
             case TITLE -> drawTitle();
             case HELP -> drawHelp();
             case RECORDS -> drawRecords();
+            case SELECT -> drawSelect();
+            case GARAGE -> drawGarage();
             case SUMMARY -> drawSummary();
             case OVER -> drawOver();
             default -> drawPlay();
@@ -353,7 +370,7 @@ public abstract class Shell {
         ui.sprite(logo, (Cam.W - logo.w()) / 2F, Math.round(10 + bob));
         for (int i = 0; i < 12; i++) ui.fill(0, 236 + i * 7, Cam.W, 7, 10 + i * 5 << 24 | 0x22103C);     // снизу темнее — под кнопками
         int y = 236;
-        if (ui.button(Cam.W / 2 - 74, y, 148, 24, host.tr("title.play"), PINK, Art.PLAY)) wipe(this::start);
+        if (ui.button(Cam.W / 2 - 74, y, 148, 24, host.tr("title.play"), PINK, Art.PLAY)) play();
         if (ui.button(Cam.W / 2 - 168, y + 31, 108, 20, host.tr("title.records"), AMBER, null)) go(Screen.RECORDS);
         if (ui.button(Cam.W / 2 - 54, y + 31, 108, 20, host.tr("title.help"), BLUE, null)) go(Screen.HELP);
         if (ui.button(Cam.W / 2 + 60, y + 31, 108, 20, host.tr("title.exit"), GREY, null)) closing = true;

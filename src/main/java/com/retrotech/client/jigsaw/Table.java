@@ -223,6 +223,10 @@ final class Table {
         if (closed) return;
         letGo();
         save();
+        if (net && !b.finished() && b.placed() > 0) {                        // ушли из-за общего стола — можно дособрать и одному
+            JigSave.Game q = JigSave.game(pic, size);
+            if (q == null || q.seed() == b.seed || q.placed() < b.placed()) JigSave.keep(pic, size, b.seed, ms, b.placed(), b.save());
+        }
         closed = true;
         if (mainT != null) mainT.close();
         if (bigT != null) bigT.close();
@@ -531,8 +535,11 @@ final class Table {
             JigSave.forget(key(), size);
             JigSave.together(pic, size);
             if (record) JigNet.daily(day, ms);
-        } else if (net) JigSave.together(pic, size);
-        else record = JigSave.done(pic, size, ms);
+        } else if (net) {
+            JigSave.together(pic, size);
+            JigSave.Game q = JigSave.game(pic, size);
+            if (q != null && q.seed() == b.seed) JigSave.forget(pic, size);
+        } else record = JigSave.done(pic, size, ms);
         JigSave.flush();
         Snd.win();
         for (int i = 0; i < 70; i++) fx.add(new float[] {rnd.nextFloat(), -rnd.nextFloat() * 0.6F, 0.35F + rnd.nextFloat() * 0.5F, rnd.nextFloat() * 6, rnd.nextInt(COLORS.length)});

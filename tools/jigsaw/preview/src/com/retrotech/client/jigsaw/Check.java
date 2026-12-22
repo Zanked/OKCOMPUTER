@@ -78,7 +78,7 @@ final class Check {
                 total += n1;
                 frames++;
                 if (frames > 500) maxNs = Math.max(maxNs, n1);
-                if (net && r.nextInt(3) == 0) {                              // друг тоже ходит
+                if (k.table.net && r.nextInt(3) == 0) {                              // друг тоже ходит
                     int p = r.nextInt(b.n);
                     if (r.nextInt(3) == 0) {
                         JigNet.server.lift(F, ++fs, p, r.nextInt(100) - 50, r.nextInt(80) - 40);
@@ -99,7 +99,7 @@ final class Check {
                     frame(k, g, k.mx, k.my);
                     k.release(k.mx, k.my);
                 } else if (act == 1) k.scroll(r.nextInt(5) - 2);
-                else if (act == 2 && r.nextInt(30) == 0 && !net) t.steal();
+                else if (act == 2 && r.nextInt(30) == 0 && !t.net) t.steal();
                 else if (list.length == 0 && t.hold < 0) {                   // остались только на столе — прибрать
                     var tidy = Table.class.getDeclaredMethod("tidy");
                     tidy.setAccessible(true);
@@ -110,7 +110,7 @@ final class Check {
                     int i = r.nextInt(list.length);
                     int[] c = (int[]) slot.invoke(t, i);
                     int cell = (int) get(t, "cell"), x = c[0] + cell / 2, y = c[1] + cell / 2;
-                    if (x < 0 || y < 0 || x >= g.w || y >= (int) get(t, "ty") + (int) get(t, "th")) {
+                    if (x < 0 || y < (int) get(t, "ty") || x >= g.w || y >= (int) get(t, "ty") + (int) get(t, "th")) {
                         k.scroll(r.nextBoolean() ? -2 : 2);
                         continue;
                     }
@@ -132,7 +132,7 @@ final class Check {
                 int real = 0;
                 for (int p = 0; p < b.n; p++) if (t.b.done(p)) real++;
                 if (real != t.b.placed()) throw new RuntimeException("счёт кусочков " + real + " " + t.b.placed());
-                if (r.nextInt(REOPEN) == 0 && !net) {                           // закрыли и открыли: всё должно остаться
+                if (r.nextInt(REOPEN) == 0) {                           // закрыли и открыли: всё должно остаться
                     int was = t.b.placed();
                     String pic = t.pic, title = t.title;
                     int sz = t.size;
@@ -140,7 +140,7 @@ final class Check {
                     frame(k, g, -9, -9);
                     if (day) k.playDay();
                     else k.play(pic, title, sz);
-                    if (k.table.b.placed() != was && !t.b.finished()) throw new RuntimeException("потерялось " + was + " " + k.table.b.placed() + " раунд " + round + " " + z[0] + "\n" + t.b.save() + "\n" + k.table.b.save() + "\n" + JigSave.game(pic, sz) + "\nседы " + t.b.seed + " " + k.table.b.seed + " " + t.net + " " + k.table.net + " " + pic + " " + sz + " / " + k.table.pic + " " + k.table.size + " действие " + act);
+                    if (net ? k.table.b.placed() < was && !t.b.finished() : k.table.b.placed() != was && !t.b.finished()) throw new RuntimeException("потерялось " + net + was + " " + k.table.b.placed() + " раунд " + round + " " + z[0] + "\n" + t.b.save() + "\n" + k.table.b.save() + "\n" + JigSave.game(pic, sz) + "\nседы " + t.b.seed + " " + k.table.b.seed + " " + t.net + " " + k.table.net + " " + pic + " " + sz + " / " + k.table.pic + " " + k.table.size + " действие " + act);
                     for (int i = 0; i < 5; i++) frame(k, g, -9, -9);
                 }
             }
@@ -151,7 +151,7 @@ final class Check {
             }
             if (day && JigSave.day(JigSave.today()) == 0) throw new RuntimeException("пазл дня не засчитан");
             if (!day && !net && JigSave.best(k.table.pic, k.table.size) == 0) throw new RuntimeException("рекорд не записан");
-            if (net) {
+            if (k.table.net) {
                 for (int i = 0; i < 12; i++) frame(k, g, -9, -9);
                 int put = 0;
                 for (JigRooms.Who w : k.table.who) put += w.put();

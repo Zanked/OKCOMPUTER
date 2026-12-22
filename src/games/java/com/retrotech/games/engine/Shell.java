@@ -240,8 +240,13 @@ public abstract class Shell {
     }
 
     /** Кнопка паузы под левой плашкой. */
-    private static boolean onPause(double x, double y) {
-        return x >= 4 && y >= 29 && x < 26 && y < 49;
+    private boolean onPause(double x, double y) {
+        return x >= 4 && y >= pauseY() - 2 && x < 26 && y < pauseY() + 18;
+    }
+
+    /** Где кнопка паузы: под левой плашкой. */
+    protected int pauseY() {
+        return 31;
     }
 
     public final void step(int d) {
@@ -365,8 +370,8 @@ public abstract class Shell {
     }
 
     protected final void pauseButton() {
-        ui.plate(6, 31, 17, 15, onPause(ui.mx, ui.my) ? 0xE08C7BD8 : 0xBE22183C);
-        ui.sprite(Art.PAUSE, 12, 35);
+        ui.plate(6, pauseY(), 17, 15, onPause(ui.mx, ui.my) ? 0xE08C7BD8 : 0xBE22183C);
+        ui.sprite(Art.PAUSE, 12, pauseY() + 4);
     }
 
     /** Лента с надписью через весь экран: въезжает слева, уезжает вправо. */

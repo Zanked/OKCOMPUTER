@@ -327,6 +327,8 @@ final class Tower {
         c.y = height();
         lost++;
         row = 0;
+        held = null;
+        wait = 0.3F;
         ev.missed(this, c, dir);
     }
 

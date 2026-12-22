@@ -168,7 +168,6 @@ public final class SudokuGame {
         if (won || given[h.cell()] != 0) return;
         remember();
         set(h.cell(), h.digit());
-        hints++;
     }
 
     // ------------------------------------------------------------------ сохранение

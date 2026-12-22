@@ -181,7 +181,7 @@ public final class OsDraw {
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int c = faded(tint);
         if ((c >>> 24) == 0) return;
-        if (t == ATLAS || t == EmojiArt.TEX || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
+        if (t == ATLAS || t == EmojiArt.TEX || t == com.retrotech.client.os.gen.PuzzleAtlas.TEX || Glass.batched(t)) {             // атлас и размытые обои — в общий пакет, одним вызовом
             if (!SpriteBatch.pending()) g.flush();
             SpriteBatch.add(g, t, tw, th, x, y, w, h, u, v, uw, vh, c);
             return;
@@ -258,6 +258,16 @@ public final class OsDraw {
         tint = color;
         sprite(g, s, x, y, scale);
         tint = was;
+    }
+
+    /** Спрайт, растянутый до w x h и окрашенный в color: заливки игр идут одним пакетом с их картинками. */
+    public static void stretch(GuiGraphics g, Sprite s, float x, float y, float w, float h, int color) {
+        if (w <= 0 || h <= 0) return;
+        int c = faded(color);
+        if ((c >>> 24) == 0) return;
+        if (!SpriteBatch.pending()) g.flush();
+        SpriteBatch.add(g, s.tex() != null ? s.tex() : ATLAS, s.tex() != null ? s.size() : OsAtlas.SIZE, s.tex() != null ? s.size() : OsAtlas.SIZE,
+                x, y, w, h, s.u(), s.v(), s.w(), s.h(), c);
     }
 
     public static void glyphCentered(GuiGraphics g, Sprite s, int cx, int cy, int color) {

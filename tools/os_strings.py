@@ -1146,3 +1146,94 @@ S("os.retrotech.disc.gone.t", "Диск вынули", "Disc removed", 112, True
 S("os.retrotech.disc.gone", "Игра закрыта", "The game was closed", 130)
 S("os.retrotech.disc.failed.t", "Диск не читается", "Can't read the disc", 130, True)
 S("os.retrotech.disc.failed", "Подробности в логе игры", "See the game log", 150)
+
+# ---- «Сапёр» и «Судоку» (компьютер и телефон)
+S("os.retrotech.app.mines", "Сапёр", "Mines", 84)
+S("os.retrotech.app.sudoku", "Судоку", "Sudoku", 84)
+S("os.retrotech.phone.app.mines", "Сапёр", "Mines", 32)
+S("os.retrotech.phone.app.sudoku", "Судоку", "Sudoku", 36)
+S("os.retrotech.puzzle.lang", "ru", "en", 40)
+S("os.retrotech.puzzle.menu", "В меню", "Menu", 180)
+S("os.retrotech.puzzle.hint", "Подсказка", "Hint", 180)
+S("os.retrotech.puzzle.again", "Ещё раз", "Play again", 85, True)
+S("os.retrotech.puzzle.levels", "В меню", "Menu", 95, True)
+S("os.retrotech.puzzle.record", "Рекорд!", "Record!", 60, True)
+S("os.retrotech.puzzle.hinted", "подсказок: %s", "hints: %s", 92)
+S("os.retrotech.puzzle.wins", "Побед: %s", "Wins: %s", 100, True)
+S("os.retrotech.puzzle.days", "Дней подряд: %s", "Day streak: %s", 126, True)
+S("os.retrotech.puzzle.sound_on", "Звук включён", "Sound on", 180)
+S("os.retrotech.puzzle.sound_off", "Звук выключен", "Sound off", 180)
+for k, ru, en in (("garden", "Сад", "Garden"), ("ocean", "Море", "Seaside"), ("sakura", "Сакура", "Sakura"), ("night", "Ночной город", "Night city"), ("retro", "Ретро", "Retro")):
+    S(f"os.retrotech.puzzle.theme.{k}", ru, en, 100)
+for k, (ru, en) in enumerate((("января", "January"), ("февраля", "February"), ("марта", "March"), ("апреля", "April"), ("мая", "May"), ("июня", "June"), ("июля", "July"),
+                              ("августа", "August"), ("сентября", "September"), ("октября", "October"), ("ноября", "November"), ("декабря", "December")), 1):
+    S(f"os.retrotech.puzzle.month.{k}", ru, en, 60)
+
+for k, ru, en in (("easy", "Лёгкий", "Easy"), ("medium", "Средний", "Medium"), ("hard", "Сложный", "Hard"), ("daily", "Поле дня", "Daily field")):
+    S(f"os.retrotech.mines.level.{k}", ru, en, 64, True)
+S("os.retrotech.mines.count", "%s котобомб", "%s kitty bombs", 84)
+S("os.retrotech.mines.fair", "Без угадываний", "No guessing", 150)
+S("os.retrotech.mines.dig", "Копать", "Dig", 40)
+S("os.retrotech.mines.flag", "Флажок", "Flag", 40)
+for k, (ru, en) in enumerate((("Мур! Первый ход всегда безопасный.", "Purr! The first move is always safe."),
+                              ("Правая кнопка ставит флажок.", "Right click plants a flag."),
+                              ("Флажки стоят? Нажми на цифру, соседи откроются сами.", "Flags in place? Click the number to open the rest."),
+                              ("Застрял? Лампочка всё объяснит.", "Stuck? The bulb explains the next move."),
+                              ("Поле дня одно на всех: сравни время с друзьями!", "The daily field is the same for everyone. Compare times!"))):
+    S(f"os.retrotech.mines.tip.{k}", ru, en, 400)
+for k, ru, en in (("start", "Копай где угодно: первый ход безопасный.", "Dig anywhere: the first move is safe."),
+                  ("found", "Возле жёлтой цифры все котобомбы уже найдены. Здесь чисто!", "All bombs near the yellow number are found. It's clear here!"),
+                  ("pair", "Сравни две жёлтые цифры: котобомбы у них общие. Здесь чисто!", "Compare the two yellow numbers: they share the bombs. It's clear here!"),
+                  ("rest", "Все котобомбы уже найдены. Здесь чисто!", "Every bomb is found. It's clear here!"),
+                  ("cases", "Как ни расставляй котобомбы, здесь пусто!", "However you place the bombs, this spot is empty!"),
+                  ("risk", "Точно не узнать. Но тут безопаснее всего: риск %s%%.", "No way to be sure. This is the safest spot: %s%% risk."),
+                  ("feel", "Чую лапой: здесь чисто!", "My paw says it's clear here!"),
+                  ("flag", "Этот флажок стоит зря: котобомбы тут нет.", "This flag is wrong: there's no bomb here.")):
+    S(f"os.retrotech.mines.say.{k}", ru, en, 500)
+for k, ru, en in (("record", "Мур! Быстрее ещё не бывало!", "Purr! Your fastest ever!"), ("win0", "Поле чистое! Котобомбы спят.", "All clear! The bombs sleep."),
+                  ("win1", "Мур-мур, отличная работа!", "Purr-fect work!"), ("win2", "Ни одной не разбудили!", "Not a single one woke up!"),
+                  ("lose0", "Бабах! Ничего, бывает.", "Boom! It happens."), ("lose1", "Ой. Кажется, разбудили…", "Oops. Woke one up…"), ("lose2", "Усы опалило! Давай ещё?", "Singed my whiskers! Again?")):
+    S(f"os.retrotech.mines.say.{k}", ru, en, 192, True)
+
+for k, ru, en in (("easy", "Лёгкий", "Easy"), ("medium", "Средний", "Medium"), ("hard", "Сложный", "Hard"), ("expert", "Эксперт", "Expert"), ("daily", "Судоку дня", "Daily sudoku")):
+    S(f"os.retrotech.sudoku.level.{k}", ru, en, 84, True)
+for k, ru, en in (("easy", "для разминки", "a warm-up"), ("medium", "подумать", "a bit of thinking"), ("hard", "нужны пометки", "bring a pencil"), ("expert", "для мудрых котов", "for wise cats")):
+    S(f"os.retrotech.sudoku.about.{k}", ru, en, 100)
+S("os.retrotech.sudoku.check", "Показывать ошибки", "Show mistakes", 160)
+S("os.retrotech.sudoku.cats", "Картинки вместо цифр", "Pictures for digits", 160)
+S("os.retrotech.sudoku.mistakes", "Ошибки", "Mistakes", 180)
+S("os.retrotech.sudoku.and", "и", "and", 40)
+for k, ru, en in (("undo", "Отмена", "Undo"), ("erase", "Стереть", "Erase"), ("notes", "Пометки", "Notes"), ("hint", "Помощь", "Help"), ("place", "Ставь!", "Place it")):
+    S(f"os.retrotech.sudoku.tool.{k}", ru, en, 47)
+S("os.retrotech.sudoku.tip.notes_key", "Пробел или Shift + цифра", "Space or Shift + digit", 180)
+for k, (ru, en) in enumerate((("Мур! В строке, столбце и квадрате цифры не повторяются.", "Purr! No repeats in a row, column or box."),
+                              ("Выбери клетку и жми цифру на клавиатуре.", "Pick a cell and press a digit key."),
+                              ("Пробел включает карандаш для пометок.", "Space switches the pencil for notes."),
+                              ("Трудно? Я объясню следующий ход.", "Hard? I'll explain the next move."),
+                              ("Попробуй с картинками вместо цифр!", "Try it with pictures instead of digits!"))):
+    S(f"os.retrotech.sudoku.tip.{k}", ru, en, 400)
+for k, ru, en in (("naked", "Сюда подходит только %s: всё остальное рядом уже есть.", "Only %s fits here: the rest are already nearby."),
+                  ("box", "В этом квадрате %s помещается только здесь.", "In this box %s fits only here."),
+                  ("row", "В этой строке %s помещается только здесь.", "In this row %s fits only here."),
+                  ("col", "В этом столбце %s помещается только здесь.", "In this column %s fits only here."),
+                  ("locked", "%1$s может быть лишь в жёлтых клетках, дальше по линии нет. Значит, сюда %2$s!", "%1$s must be in the yellow cells, nowhere else on that line. So %2$s goes here!"),
+                  ("pair", "В двух жёлтых клетках стоят %1$s, больше рядом их нет. Значит, сюда %2$s!", "The two yellow cells hold %1$s, so they can't be nearby. So %2$s goes here!"),
+                  ("triple", "В жёлтых клетках стоят %1$s, больше рядом их нет. Значит, сюда %2$s!", "The yellow cells hold %1$s, so they can't be nearby. So %2$s goes here!"),
+                  ("xwing", "%1$s стоит в углах жёлтого прямоугольника, рядом больше нет. Значит, сюда %2$s!", "%1$s sits in the corners of the yellow rectangle. So %2$s goes here!"),
+                  ("xywing", "Из-за трёх жёлтых клеток %1$s тут не бывает. Значит, сюда %2$s!", "The three yellow cells rule out %1$s. So %2$s goes here!"),
+                  ("mistake", "Ой, здесь ошибка. Нажми ещё раз, и я исправлю на %s.", "Oops, a mistake here. Press again and I'll make it %s."),
+                  ("luck", "Очень хитрое место! Поверь котику: сюда %s.", "A very tricky spot! Trust the cat: %s goes here.")):
+    S(f"os.retrotech.sudoku.why.{k}", ru, en, 700)
+for k, (ru, en) in enumerate((("рыбка", "fish"), ("лапка", "paw"), ("клубок", "yarn"), ("молоко", "milk"), ("мышка", "mouse"), ("колокольчик", "bell"), ("сердце", "heart"), ("листик", "leaf"), ("луна", "moon")), 1):
+    S(f"os.retrotech.sudoku.pic.{k}", ru, en, 100)
+for k, ru, en in (("record", "Мур! Это твой рекорд!", "Purr! A new record!"), ("win0", "Всё сошлось! Мур-мур.", "It all adds up! Purr."),
+                  ("win1", "Какая светлая голова!", "What a bright mind!"), ("win2", "Готово! Угости котика рыбкой.", "Done! The cat wants a fish.")):
+    S(f"os.retrotech.sudoku.say.{k}", ru, en, 192, True)
+S("os.retrotech.puzzle.today", "Сегодня", "Today", 52, True)
+S("os.retrotech.puzzle.is_on", "%s: да", "%s: on", 400)
+S("os.retrotech.puzzle.is_off", "%s: нет", "%s: off", 400)
+S("os.retrotech.puzzle.sound", "Звук", "Sound", 60)
+S("os.retrotech.sudoku.put", "Поставить", "Place it", 66, True)
+S("os.retrotech.puzzle.menu_short", "Меню", "Menu", 44, True)
+S("os.retrotech.puzzle.again_short", "Ещё раз", "Again", 48, True)
+S("os.retrotech.mines.tip.touch", "Держи палец на клетке, чтобы поставить флажок.", "Hold a finger on a cell to plant a flag.", 400)

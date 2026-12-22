@@ -1081,10 +1081,12 @@ public final class Game extends Shell implements Race.Events {
 
     private void verdict(Race r) {
         int c = r.course.index, fast = 0;
-        float w = 318F / r.laps - 4 + 4F / r.laps;
+        ui.sprite(medal >= 0 ? Art.MEDAL : Art.CLOCK, 94, 80, medal >= 0 ? mix(METAL[medal], 0xFF000000, 0.12F) : SOFT);
+        float step = 318F / r.laps;
         for (int i = 1; i < r.laps; i++) if (circle(i) < circle(fast)) fast = i;
         for (int i = 0; i < r.laps; i++) {
-            float x = 83 + i * (w + 4), mid = x + w / 2F;
+            int x = Math.round(83 + i * step), w = Math.round(83 + (i + 1) * step) - 4 - x;
+            float mid = x + w / 2F;
             ui.fill(x, 104, w, 30, i == fast ? 0xFFDDF4DC : 0xFFF3EAF6);
             ui.fit(host.tr("lap", i + 1), mid, 109, w - 6, SOFT, 0, false);
             ui.fit(Hud.clock(circle(i)), mid, 121, w - 6, i == fast ? 0xFF2F8A4A : INK, 0, true);
@@ -1558,7 +1560,8 @@ public final class Game extends Shell implements Race.Events {
             boolean my = s.mine(i);
             ui.fill(x, y, 73, 42, my ? 0xFF4A3A8C : 0xFF33265A);
             ui.fill(x, y, 73, 2, View.PAINT[Look.paint(looks[i])]);
-            ui.text(Integer.toString(p + 1), x + 4, y + 8, Hud.PLACE[p], SHADE, true);
+            if (!trial) ui.text(Integer.toString(p + 1), x + 4, y + 8, Hud.PLACE[p], SHADE, true);
+            else if (medal >= 0) ui.sprite(Art.MEDAL, x + 3, y + 6, METAL[medal]);
             ui.sprite(Art.RFACE[Look.coat(looks[i])], x + 14, y + 5);
             String v = trial ? Hud.clock(m.race.karts[i].finish) : m.set.mode() == Mode.CUP ? Integer.toString(m.points[i]) : "+" + m.gain[i];
             ui.text(cut(v, 40, !trial), x + 34, y + 8, GOLD, SHADE, !trial);

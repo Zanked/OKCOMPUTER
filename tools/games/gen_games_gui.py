@@ -149,7 +149,7 @@ S['COVER_6']=pic('cover',174,132,132,88);S['HERO_6']=pic('hero',42,120,420,128);
 for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92),(52,28,112),(34,92,48),(30,76,140))):
     sh=Image.new('RGBA',(210,128),(0,0,0,0))
     for y in range(128):
-        for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(*c,int(255*t*.95)))
+        for x in range(210):t=max(0,min(1,((206-x)/120 if i<5 else (182-x)/104)));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(*c,int(255*t*.95)))
     S[f'SHADE_{i}']=sh
 # ---------------------------------------------------------------- дискета: 2 пикселя на единицу модели
 def disc(shell,label,motif):

@@ -19,8 +19,8 @@ public final class Poster {
         new File(out).mkdirs();
         int ginger = Look.of(0, 0, 0, 1, 0), black = Look.of(1, 1, 1, 0, 1), pink = Look.of(2, 2, 2, 7, 2), grey = Look.of(3, 3, 3, 3, 3), calico = Look.of(4, 7, 4, 5, 5), coal = Look.of(5, 6, 5, 0, 8);
         // камера: отступ, высота, поворот, наклон, угол обзора
-        shot(v, st, out + "/art_race_hero.png", 0, 402, new float[] {0.2F, 1.05F, 0.13F, 0, 34},
-                new Car(ginger, 7.2F, 0.1F, 0.42F, 1, true, false), new Car(black, 9.9F, 2.1F, 0.1F, 0, false, false), new Car(pink, 9.6F, -1.35F, -0.1F, 0, false, false), new Car(grey, 13.4F, -0.62F, 0, 0, false, false), new Car(calico, 15, 3.1F, 0, 0, true, false), new Car(coal, 14.5F, -2.7F, 0, 0, false, false));
+        shot(v, st, out + "/art_race_hero.png", 0, 402, new float[] {0.2F, 1.05F, 0.165F, 0, 34},
+                new Car(ginger, 7.2F, 0.1F, 0.42F, 1, true, false), new Car(black, 9.9F, 2.1F, 0.1F, 0, false, false), new Car(pink, 9.8F, -1.2F, -0.1F, 0, false, false), new Car(grey, 13.4F, -0.55F, 0, 0, false, false), new Car(calico, 15, 3.1F, 0, 0, true, false), new Car(coal, 14.5F, -2.7F, 0, 0, false, false));
         shot(v, st, out + "/art_race_cover.png", 0, 402, new float[] {0.2F, 1.0F, 0, 0, 56},
                 new Car(ginger, 5.7F, 0.1F, 0.42F, 1, true, false), new Car(black, 7.8F, 1.85F, 0.1F, 0, false, false), new Car(pink, 7.6F, -1.4F, -0.1F, 0, false, false), new Car(grey, 11, 0.9F, 0, 0, false, false), new Car(calico, 12, -2.6F, 0, 0, true, false), new Car(coal, 13.5F, 2.4F, 0, 0, false, false));
         shot(v, st, out + "/art_race_thumb.png", 0, 402, new float[] {0.2F, 1.0F, 0, 0, 76},

@@ -246,12 +246,13 @@ final class Hud {
             boolean me = s.mine(i), man = r.kinds[i] == 1;
             Spr f = Art.RFACE[Look.coat(looks[i])];
             int w = 26 + (man && !me ? Math.min(46, width(names[i], false)) + 3 : 0);
-            ui.fill(x, ry, w, 15, me ? 0xC04A3A8C : 0x7022183C);
+            String caught = r.mode == Mode.FISH ? Integer.toString(q.fish) : null;
+            ui.fill(x, ry, w + (caught == null ? 0 : Math.max(width("00", false), width(caught, false)) + 5), 15, me ? 0xD04A3A8C : 0xA422183C);
             ui.fill(x, ry, 2, 15, View.PAINT[Look.paint(looks[i])]);
             ui.text(Integer.toString(q.place + 1), x + 4, ry + 4, q.out ? 0xFF8E82AE : PLACE[Math.min(5, q.place)], SHADE, false);
             ui.sprite(f, x + 10, Math.round(ry), q.out ? 0xFF6A6080 : WHITE);
             if (r.holder == i) ui.sprite(Art.RMODE[4], x + 27, Math.round(ry) + 1);
-            else if (r.mode == Mode.FISH) ui.text(Integer.toString(q.fish), x + 28 + (man && !me ? w - 26 : 0), ry + 4, GOLD, SHADE, false);
+            else if (caught != null) ui.text(caught, x + w + 2, ry + 4, GOLD, SHADE, false);
             if (man && !me) ui.text(cut(names[i], 46, false), x + 28, ry + 4, WHITE, SHADE, false);
         }
     }
@@ -323,7 +324,7 @@ final class Hud {
             ui.fill(rx, ry, w - 16, 24, me ? 0xFFFFE9B0 : py % 2 < 1 ? 0xFFF3EAF6 : 0xFFFAF3EC);
             ui.fill(rx, ry, 3, 24, View.PAINT[Look.paint(looks[i])]);
             int p = Math.round(py);
-            ui.title(Integer.toString(p + 1), rx + 16, ry + 8, 1, PLACE[Math.min(5, p)], INK);
+            if (r.mode != Mode.TRIAL) ui.title(Integer.toString(p + 1), rx + 16, ry + 8, 1, PLACE[Math.min(5, p)], INK);        // один на время — там медаль
             ui.sprite(Art.RFACE[Look.coat(looks[i])], rx + 28, ry + 5);
             ui.text(cut(names[i], 112, true), rx + 50, ry + 8, m.kinds[i] == 1 ? 0xFF7A4A10 : INK, 0, true);
             String v = r.mode == Mode.FISH ? "×" + r.karts[i].fish : r.mode == Mode.KNOCK || r.mode == Mode.BOMB ? host.tr(p0 == 0 ? "table.win" : "table.out") : r.karts[i].done ? clock(r.karts[i].finish) : "—";

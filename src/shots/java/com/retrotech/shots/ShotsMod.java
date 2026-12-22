@@ -261,10 +261,14 @@ public class ShotsMod {
         wait(1.5, () -> key(GLFW.GLFW_KEY_ENTER));
         wait(1.2, () -> shot(id + "_card"));
         step("start " + id, () -> {
+            jerks();
+            long t = System.nanoTime();
             if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+            LOG.info("SHOTS launch {} took {} ms", id, String.format("%.1f", (System.nanoTime() - t) / 1e6));
         });
         until("title", () -> "TITLE".equals(screen()), 10, () -> {});
         wait(3, () -> shot(id + "_title"));
+        step("jerks", () -> jerks("start " + id));
         step("play", () -> click(240, 248));
         if (id.equals("courier")) {                                  // у курьера сперва выбор заезда и гараж
             wait(0.8, () -> shot("courier_select"));
@@ -461,9 +465,13 @@ public class ShotsMod {
         int[] modes = {1, 3, 2, 1, 4, 5};                            // гонка, рыбный дождь, на вылет, гонка, бомбочка, на время
         for (int i = 0; i < 6; i++) {
             int map = i;
-            step("track " + i, () -> race(modes[map], map, 2, 3, false));
+            step("track " + i, () -> {
+                jerks();
+                race(modes[map], map, 2, 3, false);
+            });
             until("go", this::racing, 60, this::autopilot);
             wait(7, () -> shot("race_map" + map));
+            step("jerks", () -> jerks("race_map" + map));
             step("speed", () -> speed("race_map" + map));
             until("measured", () -> measured, 60, () -> {});
             wait(6, () -> shot("race_mapb" + map));
@@ -1182,7 +1190,38 @@ public class ShotsMod {
         });
     }
 
+    // ------------------------------------------------------------------ рывки: самый долгий кадр на отрезке
+    private final float[] spans = new float[8192];
+    private int spanN = -1;
+    private long frameCpu;
+
+    private static long cpu() {
+        return java.lang.management.ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime();
+    }
+
+    private void jerks() {
+        spanN = 0;
+    }
+
+    private void jerks(String name) {
+        if (spanN <= 0) return;
+        float[] a = java.util.Arrays.copyOf(spans, spanN);
+        java.util.Arrays.sort(a);
+        LOG.info("SHOTS jerks {}: frames {}, middle {} ms, longest {} {} {} ms", name, a.length, String.format("%.1f", a[a.length / 2]), String.format("%.1f", a[a.length - 1]),
+                String.format("%.1f", a[Math.max(0, a.length - 2)]), String.format("%.1f", a[Math.max(0, a.length - 3)]));
+        spanN = -1;
+    }
+
     private void frame(RenderFrameEvent.Post e) {
+        if (spanN >= 0 && spanN < spans.length) spans[spanN++] = (cpu() - frameCpu) / 1e6F;
+        try {
+            play();
+        } finally {
+            frameCpu = cpu();                                    // снимки и сама проверка не в счёт
+        }
+    }
+
+    private void play() {
         if (!started) {
             started = true;
             stepAt = System.nanoTime();

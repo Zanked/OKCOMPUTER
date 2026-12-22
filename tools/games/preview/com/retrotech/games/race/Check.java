@@ -585,9 +585,12 @@ public final class Check {
                     Match a = new Match(new Match.Setup(Mode.RACE, c, new byte[] {2, 2, 2, 2, 2, 2}, looks, level, 2, seed * 77L + c), Race.QUIET);
                     byte[] in = new byte[6];
                     int stuck = 0;
+                    int[] idle = new int[6];
                     while (a.phase != Match.Phase.TABLE) {
                         a.step(in, true);
                         for (Kart k : a.race.karts) {
+                            idle[k.seat] = a.race.tick < 240 || k.done || k.out || k.hurt != 0 || k.vac > 0 || k.tube || k.v > 6 ? 0 : idle[k.seat] + 1;
+                            need(idle[k.seat] < 120, "никто не топчется на месте: " + Course.IDS[c] + ", линия " + k.way + ", метр " + k.t * a.race.course.ways[k.way].ds + ", отступ " + k.lat + ", зерно " + seed);
                             if (k.hurt == Kart.FALL && k.hurtT == Race.BACK_T - 1) falls++;
                             if (!Float.isFinite(k.x + k.y + k.z + k.v + k.h)) throw new IllegalStateException("карт улетел в никуда");
                         }

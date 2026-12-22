@@ -322,6 +322,7 @@ final class Course {
         w.curve = new float[n];
         for (int i = 0; i < n; i++) {
             int a = w.at(i - 4), b = w.at(i + 4);
+            if (a == i || b == i) continue;                        // самый край срезки: дальше линии нет
             float ax = w.x[i] + w.rx[i] * lat[i] - w.x[a] - w.rx[a] * lat[a], az = w.z[i] + w.rz[i] * lat[i] - w.z[a] - w.rz[a] * lat[a];
             float bx = w.x[b] + w.rx[b] * lat[b] - w.x[i] - w.rx[i] * lat[i], bz = w.z[b] + w.rz[b] * lat[b] - w.z[i] - w.rz[i] * lat[i];
             float d = ((float) Math.sqrt(ax * ax + az * az) + (float) Math.sqrt(bx * bx + bz * bz)) / 2;

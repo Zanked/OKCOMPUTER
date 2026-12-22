@@ -87,7 +87,7 @@ final class Bot {
         // скорость: в слишком крутой поворот так быстро не войти — отпустить газ, а то и притормозить
         boolean sharp = Math.abs(e) > 0.85F && v > 9 && k.drift == 0;
         float tight = 0;
-        for (float q1 = 2; q1 < v * 0.55F; q1 += 2) tight = Math.max(tight, Math.abs(w.mix(w.curve, w.wrap(k.t + q1 / w.ds))));
+        for (float q1 = 2; q1 < v * 0.55F; q1 += 2) tight = Math.max(tight, Math.abs(curve(c, w, k.t + q1 / w.ds)));
         float most = tight < 0.02F ? 99 : TURN * (k.drift != 0 ? 1.42F : 0.90F) / tight;
         boolean fast = v > most + 0.8F && k.surf() != Course.ICE && !k.air;
         if (!sharp && !fast) in |= GAS;
@@ -104,6 +104,12 @@ final class Bot {
         if (level > 0 && k.air && k.ramped && k.trick == 0 && k.airT == 4 + k.seat % 4 && (level == 2 || r.random(2) == 0)) in |= DRIFT;
         else if (k.air && k.ramped) in &= ~DRIFT;
         return in | items(s, bend);
+    }
+
+    /** Крутизна впереди; срезка кончилась — смотрим уже на дорогу за ней. */
+    private static float curve(Course c, Way w, float t) {
+        if (w.closed || t <= w.n - 1) return w.mix(w.curve, w.wrap(t));
+        return c.main.mix(c.main.curve, c.main.wrap((w.b + (t - w.n + 1) * w.ds) / c.main.ds));
     }
 
     /** Руль — это нажатия: выбрать то, что ближе подведёт его к нужному положению. */

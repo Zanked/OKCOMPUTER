@@ -1,0 +1,479 @@
+#l b1|Свободнее|Техника, игры, архитектура, дизайн: говорим о том, что интересно
+#u hardware|Компьютер изнутри|Процессор, память и кто всё это собирает|headset
+w hardware=железо (компьютера);processor=процессор;memory=память;motherboard=материнская плата;graphics card=видеокарта;hard drive=жёсткий диск;power supply=блок питания;fan=вентилятор;cable=кабель;port=разъём;device=устройство;chip=микросхема;case=корпус;storage=хранилище;performance=производительность;overheat=перегреваться;plug in=подключать к сети;replace=заменять;repair=ремонтировать;connect=соединять;support=поддерживать;store=хранить;powerful=мощный;latest=новейший;built-in=встроенный;component=деталь;upgrade=улучшать;warranty=гарантия
+s The computer is made of many components.=Компьютер состоит из множества деталей.
+s Data is stored on the hard drive.=Данные хранятся на жёстком диске.
+s This chip is produced in Taiwan.=Эта микросхема производится на Тайване.
+s The fan cools the processor.=Вентилятор охлаждает процессор.
+s My laptop overheats when I play games.=Мой ноутбук перегревается, когда я играю.
+s I need a more powerful graphics card.=Мне нужна видеокарта помощнее.
+s Make sure the cable is plugged in.=Убедись, что кабель подключён.
+s How much memory does it have?=Сколько в нём памяти?
+s The case is easily opened.=Корпус легко открывается.
+s This port is used for charging.=Этот разъём используется для зарядки.
+s The warranty has already ended.=Гарантия уже закончилась.
+s It is cheaper to upgrade than to buy a new one.=Дешевле улучшить, чем купить новый.
+r Пассив: что с этим делают|Важен предмет, а не кто это делает: Phones are made in China.|Am, is, are + третья форма: is used, are produced.|Кто именно — через by: It is designed by engineers.|Отрицание: It isn't used anymore.|Вопрос: How is it made?
+g These chips {are made/make/are making} in Korea.=Эти чипы делают в Корее.
+g The file {is saved/saves/is save} automatically.=Файл сохраняется автоматически.
+g How {is it made/does it made/it is made}?=Как это сделано?
+g The program is used {by/with/from} designers.=Программой пользуются дизайнеры.
+g Old phones {aren't produced/don't produced/not produced} anymore.=Старые телефоны больше не производят.
+t Чистка
+A: My computer sounds like a plane.=Мой компьютер гудит как самолёт.
+B: Let me look inside. Oh!=Дай загляну внутрь. Ого!
+A: Is the fan broken?=Вентилятор сломался?
+B: No. It is covered with orange hair.=Нет. Он весь в рыжей шерсти.
+A: I sleep on it. It is warm there.=Я на нём сплю. Там тепло.
+B: Now I know why it overheats.=Теперь понятно, почему он перегревается.
+? Почему компьютер шумит?|Вентилятор в шерсти|Он старый|Внутри вода
+? Почему кот спит на компьютере?|Там тепло|Там тихо|Он его охраняет
+#u games|Видеоигры|Жанры, механики и любимые моменты|gamepad
+w genre=жанр;strategy=стратегия;puzzle=головоломка;racing game=гонки;role-playing game=ролевая игра;multiplayer=многопользовательский;character=персонаж;quest=задание;boss=босс;weapon=оружие;health=здоровье;enemy=враг;ally=союзник;graphics=графика;storyline=сюжет;soundtrack=звуковая дорожка;save=сохранять;load=загружать;defeat=побеждать;complete=проходить до конца;unlock=открывать (доступ);skip=пропускать;controller=геймпад;difficulty=сложность;achievement=достижение;addictive=затягивающий;challenging=непростой;beginner=новичок
+s I have played this game for three years.=Я играю в эту игру три года.
+s I finished it last weekend.=Я прошёл её на прошлых выходных.
+s Have you unlocked the last level yet?=Ты уже открыл последний уровень?
+s The storyline is better than the graphics.=Сюжет лучше графики.
+s She has never lost to a boss.=Она ни разу не проиграла боссу.
+s It has been popular since 2011.=Она популярна с 2011 года.
+s Did you save before the fight?=Ты сохранился перед боем?
+s This puzzle is really challenging.=Эта головоломка очень непростая.
+s I prefer strategy to racing games.=Я предпочитаю стратегии гонкам.
+s The enemy has more health than us.=У врага больше здоровья, чем у нас.
+s Don't skip the first dialogue.=Не пропускай первый диалог.
+s The game was so addictive that I forgot to eat.=Игра так затянула, что я забыл поесть.
+r Present Perfect или Past Simple|Past Simple — закончилось, известно когда: I played it in 2020.|Present Perfect — связь с сейчас: I have played it for two years (и играю).|For — сколько длится: for a week. Since — с какого момента: since Monday.|Yesterday, ago, last week — только Past Simple.|Когда? — When did you play?, не have you played.
+g I {have known/know/knew} her for ten years.=Я знаю её десять лет.
+g We {played/have played/play} it yesterday.=Мы играли в неё вчера.
+g He has been a gamer {since/for/from} 2015.=Он геймер с 2015 года.
+g She has lived here {for/since/during} six months.=Она живёт здесь полгода.
+g When {did you start/have you started/you started}?=Когда ты начал?
+t Последний босс
+A: I have tried to beat this boss for two days.=Я два дня пытаюсь победить этого босса.
+B: What have you tried?=Что ты пробовал?
+A: Swords, bows, magic, everything.=Мечи, луки, магию — всё.
+B: Have you talked to him?=А поговорить с ним пробовал?
+A: Talked? He is a dragon!=Поговорить? Он же дракон!
+B: Press the green button. See? He wants tea.=Нажми зелёную кнопку. Видишь? Он хочет чаю.
+A: Two days of my life...=Два дня моей жизни...
+? Сколько кот сражается с боссом?|Два дня|Два часа|Неделю
+? Как надо было победить?|Поговорить|Взять лук|Убежать
+#u house|Архитектура: строим дом|От фундамента до крыши|helmet
+w architecture=архитектура;architect=архитектор;foundation=фундамент;roof=крыша;ceiling=потолок;column=колонна;arch=арка;staircase=лестница (в доме);balcony=балкон;basement=подвал;brick=кирпич;concrete=бетон;steel=сталь;beam=балка;tower=башня;castle=замок;skyscraper=небоскрёб;floor=этаж;entrance=вход;construction site=стройка;engineer=инженер;design=проектировать;construct=сооружать;destroy=разрушать;ancient=древний;height=высота;solid=прочный;storey=этаж (здания)
+s The castle was built in the twelfth century.=Замок построили в двенадцатом веке.
+s The bridge was designed by a young engineer.=Мост спроектировал молодой инженер.
+s The old tower was destroyed by fire.=Старую башню уничтожил пожар.
+s The foundation must be solid.=Фундамент должен быть прочным.
+s This skyscraper has ninety floors.=В этом небоскрёбе девяносто этажей.
+s Concrete is stronger than brick.=Бетон прочнее кирпича.
+s When was the museum opened?=Когда открыли музей?
+s The roof was made of wood.=Крыша была сделана из дерева.
+s The architect forgot about the stairs.=Архитектор забыл про лестницу.
+s Steel beams hold the ceiling.=Стальные балки держат потолок.
+s The entrance is decorated with columns.=Вход украшен колоннами.
+s Ancient builders had no computers.=У древних строителей не было компьютеров.
+r Пассив в прошлом: было построено|Was или were + третья форма: The house was built in 1900.|Неправильные: build — built, make — made, break — broken.|Кто сделал — by: by a famous architect.|Вопрос: When was it built?|После must и can — be: It must be repaired.
+g The tower {was built/built/was build} in 1889.=Башню построили в 1889 году.
+g The windows {were broken/was broken/broke} by the storm.=Окна разбила буря.
+g When {was it opened/did it opened/it was opened}?=Когда его открыли?
+g The house was designed {by/from/with} my uncle.=Дом спроектировал мой дядя.
+g The roof must {be repaired/repaired/to repair}.=Крышу нужно починить.
+t Дом мечты
+A: I designed the perfect house for a cat.=Я спроектировал идеальный дом для кота.
+B: Why are there forty windows?=Почему здесь сорок окон?
+A: To watch birds, of course.=Чтобы смотреть на птиц, конечно.
+B: And there is no front door.=И нет входной двери.
+A: Doors are always closed. I hate them.=Двери вечно закрыты. Ненавижу их.
+B: Then how do guests come in?=А как войдут гости?
+A: What guests?=Какие гости?
+? Зачем дому сорок окон?|Смотреть на птиц|Для света|Для красоты
+? Чего нет в доме?|Двери|Крыши|Кухни
+#u design|Дизайн: цвет, форма, шрифт|Почему одно красиво, а другое нет|paint
+w designer=дизайнер;shape=форма;font=шрифт;layout=макет;background=фон;contrast=контраст;shade=оттенок;texture=текстура;balance=равновесие;symbol=символ;logo=логотип;brand=бренд;sketch=набросок;draft=черновик;creative=творческий;elegant=элегантный;ugly=уродливый;stylish=стильный;detail=деталь;edge=край;margin=поле (страницы);align=выравнивать;combine=сочетать;attract=привлекать;improve=улучшать;express=выражать;harmony=гармония;feedback=отзыв
+s A designer is a person who solves problems.=Дизайнер — это человек, который решает проблемы.
+s This is the logo that I drew yesterday.=Это логотип, который я нарисовал вчера.
+s The font is hard to read.=Этот шрифт трудно читать.
+s Contrast attracts attention.=Контраст привлекает внимание.
+s I like colours which are calm and warm.=Мне нравятся спокойные и тёплые цвета.
+s Leave more space around the text.=Оставьте больше места вокруг текста.
+s It is only a sketch.=Это всего лишь набросок.
+s Good design is almost invisible.=Хороший дизайн почти незаметен.
+s The background is too bright.=Фон слишком яркий.
+s We asked users for feedback.=Мы попросили у пользователей отзывы.
+s Simple shapes are easy to remember.=Простые формы легко запомнить.
+s The detail that you removed was important.=Деталь, которую ты убрал, была важной.
+r Who, which, that: который|О людях — who: the man who called.|О вещах — which: the font which I like.|That подходит и людям, и вещам.|Where — где, whose — чей: the house where I live, a girl whose cat is lost.|That можно убрать, если дальше стоит другое лицо: the logo I drew.
+g The woman {who/which/whose} lives here is an artist.=Женщина, которая живёт здесь, — художница.
+g This is the picture {that/who/where} I like.=Это картина, которая мне нравится.
+g The shop {where/which/who} I buy paper is closed.=Магазин, где я покупаю бумагу, закрыт.
+g A boy {whose/who/which} dog is lost called us.=Нам позвонил мальчик, у которого пропала собака.
+g The colours {we chose/which we chose them/who we chose} are too dark.=Цвета, которые мы выбрали, слишком тёмные.
+t Логотип
+A: Here is the logo that you asked for.=Вот логотип, который вы просили.
+B: It's just a circle.=Это просто круг.
+A: It's a very expressive circle.=Это очень выразительный круг.
+B: Could you make it bigger?=Можете сделать его побольше?
+A: Everybody says that.=Все так говорят.
+B: And add a cat?=И добавить кота?
+A: The circle IS a cat. A sleeping one.=Круг и ЕСТЬ кот. Спящий.
+? Что нарисовал дизайнер?|Круг|Кота с хвостом|Букву
+? Что круг означает?|Спящего кота|Солнце|Тарелку
+#u work|Работа|Профессии, офис и график|tie
+w career=карьера;salary=зарплата;office=офис;boss=начальник;colleague=коллега;company=компания;manager=менеджер;employee=сотрудник;experience=опыт;skill=навык;deadline=срок сдачи;shift=смена;part-time=на полставки;full-time=на полный день;remote work=удалённая работа;lawyer=юрист;accountant=бухгалтер;journalist=журналист;electrician=электрик;scientist=учёный;earn=зарабатывать;hire=нанимать;quit=увольняться;manage=управлять;responsible=ответственный;stressful=нервный;rewarding=приносящий удовлетворение;report=отчёт
+s I used to work in an office.=Раньше я работал в офисе.
+s She earns more than her boss.=Она зарабатывает больше своего начальника.
+s He quit his job last month.=Он уволился в прошлом месяце.
+s The deadline is on Friday.=Срок сдачи — пятница.
+s I work from home three days a week.=Три дня в неделю я работаю из дома.
+s We are looking for a new manager.=Мы ищем нового менеджера.
+s My job is stressful but rewarding.=Моя работа нервная, но приносит удовлетворение.
+s What do you do for a living?=Кем вы работаете?
+s I'm responsible for reports.=Я отвечаю за отчёты.
+s My colleagues are very friendly.=Мои коллеги очень дружелюбные.
+s Did you use to work at night?=Ты раньше работал по ночам?
+s They hired ten people this year.=В этом году они наняли десять человек.
+r Used to: раньше было, теперь нет|Used to + глагол: I used to smoke. — Раньше я курил.|Вопрос и отрицание без d: Did you use to...? I didn't use to...|Не путай: be used to + ing — привык: I am used to getting up early.|Get used to — привыкать: You'll get used to it.|Used to — только о прошлом, о настоящем говорим usually.
+g I {used to/use to/am used to} live in a small town.=Раньше я жил в маленьком городе.
+g Did you {use to/used to/using to} play chess?=Ты раньше играл в шахматы?
+g I'm used to {working/work/worked} at night.=Я привык работать по ночам.
+g She didn't {use to/used to/uses to} like cats.=Раньше она не любила котов.
+g I {usually/used to/use to} drink tea now.=Сейчас я обычно пью чай.
+t Удалённая работа
+A: I used to work in an office.=Раньше я работал в офисе.
+B: And now?=А теперь?
+A: Now I work from home. From a box.=Теперь из дома. Из коробки.
+B: What do you do?=Чем занимаешься?
+A: I walk across keyboards during video calls.=Хожу по клавиатурам во время видеозвонков.
+B: Is it a real job?=Это настоящая работа?
+A: Millions of cats do it for free. I'm a professional.=Миллионы котов делают это бесплатно. А я профессионал.
+? Откуда работает кот?|Из коробки|Из офиса|Из кафе
+? В чём его работа?|Ходить по клавиатуре|Отвечать на письма|Писать отчёты
+#u interview|Собеседование|Рассказываем о себе уверенно|tie
+w interview=собеседование;candidate=кандидат;resume=резюме;strength=сильная сторона;weakness=слабая сторона;degree=диплом;course=курс;knowledge=знания;ability=способность;opportunity=возможность;position=должность;team player=командный игрок;goal=цель;apply for=подавать заявку на;introduce=представлять;describe=описывать;achieve=достигать;develop=развивать;solve=решать (проблему);confident=уверенный;nervous=взволнованный;honest=честный;motivated=мотивированный;punctual=пунктуальный;polite=вежливый;recently=недавно;currently=в настоящее время;successful=успешный
+s I have been working here since May.=Я работаю здесь с мая.
+s How long have you been learning English?=Как давно ты учишь английский?
+s Tell me about yourself.=Расскажите о себе.
+s My main strength is patience.=Моя главная сильная сторона — терпение.
+s Why do you want this job?=Почему вы хотите эту работу?
+s I have been looking for a job for a month.=Я уже месяц ищу работу.
+s She has achieved a lot recently.=Недавно она многого достигла.
+s I'm a little nervous.=Я немного волнуюсь.
+s Where do you see yourself in five years?=Кем вы видите себя через пять лет?
+s I'm good at solving problems.=Я хорошо решаю проблемы.
+s He applied for three positions.=Он подал заявку на три должности.
+s We will call you next week.=Мы позвоним вам на следующей неделе.
+r Present Perfect Continuous: уже давно делаю|Have been + ing: действие началось раньше и всё ещё идёт.|I have been waiting for an hour. — Я жду уже час.|Важен процесс: I've been painting (весь в краске).|Важен итог: I have painted the wall (стена готова).|Know, be, have так не говорят: I have known him for years.
+g I have been {waiting/wait/waited} for an hour.=Я жду уже час.
+g She {has been studying/is studying/studies} since morning.=Она занимается с самого утра.
+g How long {have you been working/are you working/do you work} here?=Как давно вы здесь работаете?
+g I {have known/have been knowing/know} him for years.=Я знаю его много лет.
+g They have been talking {for/since/from} two hours.=Они разговаривают уже два часа.
+t Кандидат
+A: Tell me about your experience.=Расскажите о своём опыте.
+B: I've been catching mice for ten years.=Я ловлю мышей уже десять лет.
+A: How many have you caught?=Сколько вы поймали?
+B: None. But I have been trying very hard.=Ни одной. Но я очень стараюсь.
+A: What are your weaknesses?=Ваши слабые стороны?
+B: Boxes. And lasers.=Коробки. И лазеры.
+A: At least you are honest. You're hired!=Хотя бы честно. Вы приняты!
+? Сколько мышей поймал кот?|Ни одной|Десять|Сто
+? За что его взяли на работу?|За честность|За опыт|За диплом
+#u money|Деньги|Копим, тратим и мечтаем|coin
+w budget=бюджет;loan=кредит;debt=долг;savings=сбережения;income=доход;rent=аренда;tax=налог;fee=плата;coin=монета;wallet=кошелёк;withdraw=снимать (деньги);deposit=вносить;transfer=переводить;afford=позволить себе;owe=быть должным;invest=вкладывать;waste=тратить впустую;lottery=лотерея;millionaire=миллионер;rich=богатый;poor=бедный;generous=щедрый;greedy=жадный;worth=стоящий;value=ценность;bargain=выгодная покупка;insurance=страховка;exchange rate=курс обмена
+s If I had a million, I would travel the world.=Если бы у меня был миллион, я бы объездил весь мир.
+s What would you do if you won the lottery?=Что бы ты сделал, если бы выиграл в лотерею?
+s I can't afford a new car.=Я не могу позволить себе новую машину.
+s You owe me ten coins.=Ты должен мне десять монет.
+s Don't waste your money.=Не трать деньги зря.
+s If I were you, I would save more.=На твоём месте я бы больше копил.
+s The rent is too high.=Аренда слишком дорогая.
+s She invested her savings in a bakery.=Она вложила сбережения в пекарню.
+s Is it worth the price?=Это стоит своих денег?
+s He is rich but not generous.=Он богат, но не щедр.
+s I'd like to withdraw some cash.=Я хотел бы снять наличные.
+s I would buy it if it were cheaper.=Я бы купил это, будь оно дешевле.
+r Second Conditional: если бы|Мечты и фантазии: If I had money, I would buy a boat.|После if — прошедшее время, в другой части — would.|Это не о прошлом, а о нереальном сейчас.|If I were you... — на твоём месте (were для всех лиц).|Could = смог бы: If I had wings, I could fly.
+g If I {had/have/would have} more time, I would read more.=Будь у меня больше времени, я бы больше читал.
+g If I were you, I {would take/will take/took} it.=На твоём месте я бы это взял.
+g What {would you do/will you do/do you do} if you were rich?=Что бы ты делал, если бы был богат?
+g If he {knew/knows/would know} the answer, he would tell us.=Если бы он знал ответ, он бы нам сказал.
+g I would help you if I {could/can/will}.=Я бы помог, если бы мог.
+t Миллион рыбок
+A: If I had a million fish, I would be happy.=Будь у меня миллион рыбок, я был бы счастлив.
+B: Where would you keep them?=Где бы ты их держал?
+A: In a bank.=В банке.
+B: Banks don't take fish.=Банки не принимают рыбу.
+A: Then I would open my own bank.=Тогда я открыл бы свой банк.
+B: And what would you do first?=И что бы ты сделал первым делом?
+A: I would eat all the savings.=Съел бы все сбережения.
+? О чём мечтает кот?|О миллионе рыбок|О большом доме|О путешествии
+? Что стало бы со сбережениями?|Он бы их съел|Он бы их вложил|Их бы украли
+#u ecology|Экология|Как не испортить планету|hat
+w environment=окружающая среда;pollution=загрязнение;planet=планета;climate=климат;waste=отходы;rubbish=мусор;plastic=пластик;recycle=перерабатывать;reuse=использовать повторно;reduce=сокращать;energy=энергия;solar panel=солнечная панель;wind turbine=ветряк;species=вид (животных);extinct=вымерший;endangered=под угрозой исчезновения;global warming=глобальное потепление;melt=таять;flood=наводнение;drought=засуха;harm=вред;damage=повреждать;natural=природный;harmful=вредный;renewable=возобновляемый;resource=ресурс;soil=почва;protect=охранять
+s We should recycle more plastic.=Нам стоит больше перерабатывать пластик.
+s The ice is melting faster every year.=Лёд с каждым годом тает быстрее.
+s If you heat ice, it melts.=Если нагреть лёд, он тает.
+s Solar panels produce clean energy.=Солнечные панели дают чистую энергию.
+s Many species are endangered.=Многие виды находятся под угрозой.
+s Reuse your bags instead of buying new ones.=Используй сумки повторно, а не покупай новые.
+s The river was polluted by a factory.=Реку загрязнил завод.
+s Turn off the lights to save energy.=Выключай свет, чтобы экономить энергию.
+s Plants die if they don't get water.=Растения погибают без воды.
+s Not only cars cause pollution.=Загрязнение вызывают не только машины.
+s Because of the drought, prices went up.=Из-за засухи цены выросли.
+s Small habits make a big difference.=Маленькие привычки много меняют.
+r Zero Conditional: всегда так|Законы и факты: If you heat ice, it melts.|В обеих частях — настоящее время.|Вместо if можно when: When it rains, the grass gets wet.|Причина: because + предложение, because of + предмет.|Цель: to + глагол: I came to help. — Я пришёл, чтобы помочь.
+g If you mix blue and yellow, you {get/will got/got} green.=Если смешать синий и жёлтый, получится зелёный.
+g Water boils if you {heat/heated/will heat} it.=Вода закипает, если её нагреть.
+g We stayed home {because of/because/that's why} the storm.=Мы остались дома из-за бури.
+g I turned it off {to save/for save/saving} energy.=Я выключил его, чтобы сэкономить энергию.
+g She was late {because/because of/so} she missed the bus.=Она опоздала, потому что не успела на автобус.
+t Сортировка
+A: Paper goes here, plastic goes there.=Бумагу сюда, пластик туда.
+B: And this box?=А эту коробку?
+A: Paper.=К бумаге.
+B: No! You can't throw it away!=Нет! Её нельзя выбрасывать!
+A: Why not?=Почему?
+B: I reuse it. Every day. It's my house.=Я использую её повторно. Каждый день. Это мой дом.
+A: That is the best example of recycling.=Вот лучший пример переработки.
+? Почему нельзя выбросить коробку?|В ней живёт кот|Она пластиковая|Она дорогая
+? Куда идёт бумага?|В отдельный бак|В один бак с пластиком|В печку
+#u worldfood|Кухни мира|Пробуем и описываем вкус|chef
+w cuisine=кухня (народа);dish=блюдо;meal=приём пищи;snack=перекус;dessert=десерт;starter=закуска;sauce=соус;noodles=лапша;seafood=морепродукты;beef=говядина;pork=свинина;lamb=баранина;mushroom=гриб;strawberry=клубника;grape=виноград;nut=орех;spice=пряность;raw=сырой;grilled=на гриле;roasted=запечённый;bitter=горький;crispy=хрустящий;juicy=сочный;tasty=вкусный;vegetarian=вегетарианец;portion=порция;order=заказывать;swallow=глотать
+s He told me that the food was amazing.=Он сказал мне, что еда была потрясающая.
+s Have you ever tried raw fish?=Ты когда-нибудь пробовал сырую рыбу?
+s This sauce tastes bitter.=Этот соус горький на вкус.
+s I'm allergic to nuts.=У меня аллергия на орехи.
+s The chicken is crispy outside and juicy inside.=Курица хрустящая снаружи и сочная внутри.
+s What do you recommend for dessert?=Что посоветуете на десерт?
+s She doesn't eat meat, she's a vegetarian.=Она не ест мяса, она вегетарианка.
+s The portions here are huge.=Порции здесь огромные.
+s This dish comes from Italy.=Это блюдо родом из Италии.
+s The soup smells better than it tastes.=Суп пахнет лучше, чем он на вкус.
+s Could we order two starters to share?=Можно заказать две закуски на всех?
+s It looks strange but it's tasty.=Выглядит странно, но вкусно.
+r Taste, look, smell + какой|После глаголов чувств — прилагательное, а не наречие.|The cake tastes sweet. You look tired. It sounds great.|Не tastes sweetly!|Look like + предмет: It looks like a cloud.|Так же: feel soft, smell bad, seem strange.
+g This soup {tastes good/tastes well/is tasting well}.=Этот суп вкусный.
+g You {look tired/look tiredly/are looking like tired}.=Ты выглядишь уставшим.
+g It {looks like/looks/looks as} a cat.=Это похоже на кота.
+g The idea sounds {great/greatly/like great}.=Идея звучит отлично.
+g The blanket feels {soft/softly/softness}.=Одеяло мягкое на ощупь.
+t Суши
+A: What is this dish?=Что это за блюдо?
+B: Sushi. Rice with raw fish.=Суши. Рис с сырой рыбой.
+A: Raw fish? People pay for raw fish?=Сырая рыба? Люди платят за сырую рыбу?
+B: Yes, and quite a lot.=Да, и немало.
+A: I have been eating it for free all my life.=А я всю жизнь ем её бесплатно.
+B: So you are a gourmet.=Значит, ты гурман.
+A: I always knew it.=Я всегда это знал.
+? Чему удивился кот?|Люди платят за сырую рыбу|Рис холодный|Порции маленькие
+? Кем его назвали?|Гурманом|Поваром|Вором
+#u people|Характер и чувства|Какие бывают люди|bow
+w personality=характер;friendly=дружелюбный;shy=застенчивый;brave=храбрый;lazy=ленивый;clever=умный;stupid=глупый;patient=терпеливый;stubborn=упрямый;selfish=эгоистичный;reliable=надёжный;cheerful=весёлый;curious=любопытный;jealous=ревнивый;proud=гордый;calm=спокойный;bored=скучающий;surprised=удивлённый;disappointed=разочарованный;embarrassed=смущённый;annoying=раздражающий;frightened=испуганный;confusing=запутанный;relaxed=расслабленный;mood=настроение;trust=доверять;behave=вести себя;character trait=черта характера
+s The film was boring, so I was bored.=Фильм был скучный, и мне было скучно.
+s Cats are curious by nature.=Коты любопытны от природы.
+s I'm interested in history.=Мне интересна история.
+s She was disappointed with the results.=Она была разочарована результатами.
+s Don't be so stubborn!=Не будь таким упрямым!
+s He is the most reliable person I know.=Он самый надёжный человек из всех, кого я знаю.
+s The rules are a bit confusing.=Правила немного запутанные.
+s I was surprised to see him there.=Я удивился, увидев его там.
+s She is too shy to sing.=Она слишком стеснительная, чтобы петь.
+s I'm proud of you.=Я тобой горжусь.
+s He is in a bad mood today.=Он сегодня не в настроении.
+s You can trust her.=Ей можно доверять.
+r Bored или boring?|-ing — какой предмет или человек: a boring film, an interesting book.|-ed — что чувствует человек: I am bored, she is interested.|I'm boring значит «я зануда», а I'm bored — «мне скучно».|Интересуюсь чем-то: interested in, боюсь: afraid of, горжусь: proud of.|Злюсь на кого-то: angry with.
+g The lesson was {boring/bored/bore}.=Урок был скучный.
+g I'm {bored/boring/bore}. Let's go out.=Мне скучно. Пойдём погуляем.
+g She is interested {in/on/about} art.=Она интересуется искусством.
+g The news was {surprising/surprised/surprise}.=Новость была удивительной.
+g He is afraid {of/from/with} dogs.=Он боится собак.
+t Психолог
+A: I'm worried about my personality.=Меня беспокоит мой характер.
+B: Why? Describe yourself.=Почему? Опишите себя.
+A: I'm lazy, stubborn and selfish.=Я ленивый, упрямый и эгоистичный.
+B: Anything good?=А что-нибудь хорошее?
+A: I'm curious and very handsome.=Я любопытный и очень красивый.
+B: Congratulations. You are a perfectly normal cat.=Поздравляю. Вы совершенно нормальный кот.
+? Какую хорошую черту назвал кот?|Любопытство|Храбрость|Терпение
+? Что решил психолог?|Кот нормальный|Коту нужен отдых|Кот грустит
+#u relations|Отношения|Фразовые глаголы о людях|heart
+w relationship=отношения;get on with=ладить с;fall out=ссориться;make up=мириться;go out with=встречаться с;break up=расставаться;grow up=вырастать;look after=заботиться о;look forward to=ждать с нетерпением;give up=сдаваться;turn up=появиться;let down=подвести;put up with=терпеть;run into=случайно встретить;couple=пара;partner=партнёр;argue=спорить;apologize=извиняться;forgive=прощать;support=поддержка;secret=секрет;lie=лгать;truth=правда;respect=уважение;share=разделять;close friend=близкий друг;propose=делать предложение;engaged=помолвленный
+s I get on well with my brother.=Я хорошо лажу с братом.
+s They broke up last summer.=Они расстались прошлым летом.
+s Never give up!=Никогда не сдавайся!
+s I'm looking forward to seeing you.=С нетерпением жду нашей встречи.
+s Who looks after your cat?=Кто присматривает за твоим котом?
+s We fell out, but then made up.=Мы поссорились, но потом помирились.
+s I grew up in a small village.=Я вырос в маленькой деревне.
+s You can always count on me.=На меня всегда можно положиться.
+s He apologized for being late.=Он извинился за опоздание.
+s I ran into an old friend yesterday.=Вчера я случайно встретил старого друга.
+s Don't let me down.=Не подведи меня.
+s I can't put up with this noise.=Я не могу терпеть этот шум.
+r Фразовые глаголы|Глагол + маленькое слово = новый смысл: give — давать, give up — сдаваться.|Одни можно разделить: turn the light off = turn off the light.|Местоимение ставим внутрь: turn it off, не turn off it.|Другие неразделимы: look after him.|Учи их целиком, как одно слово.
+g Don't give {up/off/out}!=Не сдавайся!
+g It's dark. Turn {it on/on it/on}.=Темно. Включи его.
+g She looks {after/for/at} her little sister.=Она заботится о младшей сестре.
+g I'm looking forward to {meeting/meet/met} you.=С нетерпением жду встречи с вами.
+g We ran {into/over/after} our teacher in the shop.=Мы случайно встретили учителя в магазине.
+t Ссора
+A: I'm not talking to the dog anymore.=Я больше не разговариваю с собакой.
+B: Did you fall out again?=Опять поссорились?
+A: He ate my food!=Он съел мою еду!
+B: But yesterday you ate his.=Но вчера ты съел его.
+A: That was different. I was hungry.=Это другое. Я был голоден.
+B: Come on, make up with him.=Ну же, помирись с ним.
+A: Fine. But he apologizes first.=Ладно. Но пусть он извинится первым.
+? Из-за чего поссорились?|Из-за еды|Из-за игрушки|Из-за шума
+? Чего ждёт кот?|Извинений|Подарка|Новой еды
+#u science|Наука и опыты|Гипотезы, пробирки и удивительные факты|lab
+w experiment=эксперимент;research=исследование;theory=теория;evidence=доказательства;result=результат;discovery=открытие;invention=изобретение;laboratory=лаборатория;chemistry=химия;physics=физика;biology=биология;cell=клетка;gravity=сила тяжести;liquid=жидкость;gas=газ;substance=вещество;microscope=микроскоп;formula=формула;method=метод;prove=доказывать;discover=открывать, обнаруживать;invent=изобретать;observe=наблюдать;weigh=весить;increase=увеличиваться;decrease=уменьшаться;accurate=точный;curiosity=любопытство
+s Scientists have discovered a new planet.=Учёные открыли новую планету.
+s The telephone was invented in 1876.=Телефон изобрели в 1876 году.
+s We need more evidence.=Нам нужно больше доказательств.
+s It might be a mistake.=Это может быть ошибкой.
+s Water is a liquid.=Вода — это жидкость.
+s The results are not accurate.=Результаты неточные.
+s It can't be true!=Не может быть, чтобы это была правда!
+s He must be a genius.=Он, наверное, гений.
+s The experiment proved the theory.=Эксперимент доказал теорию.
+s The temperature is increasing slowly.=Температура медленно растёт.
+s Curiosity is the engine of science.=Любопытство — двигатель науки.
+s How much does this gas weigh?=Сколько весит этот газ?
+r Must, might, can't: насколько я уверен|Must be — почти уверен, что да: She must be tired.|Might, may, could be — возможно: It might rain.|Can't be — уверен, что нет: It can't be him.|После них глагол без to.|«Должно быть» — must, «не может быть» — can't, не mustn't.
+g He has worked all day. He {must/can't/should to} be tired.=Он работал весь день. Он, должно быть, устал.
+g It {might/must to/can} rain later, I'm not sure.=Позже может пойти дождь, я не уверен.
+g That {can't/mustn't/might not to} be Tom. He is in London.=Это не может быть Том. Он в Лондоне.
+g She may {know/to know/knows} the answer.=Возможно, она знает ответ.
+g The lights are on. They {must be/can't be/must to be} at home.=Свет горит. Должно быть, они дома.
+t Эксперимент
+A: I'm doing an experiment.=Я провожу эксперимент.
+B: What are you testing?=Что проверяешь?
+A: Gravity. I push a cup off the table.=Силу тяжести. Сталкиваю чашку со стола.
+B: And what happens?=И что происходит?
+A: It falls. Every time.=Она падает. Каждый раз.
+B: How many times have you done it?=Сколько раз ты это сделал?
+A: Twelve. Science needs evidence. And more cups.=Двенадцать. Науке нужны доказательства. И ещё чашки.
+? Что проверяет кот?|Силу тяжести|Прочность стола|Вкус чая
+? Сколько чашек упало?|Двенадцать|Две|Сто
+#u space|Космос|Ракеты, планеты и будущее|space
+w space=космос;rocket=ракета;astronaut=космонавт;spaceship=космический корабль;satellite=спутник;orbit=орбита;galaxy=галактика;universe=вселенная;comet=комета;telescope=телескоп;launch=запуск;landing=посадка;surface=поверхность;oxygen=кислород;alien=инопланетянин;mission=миссия;distance=расстояние;light year=световой год;crew=экипаж;spacesuit=скафандр;float=парить;reach=достигать;exist=существовать;endless=бесконечный;huge=огромный;unknown=неизвестный;solar system=солнечная система;black hole=чёрная дыра
+s The rocket takes off at noon tomorrow.=Ракета взлетает завтра в полдень.
+s Do you think aliens exist?=Как думаешь, инопланетяне существуют?
+s Jupiter is the largest planet in the solar system.=Юпитер — самая большая планета Солнечной системы.
+s Astronauts float inside the station.=Космонавты парят внутри станции.
+s We will live on Mars one day.=Когда-нибудь мы будем жить на Марсе.
+s The crew is landing on Friday.=Экипаж приземляется в пятницу.
+s There is no oxygen on the Moon.=На Луне нет кислорода.
+s The universe is endless.=Вселенная бесконечна.
+s Light travels faster than anything else.=Свет движется быстрее всего на свете.
+s This telescope can see distant galaxies.=Этот телескоп видит далёкие галактики.
+s The mission is going to last six months.=Миссия продлится полгода.
+s Nobody knows what is inside a black hole.=Никто не знает, что внутри чёрной дыры.
+r Четыре способа сказать о будущем|Will — предсказание или решение сейчас: We will live on Mars.|Going to — намерение: I'm going to study physics.|Present Continuous — договорённость: I'm meeting Anna at six.|Present Simple — расписание: The train leaves at nine.|После when и as soon as will не ставим: When I arrive, I'll call.
+g The film {starts/will starts/is start} at eight.=Фильм начинается в восемь.
+g I {am meeting/meet/will meeting} my boss at ten tomorrow.=Завтра в десять я встречаюсь с начальником.
+g Maybe people {will/are going/do} live on the Moon.=Может быть, люди будут жить на Луне.
+g I'll call you when I {get/will get/am getting to} home.=Позвоню, когда буду дома.
+g We {are going to/will to/going} visit the museum.=Мы собираемся пойти в музей.
+t Первый кот на Марсе
+A: Mission control, I have landed on Mars.=Центр, я приземлился на Марсе.
+B: Great! What can you see?=Отлично! Что ты видишь?
+A: Red sand. A lot of red sand.=Красный песок. Очень много красного песка.
+B: Is there any life?=Есть ли жизнь?
+A: No. But this planet is the biggest cat toilet ever.=Нет. Но эта планета — самый большой кошачий туалет.
+B: Please don't...=Пожалуйста, не надо...
+A: Too late, control.=Поздно, центр.
+? Где приземлился кот?|На Марсе|На Луне|На Юпитере
+? На что похожа планета?|На кошачий туалет|На пляж|На пустой дом
+#u photo|Фото и видео|Снимаем, монтируем, выкладываем|camera
+w camera=камера;lens=объектив;shot=кадр;frame=рамка, кадр;focus=фокус;flash=вспышка;light=свет;shadow=тень;filter=фильтр;landscape=пейзаж;portrait=портрет;video=видео;editing=монтаж;recording=запись;microphone=микрофон;channel=канал;subscriber=подписчик;comment=комментарий;view=просмотр;content=содержание;zoom in=приблизить;crop=обрезать;blurry=размытый;sharp=резкий;colourful=красочный;capture=запечатлеть;publish=публиковать;trend=тренд
+s I enjoy taking photos of old doors.=Мне нравится фотографировать старые двери.
+s Don't forget to charge the camera.=Не забудь зарядить камеру.
+s I'll never forget seeing the ocean for the first time.=Никогда не забуду, как впервые увидел океан.
+s The photo is a bit blurry.=Фото немного размытое.
+s She stopped to take a picture.=Она остановилась, чтобы сделать снимок.
+s He stopped posting videos.=Он перестал выкладывать видео.
+s Morning light is the best for portraits.=Утренний свет лучше всего для портретов.
+s Try using a different lens.=Попробуй взять другой объектив.
+s This video has a million views.=У этого видео миллион просмотров.
+s Zoom in on the face.=Приблизь лицо.
+s Editing takes longer than filming.=Монтаж занимает больше времени, чем съёмка.
+s I'm thinking of starting a channel.=Я подумываю завести канал.
+r To do или doing?|После enjoy, finish, avoid, suggest, mind — -ing: I enjoy drawing.|После want, decide, hope, plan, learn — to: I want to draw.|После предлогов всегда -ing: good at drawing, thank you for coming.|Stop doing — перестать, stop to do — остановиться, чтобы.|Remember to do — не забыть сделать, remember doing — помнить, как делал.
+g She enjoys {taking/to take/take} photos.=Ей нравится фотографировать.
+g We decided {to buy/buying/buy} a new camera.=Мы решили купить новую камеру.
+g Thank you for {helping/help/to help} me.=Спасибо, что помог мне.
+g He stopped {smoking/to smoke/smoke} last year.=Он бросил курить в прошлом году.
+g I'm good at {editing/edit/to edit} videos.=Я хорошо монтирую видео.
+t Звезда экрана
+A: My video has three million views!=У моего видео три миллиона просмотров!
+B: What is it about?=О чём оно?
+A: I look at a cucumber and jump.=Я смотрю на огурец и подпрыгиваю.
+B: That's all?=И всё?
+A: Yes. It took one second to film.=Да. Съёмка заняла одну секунду.
+B: I've been making a film for two years.=А я снимаю фильм уже два года.
+A: Try adding a cucumber.=Попробуй добавить огурец.
+? Что происходит в видео?|Кот пугается огурца|Кот ест огурец|Кот поёт
+? Что советует звезда?|Добавить огурец|Купить камеру|Снимать дольше
+#u news|Новости и медиа|Кто что сказал|paper
+w news=новости;headline=заголовок;article=статья;newspaper=газета;magazine=журнал;broadcast=трансляция;source=источник;fact=факт;opinion=мнение;rumour=слух;interview=интервью;event=событие;witness=свидетель;victim=пострадавший;crime=преступление;thief=вор;police officer=полицейский;announce=объявлять;claim=утверждать;deny=отрицать;admit=признавать;warn=предупреждать;reliable source=надёжный источник;fake=поддельный;local=местный;according to=согласно;breaking news=срочные новости;investigate=расследовать
+s She said that she was tired.=Она сказала, что устала.
+s He told me he would come later.=Он сказал мне, что придёт позже.
+s They asked me where I lived.=Меня спросили, где я живу.
+s According to the police, nobody was hurt.=По данным полиции, никто не пострадал.
+s Check the source before you share it.=Проверь источник, прежде чем делиться.
+s He denied stealing the bike.=Он отрицал, что украл велосипед.
+s The headline has nothing to do with the article.=Заголовок не имеет отношения к статье.
+s She asked if I had seen the news.=Она спросила, видел ли я новости.
+s It's an opinion, not a fact.=Это мнение, а не факт.
+s The minister announced new plans.=Министр объявил о новых планах.
+s He admitted that he was wrong.=Он признал, что был неправ.
+s The witness told us everything.=Свидетель нам всё рассказал.
+r Косвенная речь: он сказал, что|Время сдвигается в прошлое: "I am tired" — She said she was tired.|Will — would, can — could, have done — had done.|Say без адресата, tell с адресатом: said that, told me that.|Вопросы — обычный порядок слов: She asked where I lived.|Да или нет? — через if: He asked if I was ready.
+g He said he {was/is/be} busy.=Он сказал, что занят.
+g She {told/said/said to} me the truth.=Она сказала мне правду.
+g They asked where {I was/was I/am I} from.=Они спросили, откуда я.
+g He said he {would/will/can} call me.=Он сказал, что позвонит мне.
+g She asked {if/that/do} I liked cats.=Она спросила, люблю ли я котов.
+t Срочные новости
+A: Breaking news! The fish has disappeared.=Срочные новости! Пропала рыба.
+B: What did the witness say?=Что сказал свидетель?
+A: He said he had seen an orange tail.=Он сказал, что видел рыжий хвост.
+B: And what did you say?=А ты что сказал?
+A: I told the police I was asleep.=Я сказал полиции, что спал.
+B: Why do you smell of fish, then?=А почему от тебя пахнет рыбой?
+A: No comment.=Без комментариев.
+? Что видел свидетель?|Рыжий хвост|Чёрную маску|Большую сумку
+? Что кот сказал полиции?|Что он спал|Что он ел рыбу|Что он в отпуске
+#u mc_red|Майнкрафт: редстоун|Механизмы, фермы и автоматика|pick
+w machine=механизм;circuit=схема;lever=рычаг;switch=переключатель;piston=поршень;trap=ловушка;signal=сигнал;automatic=автоматический;farm=ферма;crop=урожай;wheat=пшеница;seed=семя;harvest=собирать урожай;grow=расти;activate=включать, активировать;trigger=запускать;pull a lever=потянуть рычаг;press=нажимать;repeat=повторять;delay=задержка;input=вход (данных);output=выход (данных);loop=цикл;complicated=сложный;useful=полезный;useless=бесполезный;invisible=невидимый;work out=разобраться
+s Pull the lever to open the gate.=Потяни рычаг, чтобы открыть ворота.
+s I built a farm so that we wouldn't starve.=Я построил ферму, чтобы мы не голодали.
+s The piston pushes the block.=Поршень толкает блок.
+s It took me a week to work it out.=Мне понадобилась неделя, чтобы разобраться.
+s The door opens when you step here.=Дверь открывается, когда наступаешь сюда.
+s The signal is too weak.=Сигнал слишком слабый.
+s This machine harvests wheat automatically.=Этот механизм сам собирает пшеницу.
+s Be careful, it is a trap!=Осторожно, это ловушка!
+s Although it looks simple, it is complicated.=Хотя это выглядит просто, всё сложно.
+s The lamp turns on at night.=Лампа включается ночью.
+s Even though I followed the video, it exploded.=Хотя я делал по видео, оно взорвалось.
+s Press the button twice.=Нажми кнопку дважды.
+r Хотя, зато, чтобы: связки|Although и even though = хотя: Although it was late, we played.|However = однако, с новой фразы: It is old. However, it works.|In spite of + предмет: in spite of the rain.|So that = чтобы: I wrote it down so that I wouldn't forget.|So — поэтому: It broke, so I fixed it.
+g {Although/However/In spite of} it was cold, we went out.=Хотя было холодно, мы пошли гулять.
+g It is expensive. {However/Although/Because}, I like it.=Это дорого. Однако мне нравится.
+g {In spite of/Although/However} the rain, we won.=Несмотря на дождь, мы победили.
+g I left early {so that/although/however} I could catch the bus.=Я вышел рано, чтобы успеть на автобус.
+g The lamp was broken, {so/but/although} I replaced it.=Лампа сломалась, поэтому я её заменил.
+t Умный дом
+A: Welcome to my automatic house!=Добро пожаловать в мой автоматический дом!
+B: What does this lever do?=Что делает этот рычаг?
+A: It opens the door.=Открывает дверь.
+B: And this button?=А эта кнопка?
+A: Don't press it!=Не нажимай!
+B: Too late. Why is the floor moving?=Поздно. Почему пол едет?
+A: That is the trap for unwanted guests.=Это ловушка для незваных гостей.
+? Что делает рычаг?|Открывает дверь|Включает свет|Двигает пол
+? Что случилось после кнопки?|Сработала ловушка|Открылся сундук|Погас свет

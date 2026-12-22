@@ -1,0 +1,481 @@
+#l c1|Свободное владение|Сложные темы, точные слова и живые обороты
+#u security|Кибербезопасность|Взломы, шифры и человеческий фактор|headset
+w cybersecurity=кибербезопасность;hacker=хакер;malware=вредоносные программы;encryption=шифрование;breach=взлом, утечка;vulnerability=уязвимость;firewall=межсетевой экран;identity theft=кража личности;phishing=фишинг;authentication=проверка подлинности;threat=угроза;loophole=лазейка;safeguard=мера защиты;surveillance=слежка;tamper with=вмешиваться в;leak=утекать;compromise=ставить под угрозу;encrypt=шифровать;expose=раскрывать;monitor=отслеживать;suspicious=подозрительный;malicious=злонамеренный;foolproof=абсолютно надёжный;confidential=конфиденциальный;negligence=халатность;precaution=мера предосторожности;gullible=доверчивый;anonymous=анонимный
+s Never before had we seen such an attack.=Никогда прежде мы не видели такой атаки.
+s Under no circumstances should you share this code.=Ни при каких обстоятельствах не сообщайте этот код.
+s The data was leaked by a former employee.=Данные слил бывший сотрудник.
+s No system is completely foolproof.=Ни одна система не надёжна на сто процентов.
+s Most breaches are caused by human error.=Большинство утечек происходит по вине человека.
+s Hardly had I clicked the link when the screen froze.=Едва я нажал на ссылку, как экран завис.
+s Think twice before opening attachments.=Дважды подумайте, прежде чем открывать вложения.
+s The message looked suspicious from the start.=Письмо с самого начала выглядело подозрительно.
+s Someone has tampered with the files.=Кто-то вмешался в файлы.
+s Not until morning did they notice the breach.=Лишь утром они заметили взлом.
+s We take every possible precaution.=Мы принимаем все возможные меры предосторожности.
+s Confidential information was exposed.=Конфиденциальная информация была раскрыта.
+r Инверсия: порядок слов для эффекта|После Never, Rarely, Hardly, Not until, Under no circumstances в начале — порядок как в вопросе.|Never have I seen... — Никогда я не видел...|Hardly had he left when... — Едва он ушёл, как...|Only then did I understand. — Только тогда я понял.|Звучит сильно и книжно: в разговоре — редко.
+g Never {have I seen/I have seen/I saw} such courage.=Никогда я не видел такой смелости.
+g Only then {did I realize/I realized/I did realize} my mistake.=Только тогда я осознал свою ошибку.
+g Under no circumstances {should you/you should/you must} open it.=Ни при каких условиях не открывайте это.
+g Hardly had we sat down {when/than/then} the lights went out.=Едва мы сели, как погас свет.
+g Rarely {does he/he does/he} complain.=Он редко жалуется.
+t Взлом холодильника
+A: There has been a security breach.=Произошло нарушение безопасности.
+B: What was stolen?=Что украли?
+A: Two sausages and a fish pie.=Две сосиски и рыбный пирог.
+B: Any suspects?=Есть подозреваемые?
+A: The intruder left a paw print on the firewall.=Взломщик оставил след лапы на защитном экране.
+B: You mean the fridge door.=То есть на дверце холодильника.
+A: Never before have I faced such a professional.=Никогда прежде я не сталкивался с таким профессионалом.
+? Что украли?|Еду|Пароли|Деньги
+? Какая улика осталась?|След лапы|Записка|Перчатка
+#u data|Данные и алгоритмы|Как цифры управляют миром|robot
+w statistics=статистика;correlation=корреляция;causation=причинность;sample=выборка;margin of error=погрешность;outlier=выброс (в данных);dataset=набор данных;insight=ценное наблюдение;threshold=порог;probability=вероятность;assumption=допущение;hypothesis=гипотеза;variable factor=изменчивый фактор;spreadsheet=электронная таблица;extract=извлекать;filter out=отсеивать;fluctuate=колебаться;estimate=оценивать приблизительно;interpret=истолковывать;visualize=наглядно представлять;approximately=приблизительно;significant=значительный;negligible=ничтожный;overall=в целом;raw data=необработанные данные;flawed=с изъяном;comprehensive=всеобъемлющий;to some extent=в какой-то мере
+s Correlation does not imply causation.=Корреляция не означает причинной связи.
+s What the data shows is a slow decline.=Что показывают данные, так это медленный спад.
+s The sample was too small to be reliable.=Выборка была слишком мала, чтобы ей доверять.
+s It is the method that matters, not the tool.=Важен именно метод, а не инструмент.
+s Prices fluctuate from day to day.=Цены колеблются изо дня в день.
+s The difference is statistically negligible.=Разница статистически ничтожна.
+s We filtered out the outliers.=Мы отсеяли выбросы.
+s The whole study is based on a flawed assumption.=Всё исследование построено на ошибочном допущении.
+s What we need is raw data.=Что нам нужно, так это необработанные данные.
+s Figures can be interpreted in many ways.=Цифры можно истолковать по-разному.
+s The graph speaks for itself.=График говорит сам за себя.
+s Approximately one in five users never returns.=Примерно каждый пятый пользователь не возвращается.
+r Выделяем главное: It is... that и What...|It is the cat that ate the fish. — Рыбу съел именно кот.|What I need is sleep. — Что мне нужно, так это сон.|All I want is silence. — Всё, чего я хочу, — тишина.|The reason why I left is... — Причина, по которой я ушёл...|Так мы направляем внимание на одну деталь.
+g It {is/was being/has} the details that make the difference.=Именно детали решают всё.
+g {What/That/Which} I like most is the sound of rain.=Что мне нравится больше всего, так это шум дождя.
+g All {I want/what I want/that want} is a cup of tea.=Всё, чего я хочу, — чашка чая.
+g It was Anna {who/what/which} solved it.=Решила это именно Анна.
+g The reason {why/because/for what} he left is unclear.=Причина его ухода неясна.
+t Исследование
+A: My research is complete.=Моё исследование завершено.
+B: What did you find out?=Что ты выяснил?
+A: Whenever I meow at the door, it opens.=Всякий раз, когда я мяукаю у двери, она открывается.
+B: So meowing opens doors?=То есть мяуканье открывает двери?
+A: In ninety-eight percent of cases.=В девяноста восьми процентах случаев.
+B: Correlation does not imply causation.=Корреляция не означает причинности.
+A: What it implies is a well-trained human.=Она означает хорошо обученного человека.
+? Что исследовал кот?|Мяуканье у двери|Сон хозяина|Качество корма
+? Кто на самом деле обучен?|Человек|Кот|Дверь
+#u robotics|Робототехника|Датчики, моторы и ловкие руки|robot
+w robotics=робототехника;sensor=датчик;motor=мотор;drone=дрон;prosthetic=протез;wire=провод;solder=паять;precision=точность;obstacle=препятствие;autonomous=автономный;agile=проворный;clumsy=неуклюжий;versatile=многофункциональный;malfunction=неисправность;calibrate=калибровать;detect=обнаруживать;grasp=хватать;navigate=ориентироваться;perceive=воспринимать;simulate=моделировать;mimic=копировать поведение;remote control=дистанционное управление;prototype testing=испытание прототипа;labour-intensive=трудоёмкий;hazardous=опасный (для здоровья);cutting-edge=передовой;state-of-the-art=ультрасовременный;outperform=превосходить
+s The robot is equipped with state-of-the-art sensors.=Робот оснащён ультрасовременными датчиками.
+s Walking is far harder than it looks.=Ходить гораздо труднее, чем кажется.
+s Robots are used in hazardous environments.=Роботов используют в опасных условиях.
+s It is essential that the arm be calibrated.=Крайне важно, чтобы рука была откалибрована.
+s The drone detected an obstacle and turned back.=Дрон обнаружил препятствие и повернул назад.
+s I suggest that he check the wiring.=Предлагаю, чтобы он проверил проводку.
+s This hand can grasp an egg without breaking it.=Эта рука может взять яйцо, не разбив его.
+s The motion mimics that of a real cat.=Движение копирует движение настоящего кота.
+s A minor malfunction ruined the demonstration.=Мелкая неисправность сорвала демонстрацию.
+s Autonomous cars still struggle with snow.=Беспилотные машины всё ещё не справляются со снегом.
+s They insisted that the test be repeated.=Они настояли, чтобы испытание повторили.
+s It outperforms humans at repetitive tasks.=В однообразных задачах он превосходит людей.
+r Сослагательное: чтобы он сделал|После suggest, insist, demand, recommend + that — начальная форма для всех лиц.|I suggest that he go (не goes). — Предлагаю, чтобы он пошёл.|It is essential, vital, important that she be here.|Отрицание: I recommend that he not go.|В обычной речи можно с should: that he should go.
+g I suggest that she {see/sees/saw} a doctor.=Предлагаю, чтобы она сходила к врачу.
+g It is vital that he {be/is/will be} on time.=Очень важно, чтобы он был вовремя.
+g They demanded that the rule {be changed/is changed/changes}.=Они потребовали изменить правило.
+g I recommend that he {not go/doesn't go/not goes} alone.=Советую ему не ходить одному.
+g She insisted that I {stay/stayed to/staying}.=Она настояла, чтобы я остался.
+t Робот-пылесос
+A: I have a new autonomous vehicle.=У меня новый автономный транспорт.
+B: You mean the robot vacuum cleaner.=Ты про робот-пылесос.
+A: It navigates the whole flat by itself.=Он сам ориентируется во всей квартире.
+B: And you just sit on it?=А ты просто сидишь на нём?
+A: I supervise. It keeps bumping into the dog.=Руковожу. Он всё время врезается в собаку.
+B: Is that a malfunction?=Это неисправность?
+A: No. I spent weeks calibrating it.=Нет. Я неделями его калибровал.
+? На чём ездит кот?|На роботе-пылесосе|На дроне|На машинке
+? Почему пылесос врезается в собаку?|Кот так настроил|Он сломан|Собака мешает
+#u modernarch|Архитектура сегодня|Стекло, форма и устойчивость|helmet
+w skyline=силуэт города;glazing=остекление;cantilever=консоль (навес);load-bearing=несущий;open-plan=открытой планировки;landmark=достопримечательность;blend in=вписываться;brief=техническое задание;commission=заказывать (проект);footprint=площадь застройки;insulation=теплоизоляция;prefabricated=сборный;vernacular=местный, народный (о стиле);minimalist=минималистичный;brutalist=бруталистский;controversial=спорный;eyesore=бельмо на глазу;iconic=культовый;spacious=просторный;airy=полный воздуха;ornate=вычурный;functional=функциональный;envision=представлять себе;resemble=напоминать;integrate=встраивать;reclaimed wood=дерево вторичного использования;daylight=дневной свет;curved=изогнутый
+s The building seems to float above the water.=Здание словно парит над водой.
+s Critics called it an eyesore; now it is a landmark.=Критики звали его бельмом на глазу, а теперь это достопримечательность.
+s The architect envisioned a city without cars.=Архитектор представлял себе город без машин.
+s It resembles a sail caught by the wind.=Оно напоминает парус, пойманный ветром.
+s Daylight reaches every corner of the library.=Дневной свет проникает в каждый уголок библиотеки.
+s The walls are not load-bearing.=Эти стены не несущие.
+s The house blends into the hillside.=Дом сливается со склоном холма.
+s Form follows function.=Форма следует за функцией.
+s Were it not for the budget, it would be taller.=Если бы не бюджет, оно было бы выше.
+s Its design sparked a heated debate.=Его проект вызвал жаркие споры.
+s The spacious lobby is flooded with light.=Просторный вестибюль залит светом.
+s Should you need a tour, just ask.=Если понадобится экскурсия, просто скажите.
+r Условие без if|Were, had и should выходят вперёд, а if исчезает.|Were I rich... = If I were rich.|Had I known... = If I had known.|Should you need help... = If you need help.|But for = если бы не: But for you, I would have failed.|Стиль книжный и деловой.
+g {Had I known/If I knew/Have I known}, I would have come earlier.=Знай я, я бы пришёл раньше.
+g {Should/Would/Had} you have any questions, call me.=Если возникнут вопросы, звоните.
+g {Were/Was/Would} I you, I would accept.=На вашем месте я бы согласился.
+g {But for/Unless/Without if} her help, we would have lost.=Если бы не её помощь, мы бы проиграли.
+g Had he {listened/listen/listens}, this wouldn't have happened.=Послушай он, этого бы не случилось.
+t Конкурс проектов
+A: My building has no straight lines at all.=В моём здании нет ни одной прямой линии.
+B: What does it resemble?=И что оно напоминает?
+A: A sleeping cat, seen from above.=Спящего кота, если смотреть сверху.
+B: Where is the entrance?=А где вход?
+A: Under the tail. It is controversial, I admit.=Под хвостом. Спорно, признаю.
+B: Had you asked me, I would have advised against it.=Спроси ты меня, я бы отсоветовал.
+A: Great art always divides people.=Великое искусство всегда разделяет людей.
+? На что похоже здание?|На спящего кота|На парус|На рыбу
+? Что в проекте самое спорное?|Место входа|Цвет стен|Высота
+#u thinking|Дизайн-мышление|Проблема, идея, проверка|paint
+w empathy=сопереживание;insightful=проницательный;brainstorm=мозговой штурм;iteration=очередная попытка;constraint=ограничение;trade-off=компромисс (за счёт чего-то);stakeholder=заинтересованная сторона;workflow=рабочий процесс;breakthrough=прорыв;rough=черновой, грубый;refine=дорабатывать;tackle=браться за;discard=отбрасывать;clarify=прояснять;overlook=упускать из виду;challenge an assumption=оспорить допущение;narrow down=сужать (выбор);come up with=придумать;think outside the box=мыслить нестандартно;user-friendly=удобный для пользователя;versatility=универсальность;feasible=осуществимый;viable=жизнеспособный;desirable=желанный;ambiguous=неоднозначный;root cause=первопричина;trial and error=метод проб и ошибок;outcome=итог
+s We came up with fifty ideas in an hour.=За час мы придумали пятьдесят идей.
+s Fall in love with the problem, not the solution.=Влюбляйся в проблему, а не в решение.
+s Constraints often lead to better ideas.=Ограничения часто приводят к лучшим идеям.
+s We may have overlooked the real cause.=Возможно, мы упустили настоящую причину.
+s It would seem that users prefer silence.=Похоже, пользователи предпочитают тишину.
+s Let's narrow it down to three options.=Давайте сузим выбор до трёх вариантов.
+s The first version is supposed to be rough.=Первая версия и должна быть черновой.
+s Every choice is a trade-off.=Любой выбор — это компромисс.
+s This could arguably be simplified.=Это, пожалуй, можно упростить.
+s They discarded the idea too early.=Они отбросили идею слишком рано.
+s Progress is mostly trial and error.=Прогресс — это в основном метод проб и ошибок.
+s The outcome exceeded our expectations.=Итог превзошёл наши ожидания.
+r Мягко, без категоричности|It is wrong — резко. It might be wrong, it seems to be wrong — мягче.|Tend to, appear to, seem to — склонен, кажется.|Perhaps, arguably, to some extent, in a way — слова-смягчители.|I would say that... It would appear that...|Так пишут статьи и спорят воспитанные люди.
+g This {might be/is maybe being/must to be} the wrong approach.=Возможно, это неверный подход.
+g People tend {to avoid/avoiding/avoid} change.=Люди склонны избегать перемен.
+g It would {appear/be appeared/appearing} that we are lost.=Похоже, мы заблудились.
+g He seems {to have forgotten/to forgot/forgetting} about it.=Кажется, он об этом забыл.
+g It is {arguably/argue/arguable} the best film of the year.=Это, пожалуй, лучший фильм года.
+t Мозговой штурм
+A: The problem: humans sleep too long at weekends.=Проблема: по выходным люди спят слишком долго.
+B: What is the root cause?=В чём первопричина?
+A: They seem to enjoy it.=Похоже, им это нравится.
+B: Idea one: sit on their face.=Идея первая: сесть им на лицо.
+A: Tried it. Partial success.=Пробовали. Частичный успех.
+B: Idea two: push a glass off the shelf.=Идея вторая: столкнуть с полки стакан.
+A: Brilliant! Let's build a prototype.=Гениально! Делаем прототип.
+? Какую проблему решают коты?|Люди долго спят|Мало еды|Скучные игрушки
+? Какую идею решили проверить?|Столкнуть стакан|Громко петь|Открыть окно
+#u arthistory|История искусства|От пещер до абстракции|paint
+w masterpiece=шедевр;sculpture=скульптура;canvas=холст;exhibition=выставка;brushstroke=мазок;still life=натюрморт;self-portrait=автопортрет;perspective=перспектива;abstract=абстрактный;Impressionism=импрессионизм;Renaissance=эпоха Возрождения;avant-garde=авангард;patron=покровитель;curator=куратор;forgery=подделка;auction=аукцион;depict=изображать;portray=представлять (в образе);reject=отвергать;pioneer=быть первопроходцем;vivid=яркий, живой;muted=приглушённый;realistic=реалистичный;groundbreaking=революционный;priceless=бесценный;acclaimed=признанный;controversy=полемика;legacy=наследие (творческое)
+s Van Gogh sold very few paintings in his lifetime.=При жизни Ван Гог продал очень мало картин.
+s The painting depicts a storm at sea.=На картине изображена буря на море.
+s It took Leonardo years to finish the portrait.=Леонардо понадобились годы, чтобы закончить портрет.
+s The Impressionists were rejected at first.=Поначалу импрессионистов отвергали.
+s The colours are vivid, whereas the faces are pale.=Цвета яркие, тогда как лица бледные.
+s The forgery fooled every expert.=Подделка обманула всех экспертов.
+s Some consider it a masterpiece; others, a joke.=Одни считают это шедевром, другие — шуткой.
+s The sculpture was carved from a single block.=Скульптуру высекли из цельной глыбы.
+s Perspective gives a painting its depth.=Перспектива придаёт картине глубину.
+s The exhibition runs until March.=Выставка продлится до марта.
+s Despite being priceless, it hung in a kitchen.=Хотя картина бесценна, она висела на кухне.
+s She was going to be a doctor, but she became a painter.=Она собиралась стать врачом, а стала художницей.
+r Сравнить и противопоставить|Whereas и while = тогда как: He paints, whereas she sculpts.|Unlike = в отличие от: Unlike his brother, he is calm.|On the other hand = с другой стороны.|Despite + предмет или -ing: despite being tired.|Будущее из прошлого: He was going to..., She would later become...
+g He loves crowds, {whereas/despite/unlike} I prefer silence.=Он любит толпу, тогда как я предпочитаю тишину.
+g {Unlike/Whereas/While} cats, dogs like water.=В отличие от котов, собаки любят воду.
+g Despite {being/be/he was} ill, she performed.=Несмотря на болезнь, она выступила.
+g She {would later become/will later become/later becomes} famous.=Позже она станет знаменитой.
+g We {were going to/are going to/would to} leave, but it rained.=Мы собирались уйти, но пошёл дождь.
+t В галерее
+A: What does this painting depict?=Что изображено на этой картине?
+B: The loneliness of modern society.=Одиночество современного общества.
+A: It's a red dot.=Это красная точка.
+B: Unlike you, I see the whole story behind it.=В отличие от тебя, я вижу за ней целую историю.
+A: Sir, that is the fire alarm button.=Сэр, это кнопка пожарной сигнализации.
+B: It is still the best work in the exhibition.=Всё равно это лучшая работа на выставке.
+? Чем оказалась «картина»?|Кнопкой сигнализации|Подделкой|Пятном краски
+? Что, по мнению кота, она изображает?|Одиночество|Закат|Радость
+#u ethics|Философия и этика|Вопросы без простых ответов|brain
+w ethics=этика;philosophy=философия;conscience=совесть;virtue=добродетель;dilemma=дилемма;consequence=последствие;justice=справедливость;free will=свобода воли;meaning=смысл;existence=существование;reason=разум;belief=убеждение;perception=восприятие;reality=реальность;paradox=парадокс;principle=принцип;intention=намерение;contradiction=противоречие;question everything=сомневаться во всём;justify=оправдывать;contemplate=размышлять;contradict=противоречить;moral=нравственный;subjective=субъективный;objective=объективный;inevitable=неизбежный;profound=глубокий (о мысли);to be honest=честно говоря
+s Is it ever right to lie?=Бывает ли ложь оправданна?
+s The end does not justify the means.=Цель не оправдывает средства.
+s There is no simple answer to this dilemma.=У этой дилеммы нет простого ответа.
+s I do believe that people can change.=Я действительно верю, что люди могут меняться.
+s Beauty is subjective.=Красота субъективна.
+s Doubt is the beginning of wisdom.=Сомнение — начало мудрости.
+s If nobody hears it, does it make a sound?=Если никто не слышит, есть ли звук?
+s She acted according to her principles.=Она поступила согласно своим принципам.
+s His words contradict his actions.=Его слова противоречат его делам.
+s He did warn us, to be fair.=Справедливости ради, он нас предупреждал.
+s Some questions are worth asking anyway.=Некоторые вопросы всё равно стоит задавать.
+s What matters is the intention behind it.=Важно намерение, которое за этим стоит.
+r Do для усиления и краткие ответы|Do, does, did перед глаголом — «действительно»: I do like it!|Чтобы не повторяться: She works harder than I do.|So do I — и я тоже. Neither do I — и я тоже нет.|I think so. I hope not. — Думаю, да. Надеюсь, нет.|Краткий ответ повторяет помощника: Have you eaten? — I have.
+g I {do/am/does} love this city!=Я правда люблю этот город!
+g He {did call/did called/do called}, but nobody answered.=Он действительно звонил, но никто не ответил.
+g — I don't like it. — {Neither do I/So do I/Neither I do}.=— Мне это не нравится. — Мне тоже.
+g She runs faster than he {does/is/do}.=Она бегает быстрее его.
+g — Will it rain? — I hope {not/no/don't}.=— Будет дождь? — Надеюсь, нет.
+t Кот-философ
+A: If a cup falls and nobody sees it, who is guilty?=Если чашка упала, а никто не видел, кто виноват?
+B: You are.=Ты.
+A: But can you prove that the cup ever existed?=А можешь доказать, что чашка вообще существовала?
+B: I am holding its handle.=Я держу её ручку.
+A: Is it a handle, or merely your idea of a handle?=Это ручка или лишь твоя идея ручки?
+B: No dinner tonight.=Сегодня без ужина.
+A: And now philosophy becomes painful.=Вот теперь философия причиняет боль.
+? Что случилось с чашкой?|Кот её разбил|Её украли|Она стоит на полке
+? Чем закончился спор?|Кот без ужина|Кот победил|Чашку склеили
+#u economy|Экономика|Спрос, кризисы и цена всего|coin
+w economy=экономика;inflation=инфляция;recession=спад (в экономике);currency=валюта;stock market=фондовый рынок;share=акция;asset=актив;wealth=богатство;poverty=бедность;unemployment=безработица;consumption=потребление;export=экспорт;import=импорт;tariff=пошлина;monopoly=монополия;subsidy=субсидия;workforce=рабочая сила;shortage=нехватка;surplus=избыток;soar=взлетать (о ценах);plummet=рухнуть;boost=подстёгивать;scarce=дефицитный;steady=устойчивый;sharp decline=резкий спад;stagnant=застойный;cost of living=стоимость жизни;interest rate=процентная ставка
+s Prices have soared since last spring.=С прошлой весны цены взлетели.
+s There is a growing shortage of skilled workers.=Нарастает нехватка квалифицированных работников.
+s The rise in prices led to a fall in demand.=Рост цен привёл к падению спроса.
+s The currency plummeted overnight.=Валюта рухнула за одну ночь.
+s A weak currency boosts exports.=Слабая валюта подстёгивает экспорт.
+s The gap between rich and poor is widening.=Разрыв между богатыми и бедными растёт.
+s Shares fell sharply after the announcement.=После объявления акции резко упали.
+s Monopolies tend to raise prices.=Монополии склонны повышать цены.
+s The economy is showing signs of recovery.=Экономика подаёт признаки восстановления.
+s The cost of living keeps climbing.=Стоимость жизни всё растёт.
+s What is scarce becomes valuable.=Что в дефиците, то становится ценным.
+s The introduction of the tax was delayed.=Введение налога отложили.
+r Из глагола — в существительное|Prices rose, and it caused... — просто. The rise in prices caused... — по-деловому.|Decide — decision, grow — growth, fail — failure, introduce — introduction.|Предлоги: a rise in, a demand for, a reason for, the effect of.|Описываем рост: rise sharply, grow steadily, fall slightly.|Так пишут отчёты и статьи.
+g There was a sharp rise {in/of/on} prices.=Произошёл резкий рост цен.
+g The {failure/fail/failing of} of the project surprised us.=Провал проекта нас удивил.
+g Demand {for/on/of} houses is growing.=Спрос на дома растёт.
+g Sales fell {slightly/slight/slighter} in May.=В мае продажи слегка упали.
+g The effect {of/for/from} the reform is unclear.=Эффект реформы неясен.
+t Рыбный кризис
+A: The fish market has collapsed!=Рыбный рынок рухнул!
+B: What caused the crash?=Что вызвало обвал?
+A: A sudden surplus of sardines.=Внезапный избыток сардин.
+B: So prices plummeted?=И цены рухнули?
+A: One sardine is now worth nothing.=Одна сардина теперь ничего не стоит.
+B: In that case, I am ready to help the economy.=В таком случае я готов помочь экономике.
+A: By buying?=Покупая?
+B: By eating.=Поедая.
+? Почему упали цены?|Слишком много сардин|Рыба испортилась|Никто не хочет рыбы
+? Как кот поможет экономике?|Съест излишки|Купит акции|Закроет рынок
+#u negotiation|Переговоры|Убедить, уступить, договориться|tie
+w negotiation=переговоры;compromise=компромисс;concession=уступка;deal=сделка;deadlock=тупик;common ground=точки соприкосновения;counteroffer=встречное предложение;leverage=рычаги влияния;bottom line=главное условие;persuasion=убеждение;tone=тон;gesture=жест;tension=напряжение;consensus=единое мнение;settle for=согласиться на (меньшее);back down=отступить;meet halfway=пойти навстречу;stand one's ground=стоять на своём;bring up=поднимать (тему);call off=отменять;reluctant=неохотный;diplomatic=дипломатичный;persistent=настойчивый;mutual=взаимный;acceptable=приемлемый;tactful=тактичный;win-win=выгодный обеим сторонам;put forward=выдвигать (идею)
+s Could we meet halfway?=Может, пойдём друг другу навстречу?
+s I see your point, but I have to disagree.=Я вас понимаю, но вынужден не согласиться.
+s The talks reached a deadlock.=Переговоры зашли в тупик.
+s We were wondering if you could lower the price.=Мы хотели узнать, не могли бы вы снизить цену.
+s Neither side was willing to back down.=Ни одна сторона не хотела отступать.
+s Let me put it another way.=Позвольте сказать иначе.
+s It might be worth reconsidering the deadline.=Возможно, стоит пересмотреть срок.
+s We finally found common ground.=Мы наконец нашли точки соприкосновения.
+s With all due respect, that is not acceptable.=При всём уважении, это неприемлемо.
+s He settled for half the price.=Он согласился на половину цены.
+s Would you be open to a compromise?=Вы готовы к компромиссу?
+s The deal was called off at the last minute.=Сделку отменили в последнюю минуту.
+r Дипломатичный английский|Прошедшее время смягчает: I was wondering if..., I wanted to ask...|Вместо No: I'm afraid that's not possible.|Вместо You're wrong: I'm not sure I agree.|Отрицательный вопрос — мягкое предложение: Wouldn't it be better to wait?|A bit, slightly, rather — уменьшают остроту.
+g I was {wondering/wonder/wondered} if you could help me.=Я хотел спросить, не могли бы вы мне помочь.
+g I'm {afraid/fear/scared} that's not possible.=Боюсь, это невозможно.
+g {Wouldn't/Won't to/Don't} it be better to wait?=Не лучше ли подождать?
+g I'm not sure I {agree/am agree/agreeing} with that.=Не уверен, что соглашусь с этим.
+g Would you {mind/matter/care for} repeating that?=Вы не могли бы это повторить?
+t Переговоры о диване
+A: I was wondering if I could use the sofa tonight.=Я хотел узнать, нельзя ли мне сегодня занять диван.
+B: I'm afraid that is out of the question.=Боюсь, это исключено.
+A: Would you consider sharing it?=А поделиться не согласитесь?
+B: You may have the left corner.=Можете взять левый угол.
+A: The corner and a cushion.=Угол и подушку.
+B: The corner, no cushion, and you stop snoring.=Угол, без подушки, и вы не храпите.
+A: You drive a hard bargain, dog.=Умеешь ты торговаться, пёс.
+? О чём спорят?|О месте на диване|О еде|О подушке
+? С кем ведёт переговоры кот?|С собакой|С хозяином|С соседом
+#u biology|Жизнь и эволюция|Гены, клетки и странные существа|lab
+w evolution=эволюция;gene=ген;organism=организм;predator=хищник;prey=добыча;habitat=среда обитания;mammal=млекопитающее;reptile=рептилия;insect=насекомое;ancestor=предок;offspring=потомство;adaptation=приспособление;survival=выживание;ecosystem=экосистема;mutation=мутация;bacteria=бактерии;camouflage=маскировка;adapt=приспосабливаться;evolve=эволюционировать;inherit=наследовать;reproduce=размножаться;thrive=процветать;hibernate=впадать в спячку;nocturnal=ночной (о животных);domesticated=одомашненный;resilient=живучий;diverse=разнообразный;remarkably=удивительно
+s Cats were domesticated about ten thousand years ago.=Кошек одомашнили около десяти тысяч лет назад.
+s Octopuses have three hearts.=У осьминогов три сердца.
+s The species has adapted to life in the dark.=Этот вид приспособился к жизни в темноте.
+s Whales evolved from land mammals.=Киты произошли от сухопутных млекопитающих.
+s Some frogs can survive being frozen.=Некоторые лягушки выживают после заморозки.
+s Bats are the only mammals that can truly fly.=Летучие мыши — единственные млекопитающие, способные летать.
+s It is camouflage that keeps them alive.=Именно маскировка помогает им выжить.
+s The offspring inherit genes from both parents.=Потомство наследует гены обоих родителей.
+s Most wild cats are nocturnal hunters.=Большинство диких кошек — ночные охотники.
+s Were bees to disappear, crops would suffer.=Исчезни пчёлы, пострадали бы урожаи.
+s Life thrives even in boiling springs.=Жизнь процветает даже в кипящих источниках.
+s The more diverse a forest, the more resilient it is.=Чем разнообразнее лес, тем он устойчивее.
+r Сравнения посложнее|Twice as big as — вдвое больше: It is twice as heavy as a lion.|As... as possible — как можно: as quietly as possible.|By far — намного, с отрывом: by far the largest.|Nowhere near as... as — и близко не такой.|Чуть и гораздо: slightly bigger, far bigger, much bigger.
+g This whale is {twice as long as/twice longer that/two times long as} a bus.=Этот кит вдвое длиннее автобуса.
+g It is {by far/so far/far by} the fastest animal on land.=Это с большим отрывом самое быстрое сухопутное животное.
+g Move as quietly as {possible/possibly/you possible}.=Двигайтесь как можно тише.
+g Dogs are nowhere {near/close/far} as independent as cats.=Собаки и близко не так независимы, как кошки.
+g The male is {slightly/slight/a slightly} larger than the female.=Самец немного крупнее самки.
+t Хищник
+A: I am the descendant of lions.=Я потомок львов.
+B: Technically, you share a common ancestor.=Строго говоря, у вас общий предок.
+A: Hunting is in my genes.=Охота у меня в генах.
+B: Then catch that fly.=Тогда поймай вон ту муху.
+A: I evolved beyond flies.=Я эволюционировал дальше мух.
+B: You ran away from it yesterday.=Вчера ты от неё убежал.
+A: It was a survival strategy.=Это была стратегия выживания.
+? Чьим потомком считает себя кот?|Львов|Волков|Тигров
+? Что он сделал вчера?|Убежал от мухи|Поймал муху|Съел рыбу
+#u literature|Литература|Сюжет, герои и язык|book
+w novel=роман;plot=сюжет;narrator=рассказчик;protagonist=главный герой;metaphor=метафора;irony=ирония;chapter=глава;setting=место действия;theme=тема;poetry=поэзия;fiction=художественная литература;biography=биография;bestseller=бестселлер;twist=неожиданный поворот;cliché=штамп;manuscript=рукопись;reviewer=рецензент;foreshadow=намекать на будущее;unfold=разворачиваться (о событиях);captivate=пленять;imply=подразумевать;fictional=вымышленный;gripping=захватывающий (о книге);vague=туманный;tragic=трагический;witty=остроумный;page-turner=книга, от которой не оторваться;open to interpretation=допускающий толкования
+s The story unfolds in a small seaside town.=История разворачивается в приморском городке.
+s I couldn't put the book down.=Я не мог оторваться от книги.
+s The narrator is not to be trusted.=Рассказчику верить нельзя.
+s The twist at the end took me by surprise.=Поворот в конце застал меня врасплох.
+s What the author implies is left unsaid.=То, на что намекает автор, остаётся несказанным.
+s The ending is open to interpretation.=Концовка допускает разные толкования.
+s Having read it twice, I still don't get it.=Прочитав дважды, я всё равно не понимаю.
+s The dialogue is witty and fast.=Диалоги остроумные и быстрые.
+s It reads as if it were written yesterday.=Читается так, словно написано вчера.
+s The first chapter drags a little.=Первая глава немного затянута.
+s She spoke as though nothing had happened.=Она говорила так, будто ничего не случилось.
+s The novel was turned into a film.=Роман экранизировали.
+r As if и as though: словно|He talks as if he knew everything. — Он говорит так, будто всё знает.|Нереальное сейчас — прошедшее время: as if I were a child.|Нереальное тогда — had done: as if he had seen a ghost.|Если это вполне возможно — обычное время: It looks as if it is going to rain.|Like в разговоре: It looks like it's going to rain.
+g He spends money as if he {were/is being/will be} a millionaire.=Он тратит деньги, словно миллионер.
+g She looked as though she {had seen/has seen/sees} a ghost.=Она выглядела так, будто увидела привидение.
+g It looks as {if/like/though if} it's going to snow.=Похоже, сейчас пойдёт снег.
+g He treats me as if I {were/am being/be} a child.=Он обращается со мной как с ребёнком.
+g {Having read/Read/Have read} the book, I watched the film.=Прочитав книгу, я посмотрел фильм.
+t Мемуары
+A: I'm writing a novel about my life.=Я пишу роман о своей жизни.
+B: What is the plot?=Какой там сюжет?
+A: Chapter one: I sleep. Chapter two: I eat.=Глава первая: я сплю. Глава вторая: я ем.
+B: Is there a twist?=А неожиданный поворот есть?
+A: In chapter nine the bowl is empty.=В девятой главе миска пуста.
+B: How tragic! And how does it end?=Какая трагедия! И чем всё кончается?
+A: The ending is open. Like the fridge.=Финал открытый. Как и холодильник.
+? Что происходит в девятой главе?|Миска пуста|Кот уезжает|Приходит собака
+? Какой финал у романа?|Открытый|Счастливый|Печальный
+#u filmmaking|Как снимают кино|От сценария до премьеры|film
+w screenplay=сценарий;casting=подбор актёров;rehearse=репетировать;take=дубль;set=съёмочная площадка;prop=реквизит;stunt=трюк;stunt double=каскадёр-дублёр;special effects=спецэффекты;soundproof=звуконепроницаемый;premiere=премьера;box office=кассовые сборы;sequel=продолжение;trailer=трейлер;subtitles=субтитры;dubbing=дубляж;close-up=крупный план;background actor=актёр массовки;cinematography=операторское искусство;improvise=импровизировать;shoot on location=снимать на натуре;cut a scene=вырезать сцену;steal the show=затмить всех;flop=провал;overrated=переоценённый;underrated=недооценённый;low-budget=малобюджетный;award-winning=отмеченный наградами
+s The scene was shot in a single take.=Сцену сняли одним дублем.
+s He does all his own stunts.=Все трюки он выполняет сам.
+s The cat stole the show.=Кот затмил всех.
+s The sequel is nowhere near as good.=Продолжение и близко не такое хорошее.
+s The film flopped at the box office.=Фильм провалился в прокате.
+s Most of the dialogue was improvised.=Большую часть диалогов сымпровизировали.
+s I prefer subtitles to dubbing.=Я предпочитаю субтитры дубляжу.
+s They cut my favourite scene.=Мою любимую сцену вырезали.
+s It is a low-budget film with great acting.=Это малобюджетный фильм с отличной игрой актёров.
+s The whole thing was filmed in a car park.=Всё сняли на парковке.
+s Had it not been for the music, I'd have fallen asleep.=Если бы не музыка, я бы заснул.
+s The trailer gives away the ending.=Трейлер выдаёт концовку.
+r Как не повторяться|One, ones вместо предмета: I like the blue one.|To вместо целой фразы: You can go if you want to.|Do so — сделать это: He asked me to leave, and I did so.|Пропускаем лишнее: She can sing, and he can too.|The former — первый из названных, the latter — второй.
+g I don't need a big bag, just a small {one/ones/it}.=Мне не нужна большая сумка, только маленькая.
+g You don't have to come if you don't want {to/it/so}.=Можешь не приходить, если не хочешь.
+g She asked me to wait, and I did {so/such/that so}.=Она попросила подождать, и я подождал.
+g These shoes are better than the red {ones/one/them}.=Эти туфли лучше красных.
+g Tea or coffee? I prefer the {latter/later/last one of}.=Чай или кофе? Предпочитаю второе.
+t Дубль двадцать
+A: Scene five, take twenty. Action!=Сцена пятая, дубль двадцатый. Мотор!
+B: "I will never leave you, Maria!"=«Я никогда не покину тебя, Мария!»
+A: Cut! The cat has left again.=Стоп! Кот опять ушёл.
+B: He was supposed to sit on my lap.=Он должен был сидеть у меня на коленях.
+A: He is an artist. He improvises.=Он художник. Он импровизирует.
+B: He is eating the props!=Он ест реквизит!
+A: Keep rolling! This is brilliant.=Снимаем дальше! Это гениально.
+? Какой это дубль?|Двадцатый|Пятый|Первый
+? Что делает кот в конце?|Ест реквизит|Спит|Говорит текст
+#u climate|Энергия и климат|Сложный разговор о будущем|hat
+w emission=выброс (в атмосферу);carbon footprint=углеродный след;fossil fuel=ископаемое топливо;greenhouse effect=парниковый эффект;nuclear power=атомная энергетика;grid=энергосеть;battery storage=накопители энергии;deforestation=вырубка лесов;biodiversity=биоразнообразие;awareness=осведомлённость;policy=политика (курс);initiative=инициатива;urgency=срочность;scarcity=нехватка (ресурсов);transition=переход;impact=воздействие;tackle climate change=бороться с изменением климата;phase out=постепенно отказываться от;run out of=исчерпать;cut down on=сокращать;cope with=справляться с;deplete=истощать;mitigate=смягчать;irreversible=необратимый;drastic=радикальный;eco-friendly=экологически чистый;far-reaching=далеко идущий;in the long run=в долгосрочной перспективе
+s We are running out of time.=У нас заканчивается время.
+s In the long run, clean energy pays off.=В долгосрочной перспективе чистая энергия окупается.
+s Some changes may already be irreversible.=Некоторые перемены, возможно, уже необратимы.
+s Coal is being phased out in many countries.=Во многих странах постепенно отказываются от угля.
+s Drastic measures are rarely popular.=Радикальные меры редко бывают популярны.
+s The reform had far-reaching consequences.=Реформа имела далеко идущие последствия.
+s Moreover, the cost of solar power has fallen.=Более того, солнечная энергия подешевела.
+s Cities must learn to cope with heat.=Городам придётся научиться справляться с жарой.
+s The impact on wildlife is hard to measure.=Воздействие на дикую природу трудно измерить.
+s Storing energy is harder than producing it.=Хранить энергию труднее, чем производить.
+s Raising awareness is only the first step.=Повысить осведомлённость — лишь первый шаг.
+s Nevertheless, there are reasons for hope.=Тем не менее поводы для надежды есть.
+r Слова-мостики в серьёзной речи|Добавить: moreover, furthermore, in addition.|Возразить: nevertheless, however, that said.|Итог: therefore, consequently, as a result.|Пояснить: in other words, namely, that is.|Обычно они стоят в начале и отделяются запятой.
+g It is costly. {Nevertheless/Moreover/Therefore}, it works.=Это дорого. Тем не менее это работает.
+g It is cheap. {Moreover/However/Otherwise}, it is safe.=Это дёшево. Более того, это безопасно.
+g The road was closed. {As a result/In addition/That said}, we were late.=Дорогу перекрыли. В результате мы опоздали.
+g We need rules, {in other words/nevertheless/as a result}, a plan.=Нам нужны правила, иными словами, план.
+g {That said/Therefore/Namely}, I still like the idea.=При этом идея мне всё равно нравится.
+t Экологичный кот
+A: I have reduced my carbon footprint.=Я сократил свой углеродный след.
+B: How did you manage that?=Как тебе это удалось?
+A: I stopped moving.=Я перестал двигаться.
+B: At all?=Совсем?
+A: Eighteen hours a day. In the long run, it adds up.=Восемнадцать часов в сутки. В долгосрочной перспективе это много.
+B: And the radiator you sleep on?=А батарея, на которой ты спишь?
+A: Nobody is perfect.=Никто не идеален.
+? Как кот помогает климату?|Почти не двигается|Сажает деревья|Не ест мяса
+? Что портит его достижение?|Сон на батарее|Поездки|Лишняя еда
+#u idioms1|Идиомы для жизни|Говорим образно и к месту|bow
+w piece of cake=проще простого;break the ice=растопить лёд;hit the nail on the head=попасть в точку;once in a blue moon=раз в сто лет;under the weather=нездоровится;cost an arm and a leg=стоить целое состояние;let the cat out of the bag=проболтаться;kill two birds with one stone=убить двух зайцев;bite off more than you can chew=взять на себя слишком много;call it a day=закончить на сегодня;get cold feet=струсить;pull someone's leg=разыгрывать кого-то;sit on the fence=не принимать ничью сторону;the last straw=последняя капля;miss the boat=упустить шанс;spill the beans=выболтать секрет;on the same page=на одной волне;cut corners=халтурить;think on your feet=быстро соображать;rain cats and dogs=лить как из ведра;by heart=наизусть;out of the blue=как гром среди ясного неба;beat around the bush=ходить вокруг да около;keep an eye on=присматривать за;in hot water=в беде;a blessing in disguise=нет худа без добра;easier said than done=легче сказать, чем сделать;so far so good=пока всё хорошо
+s The exam was a piece of cake.=Экзамен был проще простого.
+s Let's call it a day.=Давай на сегодня закончим.
+s You hit the nail on the head.=Ты попал в самую точку.
+s He told a joke to break the ice.=Он рассказал шутку, чтобы растопить лёд.
+s It's raining cats and dogs.=Льёт как из ведра.
+s I'm feeling a bit under the weather.=Мне немного нездоровится.
+s Stop beating around the bush.=Хватит ходить вокруг да около.
+s She called me out of the blue.=Она позвонила мне ни с того ни с сего.
+s That watch cost him an arm and a leg.=Эти часы стоили ему целое состояние.
+s I think he's pulling your leg.=По-моему, он тебя разыгрывает.
+s Losing that job was a blessing in disguise.=Потерять ту работу оказалось к лучшему.
+s We need to be on the same page.=Нам нужно быть на одной волне.
+r Как пользоваться идиомами|Идиома — целая фраза с одним смыслом: слова в ней менять нельзя.|Меняется только время глагола: He spilled the beans.|Большинство — для разговора, а не для официальных писем.|Одной на разговор хватит: две подряд звучат смешно.|Не переводи дословно русские поговорки: ищи английскую пару.
+g The test was a {piece/slice/part} of cake.=Контрольная была проще простого.
+g We killed two {birds/rabbits/cats} with one stone.=Мы убили двух зайцев одним выстрелом.
+g I only see him once in a {blue/red/full} moon.=Я вижу его раз в сто лет.
+g He got cold {feet/hands/legs} before the wedding.=Он струсил перед свадьбой.
+g Could you keep an {eye/ear/hand} on my bag?=Присмотришь за моей сумкой?
+t Кот и мешок
+A: Who let the cat out of the bag?=Кто выпустил кота из мешка?
+B: Not me! I never put cats in bags.=Не я! Я никогда не сажаю котов в мешки.
+A: It means someone told the secret.=Это значит, что кто-то выдал секрет.
+B: Then why involve the cat?=При чём тут тогда кот?
+A: It's just an idiom.=Это просто идиома.
+B: And "raining cats and dogs"? Is anyone hurt?=А «дождь из кошек и собак»? Кто-нибудь пострадал?
+A: English is a cruel language.=Английский — жестокий язык.
+? Что значит идиома про мешок?|Выдать секрет|Купить кота|Потерять вещь
+? Почему кот обижен?|Идиомы жестоки к котам|Его посадили в мешок|Идёт дождь
+#u speaking|Публичные выступления|Держать зал и не бояться|megaphone
+w speech=речь (выступление);presentation=презентация;stage fright=боязнь сцены;eye contact=зрительный контакт;body language=язык тела;slide=слайд;handout=раздаточный материал;keynote=главный доклад;outline=план выступления;pause=пауза;anecdote=забавная история;punchline=ударная фраза в шутке;takeaway=главный вывод;rehearse aloud=репетировать вслух;address=обращаться к;emphasize=подчёркивать;summarize=подводить итог;engage the audience=увлечь зал;get across=донести (мысль);digress=отклоняться от темы;concise=сжатый;articulate=ясно выражающий мысли;monotonous=монотонный;compelling=убедительный и яркий;eloquent=красноречивый;off the cuff=экспромтом;to sum up=подводя итог;without further ado=без лишних слов
+s Today I'd like to talk about silence.=Сегодня я хотел бы поговорить о тишине.
+s Let me start with a short story.=Позвольте начать с короткой истории.
+s This brings me to my next point.=Это подводит меня к следующему пункту.
+s Don't read from your slides.=Не читайте со слайдов.
+s A pause is stronger than a shout.=Пауза сильнее крика.
+s To sum up, less is more.=Подводя итог: меньше — значит больше.
+s Thank you for your attention. Any questions?=Спасибо за внимание. Есть вопросы?
+s He got his message across in two minutes.=Он донёс свою мысль за две минуты.
+s I'd like to draw your attention to this graph.=Хочу обратить ваше внимание на этот график.
+s She spoke off the cuff for an hour.=Она час говорила экспромтом.
+s Imagine a world without music.=Представьте мир без музыки.
+s As I mentioned earlier, timing is everything.=Как я уже говорил, главное — выбрать момент.
+r Скелет хорошей речи|Начало: Today I'd like to..., Let me start with...|Переход: Moving on to..., This brings me to...|Акцент: What is important here is...|Возврат: As I mentioned earlier...|Конец: To sum up..., Let me leave you with this thought.|Правило трёх: три примера запоминаются лучше, чем пять.
+g Let me {start with/start from/to start} a question.=Позвольте начать с вопроса.
+g This {brings/takes/leads} me to my next point.=Это подводит меня к следующему пункту.
+g To {sum/summary/sums} up, we need more time.=Подводя итог, нам нужно больше времени.
+g I'd like to draw your {attention/look/interest} to this.=Хочу обратить на это ваше внимание.
+g As I {mentioned/have mention/was mention} earlier, it is free.=Как я уже говорил, это бесплатно.
+t Речь на конференции
+A: Ladies and gentlemen, without further ado...=Дамы и господа, без лишних слов...
+B: He has been standing silent for five minutes.=Он молчит уже пять минут.
+A: It is a powerful pause.=Это мощная пауза.
+B: His eyes are closed.=У него глаза закрыты.
+A: He is concentrating.=Он сосредоточен.
+B: He is snoring into the microphone.=Он храпит в микрофон.
+A: Still the best talk of the day.=И всё равно это лучший доклад дня.
+? Что делает докладчик?|Спит|Молчит для эффекта|Читает слайды
+? Как оценили доклад?|Лучший за день|Скучный|Слишком длинный
+#u mc_story|Майнкрафт: летопись мира|Рассказываем большую историю|book
+w chronicle=летопись;kingdom=королевство;ruler=правитель;siege=осада;alliance=союз;betrayal=предательство;treasure=сокровище;expedition=экспедиция;ruins=руины;legend=легенда;quest for=поиски;outpost=застава;fortification=укрепление;ambush=засада;downfall=крах;era=эра;found a city=основать город;flourish=процветать;conquer=завоёвывать;wander=странствовать;vanish=исчезать без следа;unearth=откопать;abandon=покидать;long-forgotten=давно забытый;mighty=могучий;desolate=безлюдный;eventually=в конце концов;meanwhile=тем временем
+s The kingdom had flourished for a hundred days before the siege.=До осады королевство процветало сто дней.
+s Little did they know that the ruins were a trap.=Они и не подозревали, что руины — это ловушка.
+s Meanwhile, the miners unearthed something strange.=Тем временем шахтёры откопали нечто странное.
+s No sooner had we lit the torch than it vanished.=Едва мы зажгли факел, как оно исчезло.
+s The city was eventually abandoned.=В конце концов город покинули.
+s Legend has it that a cat still guards the gate.=Легенда гласит, что ворота до сих пор охраняет кот.
+s Betrayed by his allies, the ruler fled.=Преданный союзниками, правитель бежал.
+s Their mighty walls could not stop the water.=Их могучие стены не смогли остановить воду.
+s After weeks of wandering, we saw a light.=После недель странствий мы увидели свет.
+s What had been a village was now a crater.=На месте деревни теперь был кратер.
+s Nobody has been seen there since.=С тех пор там никого не видели.
+s And so a new era began.=И так началась новая эра.
+r Времена в рассказе|Главные события — Past Simple: They built a city.|Фон — Past Continuous: The sun was setting.|То, что было раньше, — Past Perfect: They had lost everything.|Эффектно: No sooner had... than..., Little did he know...|Связки: meanwhile, eventually, by then, at last.
+g The sun {was setting/set down/has set} when the horns sounded.=Солнце садилось, когда зазвучали рога.
+g No sooner had we arrived {than/when/then} it exploded.=Едва мы прибыли, как всё взорвалось.
+g Little {did he know/he knew/he did know} what awaited him.=Он и не знал, что его ждёт.
+g They {had built/have built/build} the wall long before the war.=Они построили стену задолго до войны.
+g We {eventually/meanwhile/by then} found the treasure after a year.=Через год мы в конце концов нашли сокровище.
+t Легенда о воротах
+A: Long ago, a cat guarded these gates.=Давным-давно эти ворота охранял кот.
+B: Was he brave?=Он был храбрым?
+A: He slept through three sieges.=Он проспал три осады.
+B: Then why was he famous?=Тогда чем он прославился?
+A: Creepers were afraid to come near him.=Криперы боялись к нему подойти.
+B: So he saved the kingdom by sleeping.=Значит, он спас королевство, пока спал.
+A: Heroes choose their own methods.=Герои сами выбирают свои методы.
+? Сколько осад проспал кот?|Три|Одну|Десять
+? Как он спас королевство?|Его боялись криперы|Он сражался мечом|Он открыл ворота

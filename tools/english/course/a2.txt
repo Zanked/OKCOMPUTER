@@ -1,0 +1,481 @@
+#l a2|Уверенные шаги|Прошлое и будущее, поездки, покупки и планы
+#u past|Вчера|Рассказываем, что было|bow
+w ago=назад;last week=на прошлой неделе;was=был;went=пошёл;saw=увидел;bought=купил;ate=съел;came=пришёл;took=взял;made=сделал;gave=дал;said=сказал;thought=подумал;forgot=забыл;lost=потерял;left=ушёл;story=история;party=вечеринка;visit=навещать;arrive=прибывать;finish=заканчивать;start=начинать;stay=оставаться;call=звонить;already=уже;then=потом;suddenly=внезапно;funny=смешной
+s I watched a film yesterday.=Вчера я смотрел фильм.
+s We went to the park last week.=На прошлой неделе мы ходили в парк.
+s She didn't call me.=Она мне не позвонила.
+s Did you sleep well?=Ты хорошо спал?
+s I was at home last night.=Прошлым вечером я был дома.
+s They were very tired.=Они очень устали.
+s He bought a new phone two days ago.=Он купил новый телефон два дня назад.
+s Where did you go?=Куда ты ходил?
+s I forgot my keys at work.=Я забыл ключи на работе.
+s We ate pizza and talked all night.=Мы ели пиццу и болтали всю ночь.
+s Suddenly the light went out.=Внезапно погас свет.
+s What did she say?=Что она сказала?
+r Past Simple: что произошло|Обычные глаголы получают -ed: play — played, watch — watched.|Неправильные надо запомнить: go — went, see — saw, eat — ate, buy — bought.|Be: I was, he was, we were, they were.|Вопрос: Did you go? Отрицание: I didn't go.|После did глагол в начальной форме: не did went, а did go.
+g I {went/go/goed} to the cinema yesterday.=Вчера я ходил в кино.
+g Did you {see/saw/seen} the film?=Ты видел этот фильм?
+g She {didn't come/didn't came/not came} home.=Она не пришла домой.
+g We {were/was/are} at the party last night.=Вчера вечером мы были на вечеринке.
+g He {bought/buyed/buys} it two days ago.=Он купил это два дня назад.
+t Кто съел торт?
+A: Who ate the cake?=Кто съел торт?
+B: I didn't eat it.=Я не ел.
+A: Where were you last night?=Где ты был вчера вечером?
+B: I was in my room. I slept.=В своей комнате. Спал.
+A: Then why do you have cream on your nose?=А почему у тебя крем на носу?
+B: Oh. I saw the cake in a dream.=Ой. Мне торт приснился.
+A: It was a very real dream.=Очень настоящий был сон.
+? Где был кот по его словам?|В своей комнате|На кухне|На улице
+? Что его выдало?|Крем на носу|Пустая тарелка|Громкий смех
+#u travel|Путешествие|Аэропорт, билеты и багаж|suitcase
+w trip=поездка;plane=самолёт;airport=аэропорт;ticket=билет;passport=паспорт;suitcase=чемодан;flight=рейс;gate=выход на посадку;seat=место;luggage=багаж;abroad=за границей;country=страна;sea=море;beach=пляж;island=остров;tourist=турист;guide=гид;pack=собирать вещи;book a room=забронировать номер;delay=задержка;border=граница;adventure=приключение;ready=готовый;excited=взволнованный;ship=корабль;journey=путешествие;return=возвращаться
+s When did you buy the tickets?=Когда ты купил билеты?
+s Our flight leaves at noon.=Наш рейс вылетает в полдень.
+s Can I see your passport?=Можно ваш паспорт?
+s My suitcase is too heavy.=Мой чемодан слишком тяжёлый.
+s Did you have a good trip?=Хорошо съездили?
+s We stayed on a small island.=Мы жили на маленьком острове.
+s The plane was two hours late.=Самолёт опоздал на два часа.
+s I would like a window seat.=Я бы хотел место у окна.
+s Which gate do we need?=Какой выход нам нужен?
+s She travelled to six countries last year.=В прошлом году она побывала в шести странах.
+s I forgot to pack my socks.=Я забыл положить носки.
+s We are ready for an adventure.=Мы готовы к приключению.
+r Вопросы: слово, помощник, кто, глагол|Порядок всегда один: Where did you go?|Вопросительное слово, потом do, does или did, потом кто и глагол.|When does the plane leave? — Когда вылетает самолёт?|С be помощник не нужен: Where was your passport?|How long, how far, how often — как долго, как далеко, как часто.
+g Where {did you go/you went/did you went}?=Куда ты ездил?
+g When {does the train leave/leaves the train/the train leaves}?=Когда отправляется поезд?
+g How {long/much/many} was the flight?=Сколько длился полёт?
+g What {did/was/were} you see there?=Что ты там видел?
+g Where {is/does/do} the gate?=Где выход на посадку?
+t Чемодан
+A: How many suitcases do you have?=Сколько у вас чемоданов?
+B: Only one. But it is special.=Только один. Но он особенный.
+A: Did you pack it yourself?=Вы сами его собирали?
+B: Yes. Why?=Да. А что?
+A: Because it said "meow".=Потому что он сказал «мяу».
+B: My brother wanted to save money on a ticket.=Мой брат хотел сэкономить на билете.
+? Что было в чемодане?|Брат кота|Рыба|Одежда
+? Почему он там оказался?|Хотел сэкономить|Уснул случайно|Искал игрушку
+#u hotel|Гостиница|Заселяемся и просим помочь|suitcase
+w hotel=гостиница;reception=стойка регистрации;guest=гость;double room=двухместный номер;lift=лифт;stairs=лестница;towel=полотенце;pillow=подушка;blanket=одеяло;soap=мыло;air conditioner=кондиционер;noise=шум;quiet=тихий;noisy=шумный;comfortable=удобный;view=вид;included=включено;reservation=бронь;complain=жаловаться;problem=проблема;fix=чинить;bring=приносить;borrow=взять на время;lend=одолжить;pool=бассейн;pay=платить;cash=наличные;card=карта
+s I have a reservation.=У меня забронирован номер.
+s Could you help me with my bags?=Не могли бы вы помочь мне с сумками?
+s Is breakfast included?=Завтрак включён?
+s Could I have another pillow, please?=Можно ещё одну подушку, пожалуйста?
+s The lift doesn't work.=Лифт не работает.
+s My room is very noisy.=В моём номере очень шумно.
+s We have a room with a sea view.=У нас есть номер с видом на море.
+s What time is breakfast?=Во сколько завтрак?
+s Can I pay by card?=Можно оплатить картой?
+s There are no towels in the bathroom.=В ванной нет полотенец.
+s Could you wake me up at seven?=Не могли бы вы разбудить меня в семь?
+s We enjoyed our stay.=Нам у вас понравилось.
+r Could you: просим ещё вежливее|Can you help me? — обычная просьба, так говорят с друзьями.|Could you help me? — вежливо, так говорят с незнакомыми.|Could I have...? — можно мне...?|Would you mind closing the door? — вы не против закрыть дверь?|Ответ: Of course. Sure. No problem.
+g {Could/Did/Are} you bring me a towel, please?=Не могли бы вы принести мне полотенце?
+g Could I {have/has/having} another blanket?=Можно мне ещё одно одеяло?
+g Would you mind {opening/open/to open} the window?=Вы не против открыть окно?
+g Can I pay {by/with a/on} card?=Можно оплатить картой?
+g Could you {tell/to tell/telling} me the time?=Не могли бы вы сказать, который час?
+t Жалоба
+A: Good evening. I'd like to complain.=Добрый вечер. Я хочу пожаловаться.
+B: I'm sorry. What is the problem?=Простите. В чём проблема?
+A: There is a mouse in my room.=В моём номере мышь.
+B: Oh! Could I give you another room?=О! Дать вам другой номер?
+A: No, no. Could you bring one more?=Нет-нет. Не могли бы вы принести ещё одну?
+B: One more mouse?=Ещё одну мышь?
+A: Yes, please. This one ran away.=Да, пожалуйста. Эта убежала.
+? Что нашёл гость в номере?|Мышь|Паука|Чужой чемодан
+? О чём он попросил?|Принести ещё одну мышь|Другой номер|Вернуть деньги
+#u shopping|Покупки|Сколько стоит и сколько взять|bag
+w price=цена;money=деньги;customer=покупатель;sale=распродажа;discount=скидка;receipt=чек;basket=корзина;bottle=бутылка;packet=пачка;kilo=килограмм;piece=кусок;meat=мясо;rice=рис;potato=картофель;tomato=помидор;onion=лук;carrot=морковь;sugar=сахар;salt=соль;butter=масло;sweets=конфеты;spend=тратить;cost=стоить;sell=продавать;buy=покупать;change=сдача;enough=достаточно;fresh=свежий
+s How much does this cost?=Сколько это стоит?
+s How many potatoes do we need?=Сколько картошки нам нужно?
+s I spent too much money.=Я потратил слишком много денег.
+s A kilo of tomatoes, please.=Килограмм помидоров, пожалуйста.
+s Is this fish fresh?=Эта рыба свежая?
+s Do you have a smaller size?=У вас есть размер поменьше?
+s We don't have much time.=У нас мало времени.
+s There is a big sale today.=Сегодня большая распродажа.
+s Keep the change.=Сдачи не надо.
+s I bought a few apples and a little cheese.=Я купил несколько яблок и немного сыра.
+s This shop sells everything.=В этом магазине продаётся всё.
+s I'm just looking, thanks.=Я просто смотрю, спасибо.
+r Much и many: сколько?|То, что считаем штуками: how many apples, many people.|То, что не считаем: how much water, much time.|A few — несколько (штук), a little — немного (воды, сыра).|A lot of подходит ко всему: a lot of money, a lot of cats.|Money не считаем: how much money.
+g How {many/much/a lot} eggs do we need?=Сколько яиц нам нужно?
+g How {much/many/few} does it cost?=Сколько это стоит?
+g We have {a little/a few/many} milk.=У нас есть немного молока.
+g I bought {a few/a little/much} bananas.=Я купил несколько бананов.
+g There isn't {much/many/a few} sugar left.=Сахара осталось мало.
+t На рынке
+A: How much is this fish?=Сколько стоит эта рыба?
+B: Five coins.=Пять монет.
+A: That's too expensive! Three.=Слишком дорого! Три.
+B: Four, and I'll give you a carrot.=Четыре, и я дам вам морковку.
+A: I am a cat. Why do I need a carrot?=Я кот. Зачем мне морковка?
+B: To make a friend with a horse.=Чтобы подружиться с лошадью.
+A: Deal!=По рукам!
+? Сколько в итоге стоит рыба?|Четыре монеты|Пять монет|Три монеты
+? Что идёт в подарок?|Морковка|Картошка|Ещё одна рыба
+#u kitchen|Готовим|Рецепты шаг за шагом|chef
+w recipe=рецепт;ingredient=ингредиент;flour=мука;oil=масло (растительное);pepper=перец;garlic=чеснок;chocolate=шоколад;cream=сливки;honey=мёд;pan=сковорода;pot=кастрюля;bowl=миска;oven=духовка;stove=плита;cut=резать;mix=смешивать;boil=варить;fry=жарить;bake=печь;add=добавлять;pour=наливать;taste=пробовать на вкус;delicious=вкусный;sweet=сладкий;sour=кислый;spicy=острый;burn=сжечь;half an hour=полчаса
+s First, cut the onion.=Сначала нарежьте лук.
+s Then add some salt and pepper.=Потом добавьте соль и перец.
+s Boil the eggs for ten minutes.=Варите яйца десять минут.
+s We don't have any butter.=У нас нет масла.
+s Is there any sugar left?=Сахар ещё остался?
+s Mix the flour with milk.=Смешайте муку с молоком.
+s Bake the cake for half an hour.=Пеките торт полчаса.
+s It smells delicious!=Пахнет вкусно!
+s I burned the dinner again.=Я опять сжёг ужин.
+s The soup needs more garlic.=Супу не хватает чеснока.
+s Would you like some honey?=Хочешь мёда?
+s Finally, pour the cream on top.=В конце полейте сверху сливками.
+r Some и any: немного и нисколько|Some — в утверждениях: I have some milk.|Any — в вопросах и отрицаниях: Do you have any milk? I don't have any milk.|Когда предлагаем или просим — some: Would you like some tea?|Something, anything, nothing работают так же.|Рецепт: first — сначала, then — потом, finally — в конце.
+g We have {some/any/a} cheese in the fridge.=У нас в холодильнике есть сыр.
+g There aren't {any/some/no} eggs.=Яиц нет.
+g Would you like {some/any/a} cake?=Хочешь торта?
+g Do you have {any/a/no} questions?=У вас есть вопросы?
+g I don't want {anything/something/nothing}.=Я ничего не хочу.
+t Шеф-кот
+A: What are you cooking?=Что ты готовишь?
+B: A chocolate cake. First, mix flour and eggs.=Шоколадный торт. Сначала смешиваем муку и яйца.
+A: And then?=А потом?
+B: Then add some fish.=Потом добавляем рыбу.
+A: Fish? In a chocolate cake?=Рыбу? В шоколадный торт?
+B: It is a secret ingredient.=Это секретный ингредиент.
+A: Now I know why nobody comes to dinner.=Теперь я знаю, почему к нам никто не ходит на ужин.
+? Что за секретный ингредиент?|Рыба|Чеснок|Мёд
+? Что готовит кот?|Торт|Суп|Пиццу
+#u transport|Транспорт|Сравниваем: быстрее, дешевле, удобнее|map
+w train=поезд;bicycle=велосипед;taxi=такси;tram=трамвай;underground=метро;boat=лодка;truck=грузовик;motorbike=мотоцикл;helicopter=вертолёт;road=дорога;traffic=движение;traffic jam=пробка;driver=водитель;passenger=пассажир;wheel=колесо;speed=скорость;fuel=топливо;crash=авария;quickly=быстро;than=чем;heavy=тяжёлый;empty=пустой;full=полный;modern=современный;catch the bus=успеть на автобус;miss=опоздать на;on foot=пешком;platform=платформа
+s The train is faster than the bus.=Поезд быстрее автобуса.
+s A taxi is more expensive than the underground.=Такси дороже метро.
+s Walking is cheaper than driving.=Ходить дешевле, чем ездить на машине.
+s We missed the last train.=Мы опоздали на последний поезд.
+s I go to school on foot.=Я хожу в школу пешком.
+s There is a big traffic jam.=Там большая пробка.
+s My bike is better than yours.=Мой велосипед лучше твоего.
+s This road is worse than the old one.=Эта дорога хуже старой.
+s The train leaves from platform two.=Поезд отправляется со второй платформы.
+s Is it easier to go by boat?=На лодке легче добраться?
+s The bus was full of people.=Автобус был полон людей.
+s Turn off the engine.=Заглуши двигатель.
+r Сравниваем: -er и more|Короткие слова + -er: fast — faster, cheap — cheaper, big — bigger.|Длинные с more: more expensive, more comfortable.|На -y меняем на -ier: easy — easier, busy — busier.|Исключения: good — better, bad — worse, far — further.|«Чем» — than: A car is faster than a bike.
+g A plane is {faster/more fast/fastest} than a train.=Самолёт быстрее поезда.
+g This seat is {more comfortable/comfortabler/most comfortable}.=Это место удобнее.
+g My car is {better/gooder/more good} than yours.=Моя машина лучше твоей.
+g The road is longer {than/then/that} I thought.=Дорога длиннее, чем я думал.
+g The weather is {worse/badder/more bad} today.=Сегодня погода хуже.
+t Гонка
+A: My boat is faster than your bike.=Моя лодка быстрее твоего велосипеда.
+B: No way! My bike is much faster.=Ну уж нет! Мой велосипед намного быстрее.
+A: OK, let's race.=Ладно, давай наперегонки.
+B: Ready, steady, go!=На старт, внимание, марш!
+A: Wait! Where is the river?=Стой! А где река?
+B: There is no river here.=Здесь нет реки.
+A: That's a small problem.=Небольшая проблемка.
+? На чём хочет ехать первый кот?|На лодке|На велосипеде|На поезде
+? В чём проблема?|Нет реки|Нет дороги|Сломалось колесо
+#u nature|Природа|Самые высокие, глубокие и красивые места|hat
+w nature=природа;forest=лес;field=поле;lake=озеро;ocean=океан;hill=холм;desert=пустыня;waterfall=водопад;volcano=вулкан;valley=долина;grass=трава;leaf=лист;leaves=листья;root=корень;rock=скала;moon=луна;earth=земля;deep=глубокий;high=высокий (о горах);wide=широкий;amazing=потрясающий;famous=знаменитый;quietly=тихо;camp=лагерь;tent=палатка;fire=огонь;fresh air=свежий воздух;path=тропинка
+s It is the highest mountain in the world.=Это самая высокая гора в мире.
+s The lake is very deep.=Озеро очень глубокое.
+s This is the most beautiful place here.=Это самое красивое место здесь.
+s We put up our tent near the river.=Мы поставили палатку у реки.
+s The leaves turn yellow in autumn.=Осенью листья желтеют.
+s What is the longest river in Africa?=Какая самая длинная река в Африке?
+s It was the best day of my life.=Это был лучший день в моей жизни.
+s Don't leave the path.=Не сходите с тропинки.
+s Fresh air is good for you.=Свежий воздух полезен.
+s The desert is hot by day and cold at night.=В пустыне днём жарко, а ночью холодно.
+s Let's make a fire.=Давай разведём огонь.
+s It was the worst storm in ten years.=Это была самая страшная буря за десять лет.
+r Самый-самый: -est и most|Короткие слова: the + -est — the highest, the biggest.|Длинные: the most — the most beautiful.|Good — the best, bad — the worst.|The нужен всегда: the tallest tree.|«В мире» — in the world, «из всех» — of all.
+g It is {the tallest/tallest/the taller} tree in the forest.=Это самое высокое дерево в лесу.
+g This is the {most dangerous/dangerousest/more dangerous} place.=Это самое опасное место.
+g She is my {best/most good/goodest} friend.=Она моя лучшая подруга.
+g It was the {worst/baddest/worse} day of the trip.=Это был худший день поездки.
+g The largest ocean {in/of/on} the world.=Самый большой океан в мире.
+t Поход
+A: This is the best camp in the forest.=Это лучший лагерь в лесу.
+B: Did you bring the tent?=Ты взял палатку?
+A: No, I brought the most important thing.=Нет, я взял самое важное.
+B: Food?=Еду?
+A: My pillow!=Свою подушку!
+B: So we sleep under the stars.=Значит, спим под звёздами.
+A: Look, it is the most beautiful sky!=Смотри, какое красивое небо!
+? Что взял с собой кот?|Подушку|Палатку|Еду
+? Где они будут спать?|Под звёздами|В палатке|Дома
+#u plans|Планы|Что собираемся делать|bow
+w plan=план;future=будущее;idea=идея;dream=мечта;decide=решать;hope=надеяться;promise=обещать;invite=приглашать;prepare=готовиться;move=переезжать;become=становиться;save=копить;choose=выбирать;agree=соглашаться;refuse=отказываться;soon=скоро;next=следующий;probably=вероятно;tonight=сегодня вечером;free=свободный;meeting=встреча;list=список;goal=цель;ready=готовый;serious=серьёзный;possible=возможный;impossible=невозможный;own=собственный
+s I am going to learn English.=Я собираюсь выучить английский.
+s What are you going to do tonight?=Что ты собираешься делать вечером?
+s We are going to move next month.=В следующем месяце мы переезжаем.
+s She isn't going to come.=Она не собирается приходить.
+s He wants to become a pilot.=Он хочет стать пилотом.
+s I hope to see you soon.=Надеюсь скоро тебя увидеть.
+s Look at the clouds! It's going to rain.=Посмотри на тучи! Сейчас пойдёт дождь.
+s Are you free on Saturday?=Ты свободен в субботу?
+s I decided to save money.=Я решил копить деньги.
+s She promised to help us.=Она обещала нам помочь.
+s Nothing is impossible.=Нет ничего невозможного.
+s We need a serious plan.=Нам нужен серьёзный план.
+r Be going to: собираюсь|I am going to + глагол: я уже решил и собираюсь.|I am going to buy a car. — Я собираюсь купить машину.|Вопрос: Are you going to help me?|Ещё так говорим, когда видим признаки: It's going to rain.|Want, decide, hope, promise — дальше с to: I want to go.
+g I {am going to/going to/am going} buy a new bike.=Я собираюсь купить новый велосипед.
+g {Is/Are/Does} she going to call you?=Она собирается тебе звонить?
+g They want {to go/go/going} home.=Они хотят домой.
+g It's going to {snow/snows/snowing}.=Сейчас пойдёт снег.
+g He decided {to stay/stay/staying}.=Он решил остаться.
+t Большие планы
+A: Tomorrow I'm going to start a new life.=Завтра я начну новую жизнь.
+B: Really? What are you going to do?=Правда? Что будешь делать?
+A: I'm going to get up at six and run.=Встану в шесть и побегу.
+B: You promised that last week.=Ты обещал это на прошлой неделе.
+A: This time I have a plan.=В этот раз у меня есть план.
+B: What plan?=Какой?
+A: I'm going to run to the fridge.=Побегу к холодильнику.
+? Во сколько собирается встать кот?|В шесть|В десять|В полдень
+? Куда он побежит?|К холодильнику|В парк|На работу
+#u holidays|Праздники|Подарки, приглашения и обещания|party
+w holiday=праздник;present=подарок;card=открытка;candle=свеча;balloon=воздушный шар;decorate=украшать;celebrate=праздновать;wish=желание;surprise=сюрприз;guest=гость;tradition=традиция;wedding=свадьба;New Year=Новый год;Christmas=Рождество;Christmas tree=ёлка;firework=фейерверк;costume=костюм;kiss=поцелуй;hug=обнимать;laugh=смеяться;bring=приносить;loud=громкий;special=особенный;lucky=везучий;congratulations=поздравляю;neighbour=сосед;everybody=все;turn on=включить
+s Happy New Year!=С Новым годом!
+s I'll bring a cake.=Я принесу торт.
+s Will you come to my party?=Ты придёшь на мою вечеринку?
+s Don't worry, I won't forget.=Не волнуйся, я не забуду.
+s We decorated the Christmas tree.=Мы украсили ёлку.
+s Make a wish!=Загадай желание!
+s I think everybody will like it.=Думаю, всем понравится.
+s She got a lot of presents.=Она получила много подарков.
+s It is a family tradition.=Это семейная традиция.
+s Shall we dance?=Потанцуем?
+s I'll turn on the music.=Я включу музыку.
+s Congratulations on your wedding!=Поздравляю со свадьбой!
+r Will: решил только что|Will + глагол: I'll help you! — Я помогу! (решил сейчас).|Обещания и предсказания: I'll call you. You will like it.|Отрицание: won't — I won't tell anyone.|Going to — план заранее, will — решение в эту секунду.|Shall we...? — предлагаем вместе: Shall we go?
+g It's heavy. I {will help/help/am helping} you.=Тяжело. Я помогу тебе.
+g She {won't/don't/isn't} be late.=Она не опоздает.
+g {Will/Do/Are} you marry me?=Ты выйдешь за меня?
+g {Shall/Will/Do} we go to the cinema?=Пойдём в кино?
+g I promise I {will/am/do} call you.=Обещаю, я тебе позвоню.
+t Сюрприз
+A: Shh! He will be here in a minute.=Тише! Он будет здесь через минуту.
+B: I'll turn off the light.=Я выключу свет.
+A: Where are the balloons?=Где шарики?
+B: I'll explain later.=Потом объясню.
+A: And the cake?=А торт?
+B: I'll explain that later too.=И это потом объясню.
+A: At least we have a candle.=Хотя бы свеча у нас есть.
+? Что происходит?|Готовят сюрприз|Ищут вора|Ложатся спать
+? Что осталось от праздника?|Свеча|Торт|Шарики
+#u sport|Спорт|Играем, тренируемся, побеждаем|cap
+w team=команда;match=матч;football=футбол;tennis=теннис;basketball=баскетбол;ski=кататься на лыжах;skate=кататься на коньках;gym=спортзал;coach=тренер;win=побеждать;lose=проигрывать;goal=гол;score=счёт;race=гонка;medal=медаль;champion=чемпион;train=тренироваться;kick=бить ногой;hit=ударять;hold=держать;push=толкать;pull=тянуть;fit=в хорошей форме;hard=усердно;carefully=осторожно;healthy=здоровый;exercise=упражнение;fair=честный
+s Our team won the match.=Наша команда выиграла матч.
+s He plays tennis very well.=Он очень хорошо играет в теннис.
+s I go swimming twice a week.=Я хожу плавать два раза в неделю.
+s She trains hard every day.=Она усердно тренируется каждый день.
+s What was the score?=Какой был счёт?
+s We lost, but it was a good game.=Мы проиграли, но игра была хорошая.
+s Do you do yoga?=Ты занимаешься йогой?
+s He runs faster than anyone.=Он бегает быстрее всех.
+s Kick the ball!=Бей по мячу!
+s Drive carefully.=Води осторожно.
+s It is not fair!=Это нечестно!
+s Exercise keeps you healthy.=Упражнения помогают оставаться здоровым.
+r Как? Наречия на -ly|Какой? — прилагательное: He is a slow runner.|Как? — наречие: He runs slowly.|Обычно + -ly: quick — quickly, easy — easily.|Исключения: good — well, fast — fast, hard — hard.|Play футбол, go плавать, do йогу: play football, go swimming, do yoga.
+g She sings {beautifully/beautiful/beauty}.=Она красиво поёт.
+g He plays {well/good/goodly}.=Он хорошо играет.
+g They work {hard/hardly/hardily}.=Они усердно работают.
+g We {go/play/do} skiing every winter.=Мы катаемся на лыжах каждую зиму.
+g I {play/go/do} basketball after school.=Я играю в баскетбол после школы.
+t Чемпион
+A: I won a medal!=Я выиграл медаль!
+B: Wow! In what sport?=Ух ты! В каком спорте?
+A: Sleeping. I trained hard for years.=Сон. Я усердно тренировался годами.
+B: How many cats were in the race?=Сколько котов участвовало?
+A: Twenty. But they woke up too quickly.=Двадцать. Но они слишком быстро проснулись.
+B: And what was your time?=И какое у тебя время?
+A: Eighteen hours!=Восемнадцать часов!
+? В чём победил кот?|В долгом сне|В беге|В плавании
+? Сколько он проспал?|Восемнадцать часов|Двадцать часов|Восемь часов
+#u movies|Кино и музыка|Что ты видел, слышал и пробовал|film
+w cinema=кинотеатр;actor=актёр;actress=актриса;director=режиссёр;scene=сцена;hero=герой;villain=злодей;ending=концовка;comedy=комедия;horror=ужасы;cartoon=мультфильм;series=сериал;episode=серия;band=группа;singer=певец;concert=концерт;album=альбом;voice=голос;stage=сцена (театра);ever=когда-либо;yet=ещё (не);just=только что;scary=страшный;sad=грустный;exciting=захватывающий;recommend=советовать;popular=популярный;audience=зрители
+s Have you ever seen this film?=Ты когда-нибудь видел этот фильм?
+s I have never been to a concert.=Я никогда не был на концерте.
+s She has just bought the tickets.=Она только что купила билеты.
+s We haven't finished the series yet.=Мы ещё не досмотрели сериал.
+s Who is your favourite singer?=Кто твой любимый певец?
+s The ending was really sad.=Концовка была очень грустной.
+s I've seen it three times.=Я смотрел его три раза.
+s This song is very popular.=Эта песня очень популярна.
+s Can you recommend a good comedy?=Можешь посоветовать хорошую комедию?
+s Horror films are too scary for me.=Ужастики для меня слишком страшные.
+s He has a beautiful voice.=У него красивый голос.
+s The hero always wins.=Герой всегда побеждает.
+r Present Perfect: опыт и результат|Have или has + третья форма: I have seen, she has bought.|Когда важен опыт, а не дата: I have been to London.|Помощники: ever, never, just, already, yet.|Третьи формы: go — gone, see — seen, do — done, eat — eaten.|Названа дата — нужен Past Simple: I saw it yesterday.
+g I have {seen/saw/see} this film.=Я видел этот фильм.
+g She {has/have/is} never eaten sushi.=Она никогда не ела суши.
+g Have you {ever/yet/ago} been to Paris?=Ты когда-нибудь был в Париже?
+g I {saw/have seen/seen} him yesterday.=Я видел его вчера.
+g We haven't eaten {yet/already/just}.=Мы ещё не ели.
+t Без спойлеров
+A: Have you seen the new film?=Ты видел новый фильм?
+B: Not yet. Don't tell me anything!=Ещё нет. Ничего не рассказывай!
+A: OK. But the ending is amazing.=Ладно. Но концовка потрясающая.
+B: Stop!=Стой!
+A: I only want to say one word.=Хочу сказать только одно слово.
+B: No words!=Никаких слов!
+A: Meow.=Мяу.
+B: You have just told me who the hero is!=Ты только что сказал, кто там герой!
+? Видел ли второй кот фильм?|Ещё нет|Да, три раза|Только начало
+? Что его расстроило?|Подсказка про героя|Плохая концовка|Цена билета
+#u health|У врача|Жалобы, советы и здоровье|doctor
+w doctor=врач;nurse=медсестра;ill=больной;pain=боль;headache=головная боль;cold=простуда;cough=кашель;fever=жар;medicine=лекарство;pill=таблетка;appointment=запись на приём;rest=отдых;diet=питание;vegetable=овощ;fruit=фрукт;habit=привычка;stress=стресс;sleep=сон;throat=горло;stomach=живот;tooth=зуб;advice=совет;serious=серьёзный;recover=выздоравливать;smoke=курить;get better=поправляться;worry=волноваться;should=следует
+s You should see a doctor.=Тебе следует сходить к врачу.
+s You shouldn't eat so much sugar.=Тебе не стоит есть столько сахара.
+s I have a terrible headache.=У меня ужасно болит голова.
+s Take this medicine twice a day.=Принимайте это лекарство дважды в день.
+s How long have you felt like this?=Как давно вы так себя чувствуете?
+s He has a fever and a cough.=У него жар и кашель.
+s I hope you get better soon.=Надеюсь, ты скоро поправишься.
+s You should drink more water.=Тебе стоит пить больше воды.
+s What should I do?=Что мне делать?
+s I made an appointment for Monday.=Я записался на понедельник.
+s Good sleep is the best medicine.=Хороший сон — лучшее лекарство.
+s Don't worry, it's nothing serious.=Не волнуйтесь, ничего серьёзного.
+r Should: советуем|You should rest. — Тебе стоит отдохнуть.|You shouldn't work so much. — Не стоит так много работать.|После should глагол без to: should go, не should to go.|What should I do? — просим совета.|Advice не считаем: some advice, a piece of advice.
+g You {should/are/have} drink more water.=Тебе стоит пить больше воды.
+g She should {go/to go/goes} to bed.=Ей следует лечь спать.
+g You {shouldn't/don't should/not should} eat that.=Тебе не стоит это есть.
+g Can you give me some {advice/advices/an advice}?=Можешь дать мне совет?
+g What {should I/I should/do I should} do?=Что мне делать?
+t У ветеринара
+A: Doctor, I feel terrible.=Доктор, мне ужасно плохо.
+B: What is the problem?=Что случилось?
+A: I can't sleep.=Я не могу спать.
+B: How much do you sleep?=Сколько вы спите?
+A: Only fifteen hours a day.=Всего пятнадцать часов в сутки.
+B: For a cat, it's not enough. You should rest more.=Для кота этого мало. Вам надо больше отдыхать.
+A: Thank you, doctor! That's great advice.=Спасибо, доктор! Отличный совет.
+? Сколько спит кот?|Пятнадцать часов|Пять часов|Двадцать часов
+? Что посоветовал врач?|Больше отдыхать|Больше бегать|Пить таблетки
+#u school|Школа и учёба|Что надо, а что можно|cap
+w lesson=урок;teacher=учитель;student=ученик;exam=экзамен;test=контрольная;mark=оценка;homework=домашняя работа;subject=предмет;history=история (предмет);maths=математика;science=естественные науки;university=университет;classroom=класс;pen=ручка;pencil=карандаш;notebook=тетрадь;dictionary=словарь;mistake=ошибка;question=вопрос;answer=ответ;pass=сдать;fail=провалить;repeat=повторять;explain=объяснять;remember=помнить;must=должен;allowed=разрешено;rule=правило
+s You must wear a uniform.=Ты должен носить форму.
+s I have to finish my homework.=Мне нужно закончить домашнюю работу.
+s You don't have to come tomorrow.=Тебе не обязательно приходить завтра.
+s You mustn't talk during the exam.=Во время экзамена разговаривать нельзя.
+s I passed the test!=Я сдал контрольную!
+s Can you explain this rule?=Можете объяснить это правило?
+s Everybody makes mistakes.=Все ошибаются.
+s What does this word mean?=Что значит это слово?
+s My favourite subject is history.=Мой любимый предмет — история.
+s Are phones allowed in class?=Телефоны разрешены на уроке?
+s Ask your teacher a question.=Задай учителю вопрос.
+s Please repeat that more slowly.=Повторите помедленнее, пожалуйста.
+r Must и have to: надо|Must — я сам так считаю: I must study more.|Have to — так требуют правила: I have to wear a uniform.|Осторожно! Mustn't = нельзя, don't have to = не обязательно.|You mustn't run here. — Здесь нельзя бегать.|You don't have to pay. — Платить не обязательно.
+g It's free. You {don't have to/mustn't/must} pay.=Это бесплатно. Платить не нужно.
+g You {mustn't/don't have to/must} touch it! It's hot!=Не трогай! Горячо!
+g She {has to/have to/must to} work today.=Ей сегодня нужно работать.
+g Do you {have to/must/has to} get up early?=Тебе приходится рано вставать?
+g I must {go/to go/going} now.=Мне пора идти.
+t Домашняя работа
+A: Where is your homework?=Где твоя домашняя работа?
+B: A dog ate it.=Её съела собака.
+A: Again? That was your answer yesterday.=Опять? Ты и вчера так ответил.
+B: The dog was very hungry.=Собака была очень голодная.
+A: You don't have a dog. You are a cat!=У тебя нет собаки. Ты же кот!
+B: That's why I'm afraid of it.=Поэтому я её и боюсь.
+A: You have to do it again.=Придётся делать заново.
+? Что кот сказал об уроках?|Их съела собака|Он их забыл дома|Он их сделал
+? Чем всё кончилось?|Надо переделать|Поставили пятёрку|Учитель поверил
+#u internet|Телефон и интернет|Сообщения, приложения и пароли|headset
+w app=приложение;message=сообщение;screen=экран;button=кнопка;password=пароль;website=сайт;link=ссылка;email=электронная почта;account=аккаунт;file=файл;folder=папка;keyboard=клавиатура;charger=зарядка;battery=батарея;download=скачивать;upload=загружать;send=отправлять;receive=получать;delete=удалять;search=искать;click=нажимать;install=устанавливать;online=в сети;wireless=беспроводной;signal=сигнал;update=обновление;share=делиться;turn off=выключать
+s My battery is dead.=У меня села батарея.
+s I was sleeping when you called.=Я спал, когда ты позвонил.
+s Send me the link, please.=Пришли мне ссылку, пожалуйста.
+s I forgot my password again.=Я снова забыл пароль.
+s What were you doing at ten?=Что ты делал в десять?
+s I was downloading a game.=Я скачивал игру.
+s Turn off your phone, please.=Выключите телефон, пожалуйста.
+s There is no signal here.=Здесь нет сигнала.
+s Don't share your password.=Никому не давай свой пароль.
+s She didn't answer my message.=Она не ответила на моё сообщение.
+s The update takes ten minutes.=Обновление занимает десять минут.
+s While I was reading, the screen went black.=Пока я читал, экран погас.
+r Past Continuous: в тот момент|Was или were + глагол с -ing: действие шло в какой-то момент.|I was watching TV at nine. — В девять я смотрел телевизор.|Одно шло, другое случилось: I was sleeping when you called.|While — пока, when — когда.|Вопрос: What were you doing?
+g I {was reading/am reading/were reading} when he came.=Я читал, когда он пришёл.
+g What {were/was/did} you doing at six?=Что ты делал в шесть?
+g She was cooking when the phone {rang/was ringing/rings}.=Она готовила, когда зазвонил телефон.
+g They {weren't/wasn't/didn't} listening.=Они не слушали.
+g {While/When did/During} I was sleeping, it snowed.=Пока я спал, шёл снег.
+t Пароль
+A: I can't open my account.=Не могу войти в аккаунт.
+B: What is the problem?=В чём дело?
+A: It wants a strong password.=Он хочет сильный пароль.
+B: And what did you write?=А что ты написал?
+A: "Tiger". A tiger is very strong!=«Тигр». Тигр очень сильный!
+B: You need numbers too.=Нужны ещё цифры.
+A: OK. "Two tigers".=Ладно. «Два тигра».
+? Какой пароль выбрал кот сначала?|Тигр|Мяу|Рыба
+? Чего не хватало паролю?|Цифр|Букв|Ссылки
+#u interior|Уютная комната|Первый шаг в дизайн|paint
+w furniture=мебель;curtain=штора;shelf=полка;wardrobe=шкаф;armchair=кресло;desk=письменный стол;drawer=ящик;poster=плакат;plant=растение;vase=ваза;pattern=узор;style=стиль;space=пространство;corner=угол;wooden=деревянный;metal=металлический;soft=мягкий;bright=яркий;cosy=уютный;simple=простой;plain=однотонный;narrow=узкий;paint the wall=покрасить стену;hang=вешать;measure=измерять;fit=подходить;too=слишком;empty=пустой
+s The room is too dark.=Комната слишком тёмная.
+s The desk isn't big enough.=Стол недостаточно большой.
+s Let's paint the wall light blue.=Давай покрасим стену в голубой.
+s I want a soft armchair in the corner.=Хочу мягкое кресло в углу.
+s There is not enough space for a sofa.=Для дивана не хватает места.
+s This style is simple and modern.=Этот стиль простой и современный.
+s Hang the poster above the desk.=Повесь плакат над столом.
+s The curtains are too long.=Шторы слишком длинные.
+s Plants make a room cosy.=Растения делают комнату уютной.
+s Measure the shelf first.=Сначала измерь полку.
+s Wooden furniture looks warm.=Деревянная мебель выглядит тепло.
+s There are too many things here.=Здесь слишком много вещей.
+r Too и enough: слишком и достаточно|Too стоит перед: too small — слишком маленький.|Enough после прилагательного: big enough — достаточно большой.|Enough перед предметом: enough space — достаточно места.|Too many — для штук, too much — для остального.|Very — просто «очень», too — уже мешает.
+g This chair is {too/enough/many} small for me.=Этот стул слишком мал для меня.
+g The room isn't {big enough/enough big/too big enough}.=Комната недостаточно большая.
+g We have {enough money/money enough of/enough of money}.=У нас достаточно денег.
+g There are too {many/much/enough} colours.=Здесь слишком много цветов.
+g There is too {much/many/enough} light.=Здесь слишком много света.
+t Дизайнер
+A: What do you think about my new room?=Как тебе моя новая комната?
+B: Where is the bed?=А где кровать?
+A: It was too big, so I took it out.=Она была слишком большая, я её убрал.
+B: And the sofa?=А диван?
+A: Too soft.=Слишком мягкий.
+B: So you have only one box here.=То есть у тебя тут только коробка.
+A: Yes! Simple, modern and cosy.=Да! Просто, современно и уютно.
+? Что осталось в комнате?|Коробка|Кровать|Диван
+? Почему нет кровати?|Она слишком большая|Её продали|Она сломалась
+#u mc_mine|Майнкрафт: в шахте|Уголь, железо и немного везения|helmet
+w coal=уголь;iron=железо;gold=золото;diamond=алмаз;ore=руда;mine=шахта;lava=лава;ladder=приставная лестница;rail=рельс;minecart=вагонетка;bucket=ведро;armour=броня;shield=щит;bow=лук;arrow=стрела;skeleton=скелет;zombie=зомби;creature=существо;craft=мастерить;collect=собирать;explore=исследовать;escape=убегать;attack=нападать;protect=защищать;explode=взрываться;hunger=голод;rare=редкий;level=уровень;inventory=инвентарь
+s If you dig down, you will fall into lava.=Если будешь копать вниз, упадёшь в лаву.
+s Diamonds are very rare.=Алмазы очень редкие.
+s We found iron on the second level.=Мы нашли железо на втором уровне.
+s If it gets dark, we will go back.=Если стемнеет, мы вернёмся.
+s The skeleton attacked me with a bow.=Скелет напал на меня с луком.
+s You need a bucket of water.=Тебе нужно ведро воды.
+s My armour broke.=Моя броня сломалась.
+s Craft a shield before you go.=Сделай щит, прежде чем идти.
+s Don't stand near it, it will explode!=Не стой рядом, оно взорвётся!
+s I'll protect you.=Я тебя защищу.
+s We escaped just in time.=Мы убежали как раз вовремя.
+s My inventory is full.=Мой инвентарь полон.
+r First Conditional: если..., то...|If + настоящее время, а дальше will: If it rains, I will stay home.|После if will не ставим, хотя речь о будущем.|Можно и наоборот: I'll help you if you ask.|Unless = если не: You won't win unless you try.|When — если точно случится: When I get home, I'll call you.
+g If you {find/will find/found} diamonds, tell me.=Если найдёшь алмазы, скажи мне.
+g If we run, we {will escape/escape/escaped}.=Если побежим, мы спасёмся.
+g I'll wait here if you {want/will want/wanted}.=Я подожду здесь, если хочешь.
+g You will die {if/when not/unless} you touch lava.=Ты погибнешь, если коснёшься лавы.
+g If it {gets/will get/got} dark, light a torch.=Если стемнеет, зажги факел.
+t Алмазы
+A: I found a diamond!=Я нашёл алмаз!
+B: Where is it?=Где?
+A: Behind the lava.=За лавой.
+B: If you jump, you will burn.=Если прыгнешь — сгоришь.
+A: If I build a bridge, I will be rich!=Если построю мост — разбогатею!
+B: And if something explodes?=А если что-нибудь взорвётся?
+A: What is that sound behind me?=Что это за звук у меня за спиной?
+? Где лежит алмаз?|За лавой|В сундуке|Под водой
+? Как кот хочет его достать?|Построить мост|Прыгнуть|Попросить друга

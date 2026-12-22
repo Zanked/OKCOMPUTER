@@ -1,0 +1,484 @@
+#l a1|Первые шаги|С нуля: познакомиться, заказать еду, рассказать о себе
+#u hello|Котёнок|Здороваемся и знакомимся|bow
+w hello=привет;hi=привет (коротко);goodbye=до свидания;yes=да;no=нет;please=пожалуйста (просьба);thank you=спасибо;sorry=извини;name=имя;I=я;you=ты;my=мой;your=твой;cat=кот;kitten=котёнок;dog=собака;friend=друг;good=хороший;morning=утро;evening=вечер;night=ночь;nice=приятный;new=новый;here=здесь;happy=счастливый;tired=уставший
+s Hello! My name is Murr.=Привет! Меня зовут Мурр.
+s I am a cat.=Я кот.
+s You are my friend.=Ты мой друг.
+s Nice to meet you.=Приятно познакомиться.
+s Good morning, kitten!=Доброе утро, котёнок!
+s What is your name?=Как тебя зовут?
+s I am happy.=Я счастлив.
+s You are new here.=Ты здесь новенький.
+s How are you?=Как дела?
+s I am good, thank you.=Хорошо, спасибо.
+s Sorry, I am tired.=Извини, я устал.
+s Good night, my friend.=Спокойной ночи, мой друг.
+r Глагол to be: am и are|По-русски говорим «я кот», а в английском между ними нужен глагол: I am a cat.|С I всегда am, с you всегда are.|Коротко: I'm, you're.|I am happy. — Я счастлив.|You are my friend. — Ты мой друг.
+g I {am/are/is} a kitten.=Я котёнок.
+g You {are/am/is} my friend.=Ты мой друг.
+g I {am/are/be} tired.=Я устал.
+g {You are/You am/You} here.=Ты здесь.
+g My name {is/am/are} Tom.=Меня зовут Том.
+t Новый сосед
+A: Hello! I am Murr.=Привет! Я Мурр.
+B: Hi! My name is Smokey.=Привет! Меня зовут Дымок.
+A: Nice to meet you, Smokey!=Приятно познакомиться, Дымок!
+B: Nice to meet you too.=И мне приятно.
+A: Are you new here?=Ты здесь новенький?
+B: Yes, I am. And I am hungry.=Да. И я голодный.
+A: Good. I am hungry too!=Отлично. Я тоже голодный!
+? Как зовут нового соседа?|Smokey|Murr|Tom
+? Что чувствуют коты в конце?|Они голодные|Они уставшие|Им скучно
+#u cafe|В кафе|Закажем чай и попросим вежливо|cup
+w tea=чай;coffee=кофе;water=вода;milk=молоко;juice=сок;bread=хлеб;cake=торт;soup=суп;apple=яблоко;egg=яйцо;cheese=сыр;fish=рыба;cup=чашка;glass=стакан;plate=тарелка;spoon=ложка;fork=вилка;knife=нож;menu=меню;bill=счёт;table=стол;hungry=голодный;thirsty=хочет пить;hot=горячий;cold=холодный;want=хотеть;with=с;and=и
+s I'd like a cup of tea, please.=Я бы хотел чашку чая, пожалуйста.
+s What would you like?=Что бы вы хотели?
+s A table for two, please.=Столик на двоих, пожалуйста.
+s Can I have the menu, please?=Можно меню, пожалуйста?
+s I'd like soup and bread.=Я бы хотел суп и хлеб.
+s Tea with milk, please.=Чай с молоком, пожалуйста.
+s Here is your coffee.=Вот ваш кофе.
+s The soup is very hot.=Суп очень горячий.
+s I am hungry and thirsty.=Я хочу есть и пить.
+s Is this apple juice?=Это яблочный сок?
+s The bill, please.=Счёт, пожалуйста.
+s Thank you, the cake is very good.=Спасибо, торт очень вкусный.
+r I'd like — вежливое «я бы хотел»|I'd like = I would like. Так просят в кафе и магазине.|I want tea звучит резко, как «дай чаю».|После просьбы добавляют please.|I'd like a cake, please. — Я бы хотел торт, пожалуйста.|Would you like tea? — Хотите чаю?
+g I'd {like/want/likes} a cup of coffee, please.=Я бы хотел чашку кофе, пожалуйста.
+g {Would/Do/Are} you like some cake?=Хотите торта?
+g I {would/am/do} like soup.=Я бы хотел суп.
+g What would you {like/likes/liking}?=Что бы вы хотели?
+g A cup {of/for/with} tea, please.=Чашку чая, пожалуйста.
+t Первый заказ
+A: Hello! What would you like?=Здравствуйте! Что бы вы хотели?
+B: Hi! I'd like fish, please.=Привет! Я бы хотел рыбу, пожалуйста.
+A: Sorry, we have no fish today.=Простите, рыбы сегодня нет.
+B: No fish? Then a cup of milk, please.=Нет рыбы? Тогда чашку молока, пожалуйста.
+A: Hot or cold?=Горячего или холодного?
+B: Hot, please. And a big cake!=Горячего, пожалуйста. И большой торт!
+A: Here you are.=Вот, пожалуйста.
+? Чего нет в кафе?|Рыбы|Молока|Торта
+? Какое молоко попросил кот?|Горячее|Холодное|С чаем
+#u family|Семья|Рассказываем, кто есть кто|bow
+w family=семья;mother=мама;father=папа;sister=сестра;brother=брат;son=сын;daughter=дочь;grandmother=бабушка;grandfather=дедушка;baby=малыш;child=ребёнок;children=дети;man=мужчина;woman=женщина;boy=мальчик;girl=девочка;he=он;she=она;we=мы;they=они;his=его;her=её;our=наш;old=старый;young=молодой;tall=высокий;big=большой;small=маленький
+s This is my family.=Это моя семья.
+s She is my sister.=Она моя сестра.
+s He is my big brother.=Он мой старший брат.
+s My mother is a doctor.=Моя мама врач.
+s We are a big family.=Мы большая семья.
+s They are my grandparents.=Это мои бабушка и дедушка.
+s His son is very tall.=Его сын очень высокий.
+s Her daughter is ten years old.=Её дочери десять лет.
+s Who is this man?=Кто этот мужчина?
+s Is she your mother?=Она твоя мама?
+s No, she is my aunt.=Нет, она моя тётя.
+s Our baby is small and funny.=Наш малыш маленький и забавный.
+r He, she, it is — we, they are|Один человек или предмет: he is, she is, it is.|Много: we are, you are, they are.|Вопрос: меняем местами. She is tall. — Is she tall?|Отрицание: добавляем not. He is not old.|It говорим о вещах и животных.
+g She {is/are/am} my sister.=Она моя сестра.
+g They {are/is/am} my friends.=Они мои друзья.
+g {Is/Are/Am} he your brother?=Он твой брат?
+g We {are not/is not/am not} tired.=Мы не устали.
+g This is Anna. {Her/His/She} son is a student.=Это Анна. Её сын студент.
+t Фотография
+A: Who is this woman?=Кто эта женщина?
+B: She is my grandmother.=Это моя бабушка.
+A: She is very young!=Она очень молодая!
+B: It is an old photo. She is eighty now.=Это старое фото. Ей сейчас восемьдесят.
+A: And who are these children?=А кто эти дети?
+B: My mother and her brother.=Моя мама и её брат.
+A: And where are you?=А где ты?
+B: I am not born yet!=А я ещё не родился!
+? Кто на фото?|Бабушка|Сестра|Дочь
+? Почему бабушка молодая?|Фото старое|Ей двадцать лет|Это другая женщина
+#u animals|Звери|Учим животных и артикль a|bow
+w animal=животное;bird=птица;horse=лошадь;cow=корова;pig=свинья;sheep=овца;chicken=курица;rabbit=кролик;mouse=мышь;bear=медведь;wolf=волк;fox=лиса;lion=лев;tiger=тигр;elephant=слон;monkey=обезьяна;frog=лягушка;snake=змея;spider=паук;bee=пчела;tail=хвост;wing=крыло;wild=дикий;kind=добрый;fast=быстрый;slow=медленный;run=бежать;fly=летать;swim=плавать;sleep=спать
+s This is a fox.=Это лиса.
+s It is an elephant.=Это слон.
+s A horse is fast.=Лошадь быстрая.
+s The bear is big and brown.=Медведь большой и бурый.
+s Birds can fly.=Птицы умеют летать.
+s Fish can swim.=Рыбы умеют плавать.
+s The wolf is a wild animal.=Волк — дикое животное.
+s The cat has a long tail.=У кота длинный хвост.
+s Look, a rabbit!=Смотри, кролик!
+s The mouse is very small.=Мышь очень маленькая.
+s Is it a bee or a fly?=Это пчела или муха?
+s My dog sleeps all day.=Моя собака спит весь день.
+r Артикли a, an и the|A ставим перед одним предметом, о котором говорим впервые: a cat.|An — если слово начинается с гласного звука: an elephant, an apple.|The — когда понятно, о каком именно: The cat is black.|Во множественном числе a не нужен: cats, birds.|I see a dog. The dog is big. — Я вижу собаку. Собака большая.
+g It is {an/a/the} apple.=Это яблоко.
+g I have {a/an/—} dog.=У меня есть собака.
+g I have a cat. {The/A/An} cat is grey.=У меня есть кот. Кот серый.
+g It is {an/a/—} old horse.=Это старая лошадь.
+g {Birds/A birds/An birds} can fly.=Птицы умеют летать.
+t В зоопарке
+A: Look! What is it?=Смотри! Что это?
+B: It is a tiger. A very big cat!=Это тигр. Очень большой кот!
+A: Is it kind?=Он добрый?
+B: No, it is a wild animal.=Нет, это дикое животное.
+A: But it has a nice tail.=Но у него красивый хвост.
+B: And big teeth!=И большие зубы!
+A: OK. Let's go to the rabbits.=Ладно. Пойдём к кроликам.
+? Кого видят коты?|Тигра|Льва|Медведя
+? Куда они пойдут потом?|К кроликам|К слонам|Домой
+#u colors|Цвета и формы|Описываем всё вокруг|paint
+w red=красный;blue=синий;green=зелёный;yellow=жёлтый;orange=оранжевый;purple=фиолетовый;pink=розовый;brown=коричневый;black=чёрный;white=белый;grey=серый;colour=цвет;dark=тёмный;light=светлый;circle=круг;square=квадрат;line=линия;star=звезда;round=круглый;long=длинный;short=короткий;beautiful=красивый;box=коробка;ball=мяч;flower=цветок;car=машина;favourite=любимый
+s My favourite colour is blue.=Мой любимый цвет — синий.
+s The car is red.=Машина красная.
+s I have a yellow ball.=У меня есть жёлтый мяч.
+s It is a dark green box.=Это тёмно-зелёная коробка.
+s The flower is pink and white.=Цветок розовый с белым.
+s What colour is your car?=Какого цвета твоя машина?
+s The sun is a yellow circle.=Солнце — жёлтый круг.
+s I like light colours.=Мне нравятся светлые цвета.
+s She has long black hair.=У неё длинные чёрные волосы.
+s Draw a red square.=Нарисуй красный квадрат.
+s This is a beautiful picture.=Это красивая картина.
+s The line is short.=Линия короткая.
+r Прилагательное стоит перед предметом|A red car — красная машина, black cats — чёрные коты.|Прилагательные не меняются: a big dog, big dogs.|Никакого окончания -s у них не бывает.|Или после is и are: The car is red.|Порядок: размер, потом цвет — a big red ball.
+g I have a {red ball/ball red/reds ball}.=У меня есть красный мяч.
+g They have {black/blacks/a black} cats.=У них чёрные коты.
+g The flower {is white/white/white is}.=Цветок белый.
+g It is a {big blue/blue big/bigs blue} box.=Это большая синяя коробка.
+g What {colour/colours/colouring} is it?=Какого это цвета?
+t Юный художник
+A: What is this?=Что это?
+B: It is a cat. A blue cat.=Это кот. Синий кот.
+A: Why is it blue?=Почему он синий?
+B: Blue is my favourite colour.=Синий — мой любимый цвет.
+A: And this green circle?=А этот зелёный круг?
+B: It is the sun!=Это солнце!
+A: You are a real artist.=Ты настоящий художник.
+? Какого цвета кот на рисунке?|Синего|Зелёного|Оранжевого
+? Что такое зелёный круг?|Солнце|Мяч|Дерево
+#u numbers|Числа|Считаем всё подряд|bow
+w one=один;two=два;three=три;four=четыре;five=пять;six=шесть;seven=семь;eight=восемь;nine=девять;ten=десять;eleven=одиннадцать;twelve=двенадцать;twenty=двадцать;thirty=тридцать;hundred=сто;thousand=тысяча;number=число;first=первый;second=второй;third=третий;last=последний;many=много;half=половина;count=считать;year=год;people=люди;foot=ступня;tooth=зуб
+s I have two cats.=У меня два кота.
+s There are seven days in a week.=В неделе семь дней.
+s I am twelve years old.=Мне двенадцать лет.
+s How many apples do you have?=Сколько у тебя яблок?
+s She has three children.=У неё трое детей.
+s My phone number is short.=Мой номер телефона короткий.
+s One hundred people are here.=Здесь сто человек.
+s This is the first day.=Это первый день.
+s A cat has four feet.=У кота четыре лапы.
+s Count to ten.=Сосчитай до десяти.
+s It is my second cup of coffee.=Это моя вторая чашка кофе.
+s Half an hour, please.=Полчаса, пожалуйста.
+r Множественное число|Чаще всего добавляем -s: cat — cats, year — years.|После s, x, ch, sh добавляем -es: box — boxes, glass — glasses.|Согласная + y меняется на -ies: baby — babies.|Есть исключения: man — men, child — children, tooth — teeth, foot — feet, mouse — mice.|Возраст: I am ten years old (не I have).
+g I have three {boxes/boxs/box}.=У меня три коробки.
+g Two {children/childs/childrens} are here.=Здесь двое детей.
+g {I am/I have/My} ten years old.=Мне десять лет.
+g A cat has four {feet/foots/foot}.=У кота четыре лапы.
+g How {many/much/number} cats do you have?=Сколько у тебя котов?
+t Считаем рыбок
+A: How many fish do we have?=Сколько у нас рыбок?
+B: One, two, three... ten!=Одна, две, три... десять!
+A: Good. Five for you and five for me.=Хорошо. Пять тебе и пять мне.
+B: Wait. Now we have nine.=Подожди. Теперь их девять.
+A: Nine? Really?=Девять? Правда?
+B: And now eight! Are you eating?=А теперь восемь! Ты что, ешь?
+A: No... Yes. Sorry.=Нет... Да. Прости.
+? Сколько рыбок было сначала?|Десять|Девять|Восемь
+? Почему рыбок стало меньше?|Кот их ест|Они уплыли|Он плохо считает
+#u home|Мой дом|Комнаты, мебель и где что лежит|bow
+w house=дом;flat=квартира;room=комната;kitchen=кухня;bathroom=ванная;bedroom=спальня;door=дверь;window=окно;wall=стена;floor=пол;bed=кровать;chair=стул;sofa=диван;lamp=лампа;mirror=зеркало;clock=часы (настенные);carpet=ковёр;fridge=холодильник;garden=сад;key=ключ;in=в;on=на;under=под;next to=рядом с;behind=позади;between=между;clean=чистый;dirty=грязный
+s There is a cat under the bed.=Под кроватью кот.
+s There are two windows in my room.=В моей комнате два окна.
+s The lamp is on the table.=Лампа на столе.
+s My room is small but clean.=Моя комната маленькая, но чистая.
+s Where is the key?=Где ключ?
+s It is next to the clock.=Он рядом с часами.
+s Is there a mirror in the bathroom?=В ванной есть зеркало?
+s The fridge is in the kitchen.=Холодильник на кухне.
+s Close the door, please.=Закрой дверь, пожалуйста.
+s The sofa is between the lamp and the window.=Диван между лампой и окном.
+s We live in a flat with a garden.=Мы живём в квартире с садом.
+s There is nothing behind the door.=За дверью ничего нет.
+r There is и there are|Так говорим, что где-то что-то есть.|Один предмет: There is a lamp on the table.|Несколько: There are two chairs in the room.|Вопрос: Is there a mirror? Are there chairs?|Начинаем с there, а место ставим в конец.
+g There {is/are/am} a clock on the wall.=На стене часы.
+g There {are/is/be} three rooms in the flat.=В квартире три комнаты.
+g {Is there/There is/Are there} a garden?=Там есть сад?
+g The cat is {under/between/in} the table.=Кот под столом.
+g The key is {on/in/behind} the chair.=Ключ на стуле.
+t Где котёнок?
+A: Where is the kitten?=Где котёнок?
+B: Is he on the sofa?=Он на диване?
+A: No. And he is not under the bed.=Нет. И под кроватью его нет.
+B: Look in the kitchen, next to the fridge.=Посмотри на кухне, рядом с холодильником.
+A: Not there. Only an empty plate.=Там нет. Только пустая тарелка.
+B: Wait. There is a tail behind the curtain!=Подожди. За шторой хвост!
+A: Found you, little one!=Нашёл тебя, малыш!
+? Где был котёнок?|За шторой|Под кроватью|В холодильнике
+? Что было рядом с холодильником?|Пустая тарелка|Ключ|Молоко
+#u day|Мой день|Что делаем каждый день|bow
+w wake up=просыпаться;get up=вставать;wash=мыть;eat=есть;drink=пить;go=идти;work=работать;study=учиться;read=читать;write=писать;play=играть;watch=смотреть;cook=готовить;come=приходить;home=домой;breakfast=завтрак;lunch=обед;dinner=ужин;shower=душ;every=каждый;always=всегда;often=часто;sometimes=иногда;never=никогда;early=рано;late=поздно;job=работа
+s I wake up at seven.=Я просыпаюсь в семь.
+s She drinks milk every day.=Она пьёт молоко каждый день.
+s We have breakfast in the kitchen.=Мы завтракаем на кухне.
+s He goes to work by bus.=Он ездит на работу на автобусе.
+s I never get up early.=Я никогда не встаю рано.
+s Do you read before bed?=Ты читаешь перед сном?
+s My father cooks dinner.=Мой папа готовит ужин.
+s She doesn't watch TV.=Она не смотрит телевизор.
+s They often play in the garden.=Они часто играют в саду.
+s What time do you come home?=Во сколько ты приходишь домой?
+s I always have a shower in the morning.=Я всегда принимаю душ утром.
+s Sometimes I work at night.=Иногда я работаю ночью.
+r Present Simple: то, что обычно|Для привычек и фактов: I play, you play, they play.|He, she, it — добавляем -s: she plays, he goes.|Вопрос: Do you play? Does she play?|Отрицание: I don't play. She doesn't play.|После does и doesn't -s уже не нужно.
+g She {drinks/drink/drinking} milk every day.=Она пьёт молоко каждый день.
+g {Do/Does/Are} you like tea?=Ты любишь чай?
+g He {doesn't/don't/isn't} work on Sunday.=Он не работает в воскресенье.
+g Does she {play/plays/playing} the piano?=Она играет на пианино?
+g I {never go/go never/never goes} to bed early.=Я никогда не ложусь рано.
+t День кота
+A: What do you do every day?=Что ты делаешь каждый день?
+B: I wake up at ten and eat.=Просыпаюсь в десять и ем.
+A: And then?=А потом?
+B: Then I sleep. I wake up and eat again.=Потом сплю. Просыпаюсь и снова ем.
+A: Do you work?=Ты работаешь?
+B: Of course! I watch birds from the window.=Конечно! Смотрю в окно на птиц.
+A: That is a very hard job.=Очень тяжёлая работа.
+? Во сколько просыпается кот?|В десять|В семь|В полдень
+? Какая у него «работа»?|Смотреть на птиц|Ловить мышей|Готовить обед
+#u time|Время и дни|Часы, недели, месяцы|bow
+w time=время;hour=час;minute=минута;day=день;week=неделя;month=месяц;today=сегодня;tomorrow=завтра;yesterday=вчера;now=сейчас;Monday=понедельник;Tuesday=вторник;Wednesday=среда;Thursday=четверг;Friday=пятница;Saturday=суббота;Sunday=воскресенье;weekend=выходные;spring=весна;summer=лето;autumn=осень;winter=зима;January=январь;birthday=день рождения;date=дата;afternoon=день (после обеда);midnight=полночь
+s What time is it?=Который час?
+s It is half past six.=Половина седьмого.
+s It is a quarter to nine.=Без четверти девять.
+s The lesson starts at ten.=Урок начинается в десять.
+s I don't work on Sunday.=Я не работаю в воскресенье.
+s My birthday is in May.=Мой день рождения в мае.
+s It is cold in winter.=Зимой холодно.
+s See you tomorrow!=До завтра!
+s What day is it today?=Какой сегодня день?
+s The shop is closed at night.=Ночью магазин закрыт.
+s We meet every Friday evening.=Мы встречаемся каждую пятницу вечером.
+s There are sixty minutes in an hour.=В часе шестьдесят минут.
+r At, on, in: предлоги времени|At — точное время: at five, at midnight, at night.|On — дни и даты: on Monday, on my birthday.|In — месяцы, времена года, годы: in May, in summer, in 2020.|Утром, днём, вечером: in the morning, in the evening.|С today, tomorrow и every предлог не нужен.
+g The film starts {at/on/in} eight.=Фильм начинается в восемь.
+g I rest {on/at/in} Sunday.=Я отдыхаю в воскресенье.
+g It is hot {in/on/at} summer.=Летом жарко.
+g I drink coffee {in/on/at} the morning.=Я пью кофе утром.
+g See you {tomorrow/on tomorrow/in tomorrow}.=Увидимся завтра.
+t Опоздал
+A: What time is it?=Который час?
+B: It is ten o'clock.=Десять часов.
+A: Oh no! My lesson starts at nine!=О нет! Мой урок начинается в девять!
+B: What day is it today?=А какой сегодня день?
+A: It is Monday. No, wait...=Понедельник. Нет, погоди...
+B: It is Sunday. Go back to bed.=Воскресенье. Иди спать дальше.
+A: Sunday is my favourite day.=Воскресенье — мой любимый день.
+? Во сколько начинается урок?|В девять|В десять|В полночь
+? Почему можно не спешить?|Сегодня воскресенье|Урок завтра|Учитель болен
+#u clothes|Одежда|Что надеть и что купить|hat
+w clothes=одежда;shirt=рубашка;T-shirt=футболка;trousers=брюки;jeans=джинсы;dress=платье;skirt=юбка;coat=пальто;jacket=куртка;hat=шляпа;scarf=шарф;gloves=перчатки;shoes=туфли;boots=ботинки;socks=носки;pocket=карман;button=пуговица;size=размер;warm=тёплый;wear=носить;put on=надевать;take off=снимать;this=этот;that=тот;these=эти;those=те;expensive=дорогой;cheap=дешёвый
+s I like this hat.=Мне нравится эта шляпа.
+s These shoes are too small.=Эти туфли слишком маленькие.
+s Put on your coat, it is cold.=Надень пальто, холодно.
+s She wears a red dress.=Она носит красное платье.
+s How much is that jacket?=Сколько стоит та куртка?
+s Those jeans are cheap.=Те джинсы дешёвые.
+s What size do you need?=Какой размер вам нужен?
+s Take off your shoes, please.=Сними туфли, пожалуйста.
+s My gloves are in my pocket.=Мои перчатки в кармане.
+s This scarf is very warm.=Этот шарф очень тёплый.
+s Whose socks are these?=Чьи это носки?
+s He never wears a hat.=Он никогда не носит шляпу.
+r This, that, these, those|This — один и рядом: this hat, эта шляпа.|That — один и далеко: that hat, та шляпа.|These — много и рядом: these shoes.|Those — много и далеко: those shoes.|Брюки, джинсы и очки — всегда «много»: these jeans are.
+g {This/These/Those} shirt is nice.=Эта рубашка красивая.
+g {These/This/That} boots are warm.=Эти ботинки тёплые.
+g My jeans {are/is/am} old.=Мои джинсы старые.
+g How much {are/is/do} those shoes?=Сколько стоят те туфли?
+g Look at {that/those/these} bird over there!=Посмотри на ту птицу вон там!
+t Новая шляпа
+A: Do you like this hat?=Тебе нравится эта шляпа?
+B: It is very big.=Она очень большая.
+A: It is not for my head.=Она не для головы.
+B: Then what is it for?=А для чего?
+A: I sleep in it.=Я в ней сплю.
+B: How much is it?=Сколько она стоит?
+A: Ten fish. Cheap for a bed!=Десять рыбок. Дёшево для кровати!
+? Зачем коту шляпа?|Спать в ней|Носить на голове|Подарить другу
+? Сколько стоит шляпа?|Десять рыбок|Две рыбки|Она бесплатная
+#u body|Тело и лицо|Описываем внешность|bow
+w head=голова;face=лицо;eye=глаз;ear=ухо;nose=нос;mouth=рот;hair=волосы;neck=шея;arm=рука (вся);hand=ладонь, кисть;finger=палец;leg=нога;back=спина;knee=колено;heart=сердце;skin=кожа;strong=сильный;weak=слабый;thin=худой;fat=толстый;hurt=болеть;feel=чувствовать;look=выглядеть;see=видеть;hear=слышать;smell=нюхать;smile=улыбка
+s I have green eyes.=У меня зелёные глаза.
+s She has short hair.=У неё короткие волосы.
+s My head hurts.=У меня болит голова.
+s He has strong arms.=У него сильные руки.
+s Close your eyes.=Закрой глаза.
+s Wash your hands.=Помой руки.
+s You have a nice smile.=У тебя красивая улыбка.
+s Does she have blue eyes?=У неё голубые глаза?
+s I don't have a brother.=У меня нет брата.
+s You look tired today.=Ты сегодня выглядишь уставшим.
+s I feel good.=Я чувствую себя хорошо.
+s Cats see well at night.=Коты хорошо видят ночью.
+r Have и has: у меня есть|По-русски «у меня есть», по-английски «я имею»: I have a cat.|He, she, it — has: She has long hair.|Вопрос: Do you have a pen? Does he have a car?|Отрицание: I don't have time. She doesn't have a dog.|Части тела — с my, your, his: Wash your hands.
+g I {have/has/am} a big nose.=У меня большой нос.
+g She {has/have/is} brown eyes.=У неё карие глаза.
+g He {doesn't have/doesn't has/don't have} a car.=У него нет машины.
+g {Do/Does/Are} you have a sister?=У тебя есть сестра?
+g Close {your/you/the your} mouth.=Закрой рот.
+t Пропал кот
+A: Hello, police? My cat is lost!=Алло, полиция? Мой кот пропал!
+B: What does he look like?=Как он выглядит?
+A: He has orange hair and a white nose.=У него рыжая шерсть и белый нос.
+B: Is he thin?=Он худой?
+A: No. He is... very strong.=Нет. Он... очень крепкий.
+B: So he is fat.=То есть толстый.
+A: Oh! He is here. He is on the fridge.=Ой! Он здесь. Он на холодильнике.
+? Какой нос у кота?|Белый|Рыжий|Чёрный
+? Где нашёлся кот?|На холодильнике|В полиции|Под диваном
+#u city|В городе|Как пройти и куда зайти|map
+w city=город;street=улица;shop=магазин;school=школа;hospital=больница;bank=банк;park=парк;station=вокзал;bridge=мост;square=площадь;museum=музей;library=библиотека;church=церковь;market=рынок;corner=угол;map=карта;left=налево;right=направо;straight=прямо;near=рядом;far=далеко;cross=переходить;turn=поворачивать;stop=остановиться;bus=автобус;where=где;building=здание;busy=оживлённый
+s Where is the station?=Где вокзал?
+s Go straight and turn left.=Идите прямо и поверните налево.
+s The bank is on the corner.=Банк на углу.
+s Is there a shop near here?=Здесь рядом есть магазин?
+s Cross the street at the light.=Переходите улицу на светофоре.
+s The museum is opposite the park.=Музей напротив парка.
+s It is not far.=Это недалеко.
+s Excuse me, how do I get to the library?=Простите, как пройти в библиотеку?
+s Take the second street on the right.=Идите по второй улице направо.
+s Don't stop on the bridge.=Не останавливайтесь на мосту.
+s This street is very busy.=Эта улица очень оживлённая.
+s I have a map of the city.=У меня есть карта города.
+r Просьбы и команды|Берём глагол без ничего: Go! Stop! Turn left!|Чтобы запретить, ставим don't: Don't run!|Вежливее — с please: Wait here, please.|Let's = давай: Let's go to the park!|Excuse me говорим перед вопросом, sorry — когда виноваты.
+g {Turn/Turns/Turning} right at the corner.=На углу поверните направо.
+g {Don't/Not/No} cross here!=Не переходите здесь!
+g {Let's/Let/Lets} go home.=Пойдём домой.
+g {Excuse me/Sorry me/Please me}, where is the bank?=Простите, где банк?
+g The shop is {on/in/at the} the left.=Магазин слева.
+t Туристы
+A: Excuse me, where is the fish market?=Простите, где рыбный рынок?
+B: Go straight, then turn right.=Идите прямо, потом направо.
+A: Is it far?=Это далеко?
+B: No, five minutes.=Нет, пять минут.
+A: Thank you! And where is the hospital?=Спасибо! А где больница?
+B: Why? Are you OK?=Зачем? Вы в порядке?
+A: Yes. But I eat a lot of fish.=Да. Но я ем очень много рыбы.
+? Что ищет турист?|Рыбный рынок|Музей|Парк
+? Сколько идти до рынка?|Пять минут|Час|Десять минут
+#u weather|Погода|Дождь, снег и что взять с собой|umbrella
+w weather=погода;sun=солнце;rain=дождь;snow=снег;wind=ветер;cloud=облако;sky=небо;storm=буря;fog=туман;ice=лёд;sunny=солнечно;rainy=дождливо;windy=ветрено;cloudy=облачно;wet=мокрый;dry=сухой;cool=прохладный;degree=градус;umbrella=зонт;temperature=температура;outside=на улице;inside=внутри;maybe=может быть;bad=плохой;very=очень;really=действительно;change=меняться
+s It is sunny today.=Сегодня солнечно.
+s It often rains in autumn.=Осенью часто идёт дождь.
+s Take an umbrella with you.=Возьми с собой зонт.
+s It is ten degrees outside.=На улице десять градусов.
+s The wind is very strong.=Ветер очень сильный.
+s I love snow.=Я обожаю снег.
+s What is the weather like?=Какая погода?
+s There is not a cloud in the sky.=На небе ни облачка.
+s It is wet and cold.=Мокро и холодно.
+s Does it snow here in winter?=Здесь зимой идёт снег?
+s The weather changes every hour.=Погода меняется каждый час.
+s Let's stay inside.=Давай останемся дома.
+r It is: когда «никого» нет|По-русски «холодно» — и всё. По-английски нужно подлежащее it: It is cold.|Так говорим о погоде, времени и расстоянии.|It is sunny. It is late. It is far.|Идёт дождь (вообще): It rains. Идёт снег: It snows.|Вопрос: Is it cold?
+g {It is/Is/There is} cold today.=Сегодня холодно.
+g It often {rains/rain/raining} here.=Здесь часто идёт дождь.
+g {Is it/It is/Is} windy outside?=На улице ветрено?
+g It {doesn't/isn't/don't} snow in summer.=Летом не идёт снег.
+g What {is the weather/weather/does the weather} like?=Какая погода?
+t Прогулка
+A: Let's go to the park!=Пойдём в парк!
+B: But it is rainy.=Но ведь дождь.
+A: Take an umbrella.=Возьми зонт.
+B: And it is windy.=И ветер.
+A: Put on a coat.=Надень пальто.
+B: And it is cold.=И холодно.
+A: OK. What do you want?=Ладно. Чего ты хочешь?
+B: Tea, a warm blanket and a film.=Чай, тёплый плед и кино.
+? Какая погода?|Дождь и ветер|Солнечно|Снег
+? Чего хочет второй кот?|Остаться дома с чаем|Пойти в парк|Купить зонт
+#u can|Могу и умею|Говорим о способностях|bow
+w can=мочь, уметь;help=помогать;sing=петь;dance=танцевать;draw=рисовать;jump=прыгать;climb=лазить;speak=говорить;understand=понимать;learn=учить;know=знать;think=думать;drive=водить машину;ride=ездить верхом;open=открывать;close=закрывать;carry=нести;catch=ловить;throw=бросать;language=язык;song=песня;easy=лёгкий;difficult=трудный;well=хорошо;only=только;of course=конечно;try=пробовать
+s I can swim.=Я умею плавать.
+s Can you help me?=Ты можешь мне помочь?
+s She can't drive a car.=Она не умеет водить машину.
+s He can speak three languages.=Он говорит на трёх языках.
+s I don't understand.=Я не понимаю.
+s Can cats climb trees?=Коты умеют лазить по деревьям?
+s Of course they can.=Конечно, умеют.
+s English is easy!=Английский — это легко!
+s I can't open this door.=Я не могу открыть эту дверь.
+s Can I sit here?=Можно мне сесть здесь?
+s You sing very well.=Ты очень хорошо поёшь.
+s Try again!=Попробуй ещё раз!
+r Can: могу, умею, можно|После can глагол без to и без -s: She can swim.|Can одинаков для всех: I can, he can, they can.|Вопрос: Can you help me? Отрицание: I can't.|Can I...? — вежливо спросить разрешения.|Ответ короткий: Yes, I can. No, I can't.
+g She can {sing/sings/to sing}.=Она умеет петь.
+g {Can you/Do you can/You can to} help me?=Ты можешь мне помочь?
+g I {can't/don't can/not can} swim.=Я не умею плавать.
+g He {can/cans/can to} draw very well.=Он умеет очень хорошо рисовать.
+g {Can I/Am I/Do I can} open the window?=Можно мне открыть окно?
+t Супергерой
+A: I am a super cat!=Я суперкот!
+B: Really? Can you fly?=Правда? Ты умеешь летать?
+A: No, I can't.=Нет, не умею.
+B: Can you climb that tree?=Можешь залезть на то дерево?
+A: Yes, I can! Look!=Да, могу! Смотри!
+B: Wow! Now come down.=Ух ты! А теперь слезай.
+A: I can't. Help!=Не могу. Помогите!
+? Что умеет суперкот?|Лазить по деревьям|Летать|Плавать
+? Чего он не может в конце?|Слезть с дерева|Открыть дверь|Говорить
+#u hobby|Друзья и хобби|Что любим делать|guitar
+w hobby=увлечение;music=музыка;book=книга;film=фильм;game=игра;sport=спорт;photo=фотография;computer=компьютер;guitar=гитара;paint=рисовать красками;travel=путешествовать;cooking=кулинария;swimming=плавание;reading=чтение;like=нравиться;love=любить;hate=ненавидеть;enjoy=получать удовольствие;free time=свободное время;together=вместе;favourite=любимый;interesting=интересный;boring=скучный;fun=весело;a lot=много;collect=собирать;meet=встречать
+s I like playing computer games.=Мне нравится играть в компьютерные игры.
+s She loves reading books.=Она обожает читать книги.
+s What do you do in your free time?=Что ты делаешь в свободное время?
+s We play football together.=Мы вместе играем в футбол.
+s I hate washing dishes.=Терпеть не могу мыть посуду.
+s Do you like cooking?=Ты любишь готовить?
+s He plays the guitar.=Он играет на гитаре.
+s This film is boring.=Этот фильм скучный.
+s Let's watch something interesting.=Давай посмотрим что-нибудь интересное.
+s I collect old photos.=Я собираю старые фотографии.
+s Me too!=Я тоже!
+s It is a lot of fun.=Это очень весело.
+r Like + ing: люблю делать|После like, love, hate, enjoy глагол берёт -ing: I like reading.|Пишем: play — playing, swim — swimming, write — writing.|О предметах: I like music.|Me too — «я тоже», me neither — «я тоже нет».|Do you like dancing? — Yes, I do.
+g I like {reading/read/reads} at night.=Мне нравится читать ночью.
+g She enjoys {swimming/swim/swims}.=Ей нравится плавать.
+g He hates {writing/writeing/write} letters.=Он терпеть не может писать письма.
+g {Do/Are/Does} you like dancing?=Ты любишь танцевать?
+g They love {music/musics/a music}.=Они обожают музыку.
+t Новое хобби
+A: I have a new hobby.=У меня новое хобби.
+B: What is it?=Какое?
+A: I play the guitar.=Я играю на гитаре.
+B: Do you play well?=Хорошо играешь?
+A: I love playing at three in the morning.=Обожаю играть в три часа ночи.
+B: So it is you!=Так это ты!
+A: Do you like my music?=Тебе нравится моя музыка?
+B: I like sleeping.=Мне нравится спать.
+? На чём играет кот?|На гитаре|На пианино|На барабанах
+? Почему сосед недоволен?|Кот играет ночью|Гитара старая|Он не любит котов
+#u mc_start|Майнкрафт: первый день|Дерево, кирка и первая ночь|pick
+w block=блок;world=мир;tree=дерево;wood=древесина;stone=камень;tool=инструмент;pickaxe=кирка;axe=топор;shovel=лопата;sword=меч;torch=факел;chest=сундук;furnace=печь;sand=песок;dirt=земля;mountain=гора;river=река;cave=пещера;monster=монстр;build=строить;dig=копать;break=ломать;make=делать;find=находить;survive=выживать;dangerous=опасный;safe=безопасный;player=игрок
+s I am building a house.=Я строю дом.
+s He is digging a hole.=Он копает яму.
+s We need more wood.=Нам нужно больше дерева.
+s The sun is going down.=Солнце садится.
+s Monsters are coming!=Монстры идут!
+s Put a torch on the wall.=Поставь факел на стену.
+s What are you making?=Что ты делаешь?
+s I am making a stone pickaxe.=Я делаю каменную кирку.
+s There is a cave under the mountain.=Под горой есть пещера.
+s The chest is full of sand.=Сундук полон песка.
+s It is dangerous at night.=Ночью опасно.
+s We are safe inside.=Внутри мы в безопасности.
+r Present Continuous: прямо сейчас|Когда действие идёт сию минуту: am, is или are + глагол с -ing.|I am digging. She is building. They are running.|Вопрос: Are you sleeping? Отрицание: I'm not sleeping.|Сравни: I play every day (обычно) и I am playing now (сейчас).|Know, like, want, need в -ing не ставим.
+g I {am building/build/am build} a house now.=Я сейчас строю дом.
+g Look! He {is running/runs/are running}!=Смотри! Он бежит!
+g What {are/do/is} you doing?=Что ты делаешь?
+g I {need/am needing/needs} more stone.=Мне нужно больше камня.
+g They {are not/not/do not} sleeping.=Они не спят.
+t Первая ночь
+A: What are you doing?=Что ты делаешь?
+B: I am building a castle!=Строю замок!
+A: But the sun is going down.=Но солнце садится.
+B: One more block...=Ещё один блок...
+A: Something green is coming. Is it a tree?=Идёт что-то зелёное. Это дерево?
+B: Trees don't walk. Run!=Деревья не ходят. Бежим!
+A: Goodbye, castle.=Прощай, замок.
+? Что строит кот?|Замок|Мост|Ферму
+? Почему они бегут?|Идёт монстр|Начался дождь|Пора спать

@@ -1,0 +1,481 @@
+#l c2|Мастерство|Тонкости, ирония, стиль и полная свобода
+#u nuance|Оттенки смысла|Почему slim — комплимент, а skinny — нет|bow
+w slim=стройный;skinny=тощий;thrifty=бережливый;stingy=скупой;assertive=уверенно отстаивающий своё;pushy=навязчивый;childlike=по-детски чистый;childish=инфантильный;firm=твёрдый;pig-headed=упрямый как осёл;inquisitive=любознательный;nosy=сующий нос не в своё дело;aroma=аромат;stench=вонь;glance=взглянуть мельком;stare=уставиться;peek=подглядывать;gaze=любоваться, смотреть неотрывно;giggle=хихикать;chuckle=посмеиваться;roar with laughter=хохотать;stroll=прогуливаться;trudge=плестись;tiptoe=красться на цыпочках;whisper=шептать;mumble=бормотать;connotation=оттенок значения;understatement=преуменьшение
+s He is not stingy, he is thrifty.=Он не скупой, он бережливый.
+s There is a fine line between firm and pig-headed.=Между твёрдостью и упрямством тонкая грань.
+s She gave me a quick glance and looked away.=Она мельком взглянула на меня и отвернулась.
+s We strolled along the river until sunset.=Мы прогуливались вдоль реки до заката.
+s He trudged home through the snow.=Он плёлся домой по снегу.
+s Calling it a success would be an understatement.=Назвать это успехом — значит преуменьшить.
+s Don't stare at people, it's rude.=Не пялься на людей, это невежливо.
+s The word carries a negative connotation.=У этого слова отрицательный оттенок.
+s She tiptoed past the sleeping dog.=Она на цыпочках прошла мимо спящего пса.
+s He mumbled something and left.=Он что-то пробормотал и ушёл.
+s The aroma of coffee filled the flat.=Аромат кофе наполнил квартиру.
+s Curious is one thing, nosy is quite another.=Любознательность — одно, а совать нос в чужие дела — совсем другое.
+r Слово с характером|У синонимов разный оттенок: slim — хвалим, thin — нейтрально, skinny — ворчим.|Глагол может рисовать картину: не walk slowly, а stroll или trudge.|Точный глагол лучше глагола с наречием: whisper, а не say quietly.|Проверяй соседей слова: strong tea, но powerful engine; heavy rain, но strong wind.|Такие пары называются collocations — их учат целиком.
+g We had {heavy/strong/big} rain all night.=Всю ночь шёл сильный дождь.
+g I'd like a cup of {strong/powerful/hard} tea.=Мне чашку крепкого чая.
+g She {made/did/took} a terrible mistake.=Она совершила ужасную ошибку.
+g They reached a {unanimous/same/single-voiced} decision.=Они приняли единогласное решение.
+g He is a {heavy/strong/big} sleeper: nothing wakes him.=Он крепко спит: его ничто не разбудит.
+t Комплимент
+A: You look skinny today.=Ты сегодня тощий.
+B: I beg your pardon?=Прошу прощения?
+A: I mean thin.=То есть худой.
+B: Try again.=Ещё попытка.
+A: Slim! Elegant! Aerodynamic!=Стройный! Элегантный! Аэродинамичный!
+B: Better. You were one word away from the garden.=Лучше. Ты был в одном слове от улицы.
+A: Synonyms are a minefield.=Синонимы — минное поле.
+? Какое слово обидело кота?|Skinny|Slim|Elegant
+? Что могло случиться?|Выставили бы на улицу|Лишили бы ужина|Ничего
+#u academic|Академический английский|Статьи, тезисы и аргументы|cap
+w thesis=тезис;abstract of a paper=аннотация статьи;citation=цитирование;peer review=рецензирование коллегами;framework of theory=теоретическая основа;literature review=обзор литературы;footnote=сноска;premise=предпосылка;counterargument=контраргумент;findings=результаты исследования;limitation=ограничение (работы);discrepancy=расхождение;substantiate=обосновывать;refute=опровергать;hypothesize=выдвигать гипотезу;elaborate on=подробнее остановиться на;pertain to=относиться к;constitute=составлять собой;yield results=давать результаты;account for=объяснять, составлять долю;plausible=правдоподобный;empirical=основанный на опыте;inconclusive=не дающий ответа;rigorous=строгий, тщательный;albeit=хотя и;hence=следовательно;thereby=тем самым;in light of=в свете (чего-либо)
+s The findings are plausible, albeit preliminary.=Результаты правдоподобны, хотя и предварительны.
+s This paper examines the causes of insomnia in cats.=В статье рассматриваются причины бессонницы у котов.
+s The evidence remains inconclusive.=Данные пока не позволяют сделать вывод.
+s Two factors account for the discrepancy.=Расхождение объясняется двумя факторами.
+s The hypothesis has yet to be tested.=Гипотезу ещё предстоит проверить.
+s In light of these results, the theory was revised.=В свете этих результатов теорию пересмотрели.
+s The author fails to substantiate his claims.=Автор не обосновывает своих утверждений.
+s Further research is needed.=Необходимы дальнейшие исследования.
+s The experiment yielded unexpected results.=Эксперимент дал неожиданные результаты.
+s It can be argued that silence is a form of speech.=Можно утверждать, что молчание — тоже речь.
+s This, in turn, raises another question.=Это, в свою очередь, вызывает ещё один вопрос.
+s The premise is sound, but the conclusion is not.=Предпосылка верна, а вывод — нет.
+r Стиль научного текста|Без сокращений: не don't, а do not; не a lot of, а a great deal of.|Меньше I: It can be argued that..., This paper examines...|Осторожно: suggest, indicate, appear вместо prove.|Have yet to do — ещё не: It has yet to be proved.|Hence и thus = поэтому, albeit = хотя и.
+g The cure has {yet to be/still to/already not} found.=Лекарство ещё не найдено.
+g The results {suggest/say us/tell that} a link between the two.=Результаты указывают на связь между ними.
+g The method is slow, {albeit/hence/thereby} reliable.=Метод медленный, хотя и надёжный.
+g Three factors account {for/of/to} the change.=Перемену объясняют три фактора.
+g The sample was small, {hence/albeit/whereas} the uncertainty.=Выборка была мала, отсюда и неопределённость.
+t Защита диссертации
+A: The title of my thesis is "On the Emptiness of Bowls".=Тема моей диссертации — «О пустоте мисок».
+B: What is your main finding?=Каков ваш главный результат?
+A: A half-full bowl is, in effect, empty.=Полупустая миска, по сути, пуста.
+B: Is there empirical evidence?=Есть ли опытные данные?
+A: I shouted at four in the morning for six years.=Шесть лет я кричал в четыре утра.
+B: And the results?=И результаты?
+A: Inconclusive. The bowl was refilled every time.=Неоднозначные. Каждый раз миску наполняли.
+? О чём диссертация?|О пустых мисках|О сне|О рыбе
+? Сколько лет шёл опыт?|Шесть|Четыре|Десять
+#u letters|Деловая переписка|Письма, на которые отвечают|tie
+w correspondence=переписка;recipient=получатель;attachment=вложение;enquiry=запрос (вежливо);acknowledge=подтверждать получение;follow up on=вернуться к (вопросу);at your earliest convenience=как только вам будет удобно;with regard to=касательно;on behalf of=от имени;further to=в дополнение к;please find attached=прилагаю;I look forward to=с нетерпением жду;Yours sincerely=с уважением;Dear Sir or Madam=уважаемые господа;prompt reply=быстрый ответ;outstanding issue=нерешённый вопрос;inconvenience=неудобство;clarification=разъяснение;proceed=приступать, продолжать;postpone=откладывать;reschedule=перенести (встречу);attend=присутствовать;enclose=вкладывать (в письмо);notify=уведомлять;tentative=предварительный;overdue=просроченный;touch base=связаться, сверить планы;loop in=подключить к переписке
+s Please find attached the updated schedule.=Прилагаю обновлённое расписание.
+s I am writing with regard to your enquiry.=Пишу вам касательно вашего запроса.
+s We apologize for any inconvenience caused.=Приносим извинения за доставленные неудобства.
+s I look forward to hearing from you.=С нетерпением жду вашего ответа.
+s Could you please clarify the second point?=Не могли бы вы пояснить второй пункт?
+s Just following up on my previous email.=Возвращаюсь к своему предыдущему письму.
+s Kindly confirm receipt of this letter.=Просим подтвердить получение этого письма.
+s The meeting has been postponed until further notice.=Встреча отложена до особого уведомления.
+s I am writing on behalf of my colleagues.=Пишу от имени своих коллег.
+s Please let me know if you have any questions.=Дайте знать, если возникнут вопросы.
+s Your invoice is two weeks overdue.=Ваш счёт просрочен на две недели.
+s I'll loop in our designer.=Подключу к переписке нашего дизайнера.
+r Официально и по-дружески|Get — receive, ask — enquire, help — assist, need — require.|Начало: Dear Ms Brown, — конец: Yours sincerely,|Имени не знаем: Dear Sir or Madam, — Yours faithfully,|С коллегами: Hi Anna, — Best regards, или Best,|После look forward to — форма с -ing: to hearing from you.
+g I look forward to {hearing/hear/be hearing} from you.=С нетерпением жду вашего ответа.
+g We regret {to inform/informing/inform} you that the event is cancelled.=С сожалением сообщаем, что мероприятие отменено.
+g Please find {attached/attaching/attach} the report.=Отчёт прилагаю.
+g We {require/are needing/wants} your signature.=Нам требуется ваша подпись.
+g I am writing {with regard to/regarding to/with regard} your letter.=Пишу касательно вашего письма.
+t Официальная жалоба
+A: Dear Sir or Madam, I am writing to complain.=Уважаемые господа, пишу вам с жалобой.
+B: About what?=На что?
+A: On Tuesday, my dinner was served four minutes late.=Во вторник ужин подали с опозданием на четыре минуты.
+B: I live here. You can just tell me.=Я здесь живу. Можешь просто мне сказать.
+A: I require a written apology and a tuna.=Требую письменных извинений и тунца.
+B: Yours sincerely, the human.=С уважением, человек.
+A: The tuna, please, at your earliest convenience.=Тунца, пожалуйста, при первой возможности.
+? На что жалуется кот?|Ужин опоздал|Холодно в доме|Пропал тунец
+? Чего он требует?|Извинений и тунца|Новой миски|Денег
+#u irony|Ирония и юмор|Когда говорят одно, а думают другое|bow
+w sarcasm=сарказм;pun=каламбур;deadpan=с каменным лицом;exaggeration=преувеличение;self-deprecating=самоироничный;tongue-in-cheek=в шутку, несерьёзно;wordplay=игра слов;satire=сатира;parody=пародия;absurd=абсурдный;hilarious=уморительный;dry humour=сухой юмор;inside joke=шутка для своих;tease=поддразнивать;mock=высмеивать;ridicule=насмешка;witticism=острота;bluntly=прямо, без обиняков;just what I needed=только этого не хватало;tell me about it=и не говори;big deal=подумаешь;no kidding=да что ты говоришь;as if=ага, конечно;not exactly=не то чтобы;fair enough=ладно, справедливо;I couldn't care less=мне совершенно всё равно;get the joke=понять шутку;take with a pinch of salt=относиться скептически
+s Oh great, just what I needed.=Отлично, только этого мне не хватало.
+s He's not exactly a genius.=Он не то чтобы гений.
+s Take his stories with a pinch of salt.=К его рассказам относись скептически.
+s She said it with a completely straight face.=Она сказала это с совершенно невозмутимым лицом.
+s That went well, didn't it?=Ну что, прекрасно всё прошло, да?
+s I couldn't care less about the rules.=Мне совершенно всё равно, какие там правила.
+s Tell me about it! I've been waiting for an hour.=И не говори! Я сам жду уже час.
+s The remark was meant to be tongue-in-cheek.=Замечание было сделано в шутку.
+s It's an inside joke, you had to be there.=Это шутка для своих, надо было там быть.
+s He has a very dry sense of humour.=У него очень сухое чувство юмора.
+s Nice parking. Did you need all three spaces?=Отлично припарковался. Тебе нужны были все три места?
+s I was joking, obviously.=Я, разумеется, шутил.
+r Tag questions: не так ли?|Хвостик с обратным знаком: It's cold, isn't it? You don't smoke, do you?|Интонация вниз — ждём согласия, вверх — правда спрашиваем.|Особые: I'm late, aren't I? Let's go, shall we? Open it, will you?|Nobody called, did they? — после nobody хвостик без not.|Без вопроса они звучат как ирония: Clever, aren't you.
+g You know him, {don't you/do you/isn't it}?=Ты ведь его знаешь?
+g It isn't yours, {is it/isn't it/does it}?=Это ведь не твоё?
+g Let's start, {shall we/will we/do we}?=Начнём, хорошо?
+g I'm right, {aren't I/am I not I/isn't I}?=Я ведь прав?
+g Nobody was hurt, {were they/weren't they/was he not}?=Никто ведь не пострадал?
+t Сарказм
+A: You broke my favourite mug. Well done.=Ты разбил мою любимую кружку. Молодец.
+B: Thank you! I practised a lot.=Спасибо! Я много тренировался.
+A: That was sarcasm.=Это был сарказм.
+B: And the slow applause?=А медленные аплодисменты?
+A: Also sarcasm.=Тоже сарказм.
+B: Then my purring is sarcasm too.=Тогда и моё мурлыканье — сарказм.
+A: Fair enough.=Справедливо.
+? Как кот понял слово «молодец»?|Всерьёз|Как иронию|Как угрозу
+? Чем он ответил в конце?|Своим сарказмом|Извинением|Побегом
+#u slang|Живая речь|Как говорят на улице и в чате|headset
+w mate=приятель;cheers=спасибо (разг.), будем;gonna=собираюсь (разг.);wanna=хочу (разг.);kinda=вроде как (разг.);dunno=не знаю (разг.);chill out=расслабиться;hang out=тусоваться;freak out=психовать;screw up=напортачить;nail it=справиться блестяще;ditch=бросить, прогулять;be into=увлекаться;awesome=классный;cringe=вызывающий неловкость;dodgy=сомнительный;knackered=вымотанный (брит.);gutted=ужасно расстроенный (брит.);skint=на мели (брит.);bloke=парень, мужик (брит.);no worries=не за что, пустяки;my bad=мой косяк;fancy=хотеть, нравиться (брит.);what's up=как жизнь;sort of=типа;you know what I mean=ну ты понимаешь;whatever=да какая разница;for real=серьёзно
+s I'm gonna grab a coffee. Wanna come?=Пойду возьму кофе. Ты со мной?
+s Sorry, my bad.=Прости, мой косяк.
+s You absolutely nailed it!=Ты справился просто блестяще!
+s I'm knackered after that match.=Я вымотан после этого матча.
+s Do you fancy a cup of tea?=Чайку не хочешь?
+s Don't freak out, but there's a spider.=Только не психуй, но тут паук.
+s We were just hanging out at Tom's.=Мы просто тусовались у Тома.
+s That website looks a bit dodgy.=Этот сайт какой-то сомнительный.
+s I'm totally into old synths lately.=Я в последнее время увлёкся старыми синтезаторами.
+s He was gutted when they lost.=Он ужасно расстроился, когда они проиграли.
+s I kinda like it, to be honest.=Мне это вроде как даже нравится, если честно.
+s No worries, mate.=Пустяки, приятель.
+r Когда можно, а когда нет|Gonna = going to, wanna = want to, gotta = have got to: так говорят, но в письмах не пишут.|В речи выпадают слова: Want some? = Do you want some? Sounds good.|Like, you know, I mean — паузы, а не смысл.|Слова knackered, skint, bloke — британские, американцы скажут exhausted, broke, guy.|Правило: сленг — с друзьями, полные формы — с начальником.
+g We're {gonna/wanna/gotta to} be late.=Мы опоздаем.
+g Do you {wanna/gonna/kinda} dance?=Хочешь потанцевать?
+g I've {gotta/gonna/wanna} go now.=Мне пора бежать.
+g I'm really {into/onto/at} photography.=Я серьёзно увлечён фотографией.
+g You {screwed up/screwed on/screw out} again!=Ты опять напортачил!
+t Переписка
+A: What's up, mate? Fancy hanging out?=Как жизнь, приятель? Потусуемся?
+B: Can't, I'm knackered.=Не могу, я вымотан.
+A: What have you been up to?=Чем занимался?
+B: Slept. Then ate. Then slept again.=Спал. Потом ел. Потом опять спал.
+A: Sounds rough.=Звучит тяжко.
+B: You have no idea. I'm gonna need a nap.=Ты не представляешь. Мне надо вздремнуть.
+A: No worries. See ya!=Без проблем. Пока!
+? Почему кот не выйдет гулять?|Устал от сна и еды|Идёт дождь|Он наказан
+? Что ему теперь нужно?|Вздремнуть|Поесть|Деньги
+#u ukus|Лондон и Нью-Йорк|Два английских: найди отличия|map
+w lorry=грузовик (брит.);queue=очередь (брит.);biscuit=печенье (брит.);chips=картошка фри (брит.);crisps=чипсы (брит.);elevator=лифт (амер.);apartment=квартира (амер.);cookie=печенье (амер.);gas station=заправка (амер.);sidewalk=тротуар (амер.);subway=метро (амер.);vacation=отпуск (амер.);fall=осень (амер.);trash=мусор (амер.);sweater=свитер (амер.);jumper=свитер (брит.);trainers=кроссовки (брит.);sneakers=кроссовки (амер.);petrol=бензин (брит.);rubber=ластик (брит.);torch light=фонарик (брит.);flashlight=фонарик (амер.);fortnight=две недели (брит.);ground floor=первый этаж (брит.);accent=акцент;dialect=диалект;pronunciation=произношение;spelling=правописание
+s The British queue; Americans stand in line.=Британцы и американцы называют очередь по-разному.
+s What Londoners call a lift is an elevator in New York.=То, что в Лондоне lift, в Нью-Йорке elevator.
+s In Britain the first floor is above the ground floor.=В Британии «первый этаж» находится над нижним.
+s Colour loses its u when it crosses the ocean.=Слово colour теряет букву u, когда пересекает океан.
+s I'll be back in a fortnight.=Я вернусь через две недели.
+s Football or soccer? It depends on where you are.=Football или soccer? Зависит от того, где вы.
+s She picked up an American accent in a year.=За год она приобрела американский акцент.
+s The spelling differs, but the meaning is the same.=Написание разное, а смысл один.
+s Ask for chips in Texas and you'll get crisps.=Попросите chips в Техасе — получите чипсы.
+s He has just eaten, says London; he just ate, says Boston.=Лондон говорит has just eaten, Бостон — just ate.
+s Both versions are correct.=Оба варианта верны.
+s Pick one spelling and stick to it.=Выберите одно написание и держитесь его.
+r Британский и американский|Слова: flat — apartment, lift — elevator, biscuit — cookie, holiday — vacation.|Буквы: colour — color, centre — center, realise — realize.|Время: I've just eaten (брит.) — I just ate (амер.).|Предлоги: at the weekend (брит.) — on the weekend (амер.).|Оба правильны, главное — не смешивать в одном тексте.
+g In London you live in a {flat/apartment/department}.=В Лондоне вы живёте в квартире.
+g Americans take the {elevator/lift/raise} to the top floor.=Американцы едут на лифте на верхний этаж.
+g A British driver buys {petrol/gas/gasoline}.=Британский водитель покупает бензин.
+g In New York you walk on the {sidewalk/pavement/sideroad}.=В Нью-Йорке вы идёте по тротуару.
+g British spelling: {centre/center/sentre}.=Британское написание слова «центр».
+t Два кота
+A: Would you like a biscuit, old chap?=Не желаешь печенья, старина?
+B: You mean a cookie, dude?=То есть cookie, чувак?
+A: It is by the lift, on the ground floor.=Оно у лифта, на нижнем этаже.
+B: By the elevator, on the first floor. Got it.=У elevator, на первом. Понял.
+A: We speak the same language, don't we?=Мы ведь говорим на одном языке?
+B: Meow.=Мяу.
+A: Finally, something we both understand.=Наконец-то что-то понятное обоим.
+? Откуда второй кот?|Из Америки|Из Лондона|Из Австралии
+? На каком слове они сошлись?|Мяу|Печенье|Лифт
+#u review|Критика и рецензии|Похвалить и разнести со вкусом|paper
+w critic=критик;critique=критический разбор;pacing=темп (повествования);execution=исполнение;premise of a story=завязка истории;nuanced=тонкий, с нюансами;half-baked=недодуманный;far-fetched=притянутый за уши;derivative=вторичный;thought-provoking=наводящий на размышления;heart-warming=душевный;predictable=предсказуемый;lacklustre=тусклый, без блеска;breathtaking=захватывающий дух;tedious=нудный;flawless=безупречный;underwhelming=не впечатляющий;live up to=оправдать (ожидания);fall flat=не сработать, провалиться;resonate with=находить отклик у;fall short of=не дотягивать до;stand the test of time=выдержать проверку временем;hit-and-miss=то удачно, то нет;a must-see=обязательно к просмотру;to its credit=надо отдать должное;at its core=в основе своей;shortcoming=недостаток;merit=достоинство
+s The film doesn't live up to the hype.=Фильм не оправдывает шумихи.
+s The premise is brilliant; the execution, less so.=Завязка блестящая, исполнение — не очень.
+s To its credit, the game never feels tedious.=Надо отдать игре должное: она ни разу не кажется нудной.
+s The jokes fall flat in the second half.=Во второй половине шутки не работают.
+s It is thought-provoking without being pretentious.=Заставляет задуматься, но без претензий.
+s The plot is far-fetched, but who cares?=Сюжет притянут за уши, но какая разница?
+s Its flaws are part of its charm.=Недостатки — часть его обаяния.
+s The final scene is simply breathtaking.=Финальная сцена просто захватывает дух.
+s The album is a bit hit-and-miss.=Альбом получился неровным.
+s At its core, it is a story about loneliness.=В основе своей это история об одиночестве.
+s I wanted to love it, but I couldn't.=Я хотел полюбить это, но не смог.
+s It will stand the test of time.=Это выдержит проверку временем.
+r Критикуем красиво|Сначала достоинство, потом «но»: Beautiful as it is, it drags.|As... as it is и however + какой: However hard he tries, he fails.|Less than и anything but: less than perfect, anything but boring.|What it lacks in..., it makes up for in...|If only... в рецензии — изящный упрёк.
+g {Beautiful as it is/As it beautiful is/Beautiful it as is}, the film is empty.=Как бы ни был красив фильм, он пуст.
+g {However/Whatever/Whenever} hard I tried, I couldn't finish it.=Как я ни старался, я не смог дочитать.
+g The show was anything {but/than/else} boring.=Шоу было каким угодно, но не скучным.
+g It fails to live {up to/out of/down on} expectations.=Он не оправдывает ожиданий.
+g What it lacks in plot, it makes up {for/to/with} in style.=Недостаток сюжета он искупает стилем.
+t Ресторанный критик
+A: I have reviewed your new cat food.=Я написал рецензию на ваш новый корм.
+B: And what is the verdict?=И каков вердикт?
+A: The premise is promising: salmon.=Завязка многообещающая: лосось.
+B: Thank you!=Спасибо!
+A: The execution, however, is underwhelming.=Исполнение, однако, не впечатляет.
+B: But the bowl is completely empty.=Но миска совершенно пуста.
+A: I had to be thorough.=Я обязан был быть основательным.
+? Что рецензирует кот?|Корм|Фильм|Книгу
+? Что выдаёт его настоящее мнение?|Пустая миска|Улыбка|Длинный текст
+#u contracts|Договоры и мелкий шрифт|Язык документов без боли|tie
+w clause=пункт договора;party=сторона (договора);liability=ответственность;breach of contract=нарушение договора;terms and conditions=условия;terminate=расторгать;void=недействительный;binding=имеющий обязательную силу;hereby=настоящим;henceforth=отныне;notwithstanding=невзирая на;shall=обязан (в документах);null and void=не имеющий силы;in the event of=в случае;provided that=при условии что;entitle=давать право;comply with=соблюдать;waive=отказываться от (права);compensate=возмещать;expire=истекать;amend=вносить поправки;stipulate=оговаривать;fine print=мелкий шрифт;loophole in a contract=лазейка в договоре;signature=подпись;negotiable=обсуждаемый;valid=действительный;dispute=спор
+s Always read the fine print.=Всегда читайте мелкий шрифт.
+s This agreement is legally binding.=Это соглашение имеет юридическую силу.
+s The tenant shall pay on the first of each month.=Арендатор обязан платить первого числа каждого месяца.
+s Either party may terminate the contract.=Любая из сторон может расторгнуть договор.
+s The offer is valid until Friday.=Предложение действительно до пятницы.
+s In the event of fire, leave the building.=В случае пожара покиньте здание.
+s The salary is negotiable.=Зарплата обсуждается.
+s You are entitled to a full refund.=Вы имеете право на полный возврат денег.
+s Failure to comply may result in a fine.=Несоблюдение может повлечь штраф.
+s The licence expires in June.=Лицензия истекает в июне.
+s Without a signature it is null and void.=Без подписи он не имеет силы.
+s Clause seven contradicts clause three.=Пункт семь противоречит пункту три.
+r Shall, hereby и другие|В документах shall = обязан: The seller shall deliver the goods.|Hereby — настоящим: I hereby declare...|Shall not — запрещено, may — разрешено.|In the event of + предмет, provided that + предложение.|В обычной речи shall — только предложение: Shall we go?
+g The buyer {shall/would/might} pay within ten days.=Покупатель обязан заплатить в течение десяти дней.
+g In the event {of/for/when} rain, the match is cancelled.=В случае дождя матч отменяется.
+g You are entitled {to/for/of} a discount.=Вам положена скидка.
+g I {hereby/thereby/nearby} resign from my position.=Настоящим я ухожу с должности.
+g You may enter {provided/providing of/provide} that you have a ticket.=Вы можете войти при условии, что у вас есть билет.
+t Договор с человеком
+A: Clause one: the human shall open the door on request.=Пункт первый: человек обязан открывать дверь по требованию.
+B: And if I refuse?=А если я откажусь?
+A: See clause two: curtains.=Смотри пункт второй: шторы.
+B: What am I entitled to?=А что положено мне?
+A: One purr per day, non-negotiable.=Одно мурчание в день, без торга.
+B: And in the fine print?=А мелким шрифтом?
+A: "The cat may change his mind at any time."=«Кот вправе передумать в любой момент».
+? Что грозит за нарушение?|Пострадают шторы|Штраф|Суд
+? Что получает человек?|Одно мурчание в день|Рыбу|Тишину
+#u gameindustry|Игровая индустрия|Кранчи, релизы и любовь игроков|gamepad
+w publisher=издатель;crunch=аврал перед сдачей;indie developer=независимый разработчик;early access=ранний доступ;downloadable content=дополнения к игре;microtransaction=мелкая внутриигровая покупка;monetization=способ заработка;franchise=франшиза;remake=ремейк;port=версия для другой платформы;cross-platform=кроссплатформенный;player retention=удержание игроков;hype=шумиха;backlash=волна недовольства;roadmap=план развития;milestone=этап, веха;overhaul=капитальная переделка;patch=исправление, патч;cancel a project=закрыть проект;outsource=отдавать подрядчикам;burn out=выгореть;cater to=угождать, подстраиваться под;capitalize on=извлечь выгоду из;bloated=раздутый;polished=отшлифованный;cult following=преданные поклонники;sleeper hit=неожиданный хит;labour of love=дело, сделанное с любовью
+s The game was delayed three times before release.=До выхода игру переносили три раза.
+s After the backlash, they removed the feature.=После волны недовольства функцию убрали.
+s It started as a labour of love.=Всё начиналось как дело, сделанное с любовью.
+s A tiny team made a sleeper hit.=Крошечная команда сделала неожиданный хит.
+s Months of crunch left the team burnt out.=После месяцев аврала команда выгорела.
+s The launch was a disaster, but they turned it around.=Запуск провалился, но они всё исправили.
+s It is easier to add a feature than to remove one.=Добавить функцию проще, чем убрать.
+s The patch fixed one bug and introduced five.=Патч исправил одну ошибку и добавил пять.
+s Hype is a double-edged sword.=Шумиха — палка о двух концах.
+s The sequel tries to please everyone and pleases no one.=Продолжение хочет угодить всем и не угождает никому.
+s A small, polished game beats a bloated one.=Маленькая отшлифованная игра лучше раздутой.
+s They listened to players, and it paid off.=Они прислушались к игрокам, и это окупилось.
+r Фразовые глаголы из трёх частей|Come up with — придумать, get away with — выйти сухим из воды.|Look down on — смотреть свысока, stand up for — заступаться.|Cut down on — сокращать, catch up with — догонять.|Часть никогда не меняет места: come up with it.|Ударение падает на середину: get aWAY with it.
+g She came up {with/to/on} a great idea.=Она придумала отличную идею.
+g You won't get away {with/from/of} this!=Тебе это с рук не сойдёт!
+g He always stands up {for/to on/with} his friends.=Он всегда заступается за друзей.
+g We need to cut down {on/with/from} meetings.=Нам нужно сократить число совещаний.
+g I have to catch up {with/on to/for} the others.=Мне надо догнать остальных.
+t Студия «Девятая лапа»
+A: How is the game coming along?=Как продвигается игра?
+B: It has been in development for nine years.=Она в разработке уже девять лет.
+A: What is left to do?=Что осталось доделать?
+B: The menu, the levels and the hero.=Меню, уровни и героя.
+A: And what is ready?=А что готово?
+B: The sound of purring. It is absolutely polished.=Звук мурчания. Отшлифован идеально.
+A: I'd buy it.=Я бы купил.
+? Сколько лет делают игру?|Девять|Два|Пять
+? Что уже готово?|Звук мурчания|Главный герой|Уровни
+#u future|Технологии завтрашнего дня|Кванты, импланты и осторожность|robot
+w quantum computer=квантовый компьютер;implant=имплант;gene editing=редактирование генома;nanotechnology=нанотехнологии;fusion power=термоядерная энергия;augmented reality=дополненная реальность;virtual reality=виртуальная реальность;longevity=долголетие;disruption=коренная ломка рынка;scalability=возможность масштабировать;obsolete=безнадёжно устаревший;ubiquitous=вездесущий;unprecedented=беспрецедентный;exponential=экспоненциальный;far-sighted=дальновидный;hinge on=зависеть от;pave the way for=проложить путь к;usher in=возвещать начало;render useless=сделать бесполезным;outpace=опережать;double-edged sword=палка о двух концах;tipping point=переломный момент;unintended consequences=непредвиденные последствия;in its infancy=в зачаточном состоянии;speculate=строить догадки;sceptical=скептический;revolutionary=революционный (меняющий всё);foreseeable future=обозримое будущее
+s The technology is still in its infancy.=Технология ещё в зачаточном состоянии.
+s Everything hinges on the cost.=Всё зависит от стоимости.
+s Progress is outpacing the law.=Прогресс опережает закон.
+s What is science fiction today may be mundane tomorrow.=То, что сегодня фантастика, завтра может стать обыденным.
+s It paved the way for modern medicine.=Это проложило путь современной медицине.
+s We have reached a tipping point.=Мы достигли переломного момента.
+s Few inventions have been so ubiquitous.=Мало какие изобретения стали столь вездесущими.
+s I remain sceptical, to say the least.=Я настроен скептически, мягко говоря.
+s The future is already here, just unevenly spread.=Будущее уже здесь, просто распределено неравномерно.
+s No one could have foreseen the consequences.=Никто не мог предвидеть последствий.
+s Old skills become obsolete overnight.=Старые навыки устаревают за одну ночь.
+s Whether it will work remains to be seen.=Сработает ли это — ещё посмотрим.
+r Обороты с to be to и remains to be|Be to do — официальный план: The president is to visit Rome.|Be about to — вот-вот: It is about to change.|Be bound to — наверняка: It is bound to happen.|Be likely to — вероятно: She is likely to win.|Remains to be seen — ещё посмотрим.
+g The show is {about to/bound for/likely} start.=Представление вот-вот начнётся.
+g He's {bound to/bound for/about} fail, he never studies.=Он наверняка провалится, он никогда не учится.
+g It {remains to be/remains being/remains} seen.=Это ещё предстоит увидеть.
+g She is {likely to/likely/like to} win.=Она, скорее всего, победит.
+g The leaders {are to/are about/are for} meet in May.=Лидеры должны встретиться в мае.
+t Кот из будущего
+A: I have travelled from the year 3000.=Я прибыл из трёхтысячного года.
+B: What is it like?=И как там?
+A: Machines do everything. Humans only rest.=Машины делают всё. Люди только отдыхают.
+B: And cats?=А коты?
+A: Nothing has changed.=Ничего не изменилось.
+B: Really? Nothing at all?=Правда? Совсем ничего?
+A: You cannot improve perfection.=Совершенство не улучшить.
+? Из какого года прибыл кот?|Из 3000-го|Из 2100-го|Из 1000-го
+? Что изменилось для котов?|Ничего|Всё|Еда
+#u archlang|Архитектура как язык|Читаем здания как текст|helmet
+w spatial=пространственный;threshold of a house=порог дома;juxtaposition=контрастное соседство;scale=масштаб;interplay=взаимодействие, игра;tactile=осязаемый;monolithic=монолитный;ethereal=невесомый;austere=аскетичный;opulent=роскошный;weathered=тронутый временем;derelict=полуразрушенный;sanctuary=убежище;silhouette=силуэт;patina=налёт времени;reverence=благоговение;embody=воплощать;evoke a feeling=вызывать чувство;transcend=выходить за рамки;permeate=пронизывать;dwarf=делать крошечным рядом;nestle=уютно расположиться;loom=грозно нависать;anchor=служить опорой;soften=смягчать;human scale=человеческий масштаб;sense of place=дух места;in harmony with=в гармонии с
+s The tower dwarfs everything around it.=Рядом с башней всё кажется крошечным.
+s A cabin nestles among the pines.=Хижина уютно притаилась среди сосен.
+s Light is the first material of architecture.=Свет — первый материал архитектуры.
+s The hall was designed to inspire reverence.=Зал задуман так, чтобы внушать благоговение.
+s Its austere facade hides a warm interior.=За аскетичным фасадом прячется тёплый интерьер.
+s The building embodies the spirit of its time.=Здание воплощает дух своего времени.
+s Concrete can be surprisingly tender.=Бетон бывает удивительно нежным.
+s The interplay of light and shadow never stops.=Игра света и тени не прекращается ни на миг.
+s The ruins loomed out of the fog.=Из тумана грозно проступили руины.
+s A threshold is a promise.=Порог — это обещание.
+s The city reads like a book written by thousands.=Город читается как книга, написанная тысячами рук.
+s Good architecture ages gracefully.=Хорошая архитектура красиво стареет.
+r Описываем так, чтобы увидели|Неживое действует: The tower looms. The stairs invite you up.|Два-три точных прилагательных лучше пяти: a narrow, sunlit passage.|Порядок: мнение, размер, возраст, форма, цвет, откуда, материал.|A lovely old round wooden table — и никак иначе.|Сложные прилагательные через дефис: sun-drenched, moss-covered.
+g a {beautiful old stone/stone old beautiful/old beautiful stone} bridge=красивый старый каменный мост
+g a {small round wooden/wooden round small/round small wooden} box=маленькая круглая деревянная коробка
+g a {snow-covered/covered-snow/snow-covering} roof=заснеженная крыша
+g The mountains {loom/looming/looms} over the village.=Горы нависают над деревней.
+g a {long narrow/narrow long/longly narrow} corridor=длинный узкий коридор
+t Критик в коробке
+A: Observe the space. Minimal, austere, monolithic.=Взгляните на это пространство. Минимальное, аскетичное, монолитное.
+B: It's a cardboard box.=Это картонная коробка.
+A: Notice how the light permeates the holes.=Обратите внимание, как свет пронизывает отверстия.
+B: You made those with your teeth.=Ты прогрыз их зубами.
+A: The interplay of inside and outside.=Взаимодействие внутреннего и внешнего.
+B: The delivery man wants it back.=Курьер просит её вернуть.
+A: Never. It embodies me.=Никогда. Она воплощает меня.
+? О каком «пространстве» речь?|О коробке|О соборе|О комнате
+? Откуда в ней отверстия?|Кот прогрыз|Так задумал архитектор|Повредили при доставке
+#u critique|Разбор дизайна|Говорим о чужой работе умно и бережно|paint
+w visual hierarchy=визуальная иерархия;whitespace=свободное пространство;grid layout=модульная сетка;focal point=точка внимания;readability=удобочитаемость;colour palette=цветовая палитра;consistency=единообразие;rationale=обоснование;constructive=конструктивный;nitpick=придираться к мелочам;tweak=слегка подправить;revamp=обновить целиком;declutter=убрать лишнее;overdo=перестараться;tone down=приглушить;strike a balance=найти баланс;draw the eye=притягивать взгляд;at first glance=на первый взгляд;speak volumes=говорить о многом;cohesive=целостный;jarring=режущий глаз;understated=сдержанный;garish=кричащий;sleek=гладкий и стильный;crude=грубо сделанный;polish=доводить до блеска;purposeful=осмысленный;less is more=меньше — лучше
+s What draws the eye first?=Что первым притягивает взгляд?
+s The palette is cohesive but a little cold.=Палитра целостная, но чуть холодная.
+s I'd tone down the red.=Я бы приглушил красный.
+s The hierarchy gets lost on small screens.=На маленьких экранах иерархия теряется.
+s What was the rationale behind this choice?=Чем был обоснован этот выбор?
+s Whitespace is not wasted space.=Свободное пространство — не потерянное место.
+s It might benefit from a clearer focal point.=Тут не помешала бы более явная точка внимания.
+s The icons feel slightly out of place.=Иконки кажутся немного не к месту.
+s You have struck a good balance.=Вы нашли хороший баланс.
+s Don't take it personally, it's about the work.=Не принимай на свой счёт, речь о работе.
+s A few tweaks would make it shine.=Несколько мелких правок — и всё засияет.
+s The restraint speaks volumes.=Эта сдержанность говорит о многом.
+r Критика, за которую благодарят|Вопрос вместо приговора: What if we tried...? Have you considered...?|О работе, а не о человеке: The text is hard to read, а не You did it badly.|Смягчаем: a bit, slightly, might, could.|Совет через выгоду: It might benefit from...|Consider и suggest + ing: Have you considered using blue?
+g Have you considered {using/to use/use} fewer colours?=Вы не думали взять меньше цветов?
+g What if we {tried/will try/trying} a darker background?=Что если попробовать фон потемнее?
+g It could do {with/for/by} more contrast.=Тут не помешало бы больше контраста.
+g The layout {would benefit/benefits would/would be benefit} from more space.=Макету пошло бы на пользу больше воздуха.
+g I'd suggest {removing/to remove/remove to} the border.=Я бы предложил убрать рамку.
+t Разбор работы
+A: May I give you some constructive feedback?=Можно конструктивный отзыв?
+B: Of course. I'm open to criticism.=Конечно. Я открыт критике.
+A: The composition is strong, but the legs are uneven.=Композиция сильная, но ножки неровные.
+B: It's a scratched sofa.=Это поцарапанный диван.
+A: And the texture is a little overdone on the left.=И слева с фактурой чуть перестарались.
+B: I was feeling inspired.=На меня нашло вдохновение.
+A: Next time, consider using a scratching post.=В следующий раз рассмотрите когтеточку.
+? Что на самом деле разбирают?|Поцарапанный диван|Картину|Логотип
+? Что посоветовал критик?|Взять когтеточку|Добавить цвета|Начать заново
+#u rhetoric|Риторика|Как слова убеждают|megaphone
+w rhetoric=риторика;repetition=повтор;rhetorical question=риторический вопрос;analogy=аналогия;appeal to=взывать к;credibility=доверие к говорящему;fallacy=логическая ошибка;oversimplify=чрезмерно упрощать;manipulate=манипулировать;provoke=провоцировать;concede=признавать (правоту);assert=решительно утверждать;undermine=подрывать;reinforce=укреплять;sway=склонять на свою сторону;resort to=прибегать к;rebuttal=возражение;contrast with=противопоставлять;climax=кульминация;euphemism=эвфемизм;loaded word=слово с подтекстом;straw man=подмена тезиса;slippery slope=скользкая дорожка;crowd-pleaser=то, что нравится толпе;emotive=эмоционально окрашенный;coherent=связный;articulation=чёткость изложения;in a nutshell=в двух словах
+s Ask not what they say, but why they say it.=Спрашивайте не что говорят, а почему.
+s Repeating a claim does not make it true.=Повторить утверждение — не значит сделать его правдой.
+s She conceded the point gracefully.=Она изящно признала правоту собеседника.
+s A good analogy is worth a thousand words.=Хорошая аналогия стоит тысячи слов.
+s He resorted to personal attacks.=Он прибегнул к личным нападкам.
+s The speech appealed to fear rather than reason.=Речь взывала к страху, а не к разуму.
+s In a nutshell, trust is earned slowly.=В двух словах: доверие зарабатывают медленно.
+s Who among us has never made a mistake?=Кто из нас ни разу не ошибался?
+s The argument undermines itself.=Этот довод подрывает сам себя.
+s We came, we listened, we learned.=Мы пришли, выслушали и научились.
+s It was not luck; it was work.=Это была не удача, а труд.
+s The louder the claim, the weaker the proof.=Чем громче заявление, тем слабее доказательства.
+r Приёмы, которые работают|Тройка: We came, we listened, we learned.|Противопоставление: not luck, but work.|Повтор начала: We will learn. We will build. We will win.|Вопрос без ответа: Who has never been wrong?|Одинаковый строй фраз — параллелизм: easy to say, hard to do.
+g She likes reading, writing and {painting/to paint/paint}.=Она любит читать, писать и рисовать.
+g It was not a defeat {but/and/or} a lesson.=Это было не поражение, а урок.
+g Easy to say, hard {to do/doing/do}.=Легко сказать, трудно сделать.
+g The {louder/loud/loudest} he spoke, the less we believed.=Чем громче он говорил, тем меньше мы верили.
+g He would rather leave {than/then/as} apologize.=Он скорее уйдёт, чем извинится.
+t Предвыборная речь
+A: My fellow cats! Who opened the tuna?=Дорогие коты! Кто открыл тунца?
+B: You did!=Ты!
+A: Who closed the door to the dog?=Кто закрыл дверь перед собакой?
+B: You did!=Ты!
+A: And who will bring us longer naps?=И кто подарит нам более долгий сон?
+B: You will!=Ты!
+A: Thank you. I shall now sleep on it.=Спасибо. А теперь я с этой мыслью посплю.
+? Какой приём использует кот?|Риторические вопросы|Угрозы|Статистику
+? Что он обещает?|Более долгий сон|Новые миски|Мир с собаками
+#u idioms2|Идиомы мастера|Редкие, меткие, запоминающиеся|bow
+w burn the midnight oil=работать до глубокой ночи;the elephant in the room=то, о чём все молчат;a storm in a teacup=буря в стакане воды;at the drop of a hat=по первому зову;barking up the wrong tree=идти по ложному следу;bite the bullet=стиснуть зубы и сделать;cross that bridge when we come to it=решать проблемы по мере поступления;every cloud has a silver lining=нет худа без добра (пословица);get out of hand=выйти из-под контроля;have a chip on your shoulder=быть вечно обиженным;jump on the bandwagon=примкнуть к модному;leave no stone unturned=перевернуть всё вверх дном;read between the lines=читать между строк;take the bull by the horns=взять быка за рога;the ball is in your court=дело за тобой;the tip of the iceberg=верхушка айсберга;throw in the towel=сдаться;turn a blind eye=закрывать глаза на;up in the air=ещё не решено;wild goose chase=погоня за призраком;curiosity killed the cat=любопытной Варваре нос оторвали;look before you leap=не зная броду, не суйся в воду;practice makes perfect=повторение — мать учения;actions speak louder than words=дела важнее слов;better late than never=лучше поздно, чем никогда;the early bird catches the worm=кто рано встаёт, тому Бог подаёт;when in Rome=в гостях живи по их правилам;at a crossroads=на распутье
+s Let's address the elephant in the room.=Давайте поговорим о том, о чём все молчат.
+s You're barking up the wrong tree.=Ты идёшь по ложному следу.
+s The ball is in your court now.=Теперь дело за тобой.
+s Things are getting out of hand.=Ситуация выходит из-под контроля.
+s We'll cross that bridge when we come to it.=Будем решать проблемы по мере поступления.
+s It's just a storm in a teacup.=Это просто буря в стакане воды.
+s I had to bite the bullet and apologize.=Пришлось стиснуть зубы и извиниться.
+s This is only the tip of the iceberg.=Это лишь верхушка айсберга.
+s Our plans are still up in the air.=Наши планы пока под вопросом.
+s She left no stone unturned.=Она перевернула всё вверх дном.
+s Learn to read between the lines.=Учись читать между строк.
+s Curiosity killed the cat, but satisfaction brought it back.=Любопытство сгубило кошку, но она осталась довольна.
+r Пословицы и намёки|Часто говорят только начало: When in Rome... — конец все знают.|Идиому можно слегка обыграть: the elephant in the chat.|Проверяй регистр: throw in the towel — разговорное, concede defeat — книжное.|Не путай: at the end of the day = в конечном счёте, а не «вечером».|Лучше одна к месту, чем три ради красоты.
+g Don't count your {chickens/birds/eggs} before they hatch.=Цыплят по осени считают.
+g We'll leave no {stone/rock/brick} unturned.=Мы перевернём всё вверх дном.
+g He turned a blind {eye/ear/face} to the problem.=Он закрыл глаза на проблему.
+g Actions speak louder than {words/voices/songs}.=Дела важнее слов.
+g It's time to take the bull by the {horns/tail/nose}.=Пора взять быка за рога.
+t Слон в комнате
+A: We have to talk about the elephant in the room.=Надо поговорить о слоне в комнате.
+B: I see it too! It is enormous!=Я тоже его вижу! Он огромный!
+A: I meant your weight.=Я имел в виду твой вес.
+B: And I meant the elephant. Look behind you.=А я — слона. Обернись.
+A: Oh.=Ой.
+B: Shall we cross that bridge now?=Ну что, решаем проблему сейчас?
+A: Run!=Бежим!
+? О чём хотел поговорить первый кот?|О весе друга|О слоне|О мосте
+? Кто был за спиной?|Настоящий слон|Собака|Никого
+#u storytelling|Искусство рассказа|Зацепить с первой строки|book
+w opening line=первая строка;suspense=напряжённое ожидание;character arc=путь героя;turning point=поворотный момент;point of view=точка зрения;vivid detail=яркая деталь;flashback=возвращение в прошлое;cliffhanger=обрыв на самом интересном;subtext=подтекст;archetype=архетип;draft a chapter=набросать главу;writer's block=творческий ступор;plot hole=дыра в сюжете;set the scene=описать обстановку;build up tension=нагнетать напряжение;keep in the dark=держать в неведении;draw in=втягивать;reveal=раскрывать (тайну);linger=задерживаться, не уходить;echo=отзываться эхом;haunt=преследовать (о мысли);enigmatic=загадочный;relatable=близкий и понятный;bittersweet=горько-сладкий;unforeseen=непредвиденный;poignant=щемящий;out of nowhere=из ниоткуда;once upon a time=жили-были
+s It was the last train, and nobody was driving it.=Это был последний поезд, и им никто не управлял.
+s Show, don't tell.=Показывай, а не рассказывай.
+s The silence lingered long after she had left.=Тишина держалась ещё долго после её ухода.
+s Something about the smile was wrong.=Что-то с этой улыбкой было не так.
+s Not a word was spoken until dawn.=До рассвета не было сказано ни слова.
+s He opened the box, and wished he hadn't.=Он открыл коробку и пожалел об этом.
+s Every story needs a door that shouldn't be opened.=В каждой истории нужна дверь, которую нельзя открывать.
+s The ending is bittersweet, like the best farewells.=Конец горько-сладкий, как лучшие прощания.
+s Out of nowhere came a voice.=Из ниоткуда раздался голос.
+s She had never been so sure of anything.=Она никогда ни в чём не была так уверена.
+s Read it aloud; your ear will find the mistakes.=Прочти вслух: ухо само найдёт ошибки.
+s Write drunk on ideas, edit sober.=Пиши, опьянев от идей, а правь на трезвую голову.
+r Ритм и порядок слов|Место в начале — для эффекта: Out of nowhere came a voice.|Короткая фраза после длинной бьёт сильнее: He waited. Nothing.|Not a word was spoken — сильнее, чем nobody spoke.|Wish + had: He wished he hadn't come.|So quiet was the room that... — книжная инверсия с so.
+g Down the stairs {came the cat/the cat came down/did come cat}.=Вниз по лестнице спустился кот.
+g He wished he {hadn't opened/didn't opened/hasn't opened} it.=Он пожалел, что открыл это.
+g So quiet {was the room/the room was/did the room} that I heard my heart.=Так тихо было в комнате, что я слышал своё сердце.
+g Not a word {was/were being/has} spoken.=Не было сказано ни слова.
+g She left without {looking/to look/look} back.=Она ушла не оглянувшись.
+t Страшная история
+A: It was a dark and stormy night.=Была тёмная ненастная ночь.
+B: I'm scared already.=Мне уже страшно.
+A: The cat walked slowly to his bowl.=Кот медленно подошёл к своей миске.
+B: And then?=И что?
+A: He could see the bottom.=Он увидел дно.
+B: No! Stop! I won't sleep tonight!=Нет! Хватит! Я не усну!
+A: To be continued.=Продолжение следует.
+? Чего испугался слушатель?|Пустой миски|Темноты|Бури
+? Чем закончился рассказ?|Обрывом на самом интересном|Свадьбой|Победой героя
+#u freedom|Свободное плавание|Последняя глава: думаем по-английски|crown
+w fluency=беглость речи;mastery=мастерство;milestone reached=достигнутая веха;perseverance=упорство;lifelong=длиною в жизнь;native speaker=носитель языка;mother tongue=родной язык;bilingual=двуязычный;immerse yourself=погрузиться с головой;brush up on=освежить (знания);pick up=нахвататься, выучить на слух;come naturally=даваться само собой;slip of the tongue=оговорка;lost for words=не находить слов;at your fingertips=под рукой;express yourself=выражать себя;make yourself understood=объясниться;go the extra mile=приложить особые усилия;come a long way=пройти большой путь;worthwhile=стоящий затраченных сил;rewarding experience=ценный опыт;second nature=вторая натура;from scratch=с нуля;little by little=мало-помалу;keep it up=так держать;the sky is the limit=нет предела;be proud of yourself=гордиться собой;the world is your oyster=весь мир у твоих ног
+s You have come a long way.=Ты прошёл большой путь.
+s Language is not a subject; it is a door.=Язык — не предмет, а дверь.
+s Little by little, it became second nature.=Мало-помалу это стало второй натурой.
+s I dreamt in English last night.=Прошлой ночью мне снился сон на английском.
+s Don't translate. Think.=Не переводи. Думай.
+s Mistakes are proof that you are trying.=Ошибки — доказательство того, что ты стараешься.
+s There is always one more word to learn.=Всегда найдётся ещё одно слово, которое стоит выучить.
+s The best way to learn is to be curious.=Лучший способ учиться — быть любопытным.
+s Were I to start again, I'd laugh more.=Начни я сначала, я бы больше смеялся.
+s Speak, even if your voice shakes.=Говори, даже если голос дрожит.
+s From now on, the world is your oyster.=Отныне весь мир у твоих ног.
+s And remember: a cat believes in you.=И помни: в тебя верит один кот.
+r Что дальше|Правила кончились, началась практика: книги, фильмы, игры и разговоры.|Смотри с английскими субтитрами, а потом без них.|Веди дневник: три фразы в день на английском.|Не бойся акцента: важна ясность, а не идеал.|Возвращайся к старым темам: слова любят, когда о них помнят.|Keep it up — так держать!
+g You {have come/came/are coming} a long way since the first lesson.=Ты прошёл большой путь с первого урока.
+g I learned it {from/of/by} scratch.=Я выучил это с нуля.
+g {Were/Was/Would} I to choose again, I'd choose the same.=Выбирай я снова, я выбрал бы то же самое.
+g It is worth {trying/to try/try}.=Стоит попробовать.
+g Keep {it up/up it/it on}!=Так держать!
+t Прощание
+A: Do you remember our first lesson?=Помнишь наш первый урок?
+B: "Hello! My name is Murr."=«Привет! Меня зовут Мурр».
+A: You didn't know the word "cat".=Ты не знал слова cat.
+B: And now I argue about philosophy in English.=А теперь я спорю о философии на английском.
+A: So, is this goodbye?=Значит, прощаемся?
+B: Not at all. There are always new words. And tea.=Вовсе нет. Всегда есть новые слова. И чай.
+A: I'd like a cup, please.=Я бы не отказался от чашечки.
+? С чего начинался курс?|С приветствия|С философии|С чая
+? Что будет дальше?|Новые слова и чай|Конец учёбы|Экзамен

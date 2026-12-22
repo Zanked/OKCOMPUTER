@@ -1,0 +1,4907 @@
+faaf4c61ddc	f	hello
+fc22b5f9178	f	hi
+f3c8ec48744	f	goodbye
+ffb360f9c09	f	yes
+ffd12863535	f	no
+fcae355b615	f	please
+f897a1c5987	f	thank you
+fdd7b1d0288	f	sorry
+f6ae999552a	f	name
+fca73ab6556	f	I
+f8af56de682	f	you
+f3ece1471f4	f	my
+f4dc73741b9	f	your
+f9d989e8d27	f	cat
+f44060752d7	f	kitten
+fe49512524f	f	dog
+fe69867ca7d	f	friend
+ffc19318dd1	f	good
+f45a21e4b5b	f	morning
+fd57fd91679	f	evening
+f1be2a44cb5	f	night
+f5929e58a5a	f	nice
+fc2a6b03f19	f	new
+f0154c0dabe	f	here
+f3978d00974	f	happy
+f511e991159	f	tired
+f46d039e16b	f	Hello! My name is Murr.
+m58a57c67e8	m	I am a cat.
+f73e8ff9f9d	f	You are my friend.
+m64753c6fe0	m	Nice to meet you.
+fdaec006fc2	f	Good morning, kitten!
+m21eb497b66	m	What is your name?
+fd9dc26f08c	f	I am happy.
+mc19f271faf	m	You are new here.
+f3031897e28	f	How are you?
+mcca335caab	m	I am good, thank you.
+fd558117c73	f	Sorry, I am tired.
+m6d47bffe9f	m	Good night, my friend.
+fcc2b0cd28b	f	I am a kitten.
+f6e8f145528	f	I am tired.
+f90e3d01513	f	You are here.
+ffb0afe2d38	f	My name is Tom.
+fb4ca909859	f	Hello! I am Murr.
+m63448020c2	m	Hi! My name is Smokey.
+ff95ca6ac15	f	Nice to meet you, Smokey!
+m83d7668448	m	Nice to meet you too.
+fab3ce4de10	f	Are you new here?
+mcb0a079a25	m	Yes, I am. And I am hungry.
+f7b954a029d	f	Good. I am hungry too!
+f75490f32c0	f	tea
+f44213f9f4d	f	coffee
+f6d5a45920a	f	water
+fcf5dbf0ec5	f	milk
+f07ef879175	f	juice
+f6ff291d817	f	bread
+f5ddc2ae17d	f	cake
+f93ad1edafa	f	soup
+fd0be2dc421	f	apple
+f4fa6024f12	f	egg
+fbcef7a0462	f	cheese
+f64875fccca	f	fish
+fad00c690d6	f	cup
+f170fd7e84a	f	glass
+f9012c45d7b	f	plate
+ff557e92965	f	spoon
+f3f673f2a8e	f	fork
+f6e32618ee3	f	knife
+f252a25667d	f	menu
+fc692d6a105	f	bill
+fc3ee137d4f	f	table
+feff2146bfb	f	hungry
+f31a02cf938	f	thirsty
+f4bd8eddacb	f	hot
+f424fa43965	f	cold
+fb5f23bca0a	f	want
+f8fcd25a39d	f	with
+fcffa50a32c	f	and
+f0987025556	f	I'd like a cup of tea, please.
+m81b23a7eee	m	What would you like?
+f3c8a54db96	f	A table for two, please.
+m99c4314a48	m	Can I have the menu, please?
+f04a067ab8a	f	I'd like soup and bread.
+m1bead587e0	m	Tea with milk, please.
+f2639db9ddf	f	Here is your coffee.
+m8ce7b8eb40	m	The soup is very hot.
+fd8edb965e5	f	I am hungry and thirsty.
+mc2e2be7254	m	Is this apple juice?
+fd51d34afd6	f	The bill, please.
+m0180ad97e0	m	Thank you, the cake is very good.
+f248ac65adf	f	I'd like a cup of coffee, please.
+f7d1ec2976d	f	Would you like some cake?
+f0e19949135	f	I would like soup.
+f81b23a7eee	f	What would you like?
+ff772cdd0df	f	A cup of tea, please.
+fe38615bd92	f	Hello! What would you like?
+m9942304917	m	Hi! I'd like fish, please.
+f160f5f746f	f	Sorry, we have no fish today.
+m70c5ede12f	m	No fish? Then a cup of milk, please.
+fa00926a8dc	f	Hot or cold?
+mbda995a7fd	m	Hot, please. And a big cake!
+ff51fb7f4ea	f	Here you are.
+fc33f059b0c	f	family
+f5116e40694	f	mother
+f32c8bbff09	f	father
+f1dd09baa19	f	sister
+fd67cca5aae	f	brother
+ff0cbc0ee7d	f	son
+f6490e67e82	f	daughter
+fea39210a09	f	grandmother
+fdd6708dd64	f	grandfather
+f6cf34755b9	f	baby
+f0e93069c40	f	child
+f42685f11da	f	children
+f8175e3c875	f	man
+fedb1f42a0b	f	woman
+fceac9b04ac	f	boy
+f25b732b342	f	girl
+f30f088ea66	f	he
+f4a240ec058	f	she
+f676e6f35cf	f	we
+ff1fdd46d8d	f	they
+fb187a9ed47	f	his
+f9994006592	f	her
+f2cd7484bc1	f	our
+fc00dbbc9da	f	old
+fee97d2f28c	f	young
+f09649207a9	f	tall
+f95c4bea12e	f	big
+f89f6229a11	f	small
+fefd1c8648e	f	This is my family.
+m5c7d525df2	m	She is my sister.
+f49fe94460a	f	He is my big brother.
+m2dedecdfcc	m	My mother is a doctor.
+fc264877851	f	We are a big family.
+m92f39d3361	m	They are my grandparents.
+ffc834ec9e1	f	His son is very tall.
+m7477dc6bbe	m	Her daughter is ten years old.
+fcb561b8791	f	Who is this man?
+m5603f5b89d	m	Is she your mother?
+fd02fd40809	f	No, she is my aunt.
+m5c5f003280	m	Our baby is small and funny.
+f5c7d525df2	f	She is my sister.
+f50f6585b71	f	They are my friends.
+ffb19a0434f	f	Is he your brother?
+fafaf03a71f	f	We are not tired.
+f9112e06a8e	f	This is Anna. Her son is a student.
+f3e2bf80f1a	f	Who is this woman?
+m2ae9de9d75	m	She is my grandmother.
+ff1c7f31551	f	She is very young!
+m9f05589fb3	m	It is an old photo. She is eighty now.
+f64187579da	f	And who are these children?
+m1b62517acf	m	My mother and her brother.
+fa640141d1f	f	And where are you?
+ma764877d90	m	I am not born yet!
+f3199ea0562	f	animal
+fcd92815bf6	f	bird
+f091b503588	f	horse
+f8bbddb4a03	f	cow
+f2cd4ba9308	f	pig
+f6525f2e663	f	sheep
+fcef7e59218	f	chicken
+f6d0ebbbdce	f	rabbit
+f9e05e6832c	f	mouse
+f09f5edeb4f	f	bear
+fa3cb738850	f	wolf
+fff0f0a8b65	f	fox
+feaf14a01af	f	lion
+f46e3d772a1	f	tiger
+f0ae9e4deba	f	elephant
+fab87d24bdc	f	monkey
+fb3e0f62fa1	f	frog
+f1486270889	f	snake
+f640fb06193	f	spider
+f917ee46db0	f	bee
+ffbf5f2a287	f	tail
+fbd6658dc07	f	wing
+f0ce0cb683d	f	wild
+f0ef25ae00f	f	kind
+f0afde56699	f	fast
+f57e8a7776d	f	slow
+fdf6ad19037	f	run
+f41a682cadf	f	fly
+fb89f90f328	f	swim
+fc3ca5f7873	f	sleep
+f4fa1de0f88	f	This is a fox.
+mf84e8d36c5	m	It is an elephant.
+f677e1895c4	f	A horse is fast.
+m6d1d70a583	m	The bear is big and brown.
+f336c953dc0	f	Birds can fly.
+m84e2d8e8c6	m	Fish can swim.
+fdc84e729c0	f	The wolf is a wild animal.
+m77699305b1	m	The cat has a long tail.
+f7ff533e22d	f	Look, a rabbit!
+m0d95f0e77c	m	The mouse is very small.
+f99774d9802	f	Is it a bee or a fly?
+m8601cab534	m	My dog sleeps all day.
+f475c1eba3d	f	It is an apple.
+fa19acfb9b8	f	I have a dog.
+fb38ae30413	f	I have a cat. The cat is grey.
+f3ed27cacf6	f	It is an old horse.
+f8395f1f974	f	Look! What is it?
+m800c2425c8	m	It is a tiger. A very big cat!
+f32f07a0216	f	Is it kind?
+m6b198b7661	m	No, it is a wild animal.
+fbe35b45ad3	f	But it has a nice tail.
+mfc0d42e8e6	m	And big teeth!
+f46ba8c9ab7	f	OK. Let's go to the rabbits.
+f78988010b8	f	red
+f4c9a82ce72	f	blue
+fbc74f4f071	f	green
+f96de5543d1	f	yellow
+fef0ebbb772	f	orange
+fafaed75406	f	purple
+fb0f7f12833	f	pink
+f9166eeff1e	f	brown
+f466bc8cef3	f	black
+f528cef87d0	f	white
+f7d1f8f911d	f	grey
+f79d41a47e8	f	colour
+f3d09ba4476	f	dark
+fdfccc06f14	f	light
+f00b7b8118e	f	circle
+fbfed89e80e	f	square
+f264f39cab8	f	line
+f4e3e01b9af	f	star
+ff0590a6dd3	f	round
+fbd3027fa56	f	long
+fa0f4ea7d91	f	short
+f6393bcdfe3	f	beautiful
+fc7d8a6d722	f	box
+f8bec040649	f	ball
+f5a46b8253d	f	flower
+f9e32521dd2	f	car
+f824168b68d	f	favourite
+ffd4eac120a	f	My favourite colour is blue.
+m804c973138	m	The car is red.
+f3142f62fb1	f	I have a yellow ball.
+mc6e1f6fd79	m	It is a dark green box.
+f8ecbd863ae	f	The flower is pink and white.
+ma229993a70	m	What colour is your car?
+fe47b1cd975	f	The sun is a yellow circle.
+m3899de6b27	m	I like light colours.
+f7f4ed9df34	f	She has long black hair.
+mad1f2837f1	m	Draw a red square.
+f6082cd89f9	f	This is a beautiful picture.
+mb4495af54c	m	The line is short.
+f61e636c099	f	I have a red ball.
+ffef3bd0713	f	They have black cats.
+f5f7e007456	f	The flower is white.
+f360bf9e721	f	It is a big blue box.
+f04dd4c2a2f	f	What colour is it?
+fdd8082be77	f	What is this?
+m2a357ca944	m	It is a cat. A blue cat.
+f232f0475d3	f	Why is it blue?
+m0ef12c8018	m	Blue is my favourite colour.
+fe4e88fe0b8	f	And this green circle?
+m799e48ff73	m	It is the sun!
+fbf924f4580	f	You are a real artist.
+ffe05bcdcdc	f	one
+fad782ecdac	f	two
+fb802f38430	f	three
+f9f8f7eec5d	f	four
+f4db2c1df46	f	five
+fbec9703f7a	f	six
+fa00bbe560e	f	seven
+fd479fa0ef9	f	eight
+fb4ddce182e	f	nine
+fdd35624491	f	ten
+fcc5a0c5067	f	eleven
+fb521f9394f	f	twelve
+ffc955a19ae	f	twenty
+fc54450b325	f	thirty
+fe9b039adef	f	hundred
+f201621d6d5	f	thousand
+f53b0a1b2fa	f	number
+fe0996a37c1	f	first
+f352f7829a2	f	second
+f34fb3300b9	f	third
+f213ed3ea45	f	last
+ff25470201a	f	many
+f6dbdd59ab5	f	half
+fee9f38e186	f	count
+f4ff0b15384	f	year
+fab3ccc8dba	f	people
+f32cb9138ce	f	foot
+f63b3ea5563	f	tooth
+f93644ca0b1	f	I have two cats.
+mc155b63e7f	m	There are seven days in a week.
+fb69f1749f7	f	I am twelve years old.
+m81ff8b93fc	m	How many apples do you have?
+fa49611a720	f	She has three children.
+m21315f684e	m	My phone number is short.
+f3f5d864ed2	f	One hundred people are here.
+m903f87a066	m	This is the first day.
+f318c980003	f	A cat has four feet.
+m374d5101db	m	Count to ten.
+ffae4de3a50	f	It is my second cup of coffee.
+m35566b59f8	m	Half an hour, please.
+f80d51ec1c2	f	I have three boxes.
+f3dc91639a3	f	Two children are here.
+f317abd262d	f	I am ten years old.
+fd21ee2de4f	f	How many cats do you have?
+f880016ea5d	f	How many fish do we have?
+m1469f816f6	m	One, two, three... ten!
+f776a6b41ff	f	Good. Five for you and five for me.
+md195fc84ef	m	Wait. Now we have nine.
+f8afef156b5	f	Nine? Really?
+md216b9472b	m	And now eight! Are you eating?
+fd5fad3e65a	f	No... Yes. Sorry.
+f5be93480bd	f	house
+fb9c7b42de2	f	flat
+f27a5a05c01	f	room
+f2f56c0ac09	f	kitchen
+f72bfb05496	f	bathroom
+f009e058c88	f	bedroom
+f2680b6746c	f	door
+f320ad267d8	f	window
+feb7ada7661	f	wall
+f3684c9d3c0	f	floor
+ffefe2393a7	f	bed
+f851e13a653	f	chair
+f68e0dce54a	f	sofa
+fbc4edcce8a	f	lamp
+fffff80d25a	f	mirror
+f83655a5560	f	clock
+fbe207b7723	f	carpet
+f3a82c7a5e3	f	fridge
+fb1ade53105	f	garden
+fa62f2225bf	f	key
+faf10ef20dd	f	in
+fdb3d405b10	f	on
+fdad64cc6f9	f	under
+f4b8fd8727d	f	next to
+ffb6dbd8138	f	behind
+f7096340514	f	between
+f6a1cec45ea	f	clean
+f33797be57b	f	dirty
+f8414ba299a	f	There is a cat under the bed.
+m99d31d8a77	m	There are two windows in my room.
+ffcd48f1405	f	The lamp is on the table.
+mff13998319	m	My room is small but clean.
+f75f3088d17	f	Where is the key?
+m69de0b91fd	m	It is next to the clock.
+f2abd33bcd8	f	Is there a mirror in the bathroom?
+mcd47ccc51c	m	The fridge is in the kitchen.
+ff1ad0f919e	f	Close the door, please.
+ma20627fe6a	m	The sofa is between the lamp and the window.
+f84560019e8	f	We live in a flat with a garden.
+m1f09f3a290	m	There is nothing behind the door.
+f392d53ce99	f	There is a clock on the wall.
+f28885d836a	f	There are three rooms in the flat.
+f6a2c2a83de	f	Is there a garden?
+f5195173e1b	f	The cat is under the table.
+ff71f0d0b60	f	The key is on the chair.
+f9f3e3bbca1	f	Where is the kitten?
+maac0fbf2d6	m	Is he on the sofa?
+fef0daa1784	f	No. And he is not under the bed.
+meeaf2d81a3	m	Look in the kitchen, next to the fridge.
+f23b4fc940c	f	Not there. Only an empty plate.
+m26c38f9210	m	Wait. There is a tail behind the curtain!
+fa0d66e668c	f	Found you, little one!
+f22668bf14e	f	wake up
+f3f2d515e5a	f	get up
+f6814a21e90	f	wash
+fd89455758e	f	eat
+f7ca7a4abcc	f	drink
+f1ec558a60b	f	go
+fe274eeff76	f	work
+f885534c19d	f	study
+fa7afddb682	f	read
+fe1d0c6c1c2	f	write
+f516626bf8a	f	play
+f292b090199	f	watch
+ff3ba4d993e	f	cook
+fd88d473b37	f	come
+fe83249bd3b	f	home
+f9e3a822547	f	breakfast
+f094530549b	f	lunch
+f78cbc77f58	f	dinner
+f80136de85b	f	shower
+f5873f666d0	f	every
+f6656018ac9	f	always
+f6b77993c34	f	often
+f297f31f02b	f	sometimes
+f85777c03b7	f	never
+f818743b967	f	early
+f5d6200f8cf	f	late
+f2eda8ad163	f	job
+fe1f5ac87e3	f	I wake up at seven.
+m56aff7d0c1	m	She drinks milk every day.
+f5654bd2b2f	f	We have breakfast in the kitchen.
+m35d423ef51	m	He goes to work by bus.
+f24f2936bb8	f	I never get up early.
+ma027cc3859	m	Do you read before bed?
+fdbb067ff85	f	My father cooks dinner.
+m596996067a	m	She doesn't watch TV.
+f7633b55b87	f	They often play in the garden.
+m4f8ae1f040	m	What time do you come home?
+f677cb771c1	f	I always have a shower in the morning.
+m4e398935db	m	Sometimes I work at night.
+f56aff7d0c1	f	She drinks milk every day.
+f09d235773c	f	Do you like tea?
+f07120043a9	f	He doesn't work on Sunday.
+f812276ae0f	f	Does she play the piano?
+fff18816cd8	f	I never go to bed early.
+fdff119e28c	f	What do you do every day?
+m2960fe4eae	m	I wake up at ten and eat.
+f72f1c0ec95	f	And then?
+m1db860bcfb	m	Then I sleep. I wake up and eat again.
+fa5378f9de4	f	Do you work?
+m25eaaf3906	m	Of course! I watch birds from the window.
+fa04bf60a5f	f	That is a very hard job.
+f714eea0f4c	f	time
+f52ab86a872	f	hour
+f04987fcab7	f	minute
+fa2620cbc10	f	day
+fc0ee32d825	f	week
+f021710fa78	f	month
+f2dd2bed725	f	today
+f2dac81d65d	f	tomorrow
+f1aa96b8f44	f	yesterday
+fc9bc849a96	f	now
+f932eeb1076	f	Monday
+f42e43b612a	f	Tuesday
+f5656b9b79b	f	Wednesday
+f76031ddf92	f	Thursday
+fd166e844a3	f	Friday
+f17063c506b	f	Saturday
+fbc5dd045b8	f	Sunday
+f505eabdfb8	f	weekend
+f248902131a	f	spring
+f6420ed4d83	f	summer
+f91fb64276c	f	autumn
+f1ef41af417	f	winter
+f7a22d73d33	f	January
+fd98f2c581b	f	birthday
+fe927d0677c	f	date
+f7a10f39975	f	afternoon
+f62b487bc84	f	midnight
+fa18081d2dd	f	What time is it?
+m75dade29e9	m	It is half past six.
+f213c219963	f	It is a quarter to nine.
+m262a414d88	m	The lesson starts at ten.
+f1767a70910	f	I don't work on Sunday.
+ma60059e3e3	m	My birthday is in May.
+f00118d7e70	f	It is cold in winter.
+m0b1c2a5a04	m	See you tomorrow!
+f37be0e6acc	f	What day is it today?
+mbfeebeec22	m	The shop is closed at night.
+fd3a87fdde6	f	We meet every Friday evening.
+mc60195ca99	m	There are sixty minutes in an hour.
+fd88cb9306e	f	The film starts at eight.
+faf1c7e5b30	f	I rest on Sunday.
+fde11dc5cfd	f	It is hot in summer.
+fe1860ebaca	f	I drink coffee in the morning.
+fcb74f132a2	f	See you tomorrow.
+mb043dca08c	m	It is ten o'clock.
+f4ced52f486	f	Oh no! My lesson starts at nine!
+m37be0e6acc	m	What day is it today?
+f98c57a45f7	f	It is Monday. No, wait...
+m44cd2fc00d	m	It is Sunday. Go back to bed.
+f555cefe46e	f	Sunday is my favourite day.
+f00b1e4f56e	f	clothes
+ffaa5d68302	f	shirt
+f19b8643c6e	f	T-shirt
+f432e9fa24a	f	trousers
+f1cf1396a0c	f	jeans
+f9dbfbe4709	f	dress
+f158b1ce851	f	skirt
+f09d5f62038	f	coat
+f1cdbba9665	f	jacket
+f10e5866050	f	hat
+fa384cff1a3	f	scarf
+f33ac0350c3	f	gloves
+f19f319efbd	f	shoes
+fbb6edd2521	f	boots
+fc9da8a6b08	f	socks
+f5a1504e686	f	pocket
+f7b7fcc78d6	f	button
+f89368e1d68	f	size
+fd83fc386ba	f	warm
+fa19e31d69f	f	wear
+f9867b63182	f	put on
+f7c0ed89ab3	f	take off
+fc2543fff3b	f	this
+f33b8220108	f	that
+f81b781d39d	f	these
+f6ccf720ae2	f	those
+fe0d587ce03	f	expensive
+ffb8df41a16	f	cheap
+f4f615489cb	f	I like this hat.
+m215fd5e7f2	m	These shoes are too small.
+fda8650729f	f	Put on your coat, it is cold.
+mf2a3e4ade6	m	She wears a red dress.
+fa92fa18153	f	How much is that jacket?
+mcb6b6cb563	m	Those jeans are cheap.
+f396e48fa16	f	What size do you need?
+m8fa738d986	m	Take off your shoes, please.
+fcfc0e160b5	f	My gloves are in my pocket.
+m199bc0a8ed	m	This scarf is very warm.
+fd19cd8af55	f	Whose socks are these?
+me3be15c070	m	He never wears a hat.
+f943ae134df	f	This shirt is nice.
+f536082460d	f	These boots are warm.
+f163603636b	f	My jeans are old.
+f37f8a880ee	f	How much are those shoes?
+fc4398b5a17	f	Look at that bird over there!
+fab90190404	f	Do you like this hat?
+m26e5701a76	m	It is very big.
+ff8a020edce	f	It is not for my head.
+m063622a3ed	m	Then what is it for?
+f3182b4ada1	f	I sleep in it.
+mc098beb15f	m	How much is it?
+f3f50e7f979	f	Ten fish. Cheap for a bed!
+f1a954628a9	f	head
+f49dc1cb094	f	face
+f79df4b1718	f	eye
+fddbc618820	f	ear
+f1a1f58c9ad	f	nose
+f87d1782579	f	mouth
+fbc70b0511b	f	hair
+fbb4a91749f	f	neck
+fed945d6b99	f	arm
+f9621a244a4	f	hand
+fec654d9c75	f	finger
+f321d6cc517	f	leg
+f61bb8d29b5	f	back
+fd22dda44c8	f	knee
+fef8201e13a	f	heart
+fd0cb2acd07	f	skin
+f0117691d02	f	strong
+f1ded3053d0	f	weak
+f6ca0fa2674	f	thin
+f5b5fb1c9d7	f	fat
+f7ee201fb09	f	hurt
+fccfcd3664e	f	feel
+fe09315fa02	f	look
+f3d637fc604	f	see
+fca607cf696	f	hear
+f410acf5ec6	f	smell
+f26f580ae0e	f	smile
+f0a7de3a49b	f	I have green eyes.
+mbf2acd4f0f	m	She has short hair.
+f18d9de5320	f	My head hurts.
+m7f0713ff5c	m	He has strong arms.
+f25662f6711	f	Close your eyes.
+mea573f4a97	m	Wash your hands.
+fc5d5e791d8	f	You have a nice smile.
+m468393ef3a	m	Does she have blue eyes?
+f3b1ee508f3	f	I don't have a brother.
+m985d3507f0	m	You look tired today.
+fceebb19df6	f	I feel good.
+m07bc26350b	m	Cats see well at night.
+f5003c743c4	f	I have a big nose.
+fc8d8400fdf	f	She has brown eyes.
+fb8096a2f1a	f	He doesn't have a car.
+ff01c56c6fe	f	Do you have a sister?
+f3fd89d2477	f	Close your mouth.
+f93df65652d	f	Hello, police? My cat is lost!
+mc4b4060138	m	What does he look like?
+fa41cc180ba	f	He has orange hair and a white nose.
+m603b189f24	m	Is he thin?
+f90020fffa2	f	No. He is... very strong.
+mfddf62f0ad	m	So he is fat.
+fbcd4a24f94	f	Oh! He is here. He is on the fridge.
+f2c54892c40	f	city
+fd3a9fb075d	f	street
+f5042d14666	f	shop
+f655f83be75	f	school
+f2b2d005e88	f	hospital
+fbdd240c8fe	f	bank
+fce4151ff85	f	park
+f2da36ff30a	f	station
+f2fa1981b4a	f	bridge
+f5019bac939	f	museum
+f00299a408d	f	library
+f2f1899f2b3	f	church
+f5c9f73af73	f	market
+feb542d9140	f	corner
+f37745ed7a0	f	map
+f12c0f1fbad	f	left
+fd27a1f1177	f	right
+f6ec09feb3f	f	straight
+fd8c46683a8	f	near
+f70b2db8ae9	f	far
+fac4280ba23	f	cross
+fb09c738b59	f	turn
+f1b480158e1	f	stop
+f32c70cebf1	f	bus
+f46148cc3b4	f	where
+fb8114546a3	f	building
+fe18a89f9cc	f	busy
+f5ed5b87c94	f	Where is the station?
+m69ab7ce45c	m	Go straight and turn left.
+fd365016b80	f	The bank is on the corner.
+m99af6e1a5d	m	Is there a shop near here?
+f8064923c05	f	Cross the street at the light.
+m0304cd92a5	m	The museum is opposite the park.
+fce75384898	f	It is not far.
+m17ab80902a	m	Excuse me, how do I get to the library?
+f2c070f494e	f	Take the second street on the right.
+m2463d1b0eb	m	Don't stop on the bridge.
+f935e2897a2	f	This street is very busy.
+mec19672edb	m	I have a map of the city.
+ff44a293ca5	f	Turn right at the corner.
+f746e8ff89e	f	Don't cross here!
+f5efbdb017a	f	Let's go home.
+f9056b7eb07	f	Excuse me, where is the bank?
+fde8be9f738	f	The shop is on the left.
+fc95376f9a0	f	Excuse me, where is the fish market?
+m16d561de09	m	Go straight, then turn right.
+fa3ff7ef48b	f	Is it far?
+md085044616	m	No, five minutes.
+f49d5ac36dc	f	Thank you! And where is the hospital?
+mf3ef29e99b	m	Why? Are you OK?
+fc0145d281a	f	Yes. But I eat a lot of fish.
+ff98669cc9b	f	weather
+f22fa6121da	f	sun
+ffbec17cb2f	f	rain
+fb94e9f3d7e	f	snow
+fe70091e7cd	f	wind
+f000e793db7	f	cloud
+f5737ef08a3	f	sky
+f6ad3a9478f	f	storm
+fdfebbda7af	f	fog
+fd53b257ba8	f	ice
+fb892f06792	f	sunny
+f14beca199c	f	rainy
+f45bf01a821	f	windy
+f5a53260b3d	f	cloudy
+fc8e275e6d1	f	wet
+fef926a8521	f	dry
+f85d8d76ba1	f	cool
+f7955b936c4	f	degree
+f3ff95ac9e6	f	umbrella
+f7033e90fcd	f	temperature
+f45e18dad51	f	outside
+ffcc537881c	f	inside
+ff1b58e1d9e	f	maybe
+f1902e3d6fc	f	bad
+fe74295bfc2	f	very
+f084ab4093f	f	really
+f7550b672e1	f	change
+f96154b21ee	f	It is sunny today.
+m315a2e3aaf	m	It often rains in autumn.
+fc705f49448	f	Take an umbrella with you.
+m3ef1450532	m	It is ten degrees outside.
+ff85d906ca5	f	The wind is very strong.
+mf28e05eddf	m	I love snow.
+f467fe848c6	f	What is the weather like?
+ma20f5f0fa6	m	There is not a cloud in the sky.
+f06ccb6c925	f	It is wet and cold.
+m7e12b01588	m	Does it snow here in winter?
+f5a77a907c1	f	The weather changes every hour.
+m9b7849fa81	m	Let's stay inside.
+ffe9c7f01a0	f	It is cold today.
+f6dcb341219	f	It often rains here.
+f043da35217	f	Is it windy outside?
+fc1c37d44fa	f	It doesn't snow in summer.
+fc08881ca0b	f	Let's go to the park!
+m4e0f5ade33	m	But it is rainy.
+f74643b8de9	f	Take an umbrella.
+m18282a4e6f	m	And it is windy.
+fced2548c28	f	Put on a coat.
+md005e4c313	m	And it is cold.
+f512f6c7eb3	f	OK. What do you want?
+m38408ceb93	m	Tea, a warm blanket and a film.
+f7e9219a059	f	can
+f92005ecf37	f	help
+ff9bef9c232	f	sing
+f74b518ed55	f	dance
+f76a4e12c21	f	draw
+f271e9a568c	f	jump
+fcd42169de3	f	climb
+fa65265946e	f	speak
+f8e73840bbf	f	understand
+f7dca5d4cdd	f	learn
+f97accafb53	f	know
+fb7c61c80ab	f	think
+f4979d619a7	f	drive
+f320ef6a3e2	f	ride
+f5fc7e38bff	f	open
+fda38860cb8	f	close
+fbc439987dd	f	carry
+f9ebad64e5d	f	catch
+ff793522355	f	throw
+fe11523c5ff	f	language
+feac923ffd3	f	song
+f861c4f67e8	f	easy
+fd2a26f03aa	f	difficult
+fbd84832874	f	well
+ff8969a18a0	f	only
+f82b796e42d	f	of course
+f3240aa0fe3	f	try
+f74837d4e18	f	I can swim.
+mbf135557ff	m	Can you help me?
+fcb27692d62	f	She can't drive a car.
+m2bd4b0c28b	m	He can speak three languages.
+f2bcea95f4d	f	I don't understand.
+m133781af24	m	Can cats climb trees?
+fa489f2c3e4	f	Of course they can.
+m4b0ae45471	m	English is easy!
+f30b461d46d	f	I can't open this door.
+m1a8a78e30e	m	Can I sit here?
+fa11e618daf	f	You sing very well.
+m6c5571c034	m	Try again!
+f3de8460dfd	f	She can sing.
+fbf135557ff	f	Can you help me?
+f8badea0a0e	f	I can't swim.
+f155eec1542	f	He can draw very well.
+fdf0a1263b9	f	Can I open the window?
+fefb8cb4826	f	I am a super cat!
+mc4114b8367	m	Really? Can you fly?
+f83994dfe0b	f	No, I can't.
+m8d57b1915e	m	Can you climb that tree?
+f100838798a	f	Yes, I can! Look!
+m474975dcd2	m	Wow! Now come down.
+f818bcd2a8f	f	I can't. Help!
+f54b7e849c6	f	hobby
+f3a01be1724	f	music
+fe7e694c58c	f	book
+fad363a9384	f	film
+fcda051c901	f	game
+f8ab6a8a0cf	f	sport
+feeb35d331b	f	photo
+fc60266a8ad	f	computer
+f22942b7c5c	f	guitar
+f039f7bd6bc	f	paint
+ff7956b2763	f	travel
+fc2c1a1062d	f	cooking
+fbb500fcedf	f	swimming
+f227f38db8f	f	reading
+fc4eb7d7fea	f	like
+f9f2feb0f1e	f	love
+fc3ace180d3	f	hate
+f540e181495	f	enjoy
+fc6871ef69a	f	free time
+f9034ff9e2b	f	together
+f68f5555179	f	interesting
+f2c7fba4938	f	boring
+fc84c50d5a7	f	fun
+f761ff6c1d0	f	a lot
+fb3d0a8449e	f	collect
+f392d787194	f	meet
+f02bcde0874	f	I like playing computer games.
+ma8c44d3082	m	She loves reading books.
+f86cbe77572	f	What do you do in your free time?
+m6d188e0d90	m	We play football together.
+fc46af22939	f	I hate washing dishes.
+mfed30b8601	m	Do you like cooking?
+f356e77906c	f	He plays the guitar.
+m1fb8330b07	m	This film is boring.
+f3c96f873e0	f	Let's watch something interesting.
+m6690e5d6b6	m	I collect old photos.
+f87d998d439	f	Me too!
+md802a7931c	m	It is a lot of fun.
+faba8e48c6f	f	I like reading at night.
+fed28d0ecb9	f	She enjoys swimming.
+f14b142b099	f	He hates writing letters.
+f4f032125e1	f	Do you like dancing?
+fd3ab718da5	f	They love music.
+f9e5976a393	f	I have a new hobby.
+m89511a76c8	m	What is it?
+fbb94bcfef3	f	I play the guitar.
+m30e93a9bbc	m	Do you play well?
+f3e33d7cbe5	f	I love playing at three in the morning.
+mbc3c0cadc0	m	So it is you!
+fd365cf52e7	f	Do you like my music?
+m2dc39ff45e	m	I like sleeping.
+f0214b4b355	f	block
+f7c211433f0	f	world
+f80655da8d8	f	tree
+fe8002c1690	f	wood
+fe30bfd0c38	f	stone
+f1937c4c28f	f	tool
+fd09c5ccc73	f	pickaxe
+f237b501739	f	axe
+f568491996f	f	shovel
+f10b0b9bccb	f	sword
+fe7de9e6263	f	torch
+fbe3ee18195	f	chest
+f8d578a6404	f	furnace
+f42625bfece	f	sand
+f7c97ce2798	f	dirt
+fd79ac4a2b1	f	mountain
+f08fbe5a2e4	f	river
+f9dba6a05bc	f	cave
+f0e818bfa06	f	monster
+f80754af91b	f	build
+f9080a51cd6	f	dig
+f4f9cac8dbc	f	break
+f5821eb27d7	f	make
+fded8dae578	f	find
+f8dd6d34dec	f	survive
+f6e6ec3a652	f	dangerous
+fbf31c52c32	f	safe
+f889c6853a1	f	player
+f9332da066e	f	I am building a house.
+m28979d6f83	m	He is digging a hole.
+fec96589395	f	We need more wood.
+m49d7f4ffc0	m	The sun is going down.
+f722213d341	f	Monsters are coming!
+me94a862cef	m	Put a torch on the wall.
+fc47a010be5	f	What are you making?
+m5595a1f6c0	m	I am making a stone pickaxe.
+fc80d8a62ba	f	There is a cave under the mountain.
+ma76f7460a4	m	The chest is full of sand.
+fa1b498bb8a	f	It is dangerous at night.
+mec93f8b3bf	m	We are safe inside.
+f21f94224e4	f	I am building a house now.
+f496c9f8d0d	f	Look! He is running!
+f99d1c5c120	f	What are you doing?
+f401d44bbbb	f	I need more stone.
+f32ed1f4aa9	f	They are not sleeping.
+mecfe999d92	m	I am building a castle!
+f9ee60faebb	f	But the sun is going down.
+m34903f0ea0	m	One more block...
+f5c9f573158	f	Something green is coming. Is it a tree?
+m3834dc8f77	m	Trees don't walk. Run!
+f7679340a57	f	Goodbye, castle.
+ff03c0a59c5	f	ago
+fc4a9438e08	f	last week
+f3de521d361	f	was
+fc4a1f13b85	f	went
+f29596a43a2	f	saw
+fd1312261dd	f	bought
+f189b7ea01f	f	ate
+f6348bfd0c4	f	came
+fb1b416becb	f	took
+fe572f95f9d	f	made
+fc650f6f86c	f	gave
+fabc1350f2b	f	said
+faf93b3913b	f	thought
+f5bfa1070b9	f	forgot
+f2010281d50	f	lost
+fd01593a7b3	f	story
+f84beb18831	f	party
+fa41f18cb11	f	visit
+f163001e290	f	arrive
+f2cce4a92f4	f	finish
+f2b020927d3	f	start
+f396f9974da	f	stay
+fbc8d8647b0	f	call
+fe9bc90edb1	f	already
+f6f8f8e9f76	f	then
+ffac40e01fe	f	suddenly
+fbf48095db4	f	funny
+ff5be1581b1	f	I watched a film yesterday.
+ma921c3b351	m	We went to the park last week.
+f5aa59fc377	f	She didn't call me.
+m73b2683bf8	m	Did you sleep well?
+f90737a3095	f	I was at home last night.
+md89fb2202e	m	They were very tired.
+f25009490bb	f	He bought a new phone two days ago.
+m2c942552f8	m	Where did you go?
+f200192f9a7	f	I forgot my keys at work.
+me30720dfef	m	We ate pizza and talked all night.
+f311be055c4	f	Suddenly the light went out.
+maae0dadee2	m	What did she say?
+f250a6f0124	f	I went to the cinema yesterday.
+fdb2142daa9	f	Did you see the film?
+fe9c8b60657	f	She didn't come home.
+fc84d381db9	f	We were at the party last night.
+f736d46926b	f	He bought it two days ago.
+fc9fa3881df	f	Who ate the cake?
+m1fed431084	m	I didn't eat it.
+ffd691b2032	f	Where were you last night?
+me1c6506ae9	m	I was in my room. I slept.
+f3b06678a4f	f	Then why do you have cream on your nose?
+m3d29b0b0ee	m	Oh. I saw the cake in a dream.
+f18b6b88c44	f	It was a very real dream.
+ffdd91fbac0	f	trip
+f2e869b9040	f	plane
+f6b5465bf0b	f	airport
+f346d34a0f0	f	ticket
+fa3404013c7	f	passport
+fb6d1984829	f	suitcase
+fcca5020761	f	flight
+f3c5b492776	f	gate
+fac814ccccb	f	seat
+fa750c6132d	f	luggage
+f5fcf5cdf97	f	abroad
+f8e68b3e5af	f	country
+f6fa11fb296	f	sea
+f48617412af	f	beach
+f7bd1a907a1	f	island
+f3f2c9248ee	f	tourist
+f4956faddb7	f	guide
+f6acd621280	f	pack
+fc1874f591b	f	book a room
+fab464f0252	f	delay
+fca6bcd4b6f	f	border
+fae78612a04	f	adventure
+f75c0533730	f	ready
+ff529c0de3c	f	excited
+fed43a8a09e	f	ship
+f7da33f4974	f	journey
+f63143b6f80	f	return
+fa110a4d656	f	When did you buy the tickets?
+m795b1514ca	m	Our flight leaves at noon.
+feaea69855e	f	Can I see your passport?
+m31054c65ae	m	My suitcase is too heavy.
+fb5ba294381	f	Did you have a good trip?
+m70a74b0ed9	m	We stayed on a small island.
+f601930fa53	f	The plane was two hours late.
+mc682577e39	m	I would like a window seat.
+f96de497464	f	Which gate do we need?
+mb2388b1d58	m	She travelled to six countries last year.
+f9c96e06f92	f	I forgot to pack my socks.
+m0f4b73af9b	m	We are ready for an adventure.
+f2c942552f8	f	Where did you go?
+ff4dc1110b3	f	When does the train leave?
+fdf62de16a3	f	How long was the flight?
+fde81b885b4	f	What did you see there?
+fd246e3416f	f	Where is the gate?
+f72389052be	f	How many suitcases do you have?
+me2e980d5a4	m	Only one. But it is special.
+ff2347c36a9	f	Did you pack it yourself?
+m2c53cdc89c	m	Yes. Why?
+ff3dce0189c	f	Because it said "meow".
+m4ad8afd39d	m	My brother wanted to save money on a ticket.
+f14e833557d	f	hotel
+f44057e3fd5	f	reception
+f35675e68f4	f	guest
+faad069041b	f	double room
+fd9090bfdcd	f	lift
+f5f56addc08	f	stairs
+fd617b78e23	f	towel
+f81cebb9e8b	f	pillow
+f607919897b	f	blanket
+ff6c1ab8181	f	soap
+f0c1c862c29	f	air conditioner
+f9424ac79de	f	noise
+f58bdb05d89	f	quiet
+fe570e577ed	f	noisy
+f2b867d9270	f	comfortable
+f8f3a075439	f	view
+f00f554d678	f	included
+fbcf112ef01	f	reservation
+f6a91578231	f	complain
+fa5a0d15d4a	f	problem
+f99f707ef02	f	fix
+f7942c7243d	f	bring
+f72cd0a82a0	f	borrow
+f5e4fc9a5e1	f	lend
+f51a4b13bc7	f	pool
+fbfc95e50f8	f	pay
+fa34c860a99	f	cash
+f2ab0591dbc	f	card
+f791e012b07	f	I have a reservation.
+md8f1397d58	m	Could you help me with my bags?
+f49c372c7d4	f	Is breakfast included?
+mbba59bc604	m	Could I have another pillow, please?
+f236d1097c8	f	The lift doesn't work.
+mca305081e7	m	My room is very noisy.
+f493c304754	f	We have a room with a sea view.
+md0f534c5da	m	What time is breakfast?
+f164caa75f6	f	Can I pay by card?
+m19e33104e2	m	There are no towels in the bathroom.
+f2ccd1bb281	f	Could you wake me up at seven?
+m224ac06410	m	We enjoyed our stay.
+fa55f2ac200	f	Could you bring me a towel, please?
+f92f4d1589a	f	Could I have another blanket?
+f18c8ff421b	f	Would you mind opening the window?
+f889126ef13	f	Could you tell me the time?
+f24c6a12e13	f	Good evening. I'd like to complain.
+m345774449f	m	I'm sorry. What is the problem?
+f82f480b759	f	There is a mouse in my room.
+m0ff669acca	m	Oh! Could I give you another room?
+fc8d7fc0f70	f	No, no. Could you bring one more?
+m71bbc66dfd	m	One more mouse?
+f431fbb0a90	f	Yes, please. This one ran away.
+f2097c33723	f	price
+fc95259de1f	f	money
+fb39f008e31	f	customer
+f5b8a763b54	f	sale
+fc467ca0fa2	f	discount
+f14e60ace3d	f	receipt
+fc9be014f81	f	basket
+fafcac3549c	f	bottle
+f44f1967205	f	packet
+f8ff8800a23	f	kilo
+fb0a94b3de0	f	piece
+fbb40f75a9c	f	meat
+f6939278d66	f	rice
+f3e2e95f5ad	f	potato
+f321f6b7e8b	f	tomato
+f6ac8c09b23	f	onion
+fd8bfad4b74	f	carrot
+f30eef85dfd	f	sugar
+fb295d11713	f	salt
+fd99a16ebf6	f	butter
+fb768e5e5e5	f	sweets
+f91c38fc743	f	spend
+f885dc4a9b3	f	cost
+fdee2dd34f4	f	sell
+fa066f07017	f	buy
+f8ce77cc3f9	f	enough
+f67a4c84cb8	f	fresh
+f482c58503c	f	How much does this cost?
+mccde62b058	m	How many potatoes do we need?
+f4ccb059470	f	I spent too much money.
+m5ce36d7ee0	m	A kilo of tomatoes, please.
+f011118e65c	f	Is this fish fresh?
+m8acf2b7d8a	m	Do you have a smaller size?
+fb581c4907f	f	We don't have much time.
+me84b61dd36	m	There is a big sale today.
+f427f0c2b8d	f	Keep the change.
+m794e19d683	m	I bought a few apples and a little cheese.
+faf0e702bcc	f	This shop sells everything.
+m41ba6b0900	m	I'm just looking, thanks.
+fa4c8b11a2f	f	How many eggs do we need?
+f937807866f	f	How much does it cost?
+fd712ddb69a	f	We have a little milk.
+f847426f5b0	f	I bought a few bananas.
+f0fca4a670d	f	There isn't much sugar left.
+f02d489b13f	f	How much is this fish?
+m5b3b0b521b	m	Five coins.
+f19ef57f066	f	That's too expensive! Three.
+mdddfeb6845	m	Four, and I'll give you a carrot.
+f9892121479	f	I am a cat. Why do I need a carrot?
+mee040ec683	m	To make a friend with a horse.
+f8636d76f5a	f	Deal!
+fe2a2270c8a	f	recipe
+f611a2ab1db	f	ingredient
+f3bcfa747d1	f	flour
+fa5f58c39cc	f	oil
+f64356bcfae	f	pepper
+f2ade5d5a47	f	garlic
+f891c5feef1	f	chocolate
+f7bdd161c94	f	cream
+f9d75342c10	f	honey
+fbd2bd8216b	f	pan
+fcb79bd0ce2	f	pot
+f4a07eca099	f	bowl
+fc534ed71ba	f	oven
+f9338aa5b38	f	stove
+f06e45e3843	f	cut
+f38743fbb44	f	mix
+f807a11e7b9	f	boil
+f00c7103750	f	fry
+f74521faff0	f	bake
+f58d1bbce29	f	add
+f03c988f582	f	pour
+f270fdbaac5	f	taste
+f7ab9d1883a	f	delicious
+f457774c6f0	f	sweet
+f000b4b94cb	f	sour
+f680c1e02bc	f	spicy
+f03b5db720e	f	burn
+fbbce7c8903	f	half an hour
+f502039689f	f	First, cut the onion.
+m6d9418b6f8	m	Then add some salt and pepper.
+f1249d44496	f	Boil the eggs for ten minutes.
+m50f8d47840	m	We don't have any butter.
+fc970a555bf	f	Is there any sugar left?
+m1dd34bbc12	m	Mix the flour with milk.
+f3f587ef8d8	f	Bake the cake for half an hour.
+m01005ac17b	m	It smells delicious!
+f5a48f8ec7b	f	I burned the dinner again.
+m7fb22c1bb6	m	The soup needs more garlic.
+f2c2b6115da	f	Would you like some honey?
+macb63272b7	m	Finally, pour the cream on top.
+f976deb8259	f	We have some cheese in the fridge.
+f8b9a7512b9	f	There aren't any eggs.
+f7087ba6a5e	f	Do you have any questions?
+f0afc6d0927	f	I don't want anything.
+fe7af0505fb	f	What are you cooking?
+m039d196fa5	m	A chocolate cake. First, mix flour and eggs.
+ma541d65fad	m	Then add some fish.
+fbbdae0466a	f	Fish? In a chocolate cake?
+mf053cd4a93	m	It is a secret ingredient.
+f28c6e6b53d	f	Now I know why nobody comes to dinner.
+f94efdd6f62	f	train
+fa3e3318b0a	f	bicycle
+f4d82205a20	f	taxi
+faaf2dd3482	f	tram
+f105b8a8cee	f	underground
+f2a50ddf929	f	boat
+f7a4d63b1ba	f	truck
+f1ee6093829	f	motorbike
+f5bf059881b	f	helicopter
+f4adfa5797f	f	road
+fc8ab51895d	f	traffic
+fdaec36993d	f	traffic jam
+ffdda0c46f9	f	driver
+f55fc4ba84b	f	passenger
+f3a7195d99b	f	wheel
+f92b6320812	f	speed
+f43505540e7	f	fuel
+f2fc7f14523	f	crash
+f0b35c19a59	f	quickly
+fd820aa5f87	f	than
+f7e85183c21	f	heavy
+fad87109bff	f	empty
+f52e6d8ab88	f	full
+fb09be85d51	f	modern
+f9bfeb07b58	f	catch the bus
+ff749d76f48	f	miss
+f8e54356f4a	f	on foot
+f3c72abbe62	f	platform
+f4e5ffd248a	f	The train is faster than the bus.
+m0bfea695a0	m	A taxi is more expensive than the underground.
+fc029f58aa6	f	Walking is cheaper than driving.
+m7ba32aa5ce	m	We missed the last train.
+f32ebe6e80a	f	I go to school on foot.
+m4444fddd27	m	There is a big traffic jam.
+fba9155ebec	f	My bike is better than yours.
+m0c9abab7b4	m	This road is worse than the old one.
+f2999db8c97	f	The train leaves from platform two.
+m551af66bc6	m	Is it easier to go by boat?
+f80dd46aa41	f	The bus was full of people.
+m25fe4cd9f3	m	Turn off the engine.
+fe6fa86c2cb	f	A plane is faster than a train.
+f81e5c1869b	f	This seat is more comfortable.
+fd1ebe1c07d	f	My car is better than yours.
+f9039c95fc1	f	The road is longer than I thought.
+f26b6e75c04	f	The weather is worse today.
+f6eb6916559	f	My boat is faster than your bike.
+mcd17a41af6	m	No way! My bike is much faster.
+fdcc7a4da12	f	OK, let's race.
+m6595c43bab	m	Ready, steady, go!
+fb9795ea068	f	Wait! Where is the river?
+ma424cc3fba	m	There is no river here.
+f8be9c499d7	f	That's a small problem.
+fa5197f1026	f	nature
+f0bcd9af79f	f	forest
+f2da0b68df8	f	field
+ff3c45b69bb	f	lake
+f721a45b6ef	f	ocean
+f5ce9c4dfa8	f	hill
+f2d5128d7e4	f	desert
+f67f0aef070	f	waterfall
+fd129e958f8	f	volcano
+f484c4c4a99	f	valley
+fbbc29b76c5	f	grass
+f9879824174	f	leaf
+f841117513f	f	leaves
+fdc76e9f0c0	f	root
+f38464bf083	f	rock
+f46dcd4dd65	f	moon
+f44d476274f	f	earth
+f3dde59ff3d	f	deep
+f9235afd3e9	f	high
+f414768af9d	f	wide
+f5749570a40	f	amazing
+fd923de9f69	f	famous
+fc60db3ad30	f	quietly
+ffac37bc72e	f	camp
+f899343d863	f	tent
+f1da8402449	f	fire
+fae0d08b717	f	fresh air
+f3150ecd5e0	f	path
+f9ad5c5a2b7	f	It is the highest mountain in the world.
+mf3550985a6	m	The lake is very deep.
+f35c321e723	f	This is the most beautiful place here.
+m158b607baa	m	We put up our tent near the river.
+f1993e12225	f	The leaves turn yellow in autumn.
+m5df2b6d580	m	What is the longest river in Africa?
+f90d05ad3d0	f	It was the best day of my life.
+m08e10c2dbf	m	Don't leave the path.
+fb30879055f	f	Fresh air is good for you.
+m39524f2a2b	m	The desert is hot by day and cold at night.
+fceb51502b6	f	Let's make a fire.
+m69a9b38639	m	It was the worst storm in ten years.
+ffa1d18ebaa	f	It is the tallest tree in the forest.
+f138fb3387a	f	This is the most dangerous place.
+faab3f9608c	f	She is my best friend.
+f855d3e7b35	f	It was the worst day of the trip.
+fccca023c02	f	The largest ocean in the world.
+f987e38cf72	f	This is the best camp in the forest.
+mb626648ddf	m	Did you bring the tent?
+f1c47d18993	f	No, I brought the most important thing.
+mf7387134f7	m	Food?
+f5a8746ff6d	f	My pillow!
+m10283c482a	m	So we sleep under the stars.
+fcf0efc131b	f	Look, it is the most beautiful sky!
+fbed97175b0	f	plan
+fd848c9713e	f	future
+f766250612b	f	idea
+f5f04a8843e	f	dream
+fd14809f05a	f	decide
+f4955742b2d	f	hope
+f8c2fd8442f	f	promise
+ff52bc44a34	f	invite
+f4197eb0cd8	f	prepare
+f379d6ce99a	f	move
+f7bcbf908e0	f	become
+f13a4a11319	f	save
+f9477fdc83b	f	choose
+fc9600527f4	f	agree
+f106f0aba1b	f	refuse
+f3f934e4f12	f	soon
+fedee9402d1	f	next
+fa843d4094a	f	probably
+f4ce0cba1df	f	tonight
+f4ff88aaddb	f	free
+fbd7580126b	f	meeting
+f38b62be4bd	f	list
+fdb9a022b75	f	goal
+f2b33481854	f	serious
+fdb7c8cf913	f	possible
+fa708dd2333	f	impossible
+ffbf63c6adb	f	own
+fbf951d4d08	f	I am going to learn English.
+m63d3da5748	m	What are you going to do tonight?
+fd98f58937d	f	We are going to move next month.
+m57341699e2	m	She isn't going to come.
+fc5ae501f64	f	He wants to become a pilot.
+md930e82e72	m	I hope to see you soon.
+f71857bf963	f	Look at the clouds! It's going to rain.
+m660e34740f	m	Are you free on Saturday?
+f7396628b28	f	I decided to save money.
+m62cfce71a5	m	She promised to help us.
+f62cdc577de	f	Nothing is impossible.
+mcdf1786a39	m	We need a serious plan.
+fa7d96ad9d3	f	I am going to buy a new bike.
+f23a4903395	f	Is she going to call you?
+f775441c6b0	f	They want to go home.
+f905051393a	f	It's going to snow.
+fef87d9e237	f	He decided to stay.
+f88f346f139	f	Tomorrow I'm going to start a new life.
+mec4a38a4e5	m	Really? What are you going to do?
+f96aa02a47b	f	I'm going to get up at six and run.
+m18e8dd22c4	m	You promised that last week.
+f1368007792	f	This time I have a plan.
+m2b00fb9640	m	What plan?
+f33f76ec0dd	f	I'm going to run to the fridge.
+f1b602c45be	f	holiday
+f50644481c7	f	present
+f7aa020f7ef	f	candle
+f326de722b3	f	balloon
+f836a8ef579	f	decorate
+ffc05e0e4f8	f	celebrate
+f7b2577c452	f	wish
+f63e76d7b9e	f	surprise
+f56d99310d2	f	tradition
+fc27fc159d3	f	wedding
+f70270756c1	f	New Year
+f051e56681a	f	Christmas
+fcf20eca340	f	Christmas tree
+f4c5f994ee2	f	firework
+fd55c6418c7	f	costume
+f07a2e25662	f	kiss
+ff11fb55ced	f	hug
+fdea4551202	f	laugh
+fd1c6f1a816	f	loud
+fba36b97a41	f	special
+f1ce1416347	f	lucky
+fbada59fe6d	f	congratulations
+fb8a818857c	f	neighbour
+feebc8cf2b3	f	everybody
+f2d1f77d03c	f	turn on
+f631a78f415	f	Happy New Year!
+m78ce4cab20	m	I'll bring a cake.
+f5b73cbdfbe	f	Will you come to my party?
+mb57915efd1	m	Don't worry, I won't forget.
+f2eb3df4c90	f	We decorated the Christmas tree.
+me9c581f82f	m	Make a wish!
+fb9b87b7b0e	f	I think everybody will like it.
+mf4bffad5be	m	She got a lot of presents.
+f2c69ed59b4	f	It is a family tradition.
+m0e1742a05d	m	Shall we dance?
+f4f69c9fb55	f	I'll turn on the music.
+ma6a84654a5	m	Congratulations on your wedding!
+f290e9a6ffb	f	It's heavy. I will help you.
+f17016185ee	f	She won't be late.
+f3cf5d9a07b	f	Will you marry me?
+ff39a3d62bb	f	Shall we go to the cinema?
+f0f937c83f2	f	I promise I will call you.
+fca3e989a24	f	Shh! He will be here in a minute.
+mcaae964e99	m	I'll turn off the light.
+f5cb8495cff	f	Where are the balloons?
+m01b0146f8d	m	I'll explain later.
+f7808acac25	f	And the cake?
+mf8006f961b	m	I'll explain that later too.
+f9d1689bd02	f	At least we have a candle.
+fd25187dc13	f	team
+fef5c844eab	f	match
+f2d27b62c59	f	football
+f9c881bdb6b	f	tennis
+f468ee5cbd5	f	basketball
+f03c970b1ad	f	ski
+f71701bcaa4	f	skate
+f21d286310f	f	gym
+fc63c8ec7f6	f	coach
+fc76ac2e9cd	f	win
+f4db924a2e8	f	lose
+f75ebcb361c	f	score
+fde4bedce64	f	race
+f828b391160	f	medal
+fe79efc4520	f	champion
+feac6136556	f	kick
+fd7d390bd9e	f	hit
+f43c88f6f2c	f	hold
+fdc867c03d6	f	push
+fc872d55645	f	pull
+f9c20b9ba55	f	fit
+fcae5970fc9	f	hard
+f00f74c9df5	f	carefully
+fde18ccfa15	f	healthy
+feb70d1fcdf	f	exercise
+f187770cf5a	f	fair
+f372637e622	f	Our team won the match.
+m3872394c45	m	He plays tennis very well.
+f766dc05c69	f	I go swimming twice a week.
+m4f36e5fade	m	She trains hard every day.
+f0a57a66cb4	f	What was the score?
+m421e2cdd09	m	We lost, but it was a good game.
+f2500024335	f	Do you do yoga?
+m0921106a62	m	He runs faster than anyone.
+f5ec93e0133	f	Kick the ball!
+mbfbabefc67	m	Drive carefully.
+f4677de6ca6	f	It is not fair!
+m738007de2e	m	Exercise keeps you healthy.
+f2669f2b50d	f	She sings beautifully.
+f1125ab6596	f	He plays well.
+fc48546014d	f	They work hard.
+fb645d736e8	f	We go skiing every winter.
+f0ee2808306	f	I play basketball after school.
+fd8785099c1	f	I won a medal!
+maaff741970	m	Wow! In what sport?
+f3c66ea3ad6	f	Sleeping. I trained hard for years.
+m3f692f866e	m	How many cats were in the race?
+fbbd186d4cf	f	Twenty. But they woke up too quickly.
+m039420e4c5	m	And what was your time?
+fb171e86938	f	Eighteen hours!
+fef4d54d14e	f	cinema
+f4ed3655ea9	f	actor
+f99176a9cf3	f	actress
+f235acfdf13	f	director
+fea5e044532	f	scene
+f0911aed621	f	hero
+f93f792c953	f	villain
+f5bd4bf68d6	f	ending
+f3e56e6a43d	f	comedy
+fbf7b06aaaf	f	horror
+fd524ea4764	f	cartoon
+f8c45d09091	f	series
+f39ae6b3c82	f	episode
+f2502deb44b	f	band
+f5fdccf09b3	f	singer
+f9ff2adb3c7	f	concert
+f0323809aff	f	album
+f47ef65890d	f	voice
+fac5d84bfae	f	stage
+f55472e5395	f	ever
+f1002ea7f7e	f	yet
+fd95b79cfc9	f	just
+f10e0b28d62	f	scary
+fb491460011	f	sad
+f29324637de	f	exciting
+f1fe94581df	f	recommend
+f99d637374f	f	popular
+fa4930bb876	f	audience
+fd4b105d030	f	Have you ever seen this film?
+m1c41b1431c	m	I have never been to a concert.
+f7b28d97de2	f	She has just bought the tickets.
+mf202492b37	m	We haven't finished the series yet.
+fad6fcb47f5	f	Who is your favourite singer?
+m79625a0c4a	m	The ending was really sad.
+fe2ac033d3d	f	I've seen it three times.
+m8e5083c88b	m	This song is very popular.
+ffa2c7e74c5	f	Can you recommend a good comedy?
+m5507bda8fa	m	Horror films are too scary for me.
+f5e880acc38	f	He has a beautiful voice.
+ma06c6883eb	m	The hero always wins.
+f2b6470d2bd	f	I have seen this film.
+fe78ccf7cd3	f	She has never eaten sushi.
+fb3fdf0c78e	f	Have you ever been to Paris?
+fa61b4ff841	f	I saw him yesterday.
+fc450ddaf2a	f	We haven't eaten yet.
+fedf6f1d397	f	Have you seen the new film?
+ma58b20cd8a	m	Not yet. Don't tell me anything!
+f561d66eea2	f	OK. But the ending is amazing.
+m808022c59d	m	Stop!
+fadd5301ae4	f	I only want to say one word.
+mbb11c16443	m	No words!
+f9c0e372cb4	f	Meow.
+mdb429aa9ed	m	You have just told me who the hero is!
+f1f0160076c	f	doctor
+f285f9a003f	f	nurse
+fe233f08439	f	ill
+f4582cd02ee	f	pain
+f9023bc9bd0	f	headache
+f1b9bcbed0d	f	cough
+fe2f347fb47	f	fever
+fea5eb8e27f	f	medicine
+f93720caa84	f	pill
+fd93e8eecff	f	appointment
+f27ad1672d8	f	rest
+f0a96963bb8	f	diet
+ff13a905f37	f	vegetable
+ff053b8b686	f	fruit
+f3800515d4b	f	habit
+f165bd364fe	f	stress
+f39736679cb	f	throat
+fcfa81d5922	f	stomach
+f8015f1d1fd	f	advice
+f55bc5de4ad	f	recover
+f5cb1e6240f	f	smoke
+fe976613ff1	f	get better
+fecaf65c927	f	worry
+fc6dc9bc9f7	f	should
+fc2b1d1b4cd	f	You should see a doctor.
+m5e894149c7	m	You shouldn't eat so much sugar.
+f5b06cd1f6e	f	I have a terrible headache.
+m9b325f40db	m	Take this medicine twice a day.
+fd77b1936e5	f	How long have you felt like this?
+ma5cd9d7c75	m	He has a fever and a cough.
+f86735d149e	f	I hope you get better soon.
+m2f3e04838d	m	You should drink more water.
+f39c9703d81	f	What should I do?
+ma3f908e7e1	m	I made an appointment for Monday.
+f7cccf78620	f	Good sleep is the best medicine.
+m0ce0c856ae	m	Don't worry, it's nothing serious.
+f2f3e04838d	f	You should drink more water.
+ff98f7df7aa	f	She should go to bed.
+fff7a768752	f	You shouldn't eat that.
+fbd92b0cab6	f	Can you give me some advice?
+fe16f7afbc9	f	Doctor, I feel terrible.
+md2d42d3514	m	What is the problem?
+ff174bef66c	f	I can't sleep.
+maaa41601e9	m	How much do you sleep?
+fdf164ab598	f	Only fifteen hours a day.
+m7949fa5f29	m	For a cat, it's not enough. You should rest more.
+f89b05e47ca	f	Thank you, doctor! That's great advice.
+fb11449a34d	f	lesson
+f4a82cb6db5	f	teacher
+f204036a1ef	f	student
+f8b39e2791a	f	exam
+fa94a8fe5cc	f	test
+ff1b5a91d4d	f	mark
+fa264d337dc	f	homework
+f335ce16b3f	f	subject
+f66f79d8a63	f	history
+f3529b24dfd	f	maths
+fb92336a2fb	f	science
+ff9f914060c	f	university
+fbe45c8f0f4	f	classroom
+f31a841af7b	f	pen
+fd2fc512490	f	pencil
+f5280933cbc	f	notebook
+ff18bfb74e6	f	dictionary
+fc07a45a81c	f	mistake
+f3b2be2e263	f	question
+f25dc282b5a	f	answer
+f9d4e1e23bd	f	pass
+fa602e216eb	f	fail
+fc0ac484241	f	repeat
+ff7c1380a0d	f	explain
+f0759f56c5c	f	remember
+f5723d165ed	f	must
+fc3de44d531	f	allowed
+f0f400122e3	f	rule
+fe4b1665c48	f	You must wear a uniform.
+m7a24dc2df5	m	I have to finish my homework.
+f00cc31daa1	f	You don't have to come tomorrow.
+m2336815d5b	m	You mustn't talk during the exam.
+f11be0f8c18	f	I passed the test!
+me4f51ce584	m	Can you explain this rule?
+fee4566045d	f	Everybody makes mistakes.
+m85477505cb	m	What does this word mean?
+fa146f9190c	f	My favourite subject is history.
+m85dc250d87	m	Are phones allowed in class?
+f21a45422bc	f	Ask your teacher a question.
+m61e4e44c96	m	Please repeat that more slowly.
+f136d3a3992	f	It's free. You don't have to pay.
+f797a531062	f	You mustn't touch it! It's hot!
+fb7cc156910	f	She has to work today.
+fc07c7a3195	f	Do you have to get up early?
+f61f087fcaa	f	I must go now.
+fdf20323ca6	f	Where is your homework?
+md6cc659c1e	m	A dog ate it.
+fa58d552854	f	Again? That was your answer yesterday.
+m3c442124fb	m	The dog was very hungry.
+f91c7fd072c	f	You don't have a dog. You are a cat!
+mcc82e373f5	m	That's why I'm afraid of it.
+fb277ee9bec	f	You have to do it again.
+f7d1043473d	f	app
+f6f9b9af3cd	f	message
+f35b19fa87f	f	screen
+f5baa61e4c9	f	password
+f3ab3e0b020	f	website
+f4f0aa52d65	f	link
+fa88b7dcd1a	f	email
+fca20728d35	f	account
+f971c419dd6	f	file
+fafffdd08d8	f	folder
+f384a8a9f6c	f	keyboard
+fe2faa9211e	f	charger
+f3f3c58ae42	f	battery
+f817248fb77	f	download
+fbb73aaafa1	f	upload
+f37ed539c0c	f	send
+ff1655af968	f	receive
+f9485989ff5	f	delete
+f3559d7accf	f	search
+fb93ec56608	f	click
+f89fb511ffe	f	install
+f2dbc2fd235	f	online
+f9f56b812e8	f	wireless
+f36ab4aaa56	f	signal
+f0a25ba5991	f	update
+faab90dfe8c	f	share
+fff5e957e94	f	turn off
+fd6f538003c	f	My battery is dead.
+m8ad4256084	m	I was sleeping when you called.
+f9a8e5f928a	f	Send me the link, please.
+m7281c19478	m	I forgot my password again.
+fb2630084ff	f	What were you doing at ten?
+mf6b958092a	m	I was downloading a game.
+f1fd78ac562	f	Turn off your phone, please.
+mcc26de74e6	m	There is no signal here.
+f8078622ae3	f	Don't share your password.
+mfc4faf366d	m	She didn't answer my message.
+fd845995d64	f	The update takes ten minutes.
+mba7a991913	m	While I was reading, the screen went black.
+f158e79cde3	f	I was reading when he came.
+f596599249d	f	What were you doing at six?
+ff42512fb34	f	She was cooking when the phone rang.
+fed1f8ef0f1	f	They weren't listening.
+f9fcdc69ef1	f	While I was sleeping, it snowed.
+f25c1e2376a	f	I can't open my account.
+f04ae7a5c12	f	It wants a strong password.
+m48df77f6e2	m	And what did you write?
+fac823653b4	f	"Tiger". A tiger is very strong!
+meeb9528c98	m	You need numbers too.
+f76256ff930	f	OK. "Two tigers".
+f7b6e7a2599	f	furniture
+fc8158837c0	f	curtain
+f7347b90808	f	shelf
+f149b58b21d	f	wardrobe
+f2e3faf150d	f	armchair
+f46e7cfa080	f	desk
+f38591decba	f	drawer
+fb6d4f63bc7	f	poster
+fbaf0bf92eb	f	plant
+f28e4e60577	f	vase
+f91cc2e927b	f	pattern
+f26ec8d00fb	f	style
+f0803df4ff1	f	space
+ffc9577268e	f	wooden
+f4963bb0591	f	metal
+feb74f2cb1a	f	soft
+f0570b92fa1	f	bright
+f2b80b6df0d	f	cosy
+f0f7d0d088b	f	simple
+f68c46e84d7	f	plain
+fe1b335fb53	f	narrow
+f7458bac8b5	f	paint the wall
+f824ee68a8c	f	hang
+f0e43727e13	f	measure
+f164a5c24f5	f	too
+fdff59f4272	f	The room is too dark.
+m16f2a6b0e7	m	The desk isn't big enough.
+fec72f33226	f	Let's paint the wall light blue.
+mf81706e81f	m	I want a soft armchair in the corner.
+ffd1782ad98	f	There is not enough space for a sofa.
+mc37d2fc110	m	This style is simple and modern.
+f7711c212c9	f	Hang the poster above the desk.
+m3f600186f6	m	The curtains are too long.
+fe8bf9a3a4c	f	Plants make a room cosy.
+maa9f9b6535	m	Measure the shelf first.
+f646ce70f45	f	Wooden furniture looks warm.
+mf8cdf12e20	m	There are too many things here.
+febe4744513	f	This chair is too small for me.
+f4046a15fca	f	The room isn't big enough.
+fee59062a9b	f	We have enough money.
+fd98d8050c3	f	There are too many colours.
+f4bf0475871	f	There is too much light.
+f3ec41e0a49	f	What do you think about my new room?
+m6a245a34d0	m	Where is the bed?
+f288a9978ba	f	It was too big, so I took it out.
+m12cf37a40b	m	And the sofa?
+f2692468b56	f	Too soft.
+ma65249f9ef	m	So you have only one box here.
+f7381fc388b	f	Yes! Simple, modern and cosy.
+f4a31e8e82e	f	coal
+fb6a8f89581	f	iron
+f09feb137fd	f	gold
+ff872caad17	f	diamond
+fe185d5eeb9	f	ore
+f8034c43d15	f	mine
+fcd2f5f1f07	f	lava
+f0c3ddcfc0b	f	ladder
+fa241b037a7	f	rail
+f149a16a94b	f	minecart
+f827b8276dd	f	bucket
+f0709599390	f	armour
+f733aa03fdd	f	shield
+ffa5bd38090	f	bow
+f39a531d92b	f	arrow
+f260916a2dc	f	skeleton
+f0d956d4190	f	zombie
+f93fda888e2	f	creature
+f8e3e95f336	f	craft
+f9dda9754b3	f	explore
+fcdecabe152	f	escape
+fa6d81694b1	f	attack
+f145969f139	f	protect
+f417460b281	f	explode
+fe2e63b387c	f	hunger
+fd5e62fc1fc	f	rare
+fad60c535ff	f	level
+fec99b813fa	f	inventory
+f0324d0a0e2	f	If you dig down, you will fall into lava.
+mda1887078c	m	Diamonds are very rare.
+f9dcd9e4458	f	We found iron on the second level.
+mf5a8befbe6	m	If it gets dark, we will go back.
+f6c647c4fbd	f	The skeleton attacked me with a bow.
+m5750860e44	m	You need a bucket of water.
+fd11f2f9854	f	My armour broke.
+m185b21acc7	m	Craft a shield before you go.
+fbdbeee73a4	f	Don't stand near it, it will explode!
+m19fe75be46	m	I'll protect you.
+fe714f5cdb2	f	We escaped just in time.
+m832b4e4dfd	m	My inventory is full.
+f4df0f3f5b8	f	If you find diamonds, tell me.
+fb5430ef46b	f	If we run, we will escape.
+f0d5a7b05db	f	I'll wait here if you want.
+f57e3c88af8	f	You will die if you touch lava.
+fbbd32c5ab3	f	If it gets dark, light a torch.
+fcfafa2d471	f	I found a diamond!
+m74868e5164	m	Where is it?
+fc5191100a6	f	Behind the lava.
+mb70a45ffdb	m	If you jump, you will burn.
+f1ce7bc6c6b	f	If I build a bridge, I will be rich!
+m3498fda66b	m	And if something explodes?
+f80a1597f5e	f	What is that sound behind me?
+f608cb271bb	f	hardware
+f8eab5a6dbb	f	processor
+f81c5d49be9	f	memory
+fefa4d97604	f	motherboard
+f8786a4f2ae	f	graphics card
+f068dc7dd2e	f	hard drive
+f1c9bcae185	f	power supply
+f2899441143	f	fan
+fe97ba6aed5	f	cable
+f062d8a9dec	f	port
+ff3a929b336	f	device
+fc6b6df0a9e	f	chip
+f6406510c31	f	case
+f3d48292e4d	f	storage
+f476ee0f6af	f	performance
+fff4052a936	f	overheat
+f0b514d44f8	f	plug in
+f3cacc7bfac	f	replace
+fe8a7d6f2bc	f	repair
+ff11a107f38	f	connect
+f5bdcd3c0d4	f	support
+f3a21295d81	f	store
+f0e1ce4b964	f	powerful
+f1481d0a0ce	f	latest
+f20338f4396	f	built-in
+f335c4c1e2f	f	component
+f7c5e83d7e7	f	upgrade
+f0cf5f9cdc9	f	warranty
+f131a9132b3	f	The computer is made of many components.
+m4a4c960eaa	m	Data is stored on the hard drive.
+f2a22752541	f	This chip is produced in Taiwan.
+m458940c38c	m	The fan cools the processor.
+f3080059086	f	My laptop overheats when I play games.
+mcab5922546	m	I need a more powerful graphics card.
+ff7a56e04b1	f	Make sure the cable is plugged in.
+ma3fe7946e2	m	How much memory does it have?
+ffb3cb97167	f	The case is easily opened.
+mf02e142619	m	This port is used for charging.
+f81005dfbaf	f	The warranty has already ended.
+mbec3ac3c0a	m	It is cheaper to upgrade than to buy a new one.
+fe81873e43b	f	These chips are made in Korea.
+fce10e3f0c2	f	The file is saved automatically.
+f774bb22520	f	How is it made?
+f0e0ee0767e	f	The program is used by designers.
+f3bff7c180c	f	Old phones aren't produced anymore.
+f4f45a579a7	f	My computer sounds like a plane.
+m5f28bbadf1	m	Let me look inside. Oh!
+fbb2092dc61	f	Is the fan broken?
+m534d0be17c	m	No. It is covered with orange hair.
+ff165751cfb	f	I sleep on it. It is warm there.
+m3fbdbda376	m	Now I know why it overheats.
+f19a5c06523	f	genre
+f31e10e6357	f	strategy
+fddcb4be462	f	puzzle
+f084587fab8	f	racing game
+ff7a1d7ac73	f	role-playing game
+ffc9199ffec	f	multiplayer
+ff0db3fa401	f	character
+f1ac9fdfa53	f	quest
+f05b1f35664	f	boss
+f395d3b4c7b	f	weapon
+f834b34f16f	f	health
+f706c3c2934	f	enemy
+f0ab8140ac7	f	ally
+f85bf980242	f	graphics
+faba00cc874	f	storyline
+f10d41994cc	f	soundtrack
+f5dbc716c46	f	load
+f8f98d09ee9	f	defeat
+f0737c22d3b	f	complete
+f8ec4981102	f	unlock
+fc7e16815bd	f	skip
+ff79a2222c3	f	controller
+fbf1a879257	f	difficulty
+fc979f9eda7	f	achievement
+fb3ee97f235	f	addictive
+fc7d9332297	f	challenging
+f9fbd11cb37	f	beginner
+f262ce242ad	f	I have played this game for three years.
+m1f6d73b619	m	I finished it last weekend.
+f098ae74f36	f	Have you unlocked the last level yet?
+m0617b43ace	m	The storyline is better than the graphics.
+f7f670d2047	f	She has never lost to a boss.
+m43ed30a0d4	m	It has been popular since 2011.
+f8c931d9b5b	f	Did you save before the fight?
+m2bfd25d792	m	This puzzle is really challenging.
+f5725e5845e	f	I prefer strategy to racing games.
+m45e8bacbde	m	The enemy has more health than us.
+f2580aec15a	f	Don't skip the first dialogue.
+m55d4359f79	m	The game was so addictive that I forgot to eat.
+f52b12cada0	f	I have known her for ten years.
+ffa3ad9adf6	f	We played it yesterday.
+fe134ed2b2b	f	He has been a gamer since 2015.
+f6b1358b459	f	She has lived here for six months.
+fcd0aac299b	f	When did you start?
+f2b79080964	f	I have tried to beat this boss for two days.
+m208fe1a858	m	What have you tried?
+f4224e2fe57	f	Swords, bows, magic, everything.
+m6e66c3ce93	m	Have you talked to him?
+fbddabbd525	f	Talked? He is a dragon!
+m69153b18fd	m	Press the green button. See? He wants tea.
+f3f71d11e11	f	Two days of my life...
+ff380cbcd9a	f	architecture
+fe58c93c46c	f	architect
+fec9624c803	f	foundation
+fe17c66d601	f	roof
+fbaacee0a14	f	ceiling
+faa60230ab0	f	column
+f5a36f11781	f	arch
+f1edec9021d	f	staircase
+f6d55c0974c	f	balcony
+f52f948f2ce	f	basement
+fe56bb5acc7	f	brick
+faec5c8ead6	f	concrete
+ff91421def5	f	steel
+f300faa5d6c	f	beam
+f54efaa66b0	f	tower
+f36e473c8b7	f	castle
+f1212980883	f	skyscraper
+fdf33994d15	f	entrance
+f8a331d488b	f	construction site
+f8d7050ffcf	f	engineer
+f056f118278	f	design
+fb012113a2e	f	construct
+f6870010883	f	destroy
+f9c92ad2507	f	ancient
+f73e7e545c5	f	height
+f69e699bc1f	f	solid
+f704236a57a	f	storey
+fa7004b048d	f	The castle was built in the twelfth century.
+m59d095afd9	m	The bridge was designed by a young engineer.
+f917024aeda	f	The old tower was destroyed by fire.
+macd7b2a441	m	The foundation must be solid.
+f7fa55bddaf	f	This skyscraper has ninety floors.
+mf8c10fa830	m	Concrete is stronger than brick.
+fcfc5136bfa	f	When was the museum opened?
+m236685dd6a	m	The roof was made of wood.
+fbdc5f42fc5	f	The architect forgot about the stairs.
+m16cad35faa	m	Steel beams hold the ceiling.
+f20e4ddd2b6	f	The entrance is decorated with columns.
+m318e4b6e07	m	Ancient builders had no computers.
+faa5cf074b6	f	The tower was built in 1889.
+f299721f105	f	The windows were broken by the storm.
+f17e31d361b	f	When was it opened?
+f69e8fc638d	f	The house was designed by my uncle.
+fa7ea93ae0e	f	The roof must be repaired.
+fce55b768ac	f	I designed the perfect house for a cat.
+m7c4f434aa9	m	Why are there forty windows?
+f222b9c6d67	f	To watch birds, of course.
+m713c6248bb	m	And there is no front door.
+f6ef4e7985b	f	Doors are always closed. I hate them.
+m9311f7347a	m	Then how do guests come in?
+f475c9c4fb5	f	What guests?
+f1ec1e36650	f	designer
+f5080fd62c2	f	shape
+f4642576d84	f	font
+f207b877e13	f	layout
+f248a20b62e	f	background
+ffd4b783126	f	contrast
+f7f5bb03cf5	f	shade
+f8ab5cbe29f	f	texture
+f8dfa30e024	f	balance
+f810a25d76c	f	symbol
+f5807dd6026	f	logo
+f63acf68c4f	f	brand
+f3e86266521	f	sketch
+f0e7766b460	f	draft
+fdf0b6c410f	f	creative
+f732d5909e9	f	elegant
+f5377f790ad	f	ugly
+fb9acf38377	f	stylish
+fb7f90d4c10	f	detail
+fa0f2c69a18	f	edge
+f5033fb5f75	f	margin
+fae21c64a87	f	align
+f815f979888	f	combine
+fdd335b0dc8	f	attract
+f69a42959af	f	improve
+ff3c62de455	f	express
+f5343a78157	f	harmony
+fef15f48c96	f	feedback
+f9ac7908d5c	f	A designer is a person who solves problems.
+m7661192aca	m	This is the logo that I drew yesterday.
+f49cce920e3	f	The font is hard to read.
+m32312ca67d	m	Contrast attracts attention.
+f9065211cd8	f	I like colours which are calm and warm.
+mee4884e080	m	Leave more space around the text.
+fedfc82878f	f	It is only a sketch.
+m887834dc1e	m	Good design is almost invisible.
+ff4e62ff483	f	The background is too bright.
+m3741b7f54a	m	We asked users for feedback.
+f7ccafd30cd	f	Simple shapes are easy to remember.
+me2685d00d0	m	The detail that you removed was important.
+f5ca0a10561	f	The woman who lives here is an artist.
+ffb24d58a23	f	This is the picture that I like.
+fa142123cba	f	The shop where I buy paper is closed.
+f3a686ffca0	f	A boy whose dog is lost called us.
+f2b8c50e1c4	f	The colours we chose are too dark.
+f05fac86636	f	Here is the logo that you asked for.
+me16743ac3d	m	It's just a circle.
+f643388bcb7	f	It's a very expressive circle.
+m4569af1dbb	m	Could you make it bigger?
+fd45ad24267	f	Everybody says that.
+m00498523aa	m	And add a cat?
+fa179e8cab8	f	The circle IS a cat. A sleeping one.
+f25f6f05321	f	career
+f47dfeb55d0	f	salary
+fe642745749	f	office
+face6752be4	f	colleague
+f71b21161ff	f	company
+f1a8565a9dc	f	manager
+fcaf322f0bb	f	employee
+ff96da029a6	f	experience
+f34b33e00b1	f	skill
+fe23839cd72	f	deadline
+fdbd79b319f	f	shift
+f213c8e830d	f	part-time
+f077f2c792b	f	full-time
+fe2209c55e6	f	remote work
+f3a16417e76	f	lawyer
+f4cd5edcd9a	f	accountant
+f4c7c612002	f	journalist
+f0cd63ccea0	f	electrician
+fdd3fb353b5	f	scientist
+fae68448af2	f	earn
+fc498ae69ab	f	hire
+ff59118712f	f	quit
+f3f282fcba8	f	manage
+f37926bac10	f	responsible
+f828e3de65a	f	stressful
+f0606cfb7c5	f	rewarding
+fa27297bde9	f	report
+ffa8883ca1c	f	I used to work in an office.
+mf39f1522a2	m	She earns more than her boss.
+f8b97d2753b	f	He quit his job last month.
+m6c69a1785b	m	The deadline is on Friday.
+f0426b3e96f	f	I work from home three days a week.
+mbab9b8942b	m	We are looking for a new manager.
+f24759f8413	f	My job is stressful but rewarding.
+m70edaefe77	m	What do you do for a living?
+fb8e1018d0f	f	I'm responsible for reports.
+m03d4f587a8	m	My colleagues are very friendly.
+f5fffa0d205	f	Did you use to work at night?
+m21034a2ade	m	They hired ten people this year.
+fe183d1edd3	f	I used to live in a small town.
+f0843cdb26b	f	Did you use to play chess?
+fdd37383e50	f	I'm used to working at night.
+f94c116df06	f	She didn't use to like cats.
+fa99a3dd069	f	I usually drink tea now.
+mc3a0715e01	m	And now?
+fcd12fea55b	f	Now I work from home. From a box.
+mace1084b55	m	What do you do?
+fde44135a78	f	I walk across keyboards during video calls.
+mcb83ad6ee7	m	Is it a real job?
+ff78f202385	f	Millions of cats do it for free. I'm a professional.
+faf537eebee	f	interview
+f266ec841a3	f	candidate
+fa2b41bbaa7	f	resume
+f57a4e7ca7f	f	strength
+f301ce3955b	f	weakness
+f4809561b34	f	course
+fcce245fbd9	f	knowledge
+f083dbabef5	f	ability
+f198e7188b0	f	opportunity
+f90be16585d	f	position
+f93753c215a	f	team player
+f3bafa646ae	f	apply for
+fa69afe5d83	f	introduce
+fdbc3503fab	f	describe
+ff9659d46b2	f	achieve
+f418a6bc4de	f	develop
+ff544e4c95b	f	solve
+f39a449bf0e	f	confident
+fe159bc524f	f	nervous
+f53861851a1	f	honest
+f58b3e45f6e	f	motivated
+fae4697537a	f	punctual
+f16f5756897	f	polite
+ffd92cc8545	f	recently
+f0517dc15ac	f	currently
+f33375351bc	f	successful
+f32caecff01	f	I have been working here since May.
+ma97b43098c	m	How long have you been learning English?
+f27fde5f9e6	f	Tell me about yourself.
+m029238e238	m	My main strength is patience.
+f4b99b0cdf5	f	Why do you want this job?
+md6c9e26dc0	m	I have been looking for a job for a month.
+f1408c01a37	f	She has achieved a lot recently.
+m8254eb7d46	m	I'm a little nervous.
+fb49c0f4472	f	Where do you see yourself in five years?
+m34df85ce3c	m	I'm good at solving problems.
+fb880c781f4	f	He applied for three positions.
+m663c391272	m	We will call you next week.
+f097dd915cd	f	I have been waiting for an hour.
+f2be8b71c5b	f	She has been studying since morning.
+f4855ac2094	f	How long have you been working here?
+ff1f502b382	f	I have known him for years.
+f8728f87861	f	They have been talking for two hours.
+f6ad9c1578f	f	Tell me about your experience.
+m67136d74f7	m	I've been catching mice for ten years.
+f59ca748892	f	How many have you caught?
+m38ca6bcf76	m	None. But I have been trying very hard.
+f6e8c3faba5	f	What are your weaknesses?
+mbeced85f22	m	Boxes. And lasers.
+fc1900e0a5b	f	At least you are honest. You're hired!
+f81e4a5523e	f	budget
+f5826e374a9	f	loan
+fe52ec7a1e9	f	debt
+f86ac911c02	f	savings
+f0f613350b6	f	income
+f511bd3eb8a	f	rent
+fe8e27c0a09	f	tax
+f9c15cdadc0	f	fee
+f3478fe69c7	f	coin
+fc307b632ca	f	wallet
+f951f850c72	f	withdraw
+f1ffb8796ed	f	deposit
+f34420cf5d6	f	transfer
+f15cdad7a05	f	afford
+ff66d5d1470	f	owe
+f72527848ae	f	invest
+f3fcdcb3d0e	f	waste
+f46b1499f5c	f	lottery
+ffdad8c444d	f	millionaire
+f972a13cbbe	f	rich
+f2156e40a12	f	poor
+ffeb97d0e31	f	generous
+f0793b775d4	f	greedy
+fc5918b6659	f	worth
+ff32b67c7e2	f	value
+fa5e12c169b	f	bargain
+f7a972d073a	f	insurance
+f36a16f2f5c	f	exchange rate
+f817b9f6154	f	If I had a million, I would travel the world.
+m8565684387	m	What would you do if you won the lottery?
+f0019740811	f	I can't afford a new car.
+m7fdf61b7f8	m	You owe me ten coins.
+f0455db4e9d	f	Don't waste your money.
+m5b450b0c03	m	If I were you, I would save more.
+f9d18d0f4e3	f	The rent is too high.
+mba29574977	m	She invested her savings in a bakery.
+f76c875fb2f	f	Is it worth the price?
+m3b11fc40c4	m	He is rich but not generous.
+f49337e4f06	f	I'd like to withdraw some cash.
+m758ff0b67a	m	I would buy it if it were cheaper.
+fb00beb7333	f	If I had more time, I would read more.
+fe940135b81	f	If I were you, I would take it.
+fbdd5452d0a	f	What would you do if you were rich?
+fd27f78633f	f	If he knew the answer, he would tell us.
+f8812ea480f	f	I would help you if I could.
+f1370db0508	f	If I had a million fish, I would be happy.
+m2b0e143cce	m	Where would you keep them?
+f6c3e085033	f	In a bank.
+m84a1ce563f	m	Banks don't take fish.
+f213a0dcff3	f	Then I would open my own bank.
+m199c6ed5cc	m	And what would you do first?
+f1065bb372d	f	I would eat all the savings.
+fc6e454d960	f	environment
+f233471efd5	f	pollution
+fc8fb554a62	f	planet
+f9d7ccb904a	f	climate
+f621330299c	f	rubbish
+f141a29d54d	f	plastic
+f089f4e3607	f	recycle
+f1fc36975bb	f	reuse
+f48c3689f6d	f	reduce
+f173d916846	f	energy
+f59447db540	f	solar panel
+fd6c0ef4fe9	f	wind turbine
+f035294d01d	f	species
+f9269bb4c54	f	extinct
+f7896a9dfa2	f	endangered
+f246910c604	f	global warming
+fc6a0f6ff3d	f	melt
+fff0db99225	f	flood
+f7d52e6d4b2	f	drought
+f8bd24ba3a8	f	harm
+f5419830900	f	damage
+f11e60b0eaa	f	natural
+f557f6ceaf1	f	harmful
+f2a5888a10a	f	renewable
+f7a10473897	f	resource
+f118e80c094	f	soil
+fce672e64cb	f	We should recycle more plastic.
+maa862b9608	m	The ice is melting faster every year.
+f8bb441eb53	f	If you heat ice, it melts.
+m72835c3a5a	m	Solar panels produce clean energy.
+f9ce267d3e7	f	Many species are endangered.
+m9689d9a5a3	m	Reuse your bags instead of buying new ones.
+f1fb9c32560	f	The river was polluted by a factory.
+m51bee80098	m	Turn off the lights to save energy.
+fce46d76d42	f	Plants die if they don't get water.
+mce3bc4e976	m	Not only cars cause pollution.
+ff33fd7240e	f	Because of the drought, prices went up.
+mf6b3f86ac3	m	Small habits make a big difference.
+fb8756b9426	f	If you mix blue and yellow, you get green.
+f5760860260	f	Water boils if you heat it.
+fdd1d88ac37	f	We stayed home because of the storm.
+fb1261bc432	f	I turned it off to save energy.
+f77c5b481a0	f	She was late because she missed the bus.
+faaffcd2c40	f	Paper goes here, plastic goes there.
+m4cb0fcf862	m	And this box?
+f8b62ab663e	f	Paper.
+mf8e4aa88c8	m	No! You can't throw it away!
+f00da14ac22	f	Why not?
+m1c5b93b333	m	I reuse it. Every day. It's my house.
+f0934bae20b	f	That is the best example of recycling.
+fa791b41bda	f	cuisine
+f5862a4b1fe	f	dish
+f8504d96b17	f	meal
+f1ba61a1154	f	snack
+ff5194be92b	f	dessert
+ff16ecba5a2	f	starter
+f80e6e79c90	f	sauce
+f00ac24f8c4	f	noodles
+f6386a42908	f	seafood
+f1b57bbec9e	f	beef
+f63aef24ed7	f	pork
+fac0bb7d6a6	f	lamb
+f917eaf5e28	f	mushroom
+fc0b51c46e4	f	strawberry
+fbc8a2f8cde	f	grape
+f85ae176393	f	nut
+f7c05204dcf	f	spice
+fce15802a8c	f	raw
+f9a7f516ad1	f	grilled
+f4b68d5ee7b	f	roasted
+f23fda791fa	f	bitter
+f32e25501e3	f	crispy
+f0287ef2dc7	f	juicy
+fbf34ccd73b	f	tasty
+f35a14b140d	f	vegetarian
+f7b813d6381	f	portion
+fcce55e4309	f	order
+fa74d7c22d9	f	swallow
+ff0b4cf20c6	f	He told me that the food was amazing.
+mb64f57b809	m	Have you ever tried raw fish?
+f6fea9fd3ab	f	This sauce tastes bitter.
+mfb091b0c51	m	I'm allergic to nuts.
+fe896aa4f32	f	The chicken is crispy outside and juicy inside.
+m28bc150ef6	m	What do you recommend for dessert?
+fa3fbb05a73	f	She doesn't eat meat, she's a vegetarian.
+mce7d50ff4f	m	The portions here are huge.
+ff3c34d3973	f	This dish comes from Italy.
+m2fa87fc5ff	m	The soup smells better than it tastes.
+fb86237a0f9	f	Could we order two starters to share?
+m3fd2c211a7	m	It looks strange but it's tasty.
+f95d838eda8	f	This soup tastes good.
+f8069b21e8c	f	You look tired.
+f9b4cc508cc	f	It looks like a cat.
+f10dfa3b6cd	f	The idea sounds great.
+fab6a3decf2	f	The blanket feels soft.
+f0e7a852122	f	What is this dish?
+m1ad666fad2	m	Sushi. Rice with raw fish.
+f606407d721	f	Raw fish? People pay for raw fish?
+m3e1b2894be	m	Yes, and quite a lot.
+fdbb9f7ba01	f	I have been eating it for free all my life.
+m0d4f11769d	m	So you are a gourmet.
+fe9bacd7cf6	f	I always knew it.
+f8f835ab723	f	personality
+f41209342f3	f	friendly
+fdf399330d3	f	shy
+f9fc1aa648f	f	brave
+f1078cf414b	f	lazy
+fa31a61e94f	f	clever
+f5514ae81cf	f	stupid
+fb1b0b8de8a	f	patient
+f06d9b46880	f	stubborn
+ff385454622	f	selfish
+fc5e8cfa79b	f	reliable
+fe86b4785d1	f	cheerful
+f293028aa6f	f	curious
+fb12fb7efbc	f	jealous
+f0f4d4213d6	f	proud
+f2ec3d0c752	f	calm
+faa6897a908	f	bored
+f39da98e5cd	f	surprised
+f7469961612	f	disappointed
+fecc16fe251	f	embarrassed
+fc2bd63c134	f	annoying
+f817fe62389	f	frightened
+f5bccaca18d	f	confusing
+f00174a5cfb	f	relaxed
+f89b9fb53ef	f	mood
+ffcbc333bd1	f	trust
+f9ad09bcaf4	f	behave
+f732b429941	f	character trait
+f4dc4f60632	f	The film was boring, so I was bored.
+m4eedf7adf2	m	Cats are curious by nature.
+f288c0b712c	f	I'm interested in history.
+m96eebe6464	m	She was disappointed with the results.
+f0c12127a5c	f	Don't be so stubborn!
+m842e7e74df	m	He is the most reliable person I know.
+facc90d8fb5	f	The rules are a bit confusing.
+m2b8f53584b	m	I was surprised to see him there.
+f79178b0af4	f	She is too shy to sing.
+m43f844f329	m	I'm proud of you.
+f5f5acbc55b	f	He is in a bad mood today.
+m85b65e1a4a	m	You can trust her.
+f6c114a4979	f	The lesson was boring.
+f09079e250d	f	I'm bored. Let's go out.
+f82add8ce2f	f	She is interested in art.
+f4dbad2f34c	f	The news was surprising.
+f8eeb27c0c4	f	He is afraid of dogs.
+f7dfdc94df5	f	I'm worried about my personality.
+m272850956c	m	Why? Describe yourself.
+ffd2a79cdbd	f	I'm lazy, stubborn and selfish.
+m2b1b6e0c67	m	Anything good?
+fe7c6245f65	f	I'm curious and very handsome.
+m69b4d6691a	m	Congratulations. You are a perfectly normal cat.
+f6a73a9121a	f	relationship
+fa9a9542889	f	get on with
+f144b4d6fc7	f	fall out
+fa65504d21a	f	make up
+f3c9fbf4e79	f	go out with
+fb313d196b3	f	break up
+f136803b5f0	f	grow up
+f6d490228d3	f	look after
+fbc7aa4df38	f	look forward to
+f54ceacd5d2	f	give up
+fa771745339	f	turn up
+f066cff4bd1	f	let down
+f6723358684	f	put up with
+f241e2c74a7	f	run into
+f33fc2d930a	f	couple
+f3624db8830	f	partner
+fbf1a4c6597	f	argue
+f31cfc0a496	f	apologize
+ffe2c8eca89	f	forgive
+fe5e9fa1ba3	f	secret
+f54e2fcb9cc	f	lie
+f45fa151bf9	f	truth
+f14012cd1b3	f	respect
+f3a85dcbc96	f	close friend
+f5fc6bd935d	f	propose
+f325efc7700	f	engaged
+f59b99c3d91	f	I get on well with my brother.
+m395e9ebd17	m	They broke up last summer.
+fbeb480d013	f	Never give up!
+me925e86d55	m	I'm looking forward to seeing you.
+f100d47a79f	f	Who looks after your cat?
+mf8b1adc574	m	We fell out, but then made up.
+fdff93b6915	f	I grew up in a small village.
+mbb7b5b13dd	m	You can always count on me.
+fbebd102b2c	f	He apologized for being late.
+mcb3a8c1e29	m	I ran into an old friend yesterday.
+f1b389c6d7d	f	Don't let me down.
+me0424e27ca	m	I can't put up with this noise.
+fa4666d8ba0	f	Don't give up!
+f52355da75e	f	It's dark. Turn it on.
+f3919c06997	f	She looks after her little sister.
+fc58df88833	f	I'm looking forward to meeting you.
+fb04be52f88	f	We ran into our teacher in the shop.
+f808bd75919	f	I'm not talking to the dog anymore.
+mf37ab2975e	m	Did you fall out again?
+fb8dcfa9175	f	He ate my food!
+m3a6dcb4082	m	But yesterday you ate his.
+f61922a7831	f	That was different. I was hungry.
+m2bba54d52b	m	Come on, make up with him.
+f0ffaa9d13c	f	Fine. But he apologizes first.
+ff45f2bc801	f	experiment
+f2c7bf1b777	f	research
+f6477d7f1fd	f	theory
+f100ec4462d	f	evidence
+f37a5301a88	f	result
+fc2c45258cc	f	discovery
+f94ac05762d	f	invention
+f80240dcecd	f	laboratory
+f822131fc54	f	chemistry
+f4122fa5d51	f	physics
+f324d1dcc22	f	biology
+f5f435eb302	f	cell
+fada87b6cd2	f	gravity
+f91d9c4ecb6	f	liquid
+ffacafa7487	f	gas
+f54ccb2d90f	f	substance
+f34a95f2c94	f	microscope
+fbe121f2d01	f	formula
+fbfbaf8b2d1	f	method
+f82ffc9435b	f	prove
+f1eb0b8dc98	f	discover
+f1e489c2d76	f	invent
+f4f4224f44a	f	observe
+f1ea8af94f5	f	weigh
+ff9c9758ad2	f	increase
+f110dd32f93	f	decrease
+f72c8f75b62	f	accurate
+ff90bc924da	f	curiosity
+fdf98d81306	f	Scientists have discovered a new planet.
+m155e73569f	m	The telephone was invented in 1876.
+f0df230891a	f	We need more evidence.
+m66d10fa3a8	m	It might be a mistake.
+f85ec2b23a9	f	Water is a liquid.
+m115a137802	m	The results are not accurate.
+f8b64a7bd7b	f	It can't be true!
+m2bf875d4e6	m	He must be a genius.
+f2b4bb4a54a	f	The experiment proved the theory.
+m62d199268b	m	The temperature is increasing slowly.
+f11d2459915	f	Curiosity is the engine of science.
+mecad4c78c2	m	How much does this gas weigh?
+fe44b0a2b80	f	He has worked all day. He must be tired.
+fa0334bfff0	f	It might rain later, I'm not sure.
+fd1781c27ce	f	That can't be Tom. He is in London.
+ff06fdaba89	f	She may know the answer.
+f32d143baac	f	The lights are on. They must be at home.
+f01d2241552	f	I'm doing an experiment.
+m4a529227c1	m	What are you testing?
+ff4f17e5ccc	f	Gravity. I push a cup off the table.
+m3c186fa65a	m	And what happens?
+f1e82597631	f	It falls. Every time.
+m69416616ea	m	How many times have you done it?
+f481d8a86e1	f	Twelve. Science needs evidence. And more cups.
+fef89a3a842	f	rocket
+f30f83b9535	f	astronaut
+f6900a064de	f	spaceship
+f3629320039	f	satellite
+fdb4baacb8d	f	orbit
+fcc803b57be	f	galaxy
+f244fb75b19	f	universe
+f9cb5b53f83	f	comet
+f82f4516eee	f	telescope
+ff7c91fefc9	f	launch
+fb9561877a6	f	landing
+fc6359a7968	f	surface
+fa3bada5502	f	oxygen
+ff996523900	f	alien
+fe59abed352	f	mission
+f104082c0ef	f	distance
+f080ea1a8be	f	light year
+fa447a8fe6b	f	crew
+feb428cc7a9	f	spacesuit
+f685e803661	f	float
+fbaff1506c2	f	reach
+f7e89f2472e	f	exist
+fea2091be33	f	endless
+ff2104f9526	f	huge
+f50d8b4a941	f	unknown
+f504f78f808	f	solar system
+f2c21234e9b	f	black hole
+f905bd28b1d	f	The rocket takes off at noon tomorrow.
+meb87aa5b92	m	Do you think aliens exist?
+fceabb53a2d	f	Jupiter is the largest planet in the solar system.
+mf7665cae98	m	Astronauts float inside the station.
+f7ba9bf7503	f	We will live on Mars one day.
+m6c27958a31	m	The crew is landing on Friday.
+f523f9adb5a	f	There is no oxygen on the Moon.
+mbf5aa5725f	m	The universe is endless.
+ff9f95e3dae	f	Light travels faster than anything else.
+m487fd60e03	m	This telescope can see distant galaxies.
+f78a15361c1	f	The mission is going to last six months.
+m886e585161	m	Nobody knows what is inside a black hole.
+fa100039130	f	I am meeting my boss at ten tomorrow.
+f0db0b04873	f	Maybe people will live on the Moon.
+f2a588e9ce3	f	I'll call you when I get home.
+fa0cd87a487	f	We are going to visit the museum.
+f30bf2e7e5b	f	Mission control, I have landed on Mars.
+m6cab614758	m	Great! What can you see?
+f92a45465dd	f	Red sand. A lot of red sand.
+madf42f6f13	m	Is there any life?
+fd875ef1d35	f	No. But this planet is the biggest cat toilet ever.
+md3dc6eb85b	m	Please don't...
+f934bba1c8e	f	Too late, control.
+f251e382f76	f	camera
+f45d27f9672	f	lens
+f8faccbbfbf	f	shot
+f39d88b573c	f	frame
+f78918dcaf2	f	focus
+f6117e45ab5	f	flash
+fed9d3d832a	f	shadow
+f4bb4ca7594	f	filter
+f0a2f2cd978	f	landscape
+f25c6048873	f	portrait
+fffbaf58f12	f	video
+ff34946beab	f	editing
+f5d7c6eae5b	f	recording
+f17d396020d	f	microphone
+ffbe7d7baac	f	channel
+f3208613729	f	subscriber
+f118a998981	f	comment
+f040f06fd77	f	content
+fa009f97e06	f	zoom in
+fad2b6e09a5	f	crop
+fefae3ae076	f	blurry
+fca0b6293f2	f	sharp
+ff74a5be97d	f	colourful
+ffbc259d1f7	f	capture
+f5e2fb0c2c5	f	publish
+f48075864b2	f	trend
+fc2489db132	f	I enjoy taking photos of old doors.
+m73b52ffab2	m	Don't forget to charge the camera.
+ffc8b18b00b	f	I'll never forget seeing the ocean for the first time.
+md14a1f6d34	m	The photo is a bit blurry.
+f261aaa7a5e	f	She stopped to take a picture.
+m4bb14b43bb	m	He stopped posting videos.
+fccca25989d	f	Morning light is the best for portraits.
+mf70a549e07	m	Try using a different lens.
+f4b500d1cdd	f	This video has a million views.
+me9d7f493c3	m	Zoom in on the face.
+faab027eab8	f	Editing takes longer than filming.
+mcd556b5a1c	m	I'm thinking of starting a channel.
+f2410621d97	f	She enjoys taking photos.
+f0daad0ea14	f	We decided to buy a new camera.
+f166f79cb6f	f	Thank you for helping me.
+f123065732c	f	He stopped smoking last year.
+ff0ce239e46	f	I'm good at editing videos.
+f07dfb15495	f	My video has three million views!
+m23a5beebc5	m	What is it about?
+fbd76cf482a	f	I look at a cucumber and jump.
+m1a2853058b	m	That's all?
+f809d850f28	f	Yes. It took one second to film.
+ma8c593e1d2	m	I've been making a film for two years.
+f6415bf668b	f	Try adding a cucumber.
+f3c6bdcddc9	f	news
+f9cd7c18630	f	headline
+f565cecd7e8	f	article
+f29cf0a63a0	f	newspaper
+f2c26d6e2c5	f	magazine
+fb58ccb7871	f	broadcast
+f828d338a9b	f	source
+f58dbfe3d65	f	fact
+fb0af31bd96	f	opinion
+f8ca2a47cf1	f	rumour
+f5006ed0248	f	event
+f4a86db1fbf	f	witness
+f540f546b50	f	victim
+fcdde326f00	f	crime
+fc9fdea28cd	f	thief
+f8f7cde3103	f	police officer
+f4abd4f9c8f	f	announce
+f013872e31d	f	claim
+f1d16dc2dcc	f	deny
+f4a4f47d5cd	f	admit
+f4c8ea4760f	f	warn
+fbbe00d0bc4	f	reliable source
+fc053ecf9ed	f	fake
+f939bb46a04	f	local
+f3afbcfb4c9	f	according to
+f7fc0534360	f	breaking news
+fff2ccd7315	f	investigate
+faae33b7d06	f	She said that she was tired.
+mcc0867aa74	m	He told me he would come later.
+fb16c409e58	f	They asked me where I lived.
+mb28bdecad3	m	According to the police, nobody was hurt.
+fd49e642880	f	Check the source before you share it.
+me604a05165	m	He denied stealing the bike.
+f69d617c9b3	f	The headline has nothing to do with the article.
+m33127724c7	m	She asked if I had seen the news.
+f9dfb2b8950	f	It's an opinion, not a fact.
+m3dcfa07a54	m	The minister announced new plans.
+fd082e2ee73	f	He admitted that he was wrong.
+m4336fd9239	m	The witness told us everything.
+fbf7a0f2091	f	He said he was busy.
+f736b196ef2	f	She told me the truth.
+f256e8af566	f	They asked where I was from.
+f7842d9cabb	f	He said he would call me.
+fa8982a95c1	f	She asked if I liked cats.
+f396448a664	f	Breaking news! The fish has disappeared.
+m57701c7de7	m	What did the witness say?
+fe70968ee11	f	He said he had seen an orange tail.
+me161c30ca9	m	And what did you say?
+fd0ea34e926	f	I told the police I was asleep.
+m89db5d4c4c	m	Why do you smell of fish, then?
+f67078788bf	f	No comment.
+f7817c52b25	f	machine
+f4690d8ffc3	f	circuit
+fe546786d1e	f	lever
+f01ba7992f8	f	switch
+fcbcd8181cf	f	piston
+fe6d307367a	f	trap
+febe8872498	f	automatic
+f36a3bbe065	f	farm
+f7f572f2b5a	f	wheat
+f92713d4709	f	seed
+f2721c74f6d	f	harvest
+fc7c5d75981	f	grow
+f2c1e2b1daf	f	activate
+f63d62d4aee	f	trigger
+f8d6d810bbb	f	pull a lever
+fcd09e18a9b	f	press
+f140f86aae5	f	input
+f1029d67644	f	output
+f1df823e482	f	loop
+fd27c7a190b	f	complicated
+fc4ba45eb15	f	useful
+f9384dbba8f	f	useless
+f6ccc38e42c	f	invisible
+f9031305dc7	f	work out
+f22ecc2e8cd	f	Pull the lever to open the gate.
+m1cc6c3807f	m	I built a farm so that we wouldn't starve.
+fc7c002ba81	f	The piston pushes the block.
+ma5c9d44f5e	m	It took me a week to work it out.
+f6c0b53db2b	f	The door opens when you step here.
+m6d5072fbd1	m	The signal is too weak.
+f26eaa1569c	f	This machine harvests wheat automatically.
+m895593335a	m	Be careful, it is a trap!
+f7ca7d5996b	f	Although it looks simple, it is complicated.
+mdfa23b80c5	m	The lamp turns on at night.
+f590a9ea84f	f	Even though I followed the video, it exploded.
+m8a2b763a73	m	Press the button twice.
+f68666a0c3b	f	Although it was cold, we went out.
+fd312e1ebb8	f	It is expensive. However, I like it.
+f33ccbfa0d4	f	In spite of the rain, we won.
+f11756f435b	f	I left early so that I could catch the bus.
+f55ed2321f4	f	The lamp was broken, so I replaced it.
+f56316acb86	f	Welcome to my automatic house!
+m1a12dafb40	m	What does this lever do?
+f25df6bbeb6	f	It opens the door.
+m4a588290f7	m	And this button?
+f8d09d8fca1	f	Don't press it!
+mc564de8c94	m	Too late. Why is the floor moving?
+fbac57e75a3	f	That is the trap for unwanted guests.
+fe6fb06210f	f	code
+fcfd5acd586	f	programmer
+fc981d125d1	f	software
+f6885858486	f	bug
+f4b7615dce5	f	feature
+fb46d017243	f	variable
+fc218e39efa	f	function
+f19edc12107	f	array
+f6d613a1ee0	f	database
+f3de4f901ff	f	server
+fc692273deb	f	version
+f01f561ac4a	f	release
+f3dacbce532	f	developer
+f5ea2d81a89	f	interface
+f36d0981b33	f	compile
+f32faaecac7	f	debug
+fdb63a82dae	f	run a program
+f89121dc99c	f	backup
+f5342989716	f	open source
+f246a2031cb	f	syntax
+fce3ec3cb26	f	error message
+fba2a1650a7	f	documentation
+ff178867da2	f	framework
+f14091a9f24	f	merge
+f8527edb7b0	f	efficient
+feb15f8d0d6	f	maintain
+fce8e5e6518	f	I had fixed the bug before you called.
+m3c6b391858	m	The program crashes every time I click here.
+f63d08512bd	f	Always make a backup before you update.
+m96791af48d	m	By the time he arrived, we had already finished.
+fedaa61b003	f	It works on my machine.
+ma696b9c3a6	m	The function returns an empty list.
+fbf8c7486ed	f	Nobody had tested the new version.
+m0c892d9005	m	Read the error message carefully.
+fb98e291f41	f	This feature will be released next month.
+m6406562a8b	m	The code is easy to maintain.
+f9398f2d612	f	She has been debugging it since morning.
+m70291f1848	m	Whoever wrote this forgot about zero.
+f56d54cd722	f	When I got there, the train had left.
+f9f329d2dba	f	She was sad because she had lost her ring before the party.
+f47f556a3c2	f	By the time we arrived, they had eaten everything.
+fb56ab2c450	f	I had never seen snow before that day.
+f23dc3604a0	f	He had been working for hours when I called.
+f1837600232	f	The program worked yesterday!
+m6406ab3ba3	m	What has changed since then?
+f611641d9f0	f	Nothing! I hadn't touched anything.
+m9f8c3f8d25	m	There are forty letters "z" on line twelve.
+f7f37a0c0e1	f	Oh. I had fallen asleep on the keyboard.
+m38ea749e6a	m	So the bug is orange and has a tail.
+f21839c83f1	f	artificial intelligence
+f9a53b0819e	f	algorithm
+fa17c9aaa61	f	data
+f43eddaf30a	f	neural network
+fdad3b4d79f	f	machine learning
+f1d06a0d76f	f	model
+fb232ae125d	f	robot
+f27a9612b32	f	assistant
+f522f08e0d0	f	pattern recognition
+ff8492df642	f	prediction
+f26de05a44d	f	accuracy
+fe1e8289afa	f	bias
+f96ed5c5789	f	privacy
+ff415700d4d	f	automation
+ff3690b9c34	f	speech
+f9e59d42533	f	generate
+f3dbcdc08e1	f	recognize
+f3ed950b3c3	f	translate
+f10c5406c1a	f	imitate
+fc5c81bdc47	f	analyse
+fd787f56b08	f	human
+feeb6ad95c9	f	conscious
+f025e6dee0e	f	ethical
+f1eb7d5c220	f	limited
+f2193563cac	f	impressive
+fa4bdbf4a8a	f	trustworthy
+f8b9c65d99e	f	By 2040, robots will have replaced some jobs.
+m44f9c5f043	m	The model was trained on millions of images.
+fa386ba29a7	f	This time tomorrow I will be flying to Tokyo.
+mc0c056957c	m	Machines can recognize faces.
+f8d5ef2bfa9	f	The answer sounds confident but it is wrong.
+m362e361b4c	m	It can translate speech in real time.
+f14a58d2421	f	Who is responsible if a robot makes a mistake?
+m99070c3102	m	The more data you have, the better it works.
+f362c5a5ad4	f	Don't trust everything it says.
+me714705d46	m	We will be using this tool every day.
+f1350df4255	f	Its predictions are surprisingly accurate.
+m648bf609d1	m	Will machines ever become conscious?
+f0256da2273	f	This time tomorrow we will be lying on the beach.
+f840eaaebe3	f	By June I will have finished the course.
+fe494cf6329	f	Don't call at nine, I will be working.
+ff3e0d7e93f	f	The more you practise, the easier it gets.
+f4bb0e9ce01	f	They will have built it by next year.
+f1eb8b8aaa8	f	Robot, clean the room, please.
+m4c3a73a048	m	I have analysed the room. The main source of mess is you.
+f319da5c6d2	f	What do you suggest?
+mccd4a98b13	m	By Monday I will have moved you to the garden.
+f0ee1623371	f	Who trained you?
+m4d1f14e3d9	m	The dog.
+f7eb3bc9828	f	game designer
+f527072a596	f	mechanic
+f7c257c6a8c	f	prototype
+fec9d538ad6	f	playtest
+f825d9de368	f	progression
+fa4402e79a5	f	reward
+fc8f39db21b	f	penalty
+f485de2715c	f	tutorial
+fb67d778549	f	cutscene
+f9ef7b6983c	f	level design
+fa415ab5cc1	f	random
+fcaab55b7b5	f	fairness
+f19cd4d31ab	f	immersion
+f4c501dfade	f	narrative
+faa297b17ea	f	concept art
+fa68e564693	f	pixel art
+f7d7289b5de	f	engage
+f00108964ff	f	motivate
+f808cae8b94	f	encourage
+fafb0c45eaa	f	frustrate
+fa11f5c3bee	f	adjust
+fd4137e742f	f	repetitive
+f1e7cf29aaa	f	intuitive
+f5958054389	f	memorable
+fcb1fa73a03	f	linear
+fbb064b2322	f	challenge
+f175d8d9d83	f	feedback loop
+f70c1b08a02	f	If we had tested it, players wouldn't have quit.
+me4d48e5d19	m	A good game teaches without words.
+fe92fe38ee6	f	The first level must be easy but not boring.
+mcd92fcec05	m	Players love unexpected rewards.
+f5a835fadcc	f	We should have made the jump shorter.
+m8e8f96773c	m	The controls feel natural.
+fcb947ab0bd	f	Random events keep the game fresh.
+m610247de98	m	Don't punish players for exploring.
+fcec6af5daf	f	The boss was too hard, so we adjusted it.
+m5958dba565	m	Every mechanic needs a reason.
+fcc632b67c1	f	I would have won if I hadn't fallen.
+m9699ec07a5	m	Pixel art never gets old.
+f84a6d3bec1	f	If you had told me, I would have helped.
+f9d7125904a	f	We would have won if we had trained.
+f15619df52e	f	I should have saved the game before the fight.
+f319b2bd132	f	If I hadn't missed the bus, I would be there now.
+f58a3fb339a	f	He could have won, but he gave up.
+fac1a4b5a8b	f	So, how was my game?
+ma070ef3231	m	I fell into a hole on the first screen.
+fe24ac4d745	f	That's a feature.
+m53ff01be84	m	Then I fell into another hole.
+ff2f3929207	f	You should have jumped.
+m316c849cfa	m	If there had been a jump button, I would have.
+f26359def23	f	Ah. I knew I had forgotten something.
+fcb9d7f7e1a	f	tournament
+f1b44f6ddee	f	competition
+f5fdeae599e	f	opponent
+fab0adbefe0	f	spectator
+fd6ded78c11	f	prize pool
+fab2137f0fe	f	sponsor
+fc82e3d7279	f	stream
+ff5142fa854	f	streamer
+f40b4f25b1f	f	viewer
+f3c411b96a8	f	reaction time
+fa36b3c0682	f	teamwork
+f3482dd3068	f	tactics
+fd594c2cc0a	f	final
+f9ea9bd3377	f	referee
+feaa6a0410f	f	victory
+f11e9ba26c9	f	schedule
+fd61ceadbdb	f	contract
+f755268f1d1	f	compete
+f9204a20d3c	f	dominate
+f0a45ca53d1	f	concentrate
+f8e132eb5f6	f	cheat
+f2580d49ff4	f	ban
+f4105cfdd95	f	exhausted
+f4c87891558	f	legendary
+facae89ced9	f	underestimate
+f50b4f0b909	f	in real time
+f3b4c0c6565	f	pressure
+f66de461735	f	He is considered the best player in the world.
+mf14e237ec5	m	The final was watched by five million people.
+f931eb55896	f	I wish I had faster reactions.
+m460110935d	m	Never underestimate your opponent.
+f8359c1b3c6	f	I wish you had been there.
+m64ca4d7be6	m	They were banned for cheating.
+fa16b77b2c1	f	It takes years to reach this level.
+m91c3f8e416	m	She streams three times a week.
+f41a8a9d6c6	f	The team plays better under pressure.
+m44d5395794	m	If only we had one more minute!
+f01a17b4cc8	f	Teamwork beats talent.
+m6c3893d6f5	m	He was exhausted after ten hours of play.
+fdc9bb00f22	f	I wish I could play like her.
+f35599f684e	f	I wish I hadn't said that yesterday.
+f82277e9fc3	f	If only it were Friday today!
+f7eb00645e6	f	I wish you would listen to me.
+fb42be79fac	f	I hope you win tomorrow.
+f489a5f3cf1	f	Welcome to my stream, everybody!
+mf14bded8ac	m	How many viewers do you have?
+f55691f9051	f	Two.
+mfd9e529be5	m	Who are they?
+fa94f7a8a58	f	You and my mum.
+m7232b58855	m	I wish I had known. I'm not even watching.
+ff93ea58280	f	Then just my mum. She says I should eat.
+f5c92c39a20	f	cathedral
+fa4cc20dddd	f	Gothic
+f9f8530491f	f	Baroque
+fcd01cc2e2b	f	modernist
+f4a19573b7e	f	classical
+f53434257d0	f	facade
+f872b741209	f	dome
+ff44825f725	f	ornament
+f4bee98b7a3	f	stained glass
+f18e1be4e79	f	symmetry
+f4374404e54	f	proportion
+f334851b654	f	marble
+fe10fc4ad71	f	monument
+f2f20f24d07	f	palace
+f1f24cea80c	f	temple
+f50736d2841	f	fortress
+fe08e84916f	f	restore
+fe900984dc9	f	preserve
+f9764308d2e	f	influence
+f646247ecf8	f	inspire
+fad68fcd96e	f	impress
+f0ce6fca8cb	f	date back to
+fcd70691982	f	magnificent
+fddfe48cbbd	f	decorative
+ff07e88863d	f	geometric
+fb5efd49071	f	outstanding
+f75a03fc2c5	f	century
+ff19976f45d	f	heritage
+f9805d52475	f	The cathedral dates back to the thirteenth century.
+m42e98734d6	m	Gothic churches are famous for stained glass.
+f13c30d6fc7	f	The palace, which was built in 1750, is now a museum.
+m280c3b996f	m	Less is more, as modernists say.
+f11ef6cb122	f	The facade is perfectly symmetrical.
+m6a6937419d	m	Baroque architects loved gold and curves.
+f4f0cede3ff	f	The dome is made of white marble.
+md33659c139	m	The temple is being restored.
+f518532c9ac	f	Greek temples influenced the whole world.
+mdb2d502ab9	m	What impressed you most?
+fc62d368812	f	The style is known for its simple lines.
+mfcc037918b	m	My uncle, who is an architect, hates columns.
+f6b2267a95b	f	The tower, which was built in 1300, is still standing.
+f1c9e77254c	f	My sister, who lives in Rome, is an artist.
+ff82c4e0286	f	He arrived on time, which surprised everybody.
+ff8150ce7aa	f	The church is being restored now.
+ff223371edb	f	The architect, whose name I forget, was Greek.
+fbfe3e9b199	f	This cathedral took two hundred years to build.
+m854f02d401	m	Two hundred years? What were they doing?
+f53b1b0eadc	f	Every stone was cut by hand.
+ma929345fa1	m	And that stone animal on the roof?
+f01d58a4ed4	f	That is a gargoyle. It scares evil spirits away.
+m438ea5e48c	m	It's snoring.
+fa4fe2199ad	f	Oh. That's just my brother.
+f26967ae2bd	f	suburb
+fdfbbe7ed15	f	district
+f891cde22cc	f	resident
+fdb4d330579	f	population
+ffa95ea715a	f	pedestrian
+f35f8b7463f	f	infrastructure
+fd9c93e5f73	f	public transport
+f6acdb3abdb	f	cycle lane
+f1e21e5dcad	f	green space
+f1f4c64fbc7	f	housing
+fa26bc0f57d	f	urban planning
+f8bd8c4face	f	crowded
+f625f5f0e32	f	crossroads
+f151056a2e6	f	pavement
+f299971bd87	f	public square
+f6b719d2b40	f	neighbourhood
+ffa9025259c	f	facility
+f8f53ed0fec	f	abandoned
+f2056718744	f	affordable
+f7b09471cf5	f	accessible
+fbe4e1cdd43	f	walkable
+f428a6de2a5	f	sustainable
+fdd3f5d096b	f	demolish
+f687943aef9	f	renovate
+f0bf04e42d3	f	expand
+f8ebc9baaf8	f	attractive
+f76f169402d	f	smart city
+fbbbf26a1fb	f	density
+f02435385e9	f	They are having the road repaired.
+m4e2d0a266b	m	The old factory has been turned into a gallery.
+f6687243b08	f	The city centre is closed to cars.
+mcb7c772223	m	More cycle lanes mean fewer traffic jams.
+f040d3594d4	f	I had my bike stolen last week.
+mf197046e83	m	Housing has become less affordable.
+ff5c8c5048a	f	Children need safe places to play.
+m40450c2ce3	m	The neighbourhood has changed a lot.
+f4a0fc679e5	f	A good street invites you to walk.
+mcefcc3ee17	m	The population has doubled since 1990.
+f8f3af7d7c7	f	The abandoned building will be demolished.
+m8d9d674162	m	You should get your windows cleaned.
+f7367c145e5	f	I had my hair cut yesterday.
+f744b329ff9	f	We are having the roof repaired.
+f77965a52f6	f	She had her phone stolen.
+f4789e7a1e6	f	You should get your eyes tested.
+f8dffbe7a79	f	Where do you have your car washed?
+fc5d137cac8	f	The city wants to build a new square here.
+mb526b37c48	m	What will be in the middle?
+ffcaaa46000	f	A fountain with goldfish.
+m351f3321b4	m	I fully support this project.
+f992632c0da	f	You haven't seen the plans yet.
+mc6be327993	m	I've seen the word "fish".
+f12dea96fec	f	user
+f2820a20a78	f	usability
+f24e2e3da35	f	user experience
+fad8317924b	f	navigation
+ff8995ba589	f	icon
+f5d2734e3b7	f	drop-down menu
+f310ec4e621	f	notification
+f3cc1d5a427	f	settings
+f5701889002	f	checkbox
+f703c518a23	f	slider
+fc29dac5a5a	f	scroll
+f25f30d353d	f	tap
+f54f46d64bf	f	swipe
+fd0c4047caa	f	confirm
+f4fd0653c4f	f	cancel
+f5c6fa26f49	f	undo
+f734c3c67db	f	hint
+f64c65374db	f	label
+f7505d64a54	f	default
+f8c305a07c6	f	consistent
+f78674579c4	f	responsive
+fc6f7a323fa	f	cluttered
+fe3ff2d9f2a	f	obvious
+f99d72c7fc3	f	hidden
+f2238839604	f	visible
+fe1d6f3c1be	f	simplify
+f6c241e40fc	f	prioritize
+faba958d679	f	accessibility
+fe5f07ea330	f	Users are said to read only twenty percent of a page.
+mfd24c85c63	m	The button should be easier to reach.
+fc920564ce1	f	Hide what people rarely need.
+m33b60801e5	m	The settings are impossible to find.
+f0cb7b6a5e5	f	Give users a way to undo mistakes.
+m57c37e1778	m	If it needs a manual, simplify it.
+fc3bb760923	f	The icon is believed to mean "save".
+md4f73c5e30	m	Swipe left to delete the message.
+fb48322062d	f	Too many notifications make people leave.
+ma0466ca2c8	m	The menu looks cluttered on a small screen.
+f4a2dd32392	f	We tested the design with real people.
+mabd5964947	m	Colour alone is not enough.
+f92c7ee701a	f	He is said to be very talented.
+f62e877811a	f	It is believed that the site is safe.
+f37f7c2742e	f	The new phone is expected to cost a lot.
+fec5d7d2a44	f	She is said to have designed it alone.
+f9448141fa5	f	It is known that users hate waiting.
+fd8a416c4e3	f	I made an app for cats.
+me8dd625142	m	Where are the buttons?
+fd9b6776504	f	There is only one. It's the whole screen.
+ma94134f32d	m	And what happens when you tap it?
+f0b4cc4bb40	f	Someone brings you food.
+m043ca91249	m	This is the best interface in history.
+fd102fa3807	f	typography
+f060f21eb0b	f	typeface
+fc9b76ae795	f	bold
+f90665ca6c8	f	italic
+f77a0b498fe	f	capital letter
+f171c1e65f9	f	lowercase
+f7561d7aea3	f	spacing
+f8809edb77f	f	heading
+ff416747c2f	f	paragraph
+f8f3d759219	f	packaging
+f0780fb588f	f	slogan
+f1db089a9f8	f	identity
+f5c00aab5b8	f	impression
+f20292db65e	f	recognition
+f26b2a66d3f	f	reputation
+f4c0ebbc3c5	f	legible
+ff2026124fe	f	timeless
+fb85a5176d5	f	outdated
+f0c95a46245	f	distinctive
+f10a4d47a93	f	subtle
+f3fe6fc094a	f	convey
+f9de31685fc	f	evoke
+fbed4e9a587	f	stand out
+fea8b20c321	f	redesign
+f6d0d5876e6	f	print
+f927eca9aa5	f	guideline
+fd0e9c614ff	f	mood board
+f6049c1ab88	f	Designed in 1957, this font is still popular.
+mdcaa036ef2	m	The logo stands out on any background.
+fd31e268fce	f	Never use more than three fonts.
+mc792cff25f	m	Feeling inspired, she drew ten versions.
+f83a399ecba	f	First impressions last.
+m10f33886a6	m	The slogan is short and easy to remember.
+ff64f8dbfaf	f	Capital letters look like shouting.
+m977c8a4688	m	Good packaging sells the product.
+fcb2cfd24e0	f	The brand conveys calm and trust.
+m5159d2186c	m	Seen from a distance, the letters look like a cat.
+f8523bb680d	f	They redesigned the logo, but customers hated it.
+mebf686b331	m	Spacing matters as much as the letters.
+f6ccdd59ba6	f	Walking home, I saw a fox.
+fc6897c8983	f	Built in 1800, the house is still strong.
+f9d4371a283	f	Having finished the work, she went out.
+f3bb891076d	f	Not knowing the answer, he smiled.
+fc65249d66d	f	The poster hanging on the wall is mine.
+f235dcad917	f	Which font should we use for the sign?
+mcaabcec478	m	Something elegant and timeless.
+f2adf0d18f5	f	What about this one? It's called "Paw".
+mffc459dbf0	m	I can't read a single letter.
+f4c462622fc	f	Exactly. It evokes mystery.
+mf4b08c9f9b	m	The sign says "toilet".
+f71bcd582d7	f	startup
+f306631de5c	f	entrepreneur
+fc0b65b9080	f	investor
+fecb5ba7044	f	profit
+fc9279f09f8	f	loss
+fabf72c05c8	f	revenue
+f52143c6b55	f	competitor
+fac6e5d1834	f	partnership
+fc0e57121e3	f	agreement
+f0c1a64f317	f	negotiate
+fd2a04d7130	f	client
+f38a007151a	f	product
+f49c2c209ff	f	demand
+f076df7153a	f	supply
+fb62de137c5	f	market research
+f11a110bbef	f	risk
+f34a7962212	f	growth
+f9b232c164d	f	strategy meeting
+fb08319645c	f	launch a product
+fd572068553	f	run a business
+f7e55c3ac92	f	go bankrupt
+f08b37dce44	f	take over
+f632ca8d067	f	break even
+fa88775a706	f	profitable
+fb8ed474e5e	f	ambitious
+f73ab5cb55c	f	innovative
+f75f7a6e01f	f	long-term
+f5bfb711698	f	pitch
+f900f4fd088	f	He suggested moving to a bigger office.
+m21e57956df	m	The company went bankrupt in two years.
+f92f6138ad8	f	She persuaded investors to wait.
+mba5ea530a0	m	We need to do some market research.
+f448de5ab9c	f	Our main competitor has cut prices.
+ma85a7f67b5	m	It took three years to become profitable.
+f14b8ef5808	f	They reached an agreement at midnight.
+ma46b5d58c5	m	Every business involves risk.
+f7539ae3aaf	f	He accused his partner of lying.
+m836c87d716	m	There is no demand for square wheels.
+fda17a1a98a	f	We hope to break even by spring.
+md949ea9796	m	An idea is nothing without a team.
+fe0c492fccf	f	She suggested taking a break.
+f66b72135ab	f	He reminded me to lock the door.
+f3412f497a6	f	They refused to sign the contract.
+ff9969503f2	f	He apologized for being rude.
+f5bc9b3e136	f	She insisted on paying for dinner.
+fee82061e61	f	My startup will change the world.
+m1cc757f2fa	m	What does it sell?
+fd085908a2f	f	Empty boxes.
+m8bb9b59d72	m	Who would buy an empty box?
+f951e4ba615	f	There are six hundred million cats on this planet.
+ma9327e26d2	m	And how will they pay?
+fe58745ebba	f	That is what I need an investor for.
+ff264e6fd32	f	advertisement
+f23f43ae94d	f	campaign
+f8c310b6475	f	target audience
+fcb7a82c317	f	consumer
+fee35d22acf	f	customer loyalty
+f62380fcbea	f	survey
+f85fde0b48a	f	influencer
+f85b2cdd5d5	f	viral
+faa87dc4e13	f	promote
+fcd0de7c91e	f	persuade
+f1461b27b6a	f	exaggerate
+f59cbfe4a16	f	mislead
+ffb36f0d0af	f	satisfy
+fb06216abf6	f	catchy
+ff6e67883f0	f	convincing
+f8bf177a72c	f	misleading
+fd39f8e42ad	f	free sample
+fc17cac0928	f	word of mouth
+ff50ed57f8a	f	special offer
+f9f50882295	f	brand new
+f4083510f76	f	limited edition
+f4b68789138	f	poll
+f5f5555f44f	f	leaflet
+f5a6022786c	f	billboard
+fd376ca2995	f	purchase
+faabd1a1ab1	f	honesty
+f4ff18f0017	f	quality
+f77187b1e50	f	It was such a funny advert that I bought the tea.
+m9a75214f14	m	The song is so catchy that I can't forget it.
+f988902f49d	f	The video went viral overnight.
+m9906c610fd	m	The advert is misleading.
+fd3f876a6a2	f	Word of mouth is the best advertising.
+m5a07714661	m	Our survey shows that people want less choice.
+f26c498b5a2	f	They exaggerate everything.
+md800649912	m	This offer ends tonight.
+fb8ce9a97a0	f	Who is your target audience?
+ma22932629a	m	I was persuaded to buy three.
+f223bd08ef4	f	Quality matters more than price.
+m5707a13149	m	There were so many adverts that I turned it off.
+f1022670d2c	f	It was such a good film that I cried.
+f1e061bd579	f	She is so smart!
+fab514e03d9	f	There were so many people.
+f02d4940591	f	We had such nice weather.
+fcd0715309b	f	He was so tired that he fell asleep.
+fdd3174efb4	f	Buy our new cat food! Now with more taste!
+m8f540f95b5	m	More taste than what?
+fa7e9eb4b7f	f	Than before.
+mf707854523	m	So before it had no taste?
+f8601cfe80f	f	Please don't ask such difficult questions.
+m28514025ea	m	Do you have a free sample?
+fe65218219f	f	Now you understand marketing.
+fbf78d7a8e0	f	behaviour
+fa1faba8ba8	f	emotion
+f865a39232a	f	fear
+fad0053ab4f	f	anxiety
+f0165688353	f	confidence
+fd0278de5f6	f	attention
+fbab4f37d21	f	imagination
+f8501a34f34	f	decision
+f482e7bdd5b	f	intelligence
+f56394eec2a	f	unconscious
+fd26dc0dbc4	f	childhood
+fa8a511e78b	f	therapy
+fea85d176eb	f	self-esteem
+f474d1a7eda	f	instinct
+fa9043ffe46	f	reaction
+f5c1b9018b1	f	affect
+f68d1dae1af	f	effect
+f2aeede80be	f	control
+faa078da4c5	f	overcome
+fefed43f00f	f	distract
+fb6953ddde0	f	focus on
+fa7a2f02ca0	f	procrastinate
+fdab96e77cf	f	realize
+f66450d9519	f	regret
+f65434d2fa9	f	tend to
+f7f92f9a676	f	aware of
+f1fcbe512dc	f	mental
+ff6d72d5af3	f	We tend to remember bad news better.
+m35df79e14b	m	It takes about two months to form a habit.
+fc3d33bd8d1	f	I'm not used to speaking in public.
+mb6ab5a70fe	m	Fear is a natural reaction.
+fa80ae74d9a	f	She overcame her fear of flying.
+m1a5dcfebd7	m	What affects our decisions?
+f6e10a7dd06	f	He keeps checking his phone.
+m5f8ebbafc2	m	I regret not telling her the truth.
+fbf9f861258	f	Stop procrastinating and start small.
+m348b08a072	m	You will get used to the dark.
+f3cfe6bcde2	f	Colours can change our mood.
+m7e51940989	m	She would always hum while working.
+f5ab105ad64	f	I'm not used to getting up early.
+f4c32e6b2e3	f	When I was a child, we would go to the lake every summer.
+fee7a535d64	f	I used to have long hair.
+fb92e0badcb	f	She keeps interrupting me.
+f0f8d75da28	f	You'll get used to the noise soon.
+fd515e9ff6d	f	I have to write a report today.
+m539a7644af	m	So why are you washing the ceiling?
+fff5cfcbcb6	f	I can't focus when it's dirty.
+mcb990e5b4f	m	You haven't looked at it in ten years.
+fd052f1828f	f	I'm more aware of things now.
+m85c1c1c8ac	m	Start with one sentence.
+f0574908bf4	f	Good idea. After the windows.
+f8b9248a4e0	f	brain
+f28d37f220f	f	lungs
+fc2c4a896be	f	blood
+fffdf4ccbf0	f	bone
+f4b69632729	f	muscle
+f424a55e0d2	f	nerve
+f45b0825ba4	f	liver
+f4be181e4ca	f	disease
+fafb56160ab	f	infection
+fc5b0c16a71	f	injury
+f3e15bf38ad	f	symptom
+f532735d118	f	treatment
+f59f6a26782	f	surgery
+fd036c1331f	f	ambulance
+fa4b7517fba	f	emergency
+f9fd01ae477	f	prescription
+faa462de29c	f	allergy
+fe492e8cc2e	f	vitamin
+fe3664950c0	f	immune system
+f5224feaaed	f	breathe
+f3a550c2ca3	f	faint
+f0d19b4a6d5	f	heal
+f1820b94272	f	cure
+f1b2bf1cea7	f	prevent
+f24fc197e1a	f	chronic
+fd14dc06d6e	f	painful
+f8fcd29b788	f	examine
+fe4df61ec8d	f	He must have broken his arm.
+mf360d57bb0	m	The brain uses twenty percent of our energy.
+ffe2e9411f6	f	Call an ambulance!
+m4f6a44286f	m	She can't have eaten all of it.
+f0c31ec489d	f	The wound will heal in a week.
+mad756e41bc	m	Breathe slowly and deeply.
+f5a7b311b69	f	You need a prescription for this medicine.
+m0de140be30	m	Muscles grow while you sleep.
+f446d11a80d	f	He might have caught a cold.
+mba0d1298cd	m	The doctor examined the patient.
+f25a8509ce7	f	Prevention is better than cure.
+m1e2617147a	m	The treatment has almost no side effects.
+f49b1f377f7	f	The street is wet. It must have rained.
+fafadac6f62	f	She can't have finished already. It's too early.
+f2c34c6a1c2	f	He might have missed the train.
+fec04130199	f	You should have called me yesterday.
+fb787f4122a	f	They must have gone home.
+f1a4679cbf6	f	Doctor, my human must have caught something.
+mf4982f07d8	m	What are the symptoms?
+f0bdcd2163f	f	He gets up at six and runs in the park.
+m042ba37463	m	How long has this been going on?
+fa472168ec7	f	Since the first of January.
+m0d04488b75	m	Don't worry. It usually passes by February.
+fc660f2f32d	f	law
+f4abdad28f5	f	society
+f1785a93e5a	f	government
+fe24be26695	f	citizen
+fd1f30ba13f	f	duty
+f7ecfd8f97b	f	freedom
+fd252f0eecd	f	equality
+f21304eff49	f	court
+fd1c10fb0e6	f	judge
+fc7d663b62e	f	jury
+f5149c0a0f6	f	guilty
+fe1500ada2d	f	innocent
+f6285e5dd34	f	punishment
+f6fab4b2b74	f	prison
+f2a1b875b84	f	fine
+fddb5102ee3	f	evidence in court
+fed9c23eac6	f	election
+ffd63f1ed32	f	vote
+f3060df91fe	f	protest
+f26fee41702	f	debate
+f00819c0e54	f	issue
+f00f97cb506	f	solution
+f358bf3e595	f	suspect
+f848c4bd26c	f	illegal
+f2c019e13c6	f	fair trial
+f5450f3b34e	f	arrest
+fa65b8e1769	f	obey
+fbeeb66038a	f	You are supposed to stop at a red light.
+meade486c03	m	Everyone is equal before the law.
+f5d84c101ed	f	He was found innocent.
+mc831b8ef7c	m	You had better call a lawyer.
+f6b17567b97	f	It is illegal to park here.
+mab511355fe	m	She paid a fine for speeding.
+f9f3e65afa9	f	Citizens have both rights and duties.
+mdf72c48cee	m	There are two sides to every issue.
+fc575102069	f	The judge asked for silence.
+m51c279eff4	m	We were not allowed to take photos.
+f1c1e2853bc	f	The jury couldn't agree.
+ma049cab03a	m	Neither of them was guilty.
+fde6940b218	f	You're supposed to wear a badge.
+f741ea56354	f	You'd better leave now.
+f8ae180f466	f	They didn't let me go.
+f504d922014	f	We weren't allowed to enter.
+f645de8d78b	f	Neither of the two answers is right.
+f86ef7a5258	f	You are accused of breaking a vase.
+m8cfe04d9ab	m	I'm innocent, Your Honour.
+f1e854a4f66	f	There are paw prints everywhere.
+m8d84e2ef2f	m	Someone must have borrowed my paws.
+f6c465af79a	f	And how do you explain this video?
+m9df04be35e	m	That cat is much fatter than me.
+f983e52f845	f	Two weeks without treats!
+fda06f0d7b6	f	rhythm
+f536c1bd4a0	f	melody
+fc51048b732	f	note
+f4b3a0b93da	f	chord
+f1804bfc99d	f	drum
+f62abc4b478	f	bass
+f06384a70e1	f	violin
+f5c07d1e47b	f	piano
+faa8c05be45	f	orchestra
+f874ad8df43	f	composer
+f28831971c7	f	lyrics
+f4ce6d458a9	f	chorus
+f28146f20ff	f	verse
+fd387fc8d57	f	volume
+f9a12c50f2f	f	studio
+fd6cb3ba323	f	rehearsal
+fb842d59670	f	talent
+f9ebb8763ce	f	genre of music
+f275a700078	f	record
+ff6a0d6c96c	f	perform
+f537bac49fb	f	compose
+f920ae2fa4b	f	tune
+f2b6d342a1e	f	live music
+f9e940e54ac	f	out of tune
+fd69470c437	f	deaf
+f301e2d5ac4	f	applause
+f2faffe3284	f	The song was recorded in one take.
+m1debb6496b	m	Your guitar is out of tune.
+f16172ce533	f	Turn down the volume, please.
+m228b43b2ed	m	Beethoven composed even when he was deaf.
+f9268d57fc9	f	The chorus is stuck in my head.
+mcdfa404c5f	m	She plays both the piano and the violin.
+fc96dd886c2	f	The rehearsal went better than expected.
+m48fd18f545	m	Live music has a special energy.
+f2bceab5cb1	f	He writes the lyrics, and I write the melody.
+m6cccea330b	m	The audience burst into applause.
+fb04dc512e6	f	I can't tell one note from another.
+m0c60f930dd	m	Not only does she sing, but she also dances.
+fc3dd5561a5	f	She speaks both French and Spanish.
+f0bfe36d10c	f	You can have either tea or coffee.
+f69d7ea8287	f	He plays neither the guitar nor the piano.
+f3fb3c2cccc	f	Not only does he sing, but he also writes songs.
+f5b862c2549	f	The show was not only funny but also sad.
+fa89a979162	f	Next, please! What will you perform?
+m73783b2d15	m	A song about loneliness.
+f2cfd08a224	f	Please begin.
+m30fd6311ba	m	Meeeooow!
+ff85a04e118	f	Stop, stop! It's out of tune.
+m79cb1e7b0b	m	It is supposed to be performed at 3 a.m.
+f00cfaff888	f	Now I recognize this genre.
+fc64033672f	f	engine
+fd0e143026d	f	gear
+f39cabc71a0	f	brake
+f3894e20772	f	electricity
+f405ab5d2b9	f	current
+fcb8dbfb97b	f	voltage
+fb257af45fb	f	magnet
+fded4ddbc4c	f	friction
+f2d309ce90c	f	structure
+f97912524f3	f	material
+f6d451939a9	f	tool box
+f35cc01a53b	f	screw
+f7cc918f959	f	hammer
+f12e0140928	f	drill
+f1f99b38bb9	f	blueprint
+f15e354ca8d	f	assembly line
+f7b202d57f2	f	factory
+fbe6c324c05	f	safety
+fd53a4c6252	f	precise
+fac6636e36f	f	flexible
+f3b502d521b	f	rigid
+f6802cb5d70	f	durable
+fb30e73697e	f	lightweight
+f63c5f882c0	f	assemble
+fddb3ef2a32	f	operate
+f8b722b2b7b	f	generate power
+fdea39a98a9	f	withstand
+f06249cdd1f	f	The bridge can withstand strong winds.
+m6405813a29	m	The gears are lubricated to reduce friction.
+fba17461a01	f	Measure twice, cut once.
+mc78478aed5	m	The engine runs on electricity.
+f996e130dc0	f	Follow the blueprint exactly.
+m0814e3ade7	m	The cars are assembled by robots.
+fc18b5be576	f	The material is both light and durable.
+ma833a25e95	m	Never look directly at the welding light.
+f0da972096f	f	The brakes should be checked every year.
+m3dd5e73a20	m	Something is wrong with the pressure.
+f74bdce8e94	f	Hand me the smallest screw.
+m530cef7ed0	m	The machine is operated from this room.
+f3f7e85d2f7	f	The Nile is a very long river.
+f655d371f80	f	I love music.
+f3f4dc97477	f	She lives in the USA.
+fdfecd189ef	f	The sun is a star.
+fc87b236963	f	They have climbed the Alps.
+f7d709c9c59	f	I have assembled the wardrobe!
+m57ca2b9f85	m	Great. What is this screw?
+f7e85f36f52	f	That one is extra.
+m4d102617b6	m	And these twelve?
+f7f68fdf58d	f	Also extra.
+md2548c26e7	m	Did you follow the blueprint?
+f39ec8728dc	f	I sat on it. It was very comfortable.
+f7dd30f0a95	f	mod
+ffd8c7c8eda	f	plugin
+fb3aca92c79	f	administrator
+f6d244f5836	f	permission
+f1925f79309	f	command
+f418b03c912	f	community
+f8542ed770f	f	lag
+f814605c64a	f	connection
+f86dd1cf451	f	host
+fc455b38e07	f	join
+f14b687e272	f	invite link
+fc780b69bd4	f	whitelist
+f161baf4f0b	f	texture pack
+fec8506b1fa	f	compatible
+ffd2a7e1cb0	f	unstable
+ff9ac14b63a	f	custom
+f09be8533ff	f	configure
+f86f44b5fd9	f	download speed
+f6f3eb703dc	f	trade
+fafbd048a38	f	cooperate
+f4d4d5a2d4c	f	griefing
+f5a0bd45250	f	respawn
+fd424af29a8	f	settle
+f6c5000afbf	f	settlement
+f4a2f290c5f	f	territory
+fd97edb15bf	f	contribute
+f57b20acdaa	f	The server is down for maintenance.
+ma389ebb76b	m	Unless you update the mod, it won't start.
+ff227b4d3ed	f	You can join as long as you follow the rules.
+mde82a47af5	m	The two mods are not compatible.
+f9beeb1d993	f	He was kicked for griefing.
+m6d92f3c463	m	Our community has grown to two hundred players.
+f8d97007cb7	f	Bring some food in case you get lost.
+ma64ea03715	m	We traded iron for wheat.
+fd28d7ba3cb	f	I don't have permission to build here.
+m16c32b6bbf	m	The lag is so bad that I can't move.
+f9a272d3650	f	Everyone contributed something to the city.
+ma3184bb087	m	You will respawn at your bed.
+fbd2eb1ba8b	f	You can stay as long as you are quiet.
+f94dd08adaf	f	Take an umbrella in case it rains.
+f00f4502a88	f	Unless you save the game, you'll lose everything.
+fb751a52da1	f	Hurry up, otherwise we'll miss it.
+f2ff5de484e	f	I'll help you provided that you ask nicely.
+f484765c80e	f	Congratulations! You are the administrator now.
+mc53cb8c7b5	m	What can I do?
+f37f5e3894a	f	Anything, as long as it's fair.
+mcf0d43b1a5	m	Then I want every creeper to say "meow".
+f1aa73f66c6	f	The players will complain.
+m34af4fcdef	m	The dogs will. The cats won't.
+f78fd5cac8c	f	cybersecurity
+f4dcc4173d8	f	hacker
+f316ca00993	f	malware
+fd780042543	f	encryption
+fa8f316c41e	f	breach
+f13c6cb1c4d	f	vulnerability
+f91a8c38409	f	firewall
+f54f580d0f5	f	identity theft
+f57024125b8	f	phishing
+f1769396381	f	authentication
+f4e71a7b918	f	threat
+f015a7b0487	f	loophole
+f9bfc8ee486	f	safeguard
+f124ede6e7e	f	surveillance
+fc50e788ea0	f	tamper with
+f065c5c297f	f	leak
+ffaaabf119c	f	compromise
+fdc65dfc08b	f	encrypt
+f0d23a9d9da	f	expose
+f9796809f7d	f	monitor
+f9207384283	f	suspicious
+f4bcc4ef62d	f	malicious
+fcec9afde87	f	foolproof
+f332aaf8204	f	confidential
+fbf07953a47	f	negligence
+f261e0f6aee	f	precaution
+f0b4b5ba7a8	f	gullible
+f0a92fab323	f	anonymous
+f5eda66e5c5	f	Never before had we seen such an attack.
+m31e86ef4f3	m	Under no circumstances should you share this code.
+fa9ddcb49b3	f	The data was leaked by a former employee.
+m364f7bcbeb	m	No system is completely foolproof.
+f57cdb55b14	f	Most breaches are caused by human error.
+me0bb6ed36a	m	Hardly had I clicked the link when the screen froze.
+f7c5a1795ec	f	Think twice before opening attachments.
+m727df7d2a4	m	The message looked suspicious from the start.
+f48e6c4e0bb	f	Someone has tampered with the files.
+m6b6f47edd1	m	Not until morning did they notice the breach.
+f977765d39c	f	We take every possible precaution.
+m1c1ca05c7b	m	Confidential information was exposed.
+ff7c31ef711	f	Never have I seen such courage.
+f1c732ba8b2	f	Only then did I realize my mistake.
+f53538f0d52	f	Under no circumstances should you open it.
+fddbe6124c4	f	Hardly had we sat down when the lights went out.
+fa90ccd10a0	f	Rarely does he complain.
+f370fbb19e2	f	There has been a security breach.
+mf870f7f1b9	m	What was stolen?
+fc8334ca787	f	Two sausages and a fish pie.
+m36b4f702e9	m	Any suspects?
+f3cd0257998	f	The intruder left a paw print on the firewall.
+md87d0594fe	m	You mean the fridge door.
+f148d286c2c	f	Never before have I faced such a professional.
+f3d18b2ea89	f	statistics
+f1469596fc8	f	correlation
+fa46edd9682	f	causation
+f8151325dcd	f	sample
+f26061f6185	f	margin of error
+f1533827f10	f	outlier
+f76f747de91	f	dataset
+ff67b304980	f	insight
+f01dafae9a3	f	threshold
+fa88397b662	f	probability
+f5776330484	f	assumption
+fed4b436c75	f	hypothesis
+fbd7976c767	f	variable factor
+f469342764c	f	spreadsheet
+fe4f23495a1	f	extract
+f8dbe3828da	f	filter out
+f43d89cfcc5	f	fluctuate
+fcb3fca157f	f	estimate
+f14889e1212	f	interpret
+fd7f7373679	f	visualize
+f3802a68da2	f	approximately
+f639f520f95	f	significant
+f89891430b3	f	negligible
+f63a711c716	f	overall
+f6c38030c3d	f	raw data
+f192ac92554	f	flawed
+fa4b3ee46e1	f	comprehensive
+f63793b3baa	f	to some extent
+f121d32e870	f	Correlation does not imply causation.
+m114f350811	m	What the data shows is a slow decline.
+f30a66eca4b	f	The sample was too small to be reliable.
+ma3bfc0833b	m	It is the method that matters, not the tool.
+fa8ebb2fd23	f	Prices fluctuate from day to day.
+medf7ee50e9	m	The difference is statistically negligible.
+f55d08f93ea	f	We filtered out the outliers.
+m5eb794a0f8	m	The whole study is based on a flawed assumption.
+f5e9db3a8a0	f	What we need is raw data.
+m98c725c745	m	Figures can be interpreted in many ways.
+f3118e7e691	f	The graph speaks for itself.
+m7472e8895d	m	Approximately one in five users never returns.
+f9d61447a90	f	It is the details that make the difference.
+fc2229dee44	f	What I like most is the sound of rain.
+fdd69fcb93d	f	All I want is a cup of tea.
+f9c31ffff54	f	It was Anna who solved it.
+f0b0a1ccee0	f	The reason why he left is unclear.
+f99959b51a4	f	My research is complete.
+m8f1592fdad	m	What did you find out?
+ff0e235ed94	f	Whenever I meow at the door, it opens.
+m4d3917d9f0	m	So meowing opens doors?
+ff51f0dd1af	f	In ninety-eight percent of cases.
+m121d32e870	m	Correlation does not imply causation.
+f415e62cde2	f	What it implies is a well-trained human.
+f891e0758a7	f	robotics
+f2fc03be5f1	f	sensor
+f32405e889a	f	motor
+f1430fd26ed	f	drone
+f3451c82085	f	prosthetic
+f6e1c68495f	f	wire
+f4b572d8bc5	f	solder
+f13800272d7	f	precision
+fd17f8079e3	f	obstacle
+f81cc9cb210	f	autonomous
+f8ecf325a4a	f	agile
+f6049859721	f	clumsy
+f67d5faf462	f	versatile
+fa84dca7cae	f	malfunction
+f15045832eb	f	calibrate
+f2b66455f7e	f	detect
+f9b3fc3a808	f	grasp
+ffb6aa5c2f5	f	navigate
+f4861925727	f	perceive
+f3cc2517ce1	f	simulate
+f76c54c7e68	f	mimic
+f25dc044487	f	remote control
+fe6314d281e	f	prototype testing
+faf0d55ed33	f	labour-intensive
+f19c1354e65	f	hazardous
+f9af98642da	f	cutting-edge
+f5dd32ffcf7	f	state-of-the-art
+ff48d3fb132	f	outperform
+f42f48a1870	f	The robot is equipped with state-of-the-art sensors.
+m99782267b3	m	Walking is far harder than it looks.
+f117fdbff80	f	Robots are used in hazardous environments.
+mbbac5b4628	m	It is essential that the arm be calibrated.
+f85af2028de	f	The drone detected an obstacle and turned back.
+m8eb40fd4bf	m	I suggest that he check the wiring.
+f22fe52a2f5	f	This hand can grasp an egg without breaking it.
+me210a4764e	m	The motion mimics that of a real cat.
+f57437c3cdb	f	A minor malfunction ruined the demonstration.
+m8d53a882d4	m	Autonomous cars still struggle with snow.
+f17863cc23b	f	They insisted that the test be repeated.
+m1a98eb35aa	m	It outperforms humans at repetitive tasks.
+f03c11b1266	f	I suggest that she see a doctor.
+fbbdb5b7071	f	It is vital that he be on time.
+f28b1973b0f	f	They demanded that the rule be changed.
+fe2287deb0a	f	I recommend that he not go alone.
+f41a0d5187c	f	She insisted that I stay.
+f55df79c647	f	I have a new autonomous vehicle.
+m219de2c60f	m	You mean the robot vacuum cleaner.
+f2c8ed00500	f	It navigates the whole flat by itself.
+m07ece0db1e	m	And you just sit on it?
+fe9d98ac89b	f	I supervise. It keeps bumping into the dog.
+m35f7617873	m	Is that a malfunction?
+f2ba7ff103a	f	No. I spent weeks calibrating it.
+febc9b6bbc2	f	skyline
+f6730b40dfc	f	glazing
+f2b40f031d4	f	cantilever
+f03cc05eac5	f	load-bearing
+f5a41e44bae	f	open-plan
+f93ac1a0050	f	landmark
+f1db7fe4475	f	blend in
+f57c8ddb090	f	brief
+ff138cedf3d	f	commission
+f627ddd6f0d	f	footprint
+f69c87797fd	f	insulation
+fc897db8b35	f	prefabricated
+f39c18a055d	f	vernacular
+faf0c433809	f	minimalist
+f5cb4c7a62a	f	brutalist
+f4768682bfb	f	controversial
+f72144530d5	f	eyesore
+fc635044546	f	iconic
+f29715c1826	f	spacious
+f9318bf6010	f	airy
+ffdda4cf1e8	f	ornate
+ff3605082b0	f	functional
+f2a84fb8c57	f	envision
+f25cbac594f	f	resemble
+f33d3f70dac	f	integrate
+fc7ab4d3660	f	reclaimed wood
+fc18b9d45ab	f	daylight
+f33d592791e	f	curved
+fa7529c5f9d	f	The building seems to float above the water.
+m8e191ca76f	m	Critics called it an eyesore; now it is a landmark.
+f4b952330a6	f	The architect envisioned a city without cars.
+m38e37c4649	m	It resembles a sail caught by the wind.
+f7133504ab9	f	Daylight reaches every corner of the library.
+me3f2f1c345	m	The walls are not load-bearing.
+fa3ae0e43ed	f	The house blends into the hillside.
+me318728179	m	Form follows function.
+f0bce455d7e	f	Were it not for the budget, it would be taller.
+mb238c54a5e	m	Its design sparked a heated debate.
+f3e649749b5	f	The spacious lobby is flooded with light.
+m2aa62ac2a9	m	Should you need a tour, just ask.
+fb3d2b610ac	f	Had I known, I would have come earlier.
+fab0198e8db	f	Should you have any questions, call me.
+f40d3a7f098	f	Were I you, I would accept.
+f8ff62a7c6c	f	But for her help, we would have lost.
+fc8fafbf0ba	f	Had he listened, this wouldn't have happened.
+fa9ebcee6c9	f	My building has no straight lines at all.
+mf2f40ffbbb	m	What does it resemble?
+f4621667017	f	A sleeping cat, seen from above.
+m97f0f4f1cb	m	Where is the entrance?
+fb3bee0427b	f	Under the tail. It is controversial, I admit.
+mbe2d43c6d2	m	Had you asked me, I would have advised against it.
+fc63eaa91ee	f	Great art always divides people.
+fe541224f17	f	empathy
+fc0b4957863	f	insightful
+f4e95058a32	f	brainstorm
+f6a76880257	f	iteration
+f9f454fd4e8	f	constraint
+f52b1b6e8f6	f	trade-off
+f6091029a21	f	stakeholder
+f899531e0f8	f	workflow
+f593b158c04	f	breakthrough
+f6bb57c7ed7	f	rough
+fedb56918f1	f	refine
+f93d4231575	f	tackle
+ff57e380694	f	discard
+fef8fe782bf	f	clarify
+f1b8ee344f0	f	overlook
+fe547d6bf9b	f	challenge an assumption
+f61ab64db00	f	narrow down
+fb236b19e73	f	come up with
+fb35c66f76b	f	think outside the box
+f33f333a0c9	f	user-friendly
+f6ea1d2b538	f	versatility
+f5735a53c9b	f	feasible
+fa7e05566f3	f	viable
+fc930857df9	f	desirable
+ff476109f39	f	ambiguous
+f6730f85c13	f	root cause
+fd0a2bc14be	f	trial and error
+fdfcb43ff4e	f	outcome
+f80ca8d8762	f	We came up with fifty ideas in an hour.
+m584c15539e	m	Fall in love with the problem, not the solution.
+f386d4ef0ae	f	Constraints often lead to better ideas.
+m06027aeda2	m	We may have overlooked the real cause.
+f1ac02ede79	f	It would seem that users prefer silence.
+m238b16f741	m	Let's narrow it down to three options.
+f678f247557	f	The first version is supposed to be rough.
+m1a344d8b4f	m	Every choice is a trade-off.
+fd1b9d97a3a	f	This could arguably be simplified.
+m545afbb149	m	They discarded the idea too early.
+f9f7986f893	f	Progress is mostly trial and error.
+m44dce31c86	m	The outcome exceeded our expectations.
+f0cb0454643	f	This might be the wrong approach.
+f223d7fb156	f	People tend to avoid change.
+f68f9f2ee74	f	It would appear that we are lost.
+f0862c446e8	f	He seems to have forgotten about it.
+f0e3482e36c	f	It is arguably the best film of the year.
+fd51ca76fa4	f	The problem: humans sleep too long at weekends.
+mca9589cd71	m	What is the root cause?
+f67e0d2c780	f	They seem to enjoy it.
+m508cc122cf	m	Idea one: sit on their face.
+f053c4ee378	f	Tried it. Partial success.
+mee8431888b	m	Idea two: push a glass off the shelf.
+faf74a7cfcb	f	Brilliant! Let's build a prototype.
+f1506f86956	f	masterpiece
+f49ba7ec67f	f	sculpture
+f7aa15835f0	f	canvas
+fbf0d88b092	f	exhibition
+f01ad63b4bc	f	brushstroke
+f98a374c2bd	f	still life
+fef90053007	f	self-portrait
+faa6af31d2a	f	perspective
+fec3ec33367	f	abstract
+f2b49374bb6	f	Impressionism
+f05c0fc89ea	f	Renaissance
+ff0741425e4	f	avant-garde
+fa51a018714	f	patron
+f103b953477	f	curator
+f054e9a8f38	f	forgery
+f0677209ba5	f	auction
+f602d9caf0b	f	depict
+f89acde5941	f	portray
+f90afb8c10d	f	reject
+fa2d4d7ee38	f	pioneer
+fa0d73f624f	f	vivid
+fe4b074a036	f	muted
+f4dad68295a	f	realistic
+f7885bf3a29	f	groundbreaking
+ff673fdc5a1	f	priceless
+fb5719e1f2a	f	acclaimed
+f4efd595d50	f	controversy
+f9b33046ed3	f	legacy
+f16efdf02c8	f	Van Gogh sold very few paintings in his lifetime.
+m6eed6c311b	m	The painting depicts a storm at sea.
+fa2a6ebd532	f	It took Leonardo years to finish the portrait.
+m21c5bbf41e	m	The Impressionists were rejected at first.
+f05bd051a97	f	The colours are vivid, whereas the faces are pale.
+me6e6068c73	m	The forgery fooled every expert.
+f11424564d0	f	Some consider it a masterpiece; others, a joke.
+ma04e8e86e8	m	The sculpture was carved from a single block.
+fcc5eedb31b	f	Perspective gives a painting its depth.
+ma1f0dc75f8	m	The exhibition runs until March.
+f94ef034665	f	Despite being priceless, it hung in a kitchen.
+m39324681c4	m	She was going to be a doctor, but she became a painter.
+f3c7bf80fde	f	He loves crowds, whereas I prefer silence.
+f2362893428	f	Unlike cats, dogs like water.
+fdeebb7b8a8	f	Despite being ill, she performed.
+ff69abfe825	f	She would later become famous.
+f8c38ab1495	f	We were going to leave, but it rained.
+ff8b8dcca2d	f	What does this painting depict?
+mc0f4036263	m	The loneliness of modern society.
+f27bbdbd923	f	It's a red dot.
+m6b6316a317	m	Unlike you, I see the whole story behind it.
+f7df866b2cd	f	Sir, that is the fire alarm button.
+m4589be1e9f	m	It is still the best work in the exhibition.
+ffe9fbe0bd6	f	ethics
+f00b32f658d	f	philosophy
+f91ef791ae4	f	conscience
+fb29400dad6	f	virtue
+f33228b5673	f	dilemma
+ff4475dac73	f	consequence
+f050d859cf6	f	justice
+f396019a1b1	f	free will
+f2a9079f503	f	meaning
+f21d093c04e	f	existence
+f7947e92e3c	f	reason
+f4163f69008	f	belief
+fa001cafb57	f	perception
+f1dd4642c1e	f	reality
+f93a66f4a0b	f	paradox
+f02e2565567	f	principle
+f41b2a346af	f	intention
+f7c0f68a84b	f	contradiction
+fbce5407840	f	question everything
+f3d7a034a83	f	justify
+f2761b9856f	f	contemplate
+f16dc172ec7	f	contradict
+f12d79c83bb	f	moral
+f1ab3d39121	f	subjective
+fd2dc873868	f	objective
+fc991d290b1	f	inevitable
+f0d8898fc6c	f	profound
+f3368f08298	f	to be honest
+f36c9bf2c5f	f	Is it ever right to lie?
+m067c358a81	m	The end does not justify the means.
+f9b60d853d5	f	There is no simple answer to this dilemma.
+m830e310cc3	m	I do believe that people can change.
+f17b0068baa	f	Beauty is subjective.
+m9d18296ae8	m	Doubt is the beginning of wisdom.
+fa2b9cf7071	f	If nobody hears it, does it make a sound?
+m0f897ef337	m	She acted according to her principles.
+f552ff30ed6	f	His words contradict his actions.
+m0b014c8096	m	He did warn us, to be fair.
+fa66b910cac	f	Some questions are worth asking anyway.
+m91f100f8c3	m	What matters is the intention behind it.
+f57fd3f2618	f	I do love this city!
+f2fc0a4b688	f	He did call, but nobody answered.
+f6689f9ff79	f	I don't like it. - Neither do I.
+f2ff1abc887	f	She runs faster than he does.
+f6fa30c9934	f	Will it rain? - I hope not.
+f5bbe9d360c	f	If a cup falls and nobody sees it, who is guilty?
+md6263b8810	m	You are.
+f85154fcf3e	f	But can you prove that the cup ever existed?
+m3335598cb0	m	I am holding its handle.
+fe0df97fb6e	f	Is it a handle, or merely your idea of a handle?
+m029b4a0d86	m	No dinner tonight.
+febf0721c91	f	And now philosophy becomes painful.
+f8ec4382b31	f	economy
+f0e45dbfb8c	f	inflation
+fdee6298ec7	f	recession
+f001517ee5d	f	currency
+fa95ef7c331	f	stock market
+f05fac94380	f	asset
+fb42f805d80	f	wealth
+f5ac8834cd9	f	poverty
+fff922d72a5	f	unemployment
+f75d837b4e7	f	consumption
+f5171340993	f	export
+f62fdfbd55d	f	import
+f551b672481	f	tariff
+fc072910f0d	f	monopoly
+f7cf99e2dd0	f	subsidy
+f91f3be3b7a	f	workforce
+ff9bffb278c	f	shortage
+f19277fe527	f	surplus
+f719e9a261a	f	soar
+f10b7f07db3	f	plummet
+ff7d80df038	f	boost
+fd1d5bc146a	f	scarce
+f0c69e7aaeb	f	steady
+fe2b3d29480	f	sharp decline
+fea98383dd7	f	stagnant
+ff28d55fbeb	f	cost of living
+fe483ae542c	f	interest rate
+fd49418365c	f	Prices have soared since last spring.
+mb0d3f9554f	m	There is a growing shortage of skilled workers.
+f8411ebb3e0	f	The rise in prices led to a fall in demand.
+mc08d576d8c	m	The currency plummeted overnight.
+f782f118f35	f	A weak currency boosts exports.
+mcea40d6cf3	m	The gap between rich and poor is widening.
+f917176c937	f	Shares fell sharply after the announcement.
+mb88cbb7dea	m	Monopolies tend to raise prices.
+f4b487dfc57	f	The economy is showing signs of recovery.
+m8af33daa3d	m	The cost of living keeps climbing.
+f82c6800656	f	What is scarce becomes valuable.
+m426763bc4c	m	The introduction of the tax was delayed.
+fe4f80fd14a	f	There was a sharp rise in prices.
+f33b703c1ec	f	The failure of the project surprised us.
+fd8dab38d57	f	Demand for houses is growing.
+f3daf1c7736	f	Sales fell slightly in May.
+f39cc00c207	f	The effect of the reform is unclear.
+f3f0c7be073	f	The fish market has collapsed!
+m31bbb1975e	m	What caused the crash?
+ff8f7b6f473	f	A sudden surplus of sardines.
+m0d895983dd	m	So prices plummeted?
+f5a64087ede	f	One sardine is now worth nothing.
+m8e7e623918	m	In that case, I am ready to help the economy.
+f2df1edb9a1	f	By buying?
+m6e7533a837	m	By eating.
+f7db5a2281c	f	negotiation
+fc38674fc5c	f	concession
+f60f59e2b54	f	deal
+f303190fa14	f	deadlock
+fb71b71b4dc	f	common ground
+fc482d28c02	f	counteroffer
+f481725cf5a	f	leverage
+f63fe27ced8	f	bottom line
+fa9296ef44f	f	persuasion
+f4429f68570	f	tone
+fa820fe7d4c	f	gesture
+fe6bacb0da0	f	tension
+f4f170d6a09	f	consensus
+f90f6baa250	f	settle for
+f237a117c40	f	back down
+f2f55daca0e	f	meet halfway
+fee9cac7972	f	stand one's ground
+fa216cde479	f	bring up
+f3ebdaad2b4	f	call off
+f6436dc7040	f	reluctant
+f7a0755faee	f	diplomatic
+f112ade0f45	f	persistent
+f410e5f4f25	f	mutual
+fcab5b6e0a6	f	acceptable
+fcc1b4d4ca1	f	tactful
+fe29a0972a1	f	win-win
+f259f044588	f	put forward
+f3bd39df50c	f	Could we meet halfway?
+m8772799d93	m	I see your point, but I have to disagree.
+f640df28c3f	f	The talks reached a deadlock.
+mbf2ebd5d8a	m	We were wondering if you could lower the price.
+f1dbbe72eb2	f	Neither side was willing to back down.
+m7b475bb728	m	Let me put it another way.
+f085b575cd7	f	It might be worth reconsidering the deadline.
+m1af32b7b71	m	We finally found common ground.
+f1907d53d96	f	With all due respect, that is not acceptable.
+m039447cce6	m	He settled for half the price.
+f6326dc6115	f	Would you be open to a compromise?
+m829c018544	m	The deal was called off at the last minute.
+fc6e3f3c89b	f	I was wondering if you could help me.
+f8544f1d436	f	I'm afraid that's not possible.
+f39edacd79c	f	Wouldn't it be better to wait?
+f9b9d6e3679	f	I'm not sure I agree with that.
+f454d994a57	f	Would you mind repeating that?
+f55896bbf1a	f	I was wondering if I could use the sofa tonight.
+m4246dda28c	m	I'm afraid that is out of the question.
+ffd20d5db19	f	Would you consider sharing it?
+mc41380e279	m	You may have the left corner.
+f99f44eea7f	f	The corner and a cushion.
+mdb0957bde2	m	The corner, no cushion, and you stop snoring.
+f8ace58d4e4	f	You drive a hard bargain, dog.
+fa21019ab28	f	evolution
+fbdc8e6790a	f	gene
+f454a46df2e	f	organism
+fe9dcba399c	f	predator
+f952054f3bc	f	prey
+f1da0e9a6c6	f	habitat
+f5b48c7908a	f	mammal
+f9e2f86633d	f	reptile
+f1a4e4a7cc4	f	insect
+f587cf1de4e	f	ancestor
+f8ed71c04a9	f	offspring
+f64c758cd37	f	adaptation
+ff03ba404af	f	survival
+fa07d95e6d4	f	ecosystem
+f22de9788db	f	mutation
+fbc5cdba9ae	f	bacteria
+f136c3cec4a	f	camouflage
+f40fe84e687	f	adapt
+fc28818d749	f	evolve
+f3e26d67509	f	inherit
+fe1fc5057de	f	reproduce
+f4a7256df95	f	thrive
+f8cf70a6643	f	hibernate
+f3c1338a4a4	f	nocturnal
+ffed175e9e1	f	domesticated
+fd1964f12ff	f	resilient
+ff622104b73	f	diverse
+f7d20e42499	f	remarkably
+f716b6f37a3	f	Cats were domesticated about ten thousand years ago.
+m6dc3855199	m	Octopuses have three hearts.
+f9380748ce9	f	The species has adapted to life in the dark.
+m1e91c80550	m	Whales evolved from land mammals.
+f154098e08b	f	Some frogs can survive being frozen.
+m9eeb18a200	m	Bats are the only mammals that can truly fly.
+f0b3c530029	f	It is camouflage that keeps them alive.
+mf0c9a2de0b	m	The offspring inherit genes from both parents.
+ff4c73793cf	f	Most wild cats are nocturnal hunters.
+m088583dc1d	m	Were bees to disappear, crops would suffer.
+fea9c63b31c	f	Life thrives even in boiling springs.
+m2de57929f3	m	The more diverse a forest, the more resilient it is.
+f8e6325ee7d	f	This whale is twice as long as a bus.
+f147034a803	f	It is by far the fastest animal on land.
+f0b0be2071a	f	Move as quietly as possible.
+f4bc1856e59	f	Dogs are nowhere near as independent as cats.
+f7607c5c401	f	The male is slightly larger than the female.
+f1c8a7ba063	f	I am the descendant of lions.
+m46efb0b280	m	Technically, you share a common ancestor.
+f29c9204469	f	Hunting is in my genes.
+mf997e9fab3	m	Then catch that fly.
+f9061107f66	f	I evolved beyond flies.
+m8434eca041	m	You ran away from it yesterday.
+f979feabb05	f	It was a survival strategy.
+fcaee3e9d54	f	novel
+f0fee558eeb	f	plot
+fec62dcc77b	f	narrator
+f533a8ff056	f	protagonist
+fb231b8df0a	f	metaphor
+f5f55c737fd	f	irony
+f09d4c7f101	f	chapter
+fd6df1ab7ac	f	setting
+fdc151a5a2b	f	theme
+f0e23246b5c	f	poetry
+f9e8eb67d31	f	fiction
+fbf7d7e82b9	f	biography
+f76e09adbed	f	bestseller
+fd84b8620dc	f	twist
+fe36fe62297	f	cliché
+f4f9a4ff87d	f	manuscript
+f0b7cec9c67	f	reviewer
+f101d07fbd3	f	foreshadow
+f1e0eecbd5c	f	unfold
+fac490049aa	f	captivate
+f8f6568c896	f	imply
+fbbdbbb2cd9	f	fictional
+f468df1d3eb	f	gripping
+f94d08d6a07	f	vague
+fab61a678fa	f	tragic
+f1d0f040f83	f	witty
+f2cb21fba47	f	page-turner
+fecbde4895d	f	open to interpretation
+f826828fb60	f	The story unfolds in a small seaside town.
+me7f3ecc540	m	I couldn't put the book down.
+f50b3a08796	f	The narrator is not to be trusted.
+m245fabbd4f	m	The twist at the end took me by surprise.
+f38c454e7d5	f	What the author implies is left unsaid.
+mab29b74bd6	m	The ending is open to interpretation.
+fb9ddf5d45e	f	Having read it twice, I still don't get it.
+m2e8d3bdc52	m	The dialogue is witty and fast.
+f6d464216ea	f	It reads as if it were written yesterday.
+m4abe8d1cdb	m	The first chapter drags a little.
+fe27711d63b	f	She spoke as though nothing had happened.
+m3245f47065	m	The novel was turned into a film.
+f596e1019df	f	He spends money as if he were a millionaire.
+f1b6027d0b0	f	She looked as though she had seen a ghost.
+f1a7961c078	f	It looks as if it's going to snow.
+f8b33f48b04	f	He treats me as if I were a child.
+f89ec62f086	f	Having read the book, I watched the film.
+ff47bc6f62b	f	I'm writing a novel about my life.
+m2b527ac1be	m	What is the plot?
+ffc40342528	f	Chapter one: I sleep. Chapter two: I eat.
+m8015ed495b	m	Is there a twist?
+ff220f802c0	f	In chapter nine the bowl is empty.
+mf252ed861e	m	How tragic! And how does it end?
+f2ac66ed2a1	f	The ending is open. Like the fridge.
+f0fb8ed2960	f	screenplay
+fcb840f5948	f	casting
+f894d8871c1	f	rehearse
+f53bd7d992e	f	take
+f65c10dc354	f	set
+fff272e2836	f	prop
+fb6b67dbdcf	f	stunt
+fbc36fc418c	f	stunt double
+f02dc74e93d	f	special effects
+f1510971f87	f	soundproof
+f1d83d4cc1d	f	premiere
+fe3ef4f041a	f	box office
+f692c8a2b50	f	sequel
+f9c0f8c4ad8	f	trailer
+f3c0b6b5f1e	f	subtitles
+fd047433a11	f	dubbing
+fb4c69f3cd6	f	close-up
+f3a6f4d98ce	f	background actor
+f833fe628a4	f	cinematography
+f3ab79a0952	f	improvise
+f0ad3a580a3	f	shoot on location
+f8fc1384dab	f	cut a scene
+feef14a2483	f	steal the show
+fbb4ee4051e	f	flop
+f45c052c401	f	overrated
+f384c7a7eec	f	underrated
+f81f2b7a791	f	low-budget
+f00843495f6	f	award-winning
+f5f88f2e2fc	f	The scene was shot in a single take.
+m37a645308b	m	He does all his own stunts.
+f06fb69ff4f	f	The cat stole the show.
+mb4281e39ce	m	The sequel is nowhere near as good.
+fa127212b19	f	The film flopped at the box office.
+m0425b8e7f4	m	Most of the dialogue was improvised.
+ff190129594	f	I prefer subtitles to dubbing.
+mdfd8f0be71	m	They cut my favourite scene.
+ff138156cd5	f	It is a low-budget film with great acting.
+m68c6fde795	m	The whole thing was filmed in a car park.
+f06ecee468a	f	Had it not been for the music, I'd have fallen asleep.
+m5e1255006e	m	The trailer gives away the ending.
+f61c2dcbe21	f	I don't need a big bag, just a small one.
+f231c80ac08	f	You don't have to come if you don't want to.
+fb7420a3a18	f	She asked me to wait, and I did so.
+f98dba5a822	f	These shoes are better than the red ones.
+fbff40dd2bf	f	Tea or coffee? I prefer the latter.
+f6f3176d2f8	f	Scene five, take twenty. Action!
+ma97ebeed8f	m	"I will never leave you, Maria!"
+f72db53956b	f	Cut! The cat has left again.
+m81f508eedf	m	He was supposed to sit on my lap.
+f8a52a8d9a5	f	He is an artist. He improvises.
+mb77128f726	m	He is eating the props!
+ff8b711f253	f	Keep rolling! This is brilliant.
+fb5da25e0cd	f	emission
+fb011d16635	f	carbon footprint
+fe0696a2efd	f	fossil fuel
+fab4ab3059a	f	greenhouse effect
+f28d0aa13eb	f	nuclear power
+ff3c543ad5f	f	grid
+f010f1bf8aa	f	battery storage
+fcca6ff5ca0	f	deforestation
+f2265c60667	f	biodiversity
+feee3afcf4f	f	awareness
+f9f00fad98b	f	policy
+f700d1460e3	f	initiative
+fda9c4808fb	f	urgency
+f503ab04b1b	f	scarcity
+f56bf8ae82a	f	transition
+fa9a581005e	f	impact
+f6d808aeae0	f	tackle climate change
+f983a768ebd	f	phase out
+febd442e954	f	run out of
+f70361f8153	f	cut down on
+f0baefbb983	f	cope with
+f77d24a96cf	f	deplete
+fe65790677f	f	mitigate
+f54572a7689	f	irreversible
+f10a67fbbea	f	drastic
+f47ae49c66e	f	eco-friendly
+f09dd18284e	f	far-reaching
+fc1805af99e	f	in the long run
+f68ab3a9f86	f	We are running out of time.
+m96354667c0	m	In the long run, clean energy pays off.
+f0f87ac746e	f	Some changes may already be irreversible.
+mf0781351ec	m	Coal is being phased out in many countries.
+f55b653252b	f	Drastic measures are rarely popular.
+m518bcd8679	m	The reform had far-reaching consequences.
+f07c29333ff	f	Moreover, the cost of solar power has fallen.
+m8c3b7c3e66	m	Cities must learn to cope with heat.
+f74b7a38484	f	The impact on wildlife is hard to measure.
+m8cd221ee93	m	Storing energy is harder than producing it.
+f54c8d066cd	f	Raising awareness is only the first step.
+m753721a8ca	m	Nevertheless, there are reasons for hope.
+fa33a6d5201	f	It is costly. Nevertheless, it works.
+f8a0e16fa24	f	It is cheap. Moreover, it is safe.
+f4714faccba	f	The road was closed. As a result, we were late.
+fc5dfe3d06a	f	We need rules, in other words, a plan.
+ff2b5731789	f	That said, I still like the idea.
+f14728ae5f2	f	I have reduced my carbon footprint.
+mf4599e82b4	m	How did you manage that?
+fd8c2132c2e	f	I stopped moving.
+m0da38be42e	m	At all?
+f3755b59035	f	Eighteen hours a day. In the long run, it adds up.
+m77988a00f5	m	And the radiator you sleep on?
+f2935389090	f	Nobody is perfect.
+f4927c125a8	f	piece of cake
+fcfef9a1edc	f	break the ice
+f2c028d235f	f	hit the nail on the head
+fb148948130	f	once in a blue moon
+f9eb6e51007	f	under the weather
+fc6b1138e7e	f	cost an arm and a leg
+fd2a410766d	f	let the cat out of the bag
+fa7d5a9b1a5	f	kill two birds with one stone
+fd8cd9a21d2	f	bite off more than you can chew
+f8f09ec9d1a	f	call it a day
+ffbe8e28d29	f	get cold feet
+f69c0dbf066	f	pull someone's leg
+f42ebeda7a4	f	sit on the fence
+f127d1628a9	f	the last straw
+fd68ba773bf	f	miss the boat
+fd8786f602f	f	spill the beans
+fd29befa848	f	on the same page
+f3de43530c4	f	cut corners
+f7241240125	f	think on your feet
+f7f63751f24	f	rain cats and dogs
+fee655c2e07	f	by heart
+f305870c774	f	out of the blue
+f7db58bd103	f	beat around the bush
+f1c15bc371f	f	keep an eye on
+f922b240596	f	in hot water
+f9469110604	f	a blessing in disguise
+fe81cc55d07	f	easier said than done
+fe370b4a84f	f	so far so good
+f9d81a2678f	f	The exam was a piece of cake.
+m14af328c5a	m	Let's call it a day.
+fffffef7308	f	You hit the nail on the head.
+maf8092ca30	m	He told a joke to break the ice.
+fc86cda2088	f	It's raining cats and dogs.
+mad73c9173f	m	I'm feeling a bit under the weather.
+fdf883aaa2a	f	Stop beating around the bush.
+m5db1ea815f	m	She called me out of the blue.
+f7c504cf0f4	f	That watch cost him an arm and a leg.
+mef64d211ef	m	I think he's pulling your leg.
+f50b6c0bb5a	f	Losing that job was a blessing in disguise.
+mf80ad9a8aa	m	We need to be on the same page.
+fbc66672756	f	The test was a piece of cake.
+f0d7e45bb89	f	We killed two birds with one stone.
+f65d6e0a3ee	f	I only see him once in a blue moon.
+fc3e19bb47a	f	He got cold feet before the wedding.
+faa6428d50c	f	Could you keep an eye on my bag?
+f1b026c185b	f	Who let the cat out of the bag?
+m78d01a34be	m	Not me! I never put cats in bags.
+f54812bd644	f	It means someone told the secret.
+me6ae31f3f2	m	Then why involve the cat?
+f495cfda7de	f	It's just an idiom.
+m390513d59a	m	And "raining cats and dogs"? Is anyone hurt?
+f78777ac332	f	English is a cruel language.
+fe4c8d951f1	f	presentation
+ff568346ad7	f	stage fright
+f1b3ac14a07	f	eye contact
+fb1e0fc4846	f	body language
+fe75e1be665	f	slide
+fa39620d5a9	f	handout
+f88d1450062	f	keynote
+fe57362d579	f	outline
+fef8d29955a	f	pause
+f8a0e8e91da	f	anecdote
+fc9f87aa52d	f	punchline
+f8a74aebe8f	f	takeaway
+fa365703f7b	f	rehearse aloud
+fc662180230	f	address
+fa71b3683c5	f	emphasize
+fe7e5cb2f5e	f	summarize
+f96242a9332	f	engage the audience
+f1b50fd1ab6	f	get across
+fd556bec86d	f	digress
+ff6059ac264	f	concise
+fb7ae978b3c	f	articulate
+f9c060d094e	f	monotonous
+f2bf274e6ec	f	compelling
+fd2c26414c3	f	eloquent
+f54c310fe65	f	off the cuff
+f61d21a48bc	f	to sum up
+f01f32ed501	f	without further ado
+fcb69fdce37	f	Today I'd like to talk about silence.
+m9b9d759454	m	Let me start with a short story.
+f98f6933da9	f	This brings me to my next point.
+m3dc29c8592	m	Don't read from your slides.
+fe57f194867	f	A pause is stronger than a shout.
+m4a72f2f1eb	m	To sum up, less is more.
+fe5ca052b71	f	Thank you for your attention. Any questions?
+mbea6ddfa8b	m	He got his message across in two minutes.
+f524aad8d50	f	I'd like to draw your attention to this graph.
+m8d2b8685d3	m	She spoke off the cuff for an hour.
+f23fab666c1	f	Imagine a world without music.
+ma5ad4ba50f	m	As I mentioned earlier, timing is everything.
+ffed6489996	f	Let me start with a question.
+ff0817277d6	f	To sum up, we need more time.
+fc1d9d9425f	f	I'd like to draw your attention to this.
+f9d5f7b05ab	f	As I mentioned earlier, it is free.
+fd5f71c7c26	f	Ladies and gentlemen, without further ado...
+ma567d8ff45	m	He has been standing silent for five minutes.
+f1aabe0553c	f	It is a powerful pause.
+m8745e8fae1	m	His eyes are closed.
+f39e60c45a6	f	He is concentrating.
+m82c16b3fe1	m	He is snoring into the microphone.
+feedb239c75	f	Still the best talk of the day.
+f52659b4567	f	chronicle
+fd7d4ce8b2d	f	kingdom
+f5f55d09a51	f	ruler
+f371c5e9706	f	siege
+fb73730cf34	f	alliance
+ffa4572b8a2	f	betrayal
+f66435385d0	f	treasure
+f843e93f6d9	f	expedition
+fd0b5d17516	f	ruins
+fa4097e080c	f	legend
+f9a98cc3845	f	quest for
+fa50ab1105a	f	outpost
+f3f6e0f3fa2	f	fortification
+fe12c968219	f	ambush
+f9c1a3830ec	f	downfall
+f281f09155c	f	era
+f8618c3cdee	f	found a city
+f21b9dd7be0	f	flourish
+fd9fe20330a	f	conquer
+f325d4882db	f	wander
+f6c70759552	f	vanish
+f38ae7b2542	f	unearth
+ff930859e30	f	abandon
+fa25e5e573a	f	long-forgotten
+fc53d4e282d	f	mighty
+f55b2d25631	f	desolate
+f5865020fca	f	eventually
+f6c246f4b3e	f	meanwhile
+f632b34b6a4	f	The kingdom had flourished for a hundred days before the siege.
+md83398bee7	m	Little did they know that the ruins were a trap.
+fcc500e20a8	f	Meanwhile, the miners unearthed something strange.
+mf63a1f6243	m	No sooner had we lit the torch than it vanished.
+fead5dc51f8	f	The city was eventually abandoned.
+mb3c5f0022b	m	Legend has it that a cat still guards the gate.
+f7b0107b327	f	Betrayed by his allies, the ruler fled.
+m931f59752f	m	Their mighty walls could not stop the water.
+f7d6b80b327	f	After weeks of wandering, we saw a light.
+mdd798a544b	m	What had been a village was now a crater.
+f35d2ef70ec	f	Nobody has been seen there since.
+ma3cfe93412	m	And so a new era began.
+fc2be9b907b	f	The sun was setting when the horns sounded.
+fa9d7a41142	f	No sooner had we arrived than it exploded.
+ff59514d8fb	f	Little did he know what awaited him.
+f6b661eb540	f	They had built the wall long before the war.
+f3f2b44367a	f	We eventually found the treasure after a year.
+fa14087b2fd	f	Long ago, a cat guarded these gates.
+mff7bff16fc	m	Was he brave?
+f8db8e1888c	f	He slept through three sieges.
+m1bd6e2df95	m	Then why was he famous?
+f78d1b1ecf8	f	Creepers were afraid to come near him.
+m09067c511b	m	So he saved the kingdom by sleeping.
+f887f10ae5e	f	Heroes choose their own methods.
+f80a9a73f81	f	slim
+f689b8c7e6c	f	skinny
+f2be5329f5a	f	thrifty
+f5115e200ec	f	stingy
+f5b0d5e35f2	f	assertive
+f6da8385807	f	pushy
+f9a541aad19	f	childlike
+f1ba720cee7	f	childish
+fd340949e97	f	firm
+ff71b3de265	f	pig-headed
+f72731fe14b	f	inquisitive
+fdab0613e59	f	nosy
+f6a32bbb348	f	aroma
+f67bf02564d	f	stench
+f0a6ca81d30	f	glance
+fbdd9b993f6	f	stare
+f44de0db025	f	peek
+f7d0e828eb7	f	gaze
+fcfb5f4019f	f	giggle
+f8d916ecde8	f	chuckle
+ff48cea4a17	f	roar with laughter
+f486b5354ca	f	stroll
+fec5a7e7c5c	f	trudge
+f0d9354b098	f	tiptoe
+f4a02811030	f	whisper
+f9a295ab2e8	f	mumble
+f8eeaefa73d	f	connotation
+f37877ea87f	f	understatement
+fe7c2d153d1	f	He is not stingy, he is thrifty.
+m0ede7762cb	m	There is a fine line between firm and pig-headed.
+f3d1005b377	f	She gave me a quick glance and looked away.
+m143f30b3db	m	We strolled along the river until sunset.
+f361e2394e3	f	He trudged home through the snow.
+md91dabacb0	m	Calling it a success would be an understatement.
+f2091fcf770	f	Don't stare at people, it's rude.
+m2170574176	m	The word carries a negative connotation.
+ff523267a98	f	She tiptoed past the sleeping dog.
+m9ff638fa04	m	He mumbled something and left.
+fde449555c8	f	The aroma of coffee filled the flat.
+m4a863cb3e9	m	Curious is one thing, nosy is quite another.
+f1f2f9e0b75	f	We had heavy rain all night.
+f54ae1d37ad	f	I'd like a cup of strong tea.
+f2a82f75422	f	She made a terrible mistake.
+fd0e5367477	f	They reached a unanimous decision.
+fea92ca6021	f	He is a heavy sleeper: nothing wakes him.
+f5db98ee8b2	f	You look skinny today.
+m9b30e29ab5	m	I beg your pardon?
+fe452b70cb4	f	I mean thin.
+m624fb210c9	m	Try again.
+f9af0336873	f	Slim! Elegant! Aerodynamic!
+mfd30cba4c6	m	Better. You were one word away from the garden.
+ff80fb4a2e2	f	Synonyms are a minefield.
+f348e767041	f	thesis
+f777d83786b	f	abstract of a paper
+f14e1083ffa	f	citation
+faa2f696fe0	f	peer review
+ff99663735e	f	framework of theory
+f298211e609	f	literature review
+f89ef09000d	f	footnote
+f44c728c90d	f	premise
+f7eff7f2de5	f	counterargument
+f2457e0c6c0	f	findings
+fae0b636f3a	f	limitation
+f3ebe8a53e4	f	discrepancy
+fb67a1eb546	f	substantiate
+f3411327ba8	f	refute
+fa5cf1266ba	f	hypothesize
+fe707f07ff7	f	elaborate on
+f0924da42c2	f	pertain to
+f0293238be0	f	constitute
+f28dd98617d	f	yield results
+f71e28e86ee	f	account for
+fdf21659070	f	plausible
+f031a205b77	f	empirical
+f5e62d298da	f	inconclusive
+f70fc1f770c	f	rigorous
+fef77b751e9	f	albeit
+faf9e3b8bc2	f	hence
+f6e76a4e5f5	f	thereby
+fadd13cce19	f	in light of
+f76615474a8	f	The findings are plausible, albeit preliminary.
+mcdd6428521	m	This paper examines the causes of insomnia in cats.
+f709e15825c	f	The evidence remains inconclusive.
+mf070d14582	m	Two factors account for the discrepancy.
+f8cdb74f031	f	The hypothesis has yet to be tested.
+mafdff4ab54	m	In light of these results, the theory was revised.
+f80df92301f	f	The author fails to substantiate his claims.
+m3381167e5a	m	Further research is needed.
+f9884979b26	f	The experiment yielded unexpected results.
+mbdf53f808a	m	It can be argued that silence is a form of speech.
+f4060e514f5	f	This, in turn, raises another question.
+mcbe6217903	m	The premise is sound, but the conclusion is not.
+f0f1aac20b1	f	The cure has yet to be found.
+f26f89c9007	f	The results suggest a link between the two.
+fd288c852eb	f	The method is slow, albeit reliable.
+febbbbb26d3	f	Three factors account for the change.
+fb5aeac633e	f	The sample was small, hence the uncertainty.
+fc4d02ca846	f	The title of my thesis is "On the Emptiness of Bowls".
+m7ef0bbbebc	m	What is your main finding?
+fc70a201fef	f	A half-full bowl is, in effect, empty.
+m3be1bab70a	m	Is there empirical evidence?
+fed2e1a70b4	f	I shouted at four in the morning for six years.
+md15ddcfc3f	m	And the results?
+f616dd38db9	f	Inconclusive. The bowl was refilled every time.
+ff915e10481	f	correspondence
+fdc00fa84dc	f	recipient
+f1625e5edf7	f	attachment
+f61835f9360	f	enquiry
+f4f6c0a36ad	f	acknowledge
+f0e2c001348	f	follow up on
+f7396636f24	f	at your earliest convenience
+f883846e3cc	f	with regard to
+f3082878b22	f	on behalf of
+f4975067916	f	further to
+fbb8ca31025	f	please find attached
+fb2ab22d76d	f	I look forward to
+fad11a9262f	f	Yours sincerely
+f6f48361283	f	Dear Sir or Madam
+f24f0bb2122	f	prompt reply
+f1637b3b5ec	f	outstanding issue
+f85a71acd19	f	inconvenience
+ff6a2729caf	f	clarification
+f35747d13dc	f	proceed
+fcdbd03bc39	f	postpone
+fb021df7168	f	reschedule
+f600f311cf3	f	attend
+f1353195790	f	enclose
+f4f08301dcb	f	notify
+fa8ebdee172	f	tentative
+fba2fff4051	f	overdue
+f2d4ffe3d52	f	touch base
+fbdc30de36b	f	loop in
+fd6830f8397	f	Please find attached the updated schedule.
+mddad0372b1	m	I am writing with regard to your enquiry.
+f5441112b86	f	We apologize for any inconvenience caused.
+m86142578d2	m	I look forward to hearing from you.
+fc65d5b4933	f	Could you please clarify the second point?
+m6aa6e0a380	m	Just following up on my previous email.
+f52f1c7f55d	f	Kindly confirm receipt of this letter.
+m8692667b1b	m	The meeting has been postponed until further notice.
+f21c92bcfe5	f	I am writing on behalf of my colleagues.
+m059431f14e	m	Please let me know if you have any questions.
+f240979513b	f	Your invoice is two weeks overdue.
+mef293a65f3	m	I'll loop in our designer.
+f86142578d2	f	I look forward to hearing from you.
+fb117b6c2f3	f	We regret to inform you that the event is cancelled.
+f5aa13c8049	f	Please find attached the report.
+f15ef96837a	f	We require your signature.
+ff7101deb90	f	I am writing with regard to your letter.
+fe932f68855	f	Dear Sir or Madam, I am writing to complain.
+mc05d3cdf7b	m	About what?
+f09e6d6d18c	f	On Tuesday, my dinner was served four minutes late.
+m5601dda3f0	m	I live here. You can just tell me.
+f54d2a494db	f	I require a written apology and a tuna.
+m91f5e860a8	m	Yours sincerely, the human.
+f69eb03e565	f	The tuna, please, at your earliest convenience.
+fe006d6773a	f	sarcasm
+f505475f06e	f	pun
+f103acf7c3d	f	deadpan
+fd502391dbc	f	exaggeration
+f3b4f785c9d	f	self-deprecating
+fc86ae21054	f	tongue-in-cheek
+f8c6a7c62f7	f	wordplay
+f48531bba13	f	satire
+fc8c576561b	f	parody
+fc51b51e73e	f	absurd
+f981a7d7069	f	hilarious
+fb8b5e11db4	f	dry humour
+f6d586f06a8	f	inside joke
+f9d67e2d587	f	tease
+f475e81e79c	f	mock
+f28a349bbec	f	ridicule
+fa11b9c09f5	f	witticism
+f5110aa76eb	f	bluntly
+f407e3d0c83	f	just what I needed
+f97b7aebc6d	f	tell me about it
+f23f5831d81	f	big deal
+fe04d282126	f	no kidding
+f37066ddedc	f	as if
+fb278ddcb2b	f	not exactly
+f85b76e10a9	f	fair enough
+fcaa9d2f8af	f	I couldn't care less
+ff8e38445c0	f	get the joke
+f0277c7fc4d	f	take with a pinch of salt
+f1761bcacef	f	Oh great, just what I needed.
+md60e3489a9	m	He's not exactly a genius.
+fcb3be2547f	f	Take his stories with a pinch of salt.
+m2d8a1a4d9d	m	She said it with a completely straight face.
+f74b8bb2a7b	f	That went well, didn't it?
+mbf79a6cedb	m	I couldn't care less about the rules.
+f5037801b7c	f	Tell me about it! I've been waiting for an hour.
+m4cf15c1922	m	The remark was meant to be tongue-in-cheek.
+f53a3f5a920	f	It's an inside joke, you had to be there.
+m18a19df25d	m	He has a very dry sense of humour.
+fbfa634a419	f	Nice parking. Did you need all three spaces?
+mba4a50e7a2	m	I was joking, obviously.
+fc1cc630bba	f	You know him, don't you?
+f6d82d0f0de	f	It isn't yours, is it?
+fd88d7ecc44	f	Let's start, shall we?
+fb7872a5b1b	f	I'm right, aren't I?
+fa8678a57d3	f	Nobody was hurt, were they?
+fb3d7a07ae0	f	You broke my favourite mug. Well done.
+mc7c408ee4d	m	Thank you! I practised a lot.
+ff49d228b32	f	That was sarcasm.
+m9e17d11dbb	m	And the slow applause?
+fdb8fce9ad2	f	Also sarcasm.
+m964d587fae	m	Then my purring is sarcasm too.
+f35878b3844	f	Fair enough.
+fe1a465e4d3	f	mate
+fca07d32505	f	cheers
+f6a3ab08e32	f	gonna
+f38ed7d5bcd	f	wanna
+f5fd7897185	f	kinda
+f2e0f03b8ba	f	dunno
+f27c6a93826	f	chill out
+f1b537010d6	f	hang out
+f4d543c7338	f	freak out
+f60855afd6e	f	screw up
+f87cd0c0f4f	f	nail it
+f9b9bd63b1a	f	ditch
+fd601996f8a	f	be into
+f03d67c263c	f	awesome
+f78dc6115a7	f	cringe
+fa8bb95661a	f	dodgy
+f60a3914a0d	f	knackered
+f9d1e41bcdc	f	gutted
+f04e47c645b	f	skint
+fa45cfe254e	f	bloke
+f483f112c68	f	no worries
+f1e9e6b59d6	f	my bad
+f2fe634d706	f	fancy
+f996ba4a8f1	f	what's up
+f84fa1bbaf1	f	sort of
+f2c01adf8d0	f	you know what I mean
+fd869db7fe6	f	whatever
+fade63100bd	f	for real
+f688e8e2407	f	I'm gonna grab a coffee. Wanna come?
+mc83a8d7bc5	m	Sorry, my bad.
+feeae1d96cc	f	You absolutely nailed it!
+m45bbd7dd79	m	I'm knackered after that match.
+fa7f2485550	f	Do you fancy a cup of tea?
+m35677dceb2	m	Don't freak out, but there's a spider.
+f762623dc7d	f	We were just hanging out at Tom's.
+m7dfbefdd09	m	That website looks a bit dodgy.
+f3e66bf949b	f	I'm totally into old synths lately.
+mc31b778992	m	He was gutted when they lost.
+f55343c233f	f	I kinda like it, to be honest.
+mf4b42edfb0	m	No worries, mate.
+fe89bf08943	f	We're gonna be late.
+f8f96bbc489	f	Do you wanna dance?
+fdfaac957ca	f	I've gotta go now.
+fa348ae2a60	f	I'm really into photography.
+f0884c78ff4	f	You screwed up again!
+fbea5e7c344	f	What's up, mate? Fancy hanging out?
+m5cecf5dcc1	m	Can't, I'm knackered.
+ff712fb35cd	f	What have you been up to?
+m3ddf290ecf	m	Slept. Then ate. Then slept again.
+f22415104e2	f	Sounds rough.
+m953a127fec	m	You have no idea. I'm gonna need a nap.
+fb85f0b0e9f	f	No worries. See ya!
+fce2d18b987	f	lorry
+f1038345ecc	f	queue
+f5ab860616d	f	biscuit
+f1247eb8f56	f	chips
+f7be55eb684	f	crisps
+fd5360d9be8	f	elevator
+f2cdbffdcae	f	apartment
+f59c826fc85	f	cookie
+f684b25ff4a	f	gas station
+f59f947e561	f	sidewalk
+fb26e5ebda1	f	subway
+f18c0f10318	f	vacation
+fc52888225c	f	fall
+f6aa460340b	f	trash
+f506227fcb1	f	sweater
+f54053a7af8	f	jumper
+fc87c5d8a42	f	trainers
+fd3cf9f50fa	f	sneakers
+f477c1c920a	f	petrol
+f386a231f3d	f	rubber
+ffc9b753ff7	f	torch light
+feb40cd09ff	f	flashlight
+fd803e9bd4c	f	fortnight
+f59813f202d	f	ground floor
+f50f8438e2e	f	accent
+f54095087a8	f	dialect
+f0a0fa67cbe	f	pronunciation
+fd3c00bb4e1	f	spelling
+ffd85685145	f	The British queue; Americans stand in line.
+md911f8c8ac	m	What Londoners call a lift is an elevator in New York.
+f90d71d0228	f	In Britain the first floor is above the ground floor.
+m051b3ac77d	m	Colour loses its u when it crosses the ocean.
+f4fdccaa258	f	I'll be back in a fortnight.
+m8925f5f803	m	Football or soccer? It depends on where you are.
+f49b6c20d16	f	She picked up an American accent in a year.
+m74ae3609ac	m	The spelling differs, but the meaning is the same.
+ffbdef164a9	f	Ask for chips in Texas and you'll get crisps.
+m3bf0184074	m	He has just eaten, says London; he just ate, says Boston.
+f7c05212086	f	Both versions are correct.
+m2caad8e9b3	m	Pick one spelling and stick to it.
+fff789c8a3d	f	In London you live in a flat.
+f5e38c7020c	f	Americans take the elevator to the top floor.
+f4bcb1174f2	f	A British driver buys petrol.
+fb117dede69	f	In New York you walk on the sidewalk.
+f1d40b1a554	f	British spelling: centre.
+f370c43c9a0	f	Would you like a biscuit, old chap?
+m4f34222c4e	m	You mean a cookie, dude?
+f366aa5a5b6	f	It is by the lift, on the ground floor.
+m18259a718f	m	By the elevator, on the first floor. Got it.
+ffacb93ac91	f	We speak the same language, don't we?
+m9c0e372cb4	m	Meow.
+f4a484117f9	f	Finally, something we both understand.
+fcb6c38de3f	f	critic
+fe08906a1e0	f	critique
+f332819a023	f	pacing
+f1e21474598	f	execution
+fde82c3c7b5	f	premise of a story
+f688e06edfc	f	nuanced
+f5d851cbc6e	f	half-baked
+fbdcd90a186	f	far-fetched
+f1c8ac8d97a	f	derivative
+fb61f950b59	f	thought-provoking
+f5f10c1375e	f	heart-warming
+f254ed7b8d9	f	predictable
+f043714d75f	f	lacklustre
+fffdec6422f	f	breathtaking
+f54c4f31b22	f	tedious
+fef316ca77c	f	flawless
+f02c8381595	f	underwhelming
+faaf5ec0700	f	live up to
+fa9dc287c50	f	fall flat
+fd56fdc8cfe	f	resonate with
+fdab5a4bf8f	f	fall short of
+fa24174c03c	f	stand the test of time
+f71a35510df	f	hit-and-miss
+f4f3f5e76fe	f	a must-see
+fe93c050b67	f	to its credit
+f0de5f77952	f	at its core
+f4543524f74	f	shortcoming
+fffc3f191ea	f	merit
+fb6575865f6	f	The film doesn't live up to the hype.
+m3f76f7428f	m	The premise is brilliant; the execution, less so.
+fe9f6e45035	f	To its credit, the game never feels tedious.
+mad80306ad8	m	The jokes fall flat in the second half.
+fd5415f5ded	f	It is thought-provoking without being pretentious.
+mf2d1d61438	m	The plot is far-fetched, but who cares?
+f3389199d41	f	Its flaws are part of its charm.
+m50bad5ea8a	m	The final scene is simply breathtaking.
+f8e67e52ca2	f	The album is a bit hit-and-miss.
+m97794254c6	m	At its core, it is a story about loneliness.
+f989298e777	f	I wanted to love it, but I couldn't.
+m536fa7023d	m	It will stand the test of time.
+f438557cfed	f	Beautiful as it is, the film is empty.
+f6801e4218e	f	However hard I tried, I couldn't finish it.
+fa05ac68212	f	The show was anything but boring.
+fb82205d359	f	It fails to live up to expectations.
+f2408364825	f	What it lacks in plot, it makes up for in style.
+f6499ace1df	f	I have reviewed your new cat food.
+m501afc8d16	m	And what is the verdict?
+f117b798b60	f	The premise is promising: salmon.
+m184eb63a90	m	Thank you!
+f9532e1e54a	f	The execution, however, is underwhelming.
+m1296721300	m	But the bowl is completely empty.
+fbe1de6cef1	f	I had to be thorough.
+f4c5c891f8e	f	clause
+fcf7a5bd019	f	liability
+ffab2acf8c5	f	breach of contract
+f9b45e625e9	f	terms and conditions
+fe261fbd24a	f	terminate
+fe9cede9b80	f	void
+f4a9fb8d929	f	binding
+f5ba83b5668	f	hereby
+f0e61d311ba	f	henceforth
+f2da33edd1e	f	notwithstanding
+fc98329dcc4	f	shall
+fd8d8e866fb	f	null and void
+f922a4edb6c	f	in the event of
+fe8a676ae68	f	provided that
+f18cffff3f5	f	entitle
+f470101b255	f	comply with
+f03e03646c5	f	waive
+f3ff7e0af1f	f	compensate
+f20dda04ba8	f	expire
+fcc352edb92	f	amend
+fba01b57a9d	f	stipulate
+fe06b722cd5	f	fine print
+fff439f9fb5	f	loophole in a contract
+ffab5f62863	f	signature
+fb455c27cd4	f	negotiable
+fbec262808f	f	valid
+fcfc878b436	f	dispute
+fd10b9ebc87	f	Always read the fine print.
+ma8884988f2	m	This agreement is legally binding.
+f24c33583a3	f	The tenant shall pay on the first of each month.
+mf39fdbabb2	m	Either party may terminate the contract.
+f1cd0807fb4	f	The offer is valid until Friday.
+me7feb518b8	m	In the event of fire, leave the building.
+fe53ff50c61	f	The salary is negotiable.
+mcd5f5fb549	m	You are entitled to a full refund.
+f7844dc1a1d	f	Failure to comply may result in a fine.
+m5fdd38d45d	m	The licence expires in June.
+f6fede5bf72	f	Without a signature it is null and void.
+m6c70a57c1d	m	Clause seven contradicts clause three.
+f2a6885d90a	f	The buyer shall pay within ten days.
+f883a179ca4	f	In the event of rain, the match is cancelled.
+fd904d041d4	f	You are entitled to a discount.
+fac9391efc7	f	I hereby resign from my position.
+f0822cdcdaf	f	You may enter provided that you have a ticket.
+ff739a04042	f	Clause one: the human shall open the door on request.
+mcd8215a011	m	And if I refuse?
+f4e906769e1	f	See clause two: curtains.
+ma3784b0c50	m	What am I entitled to?
+fae9ce48d66	f	One purr per day, non-negotiable.
+ma0d04f3fc4	m	And in the fine print?
+f47216818e1	f	"The cat may change his mind at any time."
+fb497a0aad7	f	publisher
+fb75256b9e0	f	crunch
+fd77a1c3b62	f	indie developer
+f9726776a3c	f	early access
+f25ba946396	f	downloadable content
+f272c2bc097	f	microtransaction
+f343be850f3	f	monetization
+f879219f8fd	f	franchise
+fe6d575ffef	f	remake
+f10592b5df8	f	cross-platform
+f65ec0ecbb7	f	player retention
+f8acd66d716	f	hype
+f075891e250	f	backlash
+f02acf9bb23	f	roadmap
+f8fbbd07f2d	f	milestone
+f02212c4289	f	overhaul
+fd75b3b5282	f	patch
+f3a877f73e9	f	cancel a project
+ff7ae8d5445	f	outsource
+f3e7d372f66	f	burn out
+fba1d19456b	f	cater to
+fcaf4c25c6d	f	capitalize on
+fc847938d9a	f	bloated
+f0125d97bcf	f	polished
+f7364a08654	f	cult following
+f24afad7b28	f	sleeper hit
+f1829c67a56	f	labour of love
+f699726f01a	f	The game was delayed three times before release.
+m526abb81e7	m	After the backlash, they removed the feature.
+fe615ceca92	f	It started as a labour of love.
+mdf3fb0fa0a	m	A tiny team made a sleeper hit.
+f85786702ad	f	Months of crunch left the team burnt out.
+mba991b4bbe	m	The launch was a disaster, but they turned it around.
+f8bbe0fe581	f	It is easier to add a feature than to remove one.
+m9422fad61e	m	The patch fixed one bug and introduced five.
+fa148bb0feb	f	Hype is a double-edged sword.
+mc66cca3aca	m	The sequel tries to please everyone and pleases no one.
+f729b632022	f	A small, polished game beats a bloated one.
+m9270961a60	m	They listened to players, and it paid off.
+fe5c160d443	f	She came up with a great idea.
+f6fde7c0007	f	You won't get away with this!
+f9312ce3d9c	f	He always stands up for his friends.
+fc28dffeb9b	f	We need to cut down on meetings.
+f3ca4bf6b5e	f	I have to catch up with the others.
+f4aa69f0730	f	How is the game coming along?
+m589070118e	m	It has been in development for nine years.
+fdb612086e2	f	What is left to do?
+m8be80a72f4	m	The menu, the levels and the hero.
+f8d89946a80	f	And what is ready?
+m698e3396cb	m	The sound of purring. It is absolutely polished.
+fab6f6fec9b	f	I'd buy it.
+fd6bed81728	f	quantum computer
+fce22e40867	f	implant
+fbf04b064ee	f	gene editing
+f41ee976c23	f	nanotechnology
+f697f8c75f1	f	fusion power
+f7477db64c8	f	augmented reality
+f13d3c3736f	f	virtual reality
+f34d20f17b1	f	longevity
+f2eb7fdcebd	f	disruption
+fb06273ade2	f	scalability
+fdc6960bc26	f	obsolete
+fa133a458d0	f	ubiquitous
+fafbeeda5d8	f	unprecedented
+fdc60621884	f	exponential
+fb5d222c2d7	f	far-sighted
+ff0143b2e78	f	hinge on
+f316d23671e	f	pave the way for
+fc4b235b7ef	f	usher in
+fc17b4ad34e	f	render useless
+fe969a0157e	f	outpace
+f7d243ca494	f	double-edged sword
+f38d545f319	f	tipping point
+f4895b52559	f	unintended consequences
+fb0119f24c6	f	in its infancy
+f21b80bf15e	f	speculate
+f650d6b9211	f	sceptical
+fd194afe1d8	f	revolutionary
+f81ebbf0805	f	foreseeable future
+fd6f20294c8	f	The technology is still in its infancy.
+m7c4aa34aa6	m	Everything hinges on the cost.
+fff5e0cf477	f	Progress is outpacing the law.
+mfe97e02a00	m	What is science fiction today may be mundane tomorrow.
+fdc2dfceaf7	f	It paved the way for modern medicine.
+m237f1d6678	m	We have reached a tipping point.
+fbe13e1d5b5	f	Few inventions have been so ubiquitous.
+ma68209f0bf	m	I remain sceptical, to say the least.
+f532067be6c	f	The future is already here, just unevenly spread.
+m696a442080	m	No one could have foreseen the consequences.
+fdf430f07b8	f	Old skills become obsolete overnight.
+m5c427fdb3d	m	Whether it will work remains to be seen.
+f755a89b54c	f	The show is about to start.
+fccd7228b5e	f	He's bound to fail, he never studies.
+fb3d00ce630	f	It remains to be seen.
+f369c01d6f2	f	She is likely to win.
+f6724400829	f	The leaders are to meet in May.
+f9e5cef566d	f	I have travelled from the year 3000.
+m65b6715ff2	m	What is it like?
+fe8b4401a44	f	Machines do everything. Humans only rest.
+m37de2679a0	m	And cats?
+f9f5f5b8a34	f	Nothing has changed.
+m9f5e5e4715	m	Really? Nothing at all?
+f35fa56d4d1	f	You cannot improve perfection.
+f60fbc9c597	f	spatial
+f86eabc7a6a	f	threshold of a house
+f7629b856b8	f	juxtaposition
+f60020d1b19	f	scale
+fd53bd35116	f	interplay
+f1eccff548b	f	tactile
+fbcfd80e5e7	f	monolithic
+f877559c5a4	f	ethereal
+f4f0f1dc419	f	austere
+ffdd936fc8e	f	opulent
+f15b7a1147e	f	weathered
+fff5433b999	f	derelict
+f7e42a105df	f	sanctuary
+fa9a5232113	f	silhouette
+f891b968399	f	patina
+fb1ea85a653	f	reverence
+fd7fcb373bf	f	embody
+fa6242633d0	f	evoke a feeling
+f6a61fd502e	f	transcend
+f7e5c1dac7d	f	permeate
+f12cb96e516	f	dwarf
+ffbdc00f0a0	f	nestle
+fcf549b9d2f	f	loom
+ff06df609ae	f	anchor
+f5937f600c0	f	soften
+fb13c604299	f	human scale
+fe188c16aa8	f	sense of place
+f7a782777c3	f	in harmony with
+f8aca69e5d7	f	The tower dwarfs everything around it.
+m9e357ce9ea	m	A cabin nestles among the pines.
+f736fa2fb79	f	Light is the first material of architecture.
+m41bf4d2093	m	The hall was designed to inspire reverence.
+feffdf9b397	f	Its austere facade hides a warm interior.
+m5490a2d0a3	m	The building embodies the spirit of its time.
+f803350da94	f	Concrete can be surprisingly tender.
+m16d63cda81	m	The interplay of light and shadow never stops.
+f20a77b5786	f	The ruins loomed out of the fog.
+m2683a4a5ee	m	A threshold is a promise.
+f0c8edcdce1	f	The city reads like a book written by thousands.
+m4f6041f7bc	m	Good architecture ages gracefully.
+f07d428c1b8	f	a beautiful old stone bridge
+f7085bc7580	f	a small round wooden box
+f044f2f8ded	f	a snow-covered roof
+f3323a1e384	f	The mountains loom over the village.
+fe5e04270d2	f	a long narrow corridor
+f31e45e92aa	f	Observe the space. Minimal, austere, monolithic.
+ma3bb630ac2	m	It's a cardboard box.
+f1a2db8a91e	f	Notice how the light permeates the holes.
+mb80416ad6f	m	You made those with your teeth.
+f874231e0ce	f	The interplay of inside and outside.
+m809f2cbc21	m	The delivery man wants it back.
+fed1d2259e0	f	Never. It embodies me.
+f7207fd4fe1	f	visual hierarchy
+fb2e72557ad	f	whitespace
+f5126b717dc	f	grid layout
+fae8cbd5281	f	focal point
+f4f3359fb06	f	readability
+f73e03692ac	f	colour palette
+f028944e409	f	consistency
+f34fe99bb60	f	rationale
+fa419e37e17	f	constructive
+fd77ea62d5d	f	nitpick
+ffb1e5a82c3	f	tweak
+ffdf03ad80c	f	revamp
+f48739d8013	f	declutter
+f3e429eb775	f	overdo
+fce78bc6619	f	tone down
+ffb049a5a4d	f	strike a balance
+fca0759a5d1	f	draw the eye
+f477a2a4ec8	f	at first glance
+f87bc525e06	f	speak volumes
+f000561a1fb	f	cohesive
+f63ae27c131	f	jarring
+fb80d963efe	f	understated
+ff1015ae1d0	f	garish
+fa4ca49351a	f	sleek
+fb48c292bfc	f	crude
+f27cab0f23a	f	polish
+f52ee36c4d2	f	purposeful
+f09631d8c90	f	less is more
+f0f328a9c7e	f	What draws the eye first?
+m4cff5437fc	m	The palette is cohesive but a little cold.
+fcf3c65bcb3	f	I'd tone down the red.
+m0379dcdffc	m	The hierarchy gets lost on small screens.
+fc7069e2f36	f	What was the rationale behind this choice?
+m7c88049fc6	m	Whitespace is not wasted space.
+f7647f60912	f	It might benefit from a clearer focal point.
+mbdafdb4cbf	m	The icons feel slightly out of place.
+f2b64865f23	f	You have struck a good balance.
+m4b946e8033	m	Don't take it personally, it's about the work.
+f0b792ee829	f	A few tweaks would make it shine.
+mc3a5d38eac	m	The restraint speaks volumes.
+f4580da2bc4	f	Have you considered using fewer colours?
+f0f07146fdc	f	What if we tried a darker background?
+f108614af91	f	It could do with more contrast.
+fbc341796eb	f	The layout would benefit from more space.
+f7234957167	f	I'd suggest removing the border.
+f904f2aa8fa	f	May I give you some constructive feedback?
+m14b1f69d18	m	Of course. I'm open to criticism.
+f5193243e87	f	The composition is strong, but the legs are uneven.
+m075d173ff1	m	It's a scratched sofa.
+fe5cfb60e00	f	And the texture is a little overdone on the left.
+mda011f6df9	m	I was feeling inspired.
+f3dd2477435	f	Next time, consider using a scratching post.
+f512767cdff	f	rhetoric
+ff6414eea0f	f	repetition
+f7f0d9b0181	f	rhetorical question
+f8275771b8d	f	analogy
+f7440b4f24c	f	appeal to
+f58f9bc98c4	f	credibility
+f2f461bbf1f	f	fallacy
+f76cf92de81	f	oversimplify
+f85c860b8c4	f	manipulate
+f8f793444d3	f	provoke
+f5cb248ea59	f	concede
+f64b5daad50	f	assert
+f7ecd02fc2b	f	undermine
+f9191c9448b	f	reinforce
+f60ab5c3807	f	sway
+fa6f8f6d090	f	resort to
+fcf3a265a3d	f	rebuttal
+f2ebc6cc24c	f	contrast with
+f3c6ae6d544	f	climax
+f82ac9b3a2c	f	euphemism
+f05ceeb9864	f	loaded word
+f9ce380787c	f	straw man
+f54516cedcc	f	slippery slope
+f7d9e11a7b9	f	crowd-pleaser
+f44ddcb5ff0	f	emotive
+fc81c4e1f99	f	coherent
+f28e3b7bc4c	f	articulation
+fccd3e0a2ca	f	in a nutshell
+f487d16916f	f	Ask not what they say, but why they say it.
+mc2b6c53690	m	Repeating a claim does not make it true.
+fc0057820be	f	She conceded the point gracefully.
+m1577762811	m	A good analogy is worth a thousand words.
+f8481ad5329	f	He resorted to personal attacks.
+mb05e8d4b15	m	The speech appealed to fear rather than reason.
+f1ebb60872a	f	In a nutshell, trust is earned slowly.
+m9570dcc88b	m	Who among us has never made a mistake?
+fd023ad9c71	f	The argument undermines itself.
+mc126723167	m	We came, we listened, we learned.
+f103aa9bba2	f	It was not luck; it was work.
+m87ab60ca6c	m	The louder the claim, the weaker the proof.
+f0ccaf2c996	f	She likes reading, writing and painting.
+f3e311d5be4	f	It was not a defeat but a lesson.
+f662d4a62e0	f	Easy to say, hard to do.
+f58e5ff75a5	f	The louder he spoke, the less we believed.
+f37b959212a	f	He would rather leave than apologize.
+f830e122067	f	My fellow cats! Who opened the tuna?
+m6936c71e16	m	You did!
+f5a68b5105c	f	Who closed the door to the dog?
+ff45b0f2145	f	And who will bring us longer naps?
+mae0e04e355	m	You will!
+f466f693539	f	Thank you. I shall now sleep on it.
+f8652294e28	f	burn the midnight oil
+fc72e5bc4bf	f	the elephant in the room
+f38a7244e00	f	a storm in a teacup
+f55b5202937	f	at the drop of a hat
+f1441c0446e	f	barking up the wrong tree
+f411ff9bd4e	f	bite the bullet
+fcf3ce1d60f	f	cross that bridge when we come to it
+f11e6595856	f	every cloud has a silver lining
+f1ffe3f3e12	f	get out of hand
+f523a7413e1	f	have a chip on your shoulder
+febabfd6a77	f	jump on the bandwagon
+f582f4b2a40	f	leave no stone unturned
+f8c3096c0d3	f	read between the lines
+f48651f58d4	f	take the bull by the horns
+f9c63b2e6c0	f	the ball is in your court
+f0faed3629b	f	the tip of the iceberg
+f038a3a5862	f	throw in the towel
+f677518bc5b	f	turn a blind eye
+f155bf16841	f	up in the air
+f1baa0bae75	f	wild goose chase
+f173f5959ac	f	curiosity killed the cat
+f9268ed01ff	f	look before you leap
+f2f4a6869b2	f	practice makes perfect
+ff3139668cb	f	actions speak louder than words
+f666b6918fa	f	better late than never
+f15ce0f0006	f	the early bird catches the worm
+f7e7ff337df	f	when in Rome
+f7a85752535	f	at a crossroads
+f8149eebf25	f	Let's address the elephant in the room.
+m18702e1abb	m	You're barking up the wrong tree.
+fc4a7635467	f	The ball is in your court now.
+m80d38a2977	m	Things are getting out of hand.
+fad3750fe09	f	We'll cross that bridge when we come to it.
+mb171931c6d	m	It's just a storm in a teacup.
+f89a6b95858	f	I had to bite the bullet and apologize.
+mb43bd49489	m	This is only the tip of the iceberg.
+f9fa75f46be	f	Our plans are still up in the air.
+m0a3bed5221	m	She left no stone unturned.
+f58775f0851	f	Learn to read between the lines.
+m436ecfb30b	m	Curiosity killed the cat, but satisfaction brought it back.
+f370ad15645	f	Don't count your chickens before they hatch.
+ff8ac146a59	f	We'll leave no stone unturned.
+fb7aa615906	f	He turned a blind eye to the problem.
+fb6cb0057d3	f	Actions speak louder than words.
+f9092bc987e	f	It's time to take the bull by the horns.
+f72df0baa7a	f	We have to talk about the elephant in the room.
+m628b2760fb	m	I see it too! It is enormous!
+fdc3029a374	f	I meant your weight.
+m639f938581	m	And I meant the elephant. Look behind you.
+f90b83d16aa	f	Oh.
+ma7df768260	m	Shall we cross that bridge now?
+fb78ee8edd0	f	Run!
+f43ae017de4	f	opening line
+fab34e22e38	f	suspense
+fa95cb835a1	f	character arc
+f1a1f98e2bd	f	turning point
+fef1b4ccd01	f	point of view
+f7da6111292	f	vivid detail
+ffe3ed2df03	f	flashback
+f925f9cd130	f	cliffhanger
+f0a925be413	f	subtext
+f4524fa75e1	f	archetype
+f2c95f8bd0b	f	draft a chapter
+f6825d7e580	f	writer's block
+fae8ed23dd6	f	plot hole
+f4b00fb1a22	f	set the scene
+f6caff1e043	f	build up tension
+fede9089381	f	keep in the dark
+f4ad386404f	f	draw in
+f658c8286c1	f	reveal
+fbc442ed7ed	f	linger
+fb2d21e771d	f	echo
+f48c66c3c6f	f	haunt
+f66455ba039	f	enigmatic
+f6a9533d9fd	f	relatable
+f669ef2662a	f	bittersweet
+f4d8cf0db30	f	unforeseen
+fa53e888922	f	poignant
+f2b6008cb29	f	out of nowhere
+fcd1318fa7d	f	once upon a time
+f03e405d22d	f	It was the last train, and nobody was driving it.
+maed6913690	m	Show, don't tell.
+fbcba55a315	f	The silence lingered long after she had left.
+m9e73215e37	m	Something about the smile was wrong.
+f1f71c525ff	f	Not a word was spoken until dawn.
+m5512608fd5	m	He opened the box, and wished he hadn't.
+f5271f5248c	f	Every story needs a door that shouldn't be opened.
+mad452b8bbc	m	The ending is bittersweet, like the best farewells.
+fee3cdfce71	f	Out of nowhere came a voice.
+ma6c5422752	m	She had never been so sure of anything.
+f3ec9ddc044	f	Read it aloud; your ear will find the mistakes.
+mebabd5a82a	m	Write drunk on ideas, edit sober.
+f3c5745b664	f	Down the stairs came the cat.
+f04fb667589	f	He wished he hadn't opened it.
+ff58590bf0d	f	So quiet was the room that I heard my heart.
+ff5de9406ac	f	Not a word was spoken.
+f7a11f002e7	f	She left without looking back.
+f2970e94621	f	It was a dark and stormy night.
+m9b39e2f06f	m	I'm scared already.
+f3bc8586136	f	The cat walked slowly to his bowl.
+m72f1c0ec95	m	And then?
+fdac738c255	f	He could see the bottom.
+m929ac7bcb1	m	No! Stop! I won't sleep tonight!
+f4a2fd1434a	f	To be continued.
+f7943261264	f	fluency
+ffae898c136	f	mastery
+fdf98a56a58	f	milestone reached
+f64d703b354	f	perseverance
+fe6b9d446f8	f	lifelong
+f42b756d62e	f	native speaker
+f1cd379698c	f	mother tongue
+ffc0fd9d434	f	bilingual
+f9ed7ae65bf	f	immerse yourself
+f5665c5e4c0	f	brush up on
+f60ee3a8fc0	f	pick up
+f8a5db95c23	f	come naturally
+f1af52e96e4	f	slip of the tongue
+f5c82380bb8	f	lost for words
+f152511680b	f	at your fingertips
+f02a92ac495	f	express yourself
+ff6916e7453	f	make yourself understood
+fcefca49940	f	go the extra mile
+fe3bd0a6736	f	come a long way
+fcd17c1b314	f	worthwhile
+f9bfd22967d	f	rewarding experience
+f14a7d79992	f	second nature
+fc4d6ee11bd	f	from scratch
+f9c4e6d3d61	f	little by little
+f72769f5c4b	f	keep it up
+f2a3ba94de4	f	the sky is the limit
+f14e32d0445	f	be proud of yourself
+fa6c7764c6e	f	the world is your oyster
+fec3e458a10	f	You have come a long way.
+m4731853267	m	Language is not a subject; it is a door.
+fb3f4561e82	f	Little by little, it became second nature.
+m38e7052549	m	I dreamt in English last night.
+f89c419d8f8	f	Don't translate. Think.
+m47abf2b04e	m	Mistakes are proof that you are trying.
+f31f1f2d1cf	f	There is always one more word to learn.
+m76679e7dcc	m	The best way to learn is to be curious.
+f927f5af70f	f	Were I to start again, I'd laugh more.
+m5ec8d55703	m	Speak, even if your voice shakes.
+fa16d0ddf60	f	From now on, the world is your oyster.
+m176452e987	m	And remember: a cat believes in you.
+f53b275c2a6	f	You have come a long way since the first lesson.
+f29047e9f24	f	I learned it from scratch.
+f895fd6c61a	f	Were I to choose again, I'd choose the same.
+f65eb27d4e2	f	It is worth trying.
+f414ee56efc	f	Keep it up!
+f906a1e8f9a	f	Do you remember our first lesson?
+mc62a46e544	m	"Hello! My name is Murr."
+ff18e8f96b5	f	You didn't know the word "cat".
+m73632b47aa	m	And now I argue about philosophy in English.
+f60e8368113	f	So, is this goodbye?
+m9c14c34a77	m	Not at all. There are always new words. And tea.
+fe05f87eb6c	f	I'd like a cup, please.

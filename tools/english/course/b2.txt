@@ -1,0 +1,474 @@
+#l b2|Уверенно|Программирование, ИИ, геймдизайн, стили архитектуры, бизнес
+#u code|Программирование|Код, баги и бессонные ночи|headset
+w code=код;programmer=программист;software=программы;bug=ошибка в программе;feature=функция программы;variable=переменная;function=функция;array=массив;database=база данных;server=сервер;version=версия;release=выпуск;developer=разработчик;interface=интерфейс;compile=компилировать;debug=отлаживать;run a program=запускать программу;crash=падать (о программе);test=проверять;backup=резервная копия;open source=с открытым кодом;syntax=синтаксис;error message=сообщение об ошибке;documentation=документация;framework=каркас программы;merge=сливать;efficient=эффективный;maintain=поддерживать в порядке
+s I had fixed the bug before you called.=Я исправил ошибку ещё до твоего звонка.
+s The program crashes every time I click here.=Программа падает каждый раз, когда я сюда нажимаю.
+s Always make a backup before you update.=Всегда делай копию перед обновлением.
+s By the time he arrived, we had already finished.=К его приходу мы уже закончили.
+s It works on my machine.=На моём компьютере работает.
+s The function returns an empty list.=Функция возвращает пустой список.
+s Nobody had tested the new version.=Новую версию никто не проверил.
+s Read the error message carefully.=Внимательно прочитай сообщение об ошибке.
+s This feature will be released next month.=Эта функция выйдет в следующем месяце.
+s The code is easy to maintain.=Этот код легко поддерживать.
+s She has been debugging it since morning.=Она с утра ищет в нём ошибку.
+s Whoever wrote this forgot about zero.=Кто бы это ни написал, он забыл про ноль.
+r Past Perfect: ещё раньше|Had + третья форма: действие случилось до другого в прошлом.|When I came, they had left. — Когда я пришёл, они уже ушли.|Помощники: before, after, already, by the time.|Если порядок и так ясен, хватает Past Simple.|Had been doing — шло до того момента: I had been waiting for an hour.
+g When I got there, the train {had left/has left/leaves}.=Когда я приехал, поезд уже ушёл.
+g She was sad because she {had lost/lost/has lost} her ring before the party.=Она грустила, потому что потеряла кольцо ещё до вечеринки.
+g By the time we arrived, they {had eaten/ate/have eaten} everything.=К нашему приходу они всё съели.
+g I {had never seen/have never seen/never see} snow before that day.=До того дня я никогда не видел снега.
+g He {had been working/has been working/works} for hours when I called.=Он работал уже несколько часов, когда я позвонил.
+t Ошибка найдена
+A: The program worked yesterday!=Вчера программа работала!
+B: What has changed since then?=Что изменилось с тех пор?
+A: Nothing! I hadn't touched anything.=Ничего! Я ничего не трогал.
+B: There are forty letters "z" on line twelve.=На двенадцатой строке сорок букв «z».
+A: Oh. I had fallen asleep on the keyboard.=А. Я заснул на клавиатуре.
+B: So the bug is orange and has a tail.=Значит, баг рыжий и с хвостом.
+? Что было на двенадцатой строке?|Сорок букв z|Пустое место|Чужой код
+? Откуда взялась ошибка?|Кот спал на клавиатуре|Сломался сервер|Вышло обновление
+#u ai|Искусственный интеллект|Как машины учатся|robot
+w artificial intelligence=искусственный интеллект;algorithm=алгоритм;data=данные;neural network=нейросеть;machine learning=машинное обучение;model=модель;robot=робот;assistant=помощник;pattern recognition=распознавание образов;prediction=предсказание;accuracy=точность;bias=предвзятость;privacy=конфиденциальность;automation=автоматизация;speech=речь;generate=создавать;recognize=узнавать;translate=переводить;imitate=подражать;analyse=анализировать;replace=вытеснять, заменять;reliable=надёжный;human=человеческий;conscious=обладающий сознанием;ethical=этичный;limited=ограниченный;impressive=впечатляющий;trustworthy=заслуживающий доверия
+s By 2040, robots will have replaced some jobs.=К 2040 году роботы вытеснят некоторые профессии.
+s The model was trained on millions of images.=Модель обучили на миллионах картинок.
+s This time tomorrow I will be flying to Tokyo.=Завтра в это время я буду лететь в Токио.
+s Machines can recognize faces.=Машины умеют узнавать лица.
+s The answer sounds confident but it is wrong.=Ответ звучит уверенно, но он неверный.
+s It can translate speech in real time.=Он переводит речь на ходу.
+s Who is responsible if a robot makes a mistake?=Кто отвечает, если робот ошибся?
+s The more data you have, the better it works.=Чем больше данных, тем лучше это работает.
+s Don't trust everything it says.=Не верь всему, что оно говорит.
+s We will be using this tool every day.=Мы будем пользоваться этим инструментом каждый день.
+s Its predictions are surprisingly accurate.=Его предсказания удивительно точны.
+s Will machines ever become conscious?=Обретут ли машины когда-нибудь сознание?
+r Future Continuous и Future Perfect|Will be doing — в тот момент буду в процессе: At noon I'll be sleeping.|Will have done — к тому моменту уже закончу: By Friday I'll have finished.|By = к: by tomorrow, by 2030.|The more..., the better... — чем больше, тем лучше.|This time next week... — ровно через неделю в это время.
+g This time tomorrow we {will be lying/will lie/lie} on the beach.=Завтра в это время мы будем лежать на пляже.
+g By June I {will have finished/will finish/finish} the course.=К июню я закончу курс.
+g Don't call at nine, I {will be working/work/will have worked}.=Не звони в девять, я буду работать.
+g The {more/most/much} you practise, the easier it gets.=Чем больше практикуешься, тем легче.
+g They will have built it {by/until/till} next year.=Они построят это к следующему году.
+t Робот-помощник
+A: Robot, clean the room, please.=Робот, убери комнату, пожалуйста.
+B: I have analysed the room. The main source of mess is you.=Я проанализировал комнату. Главный источник беспорядка — ты.
+A: What do you suggest?=И что ты предлагаешь?
+B: By Monday I will have moved you to the garden.=К понедельнику я перевезу тебя в сад.
+A: Who trained you?=Кто тебя обучал?
+B: The dog.=Собака.
+? Что, по мнению робота, создаёт беспорядок?|Кот|Пыль|Старая мебель
+? Кто обучал робота?|Собака|Учёный|Сам кот
+#u gamedesign|Геймдизайн|Почему игра затягивает|gamepad
+w game designer=геймдизайнер;mechanic=механика;prototype=прототип;playtest=тестовая игра;progression=развитие (игрока);reward=награда;penalty=штраф;tutorial=обучение (в игре);cutscene=сюжетная вставка;level design=дизайн уровней;random=случайный;fairness=честность;immersion=погружение;narrative=повествование;concept art=концепт-арт;pixel art=пиксельная графика;engage=увлекать;motivate=мотивировать;encourage=поощрять;frustrate=расстраивать;adjust=подправлять;balance=уравновешивать;repetitive=однообразный;intuitive=понятный сам собой;memorable=запоминающийся;linear=линейный;challenge=вызов, испытание;feedback loop=петля обратной связи
+s If we had tested it, players wouldn't have quit.=Если бы мы это проверили, игроки бы не ушли.
+s A good game teaches without words.=Хорошая игра учит без слов.
+s The first level must be easy but not boring.=Первый уровень должен быть лёгким, но не скучным.
+s Players love unexpected rewards.=Игроки любят неожиданные награды.
+s We should have made the jump shorter.=Надо было сделать прыжок короче.
+s The controls feel natural.=Управление ощущается естественным.
+s Random events keep the game fresh.=Случайные события не дают игре надоесть.
+s Don't punish players for exploring.=Не наказывайте игроков за любопытство.
+s The boss was too hard, so we adjusted it.=Босс был слишком сложным, и мы его подправили.
+s Every mechanic needs a reason.=У каждой механики должна быть причина.
+s I would have won if I hadn't fallen.=Я бы выиграл, если бы не упал.
+s Pixel art never gets old.=Пиксельная графика не стареет.
+r Third Conditional: если бы тогда|О прошлом, которое не изменить: If I had known, I would have come.|If + had + третья форма, потом would have + третья форма.|Сожаление: I should have saved. — Надо было сохраниться.|Could have done — мог бы, но не сделал.|Смешанный: If I had slept, I wouldn't be tired now.
+g If you {had told/told/would tell} me, I would have helped.=Если бы ты сказал мне, я бы помог.
+g We would have won if we {had trained/trained/would train}.=Мы бы победили, если бы тренировались.
+g I {should have saved/should save/must save} the game before the fight.=Надо было сохраниться перед боем.
+g If I hadn't missed the bus, I {would be/would have be/will be} there now.=Не опоздай я на автобус, я был бы сейчас там.
+g He {could have won/could win/can win}, but he gave up.=Он мог победить, но сдался.
+t Тест игры
+A: So, how was my game?=Ну как тебе моя игра?
+B: I fell into a hole on the first screen.=Я упал в яму на первом же экране.
+A: That's a feature.=Так задумано.
+B: Then I fell into another hole.=Потом я упал в другую яму.
+A: You should have jumped.=Надо было прыгать.
+B: If there had been a jump button, I would have.=Если бы была кнопка прыжка, я бы прыгнул.
+A: Ah. I knew I had forgotten something.=А. Так и знал, что что-то забыл.
+? Что забыл разработчик?|Кнопку прыжка|Музыку|Врагов
+? Сколько раз упал игрок?|Дважды|Ни разу|Десять
+#u esports|Киберспорт и стримы|Турниры, зрители и усталые пальцы|headset
+w tournament=турнир;competition=соревнование;opponent=соперник;spectator=зритель;prize pool=призовой фонд;sponsor=спонсор;stream=трансляция;streamer=стример;viewer=зритель (онлайн);reaction time=время реакции;teamwork=командная работа;tactics=тактика;final=финал;referee=судья (спорт);victory=победа;defeat=поражение;schedule=расписание;contract=контракт;compete=соревноваться;dominate=доминировать;concentrate=сосредоточиться;cheat=жульничать;ban=запрещать;exhausted=измотанный;legendary=легендарный;underestimate=недооценивать;in real time=в реальном времени;pressure=давление
+s He is considered the best player in the world.=Его считают лучшим игроком мира.
+s The final was watched by five million people.=Финал смотрели пять миллионов человек.
+s I wish I had faster reactions.=Хотел бы я иметь реакцию побыстрее.
+s Never underestimate your opponent.=Никогда не недооценивай соперника.
+s I wish you had been there.=Жаль, что тебя там не было.
+s They were banned for cheating.=Их забанили за жульничество.
+s It takes years to reach this level.=Чтобы достичь такого уровня, нужны годы.
+s She streams three times a week.=Она ведёт трансляции три раза в неделю.
+s The team plays better under pressure.=Под давлением команда играет лучше.
+s If only we had one more minute!=Если бы у нас была ещё хоть минута!
+s Teamwork beats talent.=Командная работа важнее таланта.
+s He was exhausted after ten hours of play.=После десяти часов игры он был измотан.
+r I wish: жаль, что не так|О настоящем — прошедшее время: I wish I had more time.|О прошлом — had + третья форма: I wish I had studied.|О том, что раздражает, — would: I wish you would stop.|If only — то же самое, но сильнее.|Hope — о возможном: I hope you win.
+g I wish I {could/can/will} play like her.=Хотел бы я играть как она.
+g I wish I {hadn't said/didn't say/don't say} that yesterday.=Зря я вчера это сказал.
+g If only it {were/is/will be} Friday today!=Вот бы сегодня была пятница!
+g I wish you {would listen/listen/will listen} to me.=Вот бы ты меня слушал.
+g I {hope/wish/want} you win tomorrow.=Надеюсь, завтра ты победишь.
+t Прямой эфир
+A: Welcome to my stream, everybody!=Всем привет на моём стриме!
+B: How many viewers do you have?=Сколько у тебя зрителей?
+A: Two.=Двое.
+B: Who are they?=И кто они?
+A: You and my mum.=Ты и моя мама.
+B: I wish I had known. I'm not even watching.=Жаль, я не знал. Я даже не смотрю.
+A: Then just my mum. She says I should eat.=Тогда только мама. Говорит, мне надо поесть.
+? Сколько на самом деле зрителей?|Один|Двое|Миллион
+? Что советует зритель?|Поесть|Играть лучше|Закончить стрим
+#u styles|Архитектурные стили|От готики до модернизма|helmet
+w cathedral=собор;Gothic=готический;Baroque=барочный;modernist=модернистский;classical=классический;facade=фасад;dome=купол;ornament=орнамент;stained glass=витраж;symmetry=симметрия;proportion=пропорция;marble=мрамор;monument=памятник;palace=дворец;temple=храм;fortress=крепость;restore=реставрировать;preserve=сохранять;influence=влиять;inspire=вдохновлять;impress=впечатлять;date back to=восходить к (эпохе);magnificent=великолепный;decorative=декоративный;geometric=геометрический;outstanding=выдающийся;century=век;heritage=наследие
+s The cathedral dates back to the thirteenth century.=Собор восходит к тринадцатому веку.
+s Gothic churches are famous for stained glass.=Готические церкви славятся витражами.
+s The palace, which was built in 1750, is now a museum.=Дворец, построенный в 1750 году, теперь музей.
+s Less is more, as modernists say.=Меньше — значит больше, как говорят модернисты.
+s The facade is perfectly symmetrical.=Фасад идеально симметричен.
+s Baroque architects loved gold and curves.=Архитекторы барокко любили золото и изгибы.
+s The dome is made of white marble.=Купол сделан из белого мрамора.
+s The temple is being restored.=Храм сейчас реставрируют.
+s Greek temples influenced the whole world.=Греческие храмы повлияли на весь мир.
+s What impressed you most?=Что впечатлило тебя больше всего?
+s The style is known for its simple lines.=Этот стиль известен простыми линиями.
+s My uncle, who is an architect, hates columns.=Мой дядя, который архитектор, терпеть не может колонны.
+r Which через запятую: лишняя подробность|Без запятых — без этого не понять, о ком речь: The man who called is my boss.|С запятыми — просто дополнение: My boss, who is from Spain, called.|В таких вставках нельзя that и нельзя убрать who или which.|Which может говорить обо всей фразе: He was late, which was strange.|Whose = чей, where = где.
+g The tower, {which/that/what} was built in 1300, is still standing.=Башня, построенная в 1300 году, всё ещё стоит.
+g My sister, {who/that/which} lives in Rome, is an artist.=Моя сестра, которая живёт в Риме, — художница.
+g He arrived on time, {which/that/what} surprised everybody.=Он пришёл вовремя, что всех удивило.
+g The church {is being/is been/being} restored now.=Церковь сейчас реставрируют.
+g The architect, {whose/who/which} name I forget, was Greek.=Архитектор, чьё имя я забыл, был греком.
+t Экскурсия
+A: This cathedral took two hundred years to build.=Этот собор строили двести лет.
+B: Two hundred years? What were they doing?=Двести лет? Что же они делали?
+A: Every stone was cut by hand.=Каждый камень тесали вручную.
+B: And that stone animal on the roof?=А тот каменный зверь на крыше?
+A: That is a gargoyle. It scares evil spirits away.=Это горгулья. Она отпугивает злых духов.
+B: It's snoring.=Она храпит.
+A: Oh. That's just my brother.=А. Это просто мой брат.
+? Сколько строили собор?|Двести лет|Двадцать лет|Два года
+? Кто был на крыше?|Брат кота|Горгулья|Голубь
+#u urban|Город будущего|Районы, транспорт и люди|map
+w suburb=пригород;district=район;resident=житель;population=население;pedestrian=пешеход;infrastructure=инфраструктура;public transport=общественный транспорт;cycle lane=велодорожка;green space=зелёная зона;housing=жильё;urban planning=градостроительство;crowded=переполненный;crossroads=перекрёсток;pavement=тротуар;public square=городская площадь;neighbourhood=окрестности, квартал;facility=удобство, объект;abandoned=заброшенный;affordable=доступный по цене;accessible=доступный (для всех);walkable=удобный для пешеходов;sustainable=экологичный;demolish=сносить;renovate=ремонтировать;expand=расширяться;attractive=привлекательный;smart city=умный город;density=плотность
+s They are having the road repaired.=Им ремонтируют дорогу.
+s The old factory has been turned into a gallery.=Старый завод превратили в галерею.
+s The city centre is closed to cars.=Центр города закрыт для машин.
+s More cycle lanes mean fewer traffic jams.=Больше велодорожек — меньше пробок.
+s I had my bike stolen last week.=На прошлой неделе у меня украли велосипед.
+s Housing has become less affordable.=Жильё стало менее доступным.
+s Children need safe places to play.=Детям нужны безопасные места для игр.
+s The neighbourhood has changed a lot.=Район сильно изменился.
+s A good street invites you to walk.=Хорошая улица приглашает прогуляться.
+s The population has doubled since 1990.=Население удвоилось с 1990 года.
+s The abandoned building will be demolished.=Заброшенное здание снесут.
+s You should get your windows cleaned.=Тебе стоит заказать мойку окон.
+r Have something done: сделали для меня|I cut my hair — стригусь сам. I had my hair cut — меня постригли.|Have + предмет + третья форма: have the car repaired.|Get — то же, но разговорнее: get your phone fixed.|Так же о неприятностях: I had my wallet stolen.|Время показывает have: I'm having my house painted.
+g I had my hair {cut/cutting/to cut} yesterday.=Вчера меня постригли.
+g We are having the roof {repaired/repair/repairing}.=Нам чинят крышу.
+g She {had/was/did} her phone stolen.=У неё украли телефон.
+g You should get your eyes {tested/test/testing}.=Тебе стоит проверить зрение.
+g Where do you {have/make/do} your car washed?=Где тебе моют машину?
+t Голосование жителей
+A: The city wants to build a new square here.=Город хочет построить здесь новую площадь.
+B: What will be in the middle?=Что будет в центре?
+A: A fountain with goldfish.=Фонтан с золотыми рыбками.
+B: I fully support this project.=Я полностью поддерживаю этот проект.
+A: You haven't seen the plans yet.=Ты ещё не видел чертежей.
+B: I've seen the word "fish".=Я видел слово «рыбки».
+? Что будет в центре площади?|Фонтан с рыбками|Памятник|Парковка
+? Почему кот за проект?|Из-за рыбок|Из-за скамеек|Из-за тишины
+#u ux|Интерфейсы|Как сделать, чтобы было понятно|paint
+w user=пользователь;usability=удобство использования;user experience=опыт пользователя;navigation=навигация;icon=иконка;drop-down menu=выпадающее меню;notification=уведомление;settings=настройки;checkbox=галочка;slider=ползунок;scroll=прокручивать;tap=касаться;swipe=смахивать;confirm=подтверждать;cancel=отменять;undo=отменить действие;hint=подсказка;label=подпись;default=по умолчанию;consistent=единообразный;responsive=быстро отзывающийся;cluttered=захламлённый;obvious=очевидный;hidden=скрытый;visible=видимый;simplify=упрощать;prioritize=расставлять приоритеты;accessibility=доступность для всех
+s Users are said to read only twenty percent of a page.=Говорят, пользователи читают лишь двадцать процентов страницы.
+s The button should be easier to reach.=До кнопки должно быть проще дотянуться.
+s Hide what people rarely need.=Спрячьте то, что редко нужно.
+s The settings are impossible to find.=Настройки невозможно найти.
+s Give users a way to undo mistakes.=Дайте пользователям способ отменить ошибку.
+s If it needs a manual, simplify it.=Если нужна инструкция — упростите.
+s The icon is believed to mean "save".=Считается, что эта иконка значит «сохранить».
+s Swipe left to delete the message.=Смахни влево, чтобы удалить сообщение.
+s Too many notifications make people leave.=Из-за обилия уведомлений люди уходят.
+s The menu looks cluttered on a small screen.=На маленьком экране меню выглядит захламлённым.
+s We tested the design with real people.=Мы проверили дизайн на настоящих людях.
+s Colour alone is not enough.=Одного цвета недостаточно.
+r It is said that: говорят, что|Когда источник не важен: It is said that he is rich.|Или иначе: He is said to be rich.|Так же: is known to, is believed to, is expected to.|О прошлом: He is said to have lived here.|Звучит солидно: так пишут в статьях.
+g He is said {to be/being/that is} very talented.=Говорят, он очень талантлив.
+g It is {believed/believing/believe} that the site is safe.=Считается, что сайт безопасен.
+g The new phone is expected {to cost/costing/that costs} a lot.=Ожидается, что новый телефон будет дорогим.
+g She is said {to have designed/to design/designing} it alone.=Говорят, она спроектировала это в одиночку.
+g It is {known/know/knowing} that users hate waiting.=Известно, что пользователи не любят ждать.
+t Приложение для котов
+A: I made an app for cats.=Я сделал приложение для котов.
+B: Where are the buttons?=А где кнопки?
+A: There is only one. It's the whole screen.=Есть только одна. Это весь экран.
+B: And what happens when you tap it?=И что будет, если нажать?
+A: Someone brings you food.=Тебе принесут еду.
+B: This is the best interface in history.=Это лучший интерфейс в истории.
+? Сколько кнопок в приложении?|Одна|Десять|Ни одной
+? Что делает кнопка?|Приносит еду|Включает музыку|Зовёт собаку
+#u brand|Бренд и типографика|Буквы, логотипы и характер|paint
+w typography=типографика;typeface=гарнитура;bold=жирный (шрифт);italic=курсив;capital letter=заглавная буква;lowercase=строчные буквы;spacing=расстояние между;heading=заголовок;paragraph=абзац;packaging=упаковка;slogan=лозунг;identity=фирменный стиль;audience=аудитория;impression=впечатление;recognition=узнаваемость;reputation=репутация;legible=разборчивый;timeless=вне времени;outdated=устаревший;distinctive=отличительный;subtle=едва заметный;convey=передавать (смысл);evoke=вызывать (чувства);stand out=выделяться;redesign=переделывать дизайн;print=печатать;guideline=руководство;mood board=доска образов
+s Designed in 1957, this font is still popular.=Созданный в 1957 году, этот шрифт до сих пор популярен.
+s The logo stands out on any background.=Логотип выделяется на любом фоне.
+s Never use more than three fonts.=Никогда не используй больше трёх шрифтов.
+s Feeling inspired, she drew ten versions.=Вдохновившись, она нарисовала десять вариантов.
+s First impressions last.=Первое впечатление остаётся надолго.
+s The slogan is short and easy to remember.=Лозунг короткий и легко запоминается.
+s Capital letters look like shouting.=Заглавные буквы выглядят как крик.
+s Good packaging sells the product.=Хорошая упаковка продаёт товар.
+s The brand conveys calm and trust.=Бренд передаёт спокойствие и доверие.
+s Seen from a distance, the letters look like a cat.=Издалека буквы похожи на кота.
+s They redesigned the logo, but customers hated it.=Они переделали логотип, но покупателям он не понравился.
+s Spacing matters as much as the letters.=Расстояния так же важны, как и буквы.
+r Причастия вместо «когда» и «который»|Walking home, I met Tom. — Идя домой, я встретил Тома.|-ing — делает сам: Feeling tired, he left.|Третья форма — сделали с ним: Built in 1900, the house is old.|Having done — сначала закончил: Having eaten, he slept.|Действие должно относиться к подлежащему.
+g {Walking/Walked/Walk} home, I saw a fox.=Идя домой, я увидел лису.
+g {Built/Building/Build} in 1800, the house is still strong.=Построенный в 1800 году, дом всё ещё крепкий.
+g {Having finished/Finished/Have finished} the work, she went out.=Закончив работу, она ушла.
+g {Not knowing/Not know/Don't knowing} the answer, he smiled.=Не зная ответа, он улыбнулся.
+g The poster {hanging/hung by/hang} on the wall is mine.=Плакат, висящий на стене, — мой.
+t Шрифт
+A: Which font should we use for the sign?=Какой шрифт взять для вывески?
+B: Something elegant and timeless.=Что-нибудь элегантное и вне времени.
+A: What about this one? It's called "Paw".=Как насчёт этого? Называется «Лапа».
+B: I can't read a single letter.=Не могу прочитать ни одной буквы.
+A: Exactly. It evokes mystery.=Вот именно. Он создаёт загадочность.
+B: The sign says "toilet".=На вывеске написано «туалет».
+? Почему шрифт не подходит?|Его невозможно прочитать|Он дорогой|Он старый
+? Что написано на вывеске?|Туалет|Кафе|Музей
+#u business|Стартап|Идея, деньги и команда|tie
+w startup=стартап;entrepreneur=предприниматель;investor=инвестор;profit=прибыль;loss=убыток;revenue=выручка;competitor=конкурент;partnership=партнёрство;agreement=соглашение;negotiate=вести переговоры;client=клиент;product=продукт;demand=спрос;supply=предложение (товара);market research=исследование рынка;risk=риск;growth=рост;strategy meeting=совещание о стратегии;launch a product=выпустить продукт;run a business=вести дело;go bankrupt=обанкротиться;take over=поглотить, перенять;break even=выйти в ноль;profitable=прибыльный;ambitious=амбициозный;innovative=новаторский;long-term=долгосрочный;pitch=презентация идеи
+s He suggested moving to a bigger office.=Он предложил переехать в офис побольше.
+s The company went bankrupt in two years.=Компания обанкротилась за два года.
+s She persuaded investors to wait.=Она убедила инвесторов подождать.
+s We need to do some market research.=Нам нужно изучить рынок.
+s Our main competitor has cut prices.=Наш главный конкурент снизил цены.
+s It took three years to become profitable.=На то, чтобы стать прибыльными, ушло три года.
+s They reached an agreement at midnight.=Они пришли к соглашению в полночь.
+s Every business involves risk.=Любой бизнес связан с риском.
+s He accused his partner of lying.=Он обвинил партнёра во лжи.
+s There is no demand for square wheels.=На квадратные колёса нет спроса.
+s We hope to break even by spring.=К весне надеемся выйти в ноль.
+s An idea is nothing without a team.=Идея без команды — ничто.
+r Глаголы речи: предложил, убедил, обвинил|Suggest doing: He suggested going home.|Persuade, advise, warn, remind + кого + to: She reminded me to call.|Agree, refuse, promise, offer + to: He refused to pay.|Accuse of, apologize for, insist on + ing.|Suggest that we go — тоже верно, но не suggest me to go.
+g She suggested {taking/to take/take} a break.=Она предложила сделать перерыв.
+g He reminded me {to lock/locking/lock} the door.=Он напомнил мне запереть дверь.
+g They refused {to sign/signing/sign} the contract.=Они отказались подписать контракт.
+g He apologized {for being/to be/of being} rude.=Он извинился за грубость.
+g She insisted {on paying/to pay/paying} for dinner.=Она настояла на том, чтобы заплатить за ужин.
+t Инвестор
+A: My startup will change the world.=Мой стартап изменит мир.
+B: What does it sell?=Что он продаёт?
+A: Empty boxes.=Пустые коробки.
+B: Who would buy an empty box?=Кто купит пустую коробку?
+A: There are six hundred million cats on this planet.=На планете шестьсот миллионов котов.
+B: And how will they pay?=А чем они будут платить?
+A: That is what I need an investor for.=Для этого мне и нужен инвестор.
+? Что продаёт стартап?|Пустые коробки|Рыбу|Игрушки
+? В чём слабое место идеи?|У котов нет денег|Мало котов|Коробки дорогие
+#u marketing|Реклама|Как нас убеждают купить|megaphone
+w advertisement=реклама;campaign=кампания;target audience=целевая аудитория;consumer=потребитель;customer loyalty=верность покупателей;trend=тенденция;survey=опрос;influencer=блогер-лидер мнений;viral=вирусный;promote=продвигать;persuade=убеждать;exaggerate=преувеличивать;mislead=вводить в заблуждение;satisfy=удовлетворять;catchy=цепляющий;convincing=убедительный;misleading=вводящий в заблуждение;free sample=бесплатный образец;word of mouth=сарафанное радио;special offer=особое предложение;brand new=совершенно новый;limited edition=ограниченный выпуск;poll=голосование;leaflet=листовка;billboard=рекламный щит;purchase=покупка;honesty=честность;quality=качество
+s It was such a funny advert that I bought the tea.=Реклама была такая смешная, что я купил этот чай.
+s The song is so catchy that I can't forget it.=Песня такая прилипчивая, что не могу её забыть.
+s The video went viral overnight.=Видео стало вирусным за одну ночь.
+s The advert is misleading.=Реклама вводит в заблуждение.
+s Word of mouth is the best advertising.=Сарафанное радио — лучшая реклама.
+s Our survey shows that people want less choice.=Наш опрос показывает, что люди хотят меньше выбора.
+s They exaggerate everything.=Они всё преувеличивают.
+s This offer ends tonight.=Предложение действует до вечера.
+s Who is your target audience?=Кто ваша целевая аудитория?
+s I was persuaded to buy three.=Меня уговорили купить три.
+s Quality matters more than price.=Качество важнее цены.
+s There were so many adverts that I turned it off.=Рекламы было так много, что я выключил.
+r So и such: настолько|So + какой: so funny, so good.|Such + предмет: such a funny film, such good weather.|Дальше that: It was so cold that we left.|So many и so few — для штук, so much и so little — для остального.|С предметом в единственном числе нужен a: such a nice day.
+g It was {such/so/very} a good film that I cried.=Фильм был такой хороший, что я плакал.
+g She is {so/such/such a} smart!=Она такая умная!
+g There were {so many/so much/such many} people.=Там было столько людей!
+g We had {such/so/such a} nice weather.=У нас была такая хорошая погода.
+g He was so tired {that/what/than} he fell asleep.=Он так устал, что уснул.
+t Идеальная реклама
+A: Buy our new cat food! Now with more taste!=Купите наш новый корм! Теперь ещё вкуснее!
+B: More taste than what?=Вкуснее, чем что?
+A: Than before.=Чем раньше.
+B: So before it had no taste?=То есть раньше он был безвкусный?
+A: Please don't ask such difficult questions.=Не задавайте, пожалуйста, таких трудных вопросов.
+B: Do you have a free sample?=А бесплатный образец есть?
+A: Now you understand marketing.=Вот теперь вы понимаете маркетинг.
+? Что рекламируют?|Кошачий корм|Коробки|Чай
+? Что попросил покупатель?|Бесплатный образец|Скидку|Жалобную книгу
+#u mind|Психология|Привычки, память и страхи|brain
+w behaviour=поведение;emotion=эмоция;fear=страх;anxiety=тревога;confidence=уверенность;attention=внимание;imagination=воображение;habit=привычка;decision=решение;intelligence=ум;unconscious=бессознательный;childhood=детство;therapy=терапия;self-esteem=самооценка;instinct=инстинкт;reaction=реакция;affect=влиять на;effect=эффект;control=контролировать;overcome=преодолевать;distract=отвлекать;focus on=сосредоточиться на;procrastinate=откладывать на потом;realize=осознавать;regret=сожалеть;tend to=иметь склонность;aware of=осведомлённый о;mental=психический
+s We tend to remember bad news better.=Мы склонны лучше запоминать плохие новости.
+s It takes about two months to form a habit.=На выработку привычки уходит около двух месяцев.
+s I'm not used to speaking in public.=Я не привык выступать на публике.
+s Fear is a natural reaction.=Страх — это естественная реакция.
+s She overcame her fear of flying.=Она преодолела страх полётов.
+s What affects our decisions?=Что влияет на наши решения?
+s He keeps checking his phone.=Он то и дело проверяет телефон.
+s I regret not telling her the truth.=Жалею, что не сказал ей правду.
+s Stop procrastinating and start small.=Хватит откладывать, начни с малого.
+s You will get used to the dark.=Ты привыкнешь к темноте.
+s Colours can change our mood.=Цвета могут менять наше настроение.
+s She would always hum while working.=Она всегда напевала за работой.
+r Would и get used to: привычки|Would — повторялось в прошлом: Every summer we would swim here.|Would не годится для состояний: I used to have a dog (не would have).|Be used to doing — привык: I'm used to living alone.|Get used to doing — привыкаю: I'm getting used to it.|Keep doing — всё время делает: He keeps talking.
+g I'm not used to {getting/get/got} up early.=Я не привык рано вставать.
+g When I was a child, we {would/were/will} go to the lake every summer.=В детстве мы каждое лето ездили на озеро.
+g I {used to/would/am used to} have long hair.=Раньше у меня были длинные волосы.
+g She keeps {interrupting/to interrupt/interrupt} me.=Она то и дело меня перебивает.
+g You'll {get/be/do} used to the noise soon.=Ты скоро привыкнешь к шуму.
+t Прокрастинация
+A: I have to write a report today.=Мне сегодня надо написать отчёт.
+B: So why are you washing the ceiling?=Тогда почему ты моешь потолок?
+A: I can't focus when it's dirty.=Не могу сосредоточиться, когда он грязный.
+B: You haven't looked at it in ten years.=Ты десять лет на него не смотрел.
+A: I'm more aware of things now.=Теперь я внимательнее к мелочам.
+B: Start with one sentence.=Начни с одного предложения.
+A: Good idea. After the windows.=Хорошая идея. После окон.
+? Что должен сделать кот?|Написать отчёт|Помыть потолок|Помыть окна
+? Чем он занят вместо этого?|Уборкой|Сном|Игрой
+#u medicine|Тело и медицина|Как мы устроены|doctor
+w brain=мозг;lungs=лёгкие;blood=кровь;bone=кость;muscle=мышца;nerve=нерв;liver=печень;disease=болезнь;infection=инфекция;injury=травма;symptom=симптом;treatment=лечение;surgery=операция;patient=пациент;ambulance=скорая помощь;emergency=экстренный случай;prescription=рецепт (врача);allergy=аллергия;vitamin=витамин;immune system=иммунная система;breathe=дышать;faint=падать в обморок;heal=заживать;cure=вылечивать;prevent=предотвращать;chronic=хронический;painful=болезненный;examine=осматривать
+s He must have broken his arm.=Должно быть, он сломал руку.
+s The brain uses twenty percent of our energy.=Мозг тратит двадцать процентов нашей энергии.
+s Call an ambulance!=Вызовите скорую!
+s She can't have eaten all of it.=Не могла она съесть всё это.
+s The wound will heal in a week.=Рана заживёт за неделю.
+s Breathe slowly and deeply.=Дышите медленно и глубоко.
+s You need a prescription for this medicine.=Для этого лекарства нужен рецепт.
+s Muscles grow while you sleep.=Мышцы растут, пока вы спите.
+s He might have caught a cold.=Возможно, он простудился.
+s The doctor examined the patient.=Врач осмотрел пациента.
+s Prevention is better than cure.=Лучше предупредить, чем лечить.
+s The treatment has almost no side effects.=У лечения почти нет побочных эффектов.
+r Must have done: догадки о прошлом|Must have done — наверняка: He must have forgotten.|Might или could have done — возможно: She might have left.|Can't have done — точно нет: He can't have seen us.|Should have done — надо было, но не сделал.|После have всегда третья форма.
+g The street is wet. It {must have rained/must rain/should rain}.=Улица мокрая. Наверняка был дождь.
+g She {can't have/mustn't have/can't} finished already. It's too early.=Не могла она уже закончить. Слишком рано.
+g He {might have/might/may has} missed the train.=Возможно, он опоздал на поезд.
+g You {should have/must have/should} called me yesterday.=Тебе надо было позвонить мне вчера.
+g They must have {gone/went/go} home.=Они, наверное, ушли домой.
+t Диагноз
+A: Doctor, my human must have caught something.=Доктор, мой человек, кажется, что-то подхватил.
+B: What are the symptoms?=Какие симптомы?
+A: He gets up at six and runs in the park.=Встаёт в шесть и бегает в парке.
+B: How long has this been going on?=И давно это?
+A: Since the first of January.=С первого января.
+B: Don't worry. It usually passes by February.=Не волнуйтесь. Обычно к февралю проходит.
+? Что тревожит кота?|Хозяин стал бегать|Хозяин много спит|Хозяин кашляет
+? Когда это пройдёт?|К февралю|К лету|Никогда
+#u law|Правила и общество|Права, законы и споры|tie
+w law=закон;society=общество;government=правительство;citizen=гражданин;right=право;duty=обязанность;freedom=свобода;equality=равенство;court=суд;judge=судья;jury=присяжные;guilty=виновный;innocent=невиновный;punishment=наказание;prison=тюрьма;fine=штраф;evidence in court=улики в суде;election=выборы;vote=голосовать;protest=протест;debate=дебаты;issue=вопрос, проблема;solution=решение (проблемы);suspect=подозреваемый;illegal=незаконный;fair trial=честный суд;arrest=арестовывать;obey=подчиняться
+s You are supposed to stop at a red light.=На красный свет положено останавливаться.
+s Everyone is equal before the law.=Перед законом все равны.
+s He was found innocent.=Его признали невиновным.
+s You had better call a lawyer.=Лучше позвони адвокату.
+s It is illegal to park here.=Парковаться здесь незаконно.
+s She paid a fine for speeding.=Она заплатила штраф за превышение скорости.
+s Citizens have both rights and duties.=У граждан есть и права, и обязанности.
+s There are two sides to every issue.=У любого вопроса есть две стороны.
+s The judge asked for silence.=Судья попросил тишины.
+s We were not allowed to take photos.=Нам не разрешили фотографировать.
+s The jury couldn't agree.=Присяжные не смогли договориться.
+s Neither of them was guilty.=Ни один из них не был виновен.
+r Supposed to, had better, allowed to|Be supposed to — так положено: You are supposed to knock.|Was supposed to — должен был, но: He was supposed to call.|Had better — лучше сделай, а то: You'd better hurry.|Be allowed to — разрешено, let — разрешать: They let me go.|Either — любой из двух, neither — ни один из двух.
+g You're {supposed/suppose/supposing} to wear a badge.=Положено носить бейдж.
+g You'd better {leave/to leave/leaving} now.=Тебе лучше уйти сейчас.
+g They didn't {let/allow/permit} me go.=Они меня не отпустили.
+g We weren't allowed {to enter/enter/entering}.=Нам не разрешили войти.
+g {Neither/None/Either} of the two answers is right.=Ни один из двух ответов не верен.
+t Суд над котом
+A: You are accused of breaking a vase.=Вы обвиняетесь в том, что разбили вазу.
+B: I'm innocent, Your Honour.=Я невиновен, ваша честь.
+A: There are paw prints everywhere.=Повсюду следы лап.
+B: Someone must have borrowed my paws.=Кто-то, должно быть, одолжил мои лапы.
+A: And how do you explain this video?=А как вы объясните это видео?
+B: That cat is much fatter than me.=Тот кот намного толще меня.
+A: Two weeks without treats!=Две недели без лакомств!
+? В чём обвиняют кота?|Разбил вазу|Украл рыбу|Поцарапал диван
+? Какое наказание он получил?|Две недели без лакомств|Штраф|Тюрьму
+#u sound|Музыка и звук|Ритм, ноты и студия|guitar
+w rhythm=ритм;melody=мелодия;note=нота;chord=аккорд;drum=барабан;bass=бас;violin=скрипка;piano=пианино;orchestra=оркестр;composer=композитор;lyrics=слова песни;chorus=припев;verse=куплет;volume=громкость;pitch=высота звука;studio=студия;performance=выступление;rehearsal=репетиция;talent=талант;genre of music=музыкальный жанр;record=записывать;perform=выступать;compose=сочинять;tune=настраивать;live music=живая музыка;out of tune=фальшиво;deaf=глухой;applause=аплодисменты
+s The song was recorded in one take.=Песню записали с одного дубля.
+s Your guitar is out of tune.=Твоя гитара расстроена.
+s Turn down the volume, please.=Убавь громкость, пожалуйста.
+s Beethoven composed even when he was deaf.=Бетховен сочинял, даже когда оглох.
+s The chorus is stuck in my head.=Припев застрял у меня в голове.
+s She plays both the piano and the violin.=Она играет и на пианино, и на скрипке.
+s The rehearsal went better than expected.=Репетиция прошла лучше, чем ожидалось.
+s Live music has a special energy.=У живой музыки особая энергия.
+s He writes the lyrics, and I write the melody.=Он пишет слова, а я — мелодию.
+s The audience burst into applause.=Зал взорвался аплодисментами.
+s I can't tell one note from another.=Я не отличаю одну ноту от другой.
+s Not only does she sing, but she also dances.=Она не только поёт, но ещё и танцует.
+r Both, either, neither, not only|Both... and — и то, и другое: both tea and coffee.|Either... or — или то, или другое.|Neither... nor — ни то, ни другое: He neither sings nor dances.|Not only... but also — не только, но и.|Not only в начале меняет порядок: Not only does he sing...
+g She speaks {both/either/neither} French and Spanish.=Она говорит и по-французски, и по-испански.
+g You can have {either/neither/both} tea or coffee.=Можно либо чай, либо кофе.
+g He plays neither the guitar {nor/or/and} the piano.=Он не играет ни на гитаре, ни на пианино.
+g Not only {does he/he does/he} sing, but he also writes songs.=Он не только поёт, но и пишет песни.
+g The show was not only funny {but also/and also/or} sad.=Шоу было не только смешным, но и грустным.
+t Прослушивание
+A: Next, please! What will you perform?=Следующий! Что вы исполните?
+B: A song about loneliness.=Песню об одиночестве.
+A: Please begin.=Прошу.
+B: Meeeooow!=Мяяяууу!
+A: Stop, stop! It's out of tune.=Стоп, стоп! Это же фальшиво.
+B: It is supposed to be performed at 3 a.m.=Это положено исполнять в три часа ночи.
+A: Now I recognize this genre.=Теперь я узнаю этот жанр.
+? О чём песня?|Об одиночестве|О рыбе|О любви
+? Когда её положено петь?|В три часа ночи|Утром|На празднике
+#u engineering|Машины и инженерия|Двигатели, мосты и точность|helmet
+w engine=двигатель;gear=шестерня;brake=тормоз;electricity=электричество;current=ток;voltage=напряжение;magnet=магнит;pressure=давление (физ.);friction=трение;structure=конструкция;material=материал;tool box=ящик с инструментами;screw=винт;hammer=молоток;drill=дрель;blueprint=чертёж;assembly line=сборочный конвейер;factory=завод;safety=безопасность;precise=точный;flexible=гибкий;rigid=жёсткий;durable=долговечный;lightweight=лёгкий (по весу);assemble=собирать (из частей);operate=управлять (машиной);generate power=вырабатывать энергию;withstand=выдерживать
+s The bridge can withstand strong winds.=Мост выдерживает сильный ветер.
+s The gears are lubricated to reduce friction.=Шестерни смазывают, чтобы уменьшить трение.
+s Measure twice, cut once.=Семь раз отмерь, один раз отрежь.
+s The engine runs on electricity.=Двигатель работает на электричестве.
+s Follow the blueprint exactly.=Точно следуй чертежу.
+s The cars are assembled by robots.=Машины собирают роботы.
+s The material is both light and durable.=Материал и лёгкий, и долговечный.
+s Never look directly at the welding light.=Никогда не смотри прямо на сварку.
+s The brakes should be checked every year.=Тормоза нужно проверять каждый год.
+s Something is wrong with the pressure.=Что-то не так с давлением.
+s Hand me the smallest screw.=Подай мне самый маленький винт.
+s The machine is operated from this room.=Машиной управляют из этой комнаты.
+r Артикли: тонкие случаи|The + единственное в своём роде: the sun, the Internet.|Без артикля — вообще: Life is short. I like music.|The + реки, моря, горные цепи: the Alps, the Nile.|Без the — страны, города, озёра: France, Lake Baikal. Но the USA, the UK.|The + прилагательное = группа людей: the rich.
+g {The Nile/Nile/A Nile} is a very long river.=Нил — очень длинная река.
+g I love {music/the music/a music}.=Я люблю музыку.
+g She lives in {the USA/USA/a USA}.=Она живёт в США.
+g {The sun/Sun/A sun} is a star.=Солнце — это звезда.
+g They have climbed {the Alps/Alps/an Alps}.=Они поднимались в Альпы.
+t Лишняя деталь
+A: I have assembled the wardrobe!=Я собрал шкаф!
+B: Great. What is this screw?=Отлично. А что это за винт?
+A: That one is extra.=Этот лишний.
+B: And these twelve?=А эти двенадцать?
+A: Also extra.=Тоже лишние.
+B: Did you follow the blueprint?=Ты следовал чертежу?
+A: I sat on it. It was very comfortable.=Я на нём сидел. Очень удобно.
+? Что собирал кот?|Шкаф|Кровать|Машину
+? Как он использовал чертёж?|Сидел на нём|Изучал его|Рисовал на нём
+#u mc_server|Майнкрафт: сервер и моды|Играем вместе и меняем правила|pick
+w mod=мод;plugin=плагин;administrator=администратор;permission=разрешение;command=команда;community=сообщество;lag=задержка (лаг);connection=соединение;host=размещать (сервер);join=присоединиться;kick=выгнать;invite link=ссылка-приглашение;whitelist=белый список;texture pack=набор текстур;compatible=совместимый;unstable=нестабильный;custom=пользовательский;configure=настраивать;download speed=скорость загрузки;trade=обмениваться;cooperate=сотрудничать;griefing=вредительство;respawn=возрождаться;settle=поселиться;settlement=поселение;territory=территория;expand=расширять;contribute=вносить вклад
+s The server is down for maintenance.=Сервер закрыт на обслуживание.
+s Unless you update the mod, it won't start.=Если не обновить мод, он не запустится.
+s You can join as long as you follow the rules.=Можешь присоединиться, если будешь соблюдать правила.
+s The two mods are not compatible.=Эти два мода несовместимы.
+s He was kicked for griefing.=Его выгнали за вредительство.
+s Our community has grown to two hundred players.=Наше сообщество выросло до двухсот игроков.
+s Bring some food in case you get lost.=Возьми еды на случай, если заблудишься.
+s We traded iron for wheat.=Мы обменяли железо на пшеницу.
+s I don't have permission to build here.=У меня нет разрешения строить здесь.
+s The lag is so bad that I can't move.=Такие лаги, что я не могу двигаться.
+s Everyone contributed something to the city.=Каждый внёс что-то своё в город.
+s You will respawn at your bed.=Ты возродишься у своей кровати.
+r Unless, as long as, in case|Unless = если не: Unless you hurry, you'll be late.|As long as и provided that = при условии что.|In case = на случай если: Take a torch in case it gets dark.|После них — настоящее время, без will.|Otherwise = иначе: Hurry, otherwise we'll be late.
+g You can stay {as long as/unless/in case} you are quiet.=Можешь остаться, если будешь вести себя тихо.
+g Take an umbrella {in case/unless/as long as} it rains.=Возьми зонт на случай дождя.
+g {Unless/If/In case} you save the game, you'll lose everything.=Если не сохранишься, всё потеряешь.
+g Hurry up, {otherwise/unless/in case} we'll miss it.=Поспеши, иначе опоздаем.
+g I'll help you provided that you {ask/will ask/asked} nicely.=Помогу, если вежливо попросишь.
+t Новый админ
+A: Congratulations! You are the administrator now.=Поздравляю! Теперь ты администратор.
+B: What can I do?=Что я могу?
+A: Anything, as long as it's fair.=Что угодно, лишь бы честно.
+B: Then I want every creeper to say "meow".=Тогда пусть каждый крипер говорит «мяу».
+A: The players will complain.=Игроки будут жаловаться.
+B: The dogs will. The cats won't.=Собаки будут. Коты — нет.
+? Какое правило у администратора?|Поступать честно|Никого не выгонять|Строить замки
+? Чего захотел новый админ?|Чтобы криперы мяукали|Больше алмазов|Вечную ночь

@@ -388,7 +388,8 @@ for k, ru, en in (("food", "Еда с доставкой котом", "Food deli
                   ("calc", "Считает стаки и не только", "Counts stacks and more"), ("calendar", "Планы, напоминания, луна", "Plans, reminders, moon"),
                   ("store", "Приложения для ParanoidOS", "Apps for ParanoidOS"), ("settings", "Обои, тема и звук", "Wallpaper, theme, sound"),
                   ("mail", "Письма и посылки друзьям", "Letters and parcels"), ("weather", "Прогноз по таймерам мира", "Forecast from world timers"),
-                  ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone"), ("paint", "Рисуй пикселями", "Draw in pixels")):
+                  ("bank", "Изумруды на карте", "Emeralds on a card"), ("photos", "Снимки — как на телефоне", "Same photos as your phone"), ("paint", "Рисуй пикселями", "Draw in pixels"),
+                  ("mines", "Не разбуди котобомбу", "Don't wake the kitty bombs"), ("sudoku", "Цифры и котик-помощник", "Digits and a helpful cat")):
     S(f"os.retrotech.store.sub.{k}", ru, en, 150)
 for k, ru, en in ((0, "Главная", "Discover"), (1, "Работа", "Work"), (2, "Развлечения", "Fun"), (3, "Утилиты", "Utilities"), (4, "Мои приложения", "My Apps")):
     S(f"os.retrotech.store.nav{k}", ru, en, 88)
@@ -1183,7 +1184,7 @@ for k, (ru, en) in enumerate((("Мур! Первый ход всегда без�
                               ("Поле дня одно на всех: сравни время с друзьями!", "The daily field is the same for everyone. Compare times!"))):
     S(f"os.retrotech.mines.tip.{k}", ru, en, 400)
 for k, ru, en in (("start", "Копай где угодно: первый ход безопасный.", "Dig anywhere: the first move is safe."),
-                  ("found", "Возле жёлтой цифры все котобомбы уже найдены. Здесь чисто!", "All bombs near the yellow number are found. It's clear here!"),
+                  ("found", "Красные клетки — котобомбы, больше возле жёлтой цифры их нет. Здесь чисто!", "The red cells are bombs, and the yellow number has no more. It's clear here!"),
                   ("pair", "Сравни две жёлтые цифры: котобомбы у них общие. Здесь чисто!", "Compare the two yellow numbers: they share the bombs. It's clear here!"),
                   ("rest", "Все котобомбы уже найдены. Здесь чисто!", "Every bomb is found. It's clear here!"),
                   ("cases", "Как ни расставляй котобомбы, здесь пусто!", "However you place the bombs, this spot is empty!"),

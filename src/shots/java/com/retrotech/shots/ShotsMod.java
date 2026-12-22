@@ -767,16 +767,27 @@ public class ShotsMod {
         step("scroll the store", () -> quiet(app("store"), "scroll", 200, 150, -9.0));
         wait(1.0, () -> shot("pz_store_games"));
         for (String id : new String[] {"mines", "sudoku"}) {
-            step("page " + id, () -> put(app("store"), "detail", id));
+            step("page " + id, () -> {
+                put(app("store"), "detail", id);
+                put(app("store"), "scroll", 0F);
+                put(app("store"), "scrollTarget", 0F);
+            });
             wait(1.0, () -> shot("pz_page_" + id));
             step("scroll the page", () -> quiet(app("store"), "scroll", 200, 150, -6.0));
             wait(1.0, () -> shot("pz_page2_" + id));
             step("get " + id, () -> com.retrotech.client.os.Installed.download(id, 3));
             until("installed " + id, () -> com.retrotech.client.os.Installed.has(id), 20, () -> {});
         }
+        wait(1.0, () -> speed("store"));
+        until("measured", () -> measured, 60, () -> {});
+        step("close the store", () -> window(12, 10));
         wait(1.0, () -> shot("pz_dock"));
+        step("speed", () -> speed("empty desktop"));
+        until("measured", () -> measured, 60, () -> {});
         step("open mines", () -> os().openId("mines"));
         wait(1.4, () -> shot("pz_mines_menu"));
+        step("speed", () -> speed("mines menu"));
+        until("measured", () -> measured, 60, () -> {});
         step("medium", () -> window(280, 97));
         wait(1.0, () -> {
             if (field(table("MineTable"), "f") == null) throw new IllegalStateException("the field did not open");
@@ -852,7 +863,7 @@ public class ShotsMod {
         wait(1.5, () -> LOG.info("SHOTS puzzles.txt: {}", puzzleFile()));
         // телефон
         server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
-                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone_sakura")))));
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
         wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(2.0, () -> quiet(phone(), "unlock"));
         step("install on the phone", () -> {

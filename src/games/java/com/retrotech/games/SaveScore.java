@@ -31,6 +31,7 @@ public record SaveScore(BlockPos pos, int coins, int shift) implements CustomPac
         return level * switch (game) {
             case RetroGames.LIDS -> 9 * 30 + 2 * 30 + 60 + 25 + 40 * 5;          // девять пар, золото, время, память, воришка
             case RetroGames.COURIER -> 250;                                     // уровень здесь — метры; турбо с рыбками и x10
+            case RetroGames.BOMBERS -> 1600;                                    // уровень — раунды: победа, подорванные, рыбки и краска
             case RetroGames.GRANNY -> 5 * 15 + 5 * 10 + 20;                      // слои, запас попыток, серия
             default -> 10 * 60 + 60 + 25;
         };

@@ -7,4 +7,4 @@ unset JAVA_TOOL_OPTIONS _JAVA_OPTIONS
 S=src/games/java/com/retrotech/games; P=tools/games/preview/com/retrotech/games
 javac -nowarn -encoding UTF-8 -d "$O" $(ls $S/{engine,cakes,lids,granny,courier,bombers}/*.java $P/{engine,cakes,lids,granny,courier,bombers}/*.java 2>/dev/null)
 C=$1; shift
-exec java -Dstdout.encoding=UTF-8 -Dfile.encoding=UTF-8 -cp "$O" com.retrotech.games.$C src/games/resources/assets/retrotech_games "$@"
+exec java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -Dfile.encoding=UTF-8 -cp "$O" com.retrotech.games.$C src/games/resources/assets/retrotech_games "$@"

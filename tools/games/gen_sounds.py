@@ -306,16 +306,61 @@ def reef(bpm):
         lo,fi,tr=chord(c);q=i*4;bs+=[(q,lo,.7),(q+1.5,lo,.4),(q+2.5,fi,.45),(q+3,lo,.6)];ch+=[(q+k,x,.25) for k in(.5,1.5,2,3,3.5) for x in tr]
         if i>=8:ar+=[(q+k*.5,tr[(0,2,1,2)[k%4]]*2,.25) for k in range(8)]
     Q=range(128);return song(bpm,128,[(steel,.32,mel),(mar,.16,mel),(bass,.42,bs),(mar,.10,ch),(mar,.055,ar),(kick,.30,[(q,1,.1) for q in Q if q%4==0]+[(q+2.5,1,.1) for q in Q if q%4==0]),(wood,.07,[(q+k,900 if k<2 else 1200,.1) for q in Q if q%4==0 for k in(0,.75,1.5,2.5,3)]),(shaker,.07,[(q+k,1,.1) for q in Q for k in(0,.25,.5,.75)]),(brush,.05,[(q,1,.1) for q in Q if q%4==2])],swing=.06)
+# ---------------------------------------------------------------- «Бомберы»
+def fuse():
+    n=int(.55*SR);t=T(.55);cr=np.repeat(R.uniform(.15,1,int(n/260)+1),260)[:n];return mix(.6,(0,.55,blip(330,190,.07,tri)),(.03,.8,hp(bp(noise(n),6200,1.1),3000)*cr*np.minimum(1,t/.03)*np.exp(-t*3.2)*2.2),(.03,.10,sine(2100+500*np.sin(2*np.pi*31*t),n)*np.exp(-t*5)))
+def explosion():
+    n=int(.8*SR);t=T(.8);e=np.minimum(1,(.8-t)/.12)*np.minimum(1,t/.0025);lo=sine(290*np.exp(-t*13)+58,n)*np.exp(-t*6.5)*.95;body=lp(noise(n),np.interp(t,[0,.04,.3,.8],[6500,3200,900,300]),.8)*np.exp(-t*5.2)*3.4;crumbs=mix(.8,*[(.16+i*.055,.34-.035*i,bp(noise(700),1500+350*(i*5%4),2)*env(700,.001,.006,6)) for i in range(7)])
+    return hp(room((np.tanh((lo+body)*1.7)*.8+crumbs*.8)*e,.2,.16),70)
+def kickball():n=int(.2*SR);return mix(.3,(0,1,lp(noise(900),900)*env(900,.001,.01,5)*1.4),(0,.8,blip(200,95,.08)),(.03,.45,sine(np.linspace(420,980,n),n)*env(n,.01,.05,3)))
+def toss():n=int(.3*SR);t=T(.3);return mix(.32,(0,1,bp(noise(n),np.interp(t,[0,.15,.3],[700,2600,1100]),1.2)*np.sin(np.pi*t/.3)**1.3*1.5),(0,.35,sine(np.interp(t,[0,.3],[320,760]),n)*env(n,.02,.06,2.5)))
+def bonk():return room(mix(.26,(0,.9,wood(620,.05)),(0,.7,blip(430,250,.12,tri,5)),(.05,.25,wood(880,.05))),.1,.1)
+def thud():n=int(.34*SR);return mix(.4,(0,1.1,sine(95*np.exp(-T(.34)*8)+36,n)*env(n,.001,.05,4)),(0,.9,lp(noise(n),620)*env(n,.001,.05,6)*1.7),(.02,.3,bp(noise(2600),1700,1)*env(2600,.002,.02,6)))
+def ovenfire():
+    d=1.0;n=int(d*SR);t=T(d);e=np.interp(t,[0,.05,.5,d],[0,1,.75,0]);fl=1+.35*np.sin(2*np.pi*17*t)+.2*np.sin(2*np.pi*29*t);return (lp(noise(n),np.interp(t,[0,.15,d],[500,2600,500]),.9)*2.0+bp(noise(n),900,1.4)*1.2+sine(62,n)*.35)*e*fl*.8
+def out():
+    n=int(.55*SR);t=T(.55);w=sine(np.interp(t,[0,.12,.55],[900,1250,210])*(1+.02*np.sin(2*np.pi*11*t)),n)*np.minimum(1,t/.02)*np.minimum(1,(.55-t)/.08);return room(mix(.85,(0,.5,w),(0,.5,yelp()[:int(.3*SR)]),(.56,.8,pop()),(.56,.4,puff()[:int(.25*SR)])),.12,.1)
+def emote_():return mix(.24,(0,.8,blip(620,900,.07,tri,3)),(.085,.9,blip(820,1250,.09,tri,3)),(.085,.25,blip(1640,2500,.07)))
+def sleigh(_,d):n=int(.09*SR);return (hp(noise(n),5200)*.5+sum(sine(f,n) for f in(4310,5170,6230,6980))*.16)*env(n,.002,.02,4)
+def sax(f,d):n=int(d*SR);t=T(d);v=1+.006*np.sin(2*np.pi*5.3*t)*np.minimum(1,np.maximum(0,t-.1)/.15);return lp(saw(f*v,n)+pulse(f*v,n,.3)*.6,np.interp(t,[0,.04,max(.05,d)],[900,2800,1700]),1.1)*np.minimum(1,t/.012)*np.minimum(1,(d-t)/.04)*.6
+BOMB=("D5 .5 R .25 D5 .25 F5 .5 A5 .5 D5 .5 F5 .5 A5 1|G5 .5 F5 .5 E5 .5 F5 .5 D5 1 A4 1|Bb4 .5 R .25 Bb4 .25 D5 .5 G5 .5 Bb5 .5 A5 .5 G5 .5 F5 .5|A5 .75 G5 .25 F5 .5 E5 .5 D5 1 R 1|F5 .5 R .25 F5 .25 D5 .5 F5 .5 Bb5 .5 A5 .5 F5 .5 D5 .5|E5 .5 G5 .5 C6 .5 Bb5 .5 G5 1 E5 1|C#5 .5 E5 .5 G5 .5 E5 .5 A5 1 G5 .5 E5 .5|A5 .5 G5 .5 F5 .5 E5 .5 C#5 1 A4 1",
+ "A5 1.5 C6 .5 A5 1 F5 1|G5 1.5 E5 .5 C5 1 G5 1|F5 .5 A5 .5 D6 1 C6 .5 A5 .5 F5 1|Bb5 1 A5 .5 G5 .5 F5 1 D5 1|A5 1.5 C6 .5 F6 1 C6 1|E6 .5 D6 .5 C6 .5 G5 .5 E5 1 G5 1|D6 1 Bb5 .5 G5 .5 F5 .5 G5 .5 Bb5 1|A5 .5 E5 .5 C#5 .5 E5 .5 A5 1 R 1",
+ 'Dm Dm Gm Dm Bb C A A'.split(),'F C Dm Bb F C Bb A'.split())
+def bombers(bpm,kind,shift=0):
+    """своя тема «Бомберов» в ре миноре: крадучись на заставке, маршем на арене, синтезаторами в неоне и в спешке"""
+    A,B,ca,cb=BOMB;m=2**(shift/12);prog=ca+ca+cb+ca;mel=tune(A,0,m)+tune(A,32,m)+tune(B,64,m)+tune(A,96,m);hi=tune(B,64,m*.5);bs,ch,ar,pd=[],[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;lo*=m;fi*=m;tr=[x*m for x in tr]
+        if kind=='calm':bs+=[(q,lo,.5),(q+1,fi,.5),(q+2,lo*2,.5),(q+3,fi,.5)];ch+=[(q+k,x,.25) for k in(.5,1.5,2.5) for x in tr[1:]]
+        elif kind=='play':bs+=[(q,lo,.45),(q+.75,lo,.2),(q+1,fi,.4),(q+2,lo,.45),(q+2.75,lo,.2),(q+3,fi,.4),(q+3.5,lo*2,.3)];ch+=[(q+k,x,.22) for k in(.5,1.5,2.5,3.25,3.5) for x in tr]
+        else:bs+=[(q+k*.5,lo*(2 if k in(3,6) else 1),.40) for k in range(8)];st=tr+[tr[0]*2];ar+=[(q+k*.25,st[(0,2,1,3,2,1,3,2)[k%8]]*2,.18) for k in range(16)];pd+=[(q,x,4) for x in tr]
+        if i>=8 and kind=='play':ar+=[(q+k*.5,tr[(2,0,1,0)[k%4]]*2,.25) for k in range(8)]
+    Q=range(128);roll=[(q+k,1,.1) for q in Q if q%32==31 for k in(0,.25,.5,.75)]
+    if kind=='calm':return song(bpm,128,[(pluck,.34,mel),(vibe,.15,[(q,f/2,d) for q,f,d in mel]),(flute,.12,hi),(bass,.40,bs),(pluck,.09,ch),(brush,.07,[(q,1,.1) for q in Q if q%2]),(wood,.06,[(q+k,760,.1) for q in Q if q%4==0 for k in(1.5,3.5)]),(shaker,.04,[(q+.5,1,.1) for q in Q])],swing=.30)
+    if kind=='play':return song(bpm,128,[(lead,.28,mel),(sax,.13,[(q,f/2,d) for q,f,d in mel if q>=32]),(flute,.10,hi),(bass,.44,bs),(pluck,.11,ch),(mar,.07,ar),(kick,.36,[(q,1,.1) for q in Q if q%2==0]+[(q+.75,1,.1) for q in Q if q%4==2]),(snare,.13,[(q,1,.1) for q in Q if q%2]+roll),(shaker,.055,[(q+k,1,.1) for q in Q for k in(0,.5)]),(wood,.05,[(q+k,980,.1) for q in Q if q%4==0 for k in(.75,2.25,3.75)])],swing=.10)
+    return song(bpm,128,[(super_,.24,mel),(super_,.07,[(q+.5,f,d) for q,f,d in mel]),(lead,.10,[(q,f*2,d) for q,f,d in mel if q>=64]),(sbass,.40,bs),(pluck,.075,ar),(pad,.07,pd),(boom,.50,[(q,1,.1) for q in Q if kind=='rush' or q%2==0 or q%8==5]),(clap,.17,[(q,1,.1) for q in Q if q%2]+roll),(hat,.06,[(q+k,1,.1) for q in Q for k in((.25,.5,.75) if kind=='rush' else(.5,))])])
+SNOW=("G5 .5 B5 .5 D6 1 B5 .5 A5 .5 G5 1|E5 .5 G5 .5 B5 1 G5 2|C6 .5 B5 .5 A5 .5 G5 .5 E5 1 C5 1|D5 .5 F#5 .5 A5 .5 C6 .5 B5 1 A5 1|G5 .5 B5 .5 D6 1 E6 .5 D6 .5 B5 1|G5 .5 E5 .5 G5 .5 B5 .5 E6 2|C6 1 A5 .5 C6 .5 E6 .5 D6 .5 C6 .5 A5 .5|D6 .5 C6 .5 A5 .5 F#5 .5 G5 1 R 1",
+ "E6 1 D6 .5 C6 .5 G5 1 E5 1|D6 1 B5 .5 G5 .5 D5 1 G5 1|C6 .5 A5 .5 E5 .5 A5 .5 C6 1 B5 .5 A5 .5|G5 1 B5 .5 E6 .5 D6 1 B5 1|E6 .5 C6 .5 G5 .5 C6 .5 E6 1 G6 1|D6 .5 B5 .5 G5 .5 B5 .5 D6 2|A5 .5 D6 .5 F#6 .5 D6 .5 A5 1 F#5 1|A5 .5 B5 .5 C6 .5 A5 .5 D6 1 R 1",'G Em C D G Em Am D'.split(),'C G Am Em C G D D'.split())
+def snow(bpm):
+    """каток: колокольчики, бубенцы и скрипучий бас; мелодия своя"""
+    A,B,ca,cb=SNOW;prog=ca+ca+cb+ca;mel=tune(A)+tune(A,32)+tune(B,64)+tune(A,96);bs,ch,ar=[],[],[]
+    for i,c in enumerate(prog):
+        lo,fi,tr=chord(c);q=i*4;bs+=[(q,lo,.6),(q+1.5,lo,.3),(q+2,fi,.6),(q+3,lo*2,.4)];ch+=[(q+k,x,.25) for k in(1,3) for x in tr]
+        if i>=8:ar+=[(q+k*.5,tr[(0,1,2,1)[k%4]]*2,.3) for k in range(8)]
+    Q=range(128);return song(bpm,128,[(bell_,.17,mel),(lead,.17,[(q,f/2,d) for q,f,d in mel]),(flute,.11,tune(B,64,.5)),(bass,.42,bs),(pluck,.11,ch),(mbox,.045,ar),(sleigh,.11,[(q+k,1,.1) for q in Q for k in(0,.5)]),(kick,.30,[(q,1,.1) for q in Q if q%2==0]),(snare,.08,[(q,1,.1) for q in Q if q%2]),(wood,.05,[(q+k,1300,.1) for q in Q if q%4==0 for k in(.5,2.5)])],swing=.08)
 SFX=dict(click=click,key=key,nope=nope,press=press,puff=puff,cream=cream,drop=drop,ding=ding,wrong=wrong,yum=yum,box=box,whoosh=whoosh,coin=coin,belt=belt,engine=engine,horn=horn,tick=tick,star=star,fanfare=fanfare,lose=lose,paper=paper,shuffle=shuffle,gold=gold,meow=meow,angry=angry,
  lid=lid,shut=shut,giggle=giggle,yelp=yelp,bell=deskbell,sip=sip,switch=switch,pop=pop,
- jump=hop,land=land,slide=skid,crash=crash,fish=fishy,power=power,turbo=turbo,portal=portal,bubble=bubbles,serve=serve,near=near,count=count,go=go)
+ jump=hop,land=land,slide=skid,crash=crash,fish=fishy,power=power,turbo=turbo,portal=portal,bubble=bubbles,serve=serve,near=near,count=count,go=go,
+ fuse=fuse,boom=explosion,kick=kickball,toss=toss,bonk=bonk,thud=thud,oven=ovenfire,out=out,emote=emote_)
 LOUD=dict(click=.35,key=.5,nope=.45,press=.85,puff=.4,cream=.5,drop=.55,ding=.5,wrong=.55,yum=.65,box=.6,whoosh=.4,coin=.45,belt=.35,engine=.55,horn=.4,tick=.4,star=.5,fanfare=.6,lose=.6,paper=.4,shuffle=.55,gold=.45,meow=.6,angry=.65,lid=.45,shut=.5,giggle=.55,yelp=.6,bell=.5,sip=.5,switch=.6,pop=.5,
- jump=.45,land=.45,slide=.35,crash=.7,fish=.4,power=.5,turbo=.55,portal=.6,bubble=.45,serve=.55,near=.35,count=.4,go=.5)
-DRIVE=dict(title=1.2,play=2.6,rush=2.6,neon=2.4,space=1.8,sea=2.4)                                      # мягкое сжатие: барабаны не заглушают мелодию
+ jump=.45,land=.45,slide=.35,crash=.7,fish=.4,power=.5,turbo=.55,portal=.6,bubble=.45,serve=.55,near=.35,count=.4,go=.5,
+ fuse=.35,boom=.85,kick=.5,toss=.4,bonk=.5,thud=.6,oven=.6,out=.6,emote=.4)
+DRIVE=dict(title=1.2,play=2.6,rush=2.6,neon=2.4,space=1.8,sea=2.4,snow=2.2)                                      # мягкое сжатие: барабаны не заглушают мелодию
 MUSIC={'cakes':dict(title=lambda:title_song(),play=lambda:play_song(126),rush=lambda:play_song(156,2)),
  'lids':dict(title=lambda:cafe(92,0,True),play=lambda:cafe(122),rush=lambda:cafe(150,2)),
  'granny':dict(title=lambda:kitchen(84,0,True),play=lambda:kitchen(104),rush=lambda:kitchen(132,2)),
- 'courier':dict(title=lambda:city(108,True),play=lambda:city(136),rush=lambda:neon(158,2,True),neon=lambda:neon(122),space=lambda:cosmos(112),sea=lambda:reef(118))}
+ 'courier':dict(title=lambda:city(108,True),play=lambda:city(136),rush=lambda:neon(158,2,True),neon=lambda:neon(122),space=lambda:cosmos(112),sea=lambda:reef(118)),
+ 'bombers':dict(title=lambda:bombers(112,'calm'),play=lambda:bombers(140,'play'),neon=lambda:bombers(132,'neon'),rush=lambda:bombers(164,'rush',2),snow=lambda:snow(136))}
 def save(x,path,peak,q,wav=None):
     x=x-x.mean();x=x/(np.abs(x).max()+1e-9)*peak;x=np.tanh(x*1.1)/1.1 if peak>.6 else x;p=(np.clip(x,-1,1)*32767).astype('<i2').tobytes()
     a=['ffmpeg','-y','-v','error','-f','s16le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a',str(q),'-map_metadata','-1','-fflags','+bitexact','-flags:a','+bitexact',path]

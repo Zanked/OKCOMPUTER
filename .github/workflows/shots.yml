@@ -95,6 +95,48 @@ jobs:
       - *report
       - *pictures
 
+  # «Бомберы» с друзьями: настоящий сервер и два клиента — комната, матч, выход и возвращение посреди игры
+  friends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - *screen
+      - name: Play together
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run run-friend1 run-friend2 && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\ngenerate-structures=false\nspawn-monsters=false\nview-distance=4\n' > run/server.properties
+          for i in 1 2; do { echo "$OPTIONS" | sed 's/maxFps:260/maxFps:40/'; echo 'lang:ru_ru'; } > run-friend$i/options.txt; done
+          ./gradlew -Pshots classes gamesClasses shotsClasses -q --no-configuration-cache
+          ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|BUILD FAILED" server.log && break; done
+          (timeout 1500 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runFriend1 --no-configuration-cache > friend1.log 2>&1 || echo "exit code $?") &
+          sleep 25
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runFriend2 --no-configuration-cache > friend2.log 2>&1 || echo "exit code $?"
+          for i in $(seq 1 40); do grep -qE "SHOTS finished|SHOTS FAILED|BUILD" friend1.log && break; sleep 3; done
+          grep -hE "SHOTS net" friend1.log friend2.log | cut -c1-300
+      - name: What happened
+        if: always()
+        run: |
+          for f in server friend1 friend2; do echo "== $f"; grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.retrotech|/ERROR\]|Can't keep up" $f.log | cut -c1-400 | head -120 || true; tail -8 $f.log | cut -c1-300; done
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-friend1/shots/*.png run-friend2/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 82 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+
   # выделенный сервер с основным модом и аддоном: запускается ли он без клиентских классов
   server:
     runs-on: ubuntu-latest

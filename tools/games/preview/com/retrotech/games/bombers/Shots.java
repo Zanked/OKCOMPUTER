@@ -16,39 +16,23 @@ public final class Shots {
     static String out;
     /** Сервер понарошку: комнаты и ещё трое игроков без экрана. */
     static Rooms rooms;
-    static final java.util.ArrayDeque<byte[]> inbox = new java.util.ArrayDeque<>();
     static final UUID ME = new UUID(0, 1);
     static double net;
 
     static void open(String res, boolean ru, long seed) throws Exception {
         Model md = Model.read(new FileInputStream(res + "/bombers/bombers.bin"));
         st = new SoftStage(md, new File(res + "/textures/bombers/scene.png"), new File(res + "/textures/ui.png"));
-        inbox.clear();
         rooms = new Rooms(new Rooms.Wire() {
             @Override
             public void send(UUID to, byte[] msg) {
-                if (to.equals(ME)) inbox.add(msg);
+                if (to.equals(ME)) host.inbox.add(msg);
             }
 
             @Override
-            public void invite(UUID from, String mode) {}
+            public void invite(UUID from, int mode) {}
         }, seed);
-        host = new FakeHost(new File(res + "/lang"), "bombers", ru) {
-            @Override
-            public boolean online() {
-                return true;
-            }
-
-            @Override
-            public void send(byte[] m) {
-                rooms.receive(ME, "Zanked", m);
-            }
-
-            @Override
-            public byte[] receive() {
-                return inbox.poll();
-            }
-        };
+        host = new FakeHost(new File(res + "/lang"), "bombers", ru);
+        host.server = m -> rooms.receive(ME, "Zanked", m);
         g = new Game(md, host, seed);
     }
 

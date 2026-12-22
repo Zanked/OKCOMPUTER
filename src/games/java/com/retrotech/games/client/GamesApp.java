@@ -23,11 +23,12 @@ final class GamesApp extends ShopApp {
     private record Game(String id, int goods, int color) {}
 
     private static final Game[] GAMES = {new Game(RetroGames.CAKES, RetroGames.GOODS_CAKES, 0xFF5C42BE), new Game(RetroGames.LIDS, RetroGames.GOODS_LIDS, 0xFF3C2E80),
-            new Game(RetroGames.GRANNY, RetroGames.GOODS_GRANNY, 0xFF26685C), new Game(RetroGames.COURIER, RetroGames.GOODS_COURIER, 0xFF341C70)};
-    private static final int[] ALL = {RetroGames.GOODS_CAKES, RetroGames.GOODS_LIDS, RetroGames.GOODS_GRANNY, RetroGames.GOODS_COURIER};
+            new Game(RetroGames.GRANNY, RetroGames.GOODS_GRANNY, 0xFF26685C), new Game(RetroGames.COURIER, RetroGames.GOODS_COURIER, 0xFF341C70),
+            new Game(RetroGames.BOMBERS, RetroGames.GOODS_BOMBERS, 0xFF225C30)};
+    private static final int[] ALL = {RetroGames.GOODS_CAKES, RetroGames.GOODS_LIDS, RetroGames.GOODS_GRANNY, RetroGames.GOODS_COURIER, RetroGames.GOODS_BOMBERS};
     private static final Catalog.Shop SHOP = new Catalog.Shop("retrotech_games.shop.title", "", "", RetroGames.GOODS_CAKES, -1, List.of(new Catalog.Category("games", ALL)), ALL);
     private static final int TOP = 24, GAP = 6, ROW = 64;
-    private static final String[] SOON = {"race", "bombers"};
+    private static final String[] SOON = {"race"};
     /** Сколько миллисекунд витрина показывает одну игру. */
     private static final long TURN = 6500;
     /** Игра на витрине: листается сама, пока её не выбрали точками или не держат на ней мышь. */
@@ -102,7 +103,7 @@ final class GamesApp extends ShopApp {
         pill(g, dotX(0) - 5, dy - 4, GAMES.length * 11 + 5, 13, 0x66201838);
         for (int i = 0; i < GAMES.length; i++) rect(g, dotX(i), dy, 5, 5, 2, i == shown ? Theme.WHITE : in(dotX(i) - 3, dy - 4, 11, 13, mx, my) ? 0xC0FFFFFF : 0x70FFFFFF);
 
-        int y = TOP + hh + 8, cw = (w - GAP) / 2;
+        int y = TOP + hh + 8, cw = SOON.length == 1 ? w : (w - GAP) / 2;
         text(g, tr("retrotech_games.shop.soon"), CX, y, Theme.TEXT, true, 200);
         for (int i = 0; i < SOON.length; i++) soon(g, i, CX + i * (w - cw), y + 12, cw, mx, my);
     }

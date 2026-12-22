@@ -161,8 +161,17 @@ if (project.hasProperty('shots')) {
                 gameDirectory = project.file('run-shots')
                 programArguments.addAll '--width', '1280', '--height', '800'
             }
+            // «Бомберы» с друзьями: выделенный сервер и два клиента рядом
+            [[1, 'Murzik'], [2, 'Barsik']].each { n, nick ->
+                create("friend${n}") {
+                    client()
+                    gameDirectory = project.file("run-friend${n}")
+                    systemProperty 'shots.friend', "${n}"
+                    programArguments.addAll '--width', '1280', '--height', '800', '--username', nick, '--quickPlayMultiplayer', 'localhost'
+                }
+            }
         }
-        runs.named('shots') { logLevel = org.slf4j.event.Level.INFO }
+        ['shots', 'friend1', 'friend2'].each { r -> runs.named(r) { logLevel = org.slf4j.event.Level.INFO } }
     }
     dependencies {
         shotsImplementation sourceSets.main.output

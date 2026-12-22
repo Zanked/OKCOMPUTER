@@ -85,6 +85,25 @@ public class FakeHost implements Host {
         numbers.put(name, value);
     }
 
+    /** Сервер понарошку: куда уходят сообщения игры (null — связи нет) и что пришло в ответ. */
+    public java.util.function.Consumer<byte[]> server;
+    public final java.util.ArrayDeque<byte[]> inbox = new java.util.ArrayDeque<>();
+
+    @Override
+    public boolean online() {
+        return server != null;
+    }
+
+    @Override
+    public void send(byte[] m) {
+        if (server != null) server.accept(m);
+    }
+
+    @Override
+    public byte[] receive() {
+        return inbox.poll();
+    }
+
     @Override
     public String player() {
         return "Zanked";

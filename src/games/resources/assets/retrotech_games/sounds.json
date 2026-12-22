@@ -229,6 +229,51 @@
       "retrotech_games:sfx/go"
     ]
   },
+  "sfx.fuse": {
+    "sounds": [
+      "retrotech_games:sfx/fuse"
+    ]
+  },
+  "sfx.boom": {
+    "sounds": [
+      "retrotech_games:sfx/boom"
+    ]
+  },
+  "sfx.kick": {
+    "sounds": [
+      "retrotech_games:sfx/kick"
+    ]
+  },
+  "sfx.toss": {
+    "sounds": [
+      "retrotech_games:sfx/toss"
+    ]
+  },
+  "sfx.bonk": {
+    "sounds": [
+      "retrotech_games:sfx/bonk"
+    ]
+  },
+  "sfx.thud": {
+    "sounds": [
+      "retrotech_games:sfx/thud"
+    ]
+  },
+  "sfx.oven": {
+    "sounds": [
+      "retrotech_games:sfx/oven"
+    ]
+  },
+  "sfx.out": {
+    "sounds": [
+      "retrotech_games:sfx/out"
+    ]
+  },
+  "sfx.emote": {
+    "sounds": [
+      "retrotech_games:sfx/emote"
+    ]
+  },
   "cakes.music_title": {
     "sounds": [
       {
@@ -345,6 +390,46 @@
     "sounds": [
       {
         "name": "retrotech_games:courier/music_sea",
+        "stream": true
+      }
+    ]
+  },
+  "bombers.music_title": {
+    "sounds": [
+      {
+        "name": "retrotech_games:bombers/music_title",
+        "stream": true
+      }
+    ]
+  },
+  "bombers.music_play": {
+    "sounds": [
+      {
+        "name": "retrotech_games:bombers/music_play",
+        "stream": true
+      }
+    ]
+  },
+  "bombers.music_neon": {
+    "sounds": [
+      {
+        "name": "retrotech_games:bombers/music_neon",
+        "stream": true
+      }
+    ]
+  },
+  "bombers.music_rush": {
+    "sounds": [
+      {
+        "name": "retrotech_games:bombers/music_rush",
+        "stream": true
+      }
+    ]
+  },
+  "bombers.music_snow": {
+    "sounds": [
+      {
+        "name": "retrotech_games:bombers/music_snow",
         "stream": true
       }
     ]

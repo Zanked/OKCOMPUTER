@@ -340,8 +340,11 @@
   "retrotech_games.courier.clear.part.sub": "BUT SOMEBODY GOT NO DINNER",
   "retrotech_games.courier.lost.5": "HUNGRY CATS!",
   "retrotech_games.courier.lost.sub.5": "MOST ORDERS WERE MISSED",
-  "retrotech_games.shop.bombers": "Bombers",
-  "retrotech_games.shop.bombers.info": "Cats, bombs with tails and\nan arena for four.",
+  "retrotech_games.shop.bombers.info": "Kitty bombs on five arenas:\nwith bots or friends.",
+  "retrotech_games.shop.bombers.big": "Bombers",
+  "retrotech_games.shop.bombers.sub": "Blast it with friends",
+  "os.retrotech.item.disc_bombers": "Bombers",
+  "item.retrotech_games.disc_bombers": "Bombers Disc",
   "retrotech_games.bombers.name": "Bombers",
   "retrotech_games.bombers.info": "Kitty bombs on five arenas:\nsmart bots, two players or\nfriends on the server.",
   "retrotech_games.bombers.select": "WHAT DO WE PLAY?",
@@ -396,7 +399,7 @@
   "retrotech_games.bombers.bots.1": "NORMAL",
   "retrotech_games.bombers.bots.2": "SMART",
   "retrotech_games.bombers.wins": "WINS: %s",
-  "retrotech_games.bombers.raid.endless": "Hold on as long as you can",
+  "retrotech_games.bombers.raid.endless": "Endless waves",
   "retrotech_games.bombers.duo.on": "TWO ON ONE KEYBOARD",
   "retrotech_games.bombers.duo.off": "PLAYING ALONE",
   "retrotech_games.bombers.friends": "FRIENDS",
@@ -507,5 +510,5 @@
   "retrotech_games.bombers.help.1": "SPACE puts a kitty bomb.\nIt goes off in two and a half seconds",
   "retrotech_games.bombers.help.2": "E lifts a bomb and throws it over a wall.\nDigits 1-6 show an emote",
   "retrotech_games.bombers.help.3": "Bombs, fire, speed, shield, kick, mega.\nCatnip makes rivals dizzy",
-  "retrotech_games.bombers.invite": "%s invites you to play Bombers (%s)! Use a computer with this disc → Friends."
+  "retrotech_games.invite.bombers": "%s invites you to play Bombers (%s)! Use a computer with this disc → Friends."
 }

@@ -44,6 +44,8 @@ GRAN=art(['....ff...ff.....','....yy...yy.....','....ww...bb.....','..PPPPPPPPPP
 S['APP']=icon28('A98CF6','6A4AD6',PAD);S['DISC_0']=icon28('FFC2D6','F0628E',CAKE);S['DISC_1']=icon28('8F7CE0','4A3A9C',LIDP);S['DISC_2']=icon28('9ADCCB','3F9484',GRAN)
 KUR=art(['......oo..oo....','......oPooPo....','......orrrro....','.RRR..okookoWW..','.RwR..owffwoW...','.RRRooooooo.W...','..oooooooooww...','.oo.ooooo..W....','.o..ooooo..W....','....oo.oo..W....','.RRRRRRRRRRRW...','.kkk.......kkk..','.kwk.......kwk..','.kkk.......kkk..'],{'o':'F2A05A','P':'FFB3C6','r':'E8384C','R':'E8384C','w':'FFFFFF','W':'D8D4EA','k':'3A2A4C','f':'FF8FA8'})
 S['DISC_3']=icon28('8CE0FF','3E6ED0',KUR)
+BMB=art(['..............y...','.............yWy..','...........k..y...','..#.....#..k......','.###...###.k......','.#########.k......','.##########.......','############......','##WW##WW####......','##Wk##Wk####......','#p##pp##p###......','.###########......','..#########.......','...#######........'],{'#':'4A3A8C','W':'FFFFFF','k':'8C6CF0','y':'FFE27A','p':'FF8FA8'})
+S['DISC_4']=icon28('FFD98A','F08A34',BMB)
 # ---------------------------------------------------------------- кадры цеха: обложка и широкий баннер
 def stage(k,lang):
     s=new();static(s,lang);s.f*=k
@@ -114,13 +116,37 @@ def courier(m,k,x0=0.,fx=2.2,things=(('block',-1,-6.5),('long',1,-13)),order=(0,
     q.cat((x0,.0,-1.2),scale=1.6/32,T=catT('ginger','food'),hide=('lids','parcel'),yaw=.12,roll=-.06,rot={'head':(.02,-.5,.06)});sk=np.clip(K.SKY[m](),0,255);y0=K.HZ-105;w=r3.W;o=(K.SW-w)//2;bg=cv2.warpAffine(sk.astype(np.float32),np.float32([[k,0,w/2-(o+w/2)*k],[0,k,160-(y0+160)*k]]),(w,320),flags=cv2.INTER_NEAREST,borderMode=cv2.BORDER_REPLICATE)
     q.lamps=[(x0,1.3,.4,(.7,.66,.66),2.8)];q.render(bg=bg,ext=24,cen=(0,2,-14),bloom=.6,**{a:b for a,b in K.LIGHTS[m].items() if a in('sun','suncol','up','dn','ao','aor')});return Image.fromarray(np.clip(q.img,0,255).astype('uint8')).convert('RGBA')
 _k=courier('neon',.92);S['COVER_4']=cut(_k,212,92,132,88);S['HERO_4']=cut(courier('neon',1.0,1.5,-.2,(('block',1,-7),('long',0,-14),('low',-1,-9))),66,84,420,128);S['THUMB_4']=cut(courier('neon',.70),238,116,96,56)
+# ---- сад «Бомберов» в разгар битвы
+import bombers_things as Q
+def bombers(k,ox=0.,oz=0.):
+    s=Q.nw();s.f*=k;s.eye=s.eye+np.array([ox,0,oz]);Q.arena_garden(s);r=random.Random(12);bx,bz=1,0
+    def put(q,o=(0,0,0),M=np.eye(3),m=1):Q.put(s,q,o,M,m)
+    keep={(6,4),(3,4),(4,4),(5,4),(7,4),(8,4),(6,2),(6,3),(6,5),(6,6),(2,6),(8,2),(9,6),(2,2),(4,6),(10,4),(7,8),(0,4),(4,2),(3,8),(2,7),(8,3),(9,7),(2,3),(3,6),(1,6),(9,2),(8,6),(10,6)}
+    for y in range(9):
+        for x in range(11):
+            if y%2 and x%2 or min(x,10-x)+min(y,8-y)<=1 or(x,y) in keep or r.random()<.2:continue
+            q=Q.nw();Q.crate(q,'garden',(x+y)%2);put(q,(x-5,0,y-4))
+    for dx,dz,n,a in((-1,0,3,math.pi),(1,0,2,0),(0,-1,2,math.pi/2),(0,1,2,-math.pi/2)):
+        for i in range(1,n+1):q=Q.nw();Q.blast(q,'garden','e' if i==n else 'h');put(q,(bx+dx*i,0,bz+dz*i),ry(a),1.08)
+    q=Q.nw();Q.blast(q,'garden','c');put(q,(bx,0,bz),m=1.15);T=rx(-.52)
+    for x,z,i in((-1,2,0),(5,0,1),(2,4,2),(-5,0,3)):
+        q=Q.nw();Q.bomb(q,Q.SEATC[i]);[Q.tailp(q,Q.SEATC[i],j) for j in range(3)];p=Q.nw();Q.spark(p,0);Q.put(q,p,Q.TAILP[3]);put(q,(x,0,z),T,1.1);q=Q.nw();Q.dashring(q,Q.SEATC[i]);put(q,(x,0,z))
+    up={'arm_l':(-2.75,0,.12),'arm_r':(-2.75,0,-.12)};run=lambda k:{'leg_l':(.8*k,0,0),'leg_r':(-.8*k,0,0),'arm_l':(-.8*k,0,0),'arm_r':(.8*k,0,0),'head':(0,-.25*k,0)}
+    for x,z,i,yaw,rot,hat_ in((-3,2,0,.75,run(1),2),(3,-2,1,.1,up,0),(4,2,2,-.65,run(-1),9),(-3,-2,3,.35,{'arm_l':(-2.6,0,.5)},6)):
+        q=Q.nw();Q.disc(q,i);put(q,(x,0,z));s.cat((x,0,z),scale=2.05/32,yaw=math.pi+yaw,T=catT(Q.COATS[i],('food','games','tools','food')[i]),hide=('lids','parcel','scooter')+(('cap',) if hat_ else ()),rot=rot,M0=T);H=T@ry(math.pi+yaw)
+        if hat_:h=Q.nw();Q.hat(h,hat_);put(h,tuple(np.array((x,0,z))+H@np.array((0,26,.5))*2.05/32),H@ry(math.pi),2.05/32)
+        if rot is up:q=Q.nw();Q.bomb(q,Q.SEATC[1]);put(q,tuple(np.array((x,0,z))+T@np.array((0,1.72,0))),T)
+    for x,z,i in((-1,-2,1),(-2,4,0),(5,3,2)):q=Q.nw();Q.item(q,i);put(q,(x,.5,z),rx(-.8))
+    for _ in range(24):q=Q.nw();Q.plank(q,'garden');put(q,(bx+r.uniform(-3.6,2.8),r.uniform(.5,1.7),bz+r.uniform(-2.4,2.4)),ry(r.uniform(0,6))@rx(r.uniform(0,6)))
+    s.lamps=[(bx,1.2,bz,(1.0,.55,.18),3.2)];s.render(ext=13,cen=(0,0,-1),sm=2200,bloom=.4,**{a:b for a,b in Q.BL['garden'].items() if a!='bounce'});return Image.fromarray(np.clip(s.img,0,255).astype('uint8')).convert('RGBA')
+S['COVER_5']=cut(bombers(.86),196,92,132,88);w5=r3.W;S['HERO_5']=cut(bombers(1.12,-.6),(w5-420)//2,92,420,128);S['THUMB_5']=cut(bombers(.62),206,112,96,56)
 # слева баннер темнеет — под текст; у каждой игры своим цветом
-for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92),(52,28,112))):
+for i,c in enumerate(((92,66,190),(60,46,128),(38,104,92),(52,28,112),(34,92,48))):
     sh=Image.new('RGBA',(210,128),(0,0,0,0))
     for y in range(128):
         for x in range(210):t=max(0,min(1,(206-x)/120));t=t*t*(3-2*t);t=math.floor(t*12+(BAYER[y&3][x&3]+.5)/16)/12;sh.putpixel((x,y),(*c,int(255*t*.95)))
     S[f'SHADE_{i}']=sh
-for i,n in enumerate(('gonki','bombery')):S[f'SOON_{i}']=Image.open(f'{HERE}art/{n}.png').convert('RGBA')
+for i,n in enumerate(('gonki',)):S[f'SOON_{i}']=Image.open(f'{HERE}art/{n}.png').convert('RGBA')
 # ---------------------------------------------------------------- дискета: 2 пикселя на единицу модели
 def disc(shell,label,motif):
     b=rgb(shell);p=Px(64,64);dk=b*.80;lt=b+(255-b)*.5
@@ -145,7 +171,8 @@ TINY=art(['.....g......','....g.......','...rr.......','W..rrr..W...'.replace('.
 TINYL=art(['.w........w.','wpw..yy..wpw','.WWWWyyWWWW.','WWWWWWWWWWWW','WkkWWWWWWkkW','rWWkWkkWkWWr','WWWWWWWWWWWW','vvvvvvvvvvvv'],{'W':'EDE8FA','w':'CFC6EA','p':'FF9DB4','y':'FFC93C','k':'4A3F78','r':'FFA9BE','v':'A79BD0'})
 TINYG=art(['...f..f.....','...w..b.....','.pppppppppp.','.PpPppPppPp.','.bbbbbbbbbb.','.cccccccccc.','.ssssssssss.','.cccccccccc.','.kkkkkkkkkk.'],{'f':'FFB43C','w':'7CC4F2','b':'A9E6CB','p':'FF9CC0','P':'FFD0E2','c':'FFF1DC','s':'FF7F9F','k':'8A5638'})
 TINYK=art(['.....oo..oo.','.....orrrro.','RRR..okooko.','RwR..owffwoW','RRRooooooo.W','..ooooooo.W.','...oooo...W.','.RRRRRRRRRW.','kkk......kkk'],{'o':'F2A05A','r':'E8384C','R':'E8384C','w':'FFFFFF','W':'8A84A8','k':'3A2A4C','f':'FF8FA8'})
-DISCS={'cakes':('F7A9C6','F2688A',TINY),'lids':('9A86E0','5B48B0',TINYL),'granny':('7CC8B4','E8606E',TINYG),'courier':('5C8CE8','FF9A3C',TINYK)}
+TINYB=art(['.........y..','........yWy.','..#....#.y..','..##..##k...','..######.k..','.##w##w##k..','.##k##k##...','.########...','..######....'],{'#':'4A3A7A','w':'FFFFFF','k':'8C6CF0','y':'FFD23F','W':'FFFFFF'})
+DISCS={'cakes':('F7A9C6','F2688A',TINY),'lids':('9A86E0','5B48B0',TINYL),'granny':('7CC8B4','E8606E',TINYG),'courier':('5C8CE8','FF9A3C',TINYK),'bombers':('F7B04A','5B48B0',TINYB)}
 os.makedirs(OUT+'textures/item',exist_ok=True)
 for n,(sh_,lb,mo) in DISCS.items():Image.fromarray(disc(sh_,lb,mo).clip(0,255).astype('uint8'),'RGBA').save(OUT+f'textures/item/disc_{n}.png')
 F=lambda u0,v0,u1,v1:{'uv':[u0/4,v0/4,u1/4,v1/4],'texture':'#0'}
@@ -169,9 +196,9 @@ j=['package com.retrotech.games.client;','','import com.retrotech.client.os.Spri
 for n in S:
     if not n[-1].isdigit():x=pos[n];j.append(f'    static final Sprite {n} = s({x[0]}, {x[1]}, {x[2]}, {x[3]});')
 arr=lambda b,k:'{'+', '.join(f's({", ".join(map(str,pos[f"{b}_{i}"]))})' for i in range(k))+'}'
-j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = '+arr('SOON',2)+';')
-j.append('    /** По играм: значок на стол, цветная тень под текст баннера. */');j+=[f'    static final Sprite[] {b} = {arr(b,4)};' for b in('DISC','SHADE')]
-j.append('    /** 0 и 1 — «Фабрика» с русскими и с английскими надписями на машинах, дальше — остальные игры. */');j+=[f'    private static final Sprite[] {b} = {arr(b,5)};' for b in('COVER','HERO','THUMB')]
+j.append('    /** Кадры будущих игр. */');j.append('    static final Sprite[] SOON = '+arr('SOON',1)+';')
+j.append('    /** По играм: значок на стол, цветная тень под текст баннера. */');j+=[f'    static final Sprite[] {b} = {arr(b,5)};' for b in('DISC','SHADE')]
+j.append('    /** 0 и 1 — «Фабрика» с русскими и с английскими надписями на машинах, дальше — остальные игры. */');j+=[f'    private static final Sprite[] {b} = {arr(b,6)};' for b in('COVER','HERO','THUMB')]
 j+=['','    static boolean russian() {','        return Minecraft.getInstance().getLanguageManager().getSelected().startsWith("ru");','    }']
 j+=['','    private static int at(int game) {','        return game > 0 ? game + 1 : russian() ? 0 : 1;','    }']
 for b in('cover','hero','thumb'):j+=['',f'    static Sprite {b}(int game) {{',f'        return {b.upper()}[at(game)];','    }']

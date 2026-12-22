@@ -52,6 +52,9 @@ public class ShotsMod {
 
     private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
 
+    /** Проверка «с друзьями»: два клиента на одном сервере; 1 — хозяин комнаты, 2 — гость, 0 — обычный сценарий. */
+    private static final int FRIEND = Integer.getInteger("shots.friend", 0);
+
     private final Minecraft mc = Minecraft.getInstance();
     private final Deque<Step> steps = new ArrayDeque<>();
     private long stepAt = System.nanoTime();
@@ -65,7 +68,8 @@ public class ShotsMod {
 
     public ShotsMod(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener(this::frame);
-        script();
+        if (FRIEND > 0) friend();
+        else script();
     }
 
     // ------------------------------------------------------------------ сценарий
@@ -150,8 +154,8 @@ public class ShotsMod {
         step("shop", () -> os().openId("games"));
         wait(1.0, () -> shot("shop"));
         wait(6.6, () -> shot("shop_turn"));
-        step("choose", () -> window(74 + 312 - 12 - 11 + 2, 24 + 128 - 13 + 2));       // точка последней игры на витрине — «Котик-курьер»
-        wait(0.5, () -> shot("shop_courier"));
+        step("choose", () -> window(74 + 312 - 12 - 11 + 2, 24 + 128 - 13 + 2));       // точка последней игры на витрине — «Бомберы»
+        wait(0.5, () -> shot("shop_bombers"));
         step("buy", () -> window(180, 118));
         wait(0.6, () -> shot("shop_added"));
         wait(0.2, () -> window(30, 77));
@@ -199,6 +203,7 @@ public class ShotsMod {
         wait(1, () -> shot("creative"));
         step("back to the computer", () -> mc.setScreen(null));
         server("sit down", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 1.8, 0, 4));
+        bombers();
         courier();
         lids();
         granny();
@@ -239,7 +244,254 @@ public class ShotsMod {
             wait(0.5, () -> click(390, 288));
             wait(1.9, () -> shot("courier_intro"));
         }
+        if (id.equals("bombers")) {                                  // выбор режима и шапки
+            wait(0.8, () -> shot("bombers_select"));
+            step("hats", () -> click(135, 290));
+            wait(1.2, () -> shot("bombers_hats"));
+            step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
+            wait(0.5, () -> click(410, 290));
+            wait(1.5, () -> shot("bombers_ready"));
+        }
         until("run", () -> "RUN".equals(screen()), 20, () -> {});
+    }
+
+    // ------------------------------------------------------------------ «Бомберы»
+    private Object session() {
+        return quiet(game(), "session");
+    }
+
+    private Object match() {
+        return field(session(), "match");
+    }
+
+    private Object arena() {
+        return field(match(), "arena");
+    }
+
+    private Object myCat() {
+        return java.lang.reflect.Array.get(field(arena(), "cats"), (int) field(session(), "seat"));
+    }
+
+    private static Object make(String cls, Object... args) {
+        try {
+            var c = Class.forName("com.retrotech.games.bombers." + cls).getDeclaredConstructors()[0];
+            c.setAccessible(true);
+            return c.newInstance(args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void down(int k) {
+        os().keyPressed(k, 0, 0);
+    }
+
+    private void up(int k) {
+        os().keyReleased(k, 0, 0);
+    }
+
+    /** Место игрока в обычном матче отдать боту. */
+    private void auto() {
+        Object a = arena(), c = myCat();
+        java.lang.reflect.Array.set(field(a, "bots"), (int) field(c, "seat"), make("Bot", a, c, 2));
+    }
+
+    private boolean phase(String p) {
+        return "RUN".equals(screen()) && p.equals(String.valueOf(field(match(), "phase")));
+    }
+
+    private void bombers() {
+        disc("bombers", RetroGames.DISC_BOMBERS);
+        until("round starts", () -> phase("PLAY"), 20, () -> {});
+        float[] at = new float[2];
+        step("walk by key", () -> {
+            at[0] = (float) field(myCat(), "x");
+            down(GLFW.GLFW_KEY_D);
+        });
+        wait(0.5, () -> {
+            up(GLFW.GLFW_KEY_D);
+            at[1] = (float) field(myCat(), "x");
+        });
+        wait(0.5, () -> {
+            LOG.info("SHOTS bombers walk: x {} -> {} and then {}", at[0], at[1], field(myCat(), "x"));
+            down(GLFW.GLFW_KEY_A);
+            key(GLFW.GLFW_KEY_SPACE);
+        });
+        wait(0.4, () -> {
+            up(GLFW.GLFW_KEY_A);
+            LOG.info("SHOTS bombers bombs after space: {}", ((java.util.List<?>) field(arena(), "bombs")).size());
+            key(GLFW.GLFW_KEY_3);
+            shot("bombers_emote");
+        });
+        for (int i = 0; i < 5; i++) {
+            int n = i;
+            step("arena " + i, () -> {
+                Object m = field(field(match(), "set"), "mode");
+                quiet(game(), "jump", m.getClass().getEnumConstants()[n], n, 2, 1, false);
+            });
+            until("play", () -> phase("PLAY"), 20, this::auto);
+            wait(14, () -> shot("bombers_map" + n));
+            step("speed", () -> speed("bombers_map" + n));
+            until("measured", () -> measured, 60, () -> {});
+            wait(2.5, () -> shot("bombers_mapb" + n));
+        }
+        step("battle", () -> {
+            Object m = field(field(match(), "set"), "mode");
+            quiet(game(), "jump", m.getClass().getEnumConstants()[0], 0, 0, 1, false);
+        });
+        until("play", () -> phase("PLAY"), 20, this::auto);
+        until("round over", () -> phase("END"), 200, () -> {});
+        wait(1.8, () -> shot("bombers_win"));
+        until("podium", () -> "OVER".equals(screen()), 20, () -> {});
+        wait(2.5, () -> shot("bombers_over"));
+        step("other game", () -> click(376, 295));
+        until("select", () -> "SELECT".equals(screen()), 10, () -> {});
+        wait(1.2, () -> click(302, 290));                            // «С друзьями» в одиночном мире: комната с ботами
+        until("lobby", () -> "LOBBY".equals(screen()), 5, () -> {});
+        wait(1, () -> shot("bombers_lobby"));
+        step("new room", () -> click(338, 281));
+        until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+        wait(1, () -> shot("bombers_room"));
+        step("start", () -> click(391, 295));
+        until("net play", () -> phase("PLAY"), 20, () -> drive = true);
+        wait(12, () -> shot("bombers_net"));
+        step("net state", this::netState);
+        step("pause", () -> {
+            drive = false;
+            key(GLFW.GLFW_KEY_ESCAPE);
+        });
+        wait(0.6, () -> shot("bombers_net_pause"));
+        step("to menu", () -> click(240, 222));
+        until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+        score("bombers");
+    }
+
+    private Object link() {
+        return quiet(game(), "link");
+    }
+
+    private void netState() {
+        Object l = link();
+        LOG.info("SHOTS net {}: steps {}, desyncs {}, buffer {}, silent {}, won {}, kills {}, kinds {}", FRIEND, field(match(), "steps"), field(l, "desyncs"), field(l, "want"), field(l, "silent"),
+                java.util.Arrays.toString((int[]) field(match(), "won")), java.util.Arrays.toString((int[]) field(match(), "kills")), java.util.Arrays.toString((byte[]) field(match(), "kinds")));
+    }
+
+    /** Игрок по сети: думает бот, но жмёт настоящие клавиши; счётчик случайных чисел матча после него возвращаем на место. */
+    private boolean drive;
+    private Object brain, brainOf;
+    private int heldKey;
+    private long droveAt;
+
+    private void driver() {
+        if (!drive || !"RUN".equals(screen()) || match() == null || !phase("PLAY") || System.nanoTime() - droveAt < 45_000_000L) return;
+        droveAt = System.nanoTime();
+        Object a = arena();
+        if (brainOf != a) {
+            brainOf = a;
+            brain = make("Bot", a, myCat(), 1);
+        }
+        Object rng = field(a, "rng");
+        int k = (int) quiet(brain, "think");
+        put(a, "rng", rng);
+        int[] keys = {0, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_D};
+        int want = keys[Math.min(4, k & 7)];
+        if (want != heldKey) {
+            if (heldKey != 0) up(heldKey);
+            if (want != 0) down(want);
+            heldKey = want;
+        }
+        if ((k & 8) != 0) key(GLFW.GLFW_KEY_SPACE);
+        if ((k & 16) != 0) key(GLFW.GLFW_KEY_E);
+    }
+
+    // ------------------------------------------------------------------ два клиента на сервере
+    private int people() {
+        Object r = field(link(), "room");
+        int n = 0;
+        if (r != null) for (int k : (int[]) field(r, "kinds")) if (k == 1) n++;
+        return n;
+    }
+
+    private void toLobby() {
+        step("play", () -> click(240, 248));
+        until("select", () -> "SELECT".equals(screen()), 5, () -> {});
+        wait(0.8, () -> click(302, 290));
+        until("lobby", () -> "LOBBY".equals(screen()), 5, () -> {});
+    }
+
+    private void friend() {
+        boolean host = FRIEND == 1;
+        pos = new BlockPos(host ? 0 : 6, -59, 3);
+        until("server", () -> mc.level != null && mc.player != null && mc.screen == null && mc.level.getBlockEntity(pos) instanceof ComputerBlockEntity be && !be.disc().isEmpty(), 400, () -> {});
+        wait(3, () -> shot("world"));
+        step("sit down", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> {
+            if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+        });
+        wait(1.5, () -> {
+            if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+        });
+        until("title", () -> "TITLE".equals(screen()), 20, () -> {});
+        wait(1, () -> {});
+        toLobby();
+        if (host) {
+            wait(1, () -> click(338, 281));
+            until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+            wait(1, () -> click(246, 295));                          // «Позвать всех»
+            for (int i = 0; i < 2; i++) wait(0.7, () -> click(420, 266));      // до пяти побед, потом до одной
+            until("friend came", () -> people() == 2, 300, () -> {});
+            wait(1.5, () -> shot("room"));
+            step("start", () -> click(391, 295));
+        } else {
+            until("room is listed", () -> !((java.util.List<?>) field(link(), "list")).isEmpty(), 300, () -> {});
+            wait(1, () -> shot("lobby"));
+            step("join", () -> click(392, 67));
+            until("room", () -> "ROOM".equals(screen()), 10, () -> {});
+            wait(1, () -> shot("room"));
+        }
+        until("net play", () -> phase("PLAY"), 120, () -> drive = true);
+        wait(8, () -> shot("net1"));
+        wait(6, () -> shot("net2"));
+        step("net state", this::netState);
+        until("match over", () -> "OVER".equals(screen()), 400, () -> drive = false);
+        step("result", () -> {
+            netState();
+            LOG.info("SHOTS net {} FINAL {} rounds {} champion {}", FRIEND, quiet(match(), "hash"), field(match(), "round"), field(match(), "champion"));
+        });
+        wait(2.5, () -> shot("over"));
+        wait(1, () -> click(298, 295));
+        until("room again", () -> "ROOM".equals(screen()), 10, () -> {});
+        if (host) wait(6, () -> click(391, 295));
+        until("second match", () -> phase("PLAY"), 120, () -> drive = true);
+        if (host) {
+            until("friend left, a bot plays", () -> people() == 1, 120, () -> {});
+            wait(0.5, () -> shot("alone"));
+            until("friend is back", () -> people() == 2, 180, () -> {});
+            wait(8, this::netState);
+            wait(12, () -> shot("back"));
+        } else {
+            wait(6, () -> {
+                drive = false;
+                key(GLFW.GLFW_KEY_ESCAPE);
+            });
+            wait(0.5, () -> click(240, 222));
+            until("title", () -> "TITLE".equals(screen()), 10, () -> {});
+            wait(1, () -> {});
+            toLobby();
+            until("room is listed", () -> !((java.util.List<?>) field(link(), "list")).isEmpty(), 60, () -> {});
+            wait(1, () -> shot("lobby_playing"));
+            step("join a running match", () -> click(392, 67));
+            until("caught up", () -> phase("PLAY") && (float) quiet(link(), "loaded") >= 1, 60, () -> drive = true);
+            wait(6, () -> shot("rejoined"));
+            step("net state", this::netState);
+        }
+        step("done", () -> {
+            LOG.info("SHOTS finished: friend {}, {} shots", FRIEND, shots);
+            mc.stop();
+        });
     }
 
     /** Котик едет сам: тот же автопилот, что на заставке. */
@@ -525,6 +777,7 @@ public class ShotsMod {
             seekLid();
             bakeCake();
             pilot();
+            driver();
             if (steps.isEmpty()) return;
             Step s = steps.peek();
             if (s.when.getAsBoolean()) {
@@ -544,7 +797,7 @@ public class ShotsMod {
     }
 
     private void shot(String name) {
-        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        File f = new File(mc.gameDirectory, String.format("shots/%s%02d_%s.png", FRIEND > 0 ? "f" + FRIEND + "_" : "", ++shots, name));
         f.getParentFile().mkdirs();
         try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
             im.writeToFile(f);

@@ -340,8 +340,11 @@
   "retrotech_games.courier.clear.part.sub": "НО КТО-ТО ОСТАЛСЯ БЕЗ УЖИНА",
   "retrotech_games.courier.lost.5": "КОТИКИ ГОЛОДНЫЕ!",
   "retrotech_games.courier.lost.sub.5": "ПОЧТИ ВСЕХ ПРОЕХАЛ МИМО",
-  "retrotech_games.shop.bombers": "Бомберы",
-  "retrotech_games.shop.bombers.info": "Котики, бомбы с хвостиком\nи арена на четверых.",
+  "retrotech_games.shop.bombers.info": "Котобомбы на пяти аренах:\nс ботами или с друзьями.",
+  "retrotech_games.shop.bombers.big": "Бомберы",
+  "retrotech_games.shop.bombers.sub": "Взрывай вместе с друзьями",
+  "os.retrotech.item.disc_bombers": "Бомберы",
+  "item.retrotech_games.disc_bombers": "Диск «Бомберы»",
   "retrotech_games.bombers.name": "Бомберы",
   "retrotech_games.bombers.info": "Котобомбы на пяти аренах:\nпротив умных ботов, вдвоём\nили с друзьями на сервере.",
   "retrotech_games.bombers.select": "ВО ЧТО ИГРАЕМ?",
@@ -396,7 +399,7 @@
   "retrotech_games.bombers.bots.1": "ОБЫЧНЫЕ",
   "retrotech_games.bombers.bots.2": "УМНЫЕ",
   "retrotech_games.bombers.wins": "ПОБЕД: %s",
-  "retrotech_games.bombers.raid.endless": "Держитесь сколько сможете",
+  "retrotech_games.bombers.raid.endless": "Волны без конца",
   "retrotech_games.bombers.duo.on": "ВДВОЁМ НА КЛАВИАТУРЕ",
   "retrotech_games.bombers.duo.off": "ИГРАЮ ОДИН",
   "retrotech_games.bombers.friends": "С ДРУЗЬЯМИ",
@@ -507,5 +510,5 @@
   "retrotech_games.bombers.help.1": "ПРОБЕЛ — поставить котобомбу.\nОна взорвётся через две с половиной секунды",
   "retrotech_games.bombers.help.2": "E — поднять бомбу и кинуть через стену.\nЦифры 1-6 — показать эмоцию",
   "retrotech_games.bombers.help.3": "Бомбы, огонь, скорость, щит, пинок, мега.\nВалерьянка путает лапы соперникам",
-  "retrotech_games.bombers.invite": "%s зовёт играть в «Бомберов» (%s)! Садись за компьютер с этим диском → «С друзьями»."
+  "retrotech_games.invite.bombers": "%s зовёт играть в «Бомберов» (%s)! Садись за компьютер с этим диском → «С друзьями»."
 }

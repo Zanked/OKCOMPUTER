@@ -21,7 +21,7 @@ public final class Rooms {
     public interface Wire {
         void send(UUID to, byte[] msg);
 
-        void invite(UUID from, String mode);
+        void invite(UUID from, int mode);
     }
 
     static final int C_LIST = 1, C_QUIET = 2, C_CREATE = 3, C_JOIN = 4, C_LEAVE = 5, C_SETUP = 6, C_SEAT = 7, C_START = 8, C_INPUT = 9, C_RESYNC = 10, C_INVITE = 11, C_LOOK = 12, C_MOVE = 13;
@@ -303,7 +303,7 @@ public final class Rooms {
     private void invite(Member m) {
         if (m.room == null || tick - m.invited < INVITE_EVERY) return;
         m.invited = tick;
-        wire.invite(m.id, m.room.mode.name().toLowerCase(java.util.Locale.ROOT));
+        wire.invite(m.id, m.room.mode.ordinal());
         wire.send(m.id, new Pack(S_CALLED).done());
     }
 

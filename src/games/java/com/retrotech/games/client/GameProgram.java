@@ -9,6 +9,7 @@ import com.retrotech.client.SaveIo;
 import com.retrotech.client.music.MusicPlayer;
 import com.retrotech.client.os.OsScreen;
 import com.retrotech.config.OsConfig;
+import com.retrotech.games.BombersNet;
 import com.retrotech.games.RetroGames;
 import com.retrotech.games.SaveScore;
 import com.retrotech.games.Scores;
@@ -65,6 +66,7 @@ final class GameProgram implements OsProgram, Host {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
+        if (id.equals(RetroGames.BOMBERS)) BombersNet.open(true);
         stage = new GlStage(model, RetroGames.id("textures/" + id + "/scene.png"));
         game = maker.make(model, this, System.nanoTime());
     }
@@ -129,6 +131,7 @@ final class GameProgram implements OsProgram, Host {
     @Override
     public void stop() {
         game.leave();
+        if (id.equals(RetroGames.BOMBERS)) BombersNet.open(false);
         if (music != null) music.leave();
         music = null;
         stage.close();
@@ -195,6 +198,21 @@ final class GameProgram implements OsProgram, Host {
     @Override
     public void submit(int coins, int shift) {
         if (mc.getConnection() != null) PacketDistributor.sendToServer(new SaveScore(os.pos, coins, shift));      // вышли из мира — записывать уже некуда
+    }
+
+    @Override
+    public boolean online() {
+        return id.equals(RetroGames.BOMBERS) && mc.getConnection() != null;
+    }
+
+    @Override
+    public void send(byte[] msg) {
+        if (online()) PacketDistributor.sendToServer(new BombersNet.Up(os.pos, msg));
+    }
+
+    @Override
+    public byte[] receive() {
+        return id.equals(RetroGames.BOMBERS) ? BombersNet.poll() : null;
     }
 
     @Override

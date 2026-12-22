@@ -540,6 +540,10 @@ final class Arena {
         int x = Math.round(c.x), y = Math.round(c.y);
         Bomb b = bombAt(at(x, y));
         if (b == null && in(x + DX[c.dir], y + DY[c.dir])) b = bombAt(at(x + DX[c.dir], y + DY[c.dir]));
+        if (b == null) for (int i = 0; i < bombs.size(); i++) {      // проскочил мимо — дотянуться назад
+            Bomb o = bombs.get(i);
+            if (o.state <= SLIDE && Math.abs(o.x - c.x) + Math.abs(o.y - c.y) < 0.95F) b = o;
+        }
         if (b == null || b.fuse < 12) return;
         b.state = HELD;
         b.holder = c.seat;

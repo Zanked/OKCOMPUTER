@@ -479,7 +479,7 @@ public final class Game extends Shell implements Arena.Events {
         }
         if (link.room != null) {
             if (screen == Screen.LOBBY) go(Screen.ROOM);
-            if (online) seats();
+            if (online && screen != Screen.OVER) seats();           // на пьедестале имена те, с кем играли, даже если кто-то уже ушёл
         }
     }
 

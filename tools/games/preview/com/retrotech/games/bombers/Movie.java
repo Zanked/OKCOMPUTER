@@ -11,6 +11,7 @@ public final class Movie {
     static double net;
     /** Друзья в комнате: за них думают боты, но ходят они сообщениями серверу, как люди. */
     static final UUID[] PALS = {new UUID(0, 2), new UUID(0, 3)};
+    static final String[] NAMES = {"Foxy", "Kotofey"};
     static final int[] SEAT = {-1, -1};
     static final Bot[] BRAIN = new Bot[3];
     static int seq;
@@ -29,7 +30,7 @@ public final class Movie {
         for (net += 1 / 30.0; net >= 0.05; net -= 0.05) {
             Match m = g.link().room == null ? null : Shots.rooms.match(g.link().room.id);
             seq++;
-            for (int i = 0; m != null && m.phase == Match.Phase.PLAY && i < 2; i++) if (SEAT[i] >= 0) Shots.rooms.receive(PALS[i], "", new Pack(Rooms.C_INPUT).i32(seq).u8(think(i, m, SEAT[i], 2)).done());
+            for (int i = 0; m != null && m.phase == Match.Phase.PLAY && i < 2; i++) if (SEAT[i] >= 0) Shots.rooms.receive(PALS[i], NAMES[i], new Pack(Rooms.C_INPUT).i32(seq).u8(think(i, m, SEAT[i], 2)).done());
             Shots.rooms.tick();
         }
         Match m = g.session().match;
@@ -44,8 +45,17 @@ public final class Movie {
             r.frame();
             return;
         }
+        skip();
+        skip();
+    }
+
+    /** Шаг игры без картинки и без звука. */
+    static void skip() {
+        java.util.List<String> log = Shots.host.log;
+        int n = log.size();
         Shots.st.off = true;
-        for (int i = 0; i < 2; i++) g.frame(Shots.st, 300, 350, 1 / 60F);
+        g.frame(Shots.st, 300, 350, 1 / 60F);
+        for (int i = log.size() - 1; i >= n; i--) if (!log.get(i).contains("MUSIC")) log.remove(i);
     }
 
     static void play(double sec) throws Exception {
@@ -68,8 +78,7 @@ public final class Movie {
         r.aim(300, 350);
         for (int i = 0; i < skip * 60; i++) {                    // промотать начало без записи
             if (g.session().match.phase == Match.Phase.PLAY) Shots.auto(0, 2);
-            Shots.st.off = true;
-            g.frame(Shots.st, 300, 350, 1 / 60F);
+            skip();
         }
         play(sec);
     }
@@ -104,22 +113,21 @@ public final class Movie {
                 Shots.auto(0, 2);
                 if (m.arena.tick > 30) m.arena.bugs.clear();
             }
-            Shots.st.off = true;
-            g.frame(Shots.st, 300, 350, 1 / 60F);
+            skip();
         }
         play(10);
         // друзья
         g.title();
-        Shots.rooms.receive(PALS[0], ru ? "Рыжая_Лиса" : "Foxy", new Pack(Rooms.C_CREATE).u8(0).u8(1).u8(2).u8(1).u8(9).done());
+        Shots.rooms.receive(PALS[0], NAMES[0], new Pack(Rooms.C_CREATE).u8(0).u8(1).u8(2).u8(1).u8(9).done());
         r.tap(240, 248);
         play(0.7);
         r.tap(293, 290);
         play(1.4);
         r.tap(392, 67);
         play(1.2);
-        Shots.rooms.receive(PALS[1], "Kotofey", new Pack(Rooms.C_JOIN).i32(1).u8(5).done());
+        Shots.rooms.receive(PALS[1], NAMES[1], new Pack(Rooms.C_JOIN).i32(1).u8(5).done());
         play(1.6);
-        Shots.rooms.receive(PALS[0], "Рыжая_Лиса", new Pack(Rooms.C_START).done());
+        Shots.rooms.receive(PALS[0], NAMES[0], new Pack(Rooms.C_START).done());
         SEAT[0] = 0;
         SEAT[1] = 2;
         r.aim(300, 350);

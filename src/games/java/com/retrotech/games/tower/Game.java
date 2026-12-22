@@ -213,9 +213,12 @@ public final class Game extends Shell implements Match.Events {
         if (g.phase == Phase.PLAY) g.drop(s);
     }
 
+    /** Сколько мышь стоит на месте: лапа-курсор тает и ничего не заслоняет. */
+    private float calm, lastX, lastY;
+
     @Override
     protected float pawSolid() {
-        return 0.55F;
+        return Math.max(0, Math.min(0.7F, 1.6F - calm));
     }
 
     // ------------------------------------------------------------------ события
@@ -326,6 +329,9 @@ public final class Game extends Shell implements Match.Events {
     // ------------------------------------------------------------------ ход времени
     @Override
     protected void tick(float dt) {
+        calm = Math.abs(mx - lastX) + Math.abs(my - lastY) > 1 ? 0 : calm + dt;
+        lastX = mx;
+        lastY = my;
         link.poll();
         network();
         toastT = down(toastT, dt);

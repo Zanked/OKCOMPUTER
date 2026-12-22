@@ -112,7 +112,9 @@ public class ShotsMod {
             step("open again", this::use);
             until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
             until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
-            wait(2, () -> key(GLFW.GLFW_KEY_ENTER));
+            for (int i = 0; i < 3; i++) wait(2, () -> {
+                if (game() == null) key(GLFW.GLFW_KEY_ENTER);
+            });
             until("title", () -> "TITLE".equals(screen()), 20, () -> {});
             wait(1, () -> key(GLFW.GLFW_KEY_ESCAPE));
             wait(1, () -> os().openId("games"));

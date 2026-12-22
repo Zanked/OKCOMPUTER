@@ -208,7 +208,7 @@ final class Hud {
     /** Имя и высота над башней соперника; не видно — стрелка у края. */
     void rival(Cam cam, Match g, int seat, int self, String name) {
         Tower t = g.towers[seat];
-        float x = View.baseX(seat, self), z = View.baseZ(seat, self), top = View.baseY(seat, self) + t.height();
+        float x = View.baseX(g, seat, self), z = View.baseZ(g, seat, self), top = View.baseY(seat, self) + t.height();
         String s = name + "  " + t.metres() + " " + host.tr("m");
         cam.project(x + t.center(), top + 0.55F, z);
         float half = width(s, false) / 2F + 6, l = cam.vx, r = cam.vx + cam.vw, px = Math.max(l + half + 2, Math.min(r - half - 2, cam.sx)), py = cam.sy - 14;

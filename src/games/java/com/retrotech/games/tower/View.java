@@ -31,8 +31,10 @@ final class View {
         Cat seen;
     }
 
-    private final int[][] body = new int[KINDS][COATS], head = new int[5][COATS], tail = new int[2][COATS];
-    private final int[] paws = new int[COATS], hind = new int[COATS], sit = new int[COATS], umb = new int[4], pillow = new int[4], town = new int[3], balloon = new int[4], cloud = new int[3], night = new int[3], white = new int[3], planet = new int[3], stars = new int[3];
+    /** Туловище вместе с лапами: вид, окрас, куда смотрит. */
+    private final int[][][] body = new int[KINDS][COATS][2];
+    private final int[][] head = new int[5][COATS], tail = new int[2][COATS];
+    private final int[] sit = new int[COATS], umb = new int[4], pillow = new int[4], town = new int[3], balloon = new int[4], cloud = new int[3], night = new int[3], white = new int[3], planet = new int[3], stars = new int[3];
     private final int hub, clawL, clawR, chimney, roof, vane, ufo, sat, moon, sun, sky, dash;
     private final Parts back, main;
     private final Mat m = new Mat(), q = new Mat();
@@ -44,11 +46,9 @@ final class View {
 
     View(Model md) {
         for (int c = 0; c < COATS; c++) {
-            for (int k = 0; k < KINDS; k++) body[k][c] = md.id("body" + k + "_" + c);
+            for (int k = 0; k < KINDS; k++) for (int d = 0; d < 2; d++) body[k][c][d] = md.id("body" + k + "_" + c + "_" + d);
             for (int k = 0; k < 5; k++) head[k][c] = md.id("head" + k + "_" + c);
             for (int k = 0; k < 2; k++) tail[k][c] = md.id("tail" + k + "_" + c);
-            paws[c] = md.id("paws_" + c);
-            hind[c] = md.id("hind_" + c);
             sit[c] = md.id("sit_" + c);
         }
         for (int i = 0; i < 4; i++) {
@@ -92,20 +92,23 @@ final class View {
 
     // ------------------------------------------------------------------ что случилось
     /** Сдвиг башни seat, если смотрит игрок self. */
-    static float baseX(int seat, int self) {
-        return seat == self ? 0 : PLACE[slot(seat, self)][0];
+    static float baseX(Match g, int seat, int self) {
+        return seat == self ? 0 : PLACE[slot(g, seat, self)][0];
     }
 
-    static float baseZ(int seat, int self) {
-        return seat == self ? 0 : PLACE[slot(seat, self)][1];
+    static float baseZ(Match g, int seat, int self) {
+        return seat == self ? 0 : PLACE[slot(g, seat, self)][1];
     }
 
     static float baseY(int seat, int self) {
         return seat == self ? 0 : -0.5F;
     }
 
-    private static int slot(int seat, int self) {
-        return Math.floorMod(seat - self, Match.SEATS) - 1;
+    /** Которая по счёту чужая башня: первая — справа рядом, вторая — слева, третья — слева подальше. */
+    private static int slot(Match g, int seat, int self) {
+        int n = 0;
+        for (int i = (self + 1) % Match.SEATS; i != seat; i = (i + 1) % Match.SEATS) if (g.towers[i] != null) n++;
+        return n;
     }
 
     void landed(Tower t, Cat c, boolean exact) {
@@ -211,9 +214,9 @@ final class View {
         for (int i = 0; i < Match.SEATS; i++) if (g.towers[i] != null) {
             boolean me = i == self;
             float more = me ? 0 : 4.5F;
-            tower(g.towers[i], i, baseX(i, self), baseY(i, self), baseZ(i, self), lo - more, hi + more, me, g.phase == Match.Phase.PLAY);
+            tower(g.towers[i], i, baseX(g, i, self), baseY(i, self), baseZ(g, i, self), lo - more, hi + more, me, g.phase == Match.Phase.PLAY);
         }
-        for (Fall f : falls) fall(f, baseX(f.seat, self), baseY(f.seat, self), baseZ(f.seat, self), lo - 4, hi + 4);
+        for (Fall f : falls) fall(f, baseX(g, f.seat, self), baseY(f.seat, self), baseZ(g, f.seat, self), lo - 4, hi + 4);
         st.air(1, false);
         main.draw(st, false);
         main.draw(st, true);
@@ -358,10 +361,8 @@ final class View {
     /** Котик-батон: туловище, голова, лапы, хвост; место и поворот — в m. */
     private void cat(Mat at, int kind, int c, int side, int look, boolean up, float wag, float nod) {
         float l = LEN[kind], h = HIGH[kind], d = DEEP[kind], k = HEAD[kind], hx = side * (l / 2 - 0.42F * k);
-        main.put(body[kind][c]).set(at);
+        main.put(body[kind][c][side > 0 ? 1 : 0]).set(at);
         main.put(head[look][c]).set(at).move(hx, h * 0.55F, d / 2 + 0.10F * k).rotZ(nod).scale(k);
-        main.put(paws[c]).set(at).move(hx, 0.09F, d / 2);
-        main.put(hind[c]).set(at).move(-side * (l / 2 - 0.42F), 0.08F, d / 2 + 0.02F);
         main.put(tail[up ? 1 : 0][c]).set(at).move(-side * l / 2 * 0.94F, h * 0.42F, 0.1F).scale(side, 1, 1).rotZ(wag);
     }
 

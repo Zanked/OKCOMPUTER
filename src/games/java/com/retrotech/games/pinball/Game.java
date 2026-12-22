@@ -182,9 +182,12 @@ public final class Game extends Shell implements Rules.Show {
         return true;
     }
 
+    /** Сколько мышь стоит на месте: лапа-курсор тает и ничего не заслоняет. */
+    private float calm, lastX, lastY;
+
     @Override
     protected float pawSolid() {
-        return 0.5F;
+        return Math.max(0, Math.min(0.7F, 1.6F - calm));
     }
 
     // ------------------------------------------------------------------ события правил
@@ -324,6 +327,9 @@ public final class Game extends Shell implements Rules.Show {
     // ------------------------------------------------------------------ ход времени
     @Override
     protected void tick(float dt) {
+        calm = Math.abs(mx - lastX) + Math.abs(my - lastY) > 1 ? 0 : calm + dt;
+        lastX = mx;
+        lastY = my;
         shake = down(shake, dt);
         flash = down(flash, dt * 2.5F);
         wallT = down(wallT, dt);

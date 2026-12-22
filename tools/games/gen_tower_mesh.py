@@ -11,9 +11,10 @@ KIND=[(2.5,1.0,1.28),(1.75,.82,1.10),(3.4,.92,1.22),(2.75,1.40,1.50)]           
 LOOK=['open','happy','sleep','oh','squint']
 M.light=dict(DAY,aor=.3)
 for c,co in enumerate(CO):
-    for k,(L,h,d) in enumerate(KIND):solo(f'body{k}_{c}',loaf,co,L,h,d)
+    for k,(L,h,d) in enumerate(KIND):
+        for sd in(0,1):
+            sg=1 if sd else -1;hk=(1,.82,.98,1.12)[k];q=M.merge(mk(loaf,co,L,h,d),M.moved(mk(pawpair,co),(sg*(L/2-.42*hk),.09,d/2)),M.moved(mk(hindpaw,co),(-sg*(L/2-.42),.08,d/2+.02)));add(f'body{k}_{c}_{sd}',q,O,M.baker().occluders(q))
     for l,q in enumerate(LOOK):solo(f'head{l}_{c}',chead,N3,O,co,1,q)
-    solo(f'paws_{c}',pawpair,co);solo(f'hind_{c}',hindpaw,co)
     for u in(0,1):solo(f'tail{u}_{c}',tail,co,u)
     solo(f'sit_{c}',kitten,co)
 for i,(a,b) in enumerate((('FF6E8C','FFF3DC'),('5AC8D8','FFF3DC'),('FFC23A','FFFFFF'),('8C7BF0','FFE0F0'))):solo(f'umb{i}',umbrella,a,b)

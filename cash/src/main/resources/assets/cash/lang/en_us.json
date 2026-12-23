@@ -136,5 +136,7 @@
   "tooltip.cash.card_free": "Not activated: use it at an ATM",
   "tooltip.cash.card_owner": "Owner: %s",
   "item.cash.card_sakura": "Pink Card",
-  "gui.cash.tier3": "Pink"
+  "gui.cash.tier3": "Pink",
+  "block.cash.atm_mint": "ATM (Mint)",
+  "block.cash.vending_mint": "Vending Machine (Mint)"
 }

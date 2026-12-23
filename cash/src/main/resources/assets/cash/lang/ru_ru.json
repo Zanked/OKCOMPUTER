@@ -136,5 +136,7 @@
   "tooltip.cash.card_free": "Не активирована: вставьте в банкомат",
   "tooltip.cash.card_owner": "Владелец: %s",
   "item.cash.card_sakura": "Розовая карта",
-  "gui.cash.tier3": "Розовая"
+  "gui.cash.tier3": "Розовая",
+  "block.cash.atm_mint": "Банкомат (мятный)",
+  "block.cash.vending_mint": "Торговый автомат (мятный)"
 }

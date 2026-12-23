@@ -32,8 +32,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Деньги: купюры $1–$100, монеты 1¢–$1 и три банковские карточки. Модели lowpoly, текстуры 32x, размеры как в жизни
- * (см. tools/gen_cash.py). Всё меняется на всё по рецептам обмена, номинал и сумма стопки видны в подсказке.
+ * Деньги: купюры $1–$100, монеты 1¢–$1 и банковские карточки. Немного граней, мелочи нарисованы на них
+ * (см. tools/machines). Всё меняется на всё по рецептам обмена, номинал и сумма стопки видны в подсказке.
  */
 @Mod(Cash.MODID)
 public class Cash {
@@ -51,7 +51,7 @@ public class Cash {
     public static final List<DeferredItem<Item>> ALL = new ArrayList<>();
     /** Только деньги (без карточек), по возрастанию номинала. */
     public static final List<DeferredItem<Item>> MONEY = new ArrayList<>();
-    /** Банкоматы четырёх расцветок и их предметы. */
+    /** Банкоматы пяти расцветок и их предметы. */
     public static final List<DeferredBlock<AtmBlock>> ATMS = new ArrayList<>();
     public static final List<DeferredItem<BlockItem>> ATM_ITEMS = new ArrayList<>();
 
@@ -83,7 +83,7 @@ public class Cash {
     public static final DeferredItem<Item> CARD_BLACK = card("card_black");
     public static final DeferredItem<Item> CARD_SAKURA = card("card_sakura");
 
-    /** Торговые автоматы четырёх расцветок. */
+    /** Торговые автоматы пяти расцветок. */
     public static final List<DeferredBlock<VendingBlock>> VENDING = new ArrayList<>();
     public static final List<DeferredItem<BlockItem>> VENDING_ITEMS = new ArrayList<>();
 
@@ -115,10 +115,12 @@ public class Cash {
         atm("honey", MapColor.COLOR_YELLOW);
         atm("sky", MapColor.COLOR_LIGHT_BLUE);
         atm("sakura", MapColor.COLOR_PINK);
+        atm("mint", MapColor.COLOR_CYAN);
         vending("cream", MapColor.SAND);
         vending("honey", MapColor.COLOR_YELLOW);
         vending("sky", MapColor.COLOR_LIGHT_BLUE);
-        vending("sakura", MapColor.COLOR_PINK);
+        vending("sakura", MapColor.COLOR_RED);
+        vending("mint", MapColor.COLOR_CYAN);
         TABS.register("money", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.cash.money"))
                 .icon(() -> new ItemStack(BILL_100.get()))

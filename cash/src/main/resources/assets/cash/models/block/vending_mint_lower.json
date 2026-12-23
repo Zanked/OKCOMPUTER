@@ -1,0 +1,9 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "vending",
+ "variant": 4,
+ "half": "lower",
+ "textures": {
+  "particle": "cash:block/vending_mint"
+ }
+}

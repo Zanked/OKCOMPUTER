@@ -41,14 +41,14 @@ import org.joml.Vector3f;
  * JSON: {"loader": "cash:mesh", "mesh": "atm", "variant": 0, "half": "lower"} — половина блока; без half — предмет целиком.
  * У купюр ещё "many" и "many_from": с этого числа в стопке показывается пачка с лентой.
  */
-public record CashModel(String mesh, int variant, @Nullable String half, @Nullable String many, int manyFrom, boolean icon) implements IUnbakedGeometry<CashModel> {
+public record CashModel(String mesh, int variant, @Nullable String half, @Nullable String many, int manyFrom) implements IUnbakedGeometry<CashModel> {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(Cash.MODID, "mesh");
 
     public static final class Loader implements IGeometryLoader<CashModel> {
         @Override
         public CashModel read(JsonObject json, JsonDeserializationContext context) {
             return new CashModel(GsonHelper.getAsString(json, "mesh"), GsonHelper.getAsInt(json, "variant", 0), json.has("half") ? GsonHelper.getAsString(json, "half") : null,
-                    json.has("many") ? GsonHelper.getAsString(json, "many") : null, GsonHelper.getAsInt(json, "many_from", 16), GsonHelper.getAsBoolean(json, "icon", false));
+                    json.has("many") ? GsonHelper.getAsString(json, "many") : null, GsonHelper.getAsInt(json, "many_from", 16));
         }
     }
 
@@ -60,20 +60,18 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         Matrix4f turn = state.getRotation().getMatrix();
         ItemTransforms tr = context.getTransforms();
         CashMesh m = CashMesh.get(mesh);
-        if (half != null) return new Baked(quads(m, turn, tex, screen, false, false), quads(m, turn, tex, screen, true, false), dust, tr, ItemOverrides.EMPTY, null);
-        // в ячейке инвентаря мелочь не видна — там автомат рисуется без неё, а в руке и на земле целиком
-        BakedModel small = icon ? new Baked(quads(m, turn, tex, screen, false, true), List.of(), dust, tr, ItemOverrides.EMPTY, null) : null;
-        if (many == null) return new Baked(quads(m, turn, tex, screen, false, false), List.of(), dust, tr, ItemOverrides.EMPTY, small);
-        BakedModel pack = new Baked(quads(CashMesh.get(many), turn, tex, screen, false, false), List.of(), dust, tr, ItemOverrides.EMPTY, null);
-        return new Baked(quads(m, turn, tex, screen, false, false), List.of(), dust, tr, new ItemOverrides() {
+        if (half != null) return new Baked(quads(m, turn, tex, screen, false), quads(m, turn, tex, screen, true), dust, tr, ItemOverrides.EMPTY);
+        if (many == null) return new Baked(quads(m, turn, tex, screen, false), List.of(), dust, tr, ItemOverrides.EMPTY);
+        BakedModel pack = new Baked(quads(CashMesh.get(many), turn, tex, screen, false), List.of(), dust, tr, ItemOverrides.EMPTY);
+        return new Baked(quads(m, turn, tex, screen, false), List.of(), dust, tr, new ItemOverrides() {
             @Override
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
                 return stack.getCount() >= manyFrom ? pack : model;
             }
-        }, null);
+        });
     }
 
-    private List<BakedQuad> quads(CashMesh m, Matrix4f turn, TextureAtlasSprite tex, TextureAtlasSprite screen, boolean glass, boolean light) {
+    private List<BakedQuad> quads(CashMesh m, Matrix4f turn, TextureAtlasSprite tex, TextureAtlasSprite screen, boolean glass) {
         List<BakedQuad> out = new ArrayList<>();
         boolean item = half == null, upper = "upper".equals(half);
         int[] color = m.color[Math.floorMod(variant, m.variants)];
@@ -81,7 +79,7 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         Vector3f t = new Vector3f();
         for (int q = 0; q < m.count; q++) {
             int f = m.flags[q];
-            if ((f & CashMesh.GLASS) != 0 != glass || light && (f & CashMesh.SMALL) != 0) continue;
+            if ((f & CashMesh.GLASS) != 0 != glass) continue;
             // каждая половина рисует свои грани: если виден только один из двух участков мира, автомат не пропадёт
             if (!item && (f & CashMesh.UPPER) != 0 != upper) continue;
             int[] d = new int[32];
@@ -120,12 +118,8 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         private final TextureAtlasSprite dust;
         private final ItemTransforms transforms;
         private final ItemOverrides overrides;
-        /** Упрощённая модель для инвентаря или null. */
-        @Nullable
-        private final BakedModel small;
 
-        Baked(List<BakedQuad> solid, List<BakedQuad> glass, TextureAtlasSprite dust, ItemTransforms transforms, ItemOverrides overrides, @Nullable BakedModel small) {
-            this.small = small;
+        Baked(List<BakedQuad> solid, List<BakedQuad> glass, TextureAtlasSprite dust, ItemTransforms transforms, ItemOverrides overrides) {
             this.solid = List.copyOf(solid);
             this.glass = List.copyOf(glass);
             this.dust = dust;
@@ -157,7 +151,7 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         @Override
         public BakedModel applyTransform(ItemDisplayContext ctx, PoseStack pose, boolean leftHand) {
             transforms.getTransform(ctx).apply(leftHand, pose);
-            return ctx == ItemDisplayContext.GUI && small != null ? small : this;
+            return this;
         }
 
         @Override public boolean useAmbientOcclusion() { return false; }

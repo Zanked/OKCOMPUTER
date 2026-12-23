@@ -1,7 +1,7 @@
 {
  "loader": "cash:mesh",
  "mesh": "vending",
- "variant": 0,
+ "variant": 3,
  "half": "lower",
  "textures": {
   "particle": "cash:block/vending_sakura"

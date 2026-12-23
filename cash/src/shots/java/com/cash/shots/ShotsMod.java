@@ -76,7 +76,7 @@ public class ShotsMod {
     }
 
     /** Ряд лицом к югу: четыре банкомата и четыре автомата. */
-    private BlockPos atm(int i) { return o.offset(-8 + i * 2, 0, -5); }
+    private BlockPos atm(int i) { return o.offset(-10 + i * 2, 0, -5); }
     private BlockPos vend(int i) { return o.offset(1 + i * 2, 0, -5); }
 
     private void script() {
@@ -90,7 +90,7 @@ public class ShotsMod {
             lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, srv);
             o = p.blockPosition();
             for (int x = -13; x <= 13; x++) for (int z = -8; z <= 24; z++) lv.setBlock(o.offset(x, -1, z), ((x ^ z) & 1) == 0 ? Blocks.SMOOTH_QUARTZ.defaultBlockState() : Blocks.WHITE_CONCRETE.defaultBlockState(), 2);
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 5; i++) {
                 put(lv, atm(i), Cash.ATMS.get(i).get(), Direction.SOUTH);
                 put(lv, vend(i), Cash.VENDING.get(i).get(), Direction.SOUTH);
             }
@@ -101,15 +101,15 @@ public class ShotsMod {
             }
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("cash")) own++;
-            LOG.info("SHOTS recipes {} of 32", own);
+            LOG.info("SHOTS recipes {} of 34", own);
         });
         step("hud", () -> mc.options.hideGui = true);
-        view("row", -0.5, 1.2, 180, 6, 4);
-        view("atms", -5, -1.4, 180, 8, 1);
-        view("vends", 4, -1.0, 180, 8, 1);
-        view("atm_near", -4 + 0.9, -2.9, 155, 14, 1);
+        view("row", -0.5, 2.2, 180, 6, 4);
+        view("atms", -6, -1.4, 180, 8, 1);
+        view("vends", 5, -1.0, 180, 8, 1);
+        view("atm_near", -6 + 0.9, -2.9, 155, 14, 1);
         view("vend_near", 5 - 1.1, -2.7, 205, 8, 1);
-        view("atm_face", -4, -3.1, 180, 22, 1);
+        view("atm_face", -6, -3.1, 180, 22, 1);
         view("vend_face", 3, -2.7, 180, 8, 1);
         view("vend_low", 5.2, -3.6, 180, 38, 1);
         view("sides", -1.5, 13.5, 180, 8, 1);
@@ -154,7 +154,7 @@ public class ShotsMod {
 
     private void bench() {
         server("field", (lv, p) -> {
-            for (int i = 0; i < 80; i++) put(lv, o.offset(i % 10 * 2 - 9, 0, -14 - i / 10 * 2), (i % 2 == 0 ? Cash.ATMS : Cash.VENDING).get(i / 2 % 4).get(), Direction.SOUTH);
+            for (int i = 0; i < 80; i++) put(lv, o.offset(i % 10 * 2 - 9, 0, -14 - i / 10 * 2), (i % 2 == 0 ? Cash.ATMS : Cash.VENDING).get(i / 2 % 5).get(), Direction.SOUTH);
             p.teleportTo(lv, o.getX() + 0.5, o.getY() + 3, o.getZ() - 9.5, 180, 14);
         });
         wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
@@ -315,11 +315,11 @@ public class ShotsMod {
         step("fx", () -> {
             fxCall("cardIn", new Class[]{BlockPos.class, ItemStack.class}, atm(1), new ItemStack(Cash.CARD_CLASSIC.get()));
         });
-        view("fx_card", -6, -3.9, 180, 52, 0.8);
+        view("fx_card", -8, -3.9, 180, 52, 0.8);
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_20.get()), new ItemStack(Cash.BILL_50.get()), new ItemStack(Cash.BILL_100.get()))));
         wait(0.9, () -> shot("fx_cash"));
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_5.get()))));
-        view("fx_cash1", -6 - 0.5, -4.0, 212, 58, 0.5);
+        view("fx_cash1", -8 - 0.5, -4.0, 212, 58, 0.5);
         step("fx", () -> fxCall("eject", new Class[]{}));
     }
 

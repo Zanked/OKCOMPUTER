@@ -8,6 +8,8 @@
   "cash:vending_cream",
   "cash:vending_honey",
   "cash:vending_sky",
-  "cash:vending_sakura"
+  "cash:vending_sakura",
+  "cash:atm_mint",
+  "cash:vending_mint"
  ]
 }

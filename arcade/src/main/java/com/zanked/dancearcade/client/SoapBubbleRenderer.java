@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
     /** Радиус пузыря в сетке, в блоках. */
     private static final float RADIUS = 20f / 64f;
+    private static final org.joml.Vector3f UP = new org.joml.Vector3f(0f, 1f, 0f);
     private static final ArcMesh.Part BUBBLE = ArcMesh.get("toys").part("bubble");
 
     public SoapBubbleRenderer(EntityRendererProvider.Context ctx) {
@@ -68,7 +69,7 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
         poseStack.mulPose(Axis.YP.rotationDegrees(time * 2.2f));
         float k = 1f / RADIUS;
         poseStack.scale(sx * k, sy * k, sz * k);
-        ArcMesh.drawToy(BUBBLE, poseStack.last(), buffer.getBuffer(Sheets.translucentCullBlockSheet()), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, r << 16 | g << 8 | b, ArcMesh.Cull.NONE, null);
+        ArcMesh.drawToy(BUBBLE, poseStack.last(), buffer.getBuffer(Sheets.translucentCullBlockSheet()), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, r << 16 | g << 8 | b, UP, ArcMesh.Cull.NONE, null);
         poseStack.popPose();
 
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);

@@ -29,6 +29,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /**
  * Все игрушки: одна сетка (meshes/toys.bin), одна картинка в атласе блоков и два готовых слоя игры — обычный и прозрачный.
@@ -80,13 +81,18 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
     private MultiBufferSource buffer;
     private VertexConsumer vc;
     private int light, overlay;
+    private final Vector3f up = new Vector3f();
     private ArcMesh.Cull cull = ArcMesh.Cull.NONE;
+    private static boolean inWorld;
 
     public ToyRenderer() {
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
 
     public static void load() { M.touch(); }
+
+    /** Идёт отрисовка мира: камера стоит в начале координат, и лишние грани можно отбросить заранее. */
+    public static void world(boolean on) { inWorld = on; }
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack poseStack, MultiBufferSource buffers, int packedLight, int packedOverlay) {
@@ -99,11 +105,13 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         buffer = buffers;
         light = packedLight;
         overlay = packedOverlay;
-        cull = ctx == ItemDisplayContext.GUI ? ArcMesh.Cull.FLAT : ctx.firstPerson() && ArcMesh.CULL ? ArcMesh.Cull.EYE : ArcMesh.Cull.NONE;
+        cull = ctx == ItemDisplayContext.GUI ? ArcMesh.Cull.FLAT : !ArcMesh.CULL ? ArcMesh.Cull.NONE : ctx.firstPerson() ? ArcMesh.Cull.EYE : inWorld ? ArcMesh.Cull.WORLD : ArcMesh.Cull.NONE;
         vc = buffers.getBuffer(Sheets.cutoutBlockSheet());
 
         ps.pushPose();
         ps.translate(0.5f, 0.5f, 0.5f);
+        up.set(0f, 1f, 0f);
+        if (ctx == ItemDisplayContext.GUI) ps.last().normal().transform(up).normalize();
         Item item = stack.getItem();
         if (item instanceof FidgetToyItem f) fidget(f.fidgetType, stack, hand, pt, time);
         else if (item instanceof DessertSquishyItem d) dessert(d.dessertType, hand == null ? 0f : RetroToysAnimState.getDessertSquish(hand, pt));
@@ -143,9 +151,9 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
     }
 
     // ------------------------------------------------------------------ помощники
-    private void part(ArcMesh.Part p) { ArcMesh.drawToy(p, ps.last(), vc, light, overlay, 0xFFFFFF, cull, null); }
-    private void part(ArcMesh.Part p, int li) { ArcMesh.drawToy(p, ps.last(), vc, li, overlay, 0xFFFFFF, cull, null); }
-    private void soft(ArcMesh.Part p, ArcMesh.Press press, float force) { ArcMesh.drawToy(p, ps.last(), vc, light, overlay, 0xFFFFFF, cull, press.with(Mth.clamp(force, 0f, 1.15f))); }
+    private void part(ArcMesh.Part p) { ArcMesh.drawToy(p, ps.last(), vc, light, overlay, 0xFFFFFF, up, cull, null); }
+    private void part(ArcMesh.Part p, int li) { ArcMesh.drawToy(p, ps.last(), vc, li, overlay, 0xFFFFFF, up, cull, null); }
+    private void soft(ArcMesh.Part p, ArcMesh.Press press, float force) { ArcMesh.drawToy(p, ps.last(), vc, light, overlay, 0xFFFFFF, up, cull, press.with(Mth.clamp(force, 0f, 1.15f))); }
 
     /** Дальше — только прозрачное. Вызывать один раз и после всего обычного. */
     private void clear() { vc = buffer.getBuffer(Sheets.translucentCullBlockSheet()); }

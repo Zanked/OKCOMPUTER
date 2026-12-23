@@ -151,20 +151,20 @@ public final class ArcMesh {
         draw(p, variant, pose, vc, light, overlay, tint, false, all, CULL, 0f, 1f, 0f);
     }
 
-    /** Какие грани предмета можно не считать: никакие, отвёрнутые от глаза, отвёрнутые от экрана (инвентарь). */
-    public enum Cull { NONE, EYE, FLAT }
+    /** Какие грани предмета можно не считать: никакие, отвёрнутые от глаза (в руке), то же в мире, отвёрнутые от экрана (инвентарь). */
+    public enum Cull { NONE, EYE, WORLD, FLAT }
 
-    private static final org.joml.Vector3f UP = new org.joml.Vector3f(), EYE_AT = new org.joml.Vector3f();
+    private static final org.joml.Vector3f EYE_AT = new org.joml.Vector3f();
     private static float[] bent = new float[0], dim = new float[0];
 
     /**
-     * Рисует часть игрушки. «Вверх» поворачивается вместе с ней, иначе в инвентаре она была бы тёмной.
+     * Рисует часть игрушки. Тень уже в вершинах, поэтому нормаль у всех частей общая: иначе наклонённая крышка была бы темнее банки.
      *
+     * @param up    нормаль, одна на всю игрушку
      * @param press вмятина от пальца или null; грани при этом гнутся вместе, поэтому щелей не бывает
      */
-    public static void drawToy(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, Cull cull, @org.jetbrains.annotations.Nullable Press press) {
-        pose.normal().transform(UP.set(0f, 1f, 0f)).normalize();
-        float nx = UP.x, ny = UP.y, nz = UP.z;
+    public static void drawToy(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, org.joml.Vector3f up, Cull cull, @org.jetbrains.annotations.Nullable Press press) {
+        float nx = up.x, ny = up.y, nz = up.z;
         float[] pos = p.pos, nor = p.normal, uv = p.uv[0];
         boolean soft = press != null && press.force > 0.001f;
         if (soft) {
@@ -173,7 +173,7 @@ public final class ArcMesh {
             cull = Cull.NONE;
         }
         Matrix4f m = pose.pose();
-        if (cull == Cull.EYE) EYE.set(m).invertAffine().transformPosition(EYE_AT.set(0f, 0f, 0f));
+        if (cull == Cull.EYE || cull == Cull.WORLD) EYE.set(m).invertAffine().transformPosition(EYE_AT.set(0f, 0f, 0f));
         else if (cull == Cull.FLAT) EYE.set(m).invertAffine().transformDirection(EYE_AT.set(0f, 0f, 1f)).normalize();
         float ex = EYE_AT.x, ey = EYE_AT.y, ez = EYE_AT.z;
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
@@ -182,12 +182,13 @@ public final class ArcMesh {
         float u0 = s.getU0(), du = s.getU1() - u0, v0 = s.getV0(), dv = s.getV1() - v0;
         int[] col = p.color[0];
         boolean tinted = tint != 0xFFFFFF;
+        float slack = cull == Cull.WORLD ? -0.3f : -0.02f;
         int tr = tint >> 16 & 255, tg = tint >> 8 & 255, tb = tint & 255;
         for (int q = 0; q < p.count; q++) {
             int a = q * 12, b = q * 3;
-            // небольшой запас — на чуть изогнутые четырёхугольники
-            if (cull == Cull.EYE) {
-                if (nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.02f) continue;
+            // небольшой запас — на чуть изогнутые четырёхугольники, а в мире ещё и на покачивание камеры
+            if (cull == Cull.EYE || cull == Cull.WORLD) {
+                if (nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < slack) continue;
             } else if (cull == Cull.FLAT && nor[b] * ex + nor[b + 1] * ey + nor[b + 2] * ez < -0.1f) continue;
             int li = (p.flags[q] & GLOW) != 0 ? FULL_LIGHT : light;
             for (int k = 0; k < 4; k++) {

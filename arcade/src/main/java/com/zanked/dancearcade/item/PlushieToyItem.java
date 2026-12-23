@@ -46,7 +46,8 @@ public class PlushieToyItem extends Item {
             level.playSound(null, player.getX(), player.getY(), player.getZ(), DanceArcadeMod.PLUSH_SQUEAK.get(), SoundSource.PLAYERS, 0.74f, pitch);
             if (level instanceof ServerLevel sl) {
                 Vec3 p = player.getEyePosition().add(player.getLookAngle().scale(0.55)).add(0, -0.14, 0);
-                sl.sendParticles(ParticleTypes.HEART, p.x, p.y, p.z, variant == 8 ? 4 : 2, 0.14, 0.10, 0.14, 0.02);
+                Vec3 far = player.getLookAngle().scale(1.3);   // не вплотную к глазам: сердечко закрывало весь экран
+                sl.sendParticles(ParticleTypes.HEART, p.x + far.x, p.y + far.y, p.z + far.z, variant == 8 ? 4 : 2, 0.14, 0.10, 0.14, 0.02);
                 if (variant == 8) {
                     sl.sendParticles(GOLD_SPARK, p.x, p.y + 0.04, p.z, 6, 0.16, 0.12, 0.16, 0.02);
                 }

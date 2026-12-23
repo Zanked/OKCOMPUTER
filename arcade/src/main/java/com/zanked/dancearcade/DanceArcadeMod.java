@@ -513,7 +513,10 @@ public class DanceArcadeMod {
         /** Что видит камера в этом кадре: нужно, чтобы не терять верхушки автоматов у края экрана. */
         @SubscribeEvent
         public static void onStage(RenderLevelStageEvent event) {
-            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) ArcRenderer.frame(event.getFrustum());
+            if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+                ArcRenderer.frame(event.getFrustum());
+                ToyRenderer.world(true);
+            } else if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) ToyRenderer.world(false);
         }
     }
 }

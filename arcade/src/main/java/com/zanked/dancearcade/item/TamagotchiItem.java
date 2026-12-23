@@ -76,7 +76,8 @@ public class TamagotchiItem extends Item {
 
             if (level instanceof ServerLevel sl) {
                 Vec3 p = player.getEyePosition().add(player.getLookAngle().scale(0.55)).add(0, -0.15, 0);
-                sl.sendParticles(mode == 1 ? ParticleTypes.NOTE : ParticleTypes.HEART, p.x, p.y, p.z, 3, 0.14, 0.12, 0.14, 0.02);
+                Vec3 far = player.getLookAngle().scale(1.3);   // не вплотную к глазам: сердечко закрывало весь экран
+                sl.sendParticles(mode == 1 ? ParticleTypes.NOTE : ParticleTypes.HEART, p.x + far.x, p.y + far.y, p.z + far.z, 3, 0.14, 0.12, 0.14, 0.02);
             }
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);

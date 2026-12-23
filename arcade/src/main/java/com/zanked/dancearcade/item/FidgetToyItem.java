@@ -108,7 +108,8 @@ public class FidgetToyItem extends Item {
                 spawnHandParticles(level, player, 8);
                 if (level instanceof ServerLevel sl) {
                     Vec3 p = handPos(player);
-                    sl.sendParticles(ParticleTypes.HEART, p.x, p.y, p.z, 3, 0.15, 0.12, 0.15, 0.02);
+                    Vec3 far = player.getLookAngle().scale(1.3);   // не вплотную к глазам: сердечко закрывало весь экран
+                    sl.sendParticles(ParticleTypes.HEART, p.x + far.x, p.y + far.y, p.z + far.z, 3, 0.15, 0.12, 0.15, 0.02);
                 }
             } else {
                 mask |= (1 << nextBit);
@@ -135,7 +136,8 @@ public class FidgetToyItem extends Item {
             if ((fidgetType == FidgetType.TABA_PAW || fidgetType == FidgetType.CHOCOLATE_SQUISHY)
                     && level.random.nextFloat() < 0.28f && level instanceof ServerLevel sl) {
                 Vec3 p = handPos(player);
-                sl.sendParticles(ParticleTypes.HEART, p.x, p.y, p.z, 1, 0.12, 0.10, 0.12, 0.01);
+                Vec3 far = player.getLookAngle().scale(1.3);   // не вплотную к глазам: сердечко закрывало весь экран
+                sl.sendParticles(ParticleTypes.HEART, p.x + far.x, p.y + far.y, p.z + far.z, 1, 0.12, 0.10, 0.12, 0.01);
             }
         }
     }

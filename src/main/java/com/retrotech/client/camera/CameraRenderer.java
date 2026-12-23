@@ -79,12 +79,12 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
         // руки: держащая — за свой бок, вторая подходит снизу и берёт другой бок, пока фотоаппарат поднимается
         if (e > 0.97F) return;                                          // у самого глаза кисти уже за краем кадра
         Vector3f center = new Vector3f(x, y, z);
-        Vector3f g1 = Hands.at(x, y, z, rx, ry, rz, sc, 0.5F * side, -0.16F, 0);
+        Vector3f g1 = Hands.at(x, y, z, rx, ry, rz, sc, 0.57F * side, -0.2F, 0);
         Hands.arm(pose, buffers, light, side > 0, g1, mix(e, -0.6F * side, 0.68F, -0.42F, -0.55F * side, 0.6F, -0.58F), center);
         if (e > 0.02F) {
             float k = Math.min(1, e * 1.4F);
             k = k * k * (3 - 2 * k);
-            Vector3f g2 = Hands.at(x, y, z, rx, ry, rz, sc, -0.5F * side, -0.16F, 0);
+            Vector3f g2 = Hands.at(x, y, z, rx, ry, rz, sc, -0.57F * side, -0.2F, 0);
             Vector3f from = new Vector3f(-0.75F * side, -1.0F, -0.5F);
             Hands.arm(pose, buffers, light, side < 0, from.lerp(g2, k), mix(e, 0.6F * side, 0.68F, -0.42F, 0.55F * side, 0.6F, -0.58F), center);
         }

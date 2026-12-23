@@ -1091,12 +1091,14 @@ public class ShotsMod {
                 lv.addFreshEntity(e);
             }
         });
-        look("t_cams", 0, -3.4, 0, 6);
+        look("t_cams", 0, -4.2, 0, -8);
         for (int i = 0; i < 5; i++) {
             int k = i;
             step("slot", () -> mc.player.getInventory().selected = k);
             if (k == 0 || k == 4) wait(1.2, () -> shot("t_cam" + k));
         }
+        server("away from the computers", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 2.0, 180, -4));
+        wait(0.6, () -> {});
         step("aim", () -> mc.options.keyUse.setDown(true));
         wait(0.14, () -> shot("t_aim1"));
         wait(0.10, () -> shot("t_aim2"));
@@ -1109,7 +1111,8 @@ public class ShotsMod {
         step("computer in hand", () -> mc.player.getInventory().selected = 8);
         server("computer item", (lv, p) -> p.getInventory().setItem(8, new ItemStack(com.retrotech.registry.ModItems.COMPUTERS.get(4).get())));
         wait(1.2, () -> shot("t_comp_hand"));
-        step("inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        server("survival", (lv, p) -> p.setGameMode(GameType.SURVIVAL));
+        wait(0.5, () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
         wait(1.2, () -> shot("t_inventory"));
         step("bigger", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
         wait(1.0, () -> shot("t_inventory4"));

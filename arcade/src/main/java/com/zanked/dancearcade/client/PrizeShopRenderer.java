@@ -14,7 +14,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
     private static final float[][] SHELF = {
             {-33f, 64f, -14f}, {-16.5f, 64f, -14f}, {0f, 64f, -14f}, {16.5f, 64f, -14f}, {33f, 64f, -14f},
             {-33f, 44f, -14f}, {-16.5f, 44f, -14f}, {0f, 44f, -14f}, {16.5f, 44f, -14f}, {33f, 44f, -14f},
-            {-33f, 5.4f, 5f}, {-19.4f, 5.4f, 5f}, {-5.8f, 5.4f, 5f}, {7.2f, 5.4f, 5f}};
+            {-33f, 5.4f, 8f}, {-19.4f, 5.4f, 8f}, {-5.8f, 5.4f, 8f}, {7.2f, 5.4f, 8f}};
     private static final float HOME_X = -6f, DECK = 27.4f, HOME_Z = 4f;
     private static final float[] SLOT = {CX + 24.5f, 15.1f, CZ + 17.3f, 0f, 5f};
 
@@ -31,7 +31,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
     public static float slotY(int i) { return SHELF[i][1] * UNIT; }
     public static float slotZ(int i) { return (SHELF[i][2] + CZ) * UNIT; }
     /** Высота места на полке в блоках. */
-    public static float room(int i) { return (i < PrizeShelf.TOP ? 18f : i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.4f : 14f) * UNIT; }
+    public static float room(int i) { return (i < PrizeShelf.TOP ? 18f : i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.4f : 11.4f) * UNIT; }
     private static float wide(int i) { return (i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.6f : 12f) * UNIT; }
 
     private void shop(float x, float y, float z) { at(x + CX, y, z + CZ); }

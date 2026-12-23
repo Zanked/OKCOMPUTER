@@ -195,6 +195,7 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         else if (item instanceof BubbleWandItem w) a = new ArcMesh.Part[]{M.WAND[Math.floorMod(w.variant, 4)], M.HEAD[Math.floorMod(w.variant, 4)]};
         else return new float[]{-0.3f, 0.3f, -0.3f, 0.3f};
         for (ArcMesh.Part p : a) add(b, p, a[0].px, a[0].py, 1f);
+        if (item instanceof SlimeJarItem) b[1] = 23.5f * U - M.JAR.px;       // рядом прислонена крышка
         return b;
     }
 

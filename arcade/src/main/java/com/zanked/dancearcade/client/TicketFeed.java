@@ -35,7 +35,7 @@ public final class TicketFeed {
             this.count = count;
             this.gold = gold;
             this.eat = eat;
-            this.print = eat ? 14f : Mth.clamp(count * 1.7f, 8f, 56f);
+            this.print = eat ? 24f : Mth.clamp(count * 1.7f, 8f, 56f);
         }
 
         public float age(float pt) { return age + pt; }

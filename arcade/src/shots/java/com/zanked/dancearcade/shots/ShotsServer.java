@@ -28,6 +28,9 @@ public class ShotsServer {
             p.serverLevel().setDayTime(5000);
             var all = List.of(DanceArcadeMod.CLAW_MACHINE.get(), DanceArcadeMod.AIR_HOCKEY.get(), DanceArcadeMod.DUCK_PARTY.get(), DanceArcadeMod.KING_HAMMER.get(), DanceArcadeMod.DINO_DENTIST.get());
             for (int i = 0; i < all.size(); i++) p.serverLevel().setBlock(at(o, i), all.get(i).defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH), 3);
+            var shop = DanceArcadeMod.PRIZE_SHOP.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH);
+            p.serverLevel().setBlock(at(o, 5), shop, 2);
+            p.serverLevel().setBlock(at(o, 5).east(), shop.setValue(com.zanked.dancearcade.block.PrizeShopBlock.PART, com.zanked.dancearcade.block.PrizeShopBlock.Part.RIGHT), 2);
             p.teleportTo(o.getX() + 0.5, o.getY(), o.getZ() + 0.5);
         });
     }

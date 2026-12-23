@@ -110,7 +110,7 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
     }
 
     // ------------------------------------------------------------------ лента билетов
-    private static final float TICKET = 7f, FOLD = 0.42f, OUT = 1.6f, BEND = 2.6f;
+    private static final float TICKET = 7f, OUT = 1.6f, BEND = 2.6f;
     private static final ArcMesh.Part PAPER = ArcMesh.get("feed").part("tick"), GOLD = ArcMesh.get("feed").part("gold");
     /** Масштаб, с которым сделана сетка билета. */
     private static final float PAPER_UNIT = 0.80f / 32f;
@@ -136,7 +136,8 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
             lift = c * 7f;
             if (k < 0.03f) return;
         }
-        float top = floor + 0.2f + FOLD * Mth.clamp(out - bare / len, 0f, f.count), hang = OUT + BEND * Mth.HALF_PI + Math.max(0f, y0 - top - BEND), zc = z0 + OUT + BEND;
+        float fold = Math.min(0.42f, (y0 - floor - BEND - 1.4f) / Math.max(1, f.count));        // стопка не выше щели
+        float top = floor + 0.2f + fold * Mth.clamp(out - bare / len, 0f, f.count), hang = OUT + BEND * Mth.HALF_PI + Math.max(0f, y0 - top - BEND), zc = z0 + OUT + BEND;
         ps.pushPose();
         at(s[0], floor + lift, zc);
         ps.scale(k, k, k);
@@ -144,7 +145,7 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
         for (int j = 0; j < f.count; j++) {
             float d = (out - j) * len;                                                      // путь нижнего края билета от щели
             if (d <= 0.05f) break;
-            float e = (d - hang) / len, dir = (j & 1) == 0 ? 1f : -1f, lay = floor + 0.2f + FOLD * j, ay, az, by, bz;
+            float e = (d - hang) / len, dir = (j & 1) == 0 ? 1f : -1f, lay = floor + 0.2f + fold * j, ay, az, by, bz;
             if (e <= 0f) {
                 ay = hangY(d, y0);
                 az = hangZ(d, z0);
@@ -161,7 +162,8 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
                 by = lay;
                 bz = zc - dir * Math.min(1f, e - 1f) * len * 0.5f;
             }
-            sheet(f.gold && j == f.count - 1 ? GOLD : PAPER, s[0], ay, az, by, bz, s[4]);
+            float loose = Mth.clamp(e, 0f, 1f);                                           // лежат не по линейке
+            sheet(f.gold && j == f.count - 1 ? GOLD : PAPER, s[0] + loose * Mth.sin(j * 2.4f) * 0.4f, ay, az, by, bz, s[4], loose * Mth.sin(j * 1.7f) * 6f);
         }
         ps.popPose();
     }
@@ -179,11 +181,13 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
     }
 
     /** Билет от верхнего края (by, bz) к нижнему (ay, az). */
-    private void sheet(ArcMesh.Part p, float x, float ay, float az, float by, float bz, float width) {
+    private void sheet(ArcMesh.Part p, float x, float ay, float az, float by, float bz, float width, float yaw) {
         float dy = ay - by, dz = az - bz, l = Mth.sqrt(dy * dy + dz * dz);
         if (l < 0.05f) return;
         ps.pushPose();
-        at(x, by, bz);
+        at(x, (ay + by) / 2f, (az + bz) / 2f);
+        if (yaw != 0f) ry(yaw);
+        at(0f, (by - ay) / 2f, (bz - az) / 2f);
         ps.mulPose(Axis.XP.rotation((float) -Mth.atan2(dy, dz)));
         float q = unit / PAPER_UNIT;
         ps.scale(q * width / 4f, q, q * l / TICKET);

@@ -60,7 +60,7 @@ public class PrizeShopBlockEntity extends BlockEntity {
         double[] o = ArcSeat.turn(getBlockState().getValue(PrizeShopBlock.FACING), 0.5, 0.1);
         double x = worldPosition.getX() + 0.5 + o[0], y = worldPosition.getY() + 0.95, z = worldPosition.getZ() + 0.5 + o[1];
         sl.playSound(null, x, y, z, DanceArcadeMod.PRIZE_BELL.get(), SoundSource.BLOCKS, 0.8f, slot == PrizeShelf.STAR ? 0.8f : 1f);
-        if (slot < PrizeShelf.TOP) sl.sendParticles(slot == PrizeShelf.STAR ? ParticleTypes.END_ROD : ParticleTypes.HEART, x, y + 0.7, z, slot == PrizeShelf.STAR ? 18 : 5, 0.5, 0.3, 0.2, 0.03);
+        if (slot < PrizeShelf.TOP) sl.sendParticles(slot == PrizeShelf.STAR ? ParticleTypes.END_ROD : ParticleTypes.WAX_ON, x, y + 0.5, z, slot == PrizeShelf.STAR ? 18 : 12, 0.5, 0.3, 0.15, 0.03);
     }
 
     @Override

@@ -317,7 +317,8 @@ public class ShotsMod {
                 wait(0.4, () -> { LOG.info("SHOTS asked first: items {} -> {}", items, things()); shot("shop_sure"); });
                 step("again", () -> buy(i));
             }
-            wait(0.55, () -> shot("shop_serve" + i + "a"));
+            wait(0.3, () -> shot("shop_serve" + i + "0"));
+            wait(0.25, () -> shot("shop_serve" + i + "a"));
             wait(0.45, () -> shot("shop_serve" + i + "b"));
             wait(0.45, () -> shot("shop_serve" + i + "c"));
             wait(1.6, () -> LOG.info("SHOTS bought {} for {}: tickets {} -> {} items {} -> {}", prizes()[i].stack(), prizes()[i].price(), tickets, TicketFeed.mine(), items, things()));
@@ -335,6 +336,29 @@ public class ShotsMod {
         });
         wait(0.6, () -> LOG.info("SHOTS cheat: tickets {} -> {} items {} -> {} bag {}", tickets, TicketFeed.mine(), items, things(), bag()));
         close();
+        for (int i = 1; i < 4; i++) {
+            int k = i;
+            server("other shop", (lv, p) -> p.teleportTo(lv, lot(k).getX() + 1, o.getY(), lot(k).getZ() + 3.2, 180, 10));
+            wait(0.8, () -> use(lot(k), Direction.SOUTH));
+            wait(1.6, () -> { cursor(0.02, 0.5); });
+            wait(0.4, () -> shot("shop_color" + k));
+            close();
+        }
+        // лицом на восток
+        server("east", (lv, p) -> {
+            BlockPos b = o.offset(-10, 0, 28);
+            var s = DanceArcadeMod.PRIZE_SHOP.get().defaultBlockState().setValue(PrizeShopBlock.FACING, Direction.EAST);
+            lv.setBlock(b, s, 2);
+            lv.setBlock(b.north(), s.setValue(PrizeShopBlock.PART, PrizeShopBlock.Part.RIGHT), 2);
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            p.teleportTo(lv, b.getX() + 3.4, o.getY(), b.getZ(), 90, 10);
+        });
+        wait(0.8, () -> use(o.offset(-10, 0, 27), Direction.EAST));
+        wait(1.6, () -> {
+            LOG.info("SHOTS east shop reachable {}", reach(14, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())));
+            shot("shop_east");
+        });
+        close();
         // лента из каждого автомата
         server("clear", (lv, p) -> { p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); });
         for (int i = 0; i < 9; i++) {
@@ -344,7 +368,7 @@ public class ShotsMod {
             server("award", (lv, p) -> com.zanked.dancearcade.game.Tickets.award(lv, at(k), p, "test" + k, k == 7 ? 3 : 10 + k * 3, k % 3 == 0));
             wait(0.75, () -> shot("feed" + k + "a"));
             wait(0.9, () -> shot("feed" + k + "b"));
-            wait(1.6, () -> { if (k % 2 == 0) shot("feed" + k + "c"); });
+            wait(1.4, () -> { if (k % 2 == 0) shot("feed" + k + "c"); });
         }
         server("dance", (lv, p) -> { p.teleportTo(lv, dance(1).getX() + 1.4, o.getY(), dance(1).getZ() - 3.2, 20, 20); com.zanked.dancearcade.game.Tickets.award(lv, dance(1), p, "d", 20, false); });
         wait(2.2, () -> shot("feed_dance"));
@@ -461,6 +485,10 @@ public class ShotsMod {
             LOG.info("SHOTS net hammer score {} ready {} bar {}", be.getLastScore(), be.getReady(1), be.getBarLevel(1));
             shot("net_hammer");
         });
+        wait(1.0, () -> {
+            LOG.info("SHOTS net hammer tickets {}", bag());
+            shot("net_ticket");
+        });
         close();
         go(2, 1.6);
         wait(0.4, () -> {
@@ -469,6 +497,17 @@ public class ShotsMod {
             if (c != null) click(c[0], c[1], 0);
         });
         wait(0.5, () -> LOG.info("SHOTS net duck score {}", ((DuckPartyBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 2))).getScore()));
+        close();
+        go(5, 2.4);
+        wait(0.5, () -> {
+            double[] c = find((x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h()) == 6);
+            LOG.info("SHOTS net shop {} turn {}", mc.screen, ((PrizeShopBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 5))).turn());
+            if (c != null) click(c[0], c[1], 0);
+        });
+        wait(1.0, () -> {
+            LOG.info("SHOTS net shop serving {} bag {}", ((PrizeShopBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 5))).serveSlot(), bag());
+            shot("net_shop");
+        });
         close();
         step("done", () -> {
             LOG.info("SHOTS finished: {} shots", shots);

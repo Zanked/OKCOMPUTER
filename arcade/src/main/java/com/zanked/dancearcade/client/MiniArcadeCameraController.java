@@ -86,7 +86,7 @@ public class MiniArcadeCameraController {
             case ArcadeMiniFocusPayload.KIND_BOXING    -> new double[]{2.10, 1.66, 1.46};
             case ArcadeMiniFocusPayload.KIND_CAT_SLAP  -> new double[]{1.52, 1.38, 0.98};
             case ArcadeMiniFocusPayload.KIND_FEED_CAPY -> new double[]{1.66, 1.42, 1.06};
-            case ArcadeMiniFocusPayload.KIND_SHOP      -> new double[]{2.45, 1.50, 1.16};
+            case ArcadeMiniFocusPayload.KIND_SHOP      -> new double[]{2.28, 1.46, 1.17};
             default -> new double[]{1.60, 1.50, 1.10};
         };
     }

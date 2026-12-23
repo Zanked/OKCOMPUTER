@@ -10,6 +10,7 @@ import com.zanked.dancearcade.game.SongRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -149,17 +150,17 @@ public class ArcadeMachineRenderer extends ArcRenderer<ArcadeMachineBlockEntity>
     }
 
     private void drawRect(VertexConsumer vc, Matrix4f mat, float x0, float y0, float x1, float y1, float z, int r, int g, int b, int a) {
-        vc.addVertex(mat, x0, y1, z).setColor(r, g, b, a).setUv(0, 0).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, x0, y0, z).setColor(r, g, b, a).setUv(0, 1).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, x1, y0, z).setColor(r, g, b, a).setUv(1, 1).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, x1, y1, z).setColor(r, g, b, a).setUv(1, 0).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, x0, y1, z).setColor(r, g, b, a).setUv(0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, x0, y0, z).setColor(r, g, b, a).setUv(0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, x1, y0, z).setColor(r, g, b, a).setUv(1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, x1, y1, z).setColor(r, g, b, a).setUv(1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
     }
 
     private void drawArrowQuad(VertexConsumer vc, Matrix4f mat, float cx, float cy, float cz, float r, int lane, int alpha) {
         float u0 = lane * 0.25f, u1 = (lane + 1) * 0.25f;
-        vc.addVertex(mat, cx - r, cy + r, cz).setColor(255, 255, 255, alpha).setUv(u0, 0).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, cx - r, cy - r, cz).setColor(255, 255, 255, alpha).setUv(u0, 1).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, cx + r, cy - r, cz).setColor(255, 255, 255, alpha).setUv(u1, 1).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
-        vc.addVertex(mat, cx + r, cy + r, cz).setColor(255, 255, 255, alpha).setUv(u1, 0).setOverlay(0).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, cx - r, cy + r, cz).setColor(255, 255, 255, alpha).setUv(u0, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, cx - r, cy - r, cz).setColor(255, 255, 255, alpha).setUv(u0, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, cx + r, cy - r, cz).setColor(255, 255, 255, alpha).setUv(u1, 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
+        vc.addVertex(mat, cx + r, cy + r, cz).setColor(255, 255, 255, alpha).setUv(u1, 0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0, 0, 1);
     }
 }

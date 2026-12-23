@@ -79,7 +79,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             ps.popPose();
             if (o.sale()) {
                 ps.pushPose();
-                if (low) shop(p[0] + 5.4f, 4.4f, 17f);
+                if (low) shop(p[0] + 7f, 3.6f, 16.6f);
                 else shop(p[0] + 6.2f, p[1] + 0.6f, -7.2f);
                 rz(Mth.sin(time * 0.12f) * 12f);
                 part(sale);

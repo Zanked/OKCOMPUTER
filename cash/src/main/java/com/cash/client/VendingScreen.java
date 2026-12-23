@@ -264,7 +264,7 @@ public class VendingScreen extends Screen {
             }
             g.renderItem(s, x + 12, y + 5);
             g.renderItemDecorations(font, s, x + 12, y + 5);
-            txt(g, MoneyItem.usd(st.prices().get(i)), x + TW / 2, y + 26, INK, 1, TW - 4);
+            price(g, st.prices().get(i), x + TW / 2, y + 26, TW - 4);
             txt(g, s.getHoverName().getString(), x + TW / 2, y + 36, SUB, 1, TW - 4);
             final int k = i;
             hit(x, y, TW, TH, () -> { click(1.4F); select(k); }, true);
@@ -286,6 +286,18 @@ public class VendingScreen extends Screen {
             hit(x, y, TW, TH, () -> { click(1.2F); send(VendNet.ADD, -1, 100); }, true);
         }
         return hover;
+    }
+
+    /** Цена в ячейке: без лишних нулей, а длинная чуть мельче, но всегда целиком. */
+    private void price(GuiGraphics g, long cents, int cx, int y, int maxW) {
+        String s = MoneyItem.format(cents);
+        int w = font.width(s);
+        float k = Math.min(1F, maxW / (float) w);
+        g.pose().pushPose();
+        g.pose().translate(cx - w * k / 2F, y + (1 - k) * 4F, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, s, 0, 0, INK, false);
+        g.pose().popPose();
     }
 
     private void detail(GuiGraphics g) {

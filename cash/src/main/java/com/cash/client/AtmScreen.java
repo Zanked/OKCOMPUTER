@@ -161,6 +161,7 @@ public class AtmScreen extends Screen {
             case AtmNet.R_WITHDRAW -> {
                 say("gui.cash.r_withdraw", MoneyItem.usd(s.arg()), true);
                 AtmFx.cash(pos, billsFor(s.arg()));
+                AtmCamera.peek();
                 go(View.HOME);
             }
             case AtmNet.R_SENT -> { say("gui.cash.r_sent", MoneyItem.usd(s.arg()), true); go(View.HOME); }
@@ -734,19 +735,26 @@ public class AtmScreen extends Screen {
         g.pose().popPose();
     }
 
+    /** Сообщение выезжает поверх шапки: кнопки и цифры под ним не прячутся. */
     private void toast(GuiGraphics g, long now) {
         long age = now - toastAt;
         if (age > 2600 || toast.isEmpty()) return;
         float in = Math.min(1F, age / 160F), out = age > 2350 ? (2600 - age) / 250F : 1F;
-        String s = ellipsize(toast, 196);
-        int w = font.width(s) + 22, x = W / 2 - w / 2;
-        int y = (int) (H - 24 + (1 - in) * 8);
-        int a = (int) (255 * Math.min(in, out));
+        int y = Math.round(-17 + 17 * Math.min(in, out));
+        String s = ellipsize(toast, W - 40);
+        int x = W / 2 - (font.width(s) + 12) / 2;
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
-        rr(g, x, y, w, 17, 4, (a << 24) | (INK & 0xFFFFFF));
-        rr(g, x + 7, y + 6, 5, 5, 2, (a << 24) | ((toastGood ? GOOD : BAD) & 0xFFFFFF));
-        g.drawString(font, s, x + 16, y + 5, (a << 24) | 0xFFFFFF, false);
+        g.fill(0, y, W, y + 17, toastGood ? GOOD : BAD);
+        g.fill(0, y + 16, W, y + 17, toastGood ? 0xFF2F8E5A : 0xFFC0443D);
+        if (toastGood) {                                                    // галочка
+            for (int i = 0; i < 3; i++) g.fill(x + i, y + 8 + i, x + i + 2, y + 9 + i, WHITE);
+            for (int i = 0; i < 5; i++) g.fill(x + 3 + i, y + 9 - i, x + 5 + i, y + 10 - i, WHITE);
+        } else {
+            g.fill(x + 3, y + 4, x + 5, y + 9, WHITE);
+            g.fill(x + 3, y + 10, x + 5, y + 12, WHITE);
+        }
+        g.drawString(font, s, x + 12, y + 4, WHITE, false);
         g.pose().popPose();
     }
 

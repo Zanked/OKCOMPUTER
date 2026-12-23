@@ -42,7 +42,7 @@
   "gui.cash.v_bad_price": "Invalid price",
   "gui.cash.v_setup": "Setup",
   "gui.cash.v_done": "Done",
-  "gui.cash.v_setup_title": "Shelf setup",
+  "gui.cash.v_setup_title": "Setup",
   "gui.cash.v_setup_hint": "\"+\" adds the item in your hand. Sales go to your account.",
   "gui.cash.v_add": "From hand",
   "gui.cash.v_price_label": "Price per purchase",

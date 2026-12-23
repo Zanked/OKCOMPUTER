@@ -26,6 +26,11 @@ public final class AtmGeo {
         return rotatePoint(p.x, p.y, p.z, facing);
     }
 
+    /** Середина вида, где сразу видны и экран, и окошко с купюрами. */
+    public static Vec3 cashCenter(Direction facing) {
+        return rotatePoint(0.5, 38 * UNIT / 16, (8 - 8 * UNIT) / 16, facing);
+    }
+
     /** Поворот точки блока (модель смотрит на север) так же, как y-rotation в blockstate. */
     public static Vec3 rotatePoint(double x, double y, double z, Direction to) {
         int times = Math.floorMod(to.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);

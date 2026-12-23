@@ -111,6 +111,7 @@ public class ShotsMod {
         view("vend_near", 5 - 1.1, -2.7, 205, 8, 1);
         view("atm_face", -4, -3.1, 180, 22, 1);
         view("vend_face", 3, -2.7, 180, 8, 1);
+        view("vend_low", 5.2, -3.6, 180, 38, 1);
         view("sides", -1.5, 13.5, 180, 8, 1);
         view("sides2", -1.5, 6.5, 0, 8, 1);
         view("sides3", -10.5, 7.8, 330, 18, 1);
@@ -314,11 +315,11 @@ public class ShotsMod {
         step("fx", () -> {
             fxCall("cardIn", new Class[]{BlockPos.class, ItemStack.class}, atm(1), new ItemStack(Cash.CARD_CLASSIC.get()));
         });
-        view("fx_card", -6 + 0.5, -3.3, 160, 38, 0.8);
+        view("fx_card", -6, -3.9, 180, 52, 0.8);
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_20.get()), new ItemStack(Cash.BILL_50.get()), new ItemStack(Cash.BILL_100.get()))));
         wait(0.9, () -> shot("fx_cash"));
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_5.get()))));
-        view("fx_cash1", -6 - 0.9, -3.6, 212, 48, 0.5);
+        view("fx_cash1", -6 - 0.5, -4.0, 212, 58, 0.5);
         step("fx", () -> fxCall("eject", new Class[]{}));
     }
 

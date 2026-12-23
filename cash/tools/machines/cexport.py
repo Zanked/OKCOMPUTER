@@ -4,14 +4,17 @@ from cb import *
 OUT=sys.argv[1];RS=OUT+'/src/main/resources/';AS=RS+'assets/cash/';DT=RS+'data/cash/';ns='cash:'
 R,a=make();a.im.save('/tmp/dn/atlas.png');pickle.dump((R,a,dict(RK),ex.IMGS),open('/tmp/dn/m.pkl','wb'))
 def dump(p,o):os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'w',encoding='utf8').write(json.dumps(o,ensure_ascii=False,indent=1)+'\n')
-def write(path,vs,scale,dy=0.):
+def inside(p):
+    c=p.mean(0);return WIN[0]<=c[0]<=WIN[1] and 14.2<=c[1]<=74.05 and -1.2<=c[2]<=13.2
+WIN=(-VX+2.5,15.1)
+def write(path,vs,scale,dy=0.,lit_=False):
     q0=vs[0];nq=len(q0)
     for v in vs:assert len(v)==nq,[len(v) for v in vs]
     P_=np.array([[x for x in q[0]] for q in q0],float)*scale;P_[:,:,1]+=dy;b=bytearray(b'CAS1')+struct.pack('>ii',len(vs),nq)
     b+=P_.reshape(-1).astype('>f4').tobytes();b+=np.array([q[1] for q in q0],float).reshape(-1).astype('>f4').tobytes();b+=bytes([int(round(min(1,x)*255)) for q in q0 for x in q[2]]);fl=[]
     for i,q in enumerate(q0):
         k=RK[q[3]];p=np.array(q[0]);e=np.sort(p.max(0)-p.min(0))[::-1]
-        fl.append((1 if k[4]>0 else 0)|(2 if k[4]<0 else 0)|(4 if e[0]<2.6 or e[1]<.75 and e[0]<14 else 0)|(8 if P_[i,:,1].mean()>1 else 0)|(16 if k[5] in MARK else 0))
+        fl.append((1 if k[4]>0 or lit_ and inside(p) else 0)|(2 if k[4]<0 else 0)|(4 if e[0]<2.6 or e[1]<.75 and e[0]<14 else 0)|(8 if P_[i,:,1].mean()>1 else 0)|(16 if k[5] in MARK else 0))
     b+=bytes(fl)
     for v in vs:
         col=[];uv=[]
@@ -27,7 +30,7 @@ def write(path,vs,scale,dy=0.):
 os.makedirs(AS+'meshes',exist_ok=True)
 for f in glob.glob(AS+'meshes/*'):os.remove(f)
 for n in R:
-    k=R[n]['k']/32;print(n,write(AS+f'meshes/{n}.bin',R[n]['parts']['body'][1],k,.5 if n in IT else 0.))
+    k=R[n]['k']/32;print(n,write(AS+f'meshes/{n}.bin',R[n]['parts']['body'][1],k,.5 if n in IT else 0.,n=='vending'))   # витрина холодильника светится изнутри
 # ---- текстуры
 for f in glob.glob(AS+'textures/block/*')+glob.glob(AS+'textures/item/*')+glob.glob(AS+'models/*/*')+glob.glob(AS+'blockstates/*'):os.remove(f)
 T_=AS+'textures/block/';os.makedirs(T_,exist_ok=True);a.im.save(T_+'machines.png')

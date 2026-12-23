@@ -79,7 +79,7 @@ def vend(p):
     n=7;st=(WX1-WX0)/n
     for r in range(4):
         y=17.4+r*14.2;bx(m,WX0-.2,y-1.4,-.8,WX1+.2,y,12,WHT,.3);bx(m,WX0-.2,y-2.6,11.7,WX1+.2,y-.1,12.7,h,.3)
-        with m.at(T(0,y+12.3 if r==3 else y+11.3,6)@rot(90,'x')):m.pic(WX0+1,-.5,WX1-WX0-2,1,0,g_((255,250,236),1.5))
+        with m.at(T(0,73.95 if r==3 else y+12.72,9)@rot(90,'x')):m.pic(WX0+1,-.8,WX1-WX0-2,1.6,0,g_((255,250,236),1.5))
         for i in range(n):
             x=WX0+st*(i+.5);k=(r*5+i*(3 if r%2 else 1)+r)%13 if r!=3 else 5+i%5
             drink(m,k,x,y,8.9,1.34);drink(m,k,x,y,3.4,1.34,1)

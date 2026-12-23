@@ -62,7 +62,7 @@ public class DinoDentistRenderer extends ArcRenderer<DinoDentistBlockEntity> {
         ps.popPose();
 
         float pulse = 0.5f + 0.5f * Mth.sin(time * 0.32f);
-        int glow = myTurn ? mix(0xFFD23C, 0xFFF08C, pulse) : 0x78E8FF;
+        int glow = myTurn ? mix(0xFFDC50, 0xFFFA9C, pulse) : 0x8CF0FF;
         for (int i = 0; i < TEETH.length; i++) {
             float[] t = TEETH[i];
             boolean h = i == hot;

@@ -125,6 +125,16 @@ public class ShotsMod {
             tp("near " + i, k * 3 - 12 + 1.4, -3.2, 207, 8);
             wait(0.8, () -> shot("near" + k));
         }
+        server("sides", (lv, p) -> {
+            for (int i = 0; i < 5; i++) {
+                put(lv, o.offset(-34, 0, -8 + i * 3), machines().get(new int[]{0, 2, 4, 1, 8}[i]), Direction.EAST, i % 4);
+                put(lv, o.offset(-24, 0, -8 + i * 3), machines().get(new int[]{7, 3, 5, 6, 1}[i]), Direction.WEST, i % 4);
+            }
+            p.teleportTo(lv, o.getX() - 28.5, o.getY(), o.getZ() + 9, 180, 6);
+        });
+        wait(1.5, () -> shot("sides"));
+        step("turn", () -> { mc.player.setYRot(150); mc.player.setPos(o.getX() - 30.5, o.getY(), o.getZ() + 1); });
+        wait(0.8, () -> shot("sides_e"));
         // верхушка не должна пропадать, когда чанк с основанием за краем экрана
         server("tower", (lv, p) -> {
             int y = (Math.floorDiv(o.getY(), 16) + 1) * 16 - 1;

@@ -40,6 +40,9 @@ jobs:
           pkill java || true
 
   play:
+    strategy:
+      fail-fast: false
+      matrix: { with: [plain, sodium] }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: arcade } }
@@ -50,6 +53,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Sodium, as many players have
+        if: matrix.with == 'sodium'
+        run: |
+          mkdir -p run-shots/mods
+          U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); echo "$U"
+          curl -sfL -A okcomputer-ci -o run-shots/mods/sodium.jar "$U" && ls -la run-shots/mods
       - name: Play
         env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
         run: |

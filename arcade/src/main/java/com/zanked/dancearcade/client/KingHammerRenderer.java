@@ -8,7 +8,7 @@ import net.minecraft.util.Mth;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** Молоток силы: ждёт у башни, взлетает, когда подходит игрок, и бьёт по кнопке; лампы бегут вверх до колокола. */
+/** Молоток силы: ждёт у башни, взлетает, когда подходит игрок, и бьёт по кнопке сбоку, не закрывая шкалу; лампы бегут вверх до колокола. */
 public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
     private static final int LEDS = 17;
     private static final float HANDLE = 40f;
@@ -16,10 +16,10 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
     /** У башни: ручка вверх, чуть наклонён. Точка — верх ручки. */
     private static final Quaternionf REST = new Quaternionf().rotateZ(-8 * RAD).rotateY(68 * RAD);
     private static final Vector3f REST_AT = REST.transform(new Vector3f(0, HANDLE, 0)).add(24, 0, 33);
-    private static final Vector3f HIT_AT = new Vector3f(0, 20.4f, 52.4f);
+    private static final Vector3f HIT_AT = new Vector3f(34.2f, 20.4f, 18.4f);
 
     private final ArcMesh.Part hammer = mesh.part("hammer"), pad = mesh.part("pad"), bell = mesh.part("bell"), led = mesh.part("led");
-    private final Quaternionf q = new Quaternionf();
+    private final Quaternionf q = new Quaternionf(), up = new Quaternionf();
 
     public KingHammerRenderer(BlockEntityRendererProvider.Context ctx) {
         super("hammer", 0.78f, 1.6, 3.2);
@@ -54,7 +54,7 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
         float lift = Mth.lerp(down, 152f + Mth.sin(time * 0.12f) * 2f, 90f);
         ps.pushPose();
         at(Mth.lerp(ease, REST_AT.x, HIT_AT.x), Mth.lerp(ease, REST_AT.y, HIT_AT.y) + Mth.sin(ease * Mth.PI) * 10f, Mth.lerp(ease, REST_AT.z, HIT_AT.z));
-        q.set(REST).slerp(new Quaternionf().rotateX(lift * RAD), ease);
+        q.set(REST).slerp(up.identity().rotateZ(-lift * RAD).rotateY(90 * RAD), ease);
         ps.mulPose(q);
         at(0, -HANDLE, 0);
         part(hammer);

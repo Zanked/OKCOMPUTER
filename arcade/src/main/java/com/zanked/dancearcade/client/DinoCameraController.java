@@ -242,7 +242,7 @@ public class DinoCameraController {
     @SubscribeEvent
     public static void onRenderBlockHighlight(RenderHighlightEvent.Block event) {
         // Hide the black Minecraft block selection wireframe while focused on Dino OR Whac-A-Mole!
-        if (isCameraActive() || MoleCameraController.isCameraActive() || AirHockeyCameraController.isCameraActive() || ClawCameraController.isCameraActive()) {
+        if (isCameraActive() || MoleCameraController.isCameraActive() || AirHockeyCameraController.isCameraActive() || ClawCameraController.isCameraActive() || MiniArcadeCameraController.isCameraActive()) {
             event.setCanceled(true);
         }
     }

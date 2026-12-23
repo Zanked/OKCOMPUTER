@@ -36,12 +36,12 @@ def comp3(p='sky',on=1):
     q=Pt(32,27,b,5);q.groove(5,5,26,20)
     for i in range(6):q.R(9,8+i*2,23,8+i*2,tn(b,.58));q.R(9,9+i*2,23,9+i*2,lit(b,.45))
     face(m,bk,-10.62,q.im,1)
-    x_,y_,w_,h_=bb(oi);W_,H_=45,38;u,v=w_/W_,h_/H_;q=Pt(W_,H_,mid,6);sx,sy,sw,sh=3,3,39,26;q.R(sx-1,sy-1,sx+sw,sy+sh,tn(mid,.64));q.d.line((sx-1,sy+sh,sx+sw,sy+sh),fill=FL(lit(mid,.6)));q.d.line((sx+sw,sy,sx+sw,sy+sh),fill=FL(lit(mid,.35)));q.d.rectangle((sx,sy,sx+sw-1,sy+sh-1),fill=(0,0,0,0))
+    x_,y_,w_,h_=bb(oi);W_,H_=45,38;u,v=w_/W_,h_/H_;q=Pt(W_,H_,mid,6);sx,sy,sw,sh=3,3,39,26;q.R(sx-1,sy-1,sx+sw,sy+sh,tn(mid,.88));q.d.line((sx-1,sy+sh,sx+sw,sy+sh),fill=FL(lit(mid,.7)));q.d.line((sx+sw,sy,sx+sw,sy+sh),fill=FL(lit(mid,.45)));q.d.rectangle((sx,sy,sx+sw-1,sy+sh-1),fill=(0,0,0,0))
     for i in range(7):q.R(15+i*2,32,15+i*2,34,tn(mid,.60))
     q.R(41,33,42,34,tn(mid,.62));face(m,oi,zf,q.im)
-    a0,a1,c0,c1=x_+sx*u,x_+(sx+sw)*u,y_+h_-(sy+sh)*v,y_+h_-sy*v;g=.5;zz=4.9;R_=[solid(tn(b,k)) for k in(.58,.40,.30,.46)];A_=[(a0,c0),(a1,c0),(a1,c1),(a0,c1)];gy=1/3;C_=[(a0+g,c0+gy),(a1-g,c0+gy),(a1-g,c1-gy),(a0+g,c1-gy)]
+    a0,a1,c0,c1=x_+sx*u,x_+(sx+sw)*u,y_+h_-(sy+sh)*v,y_+h_-sy*v;g=.18;zz=5.7;R_=[solid(lit(mid,k)) for k in(.55,.30,.05,.30)];A_=[(a0,c0),(a1,c0),(a1,c1),(a0,c1)];gy=.12;C_=[(a0+g,c0+gy),(a1-g,c0+gy),(a1-g,c1-gy),(a0+g,c1-gy)]
     for i in range(4):j=(i+1)%4;m.quad((*A_[i],zf),(*A_[j],zf),(*C_[j],zz),(*C_[i],zz),R_[i],UV)
-    im=Image.new('RGBA',(37,25),FL(mix((38,40,48),tn(b,.36),.35)));a=np.asarray(im).astype(float).copy();yy,xx=np.mgrid[0:25,0:37];k=xx+yy*.9;gl_=((k>7)&(k<15))|((k>17)&(k<19));a[:,:,:3]+=(255-a[:,:,:3])*(.11*gl_)[:,:,None];a[0,:,:3]*=.75;a[:,0,:3]*=.8
+    im=Image.new('RGBA',(38,25),FL(mix((104,112,130),tn(b,.62),.55)));a=np.asarray(im).astype(float).copy();yy,xx=np.mgrid[0:25,0:38];k=xx+yy*.9;gl_=((k>7)&(k<15))|((k>17)&(k<19));a[:,:,:3]*=(1.06-.12*yy/24)[:,:,None];a[:,:,:3]+=(255-a[:,:,:3])*(.20*gl_)[:,:,None]
     img(m,a0+g,c0+gy,a1-a0-2*g,c1-c0-2*gy,zz,Image.fromarray(a.astype(np.uint8),'RGBA'))
     yb=y_+(H_-36)*v;c=lo;key3(m,-10,yb+.25,2.7,2.3,zf,zf+.9,c,bevim(5,4,c),.35)
     for x in(4.4,7.):key3(m,x,yb+.4,2,2,zf,zf+1.1,hi,bevim(4,4,hi,lambda im,d:d.line((1,1,1,2),fill=FL(dk))),.35)
@@ -68,7 +68,7 @@ def comp3(p='sky',on=1):
         im=Image.new('RGBA',(9,14),FL(lit(mc,.35)));d=ImageDraw.Draw(im);d.line((4,0,4,6),fill=FL(tone(mc,.66)));d.line((0,7,8,7),fill=FL(tone(mc,.76)));d.rectangle((3,2,5,4),fill=FL(lo));img(m,-1.35,-1.95,2.7,4.,1.5,im)
     m.quad((11.75,.32,9.95),(12.15,.32,9.95),(12.15,.32,6.8),(11.75,.32,6.8),solid(tn(b,.56)),UV);return m
 HZ,THK=5.4,4.6
-SC0,SCH=9.5,41.3;SCW=SCH*124/160                              # дисплей 124:160: отступ от шарнира, высота, ширина
+SC0,SCH=8.4,44.8;SCW=SCH*124/160                              # дисплей 124:160: отступ от шарнира, высота, ширина
 # ================================================================ телефон: пропорции и раскладка старого, поверхность новая
 STL=(214,216,226)
 def phone3(p='rose',part='base',v='B'):
@@ -110,14 +110,27 @@ def phone3(p='rose',part='base',v='B'):
     if part=='base':return m
     with m.at(T(0,PB,0)):
         o=rr12(x0,1,PW,PL,5);oi=shell(o,ld)
-        q=Pt(PW,PL,ld,4);q.edge(0,0,PW-1,PL-1,ld);q.d.rounded_rectangle((1,1,38,55),4,fill=FL(tn(ld,.80)));q.d.rounded_rectangle((2,2,37,55),4,fill=FL(GL));q.d.line((6,2,33,2),fill=FL((70,64,78)));q.R(14,4,25,4,st);q.R(14,5,25,5,tn(st,.55));[q.R(*k,(130,122,142)) for k in((15,51,24,51),(15,53,24,53),(14,51,14,53),(25,51,25,53))];face(m,o,TH_,q.im)
+        q=Pt(PW,PL,ld,4);q.edge(0,0,PW-1,PL-1,ld);q.d.line((6,1,33,1),fill=FL(lit(ld,.6)));q.R(16,2,23,2,tn(ld,.62));q.R(16,3,23,3,lit(ld,.6))
+        q.d.rounded_rectangle((2,5,37,51),3,fill=FL(tn(ld,.80)));q.d.line((5,51,34,51),fill=FL(lit(ld,.7)))
+        q.d.rounded_rectangle((14,53,25,56),1,fill=FL(tn(ld,.70)));q.R(15,53,24,55,lit(ld,.55));q.d.line((15,53,24,53),fill=FL(lit(ld,.85)));q.d.line((15,55,24,55),fill=FL(tn(ld,.90)));face(m,o,TH_,q.im)
         # погасший дисплей: тёмное стекло с бликом
-        im=Image.new('RGBA',(32,41),FL((30,28,36)));a=np.asarray(im).copy()
+        gd=mix((40,38,50),tn(b,.40),.5);im=Image.new('RGBA',(32,41),FL(gd));a=np.asarray(im).copy()
         for y in range(41):
             for x in range(32):
                 k=x+y*.8
-                if 16<k<27 or 30<k<33:a[y,x,:3]=(43,40,52)
+                if 16<k<27 or 30<k<33:a[y,x,:3]=FL(lit(gd,.10))[:3]
         img(m,-SCW/2,SC0,SCW,SCH,TH_+.06,Image.fromarray(a,'RGBA'))
+        for sx_ in(0,1):                                                     # уголки рамки поверх дисплея: экран скруглён
+            for sy_ in(0,1):
+                im=Image.new('RGBA',(9,9),(0,0,0,0));fr_,ed=FL(ld),FL(tn(ld,.80))
+                for y in range(9):
+                    for x in range(9):
+                        r_=math.hypot(8.5-x,8.5-y)
+                        if r_>9.6:im.putpixel((x,y),fr_)
+                        elif r_>8.3:im.putpixel((x,y),ed)
+                if sx_:im=im.transpose(0)
+                if not sy_:im=im.transpose(1)
+                w_=2.3;img(m,-SCW/2-.03 if not sx_ else SCW/2+.03-w_,SC0+SCH+.03-w_ if sy_ else SC0-.03,w_,w_,TH_+.13,im)
         with m.at(rot(180,'y')):
             W=PW-2;q=Pt(W,PL-2,ld,5);q.d.rounded_rectangle((2,4,W-3,31),4,fill=FL(lit(ld,.55)));q.d.rounded_rectangle((2,3,W-3,30),4,fill=FL(tn(ld,.72)));q.d.rounded_rectangle((3,4,W-4,30),3,fill=FL(GL))
             for y in range(5,30):

@@ -76,7 +76,7 @@ def main(OUT):
             for v in G[g]:
                 for p,u,s_ in v:f.write(struct.pack('<6f',*p,*u,s_))
     info['phone']={g:len(v) for g,v in G.items()};yy=lambda d:PH_O-d*PH_K
-    print(f"PhoneMesh: SX={SCW/2*PH_K:.5f} SY_TOP={yy(SC0+SCH):.5f} SY_BOTTOM={yy(SC0):.5f} SZ={(HZ-THK-.06)*PH_K:.5f} HOME {yy(8.4):.4f}..{yy(4.8):.4f} OUT_Z={HZ*PH_K:.5f}")
+    print(f"PhoneMesh: SX={SCW/2*PH_K:.5f} SY_TOP={yy(SC0+SCH):.5f} SY_BOTTOM={yy(SC0):.5f} SZ={(HZ-THK-.06)*PH_K:.5f} HOME {yy(6):.4f}..{yy(2):.4f} OUT_Z={HZ*PH_K:.5f}")
     # ================= фотоаппарат
     vs=[baked(cam3,RC[c],'B') for c in RC];check(vs,'cam');keys,sl=slots(vs);pos,H=pack([ex.IMGS[k[0]].size for k in keys],256);AH=256 if H>128 else 128;print('camera atlas',H,'of',AH);assert H<=AH
     for i,c in enumerate(RC):

@@ -113,13 +113,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         for (int i = 0; i < IDLE.length; i++) IDLE[i] = OsDraw.tex("idle_" + OsAtlas.WALLPAPERS[i]);
     }
     // стекло монитора — в MonitorView: модель смотрит на север
-    private static final float X0 = MonitorView.SX0, X1 = MonitorView.SX1, Y0 = MonitorView.SY0, Y1 = MonitorView.SY1, Z = MonitorView.Z - 0.0005F;
-    private static final ResourceLocation BEZEL = OsDraw.tex("bezel");
-
-    /** Чёрная рамка на всё стекло (экран рисуется поверх, чуть ближе). */
-    private static void bezel(MultiBufferSource buffers, Matrix4f m, int light) {
-        quad(buffers.getBuffer(RenderType.text(BEZEL)), m, light, MonitorView.X0, MonitorView.X1, MonitorView.Y0, MonitorView.Y1, MonitorView.Z, 0, 1);
-    }
+    private static final float X0 = MonitorView.X0, X1 = MonitorView.X1, Y0 = MonitorView.Y0, Y1 = MonitorView.Y1, Z = MonitorView.Z - 0.0005F;
 
     private static final ResourceLocation DISC = ResourceLocation.fromNamespaceAndPath(com.retrotech.RetroTech.MODID, "textures/block/disc_edge.png");
 
@@ -197,7 +191,6 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
             return;
         }
         if (on) lamp(buffers.getBuffer(RenderType.entityCutoutNoCull(DISC)), pose.last(), overlay, 2.875F, 3.375F, 5.625F, 6.125F, 4.88F);   // питание
-        bezel(buffers, m, light);
         if (off >= 0 && !MonitorView.showing(bp)) {
             powerOffAnim(be, off, m, buffers);
             pose.popPose();

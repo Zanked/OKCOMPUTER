@@ -41,7 +41,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock implements EntityB
     public static final BooleanProperty ON = BlockStateProperties.LIT;
 
     /** Низ и верх стекла монитора в 1/16 блока: те же числа, что в модели (tools/tech/models.py, comp3). */
-    public static final double SCREEN_Y0 = 7.2917, SCREEN_Y1 = 13.4583;
+    public static final double SCREEN_Y0 = 7.185, SCREEN_Y1 = 13.565;
 
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
             Block.box(2, 0, 4.2, 14, 4.5, 14),         // системный блок
@@ -141,7 +141,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock implements EntityB
 
     /** Центр стекла экрана в мировых координатах (для камеры). */
     public static double[] screenCenter(BlockPos pos, Direction facing) {
-        double[] p = rotatePoint(0.5, (SCREEN_Y0 + SCREEN_Y1) / 32.0, 5.5 / 16.0, facing);
+        double[] p = rotatePoint(0.5, (SCREEN_Y0 + SCREEN_Y1) / 32.0, 5.12 / 16.0, facing);
         return new double[] {pos.getX() + p[0], pos.getY() + p[1], pos.getZ() + p[2]};
     }
 

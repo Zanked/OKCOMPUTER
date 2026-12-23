@@ -17,12 +17,8 @@ public final class MonitorView {
     /** Экран рисуется втрое подробнее холста: пиксель-арт остаётся пиксельным, а движение — плавным, по долям пикселя. */
     public static final int DETAIL = 3;
     public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H, DETAIL);
-    /** Стекло в координатах блока (модель смотрит на север), как в ComputerRenderer. */
-    public static final float X0 = 3.375F / 16, X1 = 12.625F / 16, Y0 = (float) ComputerBlock.SCREEN_Y0 / 16, Y1 = (float) ComputerBlock.SCREEN_Y1 / 16, Z = 5.52F / 16;
-    /** Чёрная рамка вокруг экрана (как у ноутбука): тонкая: по бокам 0.09, сверху и снизу 0.06 пикселя блока — пропорции 3:2. */
-    public static final float BX = 0.09F / 16, BY = 0.06F / 16;
-    /** Сам экран внутри рамки. */
-    public static final float SX0 = X0 + BX, SX1 = X1 - BX, SY0 = Y0 + BY, SY1 = Y1 - BY;
+    /** Стекло в координатах блока (модель смотрит на север), пропорции 3:2; кадр ОС занимает его целиком, без рамки. */
+    public static final float X0 = 3.215F / 16, X1 = 12.785F / 16, Y0 = (float) ComputerBlock.SCREEN_Y0 / 16, Y1 = (float) ComputerBlock.SCREEN_Y1 / 16, Z = 5.12F / 16;
 
     private static BlockPos active, last;
     private static Direction facing = Direction.NORTH;
@@ -70,7 +66,7 @@ public final class MonitorView {
         double scale = win.getGuiScale();
         double nx = 2 * mouseX * scale / win.getWidth() - 1, ny = 1 - 2 * mouseY * scale / win.getHeight();
         double[][] q = new double[4][];
-        float[][] uv = {{SX1, SY1}, {SX0, SY1}, {SX0, SY0}, {SX1, SY0}};   // углы экрана: (0,0) (1,0) (1,1) (0,1)
+        float[][] uv = {{X1, Y1}, {X0, Y1}, {X0, Y0}, {X1, Y0}};   // углы экрана: (0,0) (1,0) (1,1) (0,1)
         for (int i = 0; i < 4; i++) {
             double[] p = ComputerBlock.rotatePoint(uv[i][0], uv[i][1], Z, facing);
             Vector4f v = new Vector4f((float) (active.getX() + p[0] - cam.x), (float) (active.getY() + p[1] - cam.y), (float) (active.getZ() + p[2] - cam.z), 1);

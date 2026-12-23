@@ -29,9 +29,9 @@ public final class PhoneMesh {
     /** Ось шарнира крышки (параллельна X) и угол раскрытия. */
     public static final float HINGE_Y = 0.48F, HINGE_Z = 0, OPEN = 2.531F;
     /** Дисплей на крышке в покое (крышка закрыта): x ±SX, y от SY_TOP (верх экрана) до SY_BOTTOM, лицом к −Z. */
-    public static final float SX = 0.22405F, SY_TOP = -0.2312F, SY_BOTTOM = 0.347F, SZ = 0.0099F;
-    /** Кнопка «Домой» на стекле под дисплеем: x ±HOME_X, y от HOME_0 до HOME_1. */
-    public static final float HOME_X = 0.075F, HOME_0 = 0.3575F, HOME_1 = 0.4175F;
+    public static final float SX = 0.24304F, SY_TOP = -0.2648F, SY_BOTTOM = 0.3624F, SZ = 0.0099F;
+    /** Кнопка «Домой» под дисплеем: x ±HOME_X, y от HOME_0 до HOME_1. */
+    public static final float HOME_X = 0.09F, HOME_0 = 0.384F, HOME_1 = 0.456F;
     /** Точка рисунка на закрытой крышке (38x56 точек, верх у шарнира) в единицах модели и поверхность крышки. */
     private static final float U = 0.56F / 40, DOT_X = 37.4F / 38 * U, DOT_Y = 55.4F / 56 * U, OUT_X = -18.7F * U, OUT_Y = 0.48F - 2.3F * U, OUT_Z = 5.4F * U;
     private static final int FLOATS = 6, FULL = 0xF000F0;

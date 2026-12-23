@@ -45,7 +45,7 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
 
     // ------------------------------------------------------------------ у лица (вид от первого лица)
     /** Куда поднимается телефон: дисплей ровно смотрит в камеру и занимает ~70% высоты кадра. */
-    private static final float TILT, K = 0.84F;
+    private static final float TILT, K = 0.8F;
     private static final float[] TARGET = {0, 0.045F, -0.5F}, P1 = new float[3];
 
     static {

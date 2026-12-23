@@ -337,7 +337,7 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         ps.pushPose();
         at(-5, 20.4f, 0);
         ps.pushPose();
-        ps.scale(1f - open * 0.14f, 1f + pull * 1.15f, 1f - open * 0.14f);
+        ps.scale(1f - open * 0.04f, 1f + pull * 0.95f, 1f - open * 0.04f);
         part(M.JAR_TOP);
         ps.popPose();
         ps.scale(1f, 1f + pull * 0.18f, 1f);

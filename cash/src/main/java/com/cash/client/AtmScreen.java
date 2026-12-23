@@ -634,7 +634,7 @@ public class AtmScreen extends Screen {
             else outline(g, x, y, 39, 44, LINE);
             g.pose().pushPose();
             g.pose().translate(x + 7.5F, y, 0);
-            g.pose().scale(1.5F, 1.5F, 1);
+            g.pose().scale(1.5F, 1.5F, 1.5F);
             g.renderItem(new ItemStack(item), 0, 0);
             g.pose().popPose();
             if (!on) over(g, x + 1, y + 1, 37, 42, BG, 0.6F);

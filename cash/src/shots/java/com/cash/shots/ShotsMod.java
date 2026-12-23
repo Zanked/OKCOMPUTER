@@ -376,7 +376,7 @@ public class ShotsMod {
         server("goods", (lv, p) -> {
             for (int j = 0; j < 4; j++) {
                 var v = (VendingBlockEntity) lv.getBlockEntity(vend(j));
-                ItemStack[] g = {new ItemStack(Items.APPLE, 2), new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.CAKE), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), new ItemStack(Items.OAK_PLANKS, 16), new ItemStack(Items.HONEY_BOTTLE), new ItemStack(Items.COOKIE, 8), new ItemStack(Items.POTION),
+                ItemStack[] g = {new ItemStack(Cash.VENDING.get(4).get(), 2), new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.CAKE), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), new ItemStack(Items.OAK_PLANKS, 16), new ItemStack(Items.HONEY_BOTTLE), new ItemStack(Items.COOKIE, 8), new ItemStack(Items.POTION),
                         new ItemStack(Items.MELON_SLICE, 4), new ItemStack(Items.ENDER_PEARL)};
                 for (int i = 0; i < g.length; i++) v.add(g[i], i == 3 ? 99_999_999L : 125 + i * 60, new java.util.UUID(5, 5));
             }

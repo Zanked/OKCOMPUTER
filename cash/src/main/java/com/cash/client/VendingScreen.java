@@ -310,7 +310,7 @@ public class VendingScreen extends Screen {
         long p = st.prices().get(sel);
         g.pose().pushPose();
         g.pose().translate(cx - 16, y0 + 36, 0);
-        g.pose().scale(2, 2, 1);
+        g.pose().scale(2, 2, 2);
         g.renderItem(s, 0, 0);
         g.pose().popPose();
         int lines = wrapC(g, s.getHoverName().getString(), cx, y0 + 74, pw, INK, 2);

@@ -51,7 +51,7 @@ public final class AtmLayer {
         RenderSystem.applyModelViewMatrix();
         com.mojang.blaze3d.platform.Lighting.setupFor3DItems();              // иначе значки денег берут свет мира и выходят тёмными
         GuiGraphics g = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
-        g.pose().scale(DETAIL, DETAIL, 1);
+        g.pose().scale(DETAIL, DETAIL, DETAIL);                               // одинаково по трём осям, иначе свет на значках косит и они темнеют
         return g;
     }
 

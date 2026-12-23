@@ -150,7 +150,7 @@ public class FeedCapybaraBlockEntity extends BlockEntity {
             if (level instanceof ServerLevel sl) {
                 sl.playSound(null, worldPosition, DanceArcadeMod.DINO_CHOMP.get(), SoundSource.BLOCKS, 0.75f, (isGolden ? 1.38f : 1.12f) + Math.min(streak, 10) * 0.02f);
                 sl.sendParticles(isGolden ? GOLD_SPARK : TANG_SPARK, wx, wy, wz, isGolden ? 16 : 8, 0.24, 0.16, 0.24, 0.04);
-                sl.sendParticles(ParticleTypes.HEART, wx, wy + 0.35, wz, (isGolden || matchedCraving) ? 5 : 2, 0.22, 0.14, 0.22, 0.02);
+                sl.sendParticles(ParticleTypes.HEART, wx, wy + 0.35, wz, (isGolden || matchedCraving) ? 2 : 1, 0.22, 0.14, 0.22, 0.02);
             }
         } else {
             streak = 0;

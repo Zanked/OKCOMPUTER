@@ -335,11 +335,11 @@ public class ClawMachineBlockEntity extends BlockEntity implements LivePayload.L
             sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.90f, 1.35f);
             sl.sendParticles(GOLD_SPARK, pos.getX() + 0.5, pos.getY() + 1.35, pos.getZ() + 0.5, 28, 0.38, 0.32, 0.38, 0.05);
             sl.sendParticles(ParticleTypes.END_ROD, pos.getX() + 0.5, pos.getY() + 1.45, pos.getZ() + 0.5, 14, 0.34, 0.28, 0.34, 0.04);
-            sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.55, pos.getZ() + 0.5, 10, 0.30, 0.24, 0.30, 0.03);
+            sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 2.75, pos.getZ() + 0.5, 6, 0.30, 0.24, 0.30, 0.03);
         } else {
             sl.sendParticles(PINK_SPARK, pos.getX() + 0.5, pos.getY() + 1.25, pos.getZ() + 0.5, 14, 0.32, 0.25, 0.32, 0.04);
             sl.sendParticles(GOLD_SPARK, pos.getX() + 0.5, pos.getY() + 1.35, pos.getZ() + 0.5, 10, 0.28, 0.20, 0.28, 0.04);
-            sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.50, pos.getZ() + 0.5, 5, 0.24, 0.18, 0.24, 0.02);
+            sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 2.75, pos.getZ() + 0.5, 3, 0.24, 0.18, 0.24, 0.02);
         }
     }
 

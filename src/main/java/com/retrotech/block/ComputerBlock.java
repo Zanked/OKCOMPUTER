@@ -40,10 +40,14 @@ public class ComputerBlock extends HorizontalDirectionalBlock implements EntityB
     public static final MapCodec<ComputerBlock> CODEC = simpleCodec(ComputerBlock::new);
     public static final BooleanProperty ON = BlockStateProperties.LIT;
 
+    /** Низ и верх стекла монитора в 1/16 блока: те же числа, что в модели (tools/tech/models.py, comp3). */
+    public static final double SCREEN_Y0 = 7.2917, SCREEN_Y1 = 13.4583;
+
     private static final VoxelShape SHAPE_NORTH = Shapes.or(
-            Block.box(2, 0, 3.5, 14, 13, 14),          // системный блок + монитор
-            Block.box(4, 0, 0.25, 15, 1.5, 3.25),      // клавиатура
-            Block.box(1.25, 0, 0.25, 3.75, 1, 3.75)    // мышь на коврике
+            Block.box(2, 0, 4.2, 14, 4.5, 14),         // системный блок
+            Block.box(2, 4.5, 4.9, 14, 14.75, 13.4),   // монитор
+            Block.box(4.2, 0, 0.15, 15.2, 1.6, 3.8),   // клавиатура
+            Block.box(0.4, 0, 0.15, 3.65, 0.9, 3.65)   // мышь на коврике
     );
     private static final Map<Direction, VoxelShape> SHAPES = new EnumMap<>(Direction.class);
     static {
@@ -137,7 +141,7 @@ public class ComputerBlock extends HorizontalDirectionalBlock implements EntityB
 
     /** Центр стекла экрана в мировых координатах (для камеры). */
     public static double[] screenCenter(BlockPos pos, Direction facing) {
-        double[] p = rotatePoint(0.5, 9.0 / 16.0, 4.95 / 16.0, facing);
+        double[] p = rotatePoint(0.5, (SCREEN_Y0 + SCREEN_Y1) / 32.0, 5.5 / 16.0, facing);
         return new double[] {pos.getX() + p[0], pos.getY() + p[1], pos.getZ() + p[2]};
     }
 

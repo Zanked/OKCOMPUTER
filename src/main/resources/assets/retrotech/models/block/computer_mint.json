@@ -1,0 +1,9 @@
+{
+ "parent": "minecraft:block/block",
+ "loader": "retrotech:mesh",
+ "mesh": "computer",
+ "variant": 4,
+ "textures": {
+  "particle": "retrotech:block/computer_mint"
+ }
+}

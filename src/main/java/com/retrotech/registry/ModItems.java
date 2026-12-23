@@ -24,19 +24,20 @@ public final class ModItems {
     public static final DeferredItem<ParcelItem> PARCEL_GAMES = ITEMS.register("parcel_games",
             () -> new ParcelItem(ModBlocks.PARCEL_GAMES.get(), new Item.Properties().stacksTo(1)));
 
-    /** Телефоны четырёх расцветок; «phone» — сакура (так он назывался с самого начала). */
+    /** Телефоны пяти расцветок; «phone» — сакура (так он назывался с самого начала). */
     public static final DeferredItem<PhoneItem> PHONE = phone("phone", "sakura");
     public static final DeferredItem<PhoneItem> PHONE_SKY = phone("phone_sky", "sky");
     public static final DeferredItem<PhoneItem> PHONE_HONEY = phone("phone_honey", "honey");
     public static final DeferredItem<PhoneItem> PHONE_CREAM = phone("phone_cream", "cream");
-    public static final List<DeferredItem<PhoneItem>> PHONES = List.of(PHONE, PHONE_SKY, PHONE_HONEY, PHONE_CREAM);
+    public static final DeferredItem<PhoneItem> PHONE_MINT = phone("phone_mint", "mint");
+    public static final List<DeferredItem<PhoneItem>> PHONES = List.of(PHONE, PHONE_SKY, PHONE_HONEY, PHONE_CREAM, PHONE_MINT);
 
     private static DeferredItem<PhoneItem> phone(String id, String color) {
         return ITEMS.register(id, () -> new PhoneItem(color, new Item.Properties().stacksTo(1)));
     }
 
-    /** Фотоаппараты-лисички тех же четырёх расцветок. */
-    public static final List<DeferredItem<CameraItem>> CAMERAS = List.of(camera("sakura"), camera("sky"), camera("honey"), camera("cream"));
+    /** Фотоаппараты-лисички тех же пяти расцветок. */
+    public static final List<DeferredItem<CameraItem>> CAMERAS = List.of(camera("sakura"), camera("sky"), camera("honey"), camera("cream"), camera("mint"));
 
     private static DeferredItem<CameraItem> camera(String color) {
         return ITEMS.register("camera_" + color, () -> new CameraItem(color, new Item.Properties().stacksTo(1)));

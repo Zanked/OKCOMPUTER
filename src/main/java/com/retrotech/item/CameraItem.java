@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
  * так другие игроки видят, как фотоаппарат держат двумя руками у лица.
  */
 public class CameraItem extends Item {
-    /** Расцветка, как у телефонов: sakura, sky, honey, cream. */
+    /** Расцветка, как у телефонов: sakura, sky, honey, cream, mint. */
     public final String color;
 
     public CameraItem(String color, Properties props) {

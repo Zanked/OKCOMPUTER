@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "group": "retrotech_camera",
+  "pattern": [
+    " D ",
+    "IGI",
+    "IRI"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:cyan_dye"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "G": {
+      "item": "minecraft:glass"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    }
+  },
+  "result": {
+    "id": "retrotech:camera_mint",
+    "count": 1
+  }
+}

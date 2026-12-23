@@ -14,14 +14,14 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Геометрия телефона — тонкой раскладушки (tools/gen_phone_model.py): корпус, подсветка клавиш, крышка и дисплей,
- * треугольники с UV своего атласа 128x128, нормалями и запечённым затенением. Координаты — единицы модели; X вправо,
- * Y к шарниру, Z к лицу; телефон закрыт. Числа ниже — те же, что в генераторе: он печатает их при запуске.
+ * Геометрия телефона-раскладушки (tools/tech): корпус, верх клавиш (светится, когда открыт), крышка и дисплей. Граней
+ * немного, а мелочи и тени нарисованы в атласе расцветки 256x128. Координаты — единицы модели; X вправо, Y к шарниру,
+ * Z к лицу; телефон закрыт. Числа ниже — те же, что в генераторе: он печатает их при запуске.
  */
 public final class PhoneMesh {
     private static final java.util.Map<String, ResourceLocation> TEX = new java.util.HashMap<>();
 
-    /** Атлас расцветки: sakura, sky, honey, cream. */
+    /** Атлас расцветки: sakura, sky, honey, cream, mint. */
     public static ResourceLocation texture(String color) {
         return TEX.computeIfAbsent(color, c -> ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/item/phone_" + c + ".png"));
     }
@@ -29,12 +29,12 @@ public final class PhoneMesh {
     /** Ось шарнира крышки (параллельна X) и угол раскрытия. */
     public static final float HINGE_Y = 0.48F, HINGE_Z = 0, OPEN = 2.531F;
     /** Дисплей на крышке в покое (крышка закрыта): x ±SX, y от SY_TOP (верх экрана) до SY_BOTTOM, лицом к −Z. */
-    public static final float SX = 0.224F, SY_TOP = -0.2343F, SY_BOTTOM = 0.3437F, SZ = 0.0024F;
+    public static final float SX = 0.22405F, SY_TOP = -0.2312F, SY_BOTTOM = 0.347F, SZ = 0.0099F;
     /** Кнопка «Домой» на стекле под дисплеем: x ±HOME_X, y от HOME_0 до HOME_1. */
-    public static final float HOME_X = 0.06F, HOME_0 = 0.35F, HOME_1 = 0.415F;
-    /** Единица генератора и точка окошка на закрытой крышке: x от середины, y — низ крышки, z — её поверхность. */
-    private static final float U = 0.56F / 30, OUT_Y = 0.48F - 43.8F * U, OUT_Z = 3.6F * U;
-    private static final int FLOATS = 9, FULL = 0xF000F0;
+    public static final float HOME_X = 0.075F, HOME_0 = 0.3575F, HOME_1 = 0.4175F;
+    /** Точка рисунка на закрытой крышке (38x56 точек, верх у шарнира) в единицах модели и поверхность крышки. */
+    private static final float U = 0.56F / 40, DOT_X = 37.4F / 38 * U, DOT_Y = 55.4F / 56 * U, OUT_X = -18.7F * U, OUT_Y = 0.48F - 2.3F * U, OUT_Z = 5.4F * U;
+    private static final int FLOATS = 6, FULL = 0xF000F0;
 
     private static float[] base, keys, lid, screen;
     private static boolean failed;
@@ -44,7 +44,7 @@ public final class PhoneMesh {
         if (failed) return false;
         try (InputStream in = Minecraft.getInstance().getResourceManager().open(MESH)) {
             ByteBuffer b = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
-            if (b.getInt() != 0x48505452 || b.getInt() != 2) throw new IOException("bad phone mesh");     // "RTPH"
+            if (b.getInt() != 0x48505452 || b.getInt() != 3) throw new IOException("bad phone mesh");     // "RTPH"
             float[] q = part(b);
             keys = part(b);
             lid = part(b);
@@ -66,10 +66,11 @@ public final class PhoneMesh {
 
     /**
      * Нарисовать телефон в текущей позе. lid — угол раскрытия (рад), screenTex — живой кадр ОС (null — экран погашен),
-     * glow 0..1 — яркость экрана и подсветки клавиш.
+     * glow 0..1 — яркость экрана и подсветки клавиш; gui — значок в инвентаре.
      */
-    public static void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay, String color, float lid, ResourceLocation screenTex, float glow) {
+    public static void render(PoseStack pose, MultiBufferSource buffers, int light, int overlay, String color, float lid, ResourceLocation screenTex, float glow, boolean gui) {
         if (!load()) return;
+        up(pose.last(), gui);
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(texture(color)));
         tris(vc, pose.last(), base, light, overlay, 1);
         // клавиши закрытого телефона не светят — их и не видно
@@ -106,6 +107,8 @@ public final class PhoneMesh {
     // ------------------------------------------------------------------ окошко на крышке
     private static final int[] CLOCK = {12, 4, 7, 0};
     private static boolean mail, notes;
+    /** Значок под часами: солнце днём, месяц ночью, тучка в дождь. */
+    private static int sky;
     private static long outsideAt;
 
     /** Время мира (раз в четверть секунды) и что пришло: сообщения и уведомления. */
@@ -122,6 +125,11 @@ public final class PhoneMesh {
             CLOCK[2] = t.charAt(c + 2) - '0';
             CLOCK[3] = t.length() == 5 && t.charAt(0) == '0' ? 1 : 0;          // «07:00»: ноль впереди показываем
         }
+        if (level != null) sky = switch (com.retrotech.client.os.WorldInfo.weather(level, net.minecraft.core.BlockPos.ZERO).sky()) {
+            case CLEAR -> 0;
+            case NIGHT -> 1;
+            default -> 2;
+        };
         mail = com.retrotech.client.chat.ClientChat.unreadTotal() > 0;
         notes = com.retrotech.client.os.Notifs.unread() > 0;
     }
@@ -130,40 +138,50 @@ public final class PhoneMesh {
         look();
         int h = CLOCK[0];
         boolean two = h > 9 || CLOCK[3] == 1;
-        float x = 15 - (two ? 17 : 13) / 2F;
+        float x = two ? 4 : 7.5F;
         if (two) x = digit(vc, p, h / 10, x, overlay);
         x = digit(vc, p, h % 10, x, overlay);
         if (System.nanoTime() / 500_000_000L % 2 == 0) digit(vc, p, 10, x, overlay);
-        x = digit(vc, p, CLOCK[1], x + 2, overlay);
+        x = digit(vc, p, CLOCK[1], x + 3, overlay);
         digit(vc, p, CLOCK[2], x, overlay);
         lamp(vc, p, 0, mail, light, overlay);
         lamp(vc, p, 1, notes, light, overlay);
         lamp(vc, p, 2, true, light, overlay);
+        flat(vc, p, 23, 19, 9, 9, sky * 10, 6, 9, 9, FULL, overlay, 1);
     }
 
-    /** Цифра 3x5 (10 — двоеточие, 1x5) белым светом; возвращает, где начинается следующая. */
+    /** Цифра 3x5, вдвое крупнее (10 — двоеточие, 1x5), белым светом; возвращает, где начинается следующая. */
     private static float digit(VertexConsumer vc, PoseStack.Pose p, int d, float x, int overlay) {
         int w = d == 10 ? 1 : 3;
-        flat(vc, p, x, 29, w, 5, d * 4, 16, w, 5, FULL, overlay, 1);
-        return x + w + 1;
+        flat(vc, p, x, 7, w * 2, 10, d * 4, 0, w, 5, FULL, overlay, 1);
+        return x + w * 2 + 1;
     }
 
     /** Лампочки: сообщения, уведомления, сеть. Погашенная видна тёмным пятнышком. */
     private static void lamp(VertexConsumer vc, PoseStack.Pose p, int i, boolean on, int light, int overlay) {
-        flat(vc, p, 5 + i * 3.1F, 21, 2.2F, 1.1F, LAMP_U + i * 4 + 1, LAMP_V + 1, 2, 2, on ? FULL : light, overlay, on ? 1 : 0.3F);
+        flat(vc, p, 5 + i * 5, 23, 3, 2, 49 + i * 5, 1, 2, 2, on ? FULL : light, overlay, on ? 1 : 0.3F);
     }
 
-    private static final int LAMP_U = 52, LAMP_V = 4;
-
-    /** Прямоугольник на стекле окошка: x, y, w, h — в единицах генератора, остальное — место в атласе. */
+    /** Прямоугольник на окошке крышки: x, y, w, h — в точках её рисунка (y вниз от шарнира), остальное — место в атласе. */
     private static void flat(VertexConsumer vc, PoseStack.Pose p, float x, float y, float w, float h, float u, float v, float uw, float vh, int light, int overlay, float k) {
-        float x0 = (x - 15) * U, x1 = x0 + w * U, y0 = OUT_Y + y * U, y1 = y0 + h * U, z = OUT_Z + 0.36F * U;
-        float u0 = u / 128, u1 = (u + uw) / 128, v0 = v / 128, v1 = (v + vh) / 128;
+        float x0 = OUT_X + x * DOT_X, x1 = x0 + w * DOT_X, y1 = OUT_Y - y * DOT_Y, y0 = y1 - h * DOT_Y, z = OUT_Z + 0.12F * U;
+        float u0 = u / 256, u1 = (u + uw) / 256, v0 = v / 128, v1 = (v + vh) / 128;
         int c = (int) (255 * k);
-        vc.addVertex(p, x0, y0, z).setColor(c, c, c, 255).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-        vc.addVertex(p, x1, y0, z).setColor(c, c, c, 255).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-        vc.addVertex(p, x1, y1, z).setColor(c, c, c, 255).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
-        vc.addVertex(p, x0, y1, z).setColor(c, c, c, 255).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(p, 0, 0, 1);
+        vc.addVertex(p, x0, y0, z).setColor(c, c, c, 255).setUv(u0, v1).setOverlay(overlay).setLight(light).setNormal(NX, NY, NZ);
+        vc.addVertex(p, x1, y0, z).setColor(c, c, c, 255).setUv(u1, v1).setOverlay(overlay).setLight(light).setNormal(NX, NY, NZ);
+        vc.addVertex(p, x1, y1, z).setColor(c, c, c, 255).setUv(u1, v0).setOverlay(overlay).setLight(light).setNormal(NX, NY, NZ);
+        vc.addVertex(p, x0, y1, z).setColor(c, c, c, 255).setUv(u0, v0).setOverlay(overlay).setLight(light).setNormal(NX, NY, NZ);
+    }
+
+    /** Тень уже нарисована, поэтому нормаль у всех граней одна — вверх: игра не затемняет их второй раз. */
+    private static float NX, NY = 1, NZ;
+
+    private static void up(PoseStack.Pose p, boolean gui) {
+        org.joml.Vector3f n = new org.joml.Vector3f(0, 1, 0);
+        if (gui) p.transformNormal(0, 1, 0, n);                                // в инвентаре у игры свой свет, перевёрнутый
+        NX = n.x;
+        NY = n.y;
+        NZ = n.z;
     }
 
     /** Поворот крышки вокруг шарнира (в анимации модели — минус угол вокруг X). */
@@ -177,9 +195,9 @@ public final class PhoneMesh {
         for (int i = 0; i < f.length; i += 3 * FLOATS) {
             // режим QUADS: треугольник — четырёхугольник с повторённой последней вершиной
             for (int k = 0; k < 4; k++) {
-                int o = i + Math.min(k, 2) * FLOATS, c = (int) (255 * f[o + 8] * bright);
+                int o = i + Math.min(k, 2) * FLOATS, c = (int) (255 * f[o + 5] * bright);
                 vc.addVertex(p, f[o], f[o + 1], f[o + 2]).setColor(c, c, c, 255).setUv(f[o + 3], f[o + 4])
-                        .setOverlay(overlay).setLight(light).setNormal(p, f[o + 5], f[o + 6], f[o + 7]);
+                        .setOverlay(overlay).setLight(light).setNormal(NX, NY, NZ);
             }
         }
     }

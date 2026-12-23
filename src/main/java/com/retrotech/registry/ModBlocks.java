@@ -20,6 +20,7 @@ public final class ModBlocks {
     public static final DeferredBlock<ComputerBlock> COMPUTER_HONEY = computer("computer_honey", MapColor.COLOR_YELLOW);
     public static final DeferredBlock<ComputerBlock> COMPUTER_SKY = computer("computer_sky", MapColor.COLOR_LIGHT_BLUE);
     public static final DeferredBlock<ComputerBlock> COMPUTER_SAKURA = computer("computer_sakura", MapColor.COLOR_PINK);
+    public static final DeferredBlock<ComputerBlock> COMPUTER_MINT = computer("computer_mint", MapColor.COLOR_CYAN);
 
     /** Посылки курьера: картонная коробка, лента в цвет магазина. */
     public static final DeferredBlock<ParcelBlock> PARCEL_FOOD = parcel("parcel_food");

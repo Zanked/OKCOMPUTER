@@ -18,7 +18,7 @@ public final class MonitorView {
     public static final int DETAIL = 3;
     public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H, DETAIL);
     /** Стекло в координатах блока (модель смотрит на север), как в ComputerRenderer. */
-    public static final float X0 = 3.5F / 16, X1 = 12.5F / 16, Y0 = 6F / 16, Y1 = 12F / 16, Z = 4.97F / 16;
+    public static final float X0 = 3.375F / 16, X1 = 12.625F / 16, Y0 = (float) ComputerBlock.SCREEN_Y0 / 16, Y1 = (float) ComputerBlock.SCREEN_Y1 / 16, Z = 5.52F / 16;
     /** Чёрная рамка вокруг экрана (как у ноутбука): тонкая: по бокам 0.09, сверху и снизу 0.06 пикселя блока — пропорции 3:2. */
     public static final float BX = 0.09F / 16, BY = 0.06F / 16;
     /** Сам экран внутри рамки. */

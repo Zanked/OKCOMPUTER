@@ -120,6 +120,12 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("tech".equals(only)) {                                    // короткая проверка: компьютеры, телефоны и фотоаппараты со всех сторон
+            tech();
+            phones();
+            finish();
+            return;
+        }
         if ("jigsaw".equals(only)) {                                  // короткая проверка: «Пазлы» и картины на стене
             jigsaw();
             finish();
@@ -1014,13 +1020,127 @@ public class ShotsMod {
         return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", id)));
     }
 
+    /** Компьютеры всех цветов, повороты, включение и диск; фотоаппарат в руке, у глаза, снаружи, на земле, в рамке и в инвентаре. */
+    private void tech() {
+        Direction[] ds = {Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
+        server("row", (lv, p) -> {
+            p.getInventory().clearContent();
+            for (int i = 0; i < 5; i++) {
+                BlockPos b = pos.offset(-2 + i, 0, 0);
+                lv.setBlock(b.below(), Blocks.SMOOTH_QUARTZ.defaultBlockState(), 3);
+                lv.setBlock(b, ModBlocks.COMPUTERS.get(i).get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH).setValue(ComputerBlock.ON, i % 2 == 1), 3);
+            }
+            for (int i = 0; i < 4; i++) {
+                BlockPos b = pos.offset(-3 + i * 2, 0, -7);
+                lv.setBlock(b.below(), Blocks.SMOOTH_QUARTZ.defaultBlockState(), 3);
+                lv.setBlock(b, ModBlocks.COMPUTERS.get(i).get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, ds[i]), 3);
+            }
+            p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 2.6, 0, 4);
+        });
+        step("hud off", () -> mc.options.hideGui = true);
+        wait(2.5, () -> shot("t_row"));
+        look("t_near", 0.95, -1.15, 28, 18);
+        look("t_side", -1.7, -0.9, -58, 14);
+        look("t_turns", 0, -4.6, 180, 6);
+        server("floor", (lv, p) -> {                                  // на полу и у стены: свет и тени без пятен
+            BlockPos f = pos.offset(3, -1, -3);
+            lv.setBlock(f, ModBlocks.COMPUTERS.get(2).get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.WEST), 3);
+            lv.setBlock(f.east(), Blocks.BIRCH_PLANKS.defaultBlockState(), 3);
+        });
+        look("t_floor", 1.3, -3.4, -75, 42);
+        server("disc", (lv, p) -> {
+            if (lv.getBlockEntity(pos) instanceof ComputerBlockEntity be) be.setDisc(new ItemStack(RetroGames.DISC_CAKES.get()));
+        });
+        look("t_disc", 0.2, -0.95, 8, 34);
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        look("t_night", 0, -2.6, 0, 4);
+        server("day", (lv, p) -> { lv.setDayTime(5000); ComputerBlock.ejectDisc(lv, pos, p); p.getInventory().clearContent(); });
+        step("hud on", () -> mc.options.hideGui = false);
+        look("t_outline", 0, -1.5, 0, 12);
+        step("use", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2.0, () -> shot("t_os"));
+        step("corners", () -> {                                       // мышь попадает точно в углы экрана
+            var w = mc.getWindow();
+            double x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+            for (int y = 0; y < w.getGuiScaledHeight(); y++) for (int x = 0; x < w.getGuiScaledWidth(); x++) {
+                double[] m = com.retrotech.client.os.MonitorView.mapF(x, y);
+                if (m == null) continue;
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            }
+            LOG.info("SHOTS monitor {}..{} {}..{} of {}x{}", x0, x1, y0, y1, w.getGuiScaledWidth(), w.getGuiScaledHeight());
+        });
+        step("leave", () -> mc.setScreen(null));
+        wait(1.0, () -> {});
+        // фотоаппараты
+        var cams = com.retrotech.registry.ModItems.CAMERAS;
+        server("cameras", (lv, p) -> {
+            for (int i = 0; i < 5; i++) {
+                p.getInventory().setItem(i, new ItemStack(cams.get(i).get()));
+                p.getInventory().setItem(9 + i, new ItemStack(com.retrotech.registry.ModItems.COMPUTERS.get(i).get()));
+                p.getInventory().setItem(18 + i, new ItemStack(com.retrotech.registry.ModItems.PHONES.get(i).get()));
+                BlockPos b = pos.offset(-2 + i, 2, 0);
+                lv.setBlock(b, Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+                var f = new net.minecraft.world.entity.decoration.ItemFrame(lv, b.north(), Direction.NORTH);
+                f.setItem(new ItemStack(cams.get(i).get()));
+                lv.addFreshEntity(f);
+                var e = new net.minecraft.world.entity.item.ItemEntity(lv, pos.getX() - 1.5 + i, pos.getY() - 0.9, pos.getZ() - 1.6, new ItemStack(cams.get(i).get()), 0, 0, 0);
+                e.setPickUpDelay(32000);
+                lv.addFreshEntity(e);
+            }
+        });
+        look("t_cams", 0, -3.4, 0, 6);
+        for (int i = 0; i < 5; i++) {
+            int k = i;
+            step("slot", () -> mc.player.getInventory().selected = k);
+            if (k == 0 || k == 4) wait(1.2, () -> shot("t_cam" + k));
+        }
+        step("aim", () -> mc.options.keyUse.setDown(true));
+        wait(0.14, () -> shot("t_aim1"));
+        wait(0.10, () -> shot("t_aim2"));
+        wait(1.2, () -> shot("t_aim3"));
+        step("from outside", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        wait(1.0, () -> shot("t_third_aim"));
+        step("lower", () -> mc.options.keyUse.setDown(false));
+        wait(1.0, () -> shot("t_third"));
+        step("back", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        step("computer in hand", () -> mc.player.getInventory().selected = 8);
+        server("computer item", (lv, p) -> p.getInventory().setItem(8, new ItemStack(com.retrotech.registry.ModItems.COMPUTERS.get(4).get())));
+        wait(1.2, () -> shot("t_comp_hand"));
+        step("inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(1.2, () -> shot("t_inventory"));
+        step("bigger", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
+        wait(1.0, () -> shot("t_inventory4"));
+        step("as before", () -> { mc.options.guiScale().set(2); mc.resizeDisplay(); mc.setScreen(null); });
+        server("break", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            int n = 0;
+            for (int i = 0; i < 5; i++) if (i != 2) p.gameMode.destroyBlock(pos.offset(-2 + i, 0, 0));
+            for (var e : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(5)))
+                if (e.getItem().getItem() instanceof net.minecraft.world.item.BlockItem) { n += e.getItem().getCount(); e.discard(); }
+            LOG.info("SHOTS broken computers dropped {} of 4", n);
+            p.setGameMode(GameType.CREATIVE);
+            int own = 0;
+            for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("retrotech")) own++;
+            LOG.info("SHOTS recipes {}", own);
+            p.getInventory().clearContent();
+        });
+    }
+
+    private void look(String name, double x, double z, float yaw, float pitch) {
+        server("stand " + name, (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5 + x, pos.getY() - 1, pos.getZ() + 0.5 + z, yaw, pitch));
+        wait(1.6, () -> shot(name));
+    }
+
     private void phones() {
-        String[] ids = {"phone", "phone_sky", "phone_honey", "phone_cream"};
+        String[] ids = {"phone", "phone_sky", "phone_honey", "phone_cream", "phone_mint"};
         server("place", (lv, p) -> {
             p.getInventory().clearContent();
-            for (int i = 0; i < 4; i++) p.getInventory().setItem(i + 1, phoneItem(ids[i]));
-            for (int i = 0; i < 4; i++) {
-                BlockPos b = pos.offset(-3 + i * 2, 1, -5);
+            for (int i = 0; i < 5; i++) p.getInventory().setItem(i + 1, phoneItem(ids[i]));
+            for (int i = 0; i < 5; i++) {
+                BlockPos b = pos.offset(-4 + i * 2, 1, -5);
                 lv.setBlock(b, Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
                 var f = new net.minecraft.world.entity.decoration.ItemFrame(lv, b.south(), net.minecraft.core.Direction.SOUTH);
                 f.setItem(phoneItem(ids[i]));
@@ -1032,7 +1152,7 @@ public class ShotsMod {
             p.teleportTo(lv, pos.getX() + 0.5, pos.getY() + 0.0, pos.getZ() - 1.2, 180, 8);
         });
         wait(2.5, () -> shot("ph_world"));
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             int k = i;
             server("hand " + ids[i], (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, phoneItem(ids[k])));
             wait(1.5, () -> shot("ph_idle" + k));

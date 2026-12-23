@@ -40,7 +40,7 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
             pose.mulPose(Axis.XP.rotationDegrees(-90));
         }
         pose.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
-        CameraMesh.render(pose, buffers, light, overlay, colorOf(stack), 255);
+        CameraMesh.render(pose, buffers, light, overlay, colorOf(stack), 255, ctx == ItemDisplayContext.GUI);
         pose.popPose();
     }
 
@@ -73,7 +73,7 @@ public final class CameraRenderer extends BlockEntityWithoutLevelRenderer {
             pose.translate(x, y, z);
             pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, rz));
             pose.scale(sc, sc, sc);
-            CameraMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, alpha);
+            CameraMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, alpha, false);
             pose.popPose();
         }
         // руки: держащая — за свой бок, вторая подходит снизу и берёт другой бок, пока фотоаппарат поднимается

@@ -12,7 +12,7 @@ import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
-/** Любой телефон + краситель (розовый, голубой, жёлтый, белый) = телефон этого цвета с тем же номером и данными. */
+/** Любой телефон + краситель (розовый, голубой, жёлтый, белый, бирюзовый) = телефон этого цвета с тем же номером и данными. */
 public class PhoneDyeRecipe extends CustomRecipe {
     public PhoneDyeRecipe(CraftingBookCategory category) {
         super(category);
@@ -23,6 +23,7 @@ public class PhoneDyeRecipe extends CustomRecipe {
         if (dye.is(Items.LIGHT_BLUE_DYE)) return ModItems.PHONE_SKY.get();
         if (dye.is(Items.YELLOW_DYE)) return ModItems.PHONE_HONEY.get();
         if (dye.is(Items.WHITE_DYE)) return ModItems.PHONE_CREAM.get();
+        if (dye.is(Items.CYAN_DYE)) return ModItems.PHONE_MINT.get();
         return null;
     }
 

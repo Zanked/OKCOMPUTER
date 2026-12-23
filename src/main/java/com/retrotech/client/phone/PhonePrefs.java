@@ -108,6 +108,7 @@ final class PhonePrefs {
             case "sky" -> "g_ice";
             case "honey" -> "g_amber";
             case "cream" -> "g_rose";
+            case "mint" -> "g_mint";
             default -> "g_amethyst";
         };
     }

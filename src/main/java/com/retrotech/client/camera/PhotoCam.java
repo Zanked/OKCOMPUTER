@@ -571,6 +571,7 @@ public final class PhotoCam {
             case "sakura" -> 0xFFE59BB5;
             case "honey" -> 0xFFE8C66E;
             case "cream" -> 0xFFE9DFCF;
+            case "mint" -> 0xFF86D0BC;
             default -> 0xFF5FB8DC;
         };
     }

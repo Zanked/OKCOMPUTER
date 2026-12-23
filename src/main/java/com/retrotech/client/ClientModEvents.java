@@ -24,7 +24,13 @@ public final class ClientModEvents {
         event.registerLayerDefinition(CourierModel.LAYER, CourierMesh::create);
     }
 
-    /** Телефон рисуется кодом: 3D-модель из Blender с раскрывающейся крышкой и живым экраном. */
+    /** Компьютер — своя форма вместо коробок: запекается в чанк, как обычная модель. */
+    @SubscribeEvent
+    public static void onLoaders(net.neoforged.neoforge.client.event.ModelEvent.RegisterGeometryLoaders event) {
+        event.register(com.retrotech.client.mesh.MeshModel.ID, new com.retrotech.client.mesh.MeshModel.Loader());
+    }
+
+    /** Телефон рисуется кодом: 3D-модель с раскрывающейся крышкой и живым экраном. */
     @SubscribeEvent
     public static void onClientExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent event) {
         event.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {

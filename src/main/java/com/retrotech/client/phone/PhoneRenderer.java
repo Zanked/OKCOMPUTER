@@ -29,8 +29,8 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         pose.scale(ITEM_SCALE, ITEM_SCALE, ITEM_SCALE);
         String color = colorOf(stack);
         boolean mine = (ctx == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || ctx == ItemDisplayContext.THIRD_PERSON_LEFT_HAND) && ownOpen(stack);
-        if (mine) PhoneMesh.render(pose, buffers, light, overlay, color, Phone.lid(), PhoneView.LAYER.texture(), Phone.glow());
-        else PhoneMesh.render(pose, buffers, light, overlay, color, 0, null, 0);
+        if (mine) PhoneMesh.render(pose, buffers, light, overlay, color, Phone.lid(), PhoneView.LAYER.texture(), Phone.glow(), false);
+        else PhoneMesh.render(pose, buffers, light, overlay, color, 0, null, 0, ctx == ItemDisplayContext.GUI);
         pose.popPose();
     }
 
@@ -84,7 +84,7 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         pose.translate(x, y, z);
         pose.mulPose(new Quaternionf().rotationXYZ(rx, ry, 0));
         pose.scale(sc, sc, sc);
-        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, lid, screen, glow);
+        PhoneMesh.render(pose, buffers, light, OverlayTexture.NO_OVERLAY, color, lid, screen, glow, false);
         if (capture) {
             pose.pushPose();
             PhoneMesh.lidTransform(pose, lid);

@@ -60,9 +60,9 @@ public final class CameraAnim {
         return new double[] {tx, ty, tz};
     }
 
-    /** Вертикальный FOV (град.), при котором стекло монитора (6/16 блока) займёт долю экрана screenFraction. */
+    /** Вертикальный FOV (град.), при котором стекло монитора займёт долю экрана screenFraction. */
     public static double fovFor(double distance) {
-        double half = (6.0 / 16.0) / 2.0 / screenFraction;
+        double half = (ComputerBlock.SCREEN_Y1 - ComputerBlock.SCREEN_Y0) / 16.0 / 2.0 / screenFraction;
         return Math.toDegrees(2 * Math.atan(half / Math.max(0.3, distance)));
     }
 

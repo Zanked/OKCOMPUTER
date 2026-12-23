@@ -112,7 +112,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
     static {
         for (int i = 0; i < IDLE.length; i++) IDLE[i] = OsDraw.tex("idle_" + OsAtlas.WALLPAPERS[i]);
     }
-    // стекло монитора (модель смотрит на север): x 3.5..12.5, y 6..12, плоскость z = 5
+    // стекло монитора — в MonitorView: модель смотрит на север
     private static final float X0 = MonitorView.SX0, X1 = MonitorView.SX1, Y0 = MonitorView.SY0, Y1 = MonitorView.SY1, Z = MonitorView.Z - 0.0005F;
     private static final ResourceLocation BEZEL = OsDraw.tex("bezel");
 
@@ -128,7 +128,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         int c = be.disc().getItem() instanceof com.retrotech.api.GameDisc d ? d.shell(be.disc()) : 0xDDDDDD;
         float in = Mth.clamp((System.nanoTime() - be.discAt) / 1e9F / 0.45F, 0, 1);
         in = 1 - (1 - in) * (1 - in);
-        float x0 = 4.45F / 16, x1 = 6.55F / 16, y0 = 1.84F / 16, y1 = 2.16F / 16, z1 = 3.76F / 16, z0 = (2.95F - 1.5F * (1 - in)) / 16;
+        float x0 = 5.15F / 16, x1 = 8.25F / 16, y0 = 1.97F / 16, y1 = 2.29F / 16, z1 = 4.16F / 16, z0 = (3.4F - 1.5F * (1 - in)) / 16;
         VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(DISC));
         side(vc, p, c, light, overlay, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0, 0, 0, 16, 2, 0, 0, -1);            // торец
         side(vc, p, c, light, overlay, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1, 0, 2, 16, 8, 0, 1, 0);             // верх с наклейкой
@@ -137,9 +137,18 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
         side(vc, p, c, light, overlay, x1, y1, z0, x1, y1, z1, x1, y0, z1, x1, y0, z0, 0, 0, 4, 2, 1, 0, 0);
         boolean busy = Minecraft.getInstance().screen instanceof com.retrotech.client.os.OsScreen s && s.pos.equals(be.getBlockPos()) && s.programRunning();
         if (busy && System.nanoTime() / 90_000_000L % 5 < 3) {
-            float lx = 4.25F / 16, ly = 1.25F / 16, lz = 3.74F / 16, s1 = 0.5F / 16;
-            side(vc, p, 0x7CF0A0, LightTexture.FULL_BRIGHT, overlay, lx + s1, ly + s1, lz, lx, ly + s1, lz, lx, ly, lz, lx + s1, ly, lz, 4, 0, 1, 1, 0, 0, -1);
+            lamp(vc, p, overlay, 7.65F, 8.36F, 1.2F, 1.44F, 4.13F);
         }
+    }
+
+    /** Зелёный огонёк на передней стенке; числа — в 1/16 блока. */
+    private static void lamp(VertexConsumer vc, PoseStack.Pose p, int overlay, float x0, float x1, float y0, float y1, float z) {
+        x0 /= 16;
+        x1 /= 16;
+        y0 /= 16;
+        y1 /= 16;
+        z /= 16;
+        side(vc, p, 0x7CF0A0, LightTexture.FULL_BRIGHT, overlay, x1, y1, z, x0, y1, z, x0, y0, z, x1, y0, z, 4, 0, 1, 1, 0, 0, -1);
     }
 
     /** Грань по четырём углам; u, v, w, h — участок картинки 16x16. */
@@ -187,6 +196,7 @@ public class ComputerRenderer implements BlockEntityRenderer<ComputerBlockEntity
             pose.popPose();
             return;
         }
+        if (on) lamp(buffers.getBuffer(RenderType.entityCutoutNoCull(DISC)), pose.last(), overlay, 2.875F, 3.375F, 5.625F, 6.125F, 4.88F);   // питание
         bezel(buffers, m, light);
         if (off >= 0 && !MonitorView.showing(bp)) {
             powerOffAnim(be, off, m, buffers);

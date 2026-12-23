@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "retrotech:block/computer_mint"
+    },
+    "facing=north,lit=true": {
+      "model": "retrotech:block/computer_mint"
+    },
+    "facing=east,lit=false": {
+      "model": "retrotech:block/computer_mint",
+      "y": 90
+    },
+    "facing=east,lit=true": {
+      "model": "retrotech:block/computer_mint",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "retrotech:block/computer_mint",
+      "y": 180
+    },
+    "facing=south,lit=true": {
+      "model": "retrotech:block/computer_mint",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "retrotech:block/computer_mint",
+      "y": 270
+    },
+    "facing=west,lit=true": {
+      "model": "retrotech:block/computer_mint",
+      "y": 270
+    }
+  }
+}

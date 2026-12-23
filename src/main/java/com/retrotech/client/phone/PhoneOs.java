@@ -267,7 +267,7 @@ final class PhoneOs {
         }
     }
 
-    /** Сердечко «Домой» на корпусе: разбудить, закрыть пункт управления, выйти из приложения или из правки. */
+    /** Кнопка «Домой» под экраном: разбудить, закрыть пункт управления, выйти из приложения или из правки. */
     void homeButton() {
         var mc = Minecraft.getInstance();
         mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(

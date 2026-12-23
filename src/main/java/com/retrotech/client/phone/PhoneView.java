@@ -47,15 +47,15 @@ public final class PhoneView {
     }
 
     /**
-     * Мышь над крылатым сердечком «Домой» под дисплеем (x ±0.16, y 0.27..0.39 в модели).
+     * Мышь над кнопкой «Домой» на стекле под дисплеем.
      * Плоскость дисплея продолжаем вниз — кнопка почти в ней.
      */
     public static boolean overButton(double mouseX, double mouseY) {
         double[] r = raw(mouseX, mouseY);
         if (r == null) return false;
-        double u0 = (-0.16 + PhoneMesh.SX) / (2 * PhoneMesh.SX), u1 = (0.16 + PhoneMesh.SX) / (2 * PhoneMesh.SX);
+        double u0 = (-PhoneMesh.HOME_X + PhoneMesh.SX) / (2 * PhoneMesh.SX), u1 = (PhoneMesh.HOME_X + PhoneMesh.SX) / (2 * PhoneMesh.SX);
         double h = PhoneMesh.SY_BOTTOM - PhoneMesh.SY_TOP;
-        double t0 = (0.262 - PhoneMesh.SY_TOP) / h, t1 = (0.395 - PhoneMesh.SY_TOP) / h;
+        double t0 = (PhoneMesh.HOME_0 - PhoneMesh.SY_TOP) / h, t1 = (PhoneMesh.HOME_1 - PhoneMesh.SY_TOP) / h;
         return r[0] >= u0 && r[0] <= u1 && r[1] >= t0 && r[1] <= t1;
     }
 

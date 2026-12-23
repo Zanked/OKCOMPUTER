@@ -632,7 +632,11 @@ public class AtmScreen extends Screen {
             boolean on = n > 0, hv = on && hover(x, y, 39, 44);
             if (on) rr(g, x, y, 39, 44, 3, hv ? KEY_HV : KEY);
             else outline(g, x, y, 39, 44, LINE);
-            g.renderItem(new ItemStack(item), x + 12, y + 4);
+            g.pose().pushPose();
+            g.pose().translate(x + 7.5F, y, 0);
+            g.pose().scale(1.5F, 1.5F, 1);
+            g.renderItem(new ItemStack(item), 0, 0);
+            g.pose().popPose();
             if (!on) over(g, x + 1, y + 1, 37, 42, BG, 0.6F);
             txt(g, MoneyItem.format(((MoneyItem) item).cents()), x + 19.5F, y + 23, on ? INK : SUB, 1, 1, 37);
             txt(g, "\u00d7" + n, x + 19.5F, y + 33, SUB, 1, 1, 37);

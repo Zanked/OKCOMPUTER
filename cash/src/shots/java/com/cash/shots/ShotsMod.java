@@ -149,6 +149,8 @@ public class ShotsMod {
             p.teleportTo(lv, b.getX() + 0.5, b.getY(), b.getZ() + 2.0, 180, -36);
         });
         wait(3, () -> shot("section_up"));
+        server("tower down", (lv, p) -> p.teleportTo(lv, at[0].getX() + 0.5, at[0].getY() + 1, at[0].getZ() + 1.9, 180, 62));
+        wait(2, () -> shot("section_down"));
         server("down", (lv, p) -> { p.getAbilities().flying = false; p.onUpdateAbilities(); });
     }
 

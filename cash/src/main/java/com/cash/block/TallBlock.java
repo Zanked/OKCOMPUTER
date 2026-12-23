@@ -32,6 +32,8 @@ public abstract class TallBlock extends HorizontalDirectionalBlock {
     protected abstract VoxelShape northShape(boolean lower);
 
     private final Map<Direction, VoxelShape> lowerShapes = new EnumMap<>(Direction.class), upperShapes = new EnumMap<>(Direction.class);
+    /** Обе половины сразу: рамка выделения обводит автомат целиком и не режет его пополам. */
+    private final Map<Direction, VoxelShape> lowerFrame = new EnumMap<>(Direction.class), upperFrame = new EnumMap<>(Direction.class);
 
     protected TallBlock(Properties props) {
         super(props);
@@ -39,6 +41,8 @@ public abstract class TallBlock extends HorizontalDirectionalBlock {
         for (Direction d : Direction.Plane.HORIZONTAL) {                       // формы считаются один раз
             lowerShapes.put(d, rotateFromNorth(northShape(true), d));
             upperShapes.put(d, rotateFromNorth(northShape(false), d));
+            lowerFrame.put(d, Shapes.or(lowerShapes.get(d), upperShapes.get(d).move(0, 1, 0)));
+            upperFrame.put(d, Shapes.or(lowerShapes.get(d).move(0, -1, 0), upperShapes.get(d)));
         }
     }
 
@@ -93,8 +97,13 @@ public abstract class TallBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
-        boolean lower = state.getValue(HALF) == DoubleBlockHalf.LOWER;
-        return (lower ? lowerShapes : upperShapes).get(state.getValue(FACING));
+        return (state.getValue(HALF) == DoubleBlockHalf.LOWER ? lowerFrame : upperFrame).get(state.getValue(FACING));
+    }
+
+    /** Столкновения — у каждой половины только свои. */
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext ctx) {
+        return (state.getValue(HALF) == DoubleBlockHalf.LOWER ? lowerShapes : upperShapes).get(state.getValue(FACING));
     }
 
     public static VoxelShape rotateFromNorth(VoxelShape shape, Direction to) {

@@ -21,7 +21,7 @@ public class ClawMachineRenderer extends ArcRenderer<ClawMachineBlockEntity> {
         for (int i = 0; i < plush.length; i++) plush[i] = ArcMesh.get("plush").part("plush" + i);
     }
 
-    private static final float[] SLOT = {8.2f, 7.9f, 16f, 0f, 5.4f};
+    private static final float[] SLOT = {8.33f, 7.4f, 15.2f, 0f, 5.4f};
 
     @Override protected float[] slot() { return SLOT; }
 

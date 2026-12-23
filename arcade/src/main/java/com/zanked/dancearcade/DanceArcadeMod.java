@@ -453,7 +453,7 @@ public class DanceArcadeMod {
 
     /** Все четыре расцветки автомата. */
     private static void colors(CreativeModeTab.Output output, Block block) {
-        for (int c = 0; c < 4; c++) output.accept(ArcColor.stack(block, c));
+        for (int c = 0; c < 5; c++) output.accept(ArcColor.stack(block, c));
     }
 
     private static DeferredHolder<SoundEvent, SoundEvent> registerSound(String name) {

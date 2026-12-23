@@ -100,7 +100,7 @@ public class ShotsMod {
             BlockPos b = p.blockPosition();
             o = b;
             for (int x = -16; x <= 16; x++) for (int z = -9; z <= 14; z++) lv.setBlock(b.offset(x, -1, z), ((x ^ z) & 1) == 0 ? Blocks.PURPLE_CONCRETE.defaultBlockState() : Blocks.PURPLE_TERRACOTTA.defaultBlockState(), 2);
-            for (int i = 0; i < 9; i++) put(lv, at(i), machines().get(i), Direction.SOUTH, i % 4);
+            for (int i = 0; i < 9; i++) put(lv, at(i), machines().get(i), Direction.SOUTH, i % 5);
             for (int i = 0; i < 4; i++) {
                 put(lv, dance(i), single().get(i), Direction.NORTH, 0);
                 lv.setBlock(dino(i).below(), Blocks.CHERRY_PLANKS.defaultBlockState(), 3);
@@ -139,8 +139,8 @@ public class ShotsMod {
         }
         server("sides", (lv, p) -> {
             for (int i = 0; i < 5; i++) {
-                put(lv, o.offset(-34, 0, -8 + i * 3), machines().get(new int[]{0, 2, 4, 1, 8}[i]), Direction.EAST, i % 4);
-                put(lv, o.offset(-24, 0, -8 + i * 3), machines().get(new int[]{7, 3, 5, 6, 1}[i]), Direction.WEST, i % 4);
+                put(lv, o.offset(-34, 0, -8 + i * 3), machines().get(new int[]{0, 2, 4, 1, 8}[i]), Direction.EAST, i % 5);
+                put(lv, o.offset(-24, 0, -8 + i * 3), machines().get(new int[]{7, 3, 5, 6, 1}[i]), Direction.WEST, i % 5);
             }
             p.teleportTo(lv, o.getX() - 28.5, o.getY(), o.getZ() + 9, 180, 6);
         });
@@ -163,7 +163,7 @@ public class ShotsMod {
         server("many", (lv, p) -> {
             for (int i = 0; i < 60; i++) {
                 BlockPos b = o.offset(i % 10 * 2 - 9, 0, -30 - i / 10 * 3);
-                put(lv, b, i % 10 == 9 ? DanceArcadeMod.ARCADE_MACHINE.get() : machines().get(i % 10), Direction.SOUTH, i % 4);
+                put(lv, b, i % 10 == 9 ? DanceArcadeMod.ARCADE_MACHINE.get() : machines().get(i % 10), Direction.SOUTH, i % 5);
             }
             p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 22, 180, 8);
         });
@@ -817,7 +817,7 @@ public class ShotsMod {
             step("release", () -> mc.options.keyUse.setDown(false));
         }
         server("many bubbles", (lv, p) -> {
-            for (int i = 0; i < 16; i++) lv.addFreshEntity(com.zanked.dancearcade.entity.SoapBubbleEntity.create(lv, new Vec3(o.getX() + 60 + 3 + i % 6 * 0.8, o.getY() + 1 + i / 6 * 0.7, o.getZ() + 1.6 + i % 3 * 0.4), Vec3.ZERO, 0.16f + i % 5 * 0.05f, i % 4));
+            for (int i = 0; i < 16; i++) lv.addFreshEntity(com.zanked.dancearcade.entity.SoapBubbleEntity.create(lv, new Vec3(o.getX() + 60 + 3 + i % 6 * 0.8, o.getY() + 1 + i / 6 * 0.7, o.getZ() + 1.6 + i % 3 * 0.4), Vec3.ZERO, 0.16f + i % 5 * 0.05f, i % 5));
         });
         step("look", () -> { mc.player.setPos(o.getX() + 60 + 5, o.getY(), o.getZ() + 4.5); mc.player.setYRot(180); mc.player.setXRot(0); });
         wait(0.6, () -> shot("bubbles"));
@@ -852,7 +852,7 @@ public class ShotsMod {
     private void items() {
         server("give", (lv, p) -> {
             p.getInventory().clearContent();
-            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, ArcColor.stack(machines().get(i), i % 4));
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, ArcColor.stack(machines().get(i), i % 5));
             for (int i = 0; i < 8; i++) p.getInventory().setItem(9 + i, new ItemStack(single().get(i)));
             var pl = List.of(DanceArcadeMod.PLUSH_CAT_BLUE.get(), DanceArcadeMod.PLUSH_CAT_WHITE.get(), DanceArcadeMod.PLUSH_CAT_PURPLE.get(), DanceArcadeMod.PLUSH_CHICK.get(), DanceArcadeMod.PLUSH_CAPYBARA.get(),
                     DanceArcadeMod.PLUSH_BUNNY.get(), DanceArcadeMod.PLUSH_FROG.get(), DanceArcadeMod.PLUSH_PENGUIN.get(), DanceArcadeMod.PLUSH_STAR_CAT.get());

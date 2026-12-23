@@ -107,6 +107,33 @@
     },
     "color=3,facing=east,part=right": {
       "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=4,facing=south,part=left": {
+      "model": "dancearcade:block/prize_shop_4"
+    },
+    "color=4,facing=south,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=4,facing=west,part=left": {
+      "model": "dancearcade:block/prize_shop_4",
+      "y": 90
+    },
+    "color=4,facing=west,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=4,facing=north,part=left": {
+      "model": "dancearcade:block/prize_shop_4",
+      "y": 180
+    },
+    "color=4,facing=north,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=4,facing=east,part=left": {
+      "model": "dancearcade:block/prize_shop_4",
+      "y": 270
+    },
+    "color=4,facing=east,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
     }
   }
 }

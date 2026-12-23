@@ -8,9 +8,9 @@ import net.minecraft.util.Mth;
 
 /** Кот-воришка: лента с рыбой, голова следит за добычей, лапа тянется через прилавок. */
 public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
-    private static final float SCALE = 0.80f, SLAT = 3.1f;
+    private static final float SCALE = 0.80f, SLAT = 3.75f;
     /** Высота рыбы на ленте, в блоках: сюда целится курсор. */
-    public static final float PLANE = 30.7f * SCALE / 32f;
+    public static final float PLANE = 32.6f * SCALE / 32f;
 
     private final ArcMesh.Part belt = mesh.part("belt"), head = mesh.part("head"), face = mesh.part("face"), dizzy = mesh.part("dizzy"), paw = mesh.part("paw"), arm = mesh.part("arm");
     private final ArcMesh.Part[] fish = {mesh.part("fish0"), mesh.part("fish1"), mesh.part("fish2"), mesh.part("fish3")};
@@ -19,7 +19,7 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
         super("catslap", SCALE, 1.1, 2.4);
     }
 
-    private static final float[] SLOT = {2.2f, 8.5f, 15f, 0f, 4.6f};
+    private static final float[] SLOT = {15.2f, 15.6f, 14.1f, 0f, 4.2f};
 
     @Override protected float[] slot() { return SLOT; }
 

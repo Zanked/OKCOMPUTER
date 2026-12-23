@@ -14,7 +14,7 @@ public class BoxingMachineRenderer extends ArcRenderer<BoxingMachineBlockEntity>
         super("boxing", 0.83f, 1.2, 2.9);
     }
 
-    private static final float[] SLOT = {4.4f, 13.7f, 3f, 5f, 5.6f};
+    private static final float[] SLOT = {6.3f, 12.2f, 2.5f, 5f, 5.6f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -30,7 +30,7 @@ public class BoxingMachineRenderer extends ArcRenderer<BoxingMachineBlockEntity>
 
         int v = Mth.clamp(be.getLastScore() > 0 ? be.getDisplayScore(pt) : be.getHighScore(), 0, 999);
         ps.pushPose();
-        at(0, 76.2f, 23.05f);
+        at(0, 75f, 21.82f);
         text(String.format("%03d", v), 7f, 28f, 0xFF5A64);
         ps.popPose();
     }

@@ -59,6 +59,21 @@
     "color=3,facing=east": {
       "model": "dancearcade:block/claw_machine_3",
       "y": 270
+    },
+    "color=4,facing=south": {
+      "model": "dancearcade:block/claw_machine_4"
+    },
+    "color=4,facing=west": {
+      "model": "dancearcade:block/claw_machine_4",
+      "y": 90
+    },
+    "color=4,facing=north": {
+      "model": "dancearcade:block/claw_machine_4",
+      "y": 180
+    },
+    "color=4,facing=east": {
+      "model": "dancearcade:block/claw_machine_4",
+      "y": 270
     }
   }
 }

@@ -16,7 +16,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             {-33f, 44f, -14f}, {-16.5f, 44f, -14f}, {0f, 44f, -14f}, {16.5f, 44f, -14f}, {33f, 44f, -14f},
             {-33f, 5.4f, 8f}, {-19.4f, 5.4f, 8f}, {-5.8f, 5.4f, 8f}, {7.2f, 5.4f, 8f}};
     private static final float HOME_X = -6f, DECK = 27.4f, HOME_Z = 4f;
-    private static final float[] SLOT = {CX + 24.5f, 15.1f, CZ + 17.3f, 0f, 5f};
+    private static final float[] SLOT = {CX + 35.6f, 15.4f, CZ + 16.1f, 0f, 5f};
 
     private final ArcMesh.Part seller = mesh.part("seller"), sale = mesh.part("sale");
     private final ToyRenderer toys = new ToyRenderer();
@@ -73,14 +73,14 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             float[] p = SHELF[i];
             boolean low = i >= PrizeShelf.TOP + PrizeShelf.MIDDLE;
             ps.pushPose();
-            if (low) shop(p[0] + 0.9f, 2.55f, 16.84f);
-            else shop(p[0] + 1.1f, p[1] - 1.75f, -7.08f);
+            if (low) shop(p[0] + 0.9f, 2.55f, 16.2f);
+            else shop(p[0] + 1.1f, p[1] - 1.75f, -7.62f);
             text(String.valueOf(o.price()), low ? 1.9f : 2.5f, low ? 5.4f : 6.6f, o.sale() ? 0xD8412F : 0x7A463C);
             ps.popPose();
             if (o.sale()) {
                 ps.pushPose();
                 if (low) shop(p[0] + 5.4f, 4.4f, 17f);
-                else shop(p[0] + 6.2f, p[1] + 0.6f, -6.7f);
+                else shop(p[0] + 6.2f, p[1] + 0.6f, -7.2f);
                 rz(Mth.sin(time * 0.12f) * 12f);
                 part(sale);
                 ps.popPose();

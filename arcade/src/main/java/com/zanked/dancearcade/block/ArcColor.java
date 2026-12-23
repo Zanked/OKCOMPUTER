@@ -14,9 +14,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 
-/** Расцветки автоматов: 0 — сакура, 1 — голубой, 2 — медовый, 3 — кремовый. Перекрашиваются красителем. */
+/** Расцветки автоматов: 0 — сакура, 1 — голубой, 2 — медовый, 3 — кремовый, 4 — мятный. Перекрашиваются красителем. */
 public final class ArcColor {
-    public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, 3);
+    public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, 4);
 
     private ArcColor() {}
 
@@ -47,6 +47,7 @@ public final class ArcColor {
             case LIGHT_BLUE, BLUE, CYAN -> 1;
             case YELLOW, ORANGE -> 2;
             case WHITE, LIGHT_GRAY, BROWN -> 3;
+            case LIME, GREEN -> 4;
             default -> -1;
         };
         if (c < 0 || state.getValue(COLOR) == c) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;

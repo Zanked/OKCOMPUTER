@@ -20,7 +20,7 @@ public class AirHockeyRenderer extends ArcRenderer<AirHockeyBlockEntity> {
         super("hockey", SCALE, 1.4, 2.0);
     }
 
-    private static final float[] SLOT = {4.6f, 6.5f, 24.9f, 0f, 3.4f};
+    private static final float[] SLOT = {4.85f, 8.5f, 22.8f, 0f, 3.4f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -42,7 +42,7 @@ public class AirHockeyRenderer extends ArcRenderer<AirHockeyBlockEntity> {
 
     private void score(int n, float x, int color) {
         ps.pushPose();
-        at(x, 53.4f, 3.45f);
+        at(x, 53.9f, 2.45f);
         text(String.valueOf(n), 4.2f, 9f, color);
         ps.popPose();
     }

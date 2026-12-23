@@ -29,7 +29,7 @@ public class ArcadeMachineRenderer extends ArcRenderer<ArcadeMachineBlockEntity>
         super("dance", 0.82f, 1.7, 2.6);
     }
 
-    private static final float[] SLOT = {0f, 10.2f, 4f, 6.4f, 5.6f};
+    private static final float[] SLOT = {0f, 9.8f, 2.6f, 6.8f, 5.6f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -43,8 +43,8 @@ public class ArcadeMachineRenderer extends ArcRenderer<ArcadeMachineBlockEntity>
         SongRegistry.Song song = SongRegistry.get(be.getSongIndex());
         float beat = be.isPlaying() ? be.getCurrentBeat() + pt / 20f * (song.bpm() / 60f) : 0f;
         ps.pushPose();
-        at(0, 58f, -0.12f);
-        ps.scale(0.9f, 0.98f, 0.9f);
+        at(0, 59.14f, 1.36f);
+        ps.scale(0.88f, 0.94f, 0.88f);
         renderScreen(be, beat, time, ps, buffer);
         ps.popPose();
         solid();

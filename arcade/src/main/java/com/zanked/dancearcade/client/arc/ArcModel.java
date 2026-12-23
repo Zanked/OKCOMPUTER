@@ -39,7 +39,7 @@ import java.util.function.Function;
 /**
  * Корпус автомата как обычная модель блока: запекается в чанк один раз и больше не тратит время на каждом кадре.
  * JSON: {"loader": "dancearcade:arcade", "mesh": "claw", "variant": 0} — для блока, с "item": true — для предмета
- * (все четыре расцветки сразу, вместе с подвижными частями в спокойной позе и без мелочи, которую в ячейке не видно).
+ * (все расцветки сразу, вместе с подвижными частями в спокойной позе и без мелочи, которую в ячейке не видно).
  */
 public record ArcModel(String mesh, int variant, boolean item) implements IUnbakedGeometry<ArcModel> {
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(DanceArcadeMod.MODID, "arcade");
@@ -54,7 +54,7 @@ public record ArcModel(String mesh, int variant, boolean item) implements IUnbak
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
         ArcMesh m = ArcMesh.get(mesh);
-        TextureAtlasSprite tex = sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, ArcMesh.TEXTURE));
+        TextureAtlasSprite tex = sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, m.part("body").tex.id));
         TextureAtlasSprite dust = sprites.apply(context.getMaterial("particle"));
         Matrix4f turn = state.getRotation().getMatrix();
         ItemTransforms tr = context.getTransforms();

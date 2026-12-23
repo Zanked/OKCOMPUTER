@@ -1,0 +1,8 @@
+{
+  "loader": "dancearcade:arcade",
+  "mesh": "hockey",
+  "variant": 4,
+  "textures": {
+    "particle": "dancearcade:block/arc_mint"
+  }
+}

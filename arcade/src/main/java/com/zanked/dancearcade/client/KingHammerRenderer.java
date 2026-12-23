@@ -25,7 +25,7 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
         super("hammer", 0.78f, 1.6, 3.2);
     }
 
-    private static final float[] SLOT = {5.2f, 12.5f, 3f, 6f, 4.4f};
+    private static final float[] SLOT = {5.8f, 12.2f, 2.7f, 6.5f, 4.4f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -41,7 +41,7 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
         for (int i = 0; i < lit; i++) {
             float t = i / (LEDS - 1f);
             ps.pushPose();
-            at(0, 33f + i * 3.3f, -0.55f);
+            at(0, 30.77f + i * 3.205f, -1.1f);
             part(led, t < 0.5f ? mix(0x6CE07C, 0xFFD654, t * 2f) : mix(0xFFD654, 0xFA5A6E, t * 2f - 1f));
             ps.popPose();
         }
@@ -65,8 +65,8 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
         ps.popPose();
 
         ps.pushPose();
-        at(4.8f, 20.7f, 2.95f);
-        text(String.valueOf(be.getLastScore() > 0 ? be.getLastScore() : be.getHighScore()), 3.4f, 8.6f, 0xFFC84C);
+        at(5.77f, 21.5f, 2.7f);
+        text(String.valueOf(be.getLastScore() > 0 ? be.getLastScore() : be.getHighScore()), 3.4f, 8.2f, 0xFFC84C);
         ps.popPose();
     }
 }

@@ -23,7 +23,7 @@ public class CottonCandyRenderer extends ArcRenderer<CottonCandyMachineBlockEnti
     protected void moving(CottonCandyMachineBlockEntity be) {
         int f = Math.floorMod(be.getFlavor(), 4);
         part(screen[f]);
-        float turn = be.getTurn(pt), k = be.isSpinning() ? 0.28f + be.getSpinProgress(pt) * 0.75f : 0.72f;
+        float turn = be.getTurn(pt), k = be.isSpinning() ? 0.28f + be.getSpinProgress(pt) * 0.75f : 0.92f;
         ps.pushPose();
         pivot(stick);
         ry(turn);

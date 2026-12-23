@@ -25,10 +25,10 @@ public class DuckPartyRenderer extends ArcRenderer<DuckPartyBlockEntity> {
     /** Середина утки в блоках от середины клетки автомата — для прицела. */
     public static Vec3 duckAt(DuckPartyBlockEntity be, int i, float pt) {
         float a = angle(be, i, pt), t = (Mth.sin(a) + 1f) / 2f;
-        return new Vec3(Mth.cos(a) * 17f * UNIT, (33.4f - t * 4.6f + 3.6f) * UNIT, (-8.6f + t * 7.2f) * UNIT);
+        return new Vec3(Mth.cos(a) * 17f * UNIT, (33.4f - t * 4.6f + 5.6f) * UNIT, (-8.6f + t * 7.2f) * UNIT);
     }
 
-    private static final float[] SLOT = {11.6f, 14.1f, 17.2f, 0f, 5f};
+    private static final float[] SLOT = {17.5f, 15f, 16.3f, 0f, 4.6f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -65,7 +65,7 @@ public class DuckPartyRenderer extends ArcRenderer<DuckPartyBlockEntity> {
             ps.popPose();
         }
         ps.pushPose();
-        at(0, 26.6f, 20.6f);
+        at(0, 26.5f, 20.62f);
         text(String.valueOf(be.isPlaying() || be.isFinished() ? be.getScore() : be.getBestScore()), 1.7f, 12.6f, 0xFFE96E);
         ps.popPose();
     }

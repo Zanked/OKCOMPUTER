@@ -15,7 +15,7 @@ public class FeedCapybaraRenderer extends ArcRenderer<FeedCapybaraBlockEntity> {
         super("capy", 0.80f, 1.1, 2.4);
     }
 
-    private static final float[] SLOT = {5.4f, 8.1f, 15f, 0f, 6f};
+    private static final float[] SLOT = {7.4f, 9.4f, 14.1f, 0f, 6f};
 
     @Override protected float[] slot() { return SLOT; }
 

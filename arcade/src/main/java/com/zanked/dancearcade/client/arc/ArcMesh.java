@@ -19,8 +19,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Лоуполи-модель автомата из файла meshes/*.bin: части с опорными точками, запечённая тень в вершинах, четыре расцветки.
- * Все автоматы рисуются одной текстурой (block/arcade) из общего атласа блоков, поэтому попадают в один вызов отрисовки.
+ * Лоуполи-модель автомата из файла meshes/*.bin: части с опорными точками, запечённая тень, расцветки.
+ * Картинки лежат в общем атласе блоков, поэтому попадают в один вызов отрисовки.
  */
 public final class ArcMesh {
     /** Картинка сетки в общем атласе блоков и размер, под который она нарисована. */
@@ -41,8 +41,9 @@ public final class ArcMesh {
         }
     }
 
-    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 256f, 256f);
-    public static final ResourceLocation TEXTURE = ARCADE.id;
+    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 256f, 256f), MACHINES = new Tex("block/machines", 2048f, 1184f);
+    /** Эти модели рисуются общей картинкой автоматов; у дино, плюшевых и билетов своя, прежняя. */
+    private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "dance", "shop");
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, FULL_LIGHT = 0xF000F0;
 
     /** Часть модели; координаты в блоках относительно опорной точки (px, py, pz). */
@@ -109,7 +110,7 @@ public final class ArcMesh {
             String path = "/assets/" + DanceArcadeMod.MODID + "/meshes/" + k + ".bin";
             try (InputStream raw = ArcMesh.class.getResourceAsStream(path)) {
                 if (raw == null) throw new IOException("missing " + path);
-                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") ? TOYS : ARCADE);
+                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") ? TOYS : PAINTED.contains(k) ? MACHINES : ARCADE);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -132,6 +133,7 @@ public final class ArcMesh {
     public static void forgetSprite() {
         ARCADE.sprite = null;
         TOYS.sprite = null;
+        MACHINES.sprite = null;
     }
 
     /**

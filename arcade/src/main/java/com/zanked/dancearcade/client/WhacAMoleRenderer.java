@@ -32,7 +32,7 @@ public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
     public static float holeY(int i) { return HOLE[i][1] * UNIT; }
     public static float holeZ(int i) { return HOLE[i][2] * UNIT; }
 
-    private static final float[] SLOT = {0.6f, 7.7f, 19f, 0f, 6f};
+    private static final float[] SLOT = {4.9f, 8.2f, 17.2f, 0f, 6f};
 
     @Override protected float[] slot() { return SLOT; }
 
@@ -78,9 +78,9 @@ public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
         ps.popPose();
 
         ps.pushPose();
-        at(0, 48.6f, -10.85f);
+        at(0, 46.8f, -11.38f);
         text(String.valueOf(be.isPlaying() || be.isFinished() ? be.getScore() : be.getBestScore()), 6.4f, 24f, 0xFFD45C);
-        at(0, -7.2f, 0);
+        at(0, -7.6f, 0);
         if (be.isPlaying()) text(be.getTimeLeftSeconds() + (be.getCombo() >= 2 ? "   x" + be.getCombo() : ""), 3.4f, 24f, 0x7CF5A8);
         else text("BEST", 3f, 24f, 0x9C92C8);
         ps.popPose();

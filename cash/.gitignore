@@ -1,0 +1,6 @@
+build/
+.gradle/
+run/
+runs/
+run-shots/
+run-net/

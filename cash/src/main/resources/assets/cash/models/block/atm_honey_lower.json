@@ -1,0 +1,10 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "atm",
+ "variant": 2,
+ "half": "lower",
+ "textures": {
+  "particle": "cash:block/atm_honey",
+  "screen": "cash:block/atm_honey_screen"
+ }
+}

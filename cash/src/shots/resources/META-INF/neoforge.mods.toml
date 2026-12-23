@@ -1,0 +1,9 @@
+# Только для проверки (-Pshots): сам пользуется банкоматом и автоматами и делает снимки. Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="cash_shots"
+version="1.0.0"
+displayName="Cash Shots"

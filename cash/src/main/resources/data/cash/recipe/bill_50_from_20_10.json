@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "cash:bill_20"
+    },
+    {
+      "item": "cash:bill_20"
+    },
+    {
+      "item": "cash:bill_10"
+    }
+  ],
+  "result": {
+    "id": "cash:bill_50",
+    "count": 1
+  }
+}

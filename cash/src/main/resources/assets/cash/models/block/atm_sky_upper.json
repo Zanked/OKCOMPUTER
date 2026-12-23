@@ -1,0 +1,10 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "atm",
+ "variant": 1,
+ "half": "upper",
+ "textures": {
+  "particle": "cash:block/atm_sky",
+  "screen": "cash:block/atm_sky_screen"
+ }
+}

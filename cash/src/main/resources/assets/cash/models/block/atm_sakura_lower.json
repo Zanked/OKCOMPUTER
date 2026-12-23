@@ -1,0 +1,10 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "atm",
+ "variant": 0,
+ "half": "lower",
+ "textures": {
+  "particle": "cash:block/atm_sakura",
+  "screen": "cash:block/atm_sakura_screen"
+ }
+}

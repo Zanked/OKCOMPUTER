@@ -1,0 +1,75 @@
+package com.cash.client;
+
+import com.cash.Cash;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+@EventBusSubscriber(modid = Cash.MODID, value = Dist.CLIENT)
+public final class AtmClientEvents {
+    @SubscribeEvent
+    public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
+        if (!AtmCamera.active()) return;
+        float v = AtmCamera.value();
+        Vec3 p = event.getCamera().getPosition(), t = AtmCamera.target();
+        double dx = t.x - p.x, dy = t.y - p.y, dz = t.z - p.z;
+        float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F;
+        float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
+        event.setYaw(Mth.rotLerp(v, event.getYaw(), yaw));
+        event.setPitch(Mth.lerp(v, event.getPitch(), pitch));
+        event.setRoll(Mth.lerp(v, event.getRoll(), 0F));
+    }
+
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        if (!AtmCamera.active() || !event.usedConfiguredFov()) return;
+        Vec3 p = event.getCamera().getPosition();
+        double target = AtmCamera.fovFor(p.distanceTo(AtmCamera.target()));
+        double fov = event.getFOV();
+        event.setFOV(Mth.lerp(AtmCamera.value(), fov, Math.min(fov, target)));
+    }
+
+    /** Матрицы кадра — чтобы переводить мышь в пиксели экрана банкомата. */
+    @SubscribeEvent
+    public static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent event) {
+        if (event.getStage() != net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        AtmView.capture(event.getProjectionMatrix(), event.getModelViewMatrix(), event.getCamera().getPosition());
+    }
+
+    /** Кадр интерфейса рисуется в начале кадра игры — до мира, поэтому стекло показывает его без отставания. */
+    @SubscribeEvent
+    public static void onFrame(net.neoforged.neoforge.client.event.RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen instanceof AtmScreen s && mc.level != null) s.renderLayer();
+    }
+
+    @SubscribeEvent
+    public static void onHand(RenderHandEvent event) {
+        if (AtmCamera.active()) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onHud(RenderGuiEvent.Pre event) {
+        if (AtmCamera.active()) event.setCanceled(true);
+    }
+
+    /** Если экран закрыли иначе, чем кнопкой (другой экран, выход в меню), камера всё равно возвращается. */
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post event) {
+        if (!AtmCamera.active() && !AtmCamera.closing()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.screen instanceof AtmScreen)) {
+            if (AtmCamera.finished() || mc.level == null) AtmCamera.reset();
+            else AtmCamera.close();
+        } else if (AtmCamera.finished()) {
+            AtmCamera.reset();
+        }
+    }
+}

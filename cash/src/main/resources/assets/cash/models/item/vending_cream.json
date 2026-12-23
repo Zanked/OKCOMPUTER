@@ -1,0 +1,147 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "vending",
+ "variant": 3,
+ "icon": true,
+ "textures": {
+  "particle": "cash:block/vending_cream"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    20,
+    -32,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -3.56,
+    -1.12
+   ],
+   "scale": [
+    0.358,
+    0.358,
+    0.358
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -4.22,
+    0.27
+   ],
+   "scale": [
+    0.393,
+    0.393,
+    0.393
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.21,
+    -0.15
+   ],
+   "scale": [
+    0.213,
+    0.213,
+    0.213
+   ]
+  },
+  "head": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    6.96,
+    0.32
+   ],
+   "scale": [
+    0.47,
+    0.47,
+    0.47
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -0.22,
+    -0.1
+   ],
+   "scale": [
+    0.255,
+    0.255,
+    0.255
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -0.22,
+    -0.1
+   ],
+   "scale": [
+    0.255,
+    0.255,
+    0.255
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    2.56,
+    -2.0
+   ],
+   "scale": [
+    0.194,
+    0.194,
+    0.194
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    2.56,
+    -2.0
+   ],
+   "scale": [
+    0.194,
+    0.194,
+    0.194
+   ]
+  }
+ }
+}

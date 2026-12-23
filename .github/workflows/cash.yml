@@ -1,0 +1,114 @@
+name: Cash
+
+# Мод на аркадные автоматы: сборка, запуск сервера и проверка в настоящей игре (снимки печатаются в журнал строками B64)
+on:
+  push:
+    branches: [cash]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: cash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: ./gradlew build 2>&1 | tee build.log | tail -40; exit ${PIPESTATUS[0]}
+      - name: Errors
+        if: failure()
+        run: |
+          grep -nE -A3 "error:|went wrong" build.log | cut -c1-300 | head -200
+      - name: Print the jars
+        run: |
+          for f in build/libs/*.jar; do
+            echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"
+            base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+          done
+      - name: Dedicated server
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
+          ./gradlew runServer > server.log 2>&1 &
+          for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|Exception in|crash|BUILD FAILED" server.log && break; done
+          sleep 4
+          grep -nE "cash.*(ERROR|Exception)|Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED|Parsing error|Couldn't" server.log | cut -c1-300 | head -60 || true
+          grep -q "Done (" server.log && echo "SERVER OK" || { tail -50 server.log; exit 1; }
+          pkill java || true
+
+  play:
+    strategy:
+      fail-fast: false
+      matrix: { with: [plain, sodium] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: cash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Sodium, as many players have
+        if: matrix.with == 'sodium'
+        run: |
+          mkdir -p run-shots/mods
+          U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); echo "$U"
+          curl -sfL -A okcomputer-ci -o run-shots/mods/sodium.jar "$U" && ls -la run-shots/mods
+      - name: Play
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
+        run: |
+          mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:1\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:${{ matrix.with == 'sodium' && 'en_us' || 'ru_ru' }}\n' > run-shots/options.txt
+          (for t in 60 150 240 420; do sleep $((t/2)); X=$(ps aux | grep -o 'Xvfb :[0-9]*' | head -1 | cut -d' ' -f2); [ -n "$X" ] && XAUTHORITY=$(ls -t /tmp/xvfb-run.*/Xauthority | head -1) import -display $X -window root /tmp/screen$t.jpg; done) > /dev/null 2>&1 &
+          timeout ${{ matrix.with == 'sodium' && 1200 || 1500 }} xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots  runShots > shots.log 2>&1 || echo "exit code $?"
+      - name: What happened
+        if: always()
+        run: |
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.cash|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -300 || true
+          grep -q "BUILD SUCC\|SHOTS finished" shots.log || { tail -40 shots.log | cut -c1-300; mkdir -p run-shots/shots; for f in /tmp/screen*.jpg; do convert "$f" "run-shots/shots/x_$(basename "$f" .jpg).png"; done; }
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 84 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+
+  # настоящий сервер и клиент: проверяем, что короткие сообщения о движении доходят по сети
+  net:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: cash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play on a server
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
+        run: |
+          mkdir -p run run-net && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\ngenerate-structures=false\nspawn-monsters=false\nview-distance=5\nsync-chunk-writes=false\n' > run/server.properties
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:4\nmaxFps:60\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-net/options.txt
+          ./gradlew -Pshots classes shotsClasses -q
+          ./gradlew -Pshots runServer > server.log 2>&1 &
+          for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|BUILD FAILED" server.log && break; done
+          timeout 900 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runNet > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|FAILED|Exception|Caused by|\tat com.cash|/ERROR\]" shots.log server.log | cut -c1-400 | head -80 || true
+          pkill java || true
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-net/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 84 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done

@@ -1,0 +1,9 @@
+{
+ "loader": "cash:mesh",
+ "mesh": "vending",
+ "variant": 1,
+ "half": "upper",
+ "textures": {
+  "particle": "cash:block/vending_sky"
+ }
+}

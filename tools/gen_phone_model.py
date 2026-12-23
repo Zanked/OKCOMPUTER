@@ -34,7 +34,7 @@ MAT = {
     "ok": lambda V: V["b1"], "ok_e": lambda V: lit(V["b1"], .45), "call": lambda V: GREEN, "call_e": lambda V: lit(GREEN, .4),
     "end": lambda V: RED, "end_e": lambda V: lit(RED, .4), "ink": lambda V: INK, "glass": lambda V: (26, 24, 35), "glass_e": lambda V: (62, 58, 80),
     "shine": lambda V: (44, 41, 58), "lens": lambda V: (58, 70, 140), "lens_e": lambda V: (170, 206, 255), "black": lambda V: (42, 40, 52), "white": lambda V: WHITE,
-    "glow": lambda V: lit(V["b2"], .3), "lamp1": lambda V: V["b1"], "lamp2": lambda V: V["b2"], "lamp3": lambda V: (120, 230, 140), "home": lambda V: (150, 146, 170),
+    "glow": lambda V: lit(V["b2"], .3), "lamp1": lambda V: (255, 112, 170), "lamp2": lambda V: (255, 190, 84), "lamp3": lambda V: (120, 230, 140), "home": lambda V: (150, 146, 170),
 }
 GLYPH = {"1": (".#.", "##.", ".#.", ".#.", "###"), "2": ("##.", "..#", ".#.", "#..", "###"), "3": ("##.", "..#", ".#.", "..#", "##."),
          "4": ("#.#", "#.#", "###", "..#", "..#"), "5": ("###", "#..", "##.", "..#", "##."), "6": (".##", "#..", "###", "#.#", "###"),

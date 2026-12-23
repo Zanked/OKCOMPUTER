@@ -10,14 +10,14 @@ import net.minecraft.util.Mth;
 public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
     private static final float SCALE = 0.84f, UNIT = SCALE / 32f;
     /** Норки на наклонной доске: (вправо, от игрока) — тот же порядок, что в правилах. */
-    private static final float[][] DECK = {{-7.4f, 10.6f}, {7.4f, 10.6f}, {-12.6f, 0}, {0, 0}, {12.6f, 0}, {-7.4f, -10.6f}, {7.4f, -10.6f}};
+    private static final float[][] DECK = {{-7.4f, 9.3f}, {7.4f, 9.3f}, {-12.3f, 0}, {0, 0}, {12.3f, 0}, {-7.4f, -9.3f}, {7.4f, -9.3f}};
     private static final float SLOPE = (float) Math.toDegrees(Math.atan2(13, 33));
     /** Середины норок в единицах модели. */
     private static final float[][] HOLE = new float[DECK.length][];
 
     static {
         double a = Math.toRadians(SLOPE), c = Math.cos(a), s = Math.sin(a);
-        for (int i = 0; i < DECK.length; i++) HOLE[i] = new float[]{DECK[i][0], (float) (26.6 + DECK[i][1] * s + 1.4 * c), (float) (0.5 - DECK[i][1] * c + 1.4 * s)};
+        for (int i = 0; i < DECK.length; i++) HOLE[i] = new float[]{DECK[i][0], (float) (25.6 + DECK[i][1] * s + 1.4 * c), (float) (2.5 - DECK[i][1] * c + 1.4 * s)};
     }
 
     private final ArcMesh.Part ring = mesh.part("ring"), hammer = mesh.part("hammer");
@@ -44,9 +44,9 @@ public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
             if (pop <= 0.03f) continue;
             int type = be.isPlaying() || be.isFinished() ? Mth.clamp(be.getVisibleMoleType(i), 1, 3) : 1;
             ps.pushPose();
-            at(HOLE[i][0], HOLE[i][1] - 8.6f + Math.min(pop, 1f) * 8.2f, HOLE[i][2] + 0.3f);
+            at(HOLE[i][0], HOLE[i][1] - 11.2f + Math.min(pop, 1f) * 10.4f, HOLE[i][2]);   // поднимается со дна норки
             if (type == 3) rz(Mth.sin(time * 2.1f + i) * 5f);
-            ps.scale(1f + squish * 0.12f, 1f - squish * 0.45f, 1f + squish * 0.12f);
+            ps.scale(0.9f + squish * 0.06f, 0.9f - squish * 0.4f, 0.9f + squish * 0.06f);
             part(mole[type - 1]);
             ps.popPose();
         }
@@ -74,7 +74,7 @@ public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
         ps.popPose();
 
         ps.pushPose();
-        at(0, 48.6f, -6.15f);
+        at(0, 48.6f, -10.85f);
         text(String.valueOf(be.isPlaying() || be.isFinished() ? be.getScore() : be.getBestScore()), 6.4f, 24f, 0xFFD45C);
         at(0, -7.2f, 0);
         if (be.isPlaying()) text(be.getTimeLeftSeconds() + (be.getCombo() >= 2 ? "   x" + be.getCombo() : ""), 3.4f, 24f, 0x7CF5A8);

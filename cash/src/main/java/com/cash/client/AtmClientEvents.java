@@ -60,6 +60,12 @@ public final class AtmClientEvents {
         if (AtmCamera.active()) event.setCanceled(true);
     }
 
+    /** Рамка выделения блока не мешает смотреть на экран. */
+    @SubscribeEvent
+    public static void onOutline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
+        if (AtmCamera.active()) event.setCanceled(true);
+    }
+
     /** Если экран закрыли иначе, чем кнопкой (другой экран, выход в меню), камера всё равно возвращается. */
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {

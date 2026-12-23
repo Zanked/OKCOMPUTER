@@ -20,9 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Банкомат: двойной по высоте блок. ПКМ открывает экран терминала; карта берётся из руки или инвентаря. */
 public class AtmBlock extends TallBlock implements EntityBlock {
     public static final MapCodec<AtmBlock> CODEC = simpleCodec(AtmBlock::new);
-    private static final VoxelShape LOWER_NORTH = Shapes.or(Block.box(0.6, 0, 4.1, 15.4, 11.6, 15.0), Block.box(0.8, 11.2, 0.7, 15.2, 12.6, 15.0),
-            Block.box(0.8, 12.6, 3.6, 15.2, 14.2, 15.0), Block.box(0.8, 14.2, 6.2, 15.2, 16, 15.0));
-    private static final VoxelShape UPPER_NORTH = Shapes.or(Block.box(1.0, 0, 6.2, 15.0, 10.4, 14.4), Block.box(0.6, 10.2, 6.2, 15.4, 15, 12.7));
+    private static final VoxelShape LOWER_NORTH = Shapes.or(Block.box(0.6, 0, 4.1, 15.4, 11.2, 15.0), Block.box(0.6, 11.2, 0.7, 15.4, 13.8, 15.0));
+    private static final VoxelShape UPPER_NORTH = Block.box(0.6, -2.2, 6.2, 15.4, 15, 14.6);
 
     public AtmBlock(Properties props) {
         super(props);

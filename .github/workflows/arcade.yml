@@ -64,12 +64,13 @@ jobs:
         run: |
           mkdir -p run-shots
           printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:1\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:ru_ru\n' > run-shots/options.txt
-          timeout 1800 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" gradle -Pshots runShots > shots.log 2>&1 || echo "exit code $?"
+          (for t in 60 150 240 420; do sleep $((t/2)); X=$(ps aux | grep -o 'Xvfb :[0-9]*' | head -1 | cut -d' ' -f2); [ -n "$X" ] && XAUTHORITY=$(ls -t /tmp/xvfb-run.*/Xauthority | head -1) import -display $X -window root /tmp/screen$t.jpg; done) > /dev/null 2>&1 &
+          timeout ${{ matrix.with == 'sodium' && 600 || 1500 }} xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" gradle -Pshots runShots > shots.log 2>&1 || echo "exit code $?"
       - name: What happened
         if: always()
         run: |
           grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.zanked|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -300 || true
-          grep -q "BUILD SUCC\|SHOTS finished" shots.log || tail -20 shots.log | cut -c1-300
+          grep -q "BUILD SUCC\|SHOTS finished" shots.log || { tail -40 shots.log | cut -c1-300; mkdir -p run-shots/shots; for f in /tmp/screen*.jpg; do convert "$f" "run-shots/shots/x_$(basename "$f" .jpg).png"; done; }
       - name: Pictures
         if: always()
         run: |

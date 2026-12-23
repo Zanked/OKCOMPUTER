@@ -123,7 +123,7 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
     protected final void part(ArcMesh.Part p) { part(p, 0xFFFFFF); }
     protected final void part(ArcMesh.Part p, int tint) { part(p, tint, variant); }
     protected final void part(ArcMesh.Part p, int tint, int v) {
-        ArcMesh.draw(p, v, ps.last(), vc, light, OverlayTexture.NO_OVERLAY, tint, false, near);
+        ArcMesh.drawFacing(p, v, ps.last(), vc, light, OverlayTexture.NO_OVERLAY, tint, near);
     }
 
     /** Сдвиг в единицах модели. */

@@ -69,6 +69,9 @@ public final class ArcMesh {
 
     private static final Map<String, ArcMesh> CACHE = new ConcurrentHashMap<>();
     private static TextureAtlasSprite sprite;
+    private static final Matrix4f EYE = new Matrix4f();
+    /** С шейдерами те же вершины идут и в тень от солнца — там нужны все грани. */
+    private static final boolean CULL = !net.neoforged.fml.ModList.get().isLoaded("iris") && !net.neoforged.fml.ModList.get().isLoaded("oculus");
 
     private final Map<String, Part> parts = new LinkedHashMap<>();
     public final int variants;
@@ -126,16 +129,21 @@ public final class ArcMesh {
      * @param all   false — пропускать мелочь (для вида издалека)
      */
     public static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all) {
-        draw(p, variant, pose, vc, light, overlay, tint, glass, all, 0f, 1f, 0f);
+        draw(p, variant, pose, vc, light, overlay, tint, glass, all, false, 0f, 1f, 0f);
+    }
+
+    /** Как draw, но без граней, отвёрнутых от камеры: видеокарта их всё равно отбросит, а так о них не надо и считать. */
+    public static void drawFacing(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean all) {
+        draw(p, variant, pose, vc, light, overlay, tint, false, all, CULL, 0f, 1f, 0f);
     }
 
     /** Для предмета: «вверх» поворачивается вместе с ним, иначе в инвентаре он был бы тёмным. */
     public static void drawItem(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay) {
         org.joml.Vector3f up = pose.normal().transform(new org.joml.Vector3f(0f, 1f, 0f)).normalize();
-        draw(p, variant, pose, vc, light, overlay, 0xFFFFFF, false, true, up.x, up.y, up.z);
+        draw(p, variant, pose, vc, light, overlay, 0xFFFFFF, false, true, false, up.x, up.y, up.z);
     }
 
-    private static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all, float nx, float ny, float nz) {
+    private static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all, boolean cull, float nx, float ny, float nz) {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
@@ -146,9 +154,23 @@ public final class ArcMesh {
         float[] uv = p.uv[va], pos = p.pos;
         boolean tinted = tint != 0xFFFFFF;
         int tr = tint >> 16 & 255, tg = tint >> 8 & 255, tb = tint & 255;
+        // камера стоит в начале координат; переводим её в координаты части
+        float cx = 0f, cy = 0f, cz = 0f;
+        float[] nor = p.normal;
+        if (cull) {
+            EYE.set(m).invertAffine();
+            cx = EYE.m30();
+            cy = EYE.m31();
+            cz = EYE.m32();
+        }
         for (int q = 0; q < p.count; q++) {
             int f = p.flags[q];
             if ((f & GLASS) != 0 != glass || !all && (f & SMALL) != 0) continue;
+            if (cull) {
+                int a = q * 12, b = q * 3;
+                // запас — на покачивание камеры при ходьбе и чуть изогнутые четырёхугольники
+                if (nor[b] * (cx - pos[a]) + nor[b + 1] * (cy - pos[a + 1]) + nor[b + 2] * (cz - pos[a + 2]) < -0.15f) continue;
+            }
             int li = (f & GLOW) != 0 ? FULL_LIGHT : light;
             for (int k = 0; k < 4; k++) {
                 int i = q * 4 + k, a = i * 3;

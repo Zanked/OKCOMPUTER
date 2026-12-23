@@ -158,6 +158,7 @@ public class ShotsMod {
         });
         wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(6, () -> { measure = false; LOG.info("SHOTS cpu 60 machines {} ms/frame over {}", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); shot("many"); });
+        step("bench", this::bench);
         step("empty", () -> { mc.player.setYRot(0); mc.player.setXRot(-20); });
         tp("empty", 0, -45, 180, 8);
         wait(2, () -> { cpuSum = 0; frames = 0; measure = true; });
@@ -631,6 +632,38 @@ public class ShotsMod {
             });
         });
         until("after " + name, () -> done[0], 60, () -> {});
+    }
+
+    /** Сколько вершин и времени тратят сами автоматы на кадр — без видеокарты, она здесь программная. */
+    private void bench() {
+        var bes = new java.util.ArrayList<net.minecraft.world.level.block.entity.BlockEntity>();
+        for (int i = 0; i < 60; i++) {
+            var be = mc.level.getBlockEntity(o.offset(i % 10 * 2 - 9, 0, -30 - i / 10 * 3));
+            if (be != null) bes.add(be);
+        }
+        var mem = new java.util.HashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.ByteBufferBuilder>();
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        var byKind = new java.util.TreeMap<String, Integer>();
+        long best = Long.MAX_VALUE;
+        int verts = 0;
+        for (int round = 0; round < 400; round++) {
+            var open = new java.util.LinkedHashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.BufferBuilder>();
+            net.minecraft.client.renderer.MultiBufferSource src = rt -> open.computeIfAbsent(rt, k -> new com.mojang.blaze3d.vertex.BufferBuilder(mem.computeIfAbsent(k, x -> new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 20)), k.mode(), k.format()));
+            long t = cpu();
+            for (var be : bes) {
+                var r = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+                var ps = new com.mojang.blaze3d.vertex.PoseStack();
+                var p = be.getBlockPos();
+                ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                r.render(be, 0.5f, ps, src, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            }
+            t = cpu() - t;
+            if (round > 200) best = Math.min(best, t);
+            verts = 0;
+            for (var b : open.values()) try (var d = b.build()) { if (d != null) verts += d.drawState().vertexCount(); }
+        }
+        for (var m : mem.values()) m.close();
+        LOG.info("SHOTS bench {} machines: {} vertices, {} ms per frame", bes.size(), verts, String.format("%.3f", best / 1e6));
     }
 
     private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }

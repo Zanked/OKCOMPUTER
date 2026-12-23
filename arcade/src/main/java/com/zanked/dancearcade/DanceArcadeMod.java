@@ -33,12 +33,8 @@ import com.zanked.dancearcade.client.FeedCapybaraRenderer;
 import com.zanked.dancearcade.client.KingHammerRenderer;
 import com.zanked.dancearcade.client.CottonCandyRenderer;
 import com.zanked.dancearcade.client.DinoDentistRenderer;
-import com.zanked.dancearcade.client.FidgetItemRenderer;
-import com.zanked.dancearcade.client.DessertSquishyRenderer;
-import com.zanked.dancearcade.client.RetroToysItemRenderer;
 import com.zanked.dancearcade.client.SoapBubbleRenderer;
-import com.zanked.dancearcade.client.SweetToysItemRenderer;
-import com.zanked.dancearcade.client.ToyItemRenderer;
+import com.zanked.dancearcade.client.ToyRenderer;
 import com.zanked.dancearcade.client.WhacAMoleRenderer;
 import com.zanked.dancearcade.entity.SoapBubbleEntity;
 import com.zanked.dancearcade.client.arc.ArcMesh;
@@ -494,44 +490,21 @@ public class DanceArcadeMod {
 
         @SubscribeEvent
         public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
-            IClientItemExtensions dessertExt = new IClientItemExtensions() {
-                private DessertSquishyRenderer r;
-                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new DessertSquishyRenderer()) : r; }
+            ToyRenderer.load();     // сетку читаем при запуске, а не в первый раз, когда игрушка попадёт на экран
+            IClientItemExtensions toys = new IClientItemExtensions() {
+                private ToyRenderer r;
+                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new ToyRenderer()) : r; }
             };
-            event.registerItem(dessertExt,
-                    MACARON_VANILLA_SQUISHY.get(), MACARON_MATCHA_SQUISHY.get(),
-                    MACARON_STRAWBERRY_SQUISHY.get(), OREO_SQUISHY.get(), CHEESE_SQUISHY.get());
-
-            IClientItemExtensions retroExt = new IClientItemExtensions() {
-                private RetroToysItemRenderer r;
-                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new RetroToysItemRenderer()) : r; }
-            };
-            event.registerItem(retroExt,
-                    WATER_RING_GAME.get(), KINETIC_SAND.get(), CROISSANT_SQUISHY.get(),
-                    KEYCAP_CLICKER_WHITE.get(), KEYCAP_CLICKER_BLACK.get(),
+            event.registerItem(toys,
+                    MACARON_VANILLA_SQUISHY.get(), MACARON_MATCHA_SQUISHY.get(), MACARON_STRAWBERRY_SQUISHY.get(), OREO_SQUISHY.get(), CHEESE_SQUISHY.get(),
+                    WATER_RING_GAME.get(), KINETIC_SAND.get(), CROISSANT_SQUISHY.get(), KEYCAP_CLICKER_WHITE.get(), KEYCAP_CLICKER_BLACK.get(),
                     PLUSH_CAT_BLUE.get(), PLUSH_CAT_WHITE.get(), PLUSH_CAT_PURPLE.get(), PLUSH_CHICK.get(),
-                    PLUSH_CAPYBARA.get(), PLUSH_BUNNY.get(), PLUSH_FROG.get(), PLUSH_PENGUIN.get(), PLUSH_STAR_CAT.get());
-
-            IClientItemExtensions sweetExt = new IClientItemExtensions() {
-                private SweetToysItemRenderer r;
-                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new SweetToysItemRenderer()) : r; }
-            };
-            event.registerItem(sweetExt,
+                    PLUSH_CAPYBARA.get(), PLUSH_BUNNY.get(), PLUSH_FROG.get(), PLUSH_PENGUIN.get(), PLUSH_STAR_CAT.get(),
                     TAMAGOTCHI.get(), TAMAGOTCHI_PINK.get(), TAMAGOTCHI_LAVENDER.get(), TAMAGOTCHI_MINT.get(), TAMAGOTCHI_YELLOW.get(), SLIME_JAR.get(),
                     GUMMY_BEAR_BLUE.get(), GUMMY_BEAR_PINK.get(), GUMMY_BEAR_MINT.get(), GUMMY_BEAR_PEACH.get(),
-                    COTTON_CANDY_PINK.get(), COTTON_CANDY_BLUE.get(), COTTON_CANDY_MINT.get(), COTTON_CANDY_RAINBOW.get());
-
-            IClientItemExtensions fidgetExt = new IClientItemExtensions() {
-                private FidgetItemRenderer r;
-                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new FidgetItemRenderer()) : r; }
-            };
-            event.registerItem(fidgetExt, MESH_SLIME_BALL.get(), POP_IT.get(), TABA_PAW.get(), BUTTER_SQUISHY.get(), CHOCOLATE_SQUISHY.get());
-
-            IClientItemExtensions wandExt = new IClientItemExtensions() {
-                private ToyItemRenderer r;
-                @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return r == null ? (r = new ToyItemRenderer()) : r; }
-            };
-            event.registerItem(wandExt, BUBBLE_WAND_PINK.get(), BUBBLE_WAND_MINT.get(), BUBBLE_WAND_YELLOW.get(), BUBBLE_WAND_BLUE.get());
+                    COTTON_CANDY_PINK.get(), COTTON_CANDY_BLUE.get(), COTTON_CANDY_MINT.get(), COTTON_CANDY_RAINBOW.get(),
+                    MESH_SLIME_BALL.get(), POP_IT.get(), TABA_PAW.get(), BUTTER_SQUISHY.get(), CHOCOLATE_SQUISHY.get(),
+                    BUBBLE_WAND_PINK.get(), BUBBLE_WAND_MINT.get(), BUBBLE_WAND_YELLOW.get(), BUBBLE_WAND_BLUE.get());
         }
     }
 

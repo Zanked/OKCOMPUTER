@@ -23,13 +23,31 @@ import java.util.concurrent.ConcurrentHashMap;
  * Все автоматы рисуются одной текстурой (block/arcade) из общего атласа блоков, поэтому попадают в один вызов отрисовки.
  */
 public final class ArcMesh {
-    /** Сетка нарисована для текстуры такого размера. */
-    public static final float TEX_W = 512f, TEX_H = 256f;
-    public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(DanceArcadeMod.MODID, "block/arcade");
+    /** Картинка сетки в общем атласе блоков и размер, под который она нарисована. */
+    public static final class Tex {
+        public final ResourceLocation id;
+        final float w, h;
+        private TextureAtlasSprite sprite;
+
+        Tex(String name, float w, float h) {
+            id = ResourceLocation.fromNamespaceAndPath(DanceArcadeMod.MODID, name);
+            this.w = w;
+            this.h = h;
+        }
+
+        TextureAtlasSprite sprite() {
+            if (sprite == null) sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(id);
+            return sprite;
+        }
+    }
+
+    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 256f, 256f);
+    public static final ResourceLocation TEXTURE = ARCADE.id;
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, FULL_LIGHT = 0xF000F0;
 
     /** Часть модели; координаты в блоках относительно опорной точки (px, py, pz). */
     public static final class Part {
+        public final Tex tex;
         public final float px, py, pz;
         public final int count;
         public final float[] pos, normal;
@@ -38,7 +56,8 @@ public final class ArcMesh {
         public final int[][] color;
         public final float[][] uv;
 
-        Part(DataInputStream in, int variants) throws IOException {
+        Part(DataInputStream in, int variants, Tex tex) throws IOException {
+            this.tex = tex;
             px = in.readFloat();
             py = in.readFloat();
             pz = in.readFloat();
@@ -51,38 +70,37 @@ public final class ArcMesh {
             uv = new float[variants][];
             for (int v = 0; v < variants; v++) {
                 for (int q = 0; q < count; q++) {
-                    int rgb = in.readInt();
+                    int rgb = in.readInt(), al = rgb >>> 24 == 0 ? 0xFF000000 : rgb & 0xFF000000;   // прозрачность бывает только у желе
                     for (int k = 0; k < 4; k++) {
                         int s = shade[q * 4 + k] & 255;
                         int r = (rgb >> 16 & 255) * s / 255, g = (rgb >> 8 & 255) * s / 255, b = (rgb & 255) * s / 255;
-                        color[v][q * 4 + k] = 0xFF000000 | r << 16 | g << 8 | b;
+                        color[v][q * 4 + k] = al | r << 16 | g << 8 | b;
                     }
                 }
                 uv[v] = floats(in, count * 8);
                 for (int i = 0; i < uv[v].length; i += 2) {
-                    uv[v][i] /= TEX_W;
-                    uv[v][i + 1] /= TEX_H;
+                    uv[v][i] /= tex.w;
+                    uv[v][i + 1] /= tex.h;
                 }
             }
         }
     }
 
     private static final Map<String, ArcMesh> CACHE = new ConcurrentHashMap<>();
-    private static TextureAtlasSprite sprite;
     private static final Matrix4f EYE = new Matrix4f();
     /** С шейдерами те же вершины идут и в тень от солнца — там нужны все грани. */
-    private static final boolean CULL = !net.neoforged.fml.ModList.get().isLoaded("iris") && !net.neoforged.fml.ModList.get().isLoaded("oculus");
+    public static final boolean CULL = !net.neoforged.fml.ModList.get().isLoaded("iris") && !net.neoforged.fml.ModList.get().isLoaded("oculus");
 
     private final Map<String, Part> parts = new LinkedHashMap<>();
     public final int variants;
 
-    private ArcMesh(DataInputStream in) throws IOException {
+    private ArcMesh(DataInputStream in, Tex tex) throws IOException {
         if (in.readInt() != 0x41524331) throw new IOException("not an ARC1 mesh");
         variants = in.readInt();
         int n = in.readInt();
         for (int i = 0; i < n; i++) {
             String name = in.readUTF();
-            parts.put(name, new Part(in, variants));
+            parts.put(name, new Part(in, variants, tex));
         }
     }
 
@@ -91,7 +109,7 @@ public final class ArcMesh {
             String path = "/assets/" + DanceArcadeMod.MODID + "/meshes/" + k + ".bin";
             try (InputStream raw = ArcMesh.class.getResourceAsStream(path)) {
                 if (raw == null) throw new IOException("missing " + path);
-                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)));
+                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") ? TOYS : ARCADE);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -112,12 +130,8 @@ public final class ArcMesh {
 
     /** Атлас пересобран (сменили ресурспак) — спрайт берём заново. */
     public static void forgetSprite() {
-        sprite = null;
-    }
-
-    static TextureAtlasSprite sprite() {
-        if (sprite == null) sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(TEXTURE);
-        return sprite;
+        ARCADE.sprite = null;
+        TOYS.sprite = null;
     }
 
     /**
@@ -137,17 +151,112 @@ public final class ArcMesh {
         draw(p, variant, pose, vc, light, overlay, tint, false, all, CULL, 0f, 1f, 0f);
     }
 
-    /** Для предмета: «вверх» поворачивается вместе с ним, иначе в инвентаре он был бы тёмным. */
-    public static void drawItem(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay) {
-        org.joml.Vector3f up = pose.normal().transform(new org.joml.Vector3f(0f, 1f, 0f)).normalize();
-        draw(p, variant, pose, vc, light, overlay, 0xFFFFFF, false, true, false, up.x, up.y, up.z);
+    /** Какие грани предмета можно не считать: никакие, отвёрнутые от глаза, отвёрнутые от экрана (инвентарь). */
+    public enum Cull { NONE, EYE, FLAT }
+
+    private static final org.joml.Vector3f UP = new org.joml.Vector3f(), EYE_AT = new org.joml.Vector3f();
+    private static float[] bent = new float[0], dim = new float[0];
+
+    /**
+     * Рисует часть игрушки. «Вверх» поворачивается вместе с ней, иначе в инвентаре она была бы тёмной.
+     *
+     * @param press вмятина от пальца или null; грани при этом гнутся вместе, поэтому щелей не бывает
+     */
+    public static void drawToy(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, Cull cull, @org.jetbrains.annotations.Nullable Press press) {
+        pose.normal().transform(UP.set(0f, 1f, 0f)).normalize();
+        float nx = UP.x, ny = UP.y, nz = UP.z;
+        float[] pos = p.pos, nor = p.normal, uv = p.uv[0];
+        boolean soft = press != null && press.force > 0.001f;
+        if (soft) {
+            press.bend(p);
+            pos = bent;
+            cull = Cull.NONE;
+        }
+        Matrix4f m = pose.pose();
+        if (cull == Cull.EYE) EYE.set(m).invertAffine().transformPosition(EYE_AT.set(0f, 0f, 0f));
+        else if (cull == Cull.FLAT) EYE.set(m).invertAffine().transformDirection(EYE_AT.set(0f, 0f, 1f)).normalize();
+        float ex = EYE_AT.x, ey = EYE_AT.y, ez = EYE_AT.z;
+        float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
+        float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
+        TextureAtlasSprite s = p.tex.sprite();
+        float u0 = s.getU0(), du = s.getU1() - u0, v0 = s.getV0(), dv = s.getV1() - v0;
+        int[] col = p.color[0];
+        boolean tinted = tint != 0xFFFFFF;
+        int tr = tint >> 16 & 255, tg = tint >> 8 & 255, tb = tint & 255;
+        for (int q = 0; q < p.count; q++) {
+            int a = q * 12, b = q * 3;
+            // небольшой запас — на чуть изогнутые четырёхугольники
+            if (cull == Cull.EYE) {
+                if (nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.02f) continue;
+            } else if (cull == Cull.FLAT && nor[b] * ex + nor[b + 1] * ey + nor[b + 2] * ez < -0.1f) continue;
+            int li = (p.flags[q] & GLOW) != 0 ? FULL_LIGHT : light;
+            for (int k = 0; k < 4; k++) {
+                int i = q * 4 + k, o = i * 3;
+                float x = pos[o], y = pos[o + 1], z = pos[o + 2];
+                int c = col[i];
+                if (soft) {
+                    float d = dim[i];
+                    c = c & 0xFF000000 | (int) ((c >> 16 & 255) * d) << 16 | (int) ((c >> 8 & 255) * d) << 8 | (int) ((c & 255) * d);
+                }
+                if (tinted) c = c & 0xFF000000 | (c >> 16 & 255) * tr / 255 << 16 | (c >> 8 & 255) * tg / 255 << 8 | (c & 255) * tb / 255;
+                vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32,
+                        c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, nx, ny, nz);
+            }
+        }
+    }
+
+    /**
+     * Мягкая вмятина: палец давит сверху (или спереди) в точку, материал проседает, а бока чуть раздаются.
+     * Высота внутри вмятины только сжимается, порядок точек не меняется — модель не выворачивается.
+     */
+    public static final class Press {
+        final boolean front;
+        final float cx, cw, lo, hi, depth, bend, rx, rw;
+        float force;
+
+        /** Всё в блоках: середина вмятины, дно и верх игрушки, глубина, прогиб целиком, ширина вмятины. */
+        public Press(boolean front, float cx, float cw, float lo, float hi, float depth, float bend, float rx, float rw) {
+            this.front = front;
+            this.cx = cx;
+            this.cw = cw;
+            this.lo = lo;
+            this.hi = hi;
+            this.depth = depth;
+            this.bend = bend;
+            this.rx = rx;
+            this.rw = rw;
+        }
+
+        public Press with(float force) {
+            this.force = force;
+            return this;
+        }
+
+        void bend(Part p) {
+            int n = p.count * 4;
+            if (bent.length < n * 3) {
+                bent = new float[n * 3];
+                dim = new float[n];
+            }
+            int h = front ? 2 : 1, w = front ? 1 : 2;
+            for (int i = 0; i < n; i++) {
+                int o = i * 3;
+                float x = p.pos[o] - cx, d = p.pos[o + w] - cw, y = p.pos[o + h];
+                float g = force * (float) Math.exp(-(x * x) / (rx * rx) - d * d / (rw * rw));
+                float t = Math.min(1f, Math.max(0f, (y - lo) / (hi - lo))), side = g * 0.5f * t * (1f - t);
+                bent[o] = p.pos[o] + x * side;
+                bent[o + w] = p.pos[o + w] + d * side;
+                bent[o + h] = y - g * (depth * t + bend);
+                dim[i] = 1f - 0.2f * g * t;
+            }
+        }
     }
 
     private static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all, boolean cull, float nx, float ny, float nz) {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
-        TextureAtlasSprite s = sprite();
+        TextureAtlasSprite s = p.tex.sprite();
         float u0 = s.getU0(), du = s.getU1() - u0, v0 = s.getV0(), dv = s.getV1() - v0;
         int va = Math.floorMod(variant, p.color.length);
         int[] col = p.color[va];
@@ -176,7 +285,7 @@ public final class ArcMesh {
                 int i = q * 4 + k, a = i * 3;
                 float x = pos[a], y = pos[a + 1], z = pos[a + 2];
                 int c = col[i];
-                if (tinted) c = 0xFF000000 | (c >> 16 & 255) * tr / 255 << 16 | (c >> 8 & 255) * tg / 255 << 8 | (c & 255) * tb / 255;
+                if (tinted) c = c & 0xFF000000 | (c >> 16 & 255) * tr / 255 << 16 | (c >> 8 & 255) * tg / 255 << 8 | (c & 255) * tb / 255;
                 vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32,
                         c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, nx, ny, nz);
             }

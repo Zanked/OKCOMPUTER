@@ -1,21 +1,23 @@
 package com.zanked.dancearcade.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.client.arc.ArcMesh;
 import com.zanked.dancearcade.entity.SoapBubbleEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
-    private static final ResourceLocation BUBBLE_TEX = ResourceLocation.fromNamespaceAndPath(DanceArcadeMod.MODID, "textures/entity/soap_bubble.png");
+    /** Радиус пузыря в сетке, в блоках. */
+    private static final float RADIUS = 20f / 64f;
+    private static final ArcMesh.Part BUBBLE = ArcMesh.get("toys").part("bubble");
 
     public SoapBubbleRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -24,7 +26,7 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
 
     @Override
     public ResourceLocation getTextureLocation(SoapBubbleEntity entity) {
-        return BUBBLE_TEX;
+        return TextureAtlas.LOCATION_BLOCKS;
     }
 
     @Override
@@ -61,12 +63,12 @@ public class SoapBubbleRenderer extends EntityRenderer<SoapBubbleEntity> {
             default -> 255;
         };
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(BUBBLE_TEX));
         poseStack.pushPose();
         poseStack.translate(0.0, 0.14, 0.0);
         poseStack.mulPose(Axis.YP.rotationDegrees(time * 2.2f));
-        poseStack.scale(sx, sy, sz);
-        ToyLowPolyMesh.renderPartTinted(ToyLowPolyMesh.SOAP_BUBBLE, vc, poseStack.last(), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, r, g, b, 215);
+        float k = 1f / RADIUS;
+        poseStack.scale(sx * k, sy * k, sz * k);
+        ArcMesh.drawToy(BUBBLE, poseStack.last(), buffer.getBuffer(Sheets.translucentCullBlockSheet()), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, r << 16 | g << 8 | b, ArcMesh.Cull.NONE, null);
         poseStack.popPose();
 
         super.render(entity, entityYaw, partialTick, poseStack, buffer, packedLight);

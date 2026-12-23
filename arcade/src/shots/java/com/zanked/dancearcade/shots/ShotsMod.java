@@ -167,6 +167,7 @@ public class ShotsMod {
             for (int i = 0; i < 60; i++) lv.removeBlock(o.offset(i % 10 * 2 - 9, 0, -30 - i / 10 * 3), false);
         });
 
+        toyShots();
         play();
         items();
         step("done", () -> {
@@ -455,6 +456,111 @@ public class ShotsMod {
     }
 
     private boolean cat, snap;
+
+    // ------------------------------------------------------------------ игрушки: рамки, инвентарь, рука, нажатие
+    private static List<ItemStack> toys() {
+        var l = new java.util.ArrayList<ItemStack>();
+        for (var i : net.minecraft.core.registries.BuiltInRegistries.ITEM) if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i).getNamespace().equals("dancearcade") && !(i instanceof net.minecraft.world.item.BlockItem)) l.add(new ItemStack(i));
+        return l;
+    }
+
+    private void toyBench(net.minecraft.world.item.ItemDisplayContext ctx) {
+        var mem = new java.util.HashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.ByteBufferBuilder>();
+        var list = toys();
+        var each = new StringBuilder();
+        long best = Long.MAX_VALUE;
+        int verts = 0;
+        for (int round = 0; round < 600; round++) {
+            var open = new java.util.LinkedHashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.BufferBuilder>();
+            net.minecraft.client.renderer.MultiBufferSource src = rt -> open.computeIfAbsent(rt, k -> new com.mojang.blaze3d.vertex.BufferBuilder(mem.computeIfAbsent(k, x -> new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 20)), k.mode(), k.format()));
+            long t = cpu();
+            for (var i : list) {
+                var ps = new com.mojang.blaze3d.vertex.PoseStack();
+                if (ctx == net.minecraft.world.item.ItemDisplayContext.GUI) ps.scale(16, -16, 16);
+                else ps.translate(0.5, -0.5, -0.8);
+                mc.getItemRenderer().renderStatic(i, ctx, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, src, mc.level, 0);
+            }
+            t = cpu() - t;
+            if (round > 300) best = Math.min(best, t);
+            verts = 0;
+            for (var b : open.values()) try (var d = b.build()) { if (d != null) verts += d.drawState().vertexCount(); }
+        }
+        for (var m : mem.values()) m.close();
+        LOG.info("SHOTS toybench {} {} toys: {} vertices, {} ms", ctx, list.size(), verts, String.format("%.3f", best / 1e6));
+    }
+
+    private void toyShots() {
+        server("frames", (lv, p) -> {
+            p.getInventory().clearContent();
+            var l = toys();
+            BlockPos w = o.offset(60, 0, 0);
+            for (int x = 0; x < 11; x++) for (int y = -1; y < 5; y++) for (int z = 0; z <= 6; z++) {
+                boolean wall = z == 0, floor = y == -1;
+                if (wall || floor) lv.setBlock(w.offset(x, y, z), wall ? Blocks.SMOOTH_QUARTZ.defaultBlockState() : Blocks.CHERRY_PLANKS.defaultBlockState(), 2);
+            }
+            for (int i = 0; i < l.size(); i++) {
+                var f = new net.minecraft.world.entity.decoration.ItemFrame(lv, w.offset(i % 11, 3 - i / 11, 1), Direction.SOUTH);
+                f.setItem(l.get(i), false);
+                lv.addFreshEntity(f);
+            }
+            for (int i = 0; i < Math.min(36, l.size()); i++) p.getInventory().setItem(i, l.get(i).copy());
+            p.teleportTo(lv, w.getX() + 3.2, o.getY(), w.getZ() + 3.6, 180, -4);
+        });
+        wait(3, () -> { mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false); mc.options.hideGui = true; });
+        wait(0.5, () -> shot("frames_left"));
+        step("move", () -> mc.player.setPos(o.getX() + 60 + 7.8, o.getY(), o.getZ() + 3.6));
+        wait(0.8, () -> { shot("frames_right"); mc.options.hideGui = false; });
+        step("bench", () -> { toyBench(net.minecraft.world.item.ItemDisplayContext.GUI); toyBench(net.minecraft.world.item.ItemDisplayContext.FIXED); });
+        step("big gui", () -> { mc.options.guiScale().set(3); mc.resizeDisplay(); mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)); });
+        wait(0.6, () -> tab(net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(net.minecraft.world.item.CreativeModeTabs.INVENTORY)));
+        wait(0.8, () -> { cursor(0.02, 0.02); });
+        wait(0.6, () -> shot("toys_inventory"));
+        step("small gui", () -> { mc.setScreen(null); mc.options.guiScale().set(2); mc.resizeDisplay(); });
+        var names = List.of("tamagotchi", "tamagotchi_mint", "water_ring_game", "keycap_clicker_white", "kinetic_sand", "slime_jar", "mesh_slime_ball", "pop_it", "taba_paw", "butter_squishy", "chocolate_squishy", "croissant_squishy",
+                "macaron_strawberry_squishy", "oreo_squishy", "cheese_squishy", "gummy_bear_pink", "cotton_candy_rainbow", "bubble_wand_yellow", "bubble_wand_blue", "plush_cat_blue");
+        for (String n : names) {
+            server("hold " + n, (lv, p) -> {
+                p.getInventory().clearContent();
+                p.getInventory().setItem(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dancearcade", n))));
+            });
+            step("slot", () -> { mc.player.getInventory().selected = 0; mc.player.setYRot(90); mc.player.setXRot(-12); mc.player.setPos(o.getX() + 60 + 2, o.getY(), o.getZ() + 5); });
+            wait(1.1, () -> shot("t_" + n));
+            step("press", () -> { mc.options.keyUse.setDown(true); net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()); });
+            wait(n.equals("kinetic_sand") ? 0.25 : n.equals("pop_it") ? 1.6 : 0.6, () -> { shot("t_" + n + "_use"); });
+            if (n.equals("kinetic_sand")) wait(0.1, () -> shot("t_" + n + "_use2"));
+            step("release", () -> mc.options.keyUse.setDown(false));
+        }
+        server("many bubbles", (lv, p) -> {
+            for (int i = 0; i < 16; i++) lv.addFreshEntity(com.zanked.dancearcade.entity.SoapBubbleEntity.create(lv, new Vec3(o.getX() + 60 + 3 + i % 6 * 0.8, o.getY() + 1 + i / 6 * 0.7, o.getZ() + 1.6 + i % 3 * 0.4), Vec3.ZERO, 0.16f + i % 5 * 0.05f, i % 4));
+        });
+        step("look", () -> { mc.player.setPos(o.getX() + 60 + 5, o.getY(), o.getZ() + 4.5); mc.player.setYRot(180); mc.player.setXRot(0); });
+        wait(0.6, () -> shot("bubbles"));
+        server("third", (lv, p) -> {
+            p.getInventory().setItem(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dancearcade", "tamagotchi"))));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dancearcade", "taba_paw"))));
+            for (int i = 0; i < 5; i++) {
+                var e = new ItemEntity(lv, o.getX() + 60 + 3 + i, o.getY() + 0.3, o.getZ() + 2.5, toys().get(i * 7));
+                e.setDeltaMovement(0, 0, 0);
+                e.setPickUpDelay(400);
+                lv.addFreshEntity(e);
+            }
+        });
+        step("front", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        wait(1.0, () -> shot("toys_third"));
+        step("first", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); mc.player.setXRot(24); });
+        wait(0.8, () -> shot("toys_ground"));
+        server("empty hands", (lv, p) -> p.getInventory().clearContent());
+    }
+
+    private void tab(net.minecraft.world.item.CreativeModeTab t) {
+        if (mc.screen instanceof CreativeModeInventoryScreen s) try {
+            var m = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+            m.setAccessible(true);
+            m.invoke(s, t);
+        } catch (ReflectiveOperationException e) {
+            LOG.info("SHOTS no tab {}", e.toString());
+        }
+    }
 
     // ------------------------------------------------------------------ предметы, краска, добыча
     private void items() {

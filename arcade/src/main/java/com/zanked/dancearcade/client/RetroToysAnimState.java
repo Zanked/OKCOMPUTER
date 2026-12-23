@@ -136,7 +136,7 @@ public class RetroToysAnimState {
             if (rHooked[i] >= 0) {
                 int p = rHooked[i];
                 float pegX = (p == 0) ? -0.068f : 0.068f;
-                float stackY = -0.042f + seenOnPeg[p] * 0.0175f;
+                float stackY = -0.042f + seenOnPeg[p] * 0.0105f;
                 seenOnPeg[p]++;
                 rX[i] += (pegX - rX[i]) * 0.35f;
                 rY[i] += (stackY - rY[i]) * 0.30f;
@@ -153,9 +153,9 @@ public class RetroToysAnimState {
             rTilt[i] = Mth.clamp(rTilt[i] + rVx[i] * 480f, -35f, 35f);
 
             // Tank boundary collisions (mathematically keeps tilted rings strictly inside walls!)
-            if (rX[i] < -0.104f) { rX[i] = -0.104f; rVx[i] = Math.abs(rVx[i]) * 0.5f; }
-            if (rX[i] >  0.104f) { rX[i] =  0.104f; rVx[i] = -Math.abs(rVx[i]) * 0.5f; }
-            if (rY[i] >  0.076f) { rY[i] =  0.076f; rVy[i] = -Math.abs(rVy[i]) * 0.4f; }
+            if (rX[i] < -0.100f) { rX[i] = -0.100f; rVx[i] = Math.abs(rVx[i]) * 0.5f; }
+            if (rX[i] >  0.100f) { rX[i] =  0.100f; rVx[i] = -Math.abs(rVx[i]) * 0.5f; }
+            if (rY[i] >  0.066f) { rY[i] =  0.066f; rVy[i] = -Math.abs(rVy[i]) * 0.4f; }
             if (rY[i] < -0.044f) { rY[i] = -0.044f; rVy[i] = 0f; rVx[i] *= 0.7f; rTilt[i] *= 0.85f; }
 
             // Check peg catch when falling past peg tip!
@@ -187,7 +187,7 @@ public class RetroToysAnimState {
             // Kinetic sand smooth slice progression
             prevSandSliceProg[h] = sandSliceProg[h];
             if (sandCutting[h]) {
-                sandSliceProg[h] += 0.095f;
+                sandSliceProg[h] += 0.09f;      // один разрез — 11 тиков, как и звук
                 if (sandSliceProg[h] >= 1.0f) {
                     if (holding && stack.getItem() instanceof KineticSandItem) {
                         sandSliceProg[h] = 0.02f;

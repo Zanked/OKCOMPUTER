@@ -161,6 +161,12 @@ public class FidgetToyItem extends Item {
         sl.sendParticles(fidgetType.dust, p.x, p.y, p.z, count, 0.14, 0.10, 0.14, 0.02);
     }
 
+    /** Счётчик внутри предмета меняется на каждое нажатие — рука из-за этого больше не «перехватывает» игрушку заново. */
+    @Override
+    public boolean shouldCauseReequipAnimation(ItemStack oldStack, ItemStack newStack, boolean slotChanged) {
+        return slotChanged || !newStack.is(oldStack.getItem());
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (fidgetType == FidgetType.POP_IT) {

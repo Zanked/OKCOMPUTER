@@ -115,6 +115,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("phones".equals(only)) {                                  // короткая проверка: сам телефон — в руке, у лица, на земле, в рамке
+            phones();
+            finish();
+            return;
+        }
         if ("jigsaw".equals(only)) {                                  // короткая проверка: «Пазлы» и картины на стене
             jigsaw();
             finish();
@@ -1003,6 +1008,88 @@ public class ShotsMod {
         server("empty hand", (lv, p) -> p.getInventory().clearContent());
         wait(0.5, () -> {});
     }
+
+    // ------------------------------------------------------------------ телефон как вещь
+    private static ItemStack phoneItem(String id) {
+        return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", id)));
+    }
+
+    private void phones() {
+        String[] ids = {"phone", "phone_sky", "phone_honey", "phone_cream"};
+        server("place", (lv, p) -> {
+            p.getInventory().clearContent();
+            for (int i = 0; i < 4; i++) p.getInventory().setItem(i + 1, phoneItem(ids[i]));
+            for (int i = 0; i < 4; i++) {
+                BlockPos b = pos.offset(-3 + i * 2, 1, -5);
+                lv.setBlock(b, Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
+                var f = new net.minecraft.world.entity.decoration.ItemFrame(lv, b.south(), net.minecraft.core.Direction.SOUTH);
+                f.setItem(phoneItem(ids[i]));
+                lv.addFreshEntity(f);
+                var e = new net.minecraft.world.entity.item.ItemEntity(lv, b.getX() + 0.5, b.getY() + 1.1, b.getZ() + 0.5, phoneItem(ids[i]), 0, 0, 0);
+                e.setPickUpDelay(32000);
+                lv.addFreshEntity(e);
+            }
+            p.teleportTo(lv, pos.getX() + 0.5, pos.getY() + 0.0, pos.getZ() - 1.2, 180, 8);
+        });
+        wait(2.5, () -> shot("ph_world"));
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            server("hand " + ids[i], (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, phoneItem(ids[k])));
+            wait(1.5, () -> shot("ph_idle" + k));
+            step("open", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+            if (k == 0) {
+                wait(0.36, () -> shot("ph_opening"));
+            }
+            wait(1.8, () -> quiet(phone(), "unlock"));
+            wait(1.6, () -> shot("ph_open" + k));
+            if (k == 0) {
+                step("home button", () -> {
+                    var w = mc.getWindow();
+                    int gw = w.getGuiScaledWidth(), gh = w.getGuiScaledHeight(), x0 = 9999, x1 = -1, y0 = 9999, y1 = -1;
+                    for (int y = 0; y < gh; y++) for (int x = 0; x < gw; x++) if (com.retrotech.client.phone.PhoneView.overButton(x, y)) {
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                    }
+                    LOG.info("SHOTS home button {}..{} {}..{} of {}x{}", x0, x1, y0, y1, gw, gh);
+                    homeX = (x0 + x1) / 2;
+                    homeY = (y0 + y1) / 2;
+                    quiet(phone(), "openById", "a:settings", 52, 70, 20, 20);
+                });
+                wait(1.2, () -> {
+                    LOG.info("SHOTS app before {}", field(phone(), "app"));
+                    shot("ph_app");
+                });
+                step("press home", () -> {
+                    mc.screen.mouseClicked(homeX, homeY, 0);
+                    mc.screen.mouseReleased(homeX, homeY, 0);
+                });
+                wait(1.2, () -> LOG.info("SHOTS app after {}", field(phone(), "app")));
+                step("from outside", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+                wait(1.0, () -> shot("ph_third_open"));
+                step("back", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+            }
+            step("close", com.retrotech.client.phone.Phone::close);
+            until("closed", () -> mc.screen == null, 10, () -> {});
+        }
+        step("from outside", () -> mc.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        wait(1.0, () -> shot("ph_third"));
+        step("back", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        step("note", () -> com.retrotech.client.os.Notifs.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Лампочка на крышке", null));
+        wait(2.0, () -> shot("ph_night"));
+        step("open", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> shot("ph_night_open"));
+        step("close", com.retrotech.client.phone.Phone::close);
+        until("closed", () -> mc.screen == null, 10, () -> {});
+        step("inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(1.2, () -> shot("ph_inventory"));
+        step("close", () -> mc.setScreen(null));
+        wait(0.5, () -> {});
+    }
+
+    private int homeX, homeY;
 
     // ------------------------------------------------------------------ «Пазлы»
     private void getJigsaw() {

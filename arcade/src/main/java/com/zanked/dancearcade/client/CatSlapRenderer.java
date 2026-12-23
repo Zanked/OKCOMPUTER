@@ -12,7 +12,7 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
     /** Высота рыбы на ленте, в блоках: сюда целится курсор. */
     public static final float PLANE = 30.7f * SCALE / 32f;
 
-    private final ArcMesh.Part belt = mesh.part("belt"), head = mesh.part("head"), face = mesh.part("face"), dizzy = mesh.part("dizzy"), paw = mesh.part("paw");
+    private final ArcMesh.Part belt = mesh.part("belt"), head = mesh.part("head"), face = mesh.part("face"), dizzy = mesh.part("dizzy"), paw = mesh.part("paw"), arm = mesh.part("arm");
     private final ArcMesh.Part[] fish = {mesh.part("fish0"), mesh.part("fish1"), mesh.part("fish2"), mesh.part("fish3")};
 
     public CatSlapRenderer(BlockEntityRendererProvider.Context ctx) {
@@ -30,7 +30,7 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
         float px = be.getPawX(pt), lunge = be.getPawLunge(pt), peek = be.getCatPeek(pt);
         boolean stun = be.isCatStunned();
         ps.pushPose();
-        at(px * 11f, (peek - 1f) * 3f + Mth.sin(time * 0.18f) * 0.35f, peek * 2f);
+        at(px * 11f, (peek - 1f) * 3f + Mth.sin(time * 0.18f) * 0.35f, peek * 0.6f);
         pivot(head);
         ry(stun ? Mth.sin(time * 0.9f) * 16f : px * 32f);
         if (stun) rz(Mth.cos(time * 1.1f) * 9f);
@@ -38,11 +38,9 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
         part(stun ? dizzy : face);
         ps.popPose();
 
-        ps.pushPose();
-        at(px / unit, 34.4f - lunge * 1.2f, -1f + lunge * 9.5f);
-        rz(lunge * 10f * Mth.sin(time * 1.4f));
-        part(paw);
-        ps.popPose();
+        float goal = be.getPawX(1f);        // без сглаживания: иначе в начале удара на миг дёрнулась бы не та лапа
+        paw(-1f, goal < 0f ? lunge : 0f, goal / unit);
+        paw(1f, goal < 0f ? 0f : lunge, goal / unit);
 
         for (int i = 0; i < CatSlapBlockEntity.FISH_COUNT; i++) {
             if (!be.isFishVisible(i)) continue;
@@ -54,5 +52,25 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
             part(fish[Math.floorMod(be.getFishType(i), 4)]);
             ps.popPose();
         }
+    }
+
+    /** Лапа целиком: кисть лежит на прилавке или тянется к рыбе (reach от 0 до 1), рука всегда соединяет её с плечом. */
+    private void paw(float side, float reach, float target) {
+        float x = Mth.lerp(reach, side * 11.6f, target), y = Mth.lerp(reach, 28.7f, 32.4f) + 1.6f * Mth.sin(Mth.PI * reach), z = Mth.lerp(reach, 0.2f, 8f);
+        ps.pushPose();
+        at(x, y, z);
+        ry(-side * 8f * (1f - reach));
+        rz(reach * 10f * Mth.sin(time * 1.4f));
+        part(paw);
+        ps.popPose();
+
+        float sx = side * 7f, dx = x - sx, dy = y - 31.2f, dz = z + 4f, len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        ps.pushPose();
+        at(sx, 31.2f, -4f);
+        ry((float) Math.toDegrees(Mth.atan2(dx, dz)));
+        rx((float) -Math.toDegrees(Math.asin(dy / len)));
+        ps.scale(1f, 1f, len / 10f);
+        part(arm);
+        ps.popPose();
     }
 }

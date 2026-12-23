@@ -60,7 +60,7 @@ jobs:
         if: always()
         run: |
           grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.zanked|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -300 || true
-          tail -20 shots.log | cut -c1-300
+          grep -q "BUILD SUCC\|SHOTS finished" shots.log || tail -20 shots.log | cut -c1-300
       - name: Pictures
         if: always()
         run: |

@@ -1,5 +1,6 @@
 package com.zanked.dancearcade.client;
 
+import com.zanked.dancearcade.block.DuckPartyBlockEntity;
 import com.zanked.dancearcade.client.arc.ArcCam;
 import com.zanked.dancearcade.DanceArcadeMod;
 import com.zanked.dancearcade.block.BoxingMachineBlock;

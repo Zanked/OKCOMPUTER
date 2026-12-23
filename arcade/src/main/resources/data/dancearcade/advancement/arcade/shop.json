@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "dancearcade:prize_shop"
+    },
+    "title": {
+      "translate": "advancement.dancearcade.shop"
+    },
+    "description": {
+      "translate": "advancement.dancearcade.shop.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dancearcade:prize_shop"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "dancearcade:arcade/first_ticket"
+}

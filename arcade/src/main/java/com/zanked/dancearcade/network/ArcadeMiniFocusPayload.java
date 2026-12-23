@@ -16,6 +16,8 @@ public record ArcadeMiniFocusPayload(BlockPos pos, int kind, boolean active) imp
     public static final int KIND_BOXING    = 3;
     public static final int KIND_CAT_SLAP  = 5;
     public static final int KIND_FEED_CAPY = 7;
+    /** Лавка призов: сервер о ней не сообщает, витрину открывает сам клиент. */
+    public static final int KIND_SHOP      = 9;
 
     public static final Type<ArcadeMiniFocusPayload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath(DanceArcadeMod.MODID, "mini_arcade_focus"));

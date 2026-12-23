@@ -25,6 +25,10 @@ public class KingHammerRenderer extends ArcRenderer<KingHammerBlockEntity> {
         super("hammer", 0.78f, 1.6, 3.2);
     }
 
+    private static final float[] SLOT = {5.2f, 12.5f, 3f, 6f, 4.4f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(KingHammerBlockEntity be) {
         ps.pushPose();

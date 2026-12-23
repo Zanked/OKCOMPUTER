@@ -21,6 +21,10 @@ public class ClawMachineRenderer extends ArcRenderer<ClawMachineBlockEntity> {
         for (int i = 0; i < plush.length; i++) plush[i] = ArcMesh.get("plush").part("plush" + i);
     }
 
+    private static final float[] SLOT = {8.2f, 7.9f, 16f, 0f, 5.4f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(ClawMachineBlockEntity be) {
         boolean mine = be.getPhase() == 0 && be.getBlockPos().equals(ClawCameraController.getActivePos());

@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -135,6 +136,7 @@ public class CatSlapBlockEntity extends BlockEntity {
             if (be.timeLeft <= 0) {
                 be.playing = false; be.finished = true;
                 if (be.score > be.bestScore) be.bestScore = be.score;
+                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "cat", Tickets.forScore(be.score, 8000), be.score >= 18000);
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.92f, 1.2f);
                     sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.30, pos.getZ() + 0.5, 8, 0.30, 0.24, 0.30, 0.03);

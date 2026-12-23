@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -121,6 +122,7 @@ public class KingHammerBlockEntity extends BlockEntity {
         if (lastScore >= 880) bell = prevBell = 1.0f;
 
         if (level instanceof ServerLevel sl) {
+            Tickets.award(sl, worldPosition, activePlayer == null ? null : sl.getPlayerByUUID(activePlayer), "hammer", lastScore >= 980 ? 4 : lastScore >= 880 ? 2 : 1, lastScore >= 990);
             double[] o = ArcSeat.turn(getBlockState().getValue(KingHammerBlock.FACING), 0, 0.45);
             double wx = worldPosition.getX() + 0.5 + o[0], wy = worldPosition.getY() + 0.40, wz = worldPosition.getZ() + 0.5 + o[1];
             sl.playSound(null, worldPosition, DanceArcadeMod.MOLE_BONK.get(), SoundSource.BLOCKS, 1.0f, 0.72f + p * 0.25f);

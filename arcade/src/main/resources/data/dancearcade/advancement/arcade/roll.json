@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "dancearcade:ticket_roll"
+    },
+    "title": {
+      "translate": "advancement.dancearcade.roll"
+    },
+    "description": {
+      "translate": "advancement.dancearcade.roll.desc"
+    },
+    "frame": "task",
+    "hidden": false
+  },
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dancearcade:ticket_roll"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "dancearcade:arcade/first_ticket"
+}

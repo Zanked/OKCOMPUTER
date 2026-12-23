@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -92,6 +93,7 @@ public class BoxingMachineBlockEntity extends BlockEntity {
         punchId++;
 
         if (level instanceof ServerLevel sl) {
+            Tickets.award(sl, worldPosition, player, "boxing", lastScore >= 980 ? 4 : lastScore >= 880 ? 2 : 1, lastScore >= 990);
             double[] o = ArcSeat.turn(getBlockState().getValue(BoxingMachineBlock.FACING), 0, 0.30);
             double wx = worldPosition.getX() + 0.5 + o[0], wy = worldPosition.getY() + 1.30, wz = worldPosition.getZ() + 0.5 + o[1];
             sl.playSound(null, worldPosition, DanceArcadeMod.HOCKEY_HIT.get(), SoundSource.BLOCKS, 1.0f, 0.58f + p * 0.22f);

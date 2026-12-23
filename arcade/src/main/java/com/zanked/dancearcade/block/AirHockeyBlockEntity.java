@@ -3,6 +3,7 @@ package com.zanked.dancearcade.block;
 import net.minecraft.network.FriendlyByteBuf;
 import com.zanked.dancearcade.network.LivePayload;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -322,6 +323,13 @@ public class AirHockeyBlockEntity extends BlockEntity implements LivePayload.Liv
             winner = 1;
         } else if (score2 >= WIN_SCORE) {
             winner = 2;
+        }
+
+        if (winner != 0) {
+            UUID w = winner == 1 ? player1 : player2, l = winner == 1 ? player2 : player1;
+            int low = Math.min(score1, score2);
+            if (w != null) Tickets.award(level, pos, level.getPlayerByUUID(w), "hockey", 12 + WIN_SCORE - low, low == 0);
+            if (l != null) Tickets.award(level, pos, level.getPlayerByUUID(l), "hockey", Math.min(5, low), false);
         }
 
         if (level instanceof ServerLevel sl) {

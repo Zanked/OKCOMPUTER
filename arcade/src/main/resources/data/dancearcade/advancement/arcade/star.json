@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "dancearcade:plush_star_cat"
+    },
+    "title": {
+      "translate": "advancement.dancearcade.star"
+    },
+    "description": {
+      "translate": "advancement.dancearcade.star.desc"
+    },
+    "frame": "challenge",
+    "hidden": false
+  },
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dancearcade:plush_star_cat"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "dancearcade:arcade/shop"
+}

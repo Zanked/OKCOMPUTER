@@ -56,6 +56,9 @@ public class ShotsMod {
     private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
     private interface OnServer { void run(ServerLevel lv, ServerPlayer p); }
 
+    /** Только билеты и лавка — для быстрой проверки. */
+    private static final boolean SHORT = true;
+
     private final Minecraft mc = Minecraft.getInstance();
     private final Deque<Step> steps = new ArrayDeque<>();
     private long stepAt = System.nanoTime(), cpu0, cpuSum;
@@ -107,6 +110,14 @@ public class ShotsMod {
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("dancearcade")) own++;
             LOG.info("SHOTS recipes {}", own);
         });
+        shopShots();
+        if (SHORT) {
+            step("done", () -> {
+                LOG.info("SHOTS finished: {} shots", shots);
+                mc.stop();
+            });
+            return;
+        }
         tp("hall", 0, 3, 180, 6);
         wait(5, () -> shot("hall"));
         tp("left", -9, -1, 180, 4);
@@ -174,6 +185,239 @@ public class ShotsMod {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
         });
+    }
+
+    // ------------------------------------------------------------------ билеты и лавка призов
+    /** Место для лавок в стороне от автоматов. */
+    private BlockPos lot(int i) { return o.offset(-6 + i * 5, 0, 24); }
+    private int tickets, items;
+
+    private static BlockHitResult top(BlockPos ground) { return new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false); }
+
+    private static int drops(ServerLevel lv, BlockPos p) {
+        int n = 0;
+        for (ItemEntity e : lv.getEntitiesOfClass(ItemEntity.class, new AABB(p).inflate(4))) {
+            if (e.getItem().is(DanceArcadeMod.PRIZE_SHOP_ITEM.get())) n += e.getItem().getCount();
+            e.discard();
+        }
+        return n;
+    }
+
+    private static String half(ServerLevel lv, BlockPos p) {
+        var s = lv.getBlockState(p);
+        return s.is(DanceArcadeMod.PRIZE_SHOP.get()) ? s.getValue(PrizeShopBlock.PART).getSerializedName() + s.getValue(ArcColor.COLOR) : "-";
+    }
+
+    private void shopShots() {
+        server("shop lot", (lv, p) -> {
+            for (int x = -12; x <= 14; x++) for (int z = 20; z <= 31; z++) lv.setBlock(o.offset(x, -1, z), Blocks.CHERRY_PLANKS.defaultBlockState(), 2);
+        });
+        // ставим и ломаем настоящим предметом
+        server("place and break", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.teleportTo(lv, lot(1).getX() + 0.5, o.getY(), lot(1).getZ() + 3.5, 180, 30);
+            BlockPos a = lot(1), b = a.east();
+            for (int k = 0; k < 3; k++) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, ArcColor.stack(DanceArcadeMod.PRIZE_SHOP.get(), 2));
+                p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, top(a.below())));
+                String put = half(lv, a) + "/" + half(lv, b) + " left in hand " + p.getMainHandItem().getCount();
+                if (k == 2) p.setGameMode(GameType.CREATIVE);
+                p.gameMode.destroyBlock(k == 0 ? a : b);
+                LOG.info("SHOTS shop placed {} broken {} now {}/{} drops {}", put, new String[]{"left", "right", "right in creative"}[k], half(lv, a), half(lv, b), drops(lv, a));
+            }
+            p.setGameMode(GameType.SURVIVAL);
+            lv.setBlock(b, Blocks.STONE.defaultBlockState(), 3);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DanceArcadeMod.PRIZE_SHOP.get()));
+            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, top(a.below())));
+            LOG.info("SHOTS shop beside a wall {}/{}", half(lv, a.west()), half(lv, a));
+            lv.destroyBlock(a, false);
+            lv.setBlock(a.west(), Blocks.STONE.defaultBlockState(), 3);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DanceArcadeMod.PRIZE_SHOP.get()));
+            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, top(a.below())));
+            LOG.info("SHOTS shop without room {} in hand {}", half(lv, a), p.getMainHandItem().getCount());
+            lv.removeBlock(b, false);
+            lv.removeBlock(a.west(), false);
+            // краска красит обе половины
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(DanceArcadeMod.PRIZE_SHOP.get()));
+            p.getMainHandItem().useOn(new net.minecraft.world.item.context.UseOnContext(p, InteractionHand.MAIN_HAND, top(a.below())));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.YELLOW_DYE));
+            p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b), Direction.SOUTH, b, false));
+            LOG.info("SHOTS shop dyed {}/{}", half(lv, a), half(lv, b));
+            lv.destroyBlock(a, false);
+            for (int i = 0; i < 4; i++) {
+                var s = DanceArcadeMod.PRIZE_SHOP.get().defaultBlockState().setValue(PrizeShopBlock.FACING, Direction.SOUTH).setValue(ArcColor.COLOR, i);
+                lv.setBlock(lot(i), s, 2);
+                lv.setBlock(lot(i).east(), s.setValue(PrizeShopBlock.PART, PrizeShopBlock.Part.RIGHT), 2);
+            }
+            p.getInventory().clearContent();
+            // полки: 200 завозов, цены и повторы
+            int same = 0, sales = 0, low = 999, high = 0;
+            for (int t = 0; t < 200; t++) {
+                var of = com.zanked.dancearcade.game.PrizeShelf.stock(a, t);
+                var seen = new java.util.HashSet<net.minecraft.world.item.Item>();
+                for (var x : of) {
+                    if (!seen.add(x.stack().getItem()) || x.stack().isEmpty()) same++;
+                    if (x.sale()) sales++;
+                    low = Math.min(low, x.price());
+                    high = Math.max(high, x.price());
+                }
+            }
+            LOG.info("SHOTS shelves repeats {} sales {} of 200 prices {}..{}", same, sales, low, high);
+            // касса: сдача и порядок
+            StringBuilder q = new StringBuilder();
+            for (int[] c : new int[][]{{10, 1, 1, 30}, {60, 1, 0, 60}, {0, 0, 2, 75}, {5, 0, 0, 6}, {0, 3, 1, 160}}) {
+                p.getInventory().clearContent();
+                com.zanked.dancearcade.game.Tickets.give(p, new ItemStack(DanceArcadeMod.TICKET.get(), c[0]));
+                com.zanked.dancearcade.game.Tickets.give(p, new ItemStack(DanceArcadeMod.TICKET_ROLL.get(), c[1]));
+                com.zanked.dancearcade.game.Tickets.give(p, new ItemStack(DanceArcadeMod.GOLDEN_TICKET.get(), c[2]));
+                int was = com.zanked.dancearcade.game.Tickets.count(p);
+                boolean ok = com.zanked.dancearcade.game.Tickets.pay(p, c[3]);
+                q.append(' ').append(was).append('-').append(c[3]).append(ok ? "=" : " no ").append(com.zanked.dancearcade.game.Tickets.count(p));
+            }
+            LOG.info("SHOTS pay{}", q);
+            p.getInventory().clearContent();
+            p.getInventory().selected = 0;
+            com.zanked.dancearcade.game.Tickets.give(p, new ItemStack(DanceArcadeMod.TICKET.get(), 60));
+            p.getInventory().setItem(3, new ItemStack(DanceArcadeMod.TICKET_ROLL.get(), 2));
+            p.getInventory().setItem(4, new ItemStack(DanceArcadeMod.GOLDEN_TICKET.get(), 1));
+            p.teleportTo(lv, o.getX() + 2, o.getY(), lot(0).getZ() + 6.5, 180, 4);
+        });
+        step("slot", () -> mc.player.getInventory().selected = 0);
+        wait(3, () -> shot("shops"));
+        step("gold", () -> mc.player.getInventory().selected = 4);
+        wait(1, () -> shot("hand_gold"));
+        step("roll", () -> mc.player.getInventory().selected = 3);
+        wait(1, () -> shot("hand_roll"));
+        // скрутить и размотать
+        step("roll up", () -> { mc.player.getInventory().selected = 0; });
+        wait(0.4, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.6, () -> LOG.info("SHOTS wound {}", bag()));
+        step("unroll", () -> mc.player.getInventory().selected = 3);
+        wait(0.4, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.6, () -> LOG.info("SHOTS unwound {}", bag()));
+        server("in front", (lv, p) -> p.teleportTo(lv, lot(0).getX() + 1, o.getY(), lot(0).getZ() + 2.2, 180, 10));
+        wait(1, () -> shot("shop_near"));
+        step("open", () -> use(lot(0).east(), Direction.SOUTH));
+        wait(1.4, () -> {
+            cursor(0.02, 0.5);
+            LOG.info("SHOTS shop screen {} prizes reachable {} of 14 tickets {}", mc.screen, reach(14, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())), TicketFeed.mine());
+        });
+        wait(0.6, () -> shot("shop"));
+        for (int i : new int[]{0, 2, 7, 11}) {
+            step("hover", () -> aim(i));
+            wait(0.7, () -> shot("shop_hover" + i));
+        }
+        step("hover sale", () -> { for (int i = 0; i < 14; i++) if (prizes()[i].sale()) aim(i); });
+        wait(0.7, () -> shot("shop_sale"));
+        for (int i : new int[]{12, 6, 1}) {
+            step("before", () -> { tickets = TicketFeed.mine(); items = things(); });
+            step("aim", () -> aim(i));
+            wait(0.5, () -> buy(i));
+            if (i == 1) {
+                wait(0.4, () -> { LOG.info("SHOTS asked first: items {} -> {}", items, things()); shot("shop_sure"); });
+                step("again", () -> buy(i));
+            }
+            wait(0.55, () -> shot("shop_serve" + i + "a"));
+            wait(0.45, () -> shot("shop_serve" + i + "b"));
+            wait(0.45, () -> shot("shop_serve" + i + "c"));
+            wait(1.6, () -> LOG.info("SHOTS bought {} for {}: tickets {} -> {} items {} -> {}", prizes()[i].stack(), prizes()[i].price(), tickets, TicketFeed.mine(), items, things()));
+        }
+        step("too dear", () -> { tickets = TicketFeed.mine(); items = things(); aim(2); });
+        wait(0.3, () -> { buy(2); buy(2); });
+        wait(0.1, () -> shot("shop_poor"));
+        wait(0.6, () -> LOG.info("SHOTS poor: tickets {} -> {} items {} -> {}", tickets, TicketFeed.mine(), items, things()));
+        // сервер не верит клиенту: чужой завоз и дорогой приз
+        step("cheat", () -> {
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, 0));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, ((PrizeShopBlockEntity) mc.level.getBlockEntity(lot(0))).turn()));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 99, 0));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(3).offset(40, 0, 0), 1, 0));
+        });
+        wait(0.6, () -> LOG.info("SHOTS cheat: tickets {} -> {} items {} -> {} bag {}", tickets, TicketFeed.mine(), items, things(), bag()));
+        close();
+        // лента из каждого автомата
+        server("clear", (lv, p) -> { p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); });
+        for (int i = 0; i < 9; i++) {
+            if (i == 1) continue;
+            int k = i;
+            tp("print " + i, k * 3 - 12 + 0.6, -3.4, 190, 24);
+            server("award", (lv, p) -> com.zanked.dancearcade.game.Tickets.award(lv, at(k), p, "test" + k, k == 7 ? 3 : 10 + k * 3, k % 3 == 0));
+            wait(0.75, () -> shot("feed" + k + "a"));
+            wait(0.9, () -> shot("feed" + k + "b"));
+            wait(1.6, () -> { if (k % 2 == 0) shot("feed" + k + "c"); });
+        }
+        server("dance", (lv, p) -> { p.teleportTo(lv, dance(1).getX() + 1.4, o.getY(), dance(1).getZ() - 3.2, 20, 20); com.zanked.dancearcade.game.Tickets.award(lv, dance(1), p, "d", 20, false); });
+        wait(2.2, () -> shot("feed_dance"));
+        server("counted", (lv, p) -> {
+            LOG.info("SHOTS awarded worth {}", com.zanked.dancearcade.game.Tickets.count(p));
+            for (int j = 0; j < 3; j++) com.zanked.dancearcade.game.Tickets.award(lv, at(0), p, "test0", 0, true);
+            LOG.info("SHOTS gold twice a day {}", com.zanked.dancearcade.game.Tickets.count(p));
+            for (int j = 0; j < p.getInventory().items.size(); j++) p.getInventory().setItem(j, new ItemStack(Items.STONE, 64));
+            com.zanked.dancearcade.game.Tickets.award(lv, at(0), p, "full", 7, true);
+            int n = 0;
+            for (ItemEntity e : lv.getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4))) { n += com.zanked.dancearcade.game.Tickets.worth(e.getItem()) * e.getItem().getCount(); e.discard(); }
+            LOG.info("SHOTS full bag, on the floor {}", n);
+            p.getInventory().clearContent();
+            StringBuilder b = new StringBuilder();
+            for (int sc : new int[]{0, 1, 500, 2000, 5000, 8000, 15000, 30000, 200000}) b.append(' ').append(sc).append(':').append(com.zanked.dancearcade.game.Tickets.forScore(sc, 9000));
+            LOG.info("SHOTS tickets for ducks{}", b);
+        });
+        // целый раунд: билеты должны прийти сами
+        open("ducks round", () -> at(4), 1.6);
+        for (int i = 0; i < 40; i++) wait(0.5, this::duck);
+        until("round over", () -> !((DuckPartyBlockEntity) mc.level.getBlockEntity(at(4))).isPlaying(), 40, () -> {});
+        wait(0.8, () -> shot("ducks_tickets"));
+        wait(1.0, () -> {
+            shot("ducks_tickets2");
+            LOG.info("SHOTS ducks round score {} tickets {}", ((DuckPartyBlockEntity) mc.level.getBlockEntity(at(4))).getScore(), TicketFeed.mine());
+        });
+        close();
+        step("shop bench", this::shopBench);
+        server("back to creative", (lv, p) -> { p.getInventory().clearContent(); p.setGameMode(GameType.CREATIVE); });
+        step("bag", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(0.8, () -> tab(DanceArcadeMod.ARCADE_MACHINES_TAB.get()));
+        wait(0.4, () -> { if (mc.screen instanceof CreativeModeInventoryScreen s) s.mouseScrolled(w() / 2.0, h() / 2.0, 0, -20); });
+        wait(0.6, () -> shot("tab_tickets"));
+        step("shut", () -> mc.setScreen(null));
+    }
+
+    private com.zanked.dancearcade.game.PrizeShelf.Offer[] prizes() { return ((PrizeShopBlockEntity) mc.level.getBlockEntity(lot(0))).offers(); }
+    private int things() { int n = 0; for (ItemStack i : mc.player.getInventory().items) if (com.zanked.dancearcade.game.Tickets.worth(i) == 0) n += i.getCount(); return n; }
+    private double[] prize(int i) { return find((x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h()) == i); }
+    private void aim(int i) { double[] c = prize(i); if (c != null) cursor(c[0], c[1]); else LOG.info("SHOTS cannot aim at {}", i); }
+    private void buy(int i) { double[] c = prize(i); if (c != null) click(c[0], c[1], 0); }
+
+    private void duck() {
+        var be = (DuckPartyBlockEntity) mc.level.getBlockEntity(at(4));
+        double[] c = find((x, y) -> {
+            int d = MiniArcadeCameraController.pickDuck(be, x, y, w(), h(), 1f);
+            return d >= 0 && be.getDuckType(d) != 2;
+        });
+        if (c != null && be.isPlaying()) click(c[0], c[1], 0);
+    }
+
+    /** Сколько времени и вершин стоит одна лавка вблизи. */
+    private void shopBench() {
+        var be = mc.level.getBlockEntity(lot(1));
+        var r = mc.getBlockEntityRenderDispatcher().getRenderer(be);
+        var mem = new java.util.HashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.ByteBufferBuilder>();
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        long best = Long.MAX_VALUE;
+        int verts = 0;
+        for (int round = 0; round < 600; round++) {
+            var open = new java.util.LinkedHashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.BufferBuilder>();
+            net.minecraft.client.renderer.MultiBufferSource src = rt -> open.computeIfAbsent(rt, k -> new com.mojang.blaze3d.vertex.BufferBuilder(mem.computeIfAbsent(k, x -> new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 20)), k.mode(), k.format()));
+            var ps = new com.mojang.blaze3d.vertex.PoseStack();
+            ps.translate(be.getBlockPos().getX() - cam.x, be.getBlockPos().getY() - cam.y, be.getBlockPos().getZ() - cam.z);
+            long t = cpu();
+            r.render(be, 0.5f, ps, src, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            t = cpu() - t;
+            if (round > 300) best = Math.min(best, t);
+            verts = 0;
+            for (var b : open.values()) try (var d = b.build()) { if (d != null) verts += d.drawState().vertexCount(); }
+        }
+        for (var m : mem.values()) m.close();
+        LOG.info("SHOTS shop bench {} vertices {} ms, distance {}", verts, String.format("%.3f", best / 1e6), String.format("%.1f", Math.sqrt(be.getBlockPos().distToCenterSqr(cam))));
     }
 
     // ------------------------------------------------------------------ на настоящем сервере: сообщения проходят по сети

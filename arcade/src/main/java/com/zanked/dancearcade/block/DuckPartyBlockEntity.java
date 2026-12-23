@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -98,6 +99,7 @@ public class DuckPartyBlockEntity extends BlockEntity {
                 be.playing = false;
                 be.finished = true;
                 if (be.score > be.bestScore) be.bestScore = be.score;
+                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "ducks", Tickets.forScore(be.score, 9000), be.score >= 20000);
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.95f, 1.25f);
                     sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.35, pos.getZ() + 0.5, 8, 0.35, 0.25, 0.35, 0.03);

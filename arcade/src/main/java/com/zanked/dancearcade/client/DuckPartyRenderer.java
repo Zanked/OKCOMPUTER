@@ -28,6 +28,10 @@ public class DuckPartyRenderer extends ArcRenderer<DuckPartyBlockEntity> {
         return new Vec3(Mth.cos(a) * 17f * UNIT, (33.4f - t * 4.6f + 3.6f) * UNIT, (-8.6f + t * 7.2f) * UNIT);
     }
 
+    private static final float[] SLOT = {11.6f, 14.1f, 17.2f, 0f, 5f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(DuckPartyBlockEntity be) {
         for (int i = 0; i < DuckPartyBlockEntity.DUCK_COUNT; i++) {

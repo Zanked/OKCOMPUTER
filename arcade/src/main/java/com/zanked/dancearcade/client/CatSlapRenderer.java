@@ -19,6 +19,10 @@ public class CatSlapRenderer extends ArcRenderer<CatSlapBlockEntity> {
         super("catslap", SCALE, 1.1, 2.4);
     }
 
+    private static final float[] SLOT = {2.2f, 8.5f, 15f, 0f, 4.6f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(CatSlapBlockEntity be) {
         // лента едет ровно с той же скоростью, что и рыба на ней

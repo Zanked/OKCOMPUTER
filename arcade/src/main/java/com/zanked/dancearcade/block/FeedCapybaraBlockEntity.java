@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -87,6 +88,7 @@ public class FeedCapybaraBlockEntity extends BlockEntity {
             if (be.timeLeft <= 0) {
                 be.playing = false; be.finished = true;
                 if (be.score > be.bestScore) be.bestScore = be.score;
+                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "capy", Tickets.forScore(be.score, 5000), be.score >= 9000);
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.92f, 1.25f);
                     sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.45, pos.getZ() + 0.5, 10, 0.32, 0.24, 0.32, 0.03);

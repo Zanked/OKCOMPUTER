@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.ParticleTypes;
@@ -196,6 +197,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
             biteShake = 1.0f;
             actionCooldown = 14; // Prevent accidental instant restart on chomp!
             bittenPlayerName = player.getGameProfile().getName();
+            if (countPressed() > TOOTH_COUNT / 2) Tickets.award(level, worldPosition, player, "dino", 1, false);   // утешительный: почти получилось
             if (level instanceof ServerLevel sl) {
                 sl.playSound(null, worldPosition, DanceArcadeMod.DINO_CHOMP.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
                 sl.sendParticles(ParticleTypes.CRIT, worldPosition.getX() + 0.5, worldPosition.getY() + 0.28, worldPosition.getZ() + 0.5, 14, 0.16, 0.12, 0.16, 0.12);
@@ -213,6 +215,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
             }
             if (safePressed >= TOOTH_COUNT - 1) {
                 won = true;
+                Tickets.award(level, worldPosition, player, "dino", 15, true);
                 actionCooldown = 14;
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, worldPosition, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 1.0f, 1.2f);

@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "dancearcade:ticket"
+    },
+    "title": {
+      "translate": "advancement.dancearcade.first_ticket"
+    },
+    "description": {
+      "translate": "advancement.dancearcade.first_ticket.desc"
+    },
+    "frame": "task",
+    "hidden": false,
+    "background": "minecraft:textures/block/purple_concrete.png"
+  },
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dancearcade:ticket"
+          }
+        ]
+      }
+    }
+  }
+}

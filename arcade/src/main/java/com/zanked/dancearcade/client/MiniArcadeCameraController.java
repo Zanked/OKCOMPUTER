@@ -46,11 +46,11 @@ public class MiniArcadeCameraController {
         animPos = activePos;
         activeKind = kind;
         aim = null;
-        Minecraft.getInstance().setScreen(new MiniArcadeScreen(activePos, kind));
+        Minecraft.getInstance().setScreen(kind == ArcadeMiniFocusPayload.KIND_SHOP ? new PrizeShopScreen(activePos) : new MiniArcadeScreen(activePos, kind));
     }
 
     public static void stopFocus(boolean notifyServer) {
-        if (notifyServer && activePos != null) {
+        if (notifyServer && activePos != null && activeKind != ArcadeMiniFocusPayload.KIND_SHOP) {
             PacketDistributor.sendToServer(new ArcadeMiniActionPayload(activePos, ArcadeMiniActionPayload.ACTION_LEAVE, 0f, 0f));
         }
         activePos = null;
@@ -86,11 +86,35 @@ public class MiniArcadeCameraController {
             case ArcadeMiniFocusPayload.KIND_BOXING    -> new double[]{2.10, 1.66, 1.46};
             case ArcadeMiniFocusPayload.KIND_CAT_SLAP  -> new double[]{1.52, 1.38, 0.98};
             case ArcadeMiniFocusPayload.KIND_FEED_CAPY -> new double[]{1.66, 1.42, 1.06};
+            case ArcadeMiniFocusPayload.KIND_SHOP      -> new double[]{2.45, 1.50, 1.16};
             default -> new double[]{1.60, 1.50, 1.10};
         };
     }
 
+    /** Середина автомата по горизонтали: у лавки она на границе двух блоков. */
+    private static Vec3 middle(BlockPos p, Direction facing) {
+        return ArcCam.world(p, facing, activeKind == ArcadeMiniFocusPayload.KIND_SHOP ? 0.5 : 0, 0, 0);
+    }
+
     @Nullable public static BlockPos getActivePos() { return activePos; }
+
+    /** Приз под курсором или -1. */
+    public static int pickPrize(double mouseX, double mouseY, int guiW, int guiH) {
+        if (activePos == null || guiW <= 0 || guiH <= 0 || zoom < 0.95f) return -1;
+        Direction facing = getFacing(activePos);
+        if (facing == null) return -1;
+        int best = -1;
+        double miss = 1.0;
+        for (int i = 0; i < com.zanked.dancearcade.game.PrizeShelf.SIZE; i++) {
+            float room = PrizeShopRenderer.room(i);
+            double m = CAM.miss(activePos, facing, PrizeShopRenderer.slotX(i), PrizeShopRenderer.slotY(i) + 0.02, PrizeShopRenderer.slotZ(i), room * 0.7, 0.17, mouseX, mouseY, guiW, guiH);
+            if (m < miss) {
+                miss = m;
+                best = i;
+            }
+        }
+        return best;
+    }
 
     /** Куда смотрит прицел (в осях модели, в блоках) — за ним поворачиваются бластеры в тире. */
     @Nullable public static Vec3 getAim() { return aim; }
@@ -141,9 +165,10 @@ public class MiniArcadeCameraController {
         if (ease <= 0.001f) return null;
 
         double[] cp = getCamParams(activeKind);
-        double tx = animPos.getX() + 0.5 + facing.getStepX() * cp[0];
+        Vec3 mid = middle(animPos, facing);
+        double tx = mid.x + facing.getStepX() * cp[0];
         double ty = animPos.getY() + cp[1];
-        double tz = animPos.getZ() + 0.5 + facing.getStepZ() * cp[0];
+        double tz = mid.z + facing.getStepZ() * cp[0];
 
         Vec3 pos = new Vec3(Mth.lerp(ease, normalPos.x, tx), Mth.lerp(ease, normalPos.y, ty), Mth.lerp(ease, normalPos.z, tz));
         CAM.setPos(pos);
@@ -160,7 +185,7 @@ public class MiniArcadeCameraController {
         }
         if (activePos != null) {
             double dSq = mc.player.distanceToSqr(activePos.getX() + 0.5, activePos.getY() + 0.5, activePos.getZ() + 0.5);
-            if (getFacing(activePos) == null || dSq > 49.0 || !(mc.screen instanceof MiniArcadeScreen)) {
+            if (getFacing(activePos) == null || dSq > 49.0 || !(mc.screen instanceof MiniArcadeScreen || mc.screen instanceof PrizeShopScreen)) {
                 stopFocus(true);
             }
         }
@@ -187,7 +212,8 @@ public class MiniArcadeCameraController {
         if (ease <= 0.001f) return;
 
         double[] cp = getCamParams(activeKind);
-        double bx = animPos.getX() + 0.5, by = animPos.getY(), bz = animPos.getZ() + 0.5;
+        Vec3 mid = middle(animPos, facing);
+        double bx = mid.x, by = animPos.getY(), bz = mid.z;
         double camX = bx + facing.getStepX() * cp[0], camY = by + cp[1], camZ = bz + facing.getStepZ() * cp[0];
         double dx = bx - camX, dy = (by + cp[2]) - camY, dz = bz - camZ;
         double horiz = Math.sqrt(dx * dx + dz * dz);

@@ -1,0 +1,53 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:prize_shop",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "dancearcade:prize_shop",
+                  "properties": {
+                    "color": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:prize_shop",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "dancearcade:prize_shop",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        },
+        {
+          "condition": "minecraft:block_state_property",
+          "block": "dancearcade:prize_shop",
+          "properties": {
+            "part": "left"
+          }
+        }
+      ]
+    }
+  ]
+}

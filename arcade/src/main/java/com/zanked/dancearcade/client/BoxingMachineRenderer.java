@@ -14,6 +14,10 @@ public class BoxingMachineRenderer extends ArcRenderer<BoxingMachineBlockEntity>
         super("boxing", 0.83f, 1.2, 2.9);
     }
 
+    private static final float[] SLOT = {4.4f, 13.7f, 3f, 5f, 5.6f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(BoxingMachineBlockEntity be) {
         // пружина в правилах уходит до 108 градусов; ниша пускает грушу на 44, дальше она мягко упирается в подушки

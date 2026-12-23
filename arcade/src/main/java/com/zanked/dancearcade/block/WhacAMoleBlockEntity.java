@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -205,6 +206,7 @@ public class WhacAMoleBlockEntity extends BlockEntity {
         if (score > bestScore) bestScore = score;
 
         if (completedRound && level instanceof ServerLevel sl) {
+            Tickets.award(sl, worldPosition, activePlayer == null ? null : sl.getPlayerByUUID(activePlayer), "mole", Tickets.forScore(score, 6000), score >= 15000);
             sl.playSound(null, worldPosition, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 1.0f, 1.3f);
             sl.sendParticles(ParticleTypes.HEART, worldPosition.getX() + 0.5, worldPosition.getY() + 1.25, worldPosition.getZ() + 0.5, 10, 0.35, 0.25, 0.35, 0.03);
         }

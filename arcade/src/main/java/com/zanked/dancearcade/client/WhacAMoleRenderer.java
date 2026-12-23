@@ -32,6 +32,10 @@ public class WhacAMoleRenderer extends ArcRenderer<WhacAMoleBlockEntity> {
     public static float holeY(int i) { return HOLE[i][1] * UNIT; }
     public static float holeZ(int i) { return HOLE[i][2] * UNIT; }
 
+    private static final float[] SLOT = {0.6f, 7.7f, 19f, 0f, 6f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(WhacAMoleBlockEntity be) {
         boolean mine = be.getBlockPos().equals(MoleCameraController.getActivePos());

@@ -1,0 +1,112 @@
+{
+  "variants": {
+    "color=0,facing=south,part=left": {
+      "model": "dancearcade:block/prize_shop_0"
+    },
+    "color=0,facing=south,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=0,facing=west,part=left": {
+      "model": "dancearcade:block/prize_shop_0",
+      "y": 90
+    },
+    "color=0,facing=west,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=0,facing=north,part=left": {
+      "model": "dancearcade:block/prize_shop_0",
+      "y": 180
+    },
+    "color=0,facing=north,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=0,facing=east,part=left": {
+      "model": "dancearcade:block/prize_shop_0",
+      "y": 270
+    },
+    "color=0,facing=east,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=1,facing=south,part=left": {
+      "model": "dancearcade:block/prize_shop_1"
+    },
+    "color=1,facing=south,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=1,facing=west,part=left": {
+      "model": "dancearcade:block/prize_shop_1",
+      "y": 90
+    },
+    "color=1,facing=west,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=1,facing=north,part=left": {
+      "model": "dancearcade:block/prize_shop_1",
+      "y": 180
+    },
+    "color=1,facing=north,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=1,facing=east,part=left": {
+      "model": "dancearcade:block/prize_shop_1",
+      "y": 270
+    },
+    "color=1,facing=east,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=2,facing=south,part=left": {
+      "model": "dancearcade:block/prize_shop_2"
+    },
+    "color=2,facing=south,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=2,facing=west,part=left": {
+      "model": "dancearcade:block/prize_shop_2",
+      "y": 90
+    },
+    "color=2,facing=west,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=2,facing=north,part=left": {
+      "model": "dancearcade:block/prize_shop_2",
+      "y": 180
+    },
+    "color=2,facing=north,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=2,facing=east,part=left": {
+      "model": "dancearcade:block/prize_shop_2",
+      "y": 270
+    },
+    "color=2,facing=east,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=3,facing=south,part=left": {
+      "model": "dancearcade:block/prize_shop_3"
+    },
+    "color=3,facing=south,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=3,facing=west,part=left": {
+      "model": "dancearcade:block/prize_shop_3",
+      "y": 90
+    },
+    "color=3,facing=west,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=3,facing=north,part=left": {
+      "model": "dancearcade:block/prize_shop_3",
+      "y": 180
+    },
+    "color=3,facing=north,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    },
+    "color=3,facing=east,part=left": {
+      "model": "dancearcade:block/prize_shop_3",
+      "y": 270
+    },
+    "color=3,facing=east,part=right": {
+      "model": "dancearcade:block/prize_shop_side"
+    }
+  }
+}

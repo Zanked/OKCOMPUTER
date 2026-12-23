@@ -15,6 +15,10 @@ public class FeedCapybaraRenderer extends ArcRenderer<FeedCapybaraBlockEntity> {
         super("capy", 0.80f, 1.1, 2.4);
     }
 
+    private static final float[] SLOT = {5.4f, 8.1f, 15f, 0f, 6f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(FeedCapybaraBlockEntity be) {
         float open = be.getJawOpen(pt), hop = be.getHappyBounce(pt) * 1.6f * Math.abs(Mth.sin(time * 0.9f));

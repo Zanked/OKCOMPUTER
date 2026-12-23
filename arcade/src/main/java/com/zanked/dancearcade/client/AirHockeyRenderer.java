@@ -20,6 +20,10 @@ public class AirHockeyRenderer extends ArcRenderer<AirHockeyBlockEntity> {
         super("hockey", SCALE, 1.4, 2.0);
     }
 
+    private static final float[] SLOT = {4.6f, 6.5f, 24.9f, 0f, 3.4f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(AirHockeyBlockEntity be) {
         int side = be.getBlockPos().equals(AirHockeyCameraController.getActivePos()) ? AirHockeyCameraController.getLocalSide() : 0;

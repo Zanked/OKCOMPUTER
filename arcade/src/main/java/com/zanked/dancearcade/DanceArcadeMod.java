@@ -21,6 +21,8 @@ import com.zanked.dancearcade.block.CottonCandyMachineBlock;
 import com.zanked.dancearcade.block.CottonCandyMachineBlockEntity;
 import com.zanked.dancearcade.block.DinoDentistBlock;
 import com.zanked.dancearcade.block.DinoDentistBlockEntity;
+import com.zanked.dancearcade.block.PrizeShopBlock;
+import com.zanked.dancearcade.block.PrizeShopBlockEntity;
 import com.zanked.dancearcade.block.WhacAMoleBlock;
 import com.zanked.dancearcade.block.WhacAMoleBlockEntity;
 import com.zanked.dancearcade.client.AirHockeyRenderer;
@@ -36,6 +38,8 @@ import com.zanked.dancearcade.client.DinoDentistRenderer;
 import com.zanked.dancearcade.client.SoapBubbleRenderer;
 import com.zanked.dancearcade.client.ToyRenderer;
 import com.zanked.dancearcade.client.WhacAMoleRenderer;
+import com.zanked.dancearcade.client.MiniArcadeCameraController;
+import com.zanked.dancearcade.client.PrizeShopRenderer;
 import com.zanked.dancearcade.entity.SoapBubbleEntity;
 import com.zanked.dancearcade.client.arc.ArcMesh;
 import com.zanked.dancearcade.client.arc.ArcModel;
@@ -57,6 +61,7 @@ import com.zanked.dancearcade.item.KineticSandItem;
 import com.zanked.dancearcade.item.PlushieToyItem;
 import com.zanked.dancearcade.item.SlimeJarItem;
 import com.zanked.dancearcade.item.TamagotchiItem;
+import com.zanked.dancearcade.item.TicketItem;
 import com.zanked.dancearcade.item.WaterRingGameItem;
 import com.zanked.dancearcade.network.AirHockeyActionPayload;
 import com.zanked.dancearcade.network.AirHockeyFocusPayload;
@@ -70,6 +75,8 @@ import com.zanked.dancearcade.network.DinoActionPayload;
 import com.zanked.dancearcade.network.DinoFocusPayload;
 import com.zanked.dancearcade.network.MoleActionPayload;
 import com.zanked.dancearcade.network.MoleFocusPayload;
+import com.zanked.dancearcade.network.ShopBuyPayload;
+import com.zanked.dancearcade.network.TicketPayload;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -164,6 +171,8 @@ public class DanceArcadeMod {
     public static final DeferredBlock<Block> CAT_SLAP = BLOCKS.register("cat_slap", () -> new CatSlapBlock(arcadeProps()));
     public static final DeferredBlock<Block> FEED_CAPYBARA = BLOCKS.register("feed_capybara", () -> new FeedCapybaraBlock(arcadeProps()));
 
+    public static final DeferredBlock<Block> PRIZE_SHOP = BLOCKS.register("prize_shop", () -> new PrizeShopBlock(arcadeProps().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+
     // Block Items
     public static final DeferredItem<BlockItem> ARCADE_MACHINE_ITEM = ITEMS.registerSimpleBlockItem("arcade_machine", ARCADE_MACHINE);
     public static final DeferredItem<BlockItem> ARCADE_MACHINE_CYAN_ITEM = ITEMS.registerSimpleBlockItem("arcade_machine_cyan", ARCADE_MACHINE_CYAN);
@@ -183,6 +192,13 @@ public class DanceArcadeMod {
     public static final DeferredItem<BlockItem> BOXING_MACHINE_ITEM = ITEMS.register("boxing_machine", () -> new ArcMachineItem(BOXING_MACHINE.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> CAT_SLAP_ITEM = ITEMS.register("cat_slap", () -> new ArcMachineItem(CAT_SLAP.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> FEED_CAPYBARA_ITEM = ITEMS.register("feed_capybara", () -> new ArcMachineItem(FEED_CAPYBARA.get(), new Item.Properties()));
+
+    public static final DeferredItem<BlockItem> PRIZE_SHOP_ITEM = ITEMS.register("prize_shop", () -> new ArcMachineItem(PRIZE_SHOP.get(), new Item.Properties()));
+
+    // Билеты
+    public static final DeferredItem<Item> TICKET = ITEMS.register("ticket", () -> new TicketItem(TicketItem.Kind.SINGLE, new Item.Properties()));
+    public static final DeferredItem<Item> TICKET_ROLL = ITEMS.register("ticket_roll", () -> new TicketItem(TicketItem.Kind.ROLL, new Item.Properties()));
+    public static final DeferredItem<Item> GOLDEN_TICKET = ITEMS.register("golden_ticket", () -> new TicketItem(TicketItem.Kind.GOLD, new Item.Properties()));
 
     // New v17 Retro & ASMR Toys + Claw Machine Collectible Plushies!
     public static final DeferredItem<Item> WATER_RING_GAME = ITEMS.register("water_ring_game", () -> new WaterRingGameItem(new Item.Properties()));
@@ -296,6 +312,10 @@ public class DanceArcadeMod {
             BLOCK_ENTITIES.register("feed_capybara", () ->
                     BlockEntityType.Builder.of(FeedCapybaraBlockEntity::new, FEED_CAPYBARA.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PrizeShopBlockEntity>> PRIZE_SHOP_BE =
+            BLOCK_ENTITIES.register("prize_shop", () ->
+                    BlockEntityType.Builder.of(PrizeShopBlockEntity::new, PRIZE_SHOP.get()).build(null));
+
     // Sounds
     public static final DeferredHolder<SoundEvent, SoundEvent> SONG_NEON_PULSE = registerSound("song_neon_pulse");
     public static final DeferredHolder<SoundEvent, SoundEvent> SONG_CYBER_RUSH = registerSound("song_cyber_rush");
@@ -335,6 +355,9 @@ public class DanceArcadeMod {
     public static final DeferredHolder<SoundEvent, SoundEvent> GUMMY_WOBBLE = registerSound("gummy_wobble");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLIME_JAR_OPEN = registerSound("slime_jar_open");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLIME_JAR_STRETCH = registerSound("slime_jar_stretch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TICKET_PRINT = registerSound("ticket_print");
+    public static final DeferredHolder<SoundEvent, SoundEvent> TICKET_EAT = registerSound("ticket_eat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> PRIZE_BELL = registerSound("prize_bell");
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> ARCADE_MACHINES_TAB = CREATIVE_TABS.register("arcade_machines_tab",
             () -> CreativeModeTab.builder()
@@ -358,6 +381,11 @@ public class DanceArcadeMod {
                         // 4. Strength Testers
                         colors(output, KING_HAMMER.get());
                         colors(output, BOXING_MACHINE.get());
+                        // 5. Билеты и лавка призов
+                        colors(output, PRIZE_SHOP.get());
+                        output.accept(TICKET.get());
+                        output.accept(TICKET_ROLL.get());
+                        output.accept(GOLDEN_TICKET.get());
                     })
                     .build());
 
@@ -444,7 +472,7 @@ public class DanceArcadeMod {
     }
 
     private void registerPayloads(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("41");
+        final PayloadRegistrar registrar = event.registrar("43");
         registrar.playToServer(DanceActionPayload.TYPE, DanceActionPayload.STREAM_CODEC, DanceActionPayload::handleOnServer);
         registrar.playToClient(DanceAudioPayload.TYPE, DanceAudioPayload.STREAM_CODEC, DanceAudioPayload::handleOnClient);
         registrar.playToServer(DinoActionPayload.TYPE, DinoActionPayload.STREAM_CODEC, DinoActionPayload::handleOnServer);
@@ -458,6 +486,8 @@ public class DanceArcadeMod {
         registrar.playToClient(LivePayload.TYPE, LivePayload.STREAM_CODEC, LivePayload::handleOnClient);
         registrar.playToServer(ArcadeMiniActionPayload.TYPE, ArcadeMiniActionPayload.STREAM_CODEC, ArcadeMiniActionPayload::handleOnServer);
         registrar.playToClient(ArcadeMiniFocusPayload.TYPE, ArcadeMiniFocusPayload.STREAM_CODEC, ArcadeMiniFocusPayload::handleOnClient);
+        registrar.playToClient(TicketPayload.TYPE, TicketPayload.STREAM_CODEC, TicketPayload::handleOnClient);
+        registrar.playToServer(ShopBuyPayload.TYPE, ShopBuyPayload.STREAM_CODEC, ShopBuyPayload::handleOnServer);
     }
 
     @EventBusSubscriber(modid = MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
@@ -485,6 +515,8 @@ public class DanceArcadeMod {
             event.registerBlockEntityRenderer(BOXING_BE.get(), BoxingMachineRenderer::new);
             event.registerBlockEntityRenderer(CAT_SLAP_BE.get(), CatSlapRenderer::new);
             event.registerBlockEntityRenderer(FEED_CAPYBARA_BE.get(), FeedCapybaraRenderer::new);
+            event.registerBlockEntityRenderer(PRIZE_SHOP_BE.get(), PrizeShopRenderer::new);
+            PrizeShopBlock.open = p -> MiniArcadeCameraController.startFocus(p, ArcadeMiniFocusPayload.KIND_SHOP);
             event.registerEntityRenderer(SOAP_BUBBLE.get(), SoapBubbleRenderer::new);
         }
 

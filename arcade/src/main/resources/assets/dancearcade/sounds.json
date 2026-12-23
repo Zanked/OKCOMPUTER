@@ -245,5 +245,20 @@
       "dancearcade:plush_squeak_2",
       "dancearcade:plush_squeak_3"
     ]
+  },
+  "ticket_print": {
+    "sounds": [
+      "dancearcade:ticket_print"
+    ]
+  },
+  "ticket_eat": {
+    "sounds": [
+      "dancearcade:ticket_eat"
+    ]
+  },
+  "prize_bell": {
+    "sounds": [
+      "dancearcade:prize_bell"
+    ]
   }
 }

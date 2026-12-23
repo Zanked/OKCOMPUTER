@@ -150,6 +150,64 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         return held == stack || ctx.firstPerson() && held.is(stack.getItem()) ? h : null;
     }
 
+    // ------------------------------------------------------------------ на полке лавки
+    private static final java.util.Map<Item, float[]> SIZE = new java.util.IdentityHashMap<>();
+
+    /** Игрушка стоит на полу текущей точки лицом к +Z и целиком помещается в место width x height (в блоках). */
+    public void shelf(ItemStack stack, PoseStack pose, MultiBufferSource buffers, int light, float width, float height) {
+        float[] b = SIZE.computeIfAbsent(stack.getItem(), ToyRenderer::bounds);
+        boolean flat = stack.getItem() instanceof KeycapClickerItem || stack.getItem() instanceof KineticSandItem;
+        float k = Math.min(width / (b[1] - b[0]), height / (b[3] - b[2]));
+        pose.pushPose();
+        pose.scale(k, k, k);
+        if (flat) pose.mulPose(Axis.XP.rotationDegrees(14f));
+        pose.translate(-0.5f - (b[0] + b[1]) / 2f, -0.5f - b[2], -0.5f);
+        renderByItem(stack, ItemDisplayContext.FIXED, pose, buffers, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+    }
+
+    /** Границы игрушки в покое относительно её середины: x от и до, y от и до. */
+    private static float[] bounds(Item item) {
+        float[] b = {9f, -9f, 9f, -9f};
+        if (item instanceof PlushieToyItem p) {
+            add(b, M.PLUSH[Math.floorMod(p.variant, 9)], 0f, 0f, 1.12f);
+            b[2] -= 0.1875f * 1.12f;
+            b[3] -= 0.1875f * 1.12f;
+            return b;
+        }
+        ArcMesh.Part[] a;
+        if (item instanceof FidgetToyItem f) a = switch (f.fidgetType) {
+            case MESH_SLIME -> new ArcMesh.Part[]{M.SLIME};
+            case POP_IT -> new ArcMesh.Part[]{M.POPIT};
+            case TABA_PAW -> new ArcMesh.Part[]{M.PAW};
+            case BUTTER_SQUISHY -> new ArcMesh.Part[]{M.BUTTER};
+            case CHOCOLATE_SQUISHY -> new ArcMesh.Part[]{M.CHOCO};
+        };
+        else if (item instanceof DessertSquishyItem d) a = d.dessertType == DessertSquishyItem.DessertType.CHEESE ? new ArcMesh.Part[]{M.CHEESE} : d.dessertType == DessertSquishyItem.DessertType.OREO ? M.COOKIE : M.MACARON[d.dessertType.id];
+        else if (item instanceof CroissantSquishyItem) a = new ArcMesh.Part[]{M.CROISSANT};
+        else if (item instanceof TamagotchiItem t) a = new ArcMesh.Part[]{M.PET[Math.floorMod(t.variant, 5)]};
+        else if (item instanceof WaterRingGameItem) a = new ArcMesh.Part[]{M.WATER};
+        else if (item instanceof KeycapClickerItem k) a = new ArcMesh.Part[]{M.KEYS[k.isBlack ? 1 : 0]};
+        else if (item instanceof KineticSandItem) a = new ArcMesh.Part[]{M.SAND};
+        else if (item instanceof SlimeJarItem) a = new ArcMesh.Part[]{M.JAR};
+        else if (item instanceof GummyBearItem g) a = new ArcMesh.Part[]{M.GUM[Math.floorMod(g.variant, 4)], M.GUM_JELLY[Math.floorMod(g.variant, 4)]};
+        else if (item instanceof CottonCandyItem c) a = new ArcMesh.Part[]{M.COTTON[Math.floorMod(c.flavor, 4)]};
+        else if (item instanceof BubbleWandItem w) a = new ArcMesh.Part[]{M.WAND[Math.floorMod(w.variant, 4)], M.HEAD[Math.floorMod(w.variant, 4)]};
+        else return new float[]{-0.3f, 0.3f, -0.3f, 0.3f};
+        for (ArcMesh.Part p : a) add(b, p, a[0].px, a[0].py, 1f);
+        return b;
+    }
+
+    private static void add(float[] b, ArcMesh.Part p, float cx, float cy, float k) {
+        for (int i = 0; i < p.pos.length; i += 3) {
+            float x = (p.pos[i] - cx) * k, y = (p.pos[i + 1] - cy) * k;
+            b[0] = Math.min(b[0], x);
+            b[1] = Math.max(b[1], x);
+            b[2] = Math.min(b[2], y);
+            b[3] = Math.max(b[3], y);
+        }
+    }
+
     // ------------------------------------------------------------------ помощники
     private void part(ArcMesh.Part p) { ArcMesh.drawToy(p, ps.last(), vc, light, overlay, 0xFFFFFF, up, cull, null); }
     private void part(ArcMesh.Part p, int li) { ArcMesh.drawToy(p, ps.last(), vc, li, overlay, 0xFFFFFF, up, cull, null); }

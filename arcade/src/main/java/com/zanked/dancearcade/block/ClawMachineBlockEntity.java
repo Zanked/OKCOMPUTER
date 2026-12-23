@@ -3,6 +3,7 @@ package com.zanked.dancearcade.block;
 import net.minecraft.network.FriendlyByteBuf;
 import com.zanked.dancearcade.network.LivePayload;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -222,6 +223,7 @@ public class ClawMachineBlockEntity extends BlockEntity implements LivePayload.L
                     be.willSlip = false;
                     be.lastResult = 2;
                     be.resultTimer = 45;
+                    Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "claw", 2, false);          // выскользнула — обидно, зато билеты
                     level.playSound(null, pos, DanceArcadeMod.HIT_MISS.get(), SoundSource.BLOCKS, 0.55f, 1.15f);
                 }
                 if (be.phaseTick >= 16) {

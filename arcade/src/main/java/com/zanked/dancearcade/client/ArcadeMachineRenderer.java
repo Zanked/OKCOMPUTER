@@ -29,6 +29,10 @@ public class ArcadeMachineRenderer extends ArcRenderer<ArcadeMachineBlockEntity>
         super("dance", 0.82f, 1.7, 2.6);
     }
 
+    private static final float[] SLOT = {0f, 10.2f, 4f, 6.4f, 5.6f};
+
+    @Override protected float[] slot() { return SLOT; }
+
     @Override
     protected void moving(ArcadeMachineBlockEntity be) {
         for (int i = 0; i < 4; i++) {

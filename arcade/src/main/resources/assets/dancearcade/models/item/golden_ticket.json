@@ -1,0 +1,130 @@
+{
+  "loader": "dancearcade:arcade",
+  "mesh": "goldticket",
+  "variant": 0,
+  "textures": {
+    "particle": "dancearcade:block/arc_honey"
+  },
+  "item": true,
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        -32,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        1.199,
+        1.199,
+        1.199
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.0,
+        -0.0
+      ],
+      "scale": [
+        1.025,
+        1.025,
+        1.025
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.5,
+        -0.0
+      ],
+      "scale": [
+        0.401,
+        0.401,
+        0.401
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        4,
+        -28,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.5,
+        -0.0
+      ],
+      "scale": [
+        0.604,
+        0.604,
+        0.604
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        4,
+        -28,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.5,
+        -0.0
+      ],
+      "scale": [
+        0.604,
+        0.604,
+        0.604
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        225,
+        0
+      ],
+      "translation": [
+        -0.0,
+        3.0,
+        0.0
+      ],
+      "scale": [
+        0.494,
+        0.494,
+        0.494
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        225,
+        0
+      ],
+      "translation": [
+        -0.0,
+        3.0,
+        0.0
+      ],
+      "scale": [
+        0.494,
+        0.494,
+        0.494
+      ]
+    }
+  }
+}

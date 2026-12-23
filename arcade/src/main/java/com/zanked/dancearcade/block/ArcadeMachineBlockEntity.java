@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Tickets;
 import com.zanked.dancearcade.game.SongRegistry;
 import com.zanked.dancearcade.network.DanceAudioPayload;
 import net.minecraft.core.BlockPos;
@@ -105,6 +106,10 @@ public class ArcadeMachineBlockEntity extends BlockEntity {
             }
             if (currentBeat >= song.totalBeats()) {
                 Player p = be.activePlayer != null ? level.getPlayerByUUID(be.activePlayer) : null;
+                // какая доля лучшего возможного счёта набрана: у песен разное число нот
+                int n = song.notes().size();
+                float share = be.score / (n * 1000f + 12.5f * n * (n + 1));
+                Tickets.award(level, pos, p, "dance", be.score <= 0 ? 0 : Math.max(1, Math.round(35f * (float) Math.pow(share, 1.3))), share >= 0.9f);
                 be.stopGame(p);
             }
         }

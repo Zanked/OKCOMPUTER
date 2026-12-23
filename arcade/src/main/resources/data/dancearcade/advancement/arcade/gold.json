@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "dancearcade:golden_ticket"
+    },
+    "title": {
+      "translate": "advancement.dancearcade.gold"
+    },
+    "description": {
+      "translate": "advancement.dancearcade.gold.desc"
+    },
+    "frame": "goal",
+    "hidden": false
+  },
+  "criteria": {
+    "got": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "dancearcade:golden_ticket"
+          }
+        ]
+      }
+    }
+  },
+  "parent": "dancearcade:arcade/first_ticket"
+}

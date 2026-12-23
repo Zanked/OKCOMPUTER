@@ -107,7 +107,8 @@ public final class TicketFeed {
         int shown = Math.round(toastCount * ease(t / 26f));
         Component line = Component.translatable("hud.dancearcade.tickets", shown), gold = Component.translatable("hud.dancearcade.gold_ticket");
         int rows = (toastCount > 0 ? 1 : 0) + (toastGold ? 1 : 0), w = Math.max(toastCount > 0 ? mc.font.width(Component.translatable("hud.dancearcade.tickets", toastCount)) : 0, toastGold ? mc.font.width(gold) : 0) + 32, h = rows * 18 + 6;
-        int x = (g.guiWidth() - w) / 2, y = Math.round(46 - (1f - a) * 14);
+        // сбоку от автомата: по центру табличка закрывала бы его экран со счётом
+        int x = Mth.clamp(Math.round(g.guiWidth() * 0.78f - w / 2f), 4, Math.max(4, g.guiWidth() - w - 8)), y = Math.round(g.guiHeight() * 0.36f + (1f - a) * 14);
         g.pose().pushPose();
         g.pose().translate(0, 0, 60);
         int al = Math.round(a * 255);

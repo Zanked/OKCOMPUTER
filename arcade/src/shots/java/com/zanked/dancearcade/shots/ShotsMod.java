@@ -57,7 +57,7 @@ public class ShotsMod {
     private interface OnServer { void run(ServerLevel lv, ServerPlayer p); }
 
     /** Только билеты и лавка — для быстрой проверки. */
-    private static final boolean SHORT = false;
+    private static final boolean SHORT = true;
 
     private final Minecraft mc = Minecraft.getInstance();
     private final Deque<Step> steps = new ArrayDeque<>();

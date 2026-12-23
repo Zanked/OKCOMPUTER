@@ -10,11 +10,11 @@ import net.minecraft.sounds.SoundSource;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Звуки автоматов и банкоматов в несколько шагов: монетка, щелчок кнопки, мотор, лоток. Отложенные звуки идут по тикам сервера;
- * ничего, кроме звука, не откладывается, поэтому выход из игры посреди последовательности ничего не теряет.
+ * Звуки автоматов и банкоматов в несколько шагов: монетка, щелчок кнопки, мотор, лоток. Отложенные дела идут по тикам сервера.
+ * Купленный товар выкатывается, когда долетел до лотка; если мир закрывают раньше, {@link #finish} выкладывает его сразу — ничего не теряется.
  */
 public final class Fx {
-    private record Task(ServerLevel level, long at, Runnable run) {}
+    private record Task(ServerLevel level, long at, Runnable run, boolean must) {}
 
     private static final List<Task> TASKS = new ArrayList<>();
 
@@ -30,12 +30,24 @@ public final class Fx {
         }
     }
 
+    /** Перед сохранением и закрытием мира: всё важное доводится до конца. */
+    public static void finish() {
+        List<Task> left = new ArrayList<>(TASKS);
+        TASKS.clear();
+        for (Task t : left) if (t.must()) t.run().run();
+    }
+
+    /** Отложить важное дело: оно случится, даже если мир закроют раньше срока. */
+    public static void must(ServerLevel level, int ticks, Runnable r) {
+        TASKS.add(new Task(level, level.getServer().getTickCount() + Math.max(1, ticks), r, true));
+    }
+
     public static void clear() {
         TASKS.clear();
     }
 
     private static void later(ServerLevel level, int ticks, Runnable r) {
-        TASKS.add(new Task(level, level.getServer().getTickCount() + Math.max(1, ticks), r));
+        TASKS.add(new Task(level, level.getServer().getTickCount() + Math.max(1, ticks), r, false));
     }
 
     private static void snd(ServerLevel level, BlockPos pos, SoundEvent ev, float vol, float pitch, int delay) {

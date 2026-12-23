@@ -81,6 +81,7 @@ public class Cash {
     public static final DeferredItem<Item> CARD_CLASSIC = card("card_classic");
     public static final DeferredItem<Item> CARD_GOLD = card("card_gold");
     public static final DeferredItem<Item> CARD_BLACK = card("card_black");
+    public static final DeferredItem<Item> CARD_SAKURA = card("card_sakura");
 
     /** Торговые автоматы четырёх расцветок. */
     public static final List<DeferredBlock<VendingBlock>> VENDING = new ArrayList<>();
@@ -138,6 +139,7 @@ public class Cash {
         modBus.addListener(AtmNet::register);
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> AtmServer.forget(e.getEntity().getUUID()));
         NeoForge.EVENT_BUS.addListener(com.cash.bank.Fx::tick);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppingEvent e) -> com.cash.bank.Fx.finish());
         NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> com.cash.bank.Fx.clear());
     }
 }

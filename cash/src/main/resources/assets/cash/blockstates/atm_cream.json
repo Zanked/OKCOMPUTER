@@ -1,32 +1,32 @@
 {
  "variants": {
-  "facing=north,half=lower": {
+  "facing=south,half=lower": {
    "model": "cash:block/atm_cream_lower"
   },
-  "facing=north,half=upper": {
-   "model": "cash:block/atm_cream_upper"
-  },
-  "facing=east,half=lower": {
-   "model": "cash:block/atm_cream_lower",
-   "y": 90
-  },
-  "facing=east,half=upper": {
-   "model": "cash:block/atm_cream_upper",
-   "y": 90
-  },
-  "facing=south,half=lower": {
-   "model": "cash:block/atm_cream_lower",
-   "y": 180
-  },
   "facing=south,half=upper": {
-   "model": "cash:block/atm_cream_upper",
-   "y": 180
+   "model": "cash:block/atm_cream_upper"
   },
   "facing=west,half=lower": {
    "model": "cash:block/atm_cream_lower",
-   "y": 270
+   "y": 90
   },
   "facing=west,half=upper": {
+   "model": "cash:block/atm_cream_upper",
+   "y": 90
+  },
+  "facing=north,half=lower": {
+   "model": "cash:block/atm_cream_lower",
+   "y": 180
+  },
+  "facing=north,half=upper": {
+   "model": "cash:block/atm_cream_upper",
+   "y": 180
+  },
+  "facing=east,half=lower": {
+   "model": "cash:block/atm_cream_lower",
+   "y": 270
+  },
+  "facing=east,half=upper": {
    "model": "cash:block/atm_cream_upper",
    "y": 270
   }

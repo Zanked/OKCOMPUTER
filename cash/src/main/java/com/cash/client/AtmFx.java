@@ -1,5 +1,6 @@
 package com.cash.client;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 
@@ -7,7 +8,9 @@ import net.minecraft.world.item.ItemStack;
 public final class AtmFx {
     public static final float CARD_IN = 0.45F, CARD_OUT = 0.4F, CASH_OUT = 0.3F, CASH_HOLD = 1.6F;
     static BlockPos pos;
-    static ItemStack card = ItemStack.EMPTY, bill = ItemStack.EMPTY;
+    static ItemStack card = ItemStack.EMPTY;
+    /** До трёх верхних купюр из выданной суммы, нижняя первой. */
+    static List<ItemStack> bills = List.of();
     static long cardAt, ejectAt, cashAt;
 
     public static void cardIn(BlockPos p, ItemStack stack) {
@@ -22,9 +25,9 @@ public final class AtmFx {
         if (!card.isEmpty() && ejectAt == 0) ejectAt = System.nanoTime();
     }
 
-    public static void cash(BlockPos p, ItemStack stack) {
+    public static void cash(BlockPos p, List<ItemStack> stacks) {
         pos = p.immutable();
-        bill = stack.copyWithCount(1);
+        bills = List.copyOf(stacks);
         cashAt = System.nanoTime();
     }
 
@@ -48,9 +51,9 @@ public final class AtmFx {
 
     /** Насколько купюра высунулась из щели (0..1), -1 — нет. */
     static float cashOut() {
-        if (bill.isEmpty()) return -1;
+        if (bills.isEmpty()) return -1;
         float s = since(cashAt);
-        if (s > CASH_OUT + CASH_HOLD + 0.25F) { bill = ItemStack.EMPTY; return -1; }
+        if (s > CASH_OUT + CASH_HOLD + 0.25F) { bills = List.of(); return -1; }
         if (s < CASH_OUT) { float t = s / CASH_OUT; return t * t * (3 - 2 * t); }
         if (s < CASH_OUT + CASH_HOLD) return 1;
         float t = (s - CASH_OUT - CASH_HOLD) / 0.25F;
@@ -58,7 +61,7 @@ public final class AtmFx {
     }
 
     static boolean at(BlockPos p) {
-        return pos != null && pos.equals(p);
+        return pos != null && pos.equals(p) && (!card.isEmpty() || !bills.isEmpty());
     }
 
     private AtmFx() {}

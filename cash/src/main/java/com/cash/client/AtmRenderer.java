@@ -3,6 +3,7 @@ package com.cash.client;
 import com.cash.block.AtmBlock;
 import com.cash.block.AtmBlockEntity;
 import com.cash.block.AtmGeo;
+import com.cash.client.mesh.CashMesh;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -10,109 +11,93 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 /**
- * Живой экран банкомата: пока у него стоит свой игрок, кадр интерфейса натягивается на стекло модели (поверх картинки
- * «вставьте карту»). Остальные банкоматы ничего не рисуют — их экран в покое запечён в модель и анимирован текстурой.
+ * Живой экран банкомата: пока у него стоит свой игрок, кадр интерфейса натягивается на стекло модели, карта въезжает в щель,
+ * а купюры выезжают. Остальные банкоматы здесь ничего не рисуют: корпус и экран в покое запечены в чанк.
  */
 public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
-    private static final float CARD_S = 0.24F;
+    /** Единица модели банкомата в блоках (в ней же числа ниже). */
+    private static final float U = AtmGeo.UNIT / 16F;
+    /** Во сколько раз карта и купюра в автомате меньше, чем предмет в руке. */
+    private static final float CARD_S = 0.523F, BILL_S = 0.417F, CARD_HALF = 3.655F, BILL_HALF = 3.6F;
 
     public AtmRenderer(BlockEntityRendererProvider.Context ctx) {}
 
     @Override
+    public boolean shouldRender(AtmBlockEntity be, Vec3 camera) {
+        return AtmView.showing(be.getBlockPos()) || AtmFx.at(be.getBlockPos());
+    }
+
+    @Override
     public void render(AtmBlockEntity be, float partialTick, PoseStack pose, MultiBufferSource buffers, int light, int overlay) {
         var bp = be.getBlockPos();
-        boolean live = AtmView.showing(bp) && AtmLayer.ready();
-        boolean fx = AtmFx.at(bp);
+        boolean live = AtmView.showing(bp) && AtmLayer.ready(), fx = AtmFx.at(bp);
         BlockState state = be.getBlockState();
-        if (!(state.getBlock() instanceof AtmBlock)) return;
-        var camPos = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        boolean near = camPos.distanceToSqr(bp.getX() + 0.5, bp.getY() + 1.4, bp.getZ() + 0.5) < 48 * 48;
-        if (!live && !fx && !near) return;
-        Direction facing = state.getValue(AtmBlock.FACING);
-        int times = Math.floorMod(facing.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);
+        if (!live && !fx || !(state.getBlock() instanceof AtmBlock)) return;
         pose.pushPose();
         pose.translate(0.5F, 0, 0.5F);
-        pose.mulPose(Axis.YP.rotationDegrees(-90F * times));
-        pose.translate(-0.5F, 0, -0.5F);
-        if (fx) effects(be, pose, buffers, light);
-        if (live || near) {
-            pose.pushPose();
-            pose.translate(0, AtmGeo.OY / 16F, AtmGeo.OZ / 16F);
-            pose.mulPose(Axis.XP.rotationDegrees(AtmGeo.TILT));
-            pose.translate(0, -AtmGeo.OY / 16F, -AtmGeo.OZ / 16F);
-            float x0 = AtmGeo.GX0 / 16F, x1 = AtmGeo.GX1 / 16F;
-            float y0 = (AtmGeo.OY + AtmGeo.GT0) / 16F, y1 = (AtmGeo.OY + AtmGeo.GT1) / 16F, z = (AtmGeo.OZ + AtmGeo.GZ - 0.012F) / 16F;
-            if (live) {
-                quad(buffers.getBuffer(RenderType.text(AtmLayer.ID)), pose.last().pose(), LightTexture.FULL_BRIGHT, x0, x1, y0, y1, z, 0, 1, 1, 0);
-            } else {                                                  // экран в покое светится сам, а не темнеет вместе с миром
-                TextureAtlasSprite sp = idle(state);
-                quad(buffers.getBuffer(RenderType.text(InventoryMenu.BLOCK_ATLAS)), pose.last().pose(), LightTexture.FULL_BRIGHT, x0, x1, y0, y1, z,
-                        sp.getU0(), sp.getU1(), sp.getV0(), sp.getV1());
-            }
-            pose.popPose();
+        pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(AtmBlock.FACING).toYRot()));   // лицо модели — к +z
+        if (fx) effects(pose, buffers, light);
+        if (live) {
+            float x = AtmGeo.HALF_W * U, y0 = AtmGeo.Y0 * U, y1 = (AtmGeo.Y0 + AtmGeo.H) * U, z = (AtmGeo.Z + 0.08F) * U;
+            quad(buffers.getBuffer(RenderType.text(AtmLayer.ID)), pose.last().pose(), -x, x, y0, y1, z);
         }
         pose.popPose();
     }
 
-    private static final java.util.Map<net.minecraft.world.level.block.Block, ResourceLocation> IDLE = new java.util.HashMap<>();
-
-    private static TextureAtlasSprite idle(BlockState state) {
-        ResourceLocation id = IDLE.computeIfAbsent(state.getBlock(), b -> {
-            ResourceLocation k = BuiltInRegistries.BLOCK.getKey(b);
-            return ResourceLocation.fromNamespaceAndPath(k.getNamespace(), "block/" + k.getPath() + "_screen");
-        });
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(id);
+    /** Экран лицом к +z, обход против часовой; у буфера кадра строки идут снизу вверх. */
+    private static void quad(VertexConsumer vc, Matrix4f m, float x0, float x1, float y0, float y1, float z) {
+        vc.addVertex(m, x0, y0, z).setColor(255, 255, 255, 255).setUv(0, 0).setLight(LightTexture.FULL_BRIGHT);
+        vc.addVertex(m, x1, y0, z).setColor(255, 255, 255, 255).setUv(1, 0).setLight(LightTexture.FULL_BRIGHT);
+        vc.addVertex(m, x1, y1, z).setColor(255, 255, 255, 255).setUv(1, 1).setLight(LightTexture.FULL_BRIGHT);
+        vc.addVertex(m, x0, y1, z).setColor(255, 255, 255, 255).setUv(0, 1).setLight(LightTexture.FULL_BRIGHT);
     }
 
-    /**
-     * Квад лицом на север (к -z), обход против часовой для зрителя — иначе его отсекает видеокарта. Зритель видит x1 слева:
-     * uL/uR — u у левого/правого края, vT/vB — v сверху/снизу (у буфера кадра строки снизу вверх).
-     */
-    private static void quad(VertexConsumer vc, Matrix4f m, int light, float x0, float x1, float y0, float y1, float z, float uL, float uR, float vT, float vB) {
-        vc.addVertex(m, x1, y0, z).setColor(255, 255, 255, 255).setUv(uL, vB).setLight(light);
-        vc.addVertex(m, x0, y0, z).setColor(255, 255, 255, 255).setUv(uR, vB).setLight(light);
-        vc.addVertex(m, x0, y1, z).setColor(255, 255, 255, 255).setUv(uR, vT).setLight(light);
-        vc.addVertex(m, x1, y1, z).setColor(255, 255, 255, 255).setUv(uL, vT).setLight(light);
+    private static void effects(PoseStack pose, MultiBufferSource buffers, int light) {
+        TextureAtlasSprite tex = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(CashMesh.TEXTURE);
+        float c = AtmFx.cardOut(), b = AtmFx.cashOut();
+        if (c >= 0) {                                                 // карта стоит в щели пульта и уходит вниз
+            pose.pushPose();
+            pose.translate(-8F * U, 36.09F * U, 9.13F * U);
+            pose.mulPose(Axis.XP.rotationDegrees(-5.65F));
+            pose.translate(0, (CARD_HALF - 4.4F + 5.4F * c) * U, 0);
+            item(AtmFx.card, CARD_S, pose, buffers, tex, light);
+            pose.popPose();
+        }
+        if (b > 0) {                                                  // купюры выезжают из окошка веером
+            var bills = AtmFx.bills;
+            for (int i = 0; i < bills.size(); i++) {
+                float out = Math.min(1F, b * 1.25F - (bills.size() - 1 - i) * 0.12F);
+                if (out <= 0) continue;
+                pose.pushPose();
+                pose.translate((-3.6F + (i - 1) * 0.35F) * U, (17.75F + i * 0.3F) * U, 11.3F * U);
+                pose.mulPose(Axis.XP.rotationDegrees(-74F));
+                pose.mulPose(Axis.ZP.rotationDegrees((i - 1) * 2.5F));
+                pose.translate(0, (BILL_HALF + 0.3F - out * (6.3F - i * 0.8F)) * U, 0);
+                item(bills.get(i), BILL_S, pose, buffers, tex, light);
+                pose.popPose();
+            }
+        }
     }
 
-    private static void effects(AtmBlockEntity be, PoseStack pose, MultiBufferSource buffers, int light) {
-        var ir = Minecraft.getInstance().getItemRenderer();
-        float c = AtmFx.cardOut();
-        if (c >= 0) {                                                 // карта лежит плашмя и уходит в щель картридера (+z)
-            pose.pushPose();
-            // карта 8.56 x 5.4 px модели, в масштабе 0.24 — 2.05 x 1.3: уже щели (2.1). Вставлена — торчит 0.15 px.
-            float half = 5.4F * CARD_S / 2;
-            float zc = AtmGeo.READER_Z - 0.15F + half - c * 1.6F;
-            pose.translate(AtmGeo.READER_X / 16F, AtmGeo.READER_Y / 16F, zc / 16F);
-            pose.mulPose(Axis.XP.rotationDegrees(-90));                // лицом вверх, чипом наружу
-            pose.scale(CARD_S, CARD_S, CARD_S);
-            ir.renderStatic(AtmFx.card, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), 0);
-            pose.popPose();
-        }
-        float b = AtmFx.cashOut();
-        if (b > 0) {                                                  // купюра высовывается из щели выдачи (-z)
-            pose.pushPose();
-            float zc = AtmGeo.CASH_Z + 1.06F - b * 2.2F;
-            pose.translate(AtmGeo.CASH_X / 16F, AtmGeo.CASH_Y / 16F, zc / 16F);
-            pose.mulPose(Axis.XP.rotationDegrees(-90));
-            pose.scale(0.33F, 0.33F, 0.33F);
-            ir.renderStatic(AtmFx.bill, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), 0);
-            pose.popPose();
-        }
+    private static void item(ItemStack stack, float s, PoseStack pose, MultiBufferSource buffers, TextureAtlasSprite tex, int light) {
+        pose.scale(s, s, s);
+        pose.translate(0, -0.5F, 0);                                  // у предметов середина на высоте полблока
+        CashMesh.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath())
+                .draw(pose.last(), buffers.getBuffer(Sheets.cutoutBlockSheet()), tex, light, OverlayTexture.NO_OVERLAY);
     }
 
     @Override

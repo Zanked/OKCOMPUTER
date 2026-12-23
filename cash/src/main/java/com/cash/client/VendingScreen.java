@@ -24,13 +24,14 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Витрина торгового автомата: слева сетка товаров, справа выбранный товар, количество, итог и оплата картой или
  * наличными. Админы включают «Настройку»: «+ Из руки» добавляет любой предмет, цену можно вписать до цента.
- * Белый минимализм, как у банкомата; любой текст ужимается или обрезается многоточием и не вылезает за рамки.
+ * Вид как у банкомата: светлая шапка с грушей, рамка цвета автомата; любой текст ужимается или обрезается многоточием и не вылезает за рамки.
  */
 public class VendingScreen extends Screen {
     private static final int W = 300, H = 200;
-    private static final int BG = 0xFFFFFFFF, INK = 0xFF16181D, SUB = 0xFF8B8F98, LINE = 0xFFE7E8EC, KEY = 0xFFF2F3F5, KEY_HV = 0xFFE5E7EB,
-            GOOD = 0xFF2E9E5B, BAD = 0xFFD94A3D;
-    private static final int[] ACCENT = {0xFFB9823A, 0xFFC97F16, 0xFF2F7ED6, 0xFFCF4F7E};
+    private static final int BG = 0xFFFAFAFC, INK = 0xFF2C263E, SUB = 0xFF8C86A0, LINE = 0xFFDEDAE8, KEY = 0xFFF0EEF6, KEY_HV = 0xFFE6E2F0,
+            KEY_LIP = 0xFFD6D1E2, HEAD = 0xFFEEECF4, WHITE = 0xFFFFFFFF, GOOD = 0xFF3FAE72, BAD = 0xFFE2574F;
+    /** Белый, жёлтый, синий и красный автоматы. */
+    private static final int[] ACCENT = {0xFFEE7A64, 0xFFEFA02C, 0xFF4C8AE0, 0xFFE8606E};
     private static final int COLS = 4, TW = 40, TH = 46, GAP = 4;
 
     private record Hit(int x, int y, int w, int h, Runnable act, boolean on) {}
@@ -204,8 +205,11 @@ public class VendingScreen extends Screen {
         mx = mouseX;
         my = mouseY;
         hits.clear();
-        rr(g, x0, y0 + 2, W, H, 6, 0x33000000);
-        rr(g, x0, y0, W, H, 6, BG);
+        rr(g, x0 - 5, y0 - 3, W + 10, H + 10, 9, 0x33000000);
+        rr(g, x0 - 5, y0 - 5, W + 10, H + 10, 9, shade(acc, 0.18F));                // рамка цвета автомата
+        rr(g, x0 - 5, y0 - 5, W + 10, H + 8, 9, acc);
+        rr(g, x0 - 1, y0 - 1, W + 2, H + 2, 6, shade(acc, 0.3F));
+        rr(g, x0, y0, W, H, 5, BG);
         header(g);
         ItemStack hover = grid(g);
         g.fill(x0 + 190, y0 + 34, x0 + 191, y0 + H - 10, LINE);
@@ -220,9 +224,16 @@ public class VendingScreen extends Screen {
         if (!hover.isEmpty()) g.renderTooltip(font, hover, mouseX, mouseY);
     }
 
+    private static final String[] PEAR = {"...o.", "..o..", ".##..", ".###.", "#####", "#####", ".###."};
+
     private void header(GuiGraphics g) {
-        rr(g, x0 + 10, y0 + 9, 10, 10, 3, acc);
-        g.fill(x0 + 13, y0 + 12, x0 + 17, y0 + 16, BG);
+        rr(g, x0, y0, W, 20, 5, HEAD);
+        g.fill(x0, y0 + 10, x0 + W, y0 + 28, HEAD);
+        for (int r = 0; r < PEAR.length; r++)
+            for (int c = 0; c < 5; c++) {
+                char ch = PEAR[r].charAt(c);
+                if (ch != '.') g.fill(x0 + 10 + c * 2, y0 + 7 + r * 2, x0 + 12 + c * 2, y0 + 9 + r * 2, ch == '#' ? acc : 0xFF6EBE6E);
+            }
         String cash = tr("gui.cash.v_cash", MoneyItem.usd(st.wallet()));
         String card = st.balance() >= 0 ? tr("gui.cash.v_card", MoneyItem.usd(st.balance())) : tr("gui.cash.v_no_card_short");
         int rw = Math.max(font.width(cash), font.width(card));
@@ -230,7 +241,7 @@ public class VendingScreen extends Screen {
         txt(g, tr("gui.cash.vending"), x0 + 25, y0 + 10, INK, 0, W - 45 - rw);
         txt(g, cash, x0 + W - 10, y0 + 6, INK, 2, 130);
         txt(g, card, x0 + W - 10, y0 + 16, SUB, 2, 130);
-        g.fill(x0 + 10, y0 + 28, x0 + W - 10, y0 + 29, LINE);
+        g.fill(x0, y0 + 28, x0 + W, y0 + 29, LINE);
     }
 
     /** Сетка товаров; возвращает товар под мышью (для подсказки). */
@@ -246,11 +257,14 @@ public class VendingScreen extends Screen {
             int x = gx + (i % COLS) * (TW + GAP), y = gy + (i / COLS) * (TH + GAP);
             ItemStack s = st.items().get(i);
             boolean hv = hover(x, y, TW, TH), on = i == sel;
-            if (on) { rr(g, x, y, TW, TH, 4, acc); rr(g, x + 1, y + 1, TW - 2, TH - 2, 3, BG); }
-            else rr(g, x, y, TW, TH, 4, hv ? KEY_HV : KEY);
+            if (on) { rr(g, x, y, TW, TH, 4, acc); rr(g, x + 1, y + 1, TW - 2, TH - 2, 3, WHITE); }
+            else {
+                rr(g, x, y + 1, TW, TH, 4, KEY_LIP);
+                rr(g, x, y, TW, TH, 4, hv ? KEY_HV : KEY);
+            }
             g.renderItem(s, x + 12, y + 5);
             g.renderItemDecorations(font, s, x + 12, y + 5);
-            txt(g, MoneyItem.usd(st.prices().get(i)), x + TW / 2, y + 26, INK, 1, TW - 4);
+            price(g, st.prices().get(i), x + TW / 2, y + 26, TW - 4);
             txt(g, s.getHoverName().getString(), x + TW / 2, y + 36, SUB, 1, TW - 4);
             final int k = i;
             hit(x, y, TW, TH, () -> { click(1.4F); select(k); }, true);
@@ -272,6 +286,18 @@ public class VendingScreen extends Screen {
             hit(x, y, TW, TH, () -> { click(1.2F); send(VendNet.ADD, -1, 100); }, true);
         }
         return hover;
+    }
+
+    /** Цена в ячейке: без лишних нулей, а длинная чуть мельче, но всегда целиком. */
+    private void price(GuiGraphics g, long cents, int cx, int y, int maxW) {
+        String s = MoneyItem.format(cents);
+        int w = font.width(s);
+        float k = Math.min(1F, maxW / (float) w);
+        g.pose().pushPose();
+        g.pose().translate(cx - w * k / 2F, y + (1 - k) * 4F, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, s, 0, 0, INK, false);
+        g.pose().popPose();
     }
 
     private void detail(GuiGraphics g) {
@@ -332,8 +358,9 @@ public class VendingScreen extends Screen {
     private void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean on, boolean primary, Runnable act) {
         boolean hv = on && hover(x, y, w, h);
         if (primary) {
-            rr(g, x, y, w, h, 3, !on ? LINE : hv ? shade(acc, 0.12F) : acc);
-            txt(g, label, x + w / 2, y + (h - 8) / 2, on ? BG : SUB, 1, w - 6);
+            rr(g, x, y + 1, w, h, 4, !on ? LINE : shade(acc, 0.24F));
+            rr(g, x, y, w, h, 4, !on ? KEY : hv ? shade(acc, 0.1F) : acc);
+            txt(g, label, x + w / 2, y + (h - 8) / 2, on ? WHITE : SUB, 1, w - 6);
         } else {
             if (hv) rr(g, x, y, w, h, 3, KEY);
             else outline(g, x, y, w, h, LINE);
@@ -348,7 +375,7 @@ public class VendingScreen extends Screen {
         int a = (int) (255 * Math.min(Math.min(1F, age / 150F), age > 2350 ? (2600 - age) / 250F : 1F));
         if (a <= 4) return;
         String s = ellipsize(toast, W - 40);
-        int w = font.width(s) + 22, x = width / 2 - w / 2, y = y0 + H + 6;
+        int w = font.width(s) + 22, x = width / 2 - w / 2, y = y0 + H + 9;
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         rr(g, x, y, w, 17, 4, (a << 24) | (INK & 0xFFFFFF));
@@ -385,7 +412,7 @@ public class VendingScreen extends Screen {
 
     private static void outline(GuiGraphics g, int x, int y, int w, int h, int c) {
         rr(g, x, y, w, h, 4, c);
-        rr(g, x + 1, y + 1, w - 2, h - 2, 3, BG);
+        rr(g, x + 1, y + 1, w - 2, h - 2, 3, WHITE);
     }
 
     /** Текст в одну строку, который всегда влезает: длинное обрезается многоточием. align 0 — слева, 1 — центр, 2 — справа. */

@@ -33,5 +33,9 @@ public final class ClientHooks {
         else if (mc.level != null && s.result() == com.cash.bank.VendNet.R_NONE) mc.setScreen(new VendingScreen(s));
     }
 
+    public static void vendDrop(com.cash.bank.VendNet.Drop d) {
+        VendFx.drop(d.pos(), d.stack(), d.index(), d.count());
+    }
+
     private ClientHooks() {}
 }

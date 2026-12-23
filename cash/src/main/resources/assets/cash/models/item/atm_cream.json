@@ -1,33 +1,28 @@
 {
- "parent": "cash:block/atm_cream_lower",
+ "loader": "cash:mesh",
+ "mesh": "atm",
+ "variant": 3,
+ "icon": true,
+ "textures": {
+  "particle": "cash:block/atm_cream",
+  "screen": "cash:block/atm_cream_screen"
+ },
  "display": {
   "gui": {
    "rotation": [
-    25,
-    210,
+    20,
+    -32,
     0
    ],
    "translation": [
-    0,
-    -4.6,
-    0
+    -0.07,
+    -3.25,
+    -0.0
    ],
    "scale": [
-    0.5,
-    0.5,
-    0.5
-   ]
-  },
-  "ground": {
-   "translation": [
-    0,
-    2,
-    0
-   ],
-   "scale": [
-    0.3,
-    0.3,
-    0.3
+    0.456,
+    0.456,
+    0.456
    ]
   },
   "fixed": {
@@ -37,14 +32,31 @@
     0
    ],
    "translation": [
-    0,
-    -4.5,
-    0
+    -0.0,
+    -3.56,
+    -0.0
    ],
    "scale": [
-    0.5,
-    0.5,
-    0.5
+    0.475,
+    0.475,
+    0.475
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.56,
+    -0.0
+   ],
+   "scale": [
+    0.258,
+    0.258,
+    0.258
    ]
   },
   "head": {
@@ -54,14 +66,48 @@
     0
    ],
    "translation": [
-    0,
-    0,
-    0
+    -0.0,
+    7.74,
+    -0.0
    ],
    "scale": [
-    0.6,
-    0.6,
-    0.6
+    0.568,
+    0.568,
+    0.568
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.05,
+    0.16,
+    0.04
+   ],
+   "scale": [
+    0.312,
+    0.312,
+    0.312
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.05,
+    0.16,
+    0.04
+   ],
+   "scale": [
+    0.312,
+    0.312,
+    0.312
    ]
   },
   "thirdperson_righthand": {
@@ -71,14 +117,14 @@
     0
    ],
    "translation": [
-    0,
-    1.5,
-    1.5
+    -0.04,
+    3.1,
+    -2.14
    ],
    "scale": [
-    0.25,
-    0.25,
-    0.25
+    0.293,
+    0.293,
+    0.293
    ]
   },
   "thirdperson_lefthand": {
@@ -88,48 +134,14 @@
     0
    ],
    "translation": [
-    0,
-    1.5,
-    1.5
+    -0.04,
+    3.1,
+    -2.14
    ],
    "scale": [
-    0.25,
-    0.25,
-    0.25
-   ]
-  },
-  "firstperson_righthand": {
-   "rotation": [
-    0,
-    225,
-    0
-   ],
-   "translation": [
-    0,
-    0,
-    0
-   ],
-   "scale": [
-    0.28,
-    0.28,
-    0.28
-   ]
-  },
-  "firstperson_lefthand": {
-   "rotation": [
-    0,
-    225,
-    0
-   ],
-   "translation": [
-    0,
-    0,
-    0
-   ],
-   "scale": [
-    0.28,
-    0.28,
-    0.28
+    0.293,
+    0.293,
+    0.293
    ]
   }
  }

@@ -12,14 +12,13 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Торговый автомат в два блока высотой, во всю ширину. ПКМ открывает витрину; товары и цены настраивают админы. */
 public class VendingBlock extends TallBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<VendingBlock> CODEC = simpleCodec(VendingBlock::new);
-    private static final VoxelShape LOWER_NORTH = Shapes.or(Block.box(-3.4, 0, 1.0, 19.4, 0.8, 15.5), Block.box(-4, 0.8, 0.7, 20, 16, 15.5));
-    private static final VoxelShape UPPER_NORTH = Block.box(-4, 0, 1.0, 20, 16, 15.5);
+    private static final VoxelShape LOWER_NORTH = Block.box(-3.9, 0, 0.6, 19.9, 16, 15.3);
+    private static final VoxelShape UPPER_NORTH = LOWER_NORTH;
 
     public VendingBlock(Properties props) {
         super(props);

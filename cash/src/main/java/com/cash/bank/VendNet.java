@@ -60,7 +60,17 @@ public final class VendNet {
         @Override public Type<Action> type() { return TYPE; }
     }
 
+    /** Сервер -> все рядом: товар падает с полки в лоток. index — его место на витрине. */
+    public record Drop(BlockPos pos, ItemStack stack, int index, int count) implements CustomPacketPayload {
+        public static final Type<Drop> TYPE = id("vend_drop");
+        public static final StreamCodec<RegistryFriendlyByteBuf, Drop> CODEC = StreamCodec.of((b, v) -> {
+            b.writeBlockPos(v.pos); ItemStack.OPTIONAL_STREAM_CODEC.encode(b, v.stack); b.writeVarInt(v.index); b.writeVarInt(v.count);
+        }, b -> new Drop(b.readBlockPos(), ItemStack.OPTIONAL_STREAM_CODEC.decode(b), b.readVarInt(), b.readVarInt()));
+        @Override public Type<Drop> type() { return TYPE; }
+    }
+
     public static void register(PayloadRegistrar r) {
+        r.playToClient(Drop.TYPE, Drop.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.vendDrop(p)));
         r.playToClient(State.TYPE, State.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.vend(p)));
         r.playToServer(Action.TYPE, Action.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
             if (ctx.player() instanceof ServerPlayer sp) VendServer.handle(sp, p);

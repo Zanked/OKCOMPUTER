@@ -26,7 +26,7 @@
   "gui.cash.v_no_card_short": "No card",
   "gui.cash.v_empty": "The machine is empty",
   "gui.cash.v_pick": "Pick an item on the left",
-  "gui.cash.v_pack": "Per purchase: %s pcs",
+  "gui.cash.v_pack": "Per buy: %s pcs",
   "gui.cash.v_each": "Price: %s",
   "gui.cash.v_total": "Total: %s",
   "gui.cash.v_pay_card": "By card",
@@ -42,10 +42,10 @@
   "gui.cash.v_bad_price": "Invalid price",
   "gui.cash.v_setup": "Setup",
   "gui.cash.v_done": "Done",
-  "gui.cash.v_setup_title": "Shelf setup",
+  "gui.cash.v_setup_title": "Setup",
   "gui.cash.v_setup_hint": "\"+\" adds the item in your hand. Sales go to your account.",
   "gui.cash.v_add": "From hand",
-  "gui.cash.v_price_label": "Price per purchase",
+  "gui.cash.v_price_label": "Price",
   "gui.cash.v_save": "Save",
   "gui.cash.v_remove": "Remove item",
   "gui.cash.h5": "Sale: %s",
@@ -134,5 +134,7 @@
   "tooltip.cash.value": "Value: %s",
   "tooltip.cash.total": "Total: %s",
   "tooltip.cash.card_free": "Not activated: use it at an ATM",
-  "tooltip.cash.card_owner": "Owner: %s"
+  "tooltip.cash.card_owner": "Owner: %s",
+  "item.cash.card_sakura": "Pink Card",
+  "gui.cash.tier3": "Pink"
 }

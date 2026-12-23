@@ -62,7 +62,7 @@ public final class VendServer {
                 }
                 UUID owner = be.owner();
                 if (owner != null && bank.deposit(owner, total)) bank.log(owner, Bank.K_SALE, total, what, level.getDayTime());
-                dispense(p, level, a.pos(), o.stack(), qty);
+                dispense(p, level, a.pos(), o.stack(), qty, a.index());
                 result = VendNet.R_BOUGHT;
                 arg = total;
             }
@@ -95,28 +95,39 @@ public final class VendServer {
         return d != null && d.owner().equals(p.getUUID());
     }
 
-    /** Товар выкатывается из лотка стопками не больше максимального размера стака. */
-    private static void dispense(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack proto, int qty) {
+    /** Сколько тиков товар падает за стеклом, прежде чем выкатиться из лотка (0.45 с, как у клиента). */
+    private static final int FALL_TICKS = 9;
+
+    /** Товар падает в лоток и выкатывается стопками не больше максимального размера стака. */
+    private static void dispense(ServerPlayer p, ServerLevel level, BlockPos pos, ItemStack proto, int qty, int index) {
         BlockState st = level.getBlockState(pos);
         Direction f = st.hasProperty(VendingBlock.FACING) ? st.getValue(VendingBlock.FACING) : Direction.NORTH;
-        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(8.0 / 16, 3.0 / 16, 1.6 / 16, f));
+        // перед лотком; если там стоит блок — у самой заслонки, как раньше
+        BlockPos front = pos.relative(f);
+        double z = level.getBlockState(front).getCollisionShape(level, front).isEmpty() ? -2.6 : 1.6;
+        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(11.6 / 16, 3.2 / 16, z / 16, f));
         long left = (long) proto.getCount() * qty;
         int max = Math.max(1, proto.getMaxStackSize());
-        int spawned = 0;
+        List<ItemStack> out = new ArrayList<>();
         while (left > 0) {
             int n = (int) Math.min(left, max);
             left -= n;
             ItemStack s = proto.copyWithCount(n);
-            if (spawned >= 8) {                                              // слишком много — сразу в инвентарь
+            if (out.size() >= 8) {                                           // слишком много — сразу в инвентарь
                 if (!p.getInventory().add(s)) p.drop(s, false);
                 continue;
             }
-            ItemEntity e = new ItemEntity(level, at.x, at.y, at.z, s);
-            e.setDeltaMovement(f.getStepX() * 0.12, 0.05, f.getStepZ() * 0.12);
-            e.setPickUpDelay(14);
-            level.addFreshEntity(e);
-            spawned++;
+            out.add(s);
         }
+        Fx.must(level, FALL_TICKS, () -> {
+            for (ItemStack s : out) {
+                ItemEntity e = new ItemEntity(level, at.x, at.y, at.z, s);
+                e.setDeltaMovement(f.getStepX() * 0.12, 0.05, f.getStepZ() * 0.12);
+                e.setPickUpDelay(10);
+                level.addFreshEntity(e);
+            }
+        });
+        PacketDistributor.sendToPlayersTrackingChunk(level, new net.minecraft.world.level.ChunkPos(pos), new VendNet.Drop(pos, proto.copyWithCount(1), index, qty));
         Fx.vendBuy(level, pos);
     }
 

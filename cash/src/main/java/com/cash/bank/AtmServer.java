@@ -159,7 +159,7 @@ public final class AtmServer {
         int status = status(p, card);
         if (status == AtmNet.NEED_PIN && SESSIONS.containsKey(id)) status = AtmNet.OK;
         CardData d = card.isEmpty() ? null : card.get(Cash.CARD_DATA.get());
-        int tier = card.getItem() == Cash.CARD_GOLD.get() ? 1 : card.getItem() == Cash.CARD_BLACK.get() ? 2 : 0;
+        int tier = card.getItem() == Cash.CARD_GOLD.get() ? 1 : card.getItem() == Cash.CARD_BLACK.get() ? 2 : card.getItem() == Cash.CARD_SAKURA.get() ? 3 : 0;
         long left = status == AtmNet.LOCKED ? Math.max(1, (LOCKED_UNTIL.getOrDefault(id, 0L) - p.serverLevel().getGameTime() + 19) / 20) : 0;
         PacketDistributor.sendToPlayer(p, new AtmNet.State(status, status == AtmNet.OK ? bank.balance(id) : 0, wallet(p),
                 d == null ? "" : d.name(), tier, d == null ? 0 : d.last4(), bank.hasPin(id), result, result == AtmNet.R_NONE && left > 0 ? left : arg, (int) left));

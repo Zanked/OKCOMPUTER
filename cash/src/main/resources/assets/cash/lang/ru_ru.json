@@ -42,7 +42,7 @@
   "gui.cash.v_bad_price": "Неверная цена",
   "gui.cash.v_setup": "Настройка",
   "gui.cash.v_done": "Готово",
-  "gui.cash.v_setup_title": "Настройка витрины",
+  "gui.cash.v_setup_title": "Настройка",
   "gui.cash.v_setup_hint": "«+» — предмет из руки. Выручка идёт на ваш счёт.",
   "gui.cash.v_add": "Из руки",
   "gui.cash.v_price_label": "Цена за покупку",
@@ -73,7 +73,7 @@
   "gui.cash.foreign": "Эта карта привязана к игроку %s. Вставьте свою.",
   "gui.cash.locked_title": "Карта заблокирована",
   "gui.cash.locked": "Слишком много неверных PIN-кодов. Подождите %s с или сбросьте PIN.",
-  "gui.cash.balance": "Баланс",
+  "gui.cash.balance": "На счёте",
   "gui.cash.cash_on_hand": "Наличные: %s",
   "gui.cash.recent": "Недавние",
   "gui.cash.empty": "Пока пусто",
@@ -107,7 +107,7 @@
   "gui.cash.s1": "Снятие",
   "gui.cash.when": "День %s, %s",
   "gui.cash.r_deposit": "Внесено %s",
-  "gui.cash.r_withdraw": "Заберите наличные: %s",
+  "gui.cash.r_withdraw": "Заберите %s",
   "gui.cash.r_sent": "Отправлено %s",
   "gui.cash.r_bad_pin": "Неверный PIN-код",
   "gui.cash.r_no_funds": "Недостаточно средств",
@@ -134,5 +134,7 @@
   "tooltip.cash.value": "Номинал: %s",
   "tooltip.cash.total": "Всего: %s",
   "tooltip.cash.card_free": "Не активирована: вставьте в банкомат",
-  "tooltip.cash.card_owner": "Владелец: %s"
+  "tooltip.cash.card_owner": "Владелец: %s",
+  "item.cash.card_sakura": "Розовая карта",
+  "gui.cash.tier3": "Розовая"
 }

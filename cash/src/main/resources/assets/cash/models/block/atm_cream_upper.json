@@ -1,5 +1,10 @@
 {
+ "loader": "cash:mesh",
+ "mesh": "atm",
+ "variant": 3,
+ "half": "upper",
  "textures": {
-  "particle": "cash:block/atm_cream"
+  "particle": "cash:block/atm_cream",
+  "screen": "cash:block/atm_cream_screen"
  }
 }

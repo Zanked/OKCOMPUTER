@@ -508,6 +508,9 @@ public class ShotsMod {
         });
         wait(3, () -> { mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false); mc.options.hideGui = true; });
         wait(0.5, () -> shot("frames_left"));
+        step("wall", () -> LOG.info("SHOTS wall on client {} floor {} sections {}", mc.level.getBlockState(o.offset(63, 1, 0)), mc.level.getBlockState(o.offset(63, -1, 3)), mc.levelRenderer.countRenderedSections()));
+        step("reload", () -> mc.levelRenderer.allChanged());
+        wait(4, () -> shot("frames_reload"));
         step("move", () -> mc.player.setPos(o.getX() + 60 + 7.8, o.getY(), o.getZ() + 3.6));
         wait(0.8, () -> { shot("frames_right"); mc.options.hideGui = false; });
         step("bench", () -> { toyBench(net.minecraft.world.item.ItemDisplayContext.GUI); toyBench(net.minecraft.world.item.ItemDisplayContext.FIXED); });

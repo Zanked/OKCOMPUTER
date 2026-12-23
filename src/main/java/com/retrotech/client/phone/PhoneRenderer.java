@@ -93,7 +93,7 @@ public final class PhoneRenderer extends BlockEntityWithoutLevelRenderer {
         }
         pose.popPose();
         // ладонь под нижним углом корпуса, рука уходит вниз-вправо по диагонали — как держат телефон
-        var grip = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0.2F * side, -0.42F, 0.04F);
+        var grip = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0.2F * side, -0.46F, -0.07F);
         var center = com.retrotech.client.camera.Hands.at(x, y, z, rx, ry, 0, sc, 0, 0.1F, 0.3F);
         var dir = new org.joml.Vector3f(lerp(r, -0.4F, -0.35F) * side, lerp(r, 0.8F, 0.85F), lerp(r, -0.45F, -0.4F));
         com.retrotech.client.camera.Hands.arm(pose, buffers, light, side > 0, grip, dir, center);

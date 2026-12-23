@@ -28,10 +28,10 @@ import org.lwjgl.glfw.GLFW;
  */
 public class VendingScreen extends Screen {
     private static final int W = 300, H = 200;
-    private static final int BG = 0xFFFAFAFC, INK = 0xFF2C263E, SUB = 0xFF8C86A0, LINE = 0xFFDEDAE8, KEY = 0xFFF0EEF6, KEY_HV = 0xFFE6E2F0,
-            KEY_LIP = 0xFFD6D1E2, HEAD = 0xFFEEECF4, WHITE = 0xFFFFFFFF, GOOD = 0xFF3FAE72, BAD = 0xFFE2574F;
-    /** Белый, жёлтый, синий и красный автоматы. */
-    private static final int[] ACCENT = {0xFFEE7A64, 0xFFEFA02C, 0xFF4C8AE0, 0xFFE8606E};
+    private static final int BG = 0xFFFAF3E0, INK = 0xFF422E24, SUB = 0xFF8A7050, LINE = 0xFFDCC79C, KEY = 0xFFF2E6C8, KEY_HV = 0xFFEADAB2,
+            KEY_LIP = 0xFFD0B98A, HEAD = 0xFFECDEBE, WHITE = 0xFFFFFBF0, GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F;
+    /** Белый, жёлтый, синий, красный и мятный автоматы. */
+    private static final int[] ACCENT = {0xFFC4563E, 0xFFD6892E, 0xFF4A7FB4, 0xFFC23F38, 0xFF3F9484};
     private static final int COLS = 4, TW = 40, TH = 46, GAP = 4;
 
     private record Hit(int x, int y, int w, int h, Runnable act, boolean on) {}
@@ -232,7 +232,7 @@ public class VendingScreen extends Screen {
         for (int r = 0; r < PEAR.length; r++)
             for (int c = 0; c < 5; c++) {
                 char ch = PEAR[r].charAt(c);
-                if (ch != '.') g.fill(x0 + 10 + c * 2, y0 + 7 + r * 2, x0 + 12 + c * 2, y0 + 9 + r * 2, ch == '#' ? acc : 0xFF6EBE6E);
+                if (ch != '.') g.fill(x0 + 10 + c * 2, y0 + 7 + r * 2, x0 + 12 + c * 2, y0 + 9 + r * 2, ch == '#' ? acc : 0xFF60904E);
             }
         String cash = tr("gui.cash.v_cash", MoneyItem.usd(st.wallet()));
         String card = st.balance() >= 0 ? tr("gui.cash.v_card", MoneyItem.usd(st.balance())) : tr("gui.cash.v_no_card_short");
@@ -270,7 +270,7 @@ public class VendingScreen extends Screen {
             hit(x, y, TW, TH, () -> { click(1.4F); select(k); }, true);
             if (edit) {                                                          // крестик: убрать товар
                 boolean xh = hover(x + TW - 10, y, 10, 10);
-                rr(g, x + TW - 10, y + 1, 9, 9, 4, xh ? BAD : 0xFFF6D5D2);
+                rr(g, x + TW - 10, y + 1, 9, 9, 4, xh ? BAD : 0xFFF2CDBE);
                 g.drawString(font, "\u00d7", x + TW - 8, y + 1, xh ? BG : BAD, false);
                 final int kk = i;
                 hit(x + TW - 10, y, 10, 10, () -> { click(0.8F); send(VendNet.REMOVE, kk, 0); }, true);
@@ -310,7 +310,7 @@ public class VendingScreen extends Screen {
         long p = st.prices().get(sel);
         g.pose().pushPose();
         g.pose().translate(cx - 16, y0 + 36, 0);
-        g.pose().scale(2, 2, 1);
+        g.pose().scale(2, 2, 2);
         g.renderItem(s, 0, 0);
         g.pose().popPose();
         int lines = wrapC(g, s.getHoverName().getString(), cx, y0 + 74, pw, INK, 2);
@@ -399,7 +399,7 @@ public class VendingScreen extends Screen {
     }
 
     private static void rr(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
-        r = Math.min(r, Math.min(w, h) / 2);
+        r = Math.min(Math.min(r, 2), Math.min(w, h) / 2);                    // углы почти прямые, как у клавиш автоматов
         if (r <= 0) { g.fill(x, y, x + w, y + h, c); return; }
         g.fill(x, y + r, x + w, y + h - r, c);
         for (int i = 0; i < r; i++) {

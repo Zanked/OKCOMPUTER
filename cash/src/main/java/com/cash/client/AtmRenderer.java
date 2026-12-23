@@ -32,7 +32,7 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
     /** Единица модели банкомата в блоках (в ней же числа ниже). */
     private static final float U = AtmGeo.UNIT / 16F;
     /** Во сколько раз карта и купюра в автомате меньше, чем предмет в руке. */
-    private static final float CARD_S = 0.523F, BILL_S = 0.417F, CARD_HALF = 3.655F, BILL_HALF = 3.6F;
+    private static final float CARD_S = 0.52F, BILL_S = 0.4F, CARD_HALF = 2.82F, BILL_HALF = 2.68F;
 
     public AtmRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -52,7 +52,9 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(AtmBlock.FACING).toYRot()));   // лицо модели — к +z
         if (fx) effects(pose, buffers, light);
         if (live) {
-            float x = AtmGeo.HALF_W * U, y0 = AtmGeo.Y0 * U, y1 = (AtmGeo.Y0 + AtmGeo.H) * U, z = (AtmGeo.Z + 0.08F) * U;
+            float x = AtmGeo.HALF_W * U, y0 = AtmGeo.Y0 * U, y1 = (AtmGeo.Y0 + AtmGeo.H) * U, z = 0.2F * U;
+            pose.translate(0, AtmGeo.BASE_Y * U, AtmGeo.BASE_Z * U);
+            pose.mulPose(Axis.XP.rotationDegrees(-AtmGeo.TILT));
             quad(buffers.getBuffer(RenderType.text(AtmLayer.ID)), pose.last().pose(), -x, x, y0, y1, z);
         }
         pose.popPose();
@@ -71,9 +73,9 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
         float c = AtmFx.cardOut(), b = AtmFx.cashOut();
         if (c >= 0) {                                                 // карта стоит в щели пульта и уходит вниз
             pose.pushPose();
-            pose.translate(-8F * U, 36.09F * U, 9.13F * U);
-            pose.mulPose(Axis.XP.rotationDegrees(-5.65F));
-            pose.translate(0, (CARD_HALF - 4.4F + 5.4F * c) * U, 0);
+            pose.translate(-6F * U, 29.4F * U, 8.3F * U);
+            pose.mulPose(Axis.XP.rotationDegrees(12F));
+            pose.translate(0, (CARD_HALF - 3.6F + 4.4F * c) * U, 0);
             item(AtmFx.card, CARD_S, pose, buffers, tex, light);
             pose.popPose();
         }
@@ -83,10 +85,10 @@ public class AtmRenderer implements BlockEntityRenderer<AtmBlockEntity> {
                 float out = Math.min(1F, b * 1.25F - (bills.size() - 1 - i) * 0.12F);
                 if (out <= 0) continue;
                 pose.pushPose();
-                pose.translate((-3.6F + (i - 1) * 0.35F) * U, (17.75F + i * 0.3F) * U, 11.3F * U);
-                pose.mulPose(Axis.XP.rotationDegrees(-74F));
+                pose.translate((-2.5F + (i - 1) * 0.3F) * U, (13.1F + i * 0.35F) * U, 8F * U);
+                pose.mulPose(Axis.XP.rotationDegrees(-81F));
                 pose.mulPose(Axis.ZP.rotationDegrees((i - 1) * 2.5F));
-                pose.translate(0, (BILL_HALF + 0.3F - out * (6.3F - i * 0.8F)) * U, 0);
+                pose.translate(0, (BILL_HALF + 0.3F - out * (4.6F - i * 0.7F)) * U, 0);
                 item(bills.get(i), BILL_S, pose, buffers, tex, light);
                 pose.popPose();
             }

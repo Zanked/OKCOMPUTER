@@ -35,14 +35,14 @@ import org.lwjgl.glfw.GLFW;
  */
 public class AtmScreen extends Screen {
     private static final int W = AtmLayer.W, H = AtmLayer.H;
-    private static final int BG = 0xFFFAFAFC, INK = 0xFF2C263E, SUB = 0xFF8C86A0, LINE = 0xFFDEDAE8, KEY = 0xFFF0EEF6, KEY_HV = 0xFFE6E2F0,
-            KEY_DN = 0xFFD8D3E6, KEY_LIP = 0xFFD6D1E2, BAR = 0xFFEEECF4, WHITE = 0xFFFFFFFF, GOOD = 0xFF3FAE72, BAD = 0xFFE2574F;
-    /** Главный цвет — как подсветка корпуса: кремовый, медовый, небесный, сакура. */
-    private static final int[] ACCENT = {0xFFEE7A64, 0xFFF0744A, 0xFF548EF0, 0xFFF06AA2};
-    private static final int[] DEPOSIT_C = {0xFF5FB4EA, 0xFF5FB4EA, 0xFF4DBB88, 0xFF5FB4EA};
-    private static final int SEND_C = 0xFFEFA936;
+    private static final int BG = 0xFFFAF3E0, INK = 0xFF422E24, SUB = 0xFF8A7050, LINE = 0xFFDCC79C, KEY = 0xFFF2E6C8, KEY_HV = 0xFFEADAB2,
+            KEY_DN = 0xFFDCC896, KEY_LIP = 0xFFD0B98A, BAR = 0xFFECDEBE, WHITE = 0xFFFFFBF0, GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F;
+    /** Главный цвет — как подсветка корпуса: кремовый, медовый, небесный, сакура, мятный. */
+    private static final int[] ACCENT = {0xFFC4563E, 0xFFD66832, 0xFF3A6EAA, 0xFFBE3E52, 0xFFCE4A42};
+    private static final int[] DEPOSIT_C = {0xFF5C94AE, 0xFF5C94AE, 0xFF4E9A78, 0xFF5C94AE, 0xFF4E9A86};
+    private static final int SEND_C = 0xFFD99A34;
     /** Карты: обычная, золотая, чёрная, розовая. */
-    private static final int[] CARD_C = {0xFF5CA4F0, 0xFFF2BC44, 0xFF343042, 0xFFFA96BA};
+    private static final int[] CARD_C = {0xFF609ED6, 0xFFF0BC50, 0xFF403636, 0xFFEE92A2};
     private static final int BARS = 9;
     private static final long[] QUICK = {20, 50, 100, 500};
     private static final long MAX_WITHDRAW = 10_000, MAX_SEND = 100_000;          // в долларах, как на сервере
@@ -436,7 +436,7 @@ public class AtmScreen extends Screen {
         int a = (int) (alpha * 255) << 24;
         g.pose().pushPose();
         g.pose().translate(0, 0, 450);
-        pear(g, W / 2 - 10, 52, 4, (acc & 0xFFFFFF) | a, 0x6EBE6E | a);
+        pear(g, W / 2 - 10, 52, 4, (acc & 0xFFFFFF) | a, 0x60904E | a);
         txt(g, tr("gui.cash.bank"), W / 2F, 90, (INK & 0xFFFFFF) | a, 1.5F, 1, 220);
         long t = (Util.getMillis() / 220) % 4;
         for (int i = 0; i < 3; i++) g.fill(W / 2 - 10 + i * 8, 112, W / 2 - 6 + i * 8, 116, ((i < t ? acc : LINE) & 0xFFFFFF) | a);
@@ -457,7 +457,7 @@ public class AtmScreen extends Screen {
     private void statusBar(GuiGraphics g) {
         g.fill(0, 0, W, 16, BAR);
         g.fill(0, 16, W, 17, LINE);
-        pear(g, 10, 4, 1, acc, 0xFF6EBE6E);
+        pear(g, 10, 4, 1, acc, 0xFF60904E);
         boolean in = st.status() == AtmNet.OK;
         txt(g, tr("gui.cash.bank"), 20, 5, INK, 1, 0, in ? 100 : W - 62);
         for (int i = 0; i < 3; i++) g.fill(W - 14 - i * 7, 6, W - 10 - i * 7, 10, i == 0 ? acc : KEY_DN);
@@ -581,7 +581,7 @@ public class AtmScreen extends Screen {
 
     private static int pale(int c) {
         int r = c >> 16 & 255, gg = c >> 8 & 255, b = c & 255;
-        return 0xFF000000 | (r + (250 - r) * 55 / 100) << 16 | (gg + (250 - gg) * 55 / 100) << 8 | (b + (252 - b) * 55 / 100);
+        return 0xFF000000 | (r + (250 - r) * 55 / 100) << 16 | (gg + (243 - gg) * 55 / 100) << 8 | (b + (224 - b) * 55 / 100);
     }
 
     private int cardColor() {
@@ -632,7 +632,11 @@ public class AtmScreen extends Screen {
             boolean on = n > 0, hv = on && hover(x, y, 39, 44);
             if (on) rr(g, x, y, 39, 44, 3, hv ? KEY_HV : KEY);
             else outline(g, x, y, 39, 44, LINE);
-            g.renderItem(new ItemStack(item), x + 12, y + 4);
+            g.pose().pushPose();
+            g.pose().translate(x + 7.5F, y, 0);
+            g.pose().scale(1.5F, 1.5F, 1.5F);
+            g.renderItem(new ItemStack(item), 0, 0);
+            g.pose().popPose();
             if (!on) over(g, x + 1, y + 1, 37, 42, BG, 0.6F);
             txt(g, MoneyItem.format(((MoneyItem) item).cents()), x + 19.5F, y + 23, on ? INK : SUB, 1, 1, 37);
             txt(g, "\u00d7" + n, x + 19.5F, y + 33, SUB, 1, 1, 37);
@@ -746,7 +750,7 @@ public class AtmScreen extends Screen {
         g.pose().pushPose();
         g.pose().translate(0, 0, 400);
         g.fill(0, y, W, y + 17, toastGood ? GOOD : BAD);
-        g.fill(0, y + 16, W, y + 17, toastGood ? 0xFF2F8E5A : 0xFFC0443D);
+        g.fill(0, y + 16, W, y + 17, toastGood ? 0xFF3C7D4A : 0xFFA8362E);
         if (toastGood) {                                                    // галочка
             for (int i = 0; i < 3; i++) g.fill(x + i, y + 8 + i, x + i + 2, y + 9 + i, WHITE);
             for (int i = 0; i < 5; i++) g.fill(x + 3 + i, y + 9 - i, x + 5 + i, y + 10 - i, WHITE);
@@ -806,9 +810,9 @@ public class AtmScreen extends Screen {
         if (alpha <= 4) return;
         int a = alpha << 24, sy = y + Math.max(2, h / 6), sh = Math.max(2, h / 6);
         rr(g, x, y, w, h, h > 24 ? 4 : 2, a | (color & 0xFFFFFF));
-        g.fill(x, sy, x + w, sy + sh, a | ((color & 0xFFFFFF) == 0x343042 ? 0x6A6484 : INK & 0xFFFFFF));
+        g.fill(x, sy, x + w, sy + sh, a | ((color & 0xFFFFFF) == 0x403636 ? 0x6E5E5A : INK & 0xFFFFFF));
         int cw = Math.max(4, w / 6), ch = Math.max(3, h / 6), cy = y + h * 6 / 11;
-        g.fill(x + w / 8, cy, x + w / 8 + cw, cy + ch, a | 0xFFD66E);
+        g.fill(x + w / 8, cy, x + w / 8 + cw, cy + ch, a | 0xECBE58);
         g.fill(x + w - w / 8 - w / 4, cy + ch - 1, x + w - w / 8, cy + ch, a | 0xFFFFFF);
     }
 
@@ -900,7 +904,7 @@ public class AtmScreen extends Screen {
 
     /** Скруглённый прямоугольник радиуса r (лесенкой, по пикселям холста). */
     private static void rr(GuiGraphics g, int x, int y, int w, int h, int r, int c) {
-        r = Math.min(r, Math.min(w, h) / 2);
+        r = Math.min(Math.min(r, 2), Math.min(w, h) / 2);                    // углы почти прямые, как у клавиш автоматов
         if (r <= 0) { g.fill(x, y, x + w, y + h, c); return; }
         g.fill(x, y + r, x + w, y + h - r, c);
         for (int i = 0; i < r; i++) {

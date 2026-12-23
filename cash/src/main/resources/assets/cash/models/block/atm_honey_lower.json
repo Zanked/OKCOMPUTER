@@ -1,7 +1,7 @@
 {
  "loader": "cash:mesh",
  "mesh": "atm",
- "variant": 2,
+ "variant": 1,
  "half": "lower",
  "textures": {
   "particle": "cash:block/atm_honey",

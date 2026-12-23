@@ -1,7 +1,7 @@
 {
  "loader": "cash:mesh",
  "mesh": "vending",
- "variant": 1,
+ "variant": 2,
  "half": "lower",
  "textures": {
   "particle": "cash:block/vending_sky"

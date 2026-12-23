@@ -1,7 +1,7 @@
 {
  "loader": "cash:mesh",
  "mesh": "vending",
- "variant": 2,
+ "variant": 1,
  "half": "upper",
  "textures": {
   "particle": "cash:block/vending_honey"

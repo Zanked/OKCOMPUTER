@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
 /** Товар падает с полки в лоток. Сам автомат запечён в чанк, поэтому, пока никто ничего не купил, здесь нет никакой работы. */
 public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> {
     /** Единица модели автомата в блоках. */
-    private static final float U = 0.806F / 32F;
+    private static final float U = 1F / 32F;
 
     public VendingRenderer(BlockEntityRendererProvider.Context ctx) {}
 
@@ -39,16 +39,16 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(VendingBlock.FACING).toYRot()));
         for (VendFx.Fall f : all) {
             if (!f.pos().equals(be.getBlockPos())) continue;
-            // товары витрины стоят по четыре в ряд — с такого места и падают
-            float x = -20F + (f.index() & 3) * 9.6F, top = 17.4F + (3 - Math.min(3, f.index() >> 2)) * 14.2F + 4F;
+            // на полке шесть мест, товары меню идут по четыре в ряд — падают со средних
+            float x = -12.75F + (f.index() & 3) * 5.5F, top = 15F + (3 - Math.min(3, f.index() >> 2)) * 11.6F + 3F;
             for (int i = 0; i < f.count(); i++) {
                 float t = (VendFx.since(f) - i * VendFx.GAP) / VendFx.FALL;
                 if (t <= 0 || t >= 1) continue;
-                float y = top + (8F - top) * t * t;
+                float y = top + (9F - top) * t * t;
                 pose.pushPose();
-                pose.translate((x + i % 2 * 0.8F) * U, y * U, 14.8F * U);
+                pose.translate((x + i % 2 * 0.8F) * U, y * U, 11F * U);
                 pose.mulPose(Axis.ZP.rotationDegrees(t * 90F + i * 30F));
-                pose.scale(0.17F, 0.17F, 0.09F);
+                pose.scale(0.15F, 0.15F, 0.08F);
                 items.renderStatic(f.stack(), ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), i);
                 pose.popPose();
             }

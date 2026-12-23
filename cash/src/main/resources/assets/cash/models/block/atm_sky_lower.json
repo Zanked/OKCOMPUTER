@@ -1,7 +1,7 @@
 {
  "loader": "cash:mesh",
  "mesh": "atm",
- "variant": 1,
+ "variant": 2,
  "half": "lower",
  "textures": {
   "particle": "cash:block/atm_sky",

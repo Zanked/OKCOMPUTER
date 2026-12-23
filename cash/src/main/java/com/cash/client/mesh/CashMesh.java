@@ -16,14 +16,13 @@ import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
 /**
- * Лоуполи-модель из файла meshes/*.bin: четырёхугольники с запечённой в вершины тенью, до четырёх расцветок. Все модели мода
- * рисуются одной текстурой (block/machines) из общего атласа блоков.
+ * Лоуполи-модель из файла meshes/*.bin: немного граней, а мелочи и тени нарисованы на них (32 или 64 точки на блок), у каждой
+ * расцветки свои картинки. Все модели мода рисуются одной текстурой (block/machines) из общего атласа блоков.
  */
 public final class CashMesh {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Cash.MODID, "block/machines");
-    private static final float TEX_W = 512F, TEX_H = 256F;
-    /** Светится; стекло; мелочь (не видна на значке предмета); грань верхнего блока; экран со своей текстурой. */
-    public static final int GLOW = 1, GLASS = 2, SMALL = 4, UPPER = 8, SCREEN = 16, FULL_LIGHT = 0xF000F0;
+    /** Светится; стекло; грань верхнего блока; экран со своей текстурой. */
+    public static final int GLOW = 1, GLASS = 2, UPPER = 8, SCREEN = 16, FULL_LIGHT = 0xF000F0;
 
     public final int variants, count;
     /** Координаты в блоках: середина низа модели — начало, лицо — к +z. */
@@ -36,9 +35,10 @@ public final class CashMesh {
     private static final Map<String, CashMesh> CACHE = new ConcurrentHashMap<>();
 
     private CashMesh(DataInputStream in) throws IOException {
-        if (in.readInt() != 0x43415331) throw new IOException("not a CAS1 mesh");
+        if (in.readInt() != 0x43415332) throw new IOException("not a CAS2 mesh");
         variants = in.readInt();
         count = in.readInt();
+        float texW = in.readInt(), texH = in.readInt();
         pos = floats(in, count * 12);
         normal = floats(in, count * 3);
         byte[] shade = in.readNBytes(count * 4);
@@ -58,8 +58,8 @@ public final class CashMesh {
             for (int q = 0; q < count; q++) {
                 if ((flags[q] & SCREEN) != 0) continue;                       // у экрана координаты уже в долях своей картинки
                 for (int i = q * 8; i < q * 8 + 8; i += 2) {
-                    uv[v][i] /= TEX_W;
-                    uv[v][i + 1] /= TEX_H;
+                    uv[v][i] /= texW;
+                    uv[v][i + 1] /= texH;
                 }
             }
         }

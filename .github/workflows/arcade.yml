@@ -20,7 +20,8 @@ jobs:
         run: gradle build 2>&1 | tee build.log | tail -40; exit ${PIPESTATUS[0]}
       - name: Errors
         if: failure()
-        run: grep -nE -A3 "error:|warning: \[removal\]|went wrong" build.log | cut -c1-300 | head -200
+        run: |
+          grep -nE -A3 "error:|went wrong" build.log | cut -c1-300 | head -200
       - name: Print the jars
         run: |
           for f in build/libs/*.jar; do

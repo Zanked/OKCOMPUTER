@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "textures": {
+    "particle": "dancearcade:item/cotton_candy_blue_particle"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        14,
+        22,
+        -16
+      ],
+      "translation": [
+        0.5,
+        -0.5,
+        0.0
+      ],
+      "scale": [
+        1.65,
+        1.65,
+        1.65
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.2,
+        0.0
+      ],
+      "scale": [
+        0.88,
+        0.88,
+        0.88
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        -0.5,
+        0.0
+      ],
+      "scale": [
+        1.5,
+        1.5,
+        1.5
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        8,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.6,
+        1.2
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        8,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.6,
+        1.2
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        -6,
+        -16,
+        8
+      ],
+      "translation": [
+        0.2,
+        3.2,
+        0.4
+      ],
+      "scale": [
+        0.84,
+        0.84,
+        0.84
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        -6,
+        16,
+        -8
+      ],
+      "translation": [
+        0.2,
+        3.2,
+        0.4
+      ],
+      "scale": [
+        0.84,
+        0.84,
+        0.84
+      ]
+    }
+  }
+}

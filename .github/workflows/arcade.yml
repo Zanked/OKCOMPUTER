@@ -1,0 +1,70 @@
+name: Arcade
+
+# Мод на аркадные автоматы: сборка, запуск сервера и проверка в настоящей игре (снимки печатаются в журнал строками B64)
+on:
+  push:
+    branches: [arcade, arcade-shots]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: arcade } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - name: Build
+        run: gradle build 2>&1 | tee build.log | tail -40; exit ${PIPESTATUS[0]}
+      - name: Errors
+        if: failure()
+        run: grep -nE -A3 "error:|warning: \[removal\]|went wrong" build.log | cut -c1-300 | head -200
+      - name: Print the jars
+        run: |
+          for f in build/libs/*.jar; do
+            echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"
+            base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+          done
+      - name: Dedicated server
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\n' > run/server.properties
+          gradle runServer > server.log 2>&1 &
+          for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|Exception in|crash|BUILD FAILED" server.log && break; done
+          sleep 4
+          grep -nE "dancearcade.*(ERROR|Exception)|Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED|Parsing error|Couldn't" server.log | cut -c1-300 | head -60 || true
+          grep -q "Done (" server.log && echo "SERVER OK" || { tail -50 server.log; exit 1; }
+          pkill java || true
+
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults: { run: { working-directory: arcade } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
+        run: |
+          mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:1\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" gradle -Pshots runShots > shots.log 2>&1 || echo "exit code $?"
+      - name: What happened
+        if: always()
+        run: |
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.zanked|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -300 || true
+          tail -20 shots.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 84 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done

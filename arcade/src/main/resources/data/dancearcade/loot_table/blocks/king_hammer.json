@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:king_hammer",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "dancearcade:king_hammer",
+                  "properties": {
+                    "color": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:king_hammer",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "dancearcade:king_hammer",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

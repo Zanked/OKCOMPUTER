@@ -1,0 +1,130 @@
+{
+  "loader": "dancearcade:arcade",
+  "mesh": "hockey",
+  "variant": 0,
+  "textures": {
+    "particle": "dancearcade:block/arc_sakura"
+  },
+  "item": true,
+  "display": {
+    "gui": {
+      "rotation": [
+        20,
+        -32,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -2.27,
+        -0.45
+      ],
+      "scale": [
+        0.453,
+        0.453,
+        0.453
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        -0.0,
+        -3.42,
+        -0.0
+      ],
+      "scale": [
+        0.493,
+        0.493,
+        0.493
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.64,
+        -0.0
+      ],
+      "scale": [
+        0.268,
+        0.268,
+        0.268
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        4,
+        -28,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.39,
+        -0.03
+      ],
+      "scale": [
+        0.32,
+        0.32,
+        0.32
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        4,
+        -28,
+        0
+      ],
+      "translation": [
+        -0.0,
+        0.39,
+        -0.03
+      ],
+      "scale": [
+        0.32,
+        0.32,
+        0.32
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        225,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.86,
+        -1.14
+      ],
+      "scale": [
+        0.197,
+        0.197,
+        0.197
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        225,
+        0
+      ],
+      "translation": [
+        -0.0,
+        2.86,
+        -1.14
+      ],
+      "scale": [
+        0.197,
+        0.197,
+        0.197
+      ]
+    }
+  }
+}

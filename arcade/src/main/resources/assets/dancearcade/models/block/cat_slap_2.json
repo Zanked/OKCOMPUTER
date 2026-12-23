@@ -1,0 +1,8 @@
+{
+  "loader": "dancearcade:arcade",
+  "mesh": "catslap",
+  "variant": 2,
+  "textures": {
+    "particle": "dancearcade:block/arc_honey"
+  }
+}

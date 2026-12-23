@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:air_hockey",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "dancearcade:air_hockey",
+                  "properties": {
+                    "color": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:air_hockey",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "dancearcade:air_hockey",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

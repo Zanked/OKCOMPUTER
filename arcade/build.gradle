@@ -1,0 +1,51 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.78'
+}
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = mod_id
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+neoForge {
+    version = project.neoforge_version
+    runs {
+        client { client() }
+        server { server() }
+    }
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// Проверка в настоящей игре (gradle -Pshots runShots): мод из src/shots сам ставит автоматы, играет и делает снимки. В jar не входит.
+if (project.hasProperty('shots')) {
+    def shotsSet = sourceSets.create('shots')
+    neoForge {
+        mods {
+            dancearcade_shots { sourceSet(shotsSet) }
+        }
+        addModdingDependenciesTo(shotsSet)
+        runs {
+            create('shots') {
+                client()
+                gameDirectory = project.file('run-shots')
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
+        }
+    }
+    dependencies {
+        shotsImplementation sourceSets.main.output
+    }
+}

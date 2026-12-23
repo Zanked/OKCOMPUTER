@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "item": "minecraft:stone_button"
+    },
+    {
+      "item": "minecraft:light_blue_dye"
+    },
+    {
+      "item": "minecraft:redstone"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:water_ring_game",
+    "count": 1
+  }
+}

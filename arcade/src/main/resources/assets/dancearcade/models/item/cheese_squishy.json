@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "textures": {
+    "particle": "dancearcade:item/cheese_squishy_particle"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        22,
+        32,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "scale": [
+        1.56,
+        1.56,
+        1.56
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.2,
+        0.0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        22,
+        18,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.0,
+        1.2
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        22,
+        -18,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.0,
+        1.2
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        12,
+        24,
+        -6
+      ],
+      "translation": [
+        -0.2,
+        3.2,
+        0.4
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        12,
+        -24,
+        6
+      ],
+      "translation": [
+        -0.2,
+        3.2,
+        0.4
+      ],
+      "scale": [
+        0.86,
+        0.86,
+        0.86
+      ]
+    }
+  }
+}

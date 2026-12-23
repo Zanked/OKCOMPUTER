@@ -1,0 +1,8 @@
+{
+  "loader": "dancearcade:arcade",
+  "mesh": "cotton",
+  "variant": 3,
+  "textures": {
+    "particle": "dancearcade:block/arc_cream"
+  }
+}

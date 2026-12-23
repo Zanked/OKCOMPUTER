@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:slime_ball"
+    },
+    {
+      "item": "minecraft:sugar"
+    },
+    {
+      "item": "minecraft:light_blue_dye"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:gummy_bear_blue",
+    "count": 1
+  }
+}

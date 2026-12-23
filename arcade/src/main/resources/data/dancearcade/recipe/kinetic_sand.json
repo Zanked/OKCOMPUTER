@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:sand"
+    },
+    {
+      "item": "minecraft:clay_ball"
+    },
+    {
+      "item": "minecraft:pink_dye"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:kinetic_sand",
+    "count": 1
+  }
+}

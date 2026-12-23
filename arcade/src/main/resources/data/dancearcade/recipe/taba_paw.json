@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:slime_ball"
+    },
+    {
+      "item": "minecraft:pink_wool"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:taba_paw",
+    "count": 1
+  }
+}

@@ -1,0 +1,127 @@
+{
+  "parent": "minecraft:builtin/entity",
+  "textures": {
+    "particle": "dancearcade:item/pop_it_particle"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        52,
+        25,
+        -18
+      ],
+      "translation": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "scale": [
+        1.55,
+        1.55,
+        1.55
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.0,
+        0.0
+      ],
+      "scale": [
+        0.78,
+        0.78,
+        0.78
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        90,
+        0,
+        0
+      ],
+      "translation": [
+        0.0,
+        0.0,
+        -1.5
+      ],
+      "scale": [
+        1.35,
+        1.35,
+        1.35
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        75,
+        15,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.2,
+        1.5
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [
+        75,
+        -15,
+        0
+      ],
+      "translation": [
+        0.0,
+        2.2,
+        1.5
+      ],
+      "scale": [
+        0.72,
+        0.72,
+        0.72
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        58,
+        -18,
+        10
+      ],
+      "translation": [
+        0.2,
+        3.4,
+        0.4
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        58,
+        18,
+        -10
+      ],
+      "translation": [
+        0.2,
+        3.4,
+        0.4
+      ],
+      "scale": [
+        0.82,
+        0.82,
+        0.82
+      ]
+    }
+  }
+}

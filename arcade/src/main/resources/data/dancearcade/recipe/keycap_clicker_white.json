@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:stone_button"
+    },
+    {
+      "item": "minecraft:stone_button"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "minecraft:white_dye"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:keycap_clicker_white",
+    "count": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "required": true,
+  "package": "com.zanked.dancearcade.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PlayerModelMixin",
+    "CameraMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

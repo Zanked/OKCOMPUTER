@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "dancearcade:block/dino_dentist_mint"
+    },
+    "facing=west": {
+      "model": "dancearcade:block/dino_dentist_mint",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "dancearcade:block/dino_dentist_mint",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "dancearcade:block/dino_dentist_mint",
+      "y": 270
+    }
+  }
+}

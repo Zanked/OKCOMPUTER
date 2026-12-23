@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:slime_ball"
+    },
+    {
+      "item": "minecraft:wheat"
+    },
+    {
+      "item": "minecraft:white_dye"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:macaron_vanilla_squishy",
+    "count": 1
+  }
+}

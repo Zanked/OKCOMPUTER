@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=south": {
+      "model": "dancearcade:block/arcade_machine_crimson"
+    },
+    "facing=west": {
+      "model": "dancearcade:block/arcade_machine_crimson",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "dancearcade:block/arcade_machine_crimson",
+      "y": 180
+    },
+    "facing=east": {
+      "model": "dancearcade:block/arcade_machine_crimson",
+      "y": 270
+    }
+  }
+}

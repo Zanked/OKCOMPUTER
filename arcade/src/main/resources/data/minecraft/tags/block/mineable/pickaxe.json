@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "dancearcade:claw_machine",
+    "dancearcade:air_hockey",
+    "dancearcade:duck_party",
+    "dancearcade:cat_slap",
+    "dancearcade:feed_capybara",
+    "dancearcade:king_hammer",
+    "dancearcade:boxing_machine",
+    "dancearcade:cotton_candy_machine",
+    "dancearcade:arcade_machine",
+    "dancearcade:arcade_machine_cyan",
+    "dancearcade:arcade_machine_pink",
+    "dancearcade:arcade_machine_crimson"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:duck_party",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "dancearcade:duck_party",
+                  "properties": {
+                    "color": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:duck_party",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "dancearcade:duck_party",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

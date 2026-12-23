@@ -1,0 +1,9 @@
+# Только для проверки: сам играет во все автоматы и делает снимки (-Pshots). Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="dancearcade_shots"
+version="1.0.0"
+displayName="Dance Arcade Shots"

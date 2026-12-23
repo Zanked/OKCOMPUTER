@@ -1,0 +1,29 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="dancearcade"
+version="41.0.0"
+displayName="Dance Live, Arcade, Claw Machine & ASMR Toys"
+authors="Zanked"
+description='''
+Optimized low-poly 32x arcades & ASMR toys: Interactive Pastel Bear Claw Machine with 4 collectible plushies, Retro Water Ring Game with live 2D water physics, Layered Pastel Kinetic Sand & Knife, Crunchy Croissant Squishy, 4-Key Cat Mechanical Clickers, Cotton Candy Machine, Air Hockey, Whac-A-Mole & Dino Dentist!
+'''
+
+[[mixins]]
+config="dancearcade.mixins.json"
+
+[[dependencies.dancearcade]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.dancearcade]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.22)"
+ordering="NONE"
+side="BOTH"

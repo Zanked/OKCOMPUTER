@@ -1,0 +1,593 @@
+package com.zanked.dancearcade.shots;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.block.*;
+import com.zanked.dancearcade.client.*;
+import com.zanked.dancearcade.network.*;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+
+import java.io.File;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.IntSupplier;
+
+@Mod(value = "dancearcade_shots", dist = Dist.CLIENT)
+public class ShotsMod {
+    private static final Logger LOG = LogUtils.getLogger();
+    private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
+    private interface OnServer { void run(ServerLevel lv, ServerPlayer p); }
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private long stepAt = System.nanoTime(), cpu0, cpuSum;
+    private int shots, frames;
+    private boolean measure, failed;
+    private BlockPos o = BlockPos.ZERO;
+
+    public ShotsMod(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
+        NeoForge.EVENT_BUS.addListener(this::frame);
+        script();
+    }
+
+    private static List<Block> machines() {
+        return List.of(DanceArcadeMod.CLAW_MACHINE.get(), DanceArcadeMod.COTTON_CANDY_MACHINE.get(), DanceArcadeMod.AIR_HOCKEY.get(), DanceArcadeMod.WHAC_A_MOLE.get(), DanceArcadeMod.DUCK_PARTY.get(),
+                DanceArcadeMod.CAT_SLAP.get(), DanceArcadeMod.FEED_CAPYBARA.get(), DanceArcadeMod.KING_HAMMER.get(), DanceArcadeMod.BOXING_MACHINE.get());
+    }
+
+    private static List<Block> single() {
+        return List.of(DanceArcadeMod.ARCADE_MACHINE.get(), DanceArcadeMod.ARCADE_MACHINE_CYAN.get(), DanceArcadeMod.ARCADE_MACHINE_PINK.get(), DanceArcadeMod.ARCADE_MACHINE_CRIMSON.get(),
+                DanceArcadeMod.DINO_DENTIST.get(), DanceArcadeMod.DINO_DENTIST_MINT.get(), DanceArcadeMod.DINO_DENTIST_PINK.get(), DanceArcadeMod.DINO_DENTIST_PEACH.get());
+    }
+
+    /** Ряд: 9 автоматов через 3 блока, лицом к игроку (на юг). */
+    private BlockPos at(int i) { return o.offset(i * 3 - 12, 0, -6); }
+    private BlockPos dance(int i) { return o.offset(i * 3 - 5, 0, 8); }
+    private BlockPos dino(int i) { return o.offset(i * 2 - 3, 1, -2); }
+
+    private void script() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
+        server("build", (lv, p) -> {
+            var srv = lv.getServer();
+            lv.setDayTime(5000);
+            lv.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, srv);
+            lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, srv);
+            BlockPos b = p.blockPosition();
+            o = b;
+            for (int x = -16; x <= 16; x++) for (int z = -9; z <= 14; z++) lv.setBlock(b.offset(x, -1, z), ((x ^ z) & 1) == 0 ? Blocks.PURPLE_CONCRETE.defaultBlockState() : Blocks.PURPLE_TERRACOTTA.defaultBlockState(), 2);
+            for (int i = 0; i < 9; i++) put(lv, at(i), machines().get(i), Direction.SOUTH, i % 4);
+            for (int i = 0; i < 4; i++) {
+                put(lv, dance(i), single().get(i), Direction.NORTH, 0);
+                lv.setBlock(dino(i).below(), Blocks.CHERRY_PLANKS.defaultBlockState(), 3);
+                put(lv, dino(i), single().get(4 + i), Direction.SOUTH, 0);
+            }
+            int bad = 0, own = 0;
+            for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("dancearcade")) own++;
+            LOG.info("SHOTS recipes {}", own);
+        });
+        tp("hall", 0, 3, 180, 6);
+        wait(5, () -> shot("hall"));
+        tp("left", -9, -1, 180, 4);
+        wait(1.2, () -> shot("hall_left"));
+        tp("mid", 0, -2.2, 180, 4);
+        wait(1.2, () -> shot("hall_mid"));
+        tp("right", 9, -1, 180, 4);
+        wait(1.2, () -> shot("hall_right"));
+        tp("back", 0, -12, 0, 10);
+        wait(1.2, () -> shot("hall_back"));
+        tp("dances", 0, 2.5, 0, 4);
+        wait(1.2, () -> shot("dances"));
+        tp("dinos", 0, 1.0, 180, 28);
+        wait(1.2, () -> shot("dinos"));
+        for (int i = 0; i < 9; i++) {
+            int k = i;
+            tp("near " + i, k * 3 - 12 + 1.4, -3.2, 207, 8);
+            wait(0.8, () -> shot("near" + k));
+        }
+        // верхушка не должна пропадать, когда чанк с основанием за краем экрана
+        server("tower", (lv, p) -> {
+            int y = (Math.floorDiv(o.getY(), 16) + 1) * 16 - 1;
+            BlockPos t = new BlockPos(o.getX() + 24, y, o.getZ());
+            for (int x = -4; x <= 4; x++) for (int z = -1; z <= 4; z++) lv.setBlock(t.offset(x, z > 0 ? 0 : -1, z), Blocks.SMOOTH_QUARTZ.defaultBlockState(), 2);
+            for (int i = 0; i < 3; i++) put(lv, t.offset(i * 2 - 2, 0, 0), List.of(DanceArcadeMod.KING_HAMMER.get(), DanceArcadeMod.CLAW_MACHINE.get(), DanceArcadeMod.BOXING_MACHINE.get()).get(i), Direction.SOUTH, i);
+            p.teleportTo(lv, t.getX() + 0.5, y + 1, t.getZ() + 3.5, 180, 0);
+        });
+        wait(2.0, () -> shot("edge_level"));
+        step("look up", () -> mc.player.setXRot(-32));
+        wait(0.8, () -> shot("edge_up"));
+
+        // нагрузка: 60 автоматов в кадре и пустое поле
+        server("many", (lv, p) -> {
+            for (int i = 0; i < 60; i++) {
+                BlockPos b = o.offset(i % 10 * 2 - 9, 0, -30 - i / 10 * 3);
+                put(lv, b, i % 10 == 9 ? DanceArcadeMod.ARCADE_MACHINE.get() : machines().get(i % 10), Direction.SOUTH, i % 4);
+            }
+            p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 22, 180, 8);
+        });
+        wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(6, () -> { measure = false; LOG.info("SHOTS cpu 60 machines {} ms/frame over {}", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); shot("many"); });
+        step("empty", () -> { mc.player.setYRot(0); mc.player.setXRot(-20); });
+        tp("empty", 0, -45, 180, 8);
+        wait(2, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(6, () -> { measure = false; LOG.info("SHOTS cpu empty {} ms/frame over {}", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
+        server("clean", (lv, p) -> {
+            for (int i = 0; i < 60; i++) lv.removeBlock(o.offset(i % 10 * 2 - 9, 0, -30 - i / 10 * 3), false);
+        });
+
+        play();
+        items();
+        step("done", () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+    }
+
+    private static void put(ServerLevel lv, BlockPos p, Block b, Direction f, int color) {
+        var s = b.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, f);
+        lv.setBlock(p, s.hasProperty(ArcColor.COLOR) ? s.setValue(ArcColor.COLOR, color) : s, 3);
+    }
+
+    // ------------------------------------------------------------------ игра на каждом автомате
+    private void open(String name, java.util.function.Supplier<BlockPos> pos, double dz) {
+        server("go " + name, (lv, p) -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+            BlockPos b = pos.get();
+            p.teleportTo(lv, b.getX() + 0.5, b.getY() == o.getY() ? b.getY() : o.getY(), b.getZ() + 0.5 + dz, dz > 0 ? 180 : 0, 10);
+        });
+        wait(0.8, () -> use(pos.get(), dz > 0 ? Direction.SOUTH : Direction.NORTH));
+        wait(1.2, () -> {});
+    }
+
+    private void play() {
+        BlockPos[] none = {};
+        open("claw", () -> at(0), 1.6);
+        step("claw state", () -> LOG.info("SHOTS claw screen {}", mc.screen));
+        wait(0.2, () -> shot("claw_idle"));
+        step("aim", () -> cursor(0.5, 0.5));
+        wait(1.0, () -> click(0.5, 0.5, 0));
+        wait(0.6, () -> shot("claw_down"));
+        wait(0.7, () -> shot("claw_grab"));
+        wait(0.6, () -> shot("claw_up"));
+        wait(0.7, () -> shot("claw_carry"));
+        wait(1.5, () -> {
+            shot("claw_done");
+            LOG.info("SHOTS claw wins {} items {}", ((ClawMachineBlockEntity) mc.level.getBlockEntity(at(0))).getWinsCount(), bag());
+        });
+        close();
+
+        open("cotton", () -> at(1), 1.8);
+        wait(0.1, () -> shot("cotton_spin"));
+        wait(1.0, () -> shot("cotton_big"));
+        wait(1.5, () -> {
+            shot("cotton_done");
+            LOG.info("SHOTS cotton items {}", bag());
+        });
+
+        open("hockey", () -> at(2), 1.8);
+        wait(0.2, () -> shot("hockey"));
+        for (int i = 0; i < 40; i++) wait(0.12, () -> {
+            var be = (AirHockeyBlockEntity) mc.level.getBlockEntity(at(2));
+            double x = 0.5 + be.getPuckX(1) * 0.55, y = be.getPuckZ(1) > 0 ? 0.62 : 0.70;
+            cursor(x, y);
+        });
+        wait(0.1, () -> {
+            var be = (AirHockeyBlockEntity) mc.level.getBlockEntity(at(2));
+            LOG.info("SHOTS hockey {}:{} puck {} {} mallet {} {}", be.getScore1(), be.getScore2(), be.getPuckX(1), be.getPuckZ(1), be.getP1X(1), be.getP1Z(1));
+            shot("hockey2");
+        });
+        close();
+
+        open("mole", () -> at(3), 1.6);
+        wait(1.0, () -> {
+            LOG.info("SHOTS holes reachable {} of 7", reach(7, (x, y) -> MoleCameraController.pickHoleFromScreen(x, y, w(), h())));
+            shot("mole");
+        });
+        for (int i = 0; i < 12; i++) wait(0.35, () -> {
+            var be = (WhacAMoleBlockEntity) mc.level.getBlockEntity(at(3));
+            for (int q = 0; q < 7; q++) if (be.getMoleType(q) == 1 || be.getMoleType(q) == 2) {
+                int hole = q;
+                double[] c = find((x, y) -> MoleCameraController.pickHoleFromScreen(x, y, w(), h()) == hole);
+                if (c != null) {
+                    cursor(c[0], c[1]);
+                    click(c[0], c[1], 0);
+                }
+                break;
+            }
+        });
+        wait(0.06, () -> shot("mole_hit"));
+        wait(0.5, () -> {
+            var be = (WhacAMoleBlockEntity) mc.level.getBlockEntity(at(3));
+            LOG.info("SHOTS mole score {} combo {}", be.getScore(), be.getCombo());
+            shot("mole_score");
+        });
+        close();
+
+        open("ducks", () -> at(4), 1.6);
+        wait(0.6, () -> {
+            cursor(0.6, 0.45);
+            shot("ducks");
+        });
+        for (int i = 0; i < 10; i++) wait(0.4, () -> {
+            var be = (DuckPartyBlockEntity) mc.level.getBlockEntity(at(4));
+            double[] c = find((x, y) -> {
+                int d = MiniArcadeCameraController.pickDuck(be, x, y, w(), h(), 1f);
+                return d >= 0 && be.getDuckType(d) != 2;
+            });
+            if (c != null) {
+                cursor(c[0], c[1]);
+                click(c[0], c[1], 0);
+            }
+        });
+        wait(0.1, () -> {
+            shot("ducks_hit");
+            LOG.info("SHOTS ducks score {}", ((DuckPartyBlockEntity) mc.level.getBlockEntity(at(4))).getScore());
+        });
+        close();
+
+        open("cat", () -> at(5), 1.6);
+        wait(0.4, () -> shot("cat"));
+        for (int i = 0; i < 14; i++) {
+            int k = i;
+            wait(0.3, () -> {
+                var be = (CatSlapBlockEntity) mc.level.getBlockEntity(at(5));
+                if (be.getPawLunge(1) > 0.6f && !cat) {
+                    cat = true;
+                    shot("cat_paw");
+                }
+                for (int q = 0; q < 3; q++) if (be.isFishVisible(q) && be.getFishType(q) != 3 && Math.abs(be.getFishX(q, 1)) < 0.35f) {
+                    float want = be.getFishX(q, 1);
+                    double[] c = find((x, y) -> {
+                        Float f = MiniArcadeCameraController.pickBelt(x, y, w(), h());
+                        return y > h() * 0.55 && f != null && Math.abs(f - want) < 0.03;
+                    });
+                    if (c != null && k % 2 == 0) click(c[0], c[1], 0);
+                    break;
+                }
+            });
+        }
+        until("cat stunned or later", () -> ((CatSlapBlockEntity) mc.level.getBlockEntity(at(5))).isCatStunned() || since() > 9, 12, () -> {
+            var be = (CatSlapBlockEntity) mc.level.getBlockEntity(at(5));
+            LOG.info("SHOTS cat score {} stolen {} stunned {}", be.getScore(), be.getStolenCount(), be.isCatStunned());
+            shot("cat_later");
+        });
+        close();
+
+        open("capy", () -> at(6), 1.7);
+        wait(0.4, () -> shot("capy"));
+        until("mouth", () -> ((FeedCapybaraBlockEntity) mc.level.getBlockEntity(at(6))).getJawOpen(1) > 0.8f, 10, () -> click(0.5, 0.5, 0));
+        wait(0.22, () -> shot("capy_toss"));
+        wait(0.4, () -> shot("capy_yum"));
+        until("mouth closed", () -> ((FeedCapybaraBlockEntity) mc.level.getBlockEntity(at(6))).getJawOpen(1) < 0.03f, 10, () -> click(0.5, 0.5, 0));
+        wait(0.3, () -> shot("capy_bounce"));
+        step("capy score", () -> LOG.info("SHOTS capy score {}", ((FeedCapybaraBlockEntity) mc.level.getBlockEntity(at(6))).getScore()));
+        close();
+
+        open("hammer", () -> at(7), 2.2);
+        wait(0.4, () -> shot("hammer_ready"));
+        until("center", () -> meter(0.19f) > 0.49 && meter(0.19f) < 0.51 || since() > 6, 12, () -> click(0.5, 0.5, 0));
+        wait(0.08, () -> shot("hammer_down"));
+        wait(0.12, () -> shot("hammer_hit"));
+        wait(0.9, () -> {
+            shot("hammer_bar");
+            LOG.info("SHOTS hammer {}", ((KingHammerBlockEntity) mc.level.getBlockEntity(at(7))).getLastScore());
+        });
+        close();
+        wait(1.6, () -> shot("hammer_rest"));
+
+        open("boxing", () -> at(8), 2.0);
+        wait(0.3, () -> shot("boxing"));
+        until("center", () -> meter(0.22f) > 0.45 && meter(0.22f) < 0.55 || since() > 6, 12, () -> click(0.5, 0.5, 0));
+        wait(0.2, () -> shot("boxing_hit"));
+        wait(0.9, () -> {
+            shot("boxing_score");
+            LOG.info("SHOTS boxing {}", ((BoxingMachineBlockEntity) mc.level.getBlockEntity(at(8))).getLastScore());
+        });
+        close();
+
+        open("dino", () -> dino(1), 1.4);
+        wait(0.8, () -> {
+            LOG.info("SHOTS teeth reachable {} of 11", reach(11, (x, y) -> DinoCameraController.pickToothFromScreen(x, y, w(), h(), (DinoDentistBlockEntity) mc.level.getBlockEntity(dino(1)))));
+            shot("dino");
+        });
+        for (int i = 0; i < 11; i++) {
+            int t = i;
+            wait(0.5, () -> {
+                var be = (DinoDentistBlockEntity) mc.level.getBlockEntity(dino(1));
+                if (be.isSnapped() || be.isWon()) return;
+                double[] c = find((x, y) -> DinoCameraController.pickToothFromScreen(x, y, w(), h(), be) == t);
+                if (c != null) {
+                    cursor(c[0], c[1]);
+                    click(c[0], c[1], 0);
+                } else LOG.info("SHOTS tooth {} not found", t);
+            });
+            wait(0.12, () -> {
+                var be = (DinoDentistBlockEntity) mc.level.getBlockEntity(dino(1));
+                if (t == 4 || (be.isSnapped() || be.isWon()) && !snap) {
+                    if (be.isSnapped() || be.isWon()) snap = true;
+                    shot("dino_" + t + (be.isSnapped() ? "_snap" : be.isWon() ? "_won" : ""));
+                }
+            });
+        }
+        close();
+        wait(0.6, () -> shot("dino_after"));
+
+        open("dance", () -> dance(1), -1.7);
+        wait(1.5, () -> shot("dance"));
+        for (int i = 0; i < 4; i++) {
+            int lane = i;
+            wait(0.4, () -> {
+                var be = (ArcadeMachineBlockEntity) mc.level.getBlockEntity(dance(1));
+                be.triggerLocalPadGlow(lane);
+                PacketDistributor.sendToServer(new DanceActionPayload(dance(1), lane));
+            });
+        }
+        wait(0.1, () -> shot("dance_step"));
+        step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+        wait(1.0, () -> {
+            var be = (ArcadeMachineBlockEntity) mc.level.getBlockEntity(dance(1));
+            be.triggerLocalPadGlow(2);
+            PacketDistributor.sendToServer(new DanceActionPayload(dance(1), 2));
+        });
+        wait(0.15, () -> shot("dance_third"));
+        step("stop", () -> {
+            mc.options.setCameraType(CameraType.FIRST_PERSON);
+            PacketDistributor.sendToServer(new DanceActionPayload(dance(1), -1));
+        });
+        wait(0.5, () -> LOG.info("SHOTS dance playing {}", ((ArcadeMachineBlockEntity) mc.level.getBlockEntity(dance(1))).isPlaying()));
+    }
+
+    private boolean cat, snap;
+
+    // ------------------------------------------------------------------ предметы, краска, добыча
+    private void items() {
+        server("give", (lv, p) -> {
+            p.getInventory().clearContent();
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(i, ArcColor.stack(machines().get(i), i % 4));
+            for (int i = 0; i < 8; i++) p.getInventory().setItem(9 + i, new ItemStack(single().get(i)));
+            var pl = List.of(DanceArcadeMod.PLUSH_CAT_BLUE.get(), DanceArcadeMod.PLUSH_CAT_WHITE.get(), DanceArcadeMod.PLUSH_CAT_PURPLE.get(), DanceArcadeMod.PLUSH_CHICK.get(), DanceArcadeMod.PLUSH_CAPYBARA.get(),
+                    DanceArcadeMod.PLUSH_BUNNY.get(), DanceArcadeMod.PLUSH_FROG.get(), DanceArcadeMod.PLUSH_PENGUIN.get(), DanceArcadeMod.PLUSH_STAR_CAT.get());
+            for (int i = 0; i < 9; i++) p.getInventory().setItem(18 + i, new ItemStack(pl.get(i)));
+            p.getInventory().selected = 0;
+            p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 1.5, 180, 4);
+        });
+        step("slot", () -> mc.player.getInventory().selected = 0);
+        wait(1.5, () -> shot("hand_claw"));
+        step("slot", () -> mc.player.getInventory().selected = 2);
+        wait(1.0, () -> shot("hand_hockey"));
+        server("plush", (lv, p) -> p.getInventory().setItem(3, new ItemStack(DanceArcadeMod.PLUSH_FROG.get())));
+        step("slot", () -> mc.player.getInventory().selected = 3);
+        wait(1.0, () -> shot("hand_plush"));
+        step("third", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.player.getInventory().selected = 0; });
+        wait(1.0, () -> shot("hand_third"));
+        step("first", () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        step("inventory", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(0.6, () -> {
+            if (mc.screen instanceof CreativeModeInventoryScreen s) try {
+                var m = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+                m.setAccessible(true);
+                m.invoke(s, DanceArcadeMod.ARCADE_MACHINES_TAB.get());
+            } catch (ReflectiveOperationException e) {
+                LOG.info("SHOTS no tab {}", e.toString());
+            }
+        });
+        wait(1.0, () -> shot("creative"));
+        step("survival tab", () -> {
+            if (mc.screen instanceof CreativeModeInventoryScreen s) try {
+                var m = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+                m.setAccessible(true);
+                m.invoke(s, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(net.minecraft.world.item.CreativeModeTabs.INVENTORY));
+            } catch (ReflectiveOperationException e) {
+                LOG.info("SHOTS no tab {}", e.toString());
+            }
+        });
+        wait(1.0, () -> shot("inventory"));
+        step("close", () -> mc.setScreen(null));
+
+        // краска
+        server("dye", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.getInventory().setItem(0, new ItemStack(Items.LIGHT_BLUE_DYE));
+            p.teleportTo(lv, at(0).getX() + 0.5, o.getY(), at(0).getZ() + 2.2, 180, 4);
+        });
+        step("slot", () -> mc.player.getInventory().selected = 0);
+        wait(1.0, () -> use(at(0), Direction.SOUTH));
+        wait(1.0, () -> {
+            LOG.info("SHOTS dyed to {} screen {}", mc.level.getBlockState(at(0)).getValue(ArcColor.COLOR), mc.screen);
+            shot("dyed");
+        });
+        // добыча
+        server("break", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            for (int i = 0; i < 9; i++) lv.destroyBlock(at(i), true, p);
+            for (int i = 0; i < 4; i++) {
+                lv.destroyBlock(dance(i), true, p);
+                lv.destroyBlock(dino(i), true, p);
+            }
+            StringBuilder s = new StringBuilder();
+            for (ItemEntity e : lv.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(20))) s.append(' ').append(e.getItem().getItem()).append(':').append(ArcColor.of(e.getItem(), -1)).append('x').append(e.getItem().getCount());
+            LOG.info("SHOTS drops{}", s);
+        });
+        wait(1.5, () -> shot("drops"));
+    }
+
+    // ------------------------------------------------------------------ помощники
+    private interface Pick { int at(double x, double y); }
+    private interface Test { boolean ok(double x, double y); }
+    private int w() { return mc.getWindow().getGuiScaledWidth(); }
+    private int h() { return mc.getWindow().getGuiScaledHeight(); }
+
+    private int reach(int n, Pick p) {
+        boolean[] ok = new boolean[n];
+        int c = 0;
+        for (int y = 0; y < h(); y += 2) for (int x = 0; x < w(); x += 2) {
+            int k = p.at(x, y);
+            if (k >= 0 && !ok[k]) {
+                ok[k] = true;
+                c++;
+            }
+        }
+        return c;
+    }
+
+    /** Середина области, где условие верно, в долях экрана. */
+    private double[] find(Test t) {
+        double sx = 0, sy = 0;
+        int n = 0;
+        for (int y = 0; y < h(); y += 2) for (int x = 0; x < w(); x += 2) if (t.ok(x, y)) {
+            sx += x;
+            sy += y;
+            n++;
+        }
+        if (n == 0) return null;
+        double mx = sx / n, my = sy / n;
+        if (t.ok(mx, my)) return new double[]{mx / w(), my / h()};
+        for (int y = 0; y < h(); y += 2) for (int x = 0; x < w(); x += 2) if (t.ok(x, y)) return new double[]{(double) x / w(), (double) y / h()};
+        return null;
+    }
+
+    private void cursor(double x, double y) {
+        var win = mc.getWindow();
+        GLFW.glfwSetCursorPos(win.getWindow(), x * win.getScreenWidth(), y * win.getScreenHeight());
+        try {
+            for (String f : new String[]{"xpos", "ypos"}) {
+                var fl = net.minecraft.client.MouseHandler.class.getDeclaredField(f);
+                fl.setAccessible(true);
+                fl.setDouble(mc.mouseHandler, f.equals("xpos") ? x * win.getScreenWidth() : y * win.getScreenHeight());
+            }
+        } catch (ReflectiveOperationException e) {
+            LOG.info("SHOTS cursor {}", e.toString());
+        }
+    }
+
+    private void click(double x, double y, int b) {
+        cursor(x, y);
+        if (mc.screen != null) mc.screen.mouseClicked(x * w(), y * h(), b);
+        else LOG.info("SHOTS click without a screen");
+    }
+
+    private double meter(float speed) {
+        return 0.5 + 0.5 * net.minecraft.util.Mth.sin((mc.level.getGameTime() + mc.getTimer().getGameTimeDeltaPartialTick(true)) * speed);
+    }
+
+    private double since() { return (System.nanoTime() - stepAt) / 1e9; }
+
+    private String bag() {
+        StringBuilder s = new StringBuilder();
+        for (ItemStack i : mc.player.getInventory().items) if (!i.isEmpty()) s.append(i).append(' ');
+        return s.toString();
+    }
+
+    private void close() {
+        step("close", () -> { if (mc.screen != null) mc.screen.onClose(); });
+        wait(0.7, () -> {});
+    }
+
+    private void use(BlockPos p, Direction side) {
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(p).relative(side, 0.5), side, p, false));
+    }
+
+    private void tp(String name, double x, double z, float yaw, float pitch) {
+        server("tp " + name, (lv, p) -> p.teleportTo(lv, o.getX() + 0.5 + x, o.getY(), o.getZ() + 0.5 + z, yaw, pitch));
+    }
+
+    private void until(String name, BooleanSupplier when, double max, Runnable run) { steps.add(new Step(name, when, max, run)); }
+    private void step(String name, Runnable run) { until(name, () -> true, 10, run); }
+    private void wait(double sec, Runnable run) {
+        long[] at = {0};
+        until("wait", () -> {
+            if (at[0] == 0) at[0] = System.nanoTime();
+            return System.nanoTime() - at[0] > sec * 1e9;
+        }, sec + 60, run);
+    }
+
+    private void server(String name, OnServer job) {
+        boolean[] done = {false};
+        step(name, () -> {
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> {
+                try {
+                    job.run(srv.getPlayerList().getPlayers().get(0).serverLevel(), srv.getPlayerList().getPlayers().get(0));
+                } catch (Throwable t) {
+                    LOG.error("SHOTS FAILED on server: " + name, t);
+                }
+                done[0] = true;
+            });
+        });
+        until("after " + name, () -> done[0], 60, () -> {});
+    }
+
+    private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
+
+    private void frame(RenderFrameEvent.Post e) {
+        if (measure) {
+            cpuSum += cpu() - cpu0;
+            frames++;
+        }
+        if (failed || steps.isEmpty()) return;
+        Step s = steps.peek();
+        try {
+            if (s.when.getAsBoolean()) {
+                steps.poll();
+                s.run.run();
+                stepAt = System.nanoTime();
+            } else if (since() > s.max) throw new IllegalStateException("too long: " + s.name);
+        } catch (Throwable t) {
+            failed = true;
+            LOG.error("SHOTS FAILED at " + s.name, t);
+            shot("failed");
+            mc.stop();
+        }
+    }
+
+    private void shot(String name) {
+        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        f.getParentFile().mkdirs();
+        try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            im.writeToFile(f);
+            LOG.info("SHOTS saved {}", f.getName());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+}

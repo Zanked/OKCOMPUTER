@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:slime_ball"
+    },
+    {
+      "item": "minecraft:yellow_dye"
+    },
+    {
+      "item": "minecraft:paper"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:butter_squishy",
+    "count": 1
+  }
+}

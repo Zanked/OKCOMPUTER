@@ -1,0 +1,46 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:cat_slap",
+              "conditions": [
+                {
+                  "condition": "minecraft:block_state_property",
+                  "block": "dancearcade:cat_slap",
+                  "properties": {
+                    "color": "0"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "minecraft:item",
+              "name": "dancearcade:cat_slap",
+              "functions": [
+                {
+                  "function": "minecraft:copy_state",
+                  "block": "dancearcade:cat_slap",
+                  "properties": [
+                    "color"
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ]
+    }
+  ]
+}

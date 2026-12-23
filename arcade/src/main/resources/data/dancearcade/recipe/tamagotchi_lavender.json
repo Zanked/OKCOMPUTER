@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "minecraft:glass_pane"
+    },
+    {
+      "item": "minecraft:redstone"
+    },
+    {
+      "item": "minecraft:iron_nugget"
+    },
+    {
+      "item": "minecraft:purple_dye"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "id": "dancearcade:tamagotchi_lavender",
+    "count": 1
+  }
+}

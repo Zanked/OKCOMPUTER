@@ -1,0 +1,249 @@
+{
+  "song_neon_pulse": {
+    "sounds": [
+      {
+        "name": "dancearcade:song_neon_pulse",
+        "stream": true
+      }
+    ]
+  },
+  "song_cyber_rush": {
+    "sounds": [
+      {
+        "name": "dancearcade:song_cyber_rush",
+        "stream": true
+      }
+    ]
+  },
+  "song_hyper_step": {
+    "sounds": [
+      {
+        "name": "dancearcade:song_hyper_step",
+        "stream": true
+      }
+    ]
+  },
+  "hit_perfect": {
+    "sounds": [
+      "dancearcade:hit_perfect"
+    ]
+  },
+  "hit_miss": {
+    "sounds": [
+      "dancearcade:hit_miss"
+    ]
+  },
+  "dino_click": {
+    "sounds": [
+      "dancearcade:dino_click"
+    ]
+  },
+  "dino_chomp": {
+    "sounds": [
+      "dancearcade:dino_chomp"
+    ]
+  },
+  "dino_tick": {
+    "sounds": [
+      "dancearcade:dino_tick"
+    ]
+  },
+  "fidget_pop": {
+    "sounds": [
+      "dancearcade:fidget_pop_1",
+      "dancearcade:fidget_pop_2",
+      "dancearcade:fidget_pop_3",
+      "dancearcade:fidget_pop_4",
+      "dancearcade:fidget_pop_5"
+    ]
+  },
+  "fidget_slime": {
+    "sounds": [
+      "dancearcade:fidget_slime_1",
+      "dancearcade:fidget_slime_2",
+      "dancearcade:fidget_slime_3",
+      "dancearcade:fidget_slime_4",
+      "dancearcade:fidget_slime_5"
+    ]
+  },
+  "fidget_squish": {
+    "sounds": [
+      "dancearcade:fidget_squish_1",
+      "dancearcade:fidget_squish_2",
+      "dancearcade:fidget_squish_3",
+      "dancearcade:fidget_squish_4",
+      "dancearcade:fidget_squish_5"
+    ]
+  },
+  "fidget_butter": {
+    "sounds": [
+      "dancearcade:fidget_butter_1",
+      "dancearcade:fidget_butter_2",
+      "dancearcade:fidget_butter_3",
+      "dancearcade:fidget_butter_4",
+      "dancearcade:fidget_butter_5"
+    ]
+  },
+  "hammer_squeak": {
+    "sounds": [
+      "dancearcade:hammer_squeak"
+    ]
+  },
+  "mole_bonk": {
+    "sounds": [
+      "dancearcade:mole_bonk"
+    ]
+  },
+  "mole_pop": {
+    "sounds": [
+      "dancearcade:mole_pop"
+    ]
+  },
+  "mole_bomb": {
+    "sounds": [
+      "dancearcade:mole_bomb"
+    ]
+  },
+  "bubble_blow": {
+    "sounds": [
+      "dancearcade:bubble_blow"
+    ]
+  },
+  "bubble_pop": {
+    "sounds": [
+      "dancearcade:bubble_pop"
+    ]
+  },
+  "hockey_hit": {
+    "sounds": [
+      "dancearcade:hockey_hit"
+    ]
+  },
+  "hockey_wall": {
+    "sounds": [
+      "dancearcade:hockey_wall"
+    ]
+  },
+  "hockey_goal": {
+    "sounds": [
+      "dancearcade:hockey_goal"
+    ]
+  },
+  "tama_beep": {
+    "sounds": [
+      "dancearcade:tama_beep"
+    ]
+  },
+  "tama_happy": {
+    "sounds": [
+      "dancearcade:tama_happy"
+    ]
+  },
+  "cotton_spin": {
+    "sounds": [
+      "dancearcade:cotton_spin"
+    ]
+  },
+  "cotton_ready": {
+    "sounds": [
+      "dancearcade:cotton_ready"
+    ]
+  },
+  "gummy_wobble": {
+    "sounds": [
+      "dancearcade:gummy_wobble_1",
+      "dancearcade:gummy_wobble_2",
+      "dancearcade:gummy_wobble_3",
+      "dancearcade:gummy_wobble_4",
+      "dancearcade:gummy_wobble_5"
+    ]
+  },
+  "slime_jar_open": {
+    "sounds": [
+      "dancearcade:slime_jar_open_1",
+      "dancearcade:slime_jar_open_2",
+      "dancearcade:slime_jar_open_3"
+    ]
+  },
+  "slime_jar_stretch": {
+    "sounds": [
+      "dancearcade:slime_jar_stretch_1",
+      "dancearcade:slime_jar_stretch_2",
+      "dancearcade:slime_jar_stretch_3",
+      "dancearcade:slime_jar_stretch_4",
+      "dancearcade:slime_jar_stretch_5"
+    ]
+  },
+  "fidget_chocolate": {
+    "sounds": [
+      "dancearcade:fidget_chocolate_1",
+      "dancearcade:fidget_chocolate_2",
+      "dancearcade:fidget_chocolate_3",
+      "dancearcade:fidget_chocolate_4",
+      "dancearcade:fidget_chocolate_5"
+    ]
+  },
+  "fidget_croissant": {
+    "sounds": [
+      "dancearcade:fidget_croissant_1",
+      "dancearcade:fidget_croissant_2",
+      "dancearcade:fidget_croissant_3",
+      "dancearcade:fidget_croissant_4",
+      "dancearcade:fidget_croissant_5"
+    ]
+  },
+  "kinetic_sand_cut": {
+    "sounds": [
+      "dancearcade:kinetic_sand_cut_1",
+      "dancearcade:kinetic_sand_cut_2",
+      "dancearcade:kinetic_sand_cut_3",
+      "dancearcade:kinetic_sand_cut_4",
+      "dancearcade:kinetic_sand_cut_5"
+    ]
+  },
+  "keycap_thock": {
+    "sounds": [
+      "dancearcade:keycap_thock_1",
+      "dancearcade:keycap_thock_2",
+      "dancearcade:keycap_thock_3",
+      "dancearcade:keycap_thock_4",
+      "dancearcade:keycap_thock_5"
+    ]
+  },
+  "water_game_jet": {
+    "sounds": [
+      "dancearcade:water_game_jet_1",
+      "dancearcade:water_game_jet_2",
+      "dancearcade:water_game_jet_3",
+      "dancearcade:water_game_jet_4",
+      "dancearcade:water_game_jet_5"
+    ]
+  },
+  "water_game_score": {
+    "sounds": [
+      "dancearcade:water_game_score"
+    ]
+  },
+  "claw_motor": {
+    "sounds": [
+      "dancearcade:claw_motor"
+    ]
+  },
+  "claw_grab": {
+    "sounds": [
+      "dancearcade:claw_grab"
+    ]
+  },
+  "claw_win": {
+    "sounds": [
+      "dancearcade:claw_win"
+    ]
+  },
+  "plush_squeak": {
+    "sounds": [
+      "dancearcade:plush_squeak_1",
+      "dancearcade:plush_squeak_2",
+      "dancearcade:plush_squeak_3"
+    ]
+  }
+}

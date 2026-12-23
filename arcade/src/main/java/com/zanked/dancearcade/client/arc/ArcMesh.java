@@ -126,6 +126,16 @@ public final class ArcMesh {
      * @param all   false — пропускать мелочь (для вида издалека)
      */
     public static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all) {
+        draw(p, variant, pose, vc, light, overlay, tint, glass, all, 0f, 1f, 0f);
+    }
+
+    /** Для предмета: «вверх» поворачивается вместе с ним, иначе в инвентаре он был бы тёмным. */
+    public static void drawItem(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay) {
+        org.joml.Vector3f up = pose.normal().transform(new org.joml.Vector3f(0f, 1f, 0f)).normalize();
+        draw(p, variant, pose, vc, light, overlay, 0xFFFFFF, false, true, up.x, up.y, up.z);
+    }
+
+    private static void draw(Part p, int variant, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean all, float nx, float ny, float nz) {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
@@ -146,7 +156,7 @@ public final class ArcMesh {
                 int c = col[i];
                 if (tinted) c = 0xFF000000 | (c >> 16 & 255) * tr / 255 << 16 | (c >> 8 & 255) * tg / 255 << 8 | (c & 255) * tb / 255;
                 vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32,
-                        c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, 0f, 1f, 0f);
+                        c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, nx, ny, nz);
             }
         }
     }

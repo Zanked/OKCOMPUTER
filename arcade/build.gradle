@@ -43,6 +43,12 @@ if (project.hasProperty('shots')) {
                 gameDirectory = project.file('run-shots')
                 programArguments.addAll '--width', '1280', '--height', '720'
             }
+            create('net') {
+                client()
+                gameDirectory = project.file('run-net')
+                systemProperty 'shots.net', 'true'
+                programArguments.addAll '--width', '1280', '--height', '720', '--username', 'Murzik', '--quickPlayMultiplayer', 'localhost'
+            }
         }
     }
     dependencies {

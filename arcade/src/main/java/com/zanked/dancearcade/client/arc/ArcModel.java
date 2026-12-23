@@ -83,11 +83,13 @@ public record ArcModel(String mesh, int variant, boolean item) implements IUnbak
             int f = p.flags[q];
             if ((f & ArcMesh.GLASS) != 0 != glass || item && (f & ArcMesh.SMALL) != 0) continue;
             int[] d = new int[32];
-            turn.transformDirection(t.set(p.normal[q * 3], p.normal[q * 3 + 1], p.normal[q * 3 + 2]));
+            // тень уже запечена: предмету отдаём нормаль «вверх», чтобы игра не затемнила его второй раз
+            if (item) t.set(0f, 1f, 0f);
+            else turn.transformDirection(t.set(p.normal[q * 3], p.normal[q * 3 + 1], p.normal[q * 3 + 2]));
             int n = (Math.round(t.x * 127) & 255) | (Math.round(t.y * 127) & 255) << 8 | (Math.round(t.z * 127) & 255) << 16;
             // Свет игра берёт у соседнего блока, если грань лежит на его границе. Называем другую сторону — и весь автомат
             // освещён одинаково, по своей клетке; на затенение это не влияет: тень уже запечена.
-            Direction side = Math.abs(t.y) > 0.9f ? Direction.NORTH : Direction.UP;
+            Direction side = !item && Math.abs(t.y) > 0.9f ? Direction.NORTH : Direction.UP;
             for (int k = 0; k < 4; k++) {
                 int i = q * 4 + k, o = k * 8;
                 turn.transformPosition(t.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]));

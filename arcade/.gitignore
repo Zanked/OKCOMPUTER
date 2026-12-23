@@ -3,3 +3,4 @@ build/
 run/
 run-shots/
 *.log
+run-net/

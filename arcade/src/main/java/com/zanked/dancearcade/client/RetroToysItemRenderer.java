@@ -188,7 +188,7 @@ public class RetroToysItemRenderer extends BlockEntityWithoutLevelRenderer {
         // та же модель, что лежит в хваталке
         ps.translate(0.0, -0.21, 0.0);
         ps.scale(1.12f, 1.12f, 1.12f);
-        ArcMesh.draw(PLUSH[idx], 0, ps.last(), plushBuffer, light, overlay, 0xFFFFFF, false, true);
+        ArcMesh.drawItem(PLUSH[idx], 0, ps.last(), plushBuffer, light, overlay);
         ps.popPose();
     }
 }

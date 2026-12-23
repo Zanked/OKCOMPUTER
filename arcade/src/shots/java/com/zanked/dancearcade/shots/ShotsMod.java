@@ -66,7 +66,8 @@ public class ShotsMod {
     public ShotsMod(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
         NeoForge.EVENT_BUS.addListener(this::frame);
-        script();
+        if (Boolean.getBoolean("shots.net")) net();
+        else script();
     }
 
     private static List<Block> machines() {
@@ -171,6 +172,71 @@ public class ShotsMod {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
         });
+    }
+
+    // ------------------------------------------------------------------ на настоящем сервере: сообщения проходят по сети
+    private void net() {
+        until("joined", () -> mc.level != null && mc.player != null && mc.screen == null, 400, () -> {});
+        wait(8, () -> {
+            o = new BlockPos(8, mc.level.getMinBuildHeight() + 4, 8);
+            shot("net_world");
+        });
+        go(1, 1.8);
+        int[] moved = {0};
+        float[] last = {0, 0};
+        for (int i = 0; i < 60; i++) wait(0.1, () -> {
+            var be = (AirHockeyBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 1));
+            cursor(0.5 + be.getPuckX(1) * 0.55, be.getPuckZ(1) > 0 ? 0.62 : 0.70);
+            if (Math.hypot(be.getPuckX(1) - last[0], be.getPuckZ(1) - last[1]) > 0.004) moved[0]++;
+            last[0] = be.getPuckX(1);
+            last[1] = be.getPuckZ(1);
+        });
+        wait(0.1, () -> {
+            var be = (AirHockeyBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 1));
+            LOG.info("SHOTS net hockey {}:{} moved {} of 60", be.getScore1(), be.getScore2(), moved[0]);
+            shot("net_hockey");
+        });
+        close();
+        go(0, 1.6);
+        wait(0.6, () -> cursor(0.5, 0.5));
+        wait(1.0, () -> click(0.5, 0.5, 0));
+        float[] low = {0};
+        for (int i = 0; i < 30; i++) wait(0.1, () -> low[0] = Math.max(low[0], ((ClawMachineBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 0))).getClawDrop(1)));
+        wait(1.0, () -> {
+            var be = (ClawMachineBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 0));
+            LOG.info("SHOTS net claw lowest {} phase {} wins {} result {} bag {}", low[0], be.getPhase(), be.getWinsCount(), be.getLastResult(), bag());
+            shot("net_claw");
+        });
+        close();
+        go(3, 2.2);
+        wait(0.5, () -> click(0.5, 0.5, 0));
+        wait(0.4, () -> {
+            var be = (KingHammerBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 3));
+            LOG.info("SHOTS net hammer score {} ready {} bar {}", be.getLastScore(), be.getReady(1), be.getBarLevel(1));
+            shot("net_hammer");
+        });
+        close();
+        go(2, 1.6);
+        wait(0.4, () -> {
+            var be = (DuckPartyBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 2));
+            double[] c = find((x, y) -> MiniArcadeCameraController.pickDuck(be, x, y, w(), h(), 1f) >= 0);
+            if (c != null) click(c[0], c[1], 0);
+        });
+        wait(0.5, () -> LOG.info("SHOTS net duck score {}", ((DuckPartyBlockEntity) mc.level.getBlockEntity(ShotsServer.at(o, 2))).getScore()));
+        close();
+        step("done", () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+    }
+
+    private void go(int i, double dz) {
+        step("go " + i, () -> {
+            BlockPos b = ShotsServer.at(o, i);
+            mc.player.connection.sendCommand(String.format(java.util.Locale.ROOT, "tp @s %.2f %d %.2f 180 10", b.getX() + 0.5, b.getY(), b.getZ() + 0.5 + dz));
+        });
+        wait(1.5, () -> use(ShotsServer.at(o, i), Direction.SOUTH));
+        wait(1.2, () -> {});
     }
 
     private static void put(ServerLevel lv, BlockPos p, Block b, Direction f, int color) {

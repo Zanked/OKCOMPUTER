@@ -21,8 +21,8 @@ final class BusCrew {
         part(m, "legs", pose, vc, light, 0, 0, small);
         part(m, "torso", pose, vc, light, 0, 0, small);
         part(m, "head", pose, vc, light, look(seed, time) * 26 * Mth.DEG_TO_RAD - turn * 0.8F * Mth.DEG_TO_RAD, 0.05F + breath, small);
-        part(m, "rarm", pose, vc, light, 0.12F, -1.36F + breath - w, small);
-        part(m, "larm", pose, vc, light, -0.12F, -1.36F + breath + w, small);
+        part(m, "rarm", pose, vc, light, 0.19F, -1.54F + breath - w, small);
+        part(m, "larm", pose, vc, light, -0.19F, -1.54F + breath + w, small);
         pose.popPose();
     }
 

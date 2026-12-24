@@ -431,7 +431,7 @@ public class ShotsMod {
         server("buses", (lv, p) -> {
             for (int i = 0; i < 8; i++) {
                 double x = s.o.getX() + 8.5 + i % 4 * 7, z = s.o.getZ() + 50.5 + i / 4 * 11;
-                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 0, 0, i + 1, i, "Остановка " + (i + 1), i * 97);
+                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 0, 0, i + 1, i, "Остановка " + (i + 1));
                 b.stopAt(0);
                 lv.addFreshEntity(b);
             }

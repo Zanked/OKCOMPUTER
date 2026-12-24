@@ -78,7 +78,6 @@ public final class Rides {
         List<Vec3> road = List.of();
         double length;
         int number = 1, color;
-        final int crew = java.util.concurrent.ThreadLocalRandom.current().nextInt(1024);
         State state = State.QUEUED;
         BusEntity bus;
         int timer, stage, calm;
@@ -409,7 +408,7 @@ public final class Rides {
         Track t = new Track(pts);
         r.stop = lead - Track.DOOR;
         double s = drive ? Track.REAR + 0.5 : r.stop;
-        r.bus = BusEntity.create(r.lv, t, s, drive ? BusEntity.CRUISE * 0.9 : 0, r.number, r.color, r.to.name, r.crew);
+        r.bus = BusEntity.create(r.lv, t, s, drive ? BusEntity.CRUISE * 0.9 : 0, r.number, r.color, r.to.name);
         r.bus.mirror(left(t.pose(r.stop), r.from));
         r.bus.stopAt(r.stop);
         r.lv.addFreshEntity(r.bus);
@@ -499,7 +498,7 @@ public final class Rides {
     private static void hop(Ride r, Vec3 at) {
         BusEntity old = r.bus;
         r.stop = Double.isNaN(r.nextStop) ? 0 : r.nextStop;
-        r.bus = BusEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name, r.crew);
+        r.bus = BusEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name);
         r.bus.mirror(r.stage == S_LAST ? left(r.next.pose(r.nextStop), r.to) : old != null && old.mirror());
         r.bus.stopAt(r.nextS);                                               // ждёт, пока у всех прогрузится
         moving = true;

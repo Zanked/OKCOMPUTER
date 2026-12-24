@@ -18,16 +18,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-/** Автобус: кузов, четыре колеса, две створки двери и живое табло. Внутри едут водитель и пассажиры. */
+/** Автобус: кузов, четыре колеса, две створки двери и живое табло. За рулём сидит водитель. */
 public final class BusRenderer extends EntityRenderer<BusEntity> {
     private static final float U = 1 / 32F, WHEEL_R = 15 * U;
     private final Font font;
-    private final BusCrew crew;
 
     public BusRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         font = ctx.getFont();
-        crew = new BusCrew(ctx);
         shadowRadius = 2.1F;
         shadowStrength = 0.75F;
     }
@@ -73,7 +71,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.pushPose();
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 1.9F) * 0.010F : Mth.sin(time * 2.4F) * 0.0025F, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.10F));
-        if (far < 64 * 64) crew.draw(e, pose, vc, lamps(light), time, turn);
+        if (far < 64 * 64) BusCrew.driver(e, pose, vc, lamps(light), time, turn, far < 24 * 24);
         if (e.mirror()) pose.scale(-1, 1, 1);                                // дверь с другой стороны
         Mesh.draw(m.part("body"), pose.last(), vc, light, lamps(light), ov, tint, false, small);
         float open = Mth.lerp(pt, e.doorO, e.door);

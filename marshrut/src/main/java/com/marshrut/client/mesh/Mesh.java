@@ -125,10 +125,13 @@ public final class Mesh {
      * @param glass true — только стекло, false — остальное
      * @param small рисовать ли мелочь (издалека не видна)
      */
-    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean small) { draw(p, pose, vc, light, light, overlay, tint, glass, small); }
+    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean small) { draw(p, pose, vc, light, light, overlay, tint, glass, small, true); }
 
-    /** @param inner свет в салоне */
-    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int inner, int overlay, int tint, boolean glass, boolean small) {
+    /**
+     * @param inner свет в салоне
+     * @param room рисовать ли салон (совсем издалека его не видно)
+     */
+    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int inner, int overlay, int tint, boolean glass, boolean small, boolean room) {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
@@ -141,7 +144,7 @@ public final class Mesh {
         for (int q = 0; q < p.count; q++) {
             int f = p.flags[q];
             boolean plate = mirror && (f & PLATE) != 0;
-            if ((f & GLASS) != 0 != glass || !small && (f & SMALL) != 0) continue;
+            if ((f & GLASS) != 0 != glass || !small && (f & SMALL) != 0 || !room && (f & INNER) != 0) continue;
             int a = q * 12, b = q * 3;
             if (!glass && !plate && nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.2F) continue;
             int li = (f & GLOW) != 0 ? FULL_LIGHT : (f & INNER) != 0 ? inner : light;

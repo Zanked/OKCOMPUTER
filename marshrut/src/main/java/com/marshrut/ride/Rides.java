@@ -3,6 +3,7 @@ package com.marshrut.ride;
 import com.marshrut.Marshrut;
 import com.marshrut.block.StopSignBlockEntity;
 import com.marshrut.entity.BusEntity;
+import com.marshrut.entity.BusSolid;
 import com.marshrut.item.TicketData;
 import com.marshrut.item.TicketItem;
 import com.marshrut.net.Net;
@@ -131,7 +132,37 @@ public final class Rides {
         ServerLevel lv = a == null || b == null || a.dim != b.dim ? null : p.server.getLevel(a.dim);
         if (lv == null) return;
         ALL.add(new Ride(lv, a, b));
-        tell(p, "msg.marshrut.bus.coming");
+        tell(p, fleet() < 0 ? "msg.marshrut.bus.busy" : "msg.marshrut.bus.coming");
+    }
+
+    /** Случайный цвет из свободных; −1 — все автобусы заняты. Уезжающий пустой автобус свой цвет ещё держит. */
+    private static int fleet() {
+        List<Integer> free = new ArrayList<>();
+        for (int c : Marshrut.FLEET) {
+            boolean used = false;
+            for (Ride r : ALL) used |= r.state != State.QUEUED && r.color == c;
+            for (BusEntity b : GHOSTS.keySet()) used |= !b.isRemoved() && b.color() == c;
+            if (!used) free.add(c);
+        }
+        return free.isEmpty() ? -1 : free.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(free.size()));
+    }
+
+    /** Ждём свободный автобус или свободное место у знака. Очередь по порядку; если с билетом никого рядом нет целую минуту, вызов снимается. */
+    private static boolean queue(Ride r, boolean busy) {
+        if (r.timer % 20 != 1) return true;
+        int before = 1;
+        for (Ride o : ALL) {
+            if (o == r) break;
+            if (o.state == State.QUEUED) before++;
+        }
+        boolean waits = false;
+        for (ServerPlayer p : r.lv.players()) {
+            if (p.distanceToSqr(Vec3.atCenterOf(r.from.pos)) > 48 * 48 || ticket(p, r).isEmpty()) continue;
+            waits = true;
+            if (busy && !p.isPassenger()) tell(p, "msg.marshrut.bus.queue", before);
+        }
+        r.calm = waits ? 0 : r.calm + 1;
+        return r.calm < 60;
     }
 
     private static void tell(ServerPlayer p, String key, Object... args) { p.displayClientMessage(Component.translatable(key, args), true); }
@@ -156,7 +187,8 @@ public final class Rides {
         return ItemStack.EMPTY;
     }
 
-    public static void board(ServerPlayer p, BusEntity bus) {
+    /** @param seat место; −1 — любое свободное */
+    public static void board(ServerPlayer p, BusEntity bus, int seat) {
         for (Ride r : ALL) {
             if (r.bus != bus || r.state != State.BOARD || p.isPassenger()) continue;
             if (p.distanceToSqr(bus) > 100) return;
@@ -169,6 +201,11 @@ public final class Rides {
                 tell(p, "msg.marshrut.bus.full");
                 return;
             }
+            if (seat >= 0 && (seat >= BusEntity.seats() || bus.taken(seat))) {
+                tell(p, "msg.marshrut.bus.taken");
+                return;
+            }
+            bus.reserve(p, seat);
             if (!p.startRiding(bus, true)) return;
             r.riders.put(p.getUUID(), t.split(1));
             r.calm = 0;
@@ -178,6 +215,11 @@ public final class Rides {
     }
 
     public static void key(ServerPlayer p, int kind, int arg) {
+        if (kind == Net.KEY_SEAT) {
+            BusEntity b = p.isSpectator() || arg < 0 ? null : BusSolid.around(p);
+            if (b != null) board(p, b, arg);
+            return;
+        }
         for (Ride r : ALL) {
             if (!r.riders.containsKey(p.getUUID())) continue;
             if (kind == Net.KEY_GO && r.state == State.BOARD) r.go.add(p.getUUID());
@@ -240,7 +282,11 @@ public final class Rides {
         }
         switch (r.state) {
             case QUEUED -> {
-                for (Ride o : ALL) if (o != r && o.lv == r.lv && (o.from.id == r.from.id && o.atStop() || o.state == State.OPENING && o.to.id == r.from.id)) return r.timer < 20 * 180;
+                for (Ride o : ALL) if (o != r && o.lv == r.lv && (o.from.id == r.from.id && o.atStop() || o.state == State.OPENING && o.to.id == r.from.id)) return queue(r, false);
+                int c = fleet();
+                if (c < 0) return queue(r, true);
+                r.color = c;
+                r.calm = 0;
                 return begin(r);
             }
             case COMING -> {
@@ -386,7 +432,6 @@ public final class Rides {
         r.road = Network.join(way);
         r.length = Paths.length(r.road);
         r.number = way.get(0).route().number;
-        r.color = way.get(0).route().color;
         Vec3 p0 = r.road.get(0), dir = flat(p0, r.road.get(Math.min(3, r.road.size() - 1)));
         List<Vec3> in = new ArrayList<>();
         for (List<Vec3> a : net.arriving(r.from.id)) {                       // красивее всего — по записанной дороге
@@ -503,6 +548,7 @@ public final class Rides {
         r.bus.stopAt(r.nextS);                                               // ждёт, пока у всех прогрузится
         moving = true;
         for (ServerPlayer p : r.players()) {
+            if (old != null && old.seatOf(p) >= 0) r.bus.reserve(p, old.seatOf(p));   // на то же место
             p.stopRiding();
             p.teleportTo(r.lv, at.x, at.y + 0.6, at.z, r.bus.getYRot(), 0);
             p.resetFallDistance();

@@ -28,7 +28,7 @@ public final class Net {
     public static final int K_OPEN = 0, K_BOUGHT = 1, K_POOR = 2, K_GONE = 3;
     /** Команды камеры: новый участок, поехали, затемнить, конец, посадка. */
     public static final int C_STAGE = 0, C_GO = 1, C_FADE = 2, C_END = 3, C_BOARD = 4;
-    public static final int KEY_GO = 0, KEY_SKIP = 1, KEY_READY = 2;
+    public static final int KEY_GO = 0, KEY_SKIP = 1, KEY_READY = 2, KEY_SEAT = 3;
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) { return new CustomPacketPayload.Type<>(Marshrut.id(name)); }
 

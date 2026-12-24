@@ -45,6 +45,7 @@ public final class RideHud {
         g.pose().translate(0, 0, 6000);                                     // выше всех слоёв игры: чат лежит на 4400
         if (bars > 0.001F) bars(g, w, h, bars * bars * (3 - 2 * bars));
         else if (RideCam.boardLeft >= 0) board(g, w, h);
+        else if (RideCam.aboard != null && mc.screen == null) choose(g, w, h);
         else if (SheetClient.recording && mc.screen == null) recording(g, w);
         if (black > 0.004F) black(g, w, h, black);
         g.pose().popPose();
@@ -107,6 +108,16 @@ public final class RideHud {
         int cw = Ui.chip(g, x + 10, y + 7, RideCam.number, Marshrut.color(RideCam.color));
         Ui.squeeze(g, a, x + 16 + cw, y + 9, Ui.INK, 0, pw - 26 - cw);
         Ui.squeeze(g, b, x + pw / 2, y + 24, Ui.SUB, 1, pw - 16);
+    }
+
+    /** Стоим в салоне: какое место выбрать. */
+    private static void choose(GuiGraphics g, int w, int h) {
+        String a = Ui.tr(RideCam.aim >= 0 ? "hud.marshrut.sit" : "hud.marshrut.choose");
+        int pw = Math.min(w - 16, Ui.font().width(a) + 24), x = (w - pw) / 2, y = h - 90;
+        Ui.rr(g, x, y + 1, pw, 20, 6, 0x50000000);
+        Ui.rr(g, x, y, pw, 20, 6, 0xF0FAF6EC);
+        g.fill(x + 6, y, x + pw - 6, y + 2, 0xFF000000 | Marshrut.color(RideCam.aboard.color()));
+        Ui.squeeze(g, a, x + pw / 2, y + 7, Ui.INK, 1, pw - 14);
     }
 
     private static void recording(GuiGraphics g, int w) {

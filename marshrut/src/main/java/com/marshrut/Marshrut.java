@@ -41,6 +41,8 @@ public final class Marshrut {
     public static final String ID = "marshrut";
     /** Цвета маршрутов и остановок: голубой, мятный, красный, розовый, жёлтый, сиреневый. */
     public static final int[] COLORS = {0x74B0DE, 0x76C8B4, 0xEE8070, 0xF29EB8, 0xF6C45C, 0xAC96DE};
+    /** Автобусов на всём сервере ровно столько, сколько здесь цветов: у каждого свой. */
+    public static final int[] FLEET = {0, 1, 2, 4};
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);

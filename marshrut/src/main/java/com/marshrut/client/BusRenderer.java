@@ -7,8 +7,10 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -73,7 +75,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.10F));
         if (far < 64 * 64) BusCrew.driver(e, pose, vc, lamps(light), time, turn, far < 24 * 24);
         if (e.mirror()) pose.scale(-1, 1, 1);                                // дверь с другой стороны
-        Mesh.draw(m.part("body"), pose.last(), vc, light, lamps(light), ov, tint, false, small);
+        Mesh.draw(m.part("body"), pose.last(), vc, light, lamps(light), ov, tint, false, small, far < 96 * 96);
         float open = Mth.lerp(pt, e.doorO, e.door);
         open = open * open * (3 - 2 * open);
         for (int i = 0; i < 2; i++) {
@@ -98,6 +100,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         }
         if (e.mirror()) pose.scale(-1, 1, 1);
         if (far < 64 * 64) text(e, pose, buf);
+        if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), BusEntity.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
         pose.popPose();
         pose.popPose();
     }

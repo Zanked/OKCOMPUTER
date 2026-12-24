@@ -183,7 +183,30 @@ public class ShotsMod {
         board("back");
         server("off", (lv, p) -> p.stopRiding());
         wait(1, () -> LOG.info("SHOTS got off: tickets {} (expect 1), riding {}", tickets(srv()), mc.player.isPassenger()));
-        wait(0.5, () -> shot("got_off"));
+        wait(0.5, () -> { shot("got_off"); spot("stood up in the aisle", true); });
+        // пешком: выйти, войти через дверь, пройти в конец, выбрать кресло
+        server("outside", (lv, p) -> { BusEntity b = bus(lv); p.setGameMode(GameType.SURVIVAL); at(p, b.pose(1).local(b.side() * 2.5, 0.1, 2.69), b.pose(1).local(0, 1, 2.69)); });
+        wait(0.6, () -> { shot("walk_door"); spot("in front of the door", false); mc.options.keyUp.setDown(true); });
+        wait(1.4, () -> { mc.options.keyUp.setDown(false); shot("walk_in"); spot("walked in", true); face(0, 1.6, -3); });
+        wait(0.2, () -> mc.options.keyUp.setDown(true));
+        wait(0.5, () -> mc.options.keyLeft.setDown(true));                   // боком в кресла не пройти
+        wait(1.8, () -> { mc.options.keyUp.setDown(false); mc.options.keyLeft.setDown(false); shot("walk_aisle"); spot("walked down the aisle", true); });
+        for (int seat : new int[]{5, 8, 2}) {
+            step("look", () -> { var c = BusEntity.seatBox(seat).getCenter(); face(c.x, c.y, c.z); });
+            wait(0.5, () -> { shot("choose"); LOG.info("SHOTS crosshair on {}", mc.hitResult.getType()); net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()); });
+            wait(0.7, () -> {
+                int got = mc.player.getVehicle() instanceof BusEntity b ? b.seatOf(mc.player) : -1;
+                LOG.info("SHOTS wanted seat {} got {}", seat, got);
+                if (got < 0) LOG.error("SHOTS FAILED did not sit");
+                shot("chosen");
+            });
+            server("stand", (lv, p) -> { p.stopRiding(); if (bus(lv).isBoarding()) p.moveTo(p.getX(), p.getY(), p.getZ()); });
+            wait(0.6, () -> spot("stood up", true));
+        }
+        step("to the door", () -> face(0, 1.6, 2.6));
+        wait(0.2, () -> mc.options.keyUp.setDown(true));
+        wait(2.2, () -> face(anyBus().side() * 3, 1.6, 2.69));
+        wait(1.6, () -> { mc.options.keyUp.setDown(false); shot("walk_out"); spot("walked out", false); });
         // автобус вблизи и изнутри: ищем дырки в модели
         step("hud", () -> mc.options.hideGui = true);
         close("in_back", -0.55, 1.75, 0.9, 0.9, 2.2, -2.5);
@@ -203,6 +226,10 @@ public class ShotsMod {
         close("front", 0.4, 2.2, 6.3, 0, 1.6, 2);
         close("under", 2.8, 0.35, 0.2, -1.0, 0.5, -0.6);
         close("top", 3.0, 5.0, -4.6, 0, 2.2, 0);
+        close("roof_edge", -2.1, 2.45, 4.4, -1.1, 2.75, 3.1);
+        close("mirror", -2.3, 3.1, 4.4, -1.4, 2.3, 3.3);
+        close("under_seat", -0.6, 1.6, 1.5, 0.8, 0.7, 0.4);
+        close("driver_legs", -0.6, 1.5, 3.2, 0.75, 1.1, 2.4);
         step("hud", () -> mc.options.hideGui = false);
         // насквозь не пройти, на крыше можно стоять
         for (double z : new double[]{2.0, 0.0, -2.8}) {
@@ -245,7 +272,31 @@ public class ShotsMod {
             wait(1.2, () -> shot("way"));
             server("way", (lv, p) -> { if (bus(lv) != null) solid(lv, p, "in the way, speed " + String.format("%.2f", bus(lv).speed())); });
         }
-        server("creative", (lv, p) -> p.setGameMode(GameType.CREATIVE));
+        // все четыре автобуса заняты: ждём в очереди, потом приезжает освободившийся цвет
+        server("fleet", (lv, p) -> {
+            p.setGameMode(GameType.CREATIVE);
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            p.getInventory().clearContent();
+            p.teleportTo(lv, s.b.getX() + 1.5, s.b.getY(), s.b.getZ() + 0.5, 0, 0);
+        });
+        wait(0.6, () -> LOG.info("SHOTS before the queue: '{}'", Rides.debug()));
+        server("busy", (lv, p) -> {
+            for (int i = 0; i < 4; i++) {
+                double x = s.b.getX() - 14.5, z = s.b.getZ() + 6 + i * 9;
+                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z + 5))), 0, 0, i + 1, Marshrut.FLEET[i], "Занят");
+                b.stopAt(0);
+                lv.addFreshEntity(b);
+                Rides.ghost(b);
+            }
+            give(p, s.b, s.c);
+        });
+        wait(3, () -> { shot("queue"); LOG.info("SHOTS queue: {}", Rides.debug()); if (!Rides.debug().startsWith("QUEUED")) LOG.error("SHOTS FAILED five buses"); });
+        server("free one", (lv, p) -> { for (BusEntity b : lv.getEntitiesOfClass(BusEntity.class, new AABB(s.b).inflate(90))) if (b.color() == Marshrut.FLEET[2]) b.discard(); });
+        wait(2, () -> {
+            LOG.info("SHOTS after the queue: {}", Rides.debug());
+            shot("queue_done");
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && b.speed() > 0) { LOG.info("SHOTS new bus colour {} (expect {})", b.color(), Marshrut.FLEET[2]); if (b.color() != Marshrut.FLEET[2]) LOG.error("SHOTS FAILED colour"); }
+        });
         items();
         bench();
         broken();
@@ -349,6 +400,26 @@ public class ShotsMod {
     private static BusEntity bus(ServerLevel lv) {
         for (var e : lv.getAllEntities()) if (e instanceof BusEntity b && !b.isRemoved()) return b;
         return null;
+    }
+
+    private BusEntity anyBus() { return any(); }
+
+    /** Повернуть взгляд игрока к точке автобуса. */
+    private void face(double x, double y, double z) {
+        Vec3 d = any().pose(1).local(x, y, z).subtract(mc.player.getEyePosition());
+        mc.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+        mc.player.setXRot((float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+        mc.player.yRotO = mc.player.getYRot();
+        mc.player.xRotO = mc.player.getXRot();
+    }
+
+    private void spot(String why, boolean in) {
+        BusEntity b = any();
+        if (b == null) { LOG.error("SHOTS FAILED no bus: {}", why); return; }
+        Vec3 d = mc.player.position().subtract(b.position()), f = b.track().pose(b.s()).forward();
+        boolean now = com.marshrut.entity.BusSolid.inside(b, mc.player.position());
+        LOG.info("SHOTS {}: side {} along {} height {} ground {} inside {} server {}", why, String.format("%.2f", (d.x * f.z - d.z * f.x) * -b.side()), String.format("%.2f", d.x * f.x + d.z * f.z), String.format("%.2f", d.y), mc.player.onGround(), now, String.format("%.2f", srv().position().distanceTo(mc.player.position())));
+        if (now != in) LOG.error("SHOTS FAILED {}: inside {}", why, now);
     }
 
     private static void at(ServerPlayer p, Vec3 pos, Vec3 look) {

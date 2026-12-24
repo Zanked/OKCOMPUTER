@@ -38,6 +38,8 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<Float> S = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), V = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
+    /** Кто где сидит: номера игроков по местам. */
+    private static final EntityDataAccessor<CompoundTag> SIT = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final int DOOR = 1 << 16, BOARD = 1 << 17, MIRROR = 1 << 18;
 
     public static final double CRUISE = 0.5, ACC = 0.011, DEC = 0.012;
@@ -48,6 +50,8 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final float[][] SEATS = {{22.5F, 29, -10}, {-22.5F, 29, -10}, {22.5F, 29, 18}, {-22.5F, 29, 18}, {22.5F, 29, -38}, {-22.5F, 29, -38},
             {22.5F, 37.6F, -64}, {-22.5F, 37.6F, -64}, {0, 31, -95}, {21, 31, -95}, {-21, 31, -95}};
 
+    private int[] sit = new int[SEATS.length];
+    private int lastSeat;
     private Track track = new Track(List.of());
     // сервер
     private double s, v, stopAt = Double.NaN;
@@ -72,6 +76,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         b.define(V, 0F);
         b.define(LOOK, 1);
         b.define(TITLE, "");
+        b.define(SIT, new CompoundTag());
     }
 
     // ================================================================ сервер
@@ -111,7 +116,30 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     }
     public boolean arrived() { return !Double.isNaN(stopAt) && s >= stopAt - 1e-6 && v == 0; }
     public void doors(boolean open) { flag(DOOR, open); }
-    public void boarding(boolean on) { flag(BOARD, on); }
+    /** Посадка кончилась — кто остался стоять в салоне, выходит на остановку. */
+    public void boarding(boolean on) {
+        boolean was = isBoarding();
+        flag(BOARD, on);
+        if (on || !was || !(level() instanceof ServerLevel lv)) return;
+        List<Vec3> taken = new java.util.ArrayList<>();
+        for (ServerPlayer p : List.copyOf(lv.players())) {
+            if (p.isPassenger() || p.isSpectator() || !BusSolid.inside(this, p.position())) continue;
+            Vec3 at = doorstep(lv, taken);
+            taken.add(at);
+            p.teleportTo(lv, at.x, at.y, at.z, p.getYRot(), p.getXRot());
+            p.resetFallDistance();
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.marshrut.bus.leaving"), true);
+        }
+    }
+
+    /** Место на остановке у двери. */
+    private Vec3 doorstep(ServerLevel lv, List<Vec3> taken) {
+        Track.Pose p = track.pose(s);
+        return Paths.exit(lv, p.local(side() * 1.35, 0, Track.DOOR), p.right().scale(-side()), blockPosition(), taken);
+    }
+
+    /** Стоит с открытой дверью: можно войти. */
+    public boolean open() { return (entityData.get(LOOK) & (DOOR | BOARD)) == (DOOR | BOARD); }
 
     /** Дверь слева: знак по ту сторону дороги (обратный рейс по той же полосе). */
     public BusEntity mirror(boolean on) {
@@ -311,12 +339,68 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     // ================================================================ пассажиры
     public static int seats() { return SEATS.length; }
 
+    /** Кресло в осях автобуса, в блоках. */
+    public static AABB seatBox(int i) {
+        float[] t = SEATS[i];
+        double x0 = i < 8 ? (t[0] > 0 ? 10 : -38) : t[0] - 10.4, x1 = i < 8 ? (t[0] > 0 ? 38 : -10) : t[0] + 10.4;
+        return new AABB(x0 / 32, 0.5625, (t[2] - 11) / 32, x1 / 32, (t[1] + 20) / 32, (t[2] + 9) / 32);
+    }
+
+    /** Место игрока; −1 — не сидит. */
+    public int seatOf(Entity e) {
+        for (int i = 0; i < sit.length; i++) if (sit[i] == e.getId()) return i;
+        return -1;
+    }
+
+    public boolean taken(int seat) {
+        for (Entity e : getPassengers()) if (seatOf(e) == seat) return true;
+        return false;
+    }
+
+    private int freeSeat() {
+        for (int i = 0; i < SEATS.length; i++) if (!taken(i)) return i;
+        return 0;
+    }
+
+    /** Записать игрока на место (до посадки); занятое или неверное место заменяется свободным. */
+    public void reserve(Entity e, int seat) {
+        int at = seat < 0 || seat >= SEATS.length || taken(seat) ? freeSeat() : seat;
+        int[] n = sit.clone();
+        for (int i = 0; i < n.length; i++) if (n[i] == e.getId()) n[i] = 0;
+        n[at] = e.getId();
+        share(n);
+    }
+
+    private void share(int[] n) {
+        sit = n;
+        CompoundTag t = new CompoundTag();
+        t.putIntArray("s", n);
+        entityData.set(SIT, t);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (SIT.equals(key) && level().isClientSide) sit = java.util.Arrays.copyOf(entityData.get(SIT).getIntArray("s"), SEATS.length);
+    }
+
+    @Override
+    protected void removePassenger(Entity e) {
+        super.removePassenger(e);
+        int at = seatOf(e);
+        if (level().isClientSide || at < 0) return;
+        lastSeat = at;
+        int[] n = sit.clone();
+        n[at] = 0;
+        share(n);
+    }
+
     @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < SEATS.length; }
     @Override protected boolean canRide(Entity e) { return false; }
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions dim, float scale) {
-        float[] t = SEATS[Mth.clamp(getPassengers().indexOf(e), 0, SEATS.length - 1)];
+        float[] t = SEATS[Math.max(0, seatOf(e))];
         return new Track.Pose(Vec3.ZERO, getYRot(), getXRot()).local(t[0] / 32, t[1] / 32 + 0.02, t[2] / 32);
     }
 
@@ -324,6 +408,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
+        if (!level().isClientSide && seatOf(e) < 0) reserve(e, -1);
         if (!level().isClientSide || !(e instanceof Player p) || !p.isLocalPlayer()) return;
         p.setYRot(getYRot());
         p.yRotO = getYRot();
@@ -359,20 +444,26 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
-        Track.Pose p = track.pose(s);
-        return Paths.exit(lv, p.local(side() * 1.35, 0, Track.DOOR), p.right().scale(-side()), blockPosition(), List.of());
+        if (open()) return track.pose(s).local(0, 0.58, Mth.clamp(SEATS[lastSeat][2] / 32, -2.3, 1.7));    // встал в проходе: можно пересесть или выйти самому
+        return doorstep(lv, List.of());
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND || !isBoarding()) return InteractionResult.PASS;
-        if (player instanceof ServerPlayer sp) Rides.board(sp, this);
+        if (level().isClientSide) com.marshrut.client.RideCam.sit(this);      // в салоне: сервер узнаёт, какое кресло выбрано
+        else if (player instanceof ServerPlayer sp && !BusSolid.inside(this, player.position())) Rides.board(sp, this, -1);
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
     @Override public boolean isPickable() { return !isRemoved() && isBoarding() && (!level().isClientSide || com.marshrut.client.RideCam.aims(this)); }
     /** Смотрит ли игрок на сам автобус: рамка у повёрнутого автобуса больше его самого и загораживала бы знак и автомат. */
     public boolean aimed(Vec3 eye, Vec3 look) { return BusSolid.aimed(this, eye, look, 8); }
+    /** Свободное кресло, на которое смотрят из салона; −1 — такого нет. */
+    public int aimedSeat(Vec3 eye, Vec3 look) {
+        int i = BusSolid.seat(this, eye, look);
+        return i < 0 || taken(i) ? -1 : i;
+    }
     @Override public boolean isPushable() { return false; }
     @Override public boolean skipAttackInteraction(Entity e) { return true; }
     @Override public boolean hurt(DamageSource src, float amount) { return false; }

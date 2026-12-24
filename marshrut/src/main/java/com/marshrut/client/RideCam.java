@@ -3,6 +3,7 @@ package com.marshrut.client;
 import com.marshrut.Marshrut;
 import com.marshrut.block.TallBlock;
 import com.marshrut.entity.BusEntity;
+import com.marshrut.entity.BusSolid;
 import com.marshrut.net.Net;
 import com.marshrut.ride.Rides;
 import com.marshrut.world.Track;
@@ -121,6 +122,8 @@ public final class RideCam {
         on = seat = wantBlack = false;
         shot = null;
         black = blackO = 0;
+        aboard = null;
+        aim = -1;
         waited = ending = boardLeft = -1;
     }
 
@@ -153,7 +156,20 @@ public final class RideCam {
 
     public static boolean aims(BusEntity b) {
         net.minecraft.world.entity.Entity me = Minecraft.getInstance().getCameraEntity();
+        if (me instanceof net.minecraft.world.entity.player.Player p && BusSolid.around(p) == b) return b.aimedSeat(me.getEyePosition(), me.getViewVector(1)) >= 0;   // в салоне нажимают на кресло, а не на автобус
         return me != null && b.aimed(me.getEyePosition(), me.getViewVector(1));
+    }
+
+    /** Автобус, в котором мы стоим, и кресло под прицелом. */
+    static BusEntity aboard;
+    static int aim = -1;
+
+    /** ПКМ по креслу в салоне. */
+    public static void sit(BusEntity b) {
+        LocalPlayer me = Minecraft.getInstance().player;
+        if (me == null || BusSolid.around(me) != b) return;
+        int i = b.aimedSeat(me.getEyePosition(), me.getViewVector(1));
+        if (i >= 0) PacketDistributor.sendToServer(new Net.Key(Net.KEY_SEAT, i));
     }
 
     // ================================================================ кадры
@@ -303,6 +319,8 @@ public final class RideCam {
             return;
         }
         if (mc.isPaused()) return;
+        aboard = me.isSpectator() ? null : BusSolid.around(me);
+        aim = aboard == null ? -1 : aboard.aimedSeat(me.getEyePosition(), me.getViewVector(1));
         blackO = black;
         black = Mth.clamp(black + (wantBlack ? 0.1F : -0.085F), 0, 1);
         if (boardLeft >= 0 && (++boardAge > 40 || boardAge > 6 && !me.isPassenger())) boardLeft = -1;

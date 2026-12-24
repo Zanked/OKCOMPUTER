@@ -328,8 +328,9 @@ public final class RideCam {
     @SubscribeEvent
     public static void angles(ViewportEvent.ComputeCameraAngles e) {
         if (frame((float) e.getPartialTick()) == null) return;                // считаем здесь же: иначе первый кадр после смены плана смотрел бы не туда
-        e.setYaw(yaw);
-        e.setPitch(pitch);
+        boolean flip = Minecraft.getInstance().options.getCameraType().isMirrored();   // вид спереди игра после нас разворачивает сама — разворачиваем заранее обратно
+        e.setYaw(flip ? yaw + 180 : yaw);
+        e.setPitch(flip ? -pitch : pitch);
         e.setRoll(0);
     }
 

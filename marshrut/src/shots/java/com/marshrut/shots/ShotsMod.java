@@ -660,7 +660,7 @@ public class ShotsMod {
         wait(0.8, () -> { shot(name + "_seated"); LOG.info("SHOTS {} seated {}", name, mc.player.getVehicle()); });
         if (name.equals("cafe") || name.equals("night")) for (int k = 0; k < 4; k++) {              // виды от третьего лица ещё на месте
             int n = k;
-            step("view", () -> { mc.options.setCameraType(n < 2 ? CameraType.THIRD_PERSON_BACK : n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON); if (n == 1) mc.player.setYRot(mc.player.getYRot() + 60); });
+            step("view", () -> { mc.options.setCameraType(n < 2 ? CameraType.THIRD_PERSON_BACK : n == 2 || name.equals("night") ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON); if (n == 1) mc.player.setYRot(mc.player.getYRot() + 60); });
             wait(0.25, () -> shot(name + "_f5_" + n));
         }
         until("leave " + name, RideCam::active, 30, () -> { lastShot = 0; tripShots = 0; });
@@ -687,7 +687,7 @@ public class ShotsMod {
             LOG.info("SHOTS {} ended {} blocks from the place, riding {} view {}", name, String.format("%.1f", d), mc.player.isPassenger(), mc.options.getCameraType());
             if (d > miss || mc.player.isPassenger()) LOG.error("SHOTS FAILED wrong place after {}", name);
         });
-        wait(3, () -> shot(name + "_leaves"));
+        wait(3, () -> { shot(name + "_leaves"); mc.options.setCameraType(CameraType.FIRST_PERSON); });
     }
 
     private int placeId(String name) {

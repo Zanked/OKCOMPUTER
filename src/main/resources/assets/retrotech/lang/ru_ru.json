@@ -806,7 +806,7 @@
   "os.retrotech.lock.no_pin_hint": "Без пароля вход — одним щелчком",
   "os.retrotech.lock.show_notes": "Уведомления при блокировке",
   "os.retrotech.dnd.title": "Не беспокоить",
-  "os.retrotech.dnd.until": "До %s",
+  "os.retrotech.dnd.until": "Ещё %s мин",
   "os.retrotech.dnd.morning": "До утра в мире",
   "os.retrotech.nc.title": "Уведомления",
   "os.retrotech.nc.clear": "Очистить",

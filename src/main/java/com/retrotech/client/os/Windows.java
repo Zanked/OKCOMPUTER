@@ -422,8 +422,8 @@ final class Windows {
             return true;
         }
         int before = os.clicks;
-        w.app.click(lx, ly);
-        boolean pressed = os.clicks != before;                       // приложение нажало кнопку
+        boolean handled = w.app.click(lx, ly);
+        boolean pressed = os.clicks != before || handled && w.app.ownSounds();                       // приложение нажало кнопку
         if (title && !pressed && !w.app.grabbing()) {
             lastTitleClick = now;
             lastTitleWin = w;

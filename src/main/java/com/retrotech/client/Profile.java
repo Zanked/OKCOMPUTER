@@ -1,5 +1,8 @@
 package com.retrotech.client;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -9,7 +12,8 @@ import net.minecraft.world.level.storage.LevelResource;
 
 /**
  * Личные данные ОС и телефона — свои для каждого мира и сервера: paranoid/worlds/&lt;мир&gt;/. Файлы лежат у игрока
- * (сеть не нагружается). В первый раз в мире берётся копия прежних общих файлов из paranoid/ — ничего не теряется.
+ * (сеть не нагружается). В первый раз в мире берётся копия прежних общих файлов из paranoid/ — ничего не теряется;
+ * только приложения в каждом мире ставят заново.
  * Фото, музыка и аккаунт PearTube остаются общими.
  */
 public final class Profile {
@@ -83,13 +87,29 @@ public final class Profile {
             try {
                 if (Files.isRegularFile(legacy)) {
                     Files.createDirectories(f.getParent());
-                    Files.copy(legacy, f, StandardCopyOption.COPY_ATTRIBUTES);
+                    String bare = bare(name, legacy);
+                    if (bare != null) Files.writeString(f, bare);
+                    else Files.copy(legacy, f, StandardCopyOption.COPY_ATTRIBUTES);
                 }
             } catch (Exception ignored) {
                 // не скопировалось — начнём с чистого файла
             }
         }
         return f;
+    }
+
+    /** Списки приложений в новый мир не переносятся: на компьютере и телефоне сначала только PearStore и «Настройки». */
+    private static String bare(String name, Path legacy) throws java.io.IOException {
+        boolean phone = name.equals("phone.json");
+        if (!phone && !name.equals("apps.json")) return null;
+        try {
+            JsonObject o = JsonParser.parseString(Files.readString(legacy)).getAsJsonObject();
+            if (!phone) o.add("installed", new JsonArray());
+            else if (o.has("phones")) for (var e : o.getAsJsonObject("phones").entrySet()) e.getValue().getAsJsonObject().add("installed", new JsonArray());
+            return o.toString();
+        } catch (RuntimeException e) {
+            return "{}";                                              // прежний файл испорчен — начнём с чистого
+        }
     }
 
     /** Файл, общий для всех миров и серверов. */

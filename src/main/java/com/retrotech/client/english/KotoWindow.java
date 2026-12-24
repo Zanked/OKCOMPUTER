@@ -32,6 +32,7 @@ public final class KotoWindow implements OsApp {
 
     @Override public boolean key(int key, int mods) { return k.key(key); }
     @Override public boolean typed(char c) { return k.typed(c); }
+    @Override public boolean ownSounds() { return true; }
     @Override public boolean back() { return k.back(); }
 
     // ------------------------------------------------------------------ для проверки в настоящей игре (src/shots)

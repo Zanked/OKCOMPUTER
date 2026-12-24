@@ -668,7 +668,7 @@ S("os.retrotech.lock.remove_pin", "Убрать пароль", "Turn Passcode Of
 S("os.retrotech.lock.no_pin_hint", "Без пароля вход — одним щелчком", "Without a passcode, one click unlocks", 210)
 S("os.retrotech.lock.show_notes", "Уведомления при блокировке", "Notifications on Lock Screen", 180)
 S("os.retrotech.dnd.title", "Не беспокоить", "Do Not Disturb", 104, True)
-S("os.retrotech.dnd.until", "До %s", "Until %s", 100)
+S("os.retrotech.dnd.until", "Ещё %s мин", "%s min left", 100)
 S("os.retrotech.dnd.morning", "До утра в мире", "Until morning", 100)
 S("os.retrotech.nc.title", "Уведомления", "Notifications", 90, True)
 S("os.retrotech.nc.clear", "Очистить", "Clear", 52)

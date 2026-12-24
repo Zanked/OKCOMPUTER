@@ -12,8 +12,6 @@ import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.config.OsConfig;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.LocalDate;
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -161,26 +159,13 @@ final class LockScreen {
         image(g, Glass.blurTexture(), 0, 0, W, H);
         fill(g, 0, 0, W, H, 0x38000000);
         for (int y = 0; y < 60; y++) fill(g, 0, y, W, 1, Theme.alpha(0xFF000000, (int) (40 * (1 - y / 60F))));
-        // строка состояния справа: мир и «не беспокоить»
+        if (Notifs.dnd()) glyph(g, OsAtlas.G_MOON, W - 15, 5, 0xE6FFFFFF);
+        // день и время мира — те же, что в строке меню и на телефоне
         var level = Minecraft.getInstance().level;
-        int sx = W - 8;
-        if (level != null) {
-            String s = tr("os.retrotech.shell.day", WorldInfo.time(level)[2]) + "  " + WorldInfo.clock(level);
-            textRight(g, s, sx, 4, 0xE6FFFFFF, false, 160);
-            sx -= width(s, false) + 8;
-        }
-        if (Notifs.dnd()) glyph(g, OsAtlas.G_MOON, sx - 7, 3, 0xE6FFFFFF);
-        // дата и большие часы
-        LocalDate d = LocalDate.now();
-        String[] wd = tr("os.retrotech.wg.wd_full").split(",");
-        String[] mg = tr("os.retrotech.cal.months_gen").split(",");
-        String date = (wd.length == 7 ? wd[d.getDayOfWeek().getValue() - 1] : "") + ", " + d.getDayOfMonth() + " "
-                + (mg.length == 12 ? mg[d.getMonthValue() - 1] : "");
-        textCentered(g, date, W / 2, 34, 0xF0FFFFFF, true, W - 40);
-        LocalTime t = LocalTime.now();
+        long[] now = level != null ? WorldInfo.time(level) : new long[] {0, 0, 1};
+        textCentered(g, tr("os.retrotech.shell.day", now[2]), W / 2, 34, 0xF0FFFFFF, true, W - 40);
         boolean h24 = OsConfig.CLOCK_24H.get();
-        int hour = h24 ? t.getHour() : (t.getHour() + 11) % 12 + 1;
-        String time = String.format(Locale.ROOT, h24 ? "%02d:%02d" : "%d:%02d", hour, t.getMinute());
+        String time = String.format(Locale.ROOT, h24 ? "%02d:%02d" : "%d:%02d", h24 ? now[0] : (now[0] + 11) % 12 + 1, now[1]);
         int scale = 6, tw = width(time, true) * scale;
         textBig(g, time, W / 2 - tw / 2 + 1, 47 + 2, 0x30000000, scale, true, W);         // мягкая тень
         textBig(g, time, W / 2 - tw / 2, 47, 0xFAFFFFFF, scale, true, W);

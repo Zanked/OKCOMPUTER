@@ -363,6 +363,11 @@ abstract class PuzzleWindow implements OsApp {
     }
 
     @Override
+    public boolean ownSounds() {
+        return true;
+    }
+
+    @Override
     public boolean back() {
         if (menu) return false;
         toMenu();

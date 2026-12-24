@@ -99,8 +99,23 @@ final class Notes {
             long now = System.currentTimeMillis();
             data.notes.removeIf(n -> n.deleted > 0 && now - n.deleted > MONTH);
             if (!data.seeded) seed();
+            language = null;
         }
+        if (!Samples.language().equals(language)) translate();
         return data;
+    }
+
+    private static String language;
+
+    private static void translate() {
+        language = Samples.language();
+        for (Note n : data.notes) {
+            String t = Samples.localized(n.text, "os.retrotech.notes.seed1", "os.retrotech.notes.seed2", "os.retrotech.notes.seed3");
+            if (t == null) continue;
+            n.text = t;
+            touch();
+        }
+        Samples.forget();
     }
 
     private static void seed() {

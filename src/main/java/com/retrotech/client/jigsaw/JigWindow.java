@@ -30,6 +30,7 @@ public final class JigWindow implements OsApp {
         return true;
     }
 
+    @Override public boolean ownSounds() { return true; }
     @Override public boolean back() { return k.back(); }
 
     // ------------------------------------------------------------------ для проверки в настоящей игре (src/shots)

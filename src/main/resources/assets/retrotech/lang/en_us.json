@@ -806,7 +806,7 @@
   "os.retrotech.lock.no_pin_hint": "Without a passcode, one click unlocks",
   "os.retrotech.lock.show_notes": "Notifications on Lock Screen",
   "os.retrotech.dnd.title": "Do Not Disturb",
-  "os.retrotech.dnd.until": "Until %s",
+  "os.retrotech.dnd.until": "%s min left",
   "os.retrotech.dnd.morning": "Until morning",
   "os.retrotech.nc.title": "Notifications",
   "os.retrotech.nc.clear": "Clear",

@@ -105,10 +105,7 @@ public final class Notifs {
     /** Подпись состояния: «Выкл», «До 15:30», «До утра», «Вкл». */
     public static String dndLabel() {
         return switch (dndMode()) {
-            case 1 -> {
-                java.time.LocalTime t = java.time.LocalTime.ofInstant(java.time.Instant.ofEpochMilli(dndUntil), java.time.ZoneId.systemDefault());
-                yield OsDraw.tr("os.retrotech.dnd.until", String.format(java.util.Locale.ROOT, "%d:%02d", t.getHour(), t.getMinute()));
-            }
+            case 1 -> OsDraw.tr("os.retrotech.dnd.until", Math.max(1, (dndUntil - System.currentTimeMillis() + 59_999) / 60_000));
             case 2 -> OsDraw.tr("os.retrotech.dnd.morning");
             case 3 -> OsDraw.tr("os.retrotech.cc.on");
             default -> OsDraw.tr("os.retrotech.cc.off");

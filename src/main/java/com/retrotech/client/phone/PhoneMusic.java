@@ -701,7 +701,7 @@ final class PhoneMusic implements PhoneApp {
     private int[] npSeek, npVol;
 
     private void npBtn(GuiGraphics g, Sprite s, int cx, int cy, int mx, int my, Runnable r, int scale) {
-        int hw = 9 * scale;
+        int hw = 7 + 2 * scale;                                         // у паузы кружок лишь чуть больше: рядом время и громкость
         boolean over = in(cx - hw, cy - hw, hw * 2, hw * 2, mx, my);
         if (over) disc(g, cx - hw, cy - hw, hw * 2, 0x26FFFFFF);
         glyph(g, s, cx - s.w() * scale / 2, cy - s.h() * scale / 2, 0xFFFFFFFF, scale);

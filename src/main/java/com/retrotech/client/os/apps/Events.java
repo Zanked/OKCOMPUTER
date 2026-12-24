@@ -101,8 +101,28 @@ public final class Events {
                 data.nextId = Math.max(data.nextId, e.id + 1);
             }
             if (!data.seeded) seed();
+            language = null;
         }
+        if (!Samples.language().equals(language)) translate();
         return data;
+    }
+
+    private static String language;
+
+    private static void translate() {
+        language = Samples.language();
+        boolean any = false;
+        for (Ev e : data.events) {
+            String t = Samples.localized(e.title, "os.retrotech.cal.seed1", "os.retrotech.cal.seed2");
+            if (t == null) continue;
+            e.title = t;
+            any = true;
+        }
+        Samples.forget();
+        if (any) {
+            version++;
+            save();
+        }
     }
 
     /** Пара событий для примера, чтобы календарь не был пустым. */

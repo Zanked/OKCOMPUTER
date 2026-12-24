@@ -72,6 +72,14 @@ public interface OsApp {
         return false;
     }
 
+    /**
+     * Кнопки приложения щёлкают своим звуком, а не {@link OsScreen#click()}: нажали ли на кнопку в заголовке, окно узнаёт
+     * по ответу {@link #click}. Иначе двойное нажатие по кнопке звука разворачивало бы окно.
+     */
+    default boolean ownSounds() {
+        return false;
+    }
+
     /** Приложение тянет свой ползунок (громкость, перемотка): окно в этот момент не двигаем. */
     default boolean grabbing() {
         return false;

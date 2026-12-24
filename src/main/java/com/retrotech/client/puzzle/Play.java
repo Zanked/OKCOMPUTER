@@ -487,9 +487,13 @@ abstract class Play {
             }
             return true;
         }
+        if (!small && y < 22) {                                       // пустое место заголовка — окно: его тащат и разворачивают
+            down = false;
+            return false;
+        }
         if (menu) return false;
         touch(x, y);
-        return small || y > 22;
+        return true;
     }
 
     final void move(int x, int y) {

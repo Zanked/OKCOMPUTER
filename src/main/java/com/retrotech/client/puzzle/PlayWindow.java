@@ -91,6 +91,11 @@ public final class PlayWindow implements OsApp {
     }
 
     @Override
+    public boolean ownSounds() {
+        return true;
+    }
+
+    @Override
     public boolean back() {
         return play.back();
     }

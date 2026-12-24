@@ -100,6 +100,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("windows".equals(only)) {                                 // короткая проверка: окна раскрываются, новый мир, замок, заметки
+            windows();
+            finish();
+            return;
+        }
         if ("texts".equals(only)) {                                   // короткая проверка: стол, значок диска, уведомления, подписи
             tidy();
             finish();
@@ -473,6 +478,119 @@ public class ShotsMod {
         step("to menu", () -> click(240, 222));
         until("title", () -> "TITLE".equals(screen()), 10, () -> {});
         score("bombers");
+    }
+
+    // ------------------------------------------------------------------ окна, новый мир, замок
+    /** Файлы от прежних версий: приложения стояли сразу, заметки — на другом языке. */
+    private void legacy() {
+        java.nio.file.Path d = mc.gameDirectory.toPath().resolve("paranoid");
+        boolean en = !lang().startsWith("ru");
+        try {
+            java.nio.file.Files.createDirectories(d);
+            java.nio.file.Files.writeString(d.resolve("apps.json"), "{\"installed\":[\"tube\",\"chat\",\"notes\"],\"reviews\":{},\"remind\":[],\"seeded\":true}");
+            java.nio.file.Files.writeString(d.resolve("phone.json"), "{\"phones\":{\"mint\":{\"wall\":\"g_mint\",\"installed\":[\"a:music\",\"a:notes\"]}},\"volume\":70}");
+            com.google.gson.JsonObject other;
+            try (var r = new java.io.InputStreamReader(OsScreen.class.getResourceAsStream("/assets/retrotech/lang/" + (en ? "ru_ru" : "en_us") + ".json"), java.nio.charset.StandardCharsets.UTF_8)) {
+                other = com.google.gson.JsonParser.parseReader(r).getAsJsonObject();
+            }
+            var root = new com.google.gson.JsonObject();
+            var notes = new com.google.gson.JsonArray();
+            for (int i = 1; i <= 4; i++) {
+                var n = new com.google.gson.JsonObject();
+                String t = i == 4 ? "Моё my own\n[x] не трогать" : other.get("os.retrotech.notes.seed" + i).getAsString();
+                if (i == 1) t = t.replaceFirst("\\[ ] ", "[x] ");                 // игрок уже отметил дело
+                n.addProperty("id", i);
+                n.addProperty("folder", "");
+                n.addProperty("text", t);
+                n.addProperty("pinned", i == 1);
+                n.addProperty("created", 1765700000000L);
+                n.addProperty("modified", 1765700000000L);
+                notes.add(n);
+            }
+            root.add("notes", notes);
+            root.add("folders", new com.google.gson.JsonArray());
+            root.addProperty("seeded", true);
+            java.nio.file.Files.writeString(d.resolve("notes.json"), root.toString());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private String lang() {
+        return mc.options.languageCode;
+    }
+
+    /** Двойное нажатие по пустому месту заголовка; true — окно изменило размер. */
+    private boolean twice(int dx) {
+        Object win = quiet(field(os(), "windows"), "front");
+        boolean was = (boolean) field(win, "maximized");
+        int[] r = (int[]) quiet(win, "rect");
+        click(r[0] + dx, r[1] + 11);
+        click(r[0] + dx, r[1] + 11);
+        return (boolean) field(win, "maximized") != was;
+    }
+
+    private void windows() {
+        wait(1.2, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(6, () -> shot("w_lock"));
+        step("unlock", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> {
+            shot("w_new_world");
+            StringBuilder b = new StringBuilder();
+            for (String id : OsScreen.IDS) if (com.retrotech.client.os.Installed.has(id)) b.append(id).append(' ');
+            LOG.info("SHOTS apps in a new world besides the built-in ones: '{}'", b);
+            if (!b.isEmpty()) throw new IllegalStateException("old apps came along");
+        });
+        step("clock widget", () -> {
+            com.retrotech.client.os.Desk.widgets().clear();
+            com.retrotech.client.os.Desk.widgets().add(new com.retrotech.client.os.Desk.Widget("clock", 12, 22, 0));
+            com.retrotech.client.os.Desk.changed();
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+        });
+        wait(1, () -> shot("w_clock"));
+        for (String id : OsScreen.IDS) {
+            step("open " + id, () -> os().openId(id));
+            wait(1.3, () -> {});
+            boolean[] ok = {false};
+            for (int k = 0; k < 9; k++) {
+                int dx = 60 + k * 37;
+                wait(0.08, () -> {
+                    int w = ((int[]) quiet(quiet(field(os(), "windows"), "front"), "rect"))[2];
+                    if (!ok[0] && dx < w - 6 && twice(dx)) {
+                        ok[0] = true;
+                        LOG.info("SHOTS {} opens up by a double click at {}", id, dx);
+                    }
+                });
+            }
+            wait(0.9, () -> {
+                shot("w_" + id);
+                if (!ok[0]) LOG.error("SHOTS FAILED {} does not open up", id);
+            });
+            step("close " + id, () -> {
+                Object ws = field(os(), "windows");
+                for (Object w : new java.util.ArrayList<>((java.util.Collection<?>) field(ws, "stack"))) quiet(ws, "close", w);
+            });
+            wait(0.6, () -> {});
+        }
+        step("sound button twice", () -> os().openId("mines"));
+        wait(1.2, () -> {
+            quiet(app("mines"), "go", 0, true);
+        });
+        wait(0.6, () -> {
+            Object win = quiet(field(os(), "windows"), "front");
+            if (!(boolean) field(win, "maximized") && twice(((int[]) quiet(win, "rect"))[2] - 14)) LOG.error("SHOTS FAILED the sound button opens the window up");
+            else LOG.info("SHOTS buttons in the title are only buttons");
+        });
+        step("lock", () -> quiet(field(os(), "lock"), "lock"));
+        wait(1.2, () -> shot("w_lock2"));
+        step("away", () -> mc.setScreen(null));
+        server("phone", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(1.5, () -> quiet(phone(), "unlock"));
+        wait(1.2, () -> shot("w_phone"));
+        step("put the phone away", () -> mc.setScreen(null));
     }
 
     // ------------------------------------------------------------------ порядок на столе и подписи, налезшие друг на друга
@@ -2442,6 +2560,7 @@ public class ShotsMod {
     // ------------------------------------------------------------------ мир
     private void world() {
         OsConfig.CAMERA.set(true);
+        if ("windows".equals(System.getenv("SHOTS_ONLY"))) legacy();
         mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
     }

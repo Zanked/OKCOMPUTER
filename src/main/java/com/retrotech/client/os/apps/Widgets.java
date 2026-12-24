@@ -304,15 +304,12 @@ public class Widgets {
             }
         }
         textCentered(g, "12", cx, cy - 24, Theme.TEXT2, false, 20);
-        LocalTime t = LocalTime.now();
-        double sec = t.getSecond() + t.getNano() / 1e9;
-        double min = t.getMinute() + sec / 60, hr = t.getHour() % 12 + min / 60;
-        hand(g, cx, cy, hr * Math.PI / 6, 15, 2, Theme.TEXT);
-        hand(g, cx, cy, min * Math.PI / 30, 24, 2, Theme.TEXT);
-        hand(g, cx, cy, Math.floor(sec) * Math.PI / 30, 27, 1, 0xFFFF9500);
+        long[] t = WorldInfo.time(Minecraft.getInstance().level);              // время мира, как в строке меню
+        hand(g, cx, cy, (t[0] % 12 + t[1] / 60.0) * Math.PI / 6, 15, 2, Theme.TEXT);
+        hand(g, cx, cy, t[1] * Math.PI / 30, 24, 2, Theme.TEXT);
         disc(g, cx - 2, cy - 2, 5, 0xFFFF9500);
         if (!Glass.ON) fill(g, cx, cy, 1, 1, bg);
-        String ampm = t.getHour() < 12 ? "AM" : "PM";
+        String ampm = t[0] < 12 ? "AM" : "PM";
         text(g, ampm, r[0] + 6, r[1] + r[3] - 11, Theme.TEXT3, false, 20);
     }
 

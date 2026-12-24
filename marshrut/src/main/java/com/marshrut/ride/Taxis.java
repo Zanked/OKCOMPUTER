@@ -423,7 +423,7 @@ public final class Taxis {
                 tell(p, "msg.marshrut.taxi.full");
                 return;
             }
-            if (!mine && r.split && r.pay != Money.FREE && !p.getAbilities().instabuild && r.warned.add(p.getUUID())) {
+            if (!mine && r.split && r.pay != Money.FREE && share(r, r.riders.size() + 1) > 0 && !p.getAbilities().instabuild && r.warned.add(p.getUUID())) {
                 p.displayClientMessage(Component.translatable("msg.marshrut.taxi.split", Money.text(share(r, r.riders.size() + 1))), true);
                 return;
             }
@@ -438,7 +438,7 @@ public final class Taxis {
         }
     }
 
-    private static long share(Ride r, int n) { return Math.max(1, (r.price + n - 1) / n); }
+    private static long share(Ride r, int n) { return r.price / n; }
 
     public static boolean key(ServerPlayer p, int kind, int arg) {
         for (Ride r : ALL) {
@@ -714,6 +714,7 @@ public final class Taxis {
         ServerPlayer payer = r.player(r.payer);
         if (!r.split || r.pay == Money.FREE || payer == null || r.riders.size() < 2) return;
         long part = share(r, r.riders.size());
+        if (part <= 0) return;                                               // один изумруд пополам не делится
         String what = Component.translatable("taxi.marshrut.log", name(r.goal.name)).getString();
         for (ServerPlayer p : r.players()) {
             if (p == payer || p.getAbilities().instabuild) continue;

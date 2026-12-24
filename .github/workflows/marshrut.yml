@@ -106,9 +106,9 @@ jobs:
           ./gradlew -Pshots runServer > server.log 2>&1 &
           for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|BUILD FAILED" server.log && break; done
           mkdir -p run-net-Murzik run-net-Barsik; cp run-net/options.txt run-net-Murzik/; cp run-net/options.txt run-net-Barsik/
-          (timeout 700 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Pwho=Barsik runNet > shots2.log 2>&1 || echo "exit code $?") &
+          (timeout 1100 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Pwho=Barsik runNet > shots2.log 2>&1 || echo "exit code $?") &
           sleep 25
-          timeout 700 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Pwho=Murzik runNet > shots.log 2>&1 || echo "exit code $?"
+          timeout 1100 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Pwho=Murzik runNet > shots.log 2>&1 || echo "exit code $?"
           sleep 12
           grep -nE "SHOTS|FAILED|Exception|Caused by|\tat com.marshrut|/ERROR\]" shots.log shots2.log server.log | cut -c1-400 | head -160 || true
           pkill java || true

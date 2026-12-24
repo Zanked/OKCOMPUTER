@@ -62,8 +62,24 @@ public class ShotsServer {
                     }
                 }
             }
+            if (trip == 2) {                                                 // после автобуса — такси
+                calm = Rides.debug().isEmpty() && e.getServer().getPlayerList().getPlayerCount() == 2 ? calm + 1 : 0;
+                if (calm > 200) {
+                    trip = 3;
+                    com.marshrut.world.TaxiData.get(e.getServer()).toggle(net.minecraft.world.level.block.Blocks.GRAY_CONCRETE);
+                    for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                        boolean m = p.getGameProfile().getName().equals("Murzik");
+                        p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                        p.getInventory().clearContent();
+                        p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 10));
+                        BlockPos b = m ? s.a : s.c;
+                        p.teleportTo(p.serverLevel(), b.getX() + 0.5, b.getY(), b.getZ() + (m ? 1.5 : 2.5), 180, 10);
+                    }
+                    LogUtils.getLogger().info("SHOTS server taxi stage");
+                }
+            }
             if (s != null && e.getServer().getTickCount() % 40 == 0) {
-                String d = Rides.debug();
+                String d = Rides.debug() + com.marshrut.ride.Taxis.debug();
                 if (!d.isEmpty()) LogUtils.getLogger().info("SHOTS server {}", d);
             }
         });

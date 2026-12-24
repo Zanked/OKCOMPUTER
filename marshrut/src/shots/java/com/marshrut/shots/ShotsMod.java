@@ -721,7 +721,8 @@ public class ShotsMod {
             p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 30);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.ROUTE_SHEET.get()));
         });
-        wait(2, () -> {});
+        wait(1, () -> send("a", "sync", "full", true));
+        wait(1, () -> {});
         quote("no asphalt marked", "place", () -> { return String.valueOf(placeId("Кафе у моря")); }, -1, -1, "");
         // Shift + ПКМ листом по дороге
         server("mark", (lv, p) -> {
@@ -925,10 +926,63 @@ public class ShotsMod {
                 LOG.info("SHOTS back ended at {} riding {}", mc.player.position(), mc.player.isPassenger());
             });
         }
+        netTaxi();
         wait(4, () -> {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
         });
+    }
+
+    private String mate() {
+        for (var e : st().getList("friends", 10)) return ((net.minecraft.nbt.CompoundTag) e).getString("id");
+        return "";
+    }
+
+    private int ask(String key) {
+        for (var e : st().getList("friends", 10)) return ((net.minecraft.nbt.CompoundTag) e).getInt(key);
+        return 0;
+    }
+
+    /** Мурзик едет в гости к Барсику, потом присылает такси за ним; едут вместе, цена поровну. */
+    private void netTaxi() {
+        boolean murzik = mc.getUser().getName().equals("Murzik");
+        until("taxi stage", () -> mc.player != null && mc.player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) > 0, 300, () -> LOG.info("SHOTS taxi stage at {}", mc.player.position()));
+        wait(2, () -> {});
+        if (murzik) {
+            step("ask", () -> { LOG.info("SHOTS friends {}", st().getList("friends", 10)); send("a", "ask", "id", mate(), "fetch", false); });
+            until("agreed", () -> poll() && ask("visit") == 2, 30, () -> LOG.info("SHOTS friend agreed"));
+            quote("visit", "friend", this::mate, 1, 1, "");
+            hailNet("visit");
+            cruise("visit", () -> mc.level.players().stream().filter(q -> q != mc.player).findFirst().orElseThrow().blockPosition(), 14);
+            step("rate", () -> send("a", "rate", "stars", 4, "tip", 1, "pay", 3));
+            wait(3, () -> { LOG.info("SHOTS murzik wallet {}", st().getLong("wallet")); shot("visit_done"); });
+        } else {
+            until("asked", () -> poll() && !st().getList("asks", 10).isEmpty(), 60, () -> { shot("asked"); LOG.info("SHOTS asks {}", st().getList("asks", 10)); mc.player.connection.sendCommand("marshrut taxi yes Murzik"); });
+            until("guest", () -> { poll(); return mc.level.players().stream().anyMatch(q -> q != mc.player && !q.isPassenger() && q.distanceTo(mc.player) < 20); }, 120, () -> LOG.info("SHOTS guest is here"));
+            wait(3, () -> shot("guest"));
+        }
+        // теперь вместе: Мурзик заказывает на двоих, Барсик подсаживается
+        if (murzik) {
+            quote("together", "stop", () -> { for (var e : st().getList("stops", 10)) if (((net.minecraft.nbt.CompoundTag) e).getInt("far") > 100) return ((net.minecraft.nbt.CompoundTag) e).getInt("id") + ""; return "0"; }, 1, 1, "");
+            step("order both", () -> send("a", "order", "pay", 3, "split", true));
+            until("both car", () -> poll() && car() != null, 60, () -> {});
+            wait(1.5, () -> mc.gameMode.interact(mc.player, car(), InteractionHand.MAIN_HAND));
+            wait(3, () -> { shot("both_seated"); LOG.info("SHOTS seated with {}", mc.player.getVehicle() == null ? -1 : mc.player.getVehicle().getPassengers().size()); });
+        } else {
+            until("both car", () -> poll() && car() != null, 90, () -> {});
+            for (int i = 0; i < 8; i++) wait(1, () -> { if (!mc.player.isPassenger() && car() != null) mc.gameMode.interact(mc.player, car(), InteractionHand.MAIN_HAND); });
+        }
+        until("both go", RideCam::active, 60, () -> lastShot = 0);
+        ridden("both", () -> !RideCam.active());
+        wait(3, () -> { shot("both_end"); send("a", "sync", "full", true); });
+        wait(1.5, () -> LOG.info("SHOTS both ended at {} wallet {} riding {}", mc.player.position(), st().getLong("wallet"), mc.player.isPassenger()));
+    }
+
+    private void hailNet(String name) {
+        step("order " + name, () -> send("a", "order", "pay", 3, "split", false));
+        until("taxi " + name, () -> poll() && car() != null, 60, () -> shot(name + "_here"));
+        wait(1, () -> mc.gameMode.interact(mc.player, car(), InteractionHand.MAIN_HAND));
+        until("leave " + name, RideCam::active, 30, () -> lastShot = 0);
     }
 
     private void sit() {

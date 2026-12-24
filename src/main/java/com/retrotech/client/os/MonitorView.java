@@ -17,8 +17,10 @@ public final class MonitorView {
     /** Экран рисуется втрое подробнее холста: пиксель-арт остаётся пиксельным, а движение — плавным, по долям пикселя. */
     public static final int DETAIL = 3;
     public static final GlLayer SCREEN = new GlLayer(OsDraw.W, OsDraw.H, DETAIL);
-    /** Стекло в координатах блока (модель смотрит на север), пропорции 3:2; кадр ОС занимает его целиком, без рамки. */
-    public static final float X0 = 3.215F / 16, X1 = 12.785F / 16, Y0 = (float) ComputerBlock.SCREEN_Y0 / 16, Y1 = (float) ComputerBlock.SCREEN_Y1 / 16, Z = 5.12F / 16;
+    /** Стекло в координатах блока (модель смотрит на север), пропорции 3:2. */
+    private static final float GX0 = 3.215F / 16, GX1 = 12.785F / 16, GY0 = (float) ComputerBlock.SCREEN_Y0 / 16, GY1 = (float) ComputerBlock.SCREEN_Y1 / 16;
+    /** Кадр ОС: стекло без тонкого чёрного края (пропорции те же). */
+    public static final float X0 = GX0 + 0.18F / 16, X1 = GX1 - 0.18F / 16, Y0 = GY0 + 0.12F / 16, Y1 = GY1 - 0.12F / 16, Z = 5.12F / 16;
 
     private static BlockPos active, last;
     private static Direction facing = Direction.NORTH;

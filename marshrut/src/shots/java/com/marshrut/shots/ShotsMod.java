@@ -102,9 +102,10 @@ public class ShotsMod {
         view("sign_far", -8, 5, -40, 0, 1);
         step("hud", () -> mc.options.hideGui = false);
         // экраны без маршрутов
+        view("at_kiosk0", -3.5, 11.2, 0, 8, 1.2);
         server("no routes", (lv, p) -> Kiosks.open(p, s.kiosk));
         wait(1.2, () -> { shot("gui_noroute"); mc.setScreen(null); });
-        server("stop gui", (lv, p) -> Net.openStop(p, s.sign(s.a)));
+        server("stop gui", (lv, p) -> { p.teleportTo(lv, s.a.getX() + 1.5, s.a.getY(), s.a.getZ() + 0.5, 90, 0); Net.openStop(p, s.sign(s.a)); });
         wait(1.2, () -> {
             shot("gui_stop");
             for (char c : " у моря".toCharArray()) mc.screen.charTyped(c, 0);

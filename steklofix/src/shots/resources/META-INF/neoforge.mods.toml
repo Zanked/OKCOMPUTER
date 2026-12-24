@@ -1,0 +1,8 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="steklo_shots"
+version="1.0.0"
+displayName="Steklo Shots"

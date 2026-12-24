@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="steklofix"
+version="1.0.0"
+displayName="Steklo Fix"
+authors="Zanked"
+description='''Чинит вылет «Tesselating block model» возле стеклянных панелей с модом Cocricot.'''
+
+[[mixins]]
+config="steklofix.mixins.json"
+
+[[dependencies.steklofix]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.steklofix]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1]"
+ordering="NONE"
+side="BOTH"

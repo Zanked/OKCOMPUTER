@@ -1,0 +1,48 @@
+name: Steklofix
+
+on:
+  push:
+    branches: [steklofix]
+
+jobs:
+  play:
+    strategy:
+      fail-fast: false
+      matrix: { with: [bez, fix, sodium] }
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: steklofix } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.10.2' }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Build
+        run: gradle build 2>&1 | tee build.log | tail -40; exit ${PIPESTATUS[0]}
+      - name: Mods
+        run: |
+          mkdir -p run-shots/mods
+          [ "${{ matrix.with }}" = bez ] || cp build/libs/steklofix-*.jar run-shots/mods/
+          if [ "${{ matrix.with }}" = sodium ]; then
+            U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); curl -sfL -A okcomputer-ci -o run-shots/mods/sodium.jar "$U"
+          fi
+          ls -la run-shots/mods
+      - name: Play
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
+        run: |
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nmaxFps:60\nenableVsync:false\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 900 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" gradle -Pshots runShots > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|Description:|subList|steklofix|/ERROR\]" shots.log | cut -c1-300 | head -80 || true
+          grep -q "SHOTS finished" shots.log || tail -40 shots.log | cut -c1-300
+          if [ "${{ matrix.with }}" = bez ]; then grep -q "ConcatenatedListView.subList" shots.log; else grep -q "SHOTS finished OK" shots.log; fi
+      - name: Jar and picture
+        if: always()
+        run: |
+          for f in build/libs/*.jar; do echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'; done
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 84 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done

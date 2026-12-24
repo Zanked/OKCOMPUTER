@@ -877,8 +877,13 @@ public class ShotsMod {
     }
 
     private void road(ServerLevel lv, BlockPos o, int len) {
-        for (int x = -len; x <= len; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, 0, z), block(z == 3 ? "marshrut:asphalt_dash" : "marshrut:asphalt").defaultBlockState().hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
-                ? block("marshrut:asphalt_dash").defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.EAST) : block("marshrut:asphalt").defaultBlockState(), 2);
+        for (int x = -len; x <= len; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, 0, z), (z == 3 && Math.floorMod(x, 4) < 2 ? Blocks.WHITE_CONCRETE : Blocks.BLACK_CONCRETE).defaultBlockState(), 2);
+        try {
+            Object d = marshrut("world.TaxiData", "get", new Class<?>[] {net.minecraft.server.MinecraftServer.class}, lv.getServer());
+            if (!(boolean) d.getClass().getMethod("marked").invoke(d)) d.getClass().getMethod("toggle", net.minecraft.world.level.block.Block.class).invoke(d, Blocks.BLACK_CONCRETE);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void sign(ServerLevel lv, BlockPos b, String id, String name, ServerPlayer p) {

@@ -1394,7 +1394,7 @@ S("os.retrotech.taxi.st.here2", "Нажми ПКМ по машине", "Right-cl
 S("os.retrotech.taxi.st.go", "Поехали!", "Here we go!", 110, True)
 S("os.retrotech.taxi.st.go2", "Едем: %s", "Heading to: %s", 208)
 S("os.retrotech.taxi.st.for", "Такси для: %s", "Taxi for: %s", 208)
-S("os.retrotech.taxi.driver", "Степаныч", "Stepan", 60, True)
+for i, (ru, en) in enumerate((("Лукас", "Lucas"), ("Джек", "Jack"), ("Кендзи", "Kenji"), ("Марко", "Marco"), ("Майк", "Mike"), ("Хиро", "Hiro"), ("Оливер", "Oliver"), ("Сэм", "Sam"), ("Такеши", "Takeshi"), ("Пьер", "Pierre"), ("Тайлер", "Tyler"), ("Рен", "Ren"), ("Матео", "Mateo"), ("Дилан", "Dylan"), ("Юто", "Yuto"), ("Феликс", "Felix"))): S(f"os.retrotech.taxi.driver.{i}", ru, en, 80, True)   # Европа, США, Япония
 S("os.retrotech.taxi.cancel", "Отменить", "Cancel ride", 80, True)
 S("os.retrotech.taxi.rate", "Как поездка?", "How was it?", 112, True)
 S("os.retrotech.taxi.tips", "Чаевые водителю", "Tip the driver", 110)

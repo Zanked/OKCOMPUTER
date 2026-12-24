@@ -830,7 +830,7 @@ final class PhoneTaxi implements PhoneApp {
         List<String> l = Wrap.clamp(sub, W - 16, false, 2);
         for (int i = 0; i < l.size(); i++) text(g, l.get(i), 8, y + 11 + i * 10, Theme.TEXT2, false, W - 16);
         y += 13 + l.size() * 10;
-        driver(g, y);
+        driver(g, y, r);
         y += 25;
         if (can && !s.equals("go")) button(g, 6, H - 19, W - 12, 15, tr("os.retrotech.taxi.cancel"), Theme.dark ? 0xFF3A2526 : 0xFFFFE3E1, RED, true, mx, my, () -> {
             PhoneOs.click(0.9F);
@@ -846,21 +846,27 @@ final class PhoneTaxi implements PhoneApp {
     }
 
     /** Карточка водителя: портрет, имя, оценка. */
-    private void driver(GuiGraphics g, int y) {
+    private void driver(GuiGraphics g, int y, CompoundTag r) {
         rect(g, 6, y, W - 12, 21, 8, Theme.CARD);
-        portrait(g, 10, y + 3);
-        text(g, tr("os.retrotech.taxi.driver"), 30, y + 2, Theme.TEXT, true, 84);
-        String n = String.format(Locale.ROOT, "%.1f", st.getInt("stars") / 10F);
-        glyph(g, OsAtlas.G_STAR, 30, y + 10, YELLOW);
-        text(g, n, 32 + OsAtlas.G_STAR.w(), y + 11, Theme.TEXT2, false, 24);
+        portrait(g, 10, y + 2);
+        text(g, name(r), 31, y + 2, Theme.TEXT, true, 84);
+        String n = String.format(Locale.ROOT, "%.1f", r.getInt("stars") / 10F);
+        glyph(g, OsAtlas.G_STAR, 31, y + 11, YELLOW);
+        text(g, n, 34 + OsAtlas.G_STAR.w(), y + 11, Theme.TEXT2, false, 24);
     }
 
+    /** Голова водителя спереди: квадратная, как у всех в игре. */
     private static final String[] FACE = {
-            "...bbbbbbbbb...", "..bbbbBYBbbbb..", ".bbbbbbYbbbbbb.", ".nnnnnnnnnnnnn.", ".hhssssssssshh.", ".hsssssssssssh.", ".hswussssswush.", ".sswussssswuss.", ".sssssspsssss..", "..sspsmmmspss..",
-            "..ssmmmmmmmss..", "...sssssssss...", "....wwbbbww....", "..wwwwbbbwwww..", ".wwwwwbbbwwwww."};
+            "bbbbbbbbbbbbbbbb", "bbbbbbbYYbbbbbbb", "bbbbbbYYYYbbbbbb", "BBBBBBBYYBBBBBBB", "nnnnnnnnnnnnnnnn", "hhnnnnnnnnnnnnhh",
+            "hhhsssssssssshhh", "hhsssssssssssshh", "hsswwuussuuwwssh", "hsswwuussuuwwssh", "hssssssppssssssh", "sssssmmmmmmsssss",
+            "ssssmmmmmmmmssss", "ssssmmssssmmssss", "ssssssssssssssss", "ssssssssssssssss"};
+
+    private static String name(CompoundTag t) {
+        return tr("os.retrotech.taxi.driver." + Math.floorMod(t.getInt("driver"), 16));
+    }
 
     private static void portrait(GuiGraphics g, int x, int y) {
-        for (int r = 0; r < FACE.length; r++) for (int c = 0; c < 15; c++) {
+        for (int r = 0; r < FACE.length; r++) for (int c = 0; c < 16; c++) {
             int k = switch (FACE[r].charAt(c)) { case 'b' -> 0xFF2F55A0; case 'B' -> 0xFF264687; case 'Y' -> 0xFFFFC83A; case 'n' -> 0xFF1E3768; case 'h' -> 0xFF7A4A2E; case 's' -> 0xFFEDB78E; case 'w' -> 0xFFF4F6FA; case 'u' -> 0xFF3F7FC0; case 'p' -> 0xFFE09A78; case 'm' -> 0xFF6A3E26; default -> 0; };
             if (k != 0) fill(g, x + c, y + r, 1, 1, k);
         }
@@ -874,14 +880,14 @@ final class PhoneTaxi implements PhoneApp {
         sheet(g, y);
         clipTop = 0;
         clipBottom = H;
-        rect(g, W / 2 - 11, y + 7, 22, 21, 7, Theme.CONTROL);
-        portrait(g, W / 2 - 7, y + 10);
+        fill(g, W / 2 - 10, y + 8, 20, 20, Theme.CONTROL2);
+        portrait(g, W / 2 - 8, y + 10);
         textCentered(g, tr("os.retrotech.taxi.rate"), W / 2, y + 33, Theme.TEXT, true, W - 12);
-        textCentered(g, place(a.getString("name")), W / 2, y + 43, Theme.TEXT2, false, W - 16);
+        textCentered(g, name(a), W / 2, y + 43, Theme.TEXT2, false, W - 16);
         for (int i = 1; i <= 5; i++) {
             int x = W / 2 - 50 + (i - 1) * 20, n = i;
             boolean ob = in(x, y + 54, 20, 18, mx, my);
-            glyph(g, i <= stars ? OsAtlas.G_STAR : OsAtlas.G_STAR_O, x + 10 - OsAtlas.G_STAR.w(), y + 63 - OsAtlas.G_STAR.h() - (ob ? 1 : 0), i <= stars ? YELLOW : Theme.CONTROL2, 2);
+            glyph(g, OsAtlas.G_STAR_BIG, x + 4, y + 57 - (ob ? 1 : 0), i <= stars ? YELLOW : Theme.CONTROL2);
             fixed(x, y + 53, 20, 20, () -> {
                 PhoneOs.click(1.1F + n * 0.12F);
                 stars = n;

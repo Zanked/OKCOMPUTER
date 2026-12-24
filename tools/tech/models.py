@@ -111,7 +111,6 @@ def phone3(p='rose',part='base',v='B'):
     with m.at(T(0,PB,0)):
         o=rr12(x0,1,PW,PL,5);oi=shell(o,ld)
         q=Pt(PW,PL,ld,4);q.edge(0,0,PW-1,PL-1,ld);q.d.line((6,1,33,1),fill=FL(lit(ld,.6)));q.R(16,2,23,2,tn(ld,.62));q.R(16,3,23,3,lit(ld,.6))
-        q.d.rounded_rectangle((2,6,37,51),3,fill=FL(BLK));q.d.line((5,51,34,51),fill=FL(lit(ld,.7)))
         q.d.rounded_rectangle((14,53,25,56),1,fill=FL(tn(ld,.70)));q.R(15,53,24,55,lit(ld,.55));q.d.line((15,53,24,53),fill=FL(lit(ld,.85)));q.d.line((15,55,24,55),fill=FL(tn(ld,.90)));face(m,o,TH_,q.im)
         # погасший дисплей: тёмное стекло с бликом
         gd=BLK;im=Image.new('RGBA',(32,41),FL(gd));a=np.asarray(im).copy()
@@ -120,17 +119,12 @@ def phone3(p='rose',part='base',v='B'):
                 k=x+y*.8
                 if 16<k<27 or 30<k<33:a[y,x,:3]=FL(lit(gd,.10))[:3]
         img(m,-SCW/2,SC0,SCW,SCH,TH_+.06,Image.fromarray(a,'RGBA'))
-        for sx_ in(0,1):                                                     # уголки рамки поверх дисплея: экран скруглён
-            for sy_ in(0,1):
-                im=Image.new('RGBA',(9,9),(0,0,0,0));fr_,ed=FL(ld),FL(BLK)
-                for y in range(9):
-                    for x in range(9):
-                        r_=math.hypot(8.5-x,8.5-y)
-                        if r_>9.6:im.putpixel((x,y),fr_)
-                        elif r_>8.3:im.putpixel((x,y),ed)
-                if sx_:im=im.transpose(0)
-                if not sy_:im=im.transpose(1)
-                w_=2.3;img(m,-SCW/2-.03 if not sx_ else SCW/2+.03-w_,SC0+SCH+.03-w_ if sy_ else SC0-.03,w_,w_,TH_+.13,im)
+        im=Image.new('RGBA',(36,46),(0,0,0,0));w_,h_=im.size                       # тонкая чёрная рамка со скруглёнными углами поверх дисплея
+        for y in range(h_):
+            for x in range(w_):
+                u,v=min(x,w_-1-x),min(y,h_-1-y)
+                if u+v>=2 and (u<1 or v<1 or u+v<=3):im.putpixel((x,y),FL(BLK))
+        img(m,-SCW/2-1,SC0-1,SCW+2,SCH+2,TH_+.13,im)
         with m.at(rot(180,'y')):
             W=PW-2;q=Pt(W,PL-2,ld,5);q.d.rounded_rectangle((2,4,W-3,31),4,fill=FL(lit(ld,.55)));q.d.rounded_rectangle((2,3,W-3,30),4,fill=FL(tn(ld,.72)));q.d.rounded_rectangle((3,4,W-4,30),3,fill=FL(GL))
             for y in range(5,30):

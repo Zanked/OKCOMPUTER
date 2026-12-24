@@ -55,6 +55,7 @@ final class Scene {
         put(b, Marshrut.STOP_SIGN.get(), Direction.EAST);
         put(c, Marshrut.STOP_SIGN.get(), Direction.EAST);
         put(kiosk, Marshrut.KIOSK.get(), Direction.NORTH);
+        for (BlockPos p : List.of(a, b, c)) id(p);
     }
 
     private void tree(int x, int z, int h) {
@@ -84,7 +85,10 @@ final class Scene {
 
     void name(BlockPos p, String s, int color) { net().edit(lv.getServer(), net().adopt(lv, sign(p)), s, color); }
 
-    int id(BlockPos p) { return sign(p).stopId(); }
+    private final java.util.Map<BlockPos, Integer> ids = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Номер остановки; запоминается, потому что из потока картинки блок сервера не прочитать. */
+    int id(BlockPos p) { return ids.computeIfAbsent(p, q -> sign(q).stopId()); }
 
     private static void line(List<Vec3> l, Vec3 a, Vec3 b, double step) {
         int n = (int) Math.ceil(a.distanceTo(b) / step);

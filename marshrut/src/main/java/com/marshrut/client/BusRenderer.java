@@ -69,6 +69,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.pushPose();
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 1.9F) * 0.010F : Mth.sin(time * 2.4F) * 0.0025F, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.10F));
+        if (e.mirror()) pose.scale(-1, 1, 1);                                // дверь с другой стороны
         Mesh.draw(m.part("body"), pose.last(), vc, light, ov, tint, false, small);
         float open = Mth.lerp(pt, e.doorO, e.door);
         open = open * open * (3 - 2 * open);
@@ -80,7 +81,6 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
             Mesh.draw(d, pose.last(), vc, light, ov, tint, false, true);
             pose.popPose();
         }
-        if (far < 64 * 64) text(e, pose, buf);
         if (far < 90 * 90) {
             VertexConsumer glass = buf.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
             Mesh.draw(m.part("body"), pose.last(), glass, light, ov, tint, true, true);
@@ -93,6 +93,8 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
                 pose.popPose();
             }
         }
+        if (e.mirror()) pose.scale(-1, 1, 1);
+        if (far < 64 * 64) text(e, pose, buf);
         pose.popPose();
         pose.popPose();
     }

@@ -352,6 +352,12 @@ public final class Rides {
         return d.lengthSqr() < 1e-8 ? new Vec3(0, 0, 1) : d.normalize();
     }
 
+    /** Знак остановки слева по ходу автобуса. */
+    private static boolean left(Track.Pose p, Network.Stop s) {
+        Vec3 r = p.right();
+        return (s.pos.getX() + 0.5 - p.pos().x) * r.x + (s.pos.getZ() + 0.5 - p.pos().z) * r.z < 0;
+    }
+
     /** Автобус появляется дальше по дороге и подъезжает; если места нет — сразу у остановки. */
     private static boolean begin(Ride r) {
         Network net = Network.get(r.lv.getServer());
@@ -383,6 +389,7 @@ public final class Rides {
         r.stop = lead - Track.DOOR;
         double s = drive ? Track.REAR + 0.5 : r.stop;
         r.bus = BusEntity.create(r.lv, t, s, drive ? BusEntity.CRUISE * 0.9 : 0, r.number, r.color, r.to.name);
+        r.bus.mirror(left(t.pose(r.stop), r.from));
         r.bus.stopAt(r.stop);
         r.lv.addFreshEntity(r.bus);
         if (!drive) r.lv.sendParticles(ParticleTypes.CLOUD, r.bus.getX(), r.bus.getY() + 1.4, r.bus.getZ(), 50, 1.5, 1, 1.5, 0.02);
@@ -462,6 +469,7 @@ public final class Rides {
         BusEntity old = r.bus;
         r.stop = Double.isNaN(r.nextStop) ? 0 : r.nextStop;
         r.bus = BusEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name);
+        r.bus.mirror(r.stage == S_LAST ? left(r.next.pose(r.nextStop), r.to) : old != null && old.mirror());
         r.bus.stopAt(r.nextS);                                               // ждёт, пока у всех прогрузится
         moving = true;
         for (ServerPlayer p : r.players()) {
@@ -509,8 +517,9 @@ public final class Rides {
         Vec3 door, out;
         if (bus != null) {
             Track.Pose p = bus.track().pose(bus.s());
-            door = p.local(-1.35, 0, Track.DOOR);
-            out = p.right();
+            int side = left(p, r.to) ? 1 : -1;                               // выходим к знаку, а не на дорогу
+            door = p.local(side * 1.35, 0, Track.DOOR);
+            out = p.right().scale(-side);
         } else {
             Vec3 end = r.road.get(r.road.size() - 1), sign = Vec3.atBottomCenterOf(r.to.pos);
             out = flat(end, sign);

@@ -24,7 +24,7 @@ import org.joml.Matrix4f;
  */
 public final class Mesh {
     public static final ResourceLocation TEXTURE = Marshrut.id("block/transport");
-    public static final int GLOW = 1, GLASS = 2, SMALL = 4, TINT = 32, FULL_LIGHT = 0xF000F0;
+    public static final int GLOW = 1, GLASS = 2, SMALL = 4, TINT = 32, PLATE = 64, FULL_LIGHT = 0xF000F0;
     /** Крашеные грани нарисованы серым 228 — на столько цвет ярче множителя. */
     private static final float GREY = 255F / 228F;
 
@@ -134,15 +134,17 @@ public final class Mesh {
         float[] pos = p.pos, nor = p.normal, uv = p.uv;
         EYE.set(m).invertAffine();
         float ex = EYE.m30(), ey = EYE.m31(), ez = EYE.m32();
+        boolean mirror = m.determinant3x3() < 0;                            // зеркальный автобус: порядок углов обратный, а номер не переворачиваем
         for (int q = 0; q < p.count; q++) {
             int f = p.flags[q];
+            boolean plate = mirror && (f & PLATE) != 0;
             if ((f & GLASS) != 0 != glass || !small && (f & SMALL) != 0) continue;
             int a = q * 12, b = q * 3;
-            if (!glass && nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.2F) continue;
+            if (!glass && !plate && nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.2F) continue;
             int li = (f & GLOW) != 0 ? FULL_LIGHT : light;
             for (int k = 0; k < 4; k++) {
-                int i = q * 4 + k, o = i * 3;
-                float x = pos[o], y = pos[o + 1], z = pos[o + 2];
+                int i = q * 4 + (mirror && !plate ? 3 - k : k), o = i * 3;
+                float x = plate ? -pos[o] : pos[o], y = pos[o + 1], z = pos[o + 2];
                 int c = p.color[i];
                 if ((f & TINT) != 0) c = paint(c, tint);
                 vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32, c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, 0F, 1F, 0F);

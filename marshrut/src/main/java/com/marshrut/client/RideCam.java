@@ -167,8 +167,8 @@ public final class RideCam {
     private static final double[][] TRIES = {{1, 1}, {0.8, 1}, {0.62, 1.25}, {1, 1.7}, {1.25, 1.4}, {0.7, 2.1}};
 
     private static Shot pick(Kind k, BusEntity b) {
-        int first = (turn & 1) == 0 ? -1 : 1;                                // минус — со стороны двери
-        if (k == Kind.ARRIVE) first = -1;
+        int first = (turn & 1) == 0 ? b.side() : -b.side();                  // сначала — со стороны двери
+        if (k == Kind.ARRIVE) first = b.side();
         for (double[] t : TRIES) for (int side : new int[]{first, -first}) {
             Shot s = make(k, side, t[0], t[1], b);
             if (good(s, b)) return s;

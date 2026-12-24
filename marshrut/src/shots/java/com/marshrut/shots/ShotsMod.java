@@ -63,7 +63,7 @@ public class ShotsMod {
     private final Minecraft mc = Minecraft.getInstance();
     private final Deque<Step> steps = new ArrayDeque<>();
     private long stepAt = System.nanoTime(), cpu0, cpuSum;
-    private int shots, frames;
+    private int shots, frames, fails;
     private boolean measure, failed;
     private Scene s;
     private List<Vec3> walk = new ArrayList<>();
@@ -472,9 +472,12 @@ public class ShotsMod {
                 stepAt = System.nanoTime();
             } else if (since() > s.max) throw new IllegalStateException("too long: " + s.name);
         } catch (Throwable t) {
-            failed = true;
             LOG.error("SHOTS FAILED at " + s.name, t);
             shot("failed");
+            steps.remove(s);
+            stepAt = System.nanoTime();
+            if (++fails < 4) return;                                         // одна неудача не мешает посмотреть остальное
+            failed = true;
             mc.stop();
         }
     }

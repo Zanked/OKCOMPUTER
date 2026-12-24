@@ -38,7 +38,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<Float> S = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), V = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
-    private static final int DOOR = 1 << 16, BOARD = 1 << 17;
+    private static final int DOOR = 1 << 16, BOARD = 1 << 17, MIRROR = 1 << 18;
 
     public static final double CRUISE = 0.5, ACC = 0.011, DEC = 0.012;
     /**
@@ -111,6 +111,12 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public void doors(boolean open) { flag(DOOR, open); }
     public void boarding(boolean on) { flag(BOARD, on); }
 
+    /** Дверь слева: знак по ту сторону дороги (обратный рейс по той же полосе). */
+    public BusEntity mirror(boolean on) {
+        flag(MIRROR, on);
+        return this;
+    }
+
     /** Пассажиров больше нет: доезжает по дороге и пропадает. */
     public void leave() {
         ghost = true;
@@ -128,6 +134,9 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public int color() { return entityData.get(LOOK) >> 8 & 255; }
     public boolean doorsOpen() { return (entityData.get(LOOK) & DOOR) != 0; }
     public boolean isBoarding() { return (entityData.get(LOOK) & BOARD) != 0; }
+    public boolean mirror() { return (entityData.get(LOOK) & MIRROR) != 0; }
+    /** С какой стороны дверь: −1 — справа по ходу, 1 — слева. */
+    public int side() { return mirror() ? 1 : -1; }
     public String title() { return entityData.get(TITLE); }
 
     /** Один шаг: новая скорость от дороги впереди и от места остановки. Общий для езды и для расчёта времени. */
@@ -290,7 +299,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
         Track.Pose p = track.pose(s);
-        return Paths.exit(lv, p.local(-1.35, 0, Track.DOOR), p.right(), blockPosition(), List.of());
+        return Paths.exit(lv, p.local(side() * 1.35, 0, Track.DOOR), p.right().scale(-side()), blockPosition(), List.of());
     }
 
     @Override

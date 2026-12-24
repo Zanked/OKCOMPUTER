@@ -46,7 +46,7 @@ public final class Paths {
 
     /**
      * Готовая дорога от знака a до знака b. Последние шаги к знаку (с дороги на тротуар) отрезаются: автобус встаёт
-     * дверью напротив него. null — слишком коротко.
+     * на своей полосе дверью напротив него. null — слишком коротко.
      */
     public static List<Vec3> build(List<Vec3> raw, Vec3 a, Vec3 b) {
         if (raw.size() < 4 || length(raw) < MIN) return null;
@@ -59,27 +59,42 @@ public final class Paths {
         return resample(smooth(resample(p, 0.5), 36), 1);
     }
 
-    /** Отрезает хвост, где игрок свернул к знаку, а если он не дошёл — продлевает прямо до места напротив знака. */
+    /** Ближе этого середина автобуса к знаку не подъезжает: иначе он ехал бы сквозь столбик. */
+    private static final double CLEAR = 2.5;
+
+    /**
+     * Приводит конец дороги к остановке. К знаку игрок подходит вплотную, а автобус должен остаться на своей полосе:
+     * ищем последнее место, где игрок ещё шёл по дороге мимо знака, и оттуда ведём прямо, пока знак не окажется сбоку.
+     */
     private static List<Vec3> trim(List<Vec3> p, Vec3 sign) {
-        int n = p.size(), from = Math.max(16, n - 56);                       // ищем только в последних 28 блоках
-        for (int i = from; i < n; i++) {
-            Vec3 d = heading(p, i);
-            double dx = sign.x - p.get(i).x, dz = sign.z - p.get(i).z;
-            if (dx * dx + dz * dz > 81) continue;
-            if (dx * d.x + dz * d.z <= 0.25) return new ArrayList<>(p.subList(0, i + 1));
+        int n = p.size(), from = Math.max(12, n - 40);                       // последние 20 блоков
+        for (int i = n - 1; i >= from; i--) {
+            Vec3 d = heading(p, i, 6), was = heading(p, i - 4, 6), at = p.get(i);
+            double dx = sign.x - at.x, dz = sign.z - at.z, along = dx * d.x + dz * d.z, side = Math.abs(dx * d.z - dz * d.x);
+            if (along < -0.3 || along > 9 || side < CLEAR || side > 9 || d.x * was.x + d.z * was.z < 0.985) continue;
+            List<Vec3> o = new ArrayList<>(p.subList(0, i + 1));
+            for (double s = 0.5; s <= along + 0.01; s += 0.5) o.add(at.add(d.x * s, 0, d.z * s));
+            return o;
         }
-        Vec3 last = p.get(n - 1), d = heading(p, n - 1);
-        double ahead = Mth.clamp((sign.x - last.x) * d.x + (sign.z - last.z) * d.z, 0, 6);
-        List<Vec3> o = new ArrayList<>(p);
-        for (double s = 0.5; s <= ahead; s += 0.5) o.add(last.add(d.x * s, 0, d.z * s));
+        // всё время шёл вплотную к знаку (или прямо на него): останавливаемся напротив и плавно отодвигаемся
+        int near = n - 1;
+        for (int i = from; i < n; i++) if (flat(p.get(i), sign) < flat(p.get(near), sign) - 0.05) near = i;
+        List<Vec3> o = new ArrayList<>(p.subList(0, near + 1));
+        Vec3 d = heading(p, Math.max(12, near - 4), 12), end = o.get(near);
+        double lat = (end.x - sign.x) * d.z - (end.z - sign.z) * d.x, push = (lat < 0 ? -1 : 1) * CLEAR - lat;
+        if (Math.abs(lat) >= CLEAR) return o;
+        for (int i = Math.max(0, near - 24); i <= near; i++) {
+            double t = Mth.clamp((i - near + 24) / 18.0, 0, 1), w = t * t * (3 - 2 * t) * push;
+            o.set(i, o.get(i).add(d.z * w, 0, -d.x * w));
+        }
         return o;
     }
 
-    /** Куда шла дорога до этой точки: по отрезку от трёх до восьми блоков назад — последние шаги вбок не мешают. */
-    private static Vec3 heading(List<Vec3> p, int i) {
-        Vec3 a = p.get(Math.max(0, i - 16)), b = p.get(Math.max(0, i - 6));
-        if (a.distanceToSqr(b) < 0.5) b = p.get(i);
-        Vec3 d = new Vec3(b.x - a.x, 0, b.z - a.z);
+    private static double flat(Vec3 a, Vec3 b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+
+    /** Куда шла дорога в этой точке: по отрезку назад на столько точек. */
+    private static Vec3 heading(List<Vec3> p, int i, int back) {
+        Vec3 a = p.get(Math.max(0, i - back)), b = p.get(Math.max(0, i)), d = new Vec3(b.x - a.x, 0, b.z - a.z);
         return d.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : d.normalize();
     }
 

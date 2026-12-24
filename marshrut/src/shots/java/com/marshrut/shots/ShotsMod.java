@@ -188,7 +188,12 @@ public class ShotsMod {
         step("hud", () -> mc.options.hideGui = true);
         close("in_back", -0.55, 1.75, 0.9, 0.9, 2.2, -2.5);
         close("in_cab", 0.1, 2.0, 1.9, 1.0, 1.35, 3.4);
-        close("in_corner", 0.35, 1.9, 2.5, 1.2, 0.9, 3.5);
+        close("in_corner", -0.3, 2.3, 2.4, 1.2, 0.9, 3.5);
+        close("driver", -0.7, 1.9, 1.7, 0.75, 1.55, 2.5);
+        close("driver_front", 0.3, 2.1, 5.4, 0.5, 1.6, 2.3);
+        close("crew", 0.0, 2.2, 1.0, 0.0, 1.4, -2.6);
+        close("crew_side", -4.4, 2.3, -0.6, 0.0, 1.7, -1.0);
+        close("poles", 0.0, 2.3, -2.3, 0.1, 1.2, 1.0);
         close("in_corner_up", 0.3, 1.7, 2.3, 1.2, 2.4, 3.4);
         close("in_step", -0.2, 2.1, 2.2, -1.1, 0.5, 3.2);
         close("in_floor", -0.1, 2.1, 0.2, 0.0, 0.5, -2.2);
@@ -426,7 +431,7 @@ public class ShotsMod {
         server("buses", (lv, p) -> {
             for (int i = 0; i < 8; i++) {
                 double x = s.o.getX() + 8.5 + i % 4 * 7, z = s.o.getZ() + 50.5 + i / 4 * 11;
-                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 0, 0, i + 1, i, "Остановка " + (i + 1));
+                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 0, 0, i + 1, i, "Остановка " + (i + 1), i * 97);
                 b.stopAt(0);
                 lv.addFreshEntity(b);
             }

@@ -75,12 +75,12 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     }
 
     // ================================================================ сервер
-    public static BusEntity create(ServerLevel lv, Track track, double s, double v, int number, int color, String title) {
+    public static BusEntity create(ServerLevel lv, Track track, double s, double v, int number, int color, String title, int crew) {
         BusEntity b = new BusEntity(Marshrut.BUS.get(), lv);
         b.track = track;
         b.s = s;
         b.v = v;
-        b.entityData.set(LOOK, Mth.clamp(number, 1, 99) | Math.floorMod(color, Marshrut.COLORS.length) << 8);
+        b.entityData.set(LOOK, Mth.clamp(number, 1, 99) | Math.floorMod(color, Marshrut.COLORS.length) << 8 | (crew & 1023) << 20);
         b.entityData.set(TITLE, title);
         b.place(s);
         b.setOldPosAndRot();
@@ -143,6 +143,8 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public boolean mirror() { return (entityData.get(LOOK) & MIRROR) != 0; }
     /** С какой стороны дверь: −1 — справа по ходу, 1 — слева. */
     public int side() { return mirror() ? 1 : -1; }
+    /** Номер компании: кто сидит в автобусе. После пересадки в темноте вокруг те же люди. */
+    public int crew() { return entityData.get(LOOK) >> 20 & 1023; }
     public String title() { return entityData.get(TITLE); }
 
     /** Один шаг: новая скорость от дороги впереди и от места остановки. Общий для езды и для расчёта времени. */
@@ -309,6 +311,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public void readSpawnData(RegistryFriendlyByteBuf b) { track = Track.read(b); }
 
     // ================================================================ пассажиры
+    public static float[] seat(int i) { return SEATS[i]; }
     public static int seats() { return SEATS.length; }
 
     @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < SEATS.length; }

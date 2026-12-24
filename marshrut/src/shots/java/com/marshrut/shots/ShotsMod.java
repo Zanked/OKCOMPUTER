@@ -286,12 +286,11 @@ public class ShotsMod {
 
     private void items() {
         server("clear", (lv, p) -> { p.getInventory().clearContent(); p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY(), s.o.getZ() + 14.5, 180, 4); });
-        ItemStack[] hold = {new ItemStack(Marshrut.ROUTE_SHEET.get()), ItemStack.EMPTY, new ItemStack(Marshrut.KIOSK_ITEM.get()), new ItemStack(Marshrut.STOP_SIGN_ITEM.get())};
-        for (int i = 0; i < hold.length; i++) {
+        for (int i = 0; i < 4; i++) {
             int k = i;
             server("hold", (lv, p) -> {
                 if (k == 1) give(p, s.a, s.b);
-                else p.setItemInHand(InteractionHand.MAIN_HAND, hold[k]);
+                else p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(k == 0 ? Marshrut.ROUTE_SHEET.get() : k == 2 ? Marshrut.KIOSK_ITEM.get() : Marshrut.STOP_SIGN_ITEM.get()));
             });
             wait(1, () -> shot("hand" + k));
         }

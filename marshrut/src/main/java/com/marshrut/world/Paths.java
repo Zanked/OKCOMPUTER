@@ -134,8 +134,8 @@ public final class Paths {
         return true;
     }
 
-    /** Куда выйти пассажиру: свободное место на твёрдом, ближе всего к двери. */
-    public static Vec3 exit(ServerLevel lv, Vec3 door, Vec3 out, BlockPos sign) {
+    /** Куда выйти пассажиру: свободное место на твёрдом, ближе всего к двери; taken — места, где уже кто-то вышел. */
+    public static Vec3 exit(ServerLevel lv, Vec3 door, Vec3 out, BlockPos sign, List<Vec3> taken) {
         Vec3 want = door.add(out.scale(1.1)), best = null;
         double miss = 1e9;
         BlockPos c = BlockPos.containing(want);
@@ -148,6 +148,7 @@ public final class Paths {
             Vec3 at = new Vec3(p.getX() + 0.5, p.getY() - 1 + s.max(Direction.Axis.Y), p.getZ() + 0.5);
             if ((at.x - door.x) * out.x + (at.z - door.z) * out.z < 0.5) continue;                     // только со стороны двери, не под автобус
             if (!lv.noCollision(new AABB(at.x - 0.31, at.y + 0.01, at.z - 0.31, at.x + 0.31, at.y + 1.85, at.z + 0.31)) || !lv.getFluidState(p).isEmpty()) continue;
+            if (taken.stream().anyMatch(t -> t.distanceToSqr(at) < 0.8)) continue;
             double d = at.distanceToSqr(want);
             if (d < miss) {
                 miss = d;

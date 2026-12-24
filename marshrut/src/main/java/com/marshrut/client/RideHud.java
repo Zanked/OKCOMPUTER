@@ -25,8 +25,9 @@ public final class RideHud {
     /** В поездке обычные полоски и предметы не мешают; чат, список игроков и F3 остаются. */
     @SubscribeEvent
     public static void layer(RenderGuiLayerEvent.Pre e) {
-        if (!RideCam.active()) return;
         ResourceLocation id = e.getName();
+        if (RideCam.boardLeft >= 0 && id.equals(VanillaGuiLayers.OVERLAY_MESSAGE)) e.setCanceled(true);   // «Shift, чтобы спешиться» уже есть в нашей подсказке
+        if (!RideCam.active()) return;
         if (!id.equals(VanillaGuiLayers.CHAT) && !id.equals(VanillaGuiLayers.DEBUG_OVERLAY) && !id.equals(VanillaGuiLayers.TAB_LIST)) e.setCanceled(true);
     }
 

@@ -516,10 +516,12 @@ public final class Rides {
             out = flat(end, sign);
             door = end.add(out.scale(1.35));
         }
-        Vec3 at = Paths.exit(r.lv, door, out, r.to.pos);
+        List<Vec3> taken = new ArrayList<>();
         float yaw = (float) Math.toDegrees(Math.atan2(-out.x, out.z));
         moving = true;
         for (ServerPlayer p : r.players()) {
+            Vec3 at = Paths.exit(r.lv, door, out, r.to.pos, taken);
+            taken.add(at);
             p.stopRiding();
             p.teleportTo(r.lv, at.x, at.y, at.z, yaw, 0);
             p.resetFallDistance();
@@ -538,7 +540,7 @@ public final class Rides {
         lv.getChunk(s.pos);
         Vec3 sign = Vec3.atBottomCenterOf(s.pos), best = null;
         for (int i = 0; i < 4 && best == null; i++) {
-            Vec3 out = new Vec3(i == 0 ? 1 : i == 1 ? -1 : 0, 0, i == 2 ? 1 : i == 3 ? -1 : 0), at = Paths.exit(lv, sign, out, s.pos);
+            Vec3 out = new Vec3(i == 0 ? 1 : i == 1 ? -1 : 0, 0, i == 2 ? 1 : i == 3 ? -1 : 0), at = Paths.exit(lv, sign, out, s.pos, List.of());
             if (at.y < s.pos.getY() + 2.5) best = at;
         }
         if (best == null) best = sign.add(0, 3, 0);

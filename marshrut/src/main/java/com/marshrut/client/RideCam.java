@@ -1,6 +1,7 @@
 package com.marshrut.client;
 
 import com.marshrut.Marshrut;
+import com.marshrut.block.TallBlock;
 import com.marshrut.entity.BusEntity;
 import com.marshrut.net.Net;
 import com.marshrut.ride.Rides;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -19,6 +21,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -138,7 +141,8 @@ public final class RideCam {
 
     private static boolean clear(Vec3 a, Vec3 b) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level.clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+        BlockHitResult hit = mc.level.clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+        return hit.getType() == HitResult.Type.MISS || mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof TallBlock;   // знак и автомат в кадре — это красиво
     }
 
     private static boolean sees(Shot s, Track.Pose p) {
@@ -229,6 +233,10 @@ public final class RideCam {
 
     @SubscribeEvent
     public static void hand(RenderHandEvent e) { if (on) e.setCanceled(true); }
+
+    /** Ники в кадре не нужны. */
+    @SubscribeEvent
+    public static void names(RenderNameTagEvent e) { if (filming()) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE); }
 
     @SubscribeEvent
     public static void outline(RenderHighlightEvent.Block e) { if (on) e.setCanceled(true); }

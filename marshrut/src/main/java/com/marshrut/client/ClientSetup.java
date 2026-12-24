@@ -14,7 +14,8 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 
-@EventBusSubscriber(modid = Marshrut.ID, value = Dist.CLIENT)
+@SuppressWarnings("removal")                                             // старым версиям NeoForge нужно явное указание
+@EventBusSubscriber(modid = Marshrut.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ClientSetup {
     @SubscribeEvent
     public static void models(ModelEvent.RegisterGeometryLoaders e) { e.register(MeshModel.ID, new MeshModel.Loader()); }

@@ -41,9 +41,12 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final int DOOR = 1 << 16, BOARD = 1 << 17;
 
     public static final double CRUISE = 0.5, ACC = 0.011, DEC = 0.012;
-    /** Места: x (вправо от водителя — минус), высота сиденья, z; единицы модели (1/32 блока). Первые два — рядом. */
-    private static final float[][] SEATS = {{31, 29, -10}, {17, 29, -10}, {-31, 29, -10}, {-17, 29, -10}, {31, 29, 18}, {17, 29, 18}, {-31, 29, 18}, {-17, 29, 18},
-            {31, 29, -38}, {17, 29, -38}, {-31, 29, -38}, {-17, 29, -38}, {31, 37.6F, -64}, {17, 37.6F, -64}, {-31, 37.6F, -64}, {-17, 37.6F, -64}, {9, 31, -95}, {-9, 31, -95}, {27, 31, -95}, {-27, 31, -95}};
+    /**
+     * Места: x, высота сиденья, z в единицах модели (1/32 блока); первые два — рядом через проход. На диванчике сидит один
+     * игрок посередине: вдвоём руки торчали бы сквозь стенку.
+     */
+    private static final float[][] SEATS = {{22.5F, 29, -10}, {-22.5F, 29, -10}, {22.5F, 29, 18}, {-22.5F, 29, 18}, {22.5F, 29, -38}, {-22.5F, 29, -38},
+            {22.5F, 37.6F, -64}, {-22.5F, 37.6F, -64}, {0, 31, -95}, {21, 31, -95}, {-21, 31, -95}};
 
     private Track track = new Track(List.of());
     // сервер
@@ -287,7 +290,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
         Track.Pose p = track.pose(s);
-        return Paths.exit(lv, p.local(-1.35, 0, Track.DOOR), p.right(), blockPosition());
+        return Paths.exit(lv, p.local(-1.35, 0, Track.DOOR), p.right(), blockPosition(), List.of());
     }
 
     @Override

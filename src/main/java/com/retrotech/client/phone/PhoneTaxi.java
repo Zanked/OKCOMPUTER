@@ -592,10 +592,10 @@ final class PhoneTaxi implements PhoneApp {
         fill(g, 14, y + 32, 3, 3, Theme.CARD);
         boolean call = kind.equals("call");
         text(g, call ? friendName : tr("os.retrotech.taxi.here"), 25, y + 4, Theme.TEXT, true, W - 37);
-        text(g, near == -2 ? tr("os.retrotech.taxi.near.wait") : near == -1 ? tr("os.retrotech.taxi.near.none") : tr("os.retrotech.taxi.near.ok", near), 25, y + 14, near == -1 && bad.isEmpty() ? RED : Theme.TEXT2, false, W - 35);
+        if (bad.isEmpty()) text(g, near == -2 ? tr("os.retrotech.taxi.near.wait") : near == -1 ? tr("os.retrotech.taxi.near.none") : tr("os.retrotech.taxi.near.ok", near), 25, y + 14, near == -1 ? RED : Theme.TEXT2, false, W - 35);
         fill(g, 25, y + 25, W - 37, 1, Theme.SEP);
         text(g, call ? tr("os.retrotech.taxi.here") : quoteName, 25, y + 27, Theme.TEXT, true, W - 37);
-        text(g, far == -2 ? tr("os.retrotech.taxi.far.wait") : far == -1 ? tr("os.retrotech.taxi.far.none") : tr("os.retrotech.taxi.far.ok", far), 25, y + 37, Theme.TEXT2, false, W - 35);
+        if (bad.isEmpty()) text(g, far == -2 ? tr("os.retrotech.taxi.far.wait") : far == -1 ? tr("os.retrotech.taxi.far.none") : tr("os.retrotech.taxi.far.ok", far), 25, y + 37, Theme.TEXT2, false, W - 35);
         y += 51;
         if (!bad.isEmpty()) return note(g, y, tr("os.retrotech.taxi.e." + bad));
         // машина и цена
@@ -849,11 +849,10 @@ final class PhoneTaxi implements PhoneApp {
     private void driver(GuiGraphics g, int y) {
         rect(g, 6, y, W - 12, 21, 8, Theme.CARD);
         portrait(g, 10, y + 3);
-        text(g, tr("os.retrotech.taxi.driver"), 30, y + 2, Theme.TEXT, true, 60);
-        text(g, tr("os.retrotech.taxi.trips", st.getInt("trips")), 30, y + 11, Theme.TEXT3, false, 60);
+        text(g, tr("os.retrotech.taxi.driver"), 30, y + 2, Theme.TEXT, true, 84);
         String n = String.format(Locale.ROOT, "%.1f", st.getInt("stars") / 10F);
-        textRight(g, n, W - 12, y + 7, Theme.TEXT, true, 24);
-        glyph(g, OsAtlas.G_STAR, W - 14 - width(n, true) - OsAtlas.G_STAR.w(), y + 6, YELLOW);
+        glyph(g, OsAtlas.G_STAR, 30, y + 10, YELLOW);
+        text(g, n, 32 + OsAtlas.G_STAR.w(), y + 11, Theme.TEXT2, false, 24);
     }
 
     private static final String[] FACE = {

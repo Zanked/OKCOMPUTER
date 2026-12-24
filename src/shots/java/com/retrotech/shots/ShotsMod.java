@@ -1059,6 +1059,12 @@ public class ShotsMod {
         look("taxi_fake_end", 0.8);
         step("up", () -> { quiet(taxiApp(), "scroll", 90.0); put(taxiApp(), "tab", 2); });
         look("taxi_fake_friends", 0.8);
+        step("no asks", () -> {
+            var t = taxiState().copy();
+            t.remove("asks");
+            fake(t);
+        });
+        look("taxi_fake_list", 0.5);
         step("friend", () -> press0("Barsik"));
         look("taxi_friend", 0.7);
         step("dark", () -> { put(quiet(phone(), "prefs"), "appearance", 1); quiet(taxiApp(), "back"); });

@@ -19,6 +19,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -384,7 +385,7 @@ public final class Rides {
         r.bus = BusEntity.create(r.lv, t, s, drive ? BusEntity.CRUISE * 0.9 : 0, r.number, r.color, r.to.name);
         r.bus.stopAt(r.stop);
         r.lv.addFreshEntity(r.bus);
-        if (!drive) r.lv.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, r.bus.getX(), r.bus.getY() + 1.4, r.bus.getZ(), 50, 1.5, 1, 1.5, 0.02);
+        if (!drive) r.lv.sendParticles(ParticleTypes.CLOUD, r.bus.getX(), r.bus.getY() + 1.4, r.bus.getZ(), 50, 1.5, 1, 1.5, 0.02);
         eta(r, r.lv.getGameTime() + BusEntity.estimate(t, s, BusEntity.CRUISE * 0.9, r.stop));
         next(r, State.COMING);
         return true;

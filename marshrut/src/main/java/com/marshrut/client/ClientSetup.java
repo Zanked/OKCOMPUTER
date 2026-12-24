@@ -14,7 +14,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 
-@EventBusSubscriber(modid = Marshrut.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = Marshrut.ID, value = Dist.CLIENT)
 public final class ClientSetup {
     @SubscribeEvent
     public static void models(ModelEvent.RegisterGeometryLoaders e) { e.register(MeshModel.ID, new MeshModel.Loader()); }

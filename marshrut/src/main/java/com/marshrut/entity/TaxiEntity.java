@@ -33,6 +33,12 @@ public final class TaxiEntity extends BusEntity {
     @Override public boolean open() { return false; }                        // внутрь не заходят — садятся
     @Override protected double cruise() { return CRUISE; }
     @Override protected double doorZ() { return -0.45; }
+    /** Чуть ниже, чем в автобусе: иначе снаружи лицо закрывает крыша. */
+    @Override
+    protected net.minecraft.world.phys.Vec3 getPassengerAttachmentPoint(net.minecraft.world.entity.Entity e, net.minecraft.world.entity.EntityDimensions dim, float scale) {
+        return super.getPassengerAttachmentPoint(e, dim, scale).add(0, -0.11, 0);
+    }
+
     @Override protected float[][] places() { return SEATS; }
 
     @Override

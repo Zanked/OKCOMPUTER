@@ -268,9 +268,52 @@ public final class RideCam {
         shot = make(Kind.INSIDE, 1, 1, 1, b);
     }
 
+    private static float lift;
+    private static long liftAt;
+
+    /** F5 в машине: камера ходит вокруг всей машины. Обычная упиралась в землю и оказывалась внутри кузова, стоило посмотреть чуть вверх. */
+    private static Vec3 around(float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        CameraType type = mc.options.getCameraType();
+        if (type.isFirstPerson() || mc.level == null || mc.player == null || mc.getCameraEntity() != mc.player || !(mc.player.getVehicle() instanceof BusEntity b)) return null;
+        boolean front = type.isMirrored();
+        Vec3 c = b.pose(pt).local(0, b.high() * 0.6, 0);
+        float y = mc.player.getViewYRot(pt) + (front ? 180 : 0), p = Mth.clamp(front ? -mc.player.getViewXRot(pt) : mc.player.getViewXRot(pt), 5, 80);
+        double far = b.taxi() ? 6.4 : 9.8, need = Math.hypot(b.wide(), b.length()) + 1, best = -1;
+        float up = p;
+        for (float t = p; ; t = Math.min(80, t + 9)) {                       // дом или дерево рядом — камера поднимается над машиной, а не лезет в салон
+            double d = free(c, y, t, far);
+            if (d > best + 0.05) {
+                best = d;
+                up = t;
+            }
+            if (d >= need || t >= 80) break;
+        }
+        long now = net.minecraft.Util.getMillis();
+        float k = now - liftAt > 400 ? 1 : 1 - (float) Math.exp(-(now - liftAt) / 90.0);
+        liftAt = now;
+        lift += (up - p - lift) * k;
+        yaw = y;
+        pitch = Mth.clamp(p + lift, 5, 80);
+        return c.subtract(Vec3.directionFromRotation(pitch, yaw).scale(free(c, yaw, pitch, far)));
+    }
+
+    /** Сколько места позади камеры, если смотреть на машину под этим углом. */
+    private static double free(Vec3 c, float yaw, float pitch, double far) {
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 d = Vec3.directionFromRotation(pitch, yaw).scale(-1);
+        double r = far;
+        for (int i = 0; i < 4; i++) {                                         // четыре угла кадра, как у обычной камеры
+            Vec3 o = c.add((i & 1) * 0.3 - 0.15, (i >> 1) * 0.3 - 0.15, (i & 1) * 0.3 - 0.15);
+            HitResult hit = mc.level.clip(new ClipContext(o, o.add(d.scale(far + 0.2)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() != HitResult.Type.MISS) r = Math.min(r, hit.getLocation().distanceTo(o) - 0.2);
+        }
+        return Math.max(0.2, r);
+    }
+
     /** Место камеры в этом кадре; null — обычная камера. */
     public static Vec3 frame(float pt) {
-        if (!filming()) return null;
+        if (!filming()) return around(pt);
         BusEntity b = bus();
         if (b == null) return null;
         View v = view(shot, b.pose(pt), b.taxi());

@@ -42,6 +42,21 @@ public class DinoDentistRenderer extends ArcRenderer<DinoDentistBlockEntity> {
     public static float toothY() { return (GUM + 2.2f) * UNIT; }
     public static float toothZ(int i) { return TEETH[i][1] * UNIT; }
 
+    /** Ближе первого дино оживает, дальше второго замирает и уходит в чанк. */
+    private static final double WAKE = 28 * 28, SLEEP = 34 * 34;
+
+    @Override public int getViewDistance() { return 256; }
+
+    @Override
+    public void render(DinoDentistBlockEntity be, float partialTick, com.mojang.blaze3d.vertex.PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buffers, int packedLight, int packedOverlay) {
+        var pos = be.getBlockPos();
+        double d = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5);
+        if (be.isStill() ? d < WAKE || !be.isCalm() : d > SLEEP && be.isCalm()) be.setStill(!be.isStill());
+        // пока чанк не перерисован, голову ещё рисуем сами: лучше на миг дважды, чем ни разу
+        if (be.isStillLong() && sectionVisible(pos)) return;
+        super.render(be, partialTick, pose, buffers, packedLight, packedOverlay);
+    }
+
     @Override
     protected void moving(DinoDentistBlockEntity be) {
         boolean snapped = be.isSnapped(), won = be.isWon();

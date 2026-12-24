@@ -130,6 +130,7 @@ public class ShotsMod {
         wait(1.2, () -> shot("hall_back"));
         tp("dances", 0, 2.5, 0, 4);
         wait(1.2, () -> shot("dances"));
+        dinoFar();
         tp("dinos", 0, 1.0, 180, 28);
         wait(1.2, () -> shot("dinos"));
         for (int i = 0; i < 9; i++) {
@@ -1024,6 +1025,54 @@ public class ShotsMod {
             });
         });
         until("after " + name, () -> done[0], 60, () -> {});
+    }
+
+    // ------------------------------------------------------------------ дино вдалеке замирает, вблизи оживает
+    private BlockPos herd(int i) { return o.offset(60 + i % 10 * 2, 0, 60 + i / 10 * 2); }
+
+    private void dinoFar() {
+        server("herd", (lv, p) -> {
+            for (int x = -2; x < 22; x++) for (int z = -2; z < 9; z++) lv.setBlock(o.offset(60 + x, -1, 60 + z), Blocks.CHERRY_PLANKS.defaultBlockState(), 2);
+            for (int i = 0; i < 40; i++) put(lv, herd(i), single().get(4 + i % 4), Direction.SOUTH, 0);
+        });
+        for (double d : new double[]{46, 20, 5, 31, 46, 110}) {
+            tp("herd " + d, 69, 66 + d, 180, d < 10 ? 20 : 2);
+            step("fov", () -> { mc.options.hideGui = true; mc.options.fov().set(d > 40 ? 30 : 70); });
+            wait(d > 100 ? 6 : 4, () -> {
+                int still = 0, gone = 0;
+                for (int i = 0; i < 40; i++) if (mc.level.getBlockEntity(herd(i)) instanceof DinoDentistBlockEntity b) { if (b.isStill()) still++; if (b.isStillLong()) gone++; }
+                LOG.info("SHOTS herd at {}: still {} chunk only {}", d, still, gone);
+                shot("herd_" + (int) d);
+                herdBench();
+            });
+        }
+        step("fov back", () -> { mc.options.hideGui = false; mc.options.fov().set(70); });
+    }
+
+    private void herdBench() {
+        var mem = new java.util.HashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.ByteBufferBuilder>();
+        var cam = mc.gameRenderer.getMainCamera().getPosition();
+        long best = Long.MAX_VALUE;
+        int verts = 0;
+        for (int round = 0; round < 300; round++) {
+            var open = new java.util.LinkedHashMap<net.minecraft.client.renderer.RenderType, com.mojang.blaze3d.vertex.BufferBuilder>();
+            net.minecraft.client.renderer.MultiBufferSource src = rt -> open.computeIfAbsent(rt, k -> new com.mojang.blaze3d.vertex.BufferBuilder(mem.computeIfAbsent(k, x -> new com.mojang.blaze3d.vertex.ByteBufferBuilder(1 << 20)), k.mode(), k.format()));
+            long t = cpu();
+            for (int i = 0; i < 40; i++) {
+                var be = mc.level.getBlockEntity(herd(i));
+                if (be == null) continue;
+                var ps = new com.mojang.blaze3d.vertex.PoseStack();
+                var p = be.getBlockPos();
+                ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
+                mc.getBlockEntityRenderDispatcher().getRenderer(be).render(be, 0.5f, ps, src, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            }
+            t = cpu() - t;
+            if (round > 150) best = Math.min(best, t);
+            verts = 0;
+            for (var b : open.values()) try (var d = b.build()) { if (d != null) verts += d.drawState().vertexCount(); }
+        }
+        for (var m : mem.values()) m.close();
+        LOG.info("SHOTS herdbench 40 dinos: {} vertices, {} ms per frame", verts, String.format("%.3f", best / 1e6));
     }
 
     /** Сколько вершин и времени тратят сами автоматы на кадр — без видеокарты, она здесь программная. */

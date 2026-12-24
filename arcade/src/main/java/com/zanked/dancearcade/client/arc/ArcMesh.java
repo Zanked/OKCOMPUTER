@@ -41,9 +41,10 @@ public final class ArcMesh {
         }
     }
 
-    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 1024f, 1504f), MACHINES = new Tex("block/machines", 2048f, 1248f);
-    /** Эти модели рисуются общей картинкой автоматов; у дино и билетов своя, прежняя, у плюшевых — общая с игрушками. */
-    private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "dance", "shop");
+    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 1024f, 1600f), MACHINES = new Tex("block/machines", 2048f, 1248f);
+    /** Эти модели рисуются общей картинкой автоматов, следующие — общей картинкой игрушек; у билетов своя. */
+    private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "dance", "shop"),
+            WITH_TOYS = java.util.Set.of("toys", "plush", "dino");
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, FULL_LIGHT = 0xF000F0;
 
     /** Часть модели; координаты в блоках относительно опорной точки (px, py, pz). */
@@ -110,7 +111,7 @@ public final class ArcMesh {
             String path = "/assets/" + DanceArcadeMod.MODID + "/meshes/" + k + ".bin";
             try (InputStream raw = ArcMesh.class.getResourceAsStream(path)) {
                 if (raw == null) throw new IOException("missing " + path);
-                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") || k.equals("plush") ? TOYS : PAINTED.contains(k) ? MACHINES : ARCADE);
+                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), WITH_TOYS.contains(k) ? TOYS : PAINTED.contains(k) ? MACHINES : ARCADE);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -122,6 +123,9 @@ public final class ArcMesh {
         if (p == null) throw new IllegalArgumentException("no part " + name);
         return p;
     }
+
+    /** Есть ли у модели такая часть. */
+    public boolean has(String name) { return parts.containsKey(name); }
 
     private static float[] floats(DataInputStream in, int n) throws IOException {
         float[] a = new float[n];

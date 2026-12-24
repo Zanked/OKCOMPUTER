@@ -58,11 +58,18 @@ public record ArcModel(String mesh, int variant, boolean item) implements IUnbak
         TextureAtlasSprite dust = sprites.apply(context.getMaterial("particle"));
         Matrix4f turn = state.getRotation().getMatrix();
         ItemTransforms tr = context.getTransforms();
-        if (!item) return new Baked(quads(m, variant, turn, tex, false), quads(m, variant, turn, tex, true), dust, tr, ItemOverrides.EMPTY);
+        if (!item) {
+            List<BakedQuad> solid = quads(m, variant, turn, tex, false), still = List.of();
+            if (m.has("idle")) {                                               // вдалеке подвижные части стоят и тоже запекаются в чанк
+                still = new ArrayList<>(solid);
+                add(still, m.part("idle"), variant, turn, tex, false);
+            }
+            return new Baked(solid, quads(m, variant, turn, tex, true), still, dust, tr, ItemOverrides.EMPTY);
+        }
         BakedModel[] all = new BakedModel[m.variants];
-        for (int v = 0; v < all.length; v++) all[v] = new Baked(quads(m, v, turn, tex, false), List.of(), dust, tr, ItemOverrides.EMPTY);
+        for (int v = 0; v < all.length; v++) all[v] = new Baked(quads(m, v, turn, tex, false), List.of(), List.of(), dust, tr, ItemOverrides.EMPTY);
         Baked first = (Baked) all[variant];
-        return new Baked(first.solid, first.glass, dust, tr, new ItemOverrides() {
+        return new Baked(first.solid, first.glass, List.of(), dust, tr, new ItemOverrides() {
             @Override
             public BakedModel resolve(BakedModel model, ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity entity, int seed) {
                 return all[Math.floorMod(ArcColor.of(stack, variant), all.length)];
@@ -112,14 +119,16 @@ public record ArcModel(String mesh, int variant, boolean item) implements IUnbak
         private static final ChunkRenderTypeSet BOTH = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
         private static final List<RenderType> ITEM = List.of(Sheets.cutoutBlockSheet());
 
-        final List<BakedQuad> solid, glass;
+        /** still — корпус вместе с замершими подвижными частями; пусто, если автомат так не умеет. */
+        final List<BakedQuad> solid, glass, still;
         private final TextureAtlasSprite dust;
         private final ItemTransforms transforms;
         private final ItemOverrides overrides;
 
-        Baked(List<BakedQuad> solid, List<BakedQuad> glass, TextureAtlasSprite dust, ItemTransforms transforms, ItemOverrides overrides) {
+        Baked(List<BakedQuad> solid, List<BakedQuad> glass, List<BakedQuad> still, TextureAtlasSprite dust, ItemTransforms transforms, ItemOverrides overrides) {
             this.solid = List.copyOf(solid);
             this.glass = List.copyOf(glass);
+            this.still = List.copyOf(still);
             this.dust = dust;
             this.transforms = transforms;
             this.overrides = overrides;
@@ -133,7 +142,8 @@ public record ArcModel(String mesh, int variant, boolean item) implements IUnbak
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType type) {
             if (side != null) return List.of();
-            return type == RenderType.translucent() ? glass : solid;
+            if (type == RenderType.translucent()) return glass;
+            return !still.isEmpty() && Boolean.TRUE.equals(data.get(ArcColor.STILL)) ? still : solid;
         }
 
         @Override

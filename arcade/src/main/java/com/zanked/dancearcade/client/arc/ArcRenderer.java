@@ -195,7 +195,7 @@ public abstract class ArcRenderer<T extends BlockEntity> implements BlockEntityR
         ps.popPose();
     }
 
-    private static boolean sectionVisible(BlockPos p) {
+    protected static boolean sectionVisible(BlockPos p) {
         Frustum f = frustum;
         if (f == null) return true;
         int x = p.getX() & ~15, y = p.getY() & ~15, z = p.getZ() & ~15;

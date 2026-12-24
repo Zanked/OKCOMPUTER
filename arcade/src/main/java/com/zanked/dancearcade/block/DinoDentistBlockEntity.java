@@ -66,6 +66,10 @@ public class DinoDentistBlockEntity extends BlockEntity {
     private float prevPressSquish = 0.0f;
 
     private int resetWaveTick = 0;
+
+    /** Только на клиенте: дино далеко и замер, его целиком рисует чанк. Сначала так, а вблизи он оживает. */
+    private boolean still = true;
+    private long stillSince = Long.MIN_VALUE / 2;
     private int cleanupTick = 0;
 
     public DinoDentistBlockEntity(BlockPos pos, BlockState state) {
@@ -289,6 +293,31 @@ public class DinoDentistBlockEntity extends BlockEntity {
     @Nullable public UUID getTurnPlayerUUID() { return turnPlayerUUID; }
     public String getTurnPlayerName() { return turnPlayerName; }
     public String getBittenPlayerName() { return bittenPlayerName; }
+
+    /** Никто не играет, и всё уже встало на места. */
+    public boolean isCalm() {
+        if (snapped || won || syncedPlayerCount > 0 || resetWaveTick > 0 || winBounce > 0.02f || Math.abs(jawOpen - 1f) > 0.01f || Math.abs(jawVel) > 0.01f) return false;
+        for (int i = 0; i < TOOTH_COUNT; i++) if (pressed[i] || toothAnim[i] > 0.01f) return false;
+        return true;
+    }
+
+    public boolean isStill() { return still; }
+
+    /** Замер и чанк уже наверняка перерисован. */
+    public boolean isStillLong() { return still && level != null && level.getGameTime() - stillSince > 30; }
+
+    public void setStill(boolean v) {
+        if (v == still || level == null) return;
+        still = v;
+        stillSince = level.getGameTime();
+        requestModelDataUpdate();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 8);
+    }
+
+    @Override
+    public net.neoforged.neoforge.client.model.data.ModelData getModelData() {
+        return net.neoforged.neoforge.client.model.data.ModelData.of(ArcColor.STILL, still);
+    }
 
     public float getJawOpen(float pt) { return Mth.lerp(pt, prevJawOpen, jawOpen); }
     public float getToothAnim(int i, float pt) { return Mth.lerp(pt, prevToothAnim[i], toothAnim[i]); }

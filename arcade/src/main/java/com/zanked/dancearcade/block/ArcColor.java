@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.state.properties.IntegerProperty;
 /** Расцветки автоматов: 0 — сакура, 1 — голубой, 2 — медовый, 3 — кремовый, 4 — мятный. Перекрашиваются красителем. */
 public final class ArcColor {
     public static final IntegerProperty COLOR = IntegerProperty.create("color", 0, 4);
+    /** Подсказка чанку: подвижные части замерли, рисуй их вместе с корпусом (только на клиенте). */
+    public static final net.neoforged.neoforge.client.model.data.ModelProperty<Boolean> STILL = new net.neoforged.neoforge.client.model.data.ModelProperty<>();
 
     private ArcColor() {}
 

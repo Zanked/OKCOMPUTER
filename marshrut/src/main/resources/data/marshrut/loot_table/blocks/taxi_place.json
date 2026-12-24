@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "marshrut:taxi_place",
+     "conditions": [
+      {
+       "condition": "minecraft:block_state_property",
+       "block": "marshrut:taxi_place",
+       "properties": {
+        "level": "0"
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

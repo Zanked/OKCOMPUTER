@@ -42,7 +42,7 @@ jobs:
   play:
     strategy:
       fail-fast: false
-      matrix: { with: [plain, sodium] }
+      matrix: { with: [plain, sodium, taxi] }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: marshrut } }
@@ -64,7 +64,7 @@ jobs:
           U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); echo "$U"
           curl -sfL -A okcomputer-ci -o run-shots/mods/sodium.jar "$U" && ls -la run-shots/mods
       - name: Play
-        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null', SHOTS_SCRIPT: '${{ matrix.with }}' }
         run: |
           mkdir -p run-shots
           printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:1\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:${{ matrix.with == 'sodium' && 'en_us' || 'ru_ru' }}\n' > run-shots/options.txt

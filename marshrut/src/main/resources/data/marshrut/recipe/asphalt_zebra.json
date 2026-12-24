@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "AW",
+  "WA"
+ ],
+ "key": {
+  "A": {
+   "item": "marshrut:asphalt"
+  },
+  "W": {
+   "item": "minecraft:white_dye"
+  }
+ },
+ "result": {
+  "id": "marshrut:asphalt_zebra",
+  "count": 2
+ }
+}

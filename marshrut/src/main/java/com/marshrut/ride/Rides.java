@@ -59,6 +59,14 @@ public final class Rides {
     /** Уезжающие пустые автобусы и время, после которого их точно не должно быть. */
     private static final Map<BusEntity, Long> GHOSTS = new java.util.HashMap<>();
 
+    static Set<BusEntity> ghosts() { return GHOSTS.keySet(); }
+
+    /** Игрок сейчас едет на автобусе. */
+    static boolean riding(UUID id) {
+        for (Ride r : ALL) if (r.riders.containsKey(id)) return true;
+        return false;
+    }
+
     public static void ghost(BusEntity b) { GHOSTS.put(b, b.level().getGameTime() + 20 * 20); }
 
     /** Без зрителей мир вокруг замирает, и пустой автобус ждал бы там игрока, чтобы поехать следом. Поэтому сразу убираем. */
@@ -141,7 +149,7 @@ public final class Rides {
         for (int c : Marshrut.FLEET) {
             boolean used = false;
             for (Ride r : ALL) used |= r.state != State.QUEUED && r.color == c;
-            for (BusEntity b : GHOSTS.keySet()) used |= !b.isRemoved() && b.color() == c;
+            for (BusEntity b : GHOSTS.keySet()) used |= !b.isRemoved() && !b.taxi() && b.color() == c;
             if (!used) free.add(c);
         }
         return free.isEmpty() ? -1 : free.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(free.size()));
@@ -215,6 +223,7 @@ public final class Rides {
     }
 
     public static void key(ServerPlayer p, int kind, int arg) {
+        if (kind != Net.KEY_SEAT && Taxis.key(p, kind, arg)) return;
         if (kind == Net.KEY_SEAT) {
             BusEntity b = p.isSpectator() || arg < 0 ? null : BusSolid.around(p);
             if (b != null) board(p, b, arg);

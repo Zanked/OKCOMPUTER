@@ -11,6 +11,14 @@ public final class Track {
     public static final double FRONT = 1.5, REAR = 2.06, DOOR = 2.69;
 
     private final double[] x, y, z, at;
+    /** Оси машины, которая едет по этой дороге: у такси они ближе. */
+    private double front = FRONT, rear = REAR;
+
+    public Track axles(double front, double rear) {
+        this.front = front;
+        this.rear = rear;
+        return this;
+    }
 
     public Track(List<Vec3> pts) {
         int n = Math.max(2, pts.size());
@@ -47,7 +55,7 @@ public final class Track {
             t.z[n + i] = more.get(i).z;
         }
         t.measure();
-        return t;
+        return t.axles(front, rear);
     }
 
     private void measure() {
@@ -90,8 +98,8 @@ public final class Track {
     }
 
     public Pose pose(double s) {
-        Vec3 f = at(s + FRONT), r = at(s - REAR), d = f.subtract(r);
-        double flat = Math.sqrt(d.x * d.x + d.z * d.z), k = REAR / (FRONT + REAR);
+        Vec3 f = at(s + front), r = at(s - rear), d = f.subtract(r);
+        double flat = Math.sqrt(d.x * d.x + d.z * d.z), k = rear / (front + rear);
         float yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.max(1e-3, flat)));
         return new Pose(new Vec3(Mth.lerp(k, r.x, f.x), Mth.lerp(k, r.y, f.y), Mth.lerp(k, r.z, f.z)), yaw, Mth.clamp(pitch, -40F, 40F));
     }

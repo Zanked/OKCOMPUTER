@@ -2,6 +2,11 @@
  "replace": false,
  "values": [
   "marshrut:ticket_kiosk",
-  "marshrut:stop_sign"
+  "marshrut:stop_sign",
+  "marshrut:taxi_place",
+  "marshrut:asphalt",
+  "marshrut:asphalt_line",
+  "marshrut:asphalt_dash",
+  "marshrut:asphalt_zebra"
  ]
 }

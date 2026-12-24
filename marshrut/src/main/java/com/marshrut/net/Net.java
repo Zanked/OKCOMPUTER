@@ -172,6 +172,64 @@ public final class Net {
         @Override public Type<Key> type() { return TYPE; }
     }
 
+    /** Такси: просьба из телефона (или правка таблички). */
+    public record TaxiUp(net.minecraft.nbt.CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<TaxiUp> TYPE = Net.type("taxi_up");
+        public static final StreamCodec<FriendlyByteBuf, TaxiUp> CODEC = StreamCodec.of((b, v) -> b.writeNbt(v.tag), b -> new TaxiUp(b.readNbt()));
+        @Override public Type<TaxiUp> type() { return TYPE; }
+    }
+
+    /** Такси: состояние для телефона или окно таблички. */
+    public record TaxiDown(net.minecraft.nbt.CompoundTag tag) implements CustomPacketPayload {
+        public static final Type<TaxiDown> TYPE = Net.type("taxi_down");
+        public static final StreamCodec<FriendlyByteBuf, TaxiDown> CODEC = StreamCodec.of((b, v) -> b.writeNbt(v.tag), b -> new TaxiDown(b.readNbt()));
+        @Override public Type<TaxiDown> type() { return TYPE; }
+    }
+
+    /** Реплика водителя. */
+    public record Say(net.minecraft.network.chat.Component text) implements CustomPacketPayload {
+        public static final Type<Say> TYPE = Net.type("say");
+        public static final StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, Say> CODEC = net.minecraft.network.chat.ComponentSerialization.TRUSTED_STREAM_CODEC.map(Say::new, Say::text);
+        @Override public Type<Say> type() { return TYPE; }
+    }
+
+    private static final java.util.Map<java.util.UUID, net.minecraft.nbt.CompoundTag> SENT = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, int[]> BUSY = new java.util.HashMap<>();
+
+    public static void forget(java.util.UUID id) {
+        SENT.remove(id);
+        BUSY.remove(id);
+    }
+
+    /** Просьба выполнена — отвечаем новым состоянием; если ничего не изменилось, не шлём ничего. Чаще десяти раз в секунду не отвечаем. */
+    private static void taxi(ServerPlayer p, net.minecraft.nbt.CompoundTag t) {
+        if (t == null) return;
+        int now = p.server.getTickCount();
+        int[] n = BUSY.computeIfAbsent(p.getUUID(), u -> new int[2]);
+        if (now - n[0] >= 20) {
+            n[0] = now;
+            n[1] = 0;
+        }
+        if (++n[1] > 10) return;
+        com.marshrut.ride.Taxis.act(p, t);
+        if (t.getString("a").equals("sign")) return;
+        net.minecraft.nbt.CompoundTag s = com.marshrut.ride.Taxis.state(p);
+        if (!t.getBoolean("full") && s.equals(SENT.get(p.getUUID()))) return;
+        SENT.put(p.getUUID(), s);
+        PacketDistributor.sendToPlayer(p, new TaxiDown(s));
+    }
+
+    public static void say(ServerPlayer p, net.minecraft.network.chat.Component c) { PacketDistributor.sendToPlayer(p, new Say(c)); }
+
+    public static void openPlace(ServerPlayer p, BlockPos pos, String name, int icon) {
+        net.minecraft.nbt.CompoundTag t = new net.minecraft.nbt.CompoundTag();
+        t.putBoolean("sign", true);
+        t.putLong("pos", pos.asLong());
+        t.putString("name", name);
+        t.putInt("icon", icon);
+        PacketDistributor.sendToPlayer(p, new TaxiDown(t));
+    }
+
     public static void register(RegisterPayloadHandlersEvent e) {
         PayloadRegistrar r = e.registrar("1");
         r.playToClient(Record.TYPE, Record.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.record(v)));
@@ -181,6 +239,9 @@ public final class Net {
         r.playToClient(KioskState.TYPE, KioskState.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.kiosk(v)));
         r.playToClient(Cine.TYPE, Cine.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.cine(v)));
         r.playToClient(BusTrack.TYPE, BusTrack.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.track(v)));
+        r.playToClient(TaxiDown.TYPE, TaxiDown.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.taxi(v.tag())));
+        r.playToClient(Say.TYPE, Say.CODEC, (v, c) -> c.enqueueWork(() -> ClientHooks.say(v.text())));
+        r.playToServer(TaxiUp.TYPE, TaxiUp.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) taxi(p, v.tag); }));
         r.playToServer(Buy.TYPE, Buy.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Kiosks.buy(p, v.pos, v.dest, v.qty, v.pay); }));
         r.playToServer(StopEdit.TYPE, StopEdit.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) edit(p, v); }));
         r.playToServer(RouteEdit.TYPE, RouteEdit.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) edit(p, v); }));

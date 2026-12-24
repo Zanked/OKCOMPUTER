@@ -1,0 +1,129 @@
+{
+ "loader": "marshrut:mesh",
+ "mesh": "place",
+ "textures": {
+  "particle": "marshrut:block/dust_place",
+  "icon": "marshrut:item/taxi_place"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    16,
+    -32,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -3.47,
+    -1.17
+   ],
+   "scale": [
+    0.523,
+    0.523,
+    0.523
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -3.55,
+    -0.0
+   ],
+   "scale": [
+    0.507,
+    0.507,
+    0.507
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.63,
+    -0.0
+   ],
+   "scale": [
+    0.267,
+    0.267,
+    0.267
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.22,
+    -0.2
+   ],
+   "scale": [
+    0.329,
+    0.329,
+    0.329
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.22,
+    -0.2
+   ],
+   "scale": [
+    0.329,
+    0.329,
+    0.329
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.85,
+    -3.25
+   ],
+   "scale": [
+    0.482,
+    0.482,
+    0.482
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.85,
+    -3.25
+   ],
+   "scale": [
+    0.482,
+    0.482,
+    0.482
+   ]
+  }
+ }
+}

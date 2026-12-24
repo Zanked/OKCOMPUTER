@@ -25,6 +25,25 @@ final class Ui {
             ".##kkk#########kkk###.",
             "...kkk.........kkk...."};
     static final int BUS_W = 22, BUS_H = 10;
+    private static final String[] TAXI = {
+            "......####............",
+            "....##########........",
+            "...#wwww#wwwww#.......",
+            "..#wwwww#wwwwww#......",
+            "##################....",
+            "#bbbbbbb#bbbbbbbbb###.",
+            "#dfdfdfdfdfdfdfdfbbby#",
+            "#bb###bbbbbbbb###bbbb#",
+            ".##kkk########kkk####.",
+            "...kkk........kkk....."};
+
+    /** Машинка в тон: у такси своя, у автобуса своя. */
+    static void car(GuiGraphics g, int x, int y, int color, float a) { sprite(g, RideCam.number == 0 ? TAXI : BUS, x, y, color, a); }
+
+    /** Полоска шашечек. */
+    static void checks(GuiGraphics g, int x, int y, int w, int cell, float a) {
+        for (int r = 0; r < 2; r++) for (int i = 0; i * cell < w; i++) g.fill(x + i * cell, y + r * cell, x + Math.min(w, i * cell + cell), y + r * cell + cell, alpha((i + r) % 2 == 0 ? 0xFFFFFAEC : DARK, a));
+    }
 
     static Font font() { return Minecraft.getInstance().font; }
 
@@ -58,18 +77,25 @@ final class Ui {
         }
     }
 
-    static void bus(GuiGraphics g, int x, int y, int color, float a) {
-        for (int r = 0; r < BUS.length; r++) for (int i = 0, n; i < BUS[r].length(); i += n) {
-            char ch = BUS[r].charAt(i);
+    static void bus(GuiGraphics g, int x, int y, int color, float a) { sprite(g, BUS, x, y, color, a); }
+
+    private static void sprite(GuiGraphics g, String[] m, int x, int y, int color, float a) {
+        for (int r = 0; r < m.length; r++) for (int i = 0, n; i < m[r].length(); i += n) {
+            char ch = m[r].charAt(i);
             n = 1;
-            while (i + n < BUS[r].length() && BUS[r].charAt(i + n) == ch) n++;
-            int c = switch (ch) { case '#' -> DARK; case 'c' -> 0xFFFBF1DA; case 'w' -> 0xFF7E9AB4; case 'b' -> 0xFF000000 | color; case 'y' -> 0xFFFFE28A; case 'k' -> 0xFF26242E; default -> 0; };
+            while (i + n < m[r].length() && m[r].charAt(i + n) == ch) n++;
+            int c = switch (ch) { case '#' -> DARK; case 'c' -> 0xFFFBF1DA; case 'w' -> 0xFF7E9AB4; case 'b' -> 0xFF000000 | color; case 'y' -> 0xFFFFE28A; case 'k' -> 0xFF26242E; case 'd' -> DARK; case 'f' -> 0xFFFFFAEC; default -> 0; };
             if (c != 0) g.fill(x + i, y + r, x + i + n, y + r + 1, alpha(c, a));
         }
     }
 
     /** Кружок с номером маршрута. */
     static int chip(GuiGraphics g, int x, int y, int number, int color) {
+        if (number == 0) {                                                   // такси: шашечки вместо номера
+            rr(g, x, y, 18, 12, 3, 0xFF000000 | color);
+            checks(g, x + 3, y + 3, 12, 3, 1);
+            return 18;
+        }
         String s = String.valueOf(number);
         int w = Math.max(14, font().width(s) + 7);
         rr(g, x, y, w, 12, 3, 0xFF000000 | color);

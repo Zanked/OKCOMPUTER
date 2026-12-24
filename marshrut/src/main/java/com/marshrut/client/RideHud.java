@@ -48,6 +48,7 @@ public final class RideHud {
         else if (RideCam.aboard != null && mc.screen == null) choose(g, w, h);
         else if (SheetClient.recording && mc.screen == null) recording(g, w);
         if (black > 0.004F) black(g, w, h, black);
+        speech(g, w, h, now);
         g.pose().popPose();
     }
 
@@ -73,7 +74,7 @@ public final class RideHud {
         g.fill(lx, y + 5, lx + Math.round(lw * at), y + 7, 0xFF000000 | Marshrut.color(RideCam.color));
         g.fill(lx - 1, y + 3, lx + 2, y + 9, 0xFFFFF6E0);
         g.fill(lx + lw - 2, y + 3, lx + lw + 1, y + 9, 0xFFFFF6E0);
-        Ui.bus(g, lx + Math.round((lw - Ui.BUS_W) * at), y - 5, Marshrut.color(RideCam.color), 1);
+        Ui.car(g, lx + Math.round((lw - Ui.BUS_W) * at), y - 5, Marshrut.color(RideCam.color), 1);
     }
 
     private static float progress(BusEntity b) {
@@ -120,6 +121,32 @@ public final class RideHud {
         Ui.squeeze(g, a, x + pw / 2, y + 7, Ui.INK, 1, pw - 14);
     }
 
+    private static String words = "";
+    private static long wordsAt;
+
+    static void say(String s) {
+        words = s;
+        wordsAt = Util.getMillis();
+    }
+
+    /** Что говорит водитель: облачко над нижней полосой. */
+    private static void speech(GuiGraphics g, int w, int h, long now) {
+        long age = now - wordsAt, life = 2600 + words.length() * 55L;
+        if (words.isEmpty() || age > life) return;
+        float a = Mth.clamp(Math.min(age / 180F, (life - age) / 260F), 0, 1);
+        if (a < 0.05F) return;
+        int max = Math.min(230, w - 24);
+        java.util.List<net.minecraft.util.FormattedCharSequence> l = Ui.font().split(net.minecraft.network.chat.FormattedText.of(words), max - 20);
+        int tw = 0;
+        for (var s : l) tw = Math.max(tw, Ui.font().width(s));
+        int pw = tw + 20, ph = l.size() * 10 + 10, x = (w - pw) / 2, y = h - Math.max(22, Math.round(h * 0.105F)) - ph - 12 - (RideCam.boardLeft >= 0 ? 78 : RideCam.active() ? 0 : 40) + Math.round((1 - a) * 5);
+        Ui.rr(g, x, y + 1, pw, ph, 6, Ui.alpha(0x50000000, a));
+        Ui.rr(g, x, y, pw, ph, 6, Ui.alpha(0xF6FFFDF7, a));
+        for (int i = 0; i < 4; i++) g.fill(x + 22 + i, y + ph + i, x + 30 - i, y + ph + i + 1, Ui.alpha(0xF6FFFDF7, a));
+        g.fill(x + 4, y + 4, x + 6, y + ph - 4, Ui.alpha(0xFFF6B23C, a));
+        for (int i = 0; i < l.size(); i++) g.drawString(Ui.font(), l.get(i), x + 11, y + 6 + i * 10, Ui.alpha(Ui.INK, a), false);
+    }
+
     private static void recording(GuiGraphics g, int w) {
         String a = Ui.tr("hud.marshrut.rec", SheetClient.from, (int) SheetClient.length), b = Ui.tr("hud.marshrut.rec.how");
         int pw = Math.min(w - 16, Math.max(Ui.font().width(a) + 34, Ui.font().width(b) + 20)), x = (w - pw) / 2, y = 8;
@@ -141,7 +168,7 @@ public final class RideHud {
         g.pose().pushPose();
         g.pose().translate(bx, cy - 22, 0);
         g.pose().scale(2, 2, 1);
-        Ui.bus(g, 0, 0, c, t);
+        Ui.car(g, 0, 0, c, t);
         g.pose().popPose();
         if (t < 0.1F) return;
         String s = RideCam.title;

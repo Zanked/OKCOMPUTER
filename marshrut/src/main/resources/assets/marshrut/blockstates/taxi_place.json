@@ -1,0 +1,34 @@
+{
+ "variants": {
+  "facing=south,level=0": {
+   "model": "marshrut:block/taxi_place_0"
+  },
+  "facing=south,level=1": {
+   "model": "marshrut:block/taxi_place_1"
+  },
+  "facing=west,level=0": {
+   "model": "marshrut:block/taxi_place_0",
+   "y": 90
+  },
+  "facing=west,level=1": {
+   "model": "marshrut:block/taxi_place_1",
+   "y": 90
+  },
+  "facing=north,level=0": {
+   "model": "marshrut:block/taxi_place_0",
+   "y": 180
+  },
+  "facing=north,level=1": {
+   "model": "marshrut:block/taxi_place_1",
+   "y": 180
+  },
+  "facing=east,level=0": {
+   "model": "marshrut:block/taxi_place_0",
+   "y": 270
+  },
+  "facing=east,level=1": {
+   "model": "marshrut:block/taxi_place_1",
+   "y": 270
+  }
+ }
+}

@@ -1,0 +1,8 @@
+{
+ "loader": "marshrut:mesh",
+ "mesh": "place",
+ "level": 1,
+ "textures": {
+  "particle": "marshrut:block/dust_place"
+ }
+}

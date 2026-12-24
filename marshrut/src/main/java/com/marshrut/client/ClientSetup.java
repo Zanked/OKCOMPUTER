@@ -23,6 +23,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(Marshrut.BUS.get(), BusRenderer::new);
+        e.registerEntityRenderer(Marshrut.TAXI.get(), TaxiRenderer::new);
+        e.registerBlockEntityRenderer(Marshrut.PLACE_BE.get(), PlaceRenderer::new);
         e.registerBlockEntityRenderer(Marshrut.STOP_BE.get(), SignRenderer::new);
         e.registerBlockEntityRenderer(Marshrut.KIOSK_BE.get(), KioskRenderer::new);
     }

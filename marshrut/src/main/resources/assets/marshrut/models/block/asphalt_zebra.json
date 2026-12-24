@@ -1,0 +1,8 @@
+{
+ "parent": "minecraft:block/cube_bottom_top",
+ "textures": {
+  "top": "marshrut:block/asphalt_zebra",
+  "bottom": "marshrut:block/asphalt",
+  "side": "marshrut:block/asphalt"
+ }
+}

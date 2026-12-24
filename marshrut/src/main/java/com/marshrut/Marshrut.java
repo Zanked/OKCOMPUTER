@@ -4,12 +4,17 @@ import com.marshrut.block.KioskBlock;
 import com.marshrut.block.KioskBlockEntity;
 import com.marshrut.block.StopSignBlock;
 import com.marshrut.block.StopSignBlockEntity;
+import com.marshrut.block.PlaceSignBlock;
+import com.marshrut.block.PlaceSignBlockEntity;
+import com.marshrut.block.RoadBlock;
 import com.marshrut.entity.BusEntity;
+import com.marshrut.entity.TaxiEntity;
 import com.marshrut.item.RouteSheetItem;
 import com.marshrut.item.TicketData;
 import com.marshrut.item.TicketItem;
 import com.marshrut.net.Net;
 import com.marshrut.ride.Rides;
+import com.marshrut.ride.Taxis;
 import com.marshrut.world.Recorder;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -59,6 +64,17 @@ public final class Marshrut {
             .mapColor(MapColor.COLOR_LIGHT_BLUE).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<KioskBlock> KIOSK = BLOCKS.register("ticket_kiosk", () -> new KioskBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.QUARTZ).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
+    public static final DeferredBlock<PlaceSignBlock> PLACE = BLOCKS.register("taxi_place", () -> new PlaceSignBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_YELLOW).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+    /** Дорожные блоки: асфальт для такси они всегда, отмечать не надо. */
+    public static final java.util.List<DeferredBlock<? extends net.minecraft.world.level.block.Block>> ROADS = java.util.List.of(
+            BLOCKS.register("asphalt", () -> new net.minecraft.world.level.block.Block(road())), BLOCKS.register("asphalt_line", () -> new RoadBlock(road())),
+            BLOCKS.register("asphalt_dash", () -> new RoadBlock(road())), BLOCKS.register("asphalt_zebra", () -> new RoadBlock(road())));
+
+    private static BlockBehaviour.Properties road() { return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops(); }
+
+    public static final DeferredItem<BlockItem> PLACE_ITEM = ITEMS.registerSimpleBlockItem("taxi_place", PLACE);
+    public static final java.util.List<DeferredItem<BlockItem>> ROAD_ITEMS = ROADS.stream().map(b -> ITEMS.registerSimpleBlockItem(b.getId().getPath(), b)).toList();
     public static final DeferredItem<BlockItem> STOP_SIGN_ITEM = ITEMS.registerSimpleBlockItem("stop_sign", STOP_SIGN);
     public static final DeferredItem<BlockItem> KIOSK_ITEM = ITEMS.registerSimpleBlockItem("ticket_kiosk", KIOSK);
     public static final DeferredItem<Item> TICKET = ITEMS.register("ticket", () -> new TicketItem(new Item.Properties().stacksTo(16)));
@@ -71,11 +87,18 @@ public final class Marshrut {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KioskBlockEntity>> KIOSK_BE = BLOCK_ENTITIES.register("ticket_kiosk",
             () -> BlockEntityType.Builder.of(KioskBlockEntity::new, KIOSK.get()).build(null));
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlaceSignBlockEntity>> PLACE_BE = BLOCK_ENTITIES.register("taxi_place",
+            () -> BlockEntityType.Builder.of(PlaceSignBlockEntity::new, PLACE.get()).build(null));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<TaxiEntity>> TAXI = ENTITIES.register("taxi", () -> EntityType.Builder.<TaxiEntity>of(TaxiEntity::new, MobCategory.MISC)
+            .sized(2.3F, 2.05F).eyeHeight(1.5F).clientTrackingRange(12).updateInterval(1).setShouldReceiveVelocityUpdates(false).noSave().noSummon().fireImmune().build(ID + ":taxi"));
     public static final DeferredHolder<EntityType<?>, EntityType<BusEntity>> BUS = ENTITIES.register("bus", () -> EntityType.Builder.<BusEntity>of(BusEntity::new, MobCategory.MISC)
             .sized(2.7F, 3.05F).eyeHeight(1.9F).clientTrackingRange(12).updateInterval(1).setShouldReceiveVelocityUpdates(false).noSave().noSummon().fireImmune().build(ID + ":bus"));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"),
-            DING = sound("ding"), PRINT = sound("print"), HORN = sound("horn"), TAP = sound("tap");
+            DING = sound("ding"), PRINT = sound("print"), HORN = sound("horn"), TAP = sound("tap"),
+            CAR_OPEN = sound("car_open"), CAR_CLOSE = sound("car_close"), HONK = sound("honk");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
@@ -89,6 +112,8 @@ public final class Marshrut {
                     out.accept(STOP_SIGN_ITEM.get());
                     out.accept(KIOSK_ITEM.get());
                     out.accept(ROUTE_SHEET.get());
+                    out.accept(PLACE_ITEM.get());
+                    for (var i : ROAD_ITEMS) out.accept(i.get());
                 })
                 .build());
     }
@@ -113,5 +138,6 @@ public final class Marshrut {
         bus.addListener(Net::register);
         NeoForge.EVENT_BUS.register(Recorder.class);
         NeoForge.EVENT_BUS.register(Rides.class);
+        NeoForge.EVENT_BUS.register(Taxis.class);
     }
 }

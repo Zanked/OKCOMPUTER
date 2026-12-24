@@ -119,5 +119,16 @@ public final class Money {
         return Math.clamp(Math.round((50 + blocks * 0.5) / 25) * 25, 50, 1000);
     }
 
+    /** Такси дороже автобуса, но не больше двадцати долларов, как бы далеко ни ехать. */
+    public static long taxi(double blocks) {
+        if (!cash()) return blocks < 400 ? 1 : blocks < 1500 ? 2 : 3;
+        return Math.clamp(Math.round((100 + blocks * 0.8) / 25) * 25, 100, 2000);
+    }
+
+    /** Сумма словами игры: «$3.25» или «2 изумруда». */
+    public static net.minecraft.network.chat.Component text(long n) {
+        return cash() ? net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, "$%d.%02d", n / 100, n % 100)) : net.minecraft.network.chat.Component.translatable("taxi.marshrut.emerald", n);
+    }
+
     private Money() {}
 }

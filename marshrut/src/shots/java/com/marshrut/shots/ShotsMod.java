@@ -78,10 +78,16 @@ public class ShotsMod {
             p.teleportTo(p.serverLevel(), v.x, v.y, v.z, (float) Math.toDegrees(Math.atan2(-(w.x - v.x), w.z - v.z)), 12);
         });
         if (Boolean.getBoolean("shots.net")) net();
+        else if ("taxi".equals(System.getenv("SHOTS_SCRIPT"))) taxi();
         else script();
     }
 
     private void script() {
+        world();
+        script2();
+    }
+
+    private void world() {
         until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
@@ -93,8 +99,11 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("marshrut")) own++;
-            LOG.info("SHOTS recipes {} of 3, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
+            LOG.info("SHOTS recipes {} of 8, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
         });
+    }
+
+    private void script2() {
         step("hud", () -> mc.options.hideGui = true);
         view("kiosk", -4.2, 11.6, 0, 14, 5);
         view("kiosk_side", -6.2, 12.0, -48, 14, 1);
@@ -574,6 +583,312 @@ public class ShotsMod {
                 tilt = Math.max(tilt, Math.abs(a.pitch()));
             }
             LOG.info("SHOTS maths: length {}, sharpest turn {} deg per half block, tilt {}", (int) t.length(), (int) turn, (int) tilt);
+        });
+    }
+
+    // ------------------------------------------------------------------ такси
+    private static net.minecraft.nbt.CompoundTag msg(Object... kv) {
+        var t = new net.minecraft.nbt.CompoundTag();
+        for (int i = 0; i < kv.length; i += 2) {
+            String k = (String) kv[i];
+            if (kv[i + 1] instanceof Integer n) t.putInt(k, n);
+            else if (kv[i + 1] instanceof Boolean b) t.putBoolean(k, b);
+            else t.putString(k, String.valueOf(kv[i + 1]));
+        }
+        return t;
+    }
+
+    private void send(Object... kv) { com.marshrut.client.TaxiPhone.send(msg(kv)); }
+
+    private long asked;
+
+    /** Как телефон: раз в секунду спрашивает, что нового. */
+    private boolean poll() {
+        if (System.nanoTime() - asked > 4e8) {
+            asked = System.nanoTime();
+            send("a", "sync");
+        }
+        return true;
+    }
+
+    private net.minecraft.nbt.CompoundTag st() { return com.marshrut.client.TaxiPhone.state(); }
+
+    private void quote(String why, String kind, java.util.function.Supplier<String> id, int near, int far, String bad) {
+        step("quote " + why, () -> { asked = System.nanoTime(); send("a", "quote", "kind", kind, "id", id.get()); });
+        wait(0.3, () -> {});
+        long[] at = {0};
+        until("quoted " + why, () -> { if (at[0] == 0) at[0] = System.nanoTime(); poll(); var q = st().getCompound("quote"); return !q.isEmpty() && (!q.getString("bad").isEmpty() || q.getInt("near") > -2 && q.getInt("far") > -2); }, 30, () -> {
+            var q = st().getCompound("quote");
+            LOG.info("SHOTS quote {} in {} ms: {}", why, (System.nanoTime() - at[0]) / 1000000, q);
+            if (!q.getString("bad").equals(bad)) LOG.error("SHOTS FAILED quote {}: bad '{}' expected '{}'", why, q.getString("bad"), bad);
+            if (bad.isEmpty() && (q.getInt("near") >= 0) != (near >= 0)) LOG.error("SHOTS FAILED quote {} near", why);
+            if (bad.isEmpty() && (q.getInt("far") >= 0) != (far >= 0)) LOG.error("SHOTS FAILED quote {} far", why);
+        });
+    }
+
+    private com.marshrut.entity.TaxiEntity car() {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.marshrut.entity.TaxiEntity b && !b.hidden && b.isBoarding() && b.distanceTo(mc.player) < 60) return b;
+        return null;
+    }
+
+    private void hail(String name, int pay) {
+        step("order " + name, () -> send("a", "order", "pay", pay, "split", false));
+        long[] next = {0};
+        until("taxi " + name, () -> {
+            poll();
+            if (System.nanoTime() - next[0] > 1.3e9) {
+                next[0] = System.nanoTime();
+                shot(name + "_coming");
+                LOG.info("SHOTS taxi {} | err '{}' ride {}", com.marshrut.ride.Taxis.debug(), st().getString("err"), st().getCompound("ride"));
+            }
+            return car() != null;
+        }, 60, () -> {});
+        server("near car", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof com.marshrut.entity.TaxiEntity b && b.isBoarding()) {
+                var q = b.pose(1);
+                LOG.info("SHOTS taxi stands {} blocks from me, mirror {}", String.format("%.1f", b.distanceTo(p)), b.mirror());
+                at(p, Paths.exit(lv, q.local(b.side() * 1.2, 0, -0.4), q.right().scale(-b.side()), b.blockPosition(), List.of()), q.local(0, 1, 0));
+            }
+        });
+        wait(1, () -> shot(name + "_door"));
+        step("get in " + name, () -> mc.gameMode.interact(mc.player, car(), InteractionHand.MAIN_HAND));
+        wait(0.8, () -> { shot(name + "_seated"); LOG.info("SHOTS {} seated {}", name, mc.player.getVehicle()); });
+        until("leave " + name, RideCam::active, 30, () -> lastShot = 0);
+    }
+
+    private void cruise(String name, java.util.function.Supplier<BlockPos> to, double miss) {
+        until("ride " + name, () -> {
+            if (System.nanoTime() - lastShot > 0.95e9) {
+                lastShot = System.nanoTime();
+                shot(name);
+                int seen = 0;
+                for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden && !b.isRemoved()) seen++;
+                LOG.info("SHOTS cam {} | {} | cars {}", RideCam.debug(), com.marshrut.ride.Taxis.debug(), seen);
+            }
+            return !RideCam.active();
+        }, 60, () -> {});
+        wait(1.6, () -> {
+            shot(name + "_arrived");
+            Vec3 p = mc.player.position();
+            double d = p.distanceTo(Vec3.atBottomCenterOf(to.get()));
+            LOG.info("SHOTS {} ended {} blocks from the place, riding {} view {}", name, String.format("%.1f", d), mc.player.isPassenger(), mc.options.getCameraType());
+            if (d > miss || mc.player.isPassenger()) LOG.error("SHOTS FAILED wrong place after {}", name);
+        });
+        wait(3, () -> shot(name + "_leaves"));
+    }
+
+    private int placeId(String name) {
+        for (var e : st().getList("places", 10)) if (((net.minecraft.nbt.CompoundTag) e).getString("name").equals(name)) return ((net.minecraft.nbt.CompoundTag) e).getInt("id");
+        LOG.error("SHOTS FAILED no place {} in {}", name, st().getList("places", 10));
+        return -1;
+    }
+
+    private void taxi() {
+        world();
+        BlockPos[] at = new BlockPos[4];
+        server("street", (lv, p) -> {
+            at[0] = s.o.offset(84, 0, 60 + 420);                             // табличка у дороги
+            at[1] = s.o.offset(-6, 0, 260);                                  // поле без дороги
+            at[2] = s.o.offset(82, 0, 60 + 300);                             // дом с кроватью
+            at[3] = s.o.offset(0, 0, 14);
+            s.put(at[0], Marshrut.PLACE.get(), Direction.EAST);
+            for (int i = 0; i < 2; i++) lv.setBlock(at[2].offset(-i, 0, 0), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.WEST).setValue(net.minecraft.world.level.block.BedBlock.PART, i == 0 ? net.minecraft.world.level.block.state.properties.BedPart.FOOT : net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            p.getInventory().clearContent();
+            p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 30);
+        });
+        wait(2, () -> {});
+        // асфальт ещё не отмечен
+        server("not asphalt", (lv, p) -> {
+            com.marshrut.ride.Taxis.act(p, msg("a", "add", "name", "Поле", "icon", 2, "shared", false));
+            var d = com.marshrut.world.TaxiData.get(p.server);
+            LOG.info("SHOTS places {} marked {}", d.places().size(), d.marked());
+        });
+        step("sync", () -> send("a", "sync", "full", true));
+        wait(1, () -> LOG.info("SHOTS state {}", st()));
+        // табличка: название в окне
+        server("open sign", (lv, p) -> { p.teleportTo(lv, at[0].getX() + 2.5, at[0].getY(), at[0].getZ() + 0.5, 90, 10); });
+        wait(2, () -> { shot("sign_new"); });
+        server("open sign", (lv, p) -> com.marshrut.net.Net.openPlace(p, at[0], "Новое место", 0));
+        wait(1, () -> {
+            shot("gui_place");
+            for (int i = 0; i < 20; i++) mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE, 0, 0);
+            for (char c : "Кафе у моря".toCharArray()) mc.screen.charTyped(c, 0);
+            ui(11 + 31 + 8, 72);
+        });
+        wait(0.4, () -> { shot("gui_place_typed"); mc.screen.onClose(); });
+        wait(1.2, () -> shot("sign"));
+        server("back", (lv, p) -> {
+            p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 30);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.ROUTE_SHEET.get()));
+        });
+        wait(2, () -> {});
+        quote("no asphalt marked", "place", () -> { return String.valueOf(placeId("Кафе у моря")); }, -1, -1, "");
+        // Shift + ПКМ листом по дороге
+        server("mark", (lv, p) -> {
+            BlockPos b = s.o.offset(2, -1, 10);
+            p.setShiftKeyDown(true);
+            p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b).add(0, 0.5, 0), Direction.UP, b, false));
+            p.setShiftKeyDown(false);
+            LOG.info("SHOTS marked {}", com.marshrut.world.TaxiData.get(p.server).blocks());
+            if (!com.marshrut.world.TaxiData.get(p.server).blocks().contains(Blocks.GRAY_CONCRETE)) LOG.error("SHOTS FAILED not marked");
+        });
+        wait(0.5, () -> shot("marked"));
+        server("clear", (lv, p) -> p.getInventory().clearContent());
+        wait(6.5, () -> {});
+        // ждать, пока прошлый ответ «дороги нет» устареет, игрок не должен
+        quote("cafe", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "");
+        hail("cafe", 0);
+        cruise("cafe", () -> at[0], 9);
+        step("rate", () -> send("a", "rate", "stars", 5, "tip", 0, "pay", 0));
+        wait(0.8, () -> { shot("rated"); LOG.info("SHOTS after rate: {} {}", st().getInt("stars"), st().getCompound("after")); });
+        // домой, за деньги
+        server("bed", (lv, p) -> {
+            p.setRespawnPosition(lv.dimension(), at[2].offset(-1, 0, 0), 0, false, false);
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("cash", "bill_5")), 4));
+            p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 10);
+            lv.setWeatherParameters(0, 6000, true, false);
+        });
+        wait(2, () -> {});
+        quote("home", "home", () -> "", 1, 1, "");
+        step("order and cancel", () -> send("a", "order", "pay", 1, "split", false));
+        wait(2, () -> { LOG.info("SHOTS paid: wallet {} of 2000", Money.wallet(srv())); send("a", "cancel"); });
+        wait(1, () -> { LOG.info("SHOTS cancelled: wallet {} (expect 2000)", Money.wallet(srv())); if (Money.wallet(srv()) != 2000) LOG.error("SHOTS FAILED refund"); });
+        quote("home", "home", () -> "", 1, 1, "");
+        hail("home", 1);
+        cruise("home", () -> at[2], 9);
+        server("dry", (lv, p) -> { lv.setWeatherParameters(6000, 0, false, false); LOG.info("SHOTS wallet after {}", Money.wallet(p)); });
+        // место без дороги: высаживаем прямо там; ночь, пропуск
+        server("field", (lv, p) -> {
+            var d = com.marshrut.world.TaxiData.get(p.server);
+            d.add(p.getUUID(), "me", lv, at[1], false, "Дальнее поле", 2, false);
+            p.setGameMode(GameType.CREATIVE);
+            lv.setDayTime(18000);
+            p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 10);
+        });
+        wait(1, () -> send("a", "sync"));
+        wait(1, () -> {});
+        quote("field", "place", () -> String.valueOf(placeId("Дальнее поле")), 1, -1, "");
+        hail("night", 0);
+        cruise("night", () -> at[1], 9);
+        server("back", (lv, p) -> { lv.setDayTime(13500); p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 10); });
+        wait(2, () -> {});
+        quote("skip", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "");
+        hail("skip", 0);
+        wait(1.5, () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Key(Net.KEY_SKIP, 0)));
+        cruise("skip", () -> at[0], 9);
+        // ошибки: слишком близко, кровать сломана, здесь нет дороги
+        server("errors", (lv, p) -> { lv.setDayTime(5000); lv.setBlock(at[2], Blocks.AIR.defaultBlockState(), 2); lv.setBlock(at[2].offset(-1, 0, 0), Blocks.AIR.defaultBlockState(), 2); });
+        quote("close", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "close");
+        quote("bed", "home", () -> "", 1, 1, "bed");
+        server("grass", (lv, p) -> p.teleportTo(lv, at[1].getX() + 0.5, at[1].getY(), at[1].getZ() + 0.5, 180, 10));
+        wait(2, () -> {});
+        quote("grass", "place", () -> String.valueOf(placeId("Кафе у моря")), -1, 1, "");
+        // вблизи: ищем дырки
+        server("models", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            double x = at[3].getX() + 0.5, z = s.o.getZ() + 7.5;
+            var b = com.marshrut.entity.TaxiEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x + 30, s.o.getY(), z))), 1.6, 0, "Тест");
+            b.stopAt(1.6);
+            lv.addFreshEntity(b);
+            b.doors(true);
+            p.teleportTo(lv, x, s.o.getY(), z + 5, 180, 10);
+        });
+        step("hud", () -> mc.options.hideGui = true);
+        wait(2, () -> {});
+        close("front", -1.6, 1.7, 4.2, 0, 1.0, 1);
+        close("front_left", 2.4, 1.5, 3.6, 0, 0.9, 1);
+        close("rear", 1.9, 1.9, -4.0, 0, 0.9, -1);
+        close("door", -3.0, 1.6, -0.6, 0, 0.9, -0.6);
+        close("door_in", -1.9, 1.3, -0.5, 0.4, 0.7, -0.9);
+        close("inside", 0, 1.5, -1.0, 0, 1.2, 2);
+        close("back_seat", 0.1, 1.5, 0.1, 0, 0.9, -1.8);
+        close("driver", -0.5, 1.5, 0.9, 0.5, 1.2, 0.0);
+        close("wheel", -2.2, 0.8, 2.3, -1.0, 0.4, 1.4);
+        close("under", 2.4, 0.3, 0.3, -0.6, 0.35, -0.3);
+        close("top", 2.3, 4.0, -3.2, 0, 1.6, 0);
+        step("hud", () -> mc.options.hideGui = false);
+        server("solid", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, bus(lv).pose(1).local(2.4, 0, 0.8), bus(lv).pose(1).local(0, 1, 0.4)); });
+        wait(0.5, () -> mc.options.keyUp.setDown(true));
+        wait(1.4, () -> mc.options.keyUp.setDown(false));
+        server("pushed", (lv, p) -> {
+            Vec3 d = p.position().subtract(bus(lv).position()), f = bus(lv).track().pose(1.6).forward();
+            double side = Math.abs(d.x * f.z - d.z * f.x);
+            LOG.info("SHOTS walked into the taxi: side {}", String.format("%.2f", side));
+            if (side < 1.3) LOG.error("SHOTS FAILED walked through the taxi");
+            p.setGameMode(GameType.CREATIVE);
+        });
+        // свои дорожные блоки: дорога сразу годится, отмечать ничего не надо
+        server("own road", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            BlockPos o = s.o.offset(-20, 0, 300);
+            var line = Marshrut.ROADS.get(1).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
+            var dash = Marshrut.ROADS.get(2).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
+            var zebra = Marshrut.ROADS.get(3).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
+            for (int x = 0; x < 70; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, -1, z), x > 30 && x < 34 ? zebra : z == 3 ? dash : z == 0 || z == 6 ? line : Marshrut.ROADS.get(0).get().defaultBlockState(), 2);
+            for (int x = 5; x < 20; x += 3) lv.setBlock(o.offset(x, 0, 3), Blocks.WHITE_CARPET.defaultBlockState(), 2);
+            s.put(o.offset(26, 0, 8), Marshrut.PLACE.get(), Direction.SOUTH);
+            p.teleportTo(lv, o.getX() + 24.5, o.getY() + 2, o.getZ() + 11.5, 200, 25);
+        });
+        wait(2, () -> shot("own_road"));
+        quote("own road", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "");
+        hail("own", 0);
+        cruise("own", () -> at[0], 9);
+        // четыре заняты — пятый ждёт
+        server("queue", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            p.teleportTo(lv, at[3].getX() + 0.5, at[3].getY(), at[3].getZ() + 0.5, 180, 10);
+            for (int i = 0; i < 4; i++) {
+                double z = s.o.getZ() + 24 + i * 6;
+                var b = com.marshrut.entity.TaxiEntity.create(lv, new Track(List.of(new Vec3(s.o.getX() - 6, s.o.getY(), z), new Vec3(s.o.getX() + 14, s.o.getY(), z))), 1.6, 0, "Занято");
+                b.stopAt(1.6);
+                lv.addFreshEntity(b);
+                Rides.ghost(b);
+            }
+        });
+        wait(1.5, () -> {});
+        quote("queue", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "");
+        step("order", () -> send("a", "order", "pay", 0, "split", false));
+        wait(2, () -> { shot("queue"); LOG.info("SHOTS queue {}", com.marshrut.ride.Taxis.debug()); if (!com.marshrut.ride.Taxis.debug().startsWith("QUEUED")) LOG.error("SHOTS FAILED five taxis"); });
+        server("free", (lv, p) -> { for (var e : lv.getAllEntities()) if (e instanceof com.marshrut.entity.TaxiEntity b && !b.isRemoved()) { b.discard(); break; } });
+        wait(3, () -> { LOG.info("SHOTS after queue {}", com.marshrut.ride.Taxis.debug()); if (!com.marshrut.ride.Taxis.debug().startsWith("COMING")) LOG.error("SHOTS FAILED queue"); send("a", "cancel"); });
+        // скорость
+        server("bench", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY() + 1, s.o.getZ() + 40.5, 0, 10);
+            for (int x = 6; x < 36; x++) for (int z = 44; z < 80; z++) for (int y = 0; y < 9; y++) if (!lv.getBlockState(s.o.offset(x, y, z)).isAir()) lv.setBlock(s.o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2 | 16);
+        });
+        wait(3, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench empty: {} ms per frame", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames))); });
+        server("taxis", (lv, p) -> {
+            for (int i = 0; i < 4; i++) {
+                double x = s.o.getX() + 8.5 + i * 7, z = s.o.getZ() + 50.5;
+                var b = com.marshrut.entity.TaxiEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 1.6, 0, "");
+                b.stopAt(1.6);
+                lv.addFreshEntity(b);
+            }
+        });
+        wait(3, () -> { shot("taxis"); cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench 4 taxis: {} ms per frame", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames))); });
+        server("break", (lv, p) -> {
+            int n = com.marshrut.world.TaxiData.get(p.server).places().size();
+            lv.getChunk(at[0]);
+            lv.destroyBlock(at[0].above(), false);
+            int m = com.marshrut.world.TaxiData.get(p.server).places().size();
+            LOG.info("SHOTS places {} then {} after breaking the sign", n, m);
+            if (m != n - 1) LOG.error("SHOTS FAILED the place stayed");
+        });
+        for (int i = 0; i < 6; i++) {
+            int k = i;
+            server("hold", (lv, p) -> {
+                p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY(), s.o.getZ() + 14.5, 180, 4);
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(k == 0 ? Marshrut.PLACE_ITEM.get() : k < 5 ? Marshrut.ROAD_ITEMS.get(k - 1).get() : Marshrut.ROUTE_SHEET.get()));
+            });
+            if (k < 3) wait(0.8, () -> shot("hand" + k));
+        }
+        step("done", () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
         });
     }
 

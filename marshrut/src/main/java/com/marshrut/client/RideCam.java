@@ -74,7 +74,7 @@ public final class RideCam {
                 busId = c.bus();
                 stage = c.a();
                 stop = c.stop();
-                title = c.title();
+                title = com.marshrut.ride.Taxis.name(c.title()).getString();
                 number = c.number();
                 color = c.color();
                 skip = c.n();
@@ -108,7 +108,7 @@ public final class RideCam {
                     if (boardLeft < 0) Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
                     boardLeft = c.a();
                     boardAge = 0;
-                    title = c.title();
+                    title = com.marshrut.ride.Taxis.name(c.title()).getString();
                     number = c.number();
                     color = c.color();
                 }
@@ -118,6 +118,7 @@ public final class RideCam {
     }
 
     static void reset() {
+        RideHud.say("");
         if (on) back();
         on = seat = wantBlack = false;
         shot = null;
@@ -152,7 +153,7 @@ public final class RideCam {
 
     /** Вид от третьего лица в автобусе: камера отъезжает дальше, за кузов, а не застревает в салоне. */
     @SubscribeEvent
-    public static void distance(CalculateDetachedCameraDistanceEvent e) { if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof BusEntity) e.setDistance(Math.max(e.getDistance(), 9.5F)); }
+    public static void distance(CalculateDetachedCameraDistanceEvent e) { if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof BusEntity) e.setDistance(Math.max(e.getDistance(), e.getCamera().getEntity().getVehicle() instanceof com.marshrut.entity.TaxiEntity ? 6.5F : 9.5F)); }
 
     public static boolean aims(BusEntity b) {
         net.minecraft.world.entity.Entity me = Minecraft.getInstance().getCameraEntity();
@@ -173,7 +174,14 @@ public final class RideCam {
     }
 
     // ================================================================ кадры
-    private static View view(Shot s, Track.Pose p) {
+    private static View view(Shot s, Track.Pose p, boolean taxi) {
+        if (taxi) return switch (s.kind) {                                    // машина меньше — камера ближе и ниже
+            case ROAD, ARRIVE -> new View(s.fixed, p.local(0, 0.95, 0.5), s.kind == Kind.ROAD ? 44 : 48);
+            case SIDE -> new View(p.local(s.side * 5.1 * s.far, 1.5 * s.up, 1.8), p.local(0, 0.95, 0.1), 52);
+            case HIGH -> new View(p.local(s.side * 2.6 * s.far, 4.4 * s.up, -6.6 * s.far), p.local(0, 0.8, 2.8), 58);
+            case FRONT -> new View(p.local(s.side * 2.0, 1.05 * s.up, 6.6 * s.far), p.local(0, 1.0, 0), 48);
+            case INSIDE -> new View(p.local(-0.06, 1.52, -1.0), p.local(-0.02, 1.27, 2.2), 74);
+        };
         return switch (s.kind) {
             case ROAD, ARRIVE -> new View(s.fixed, p.local(0, 1.45, 0.9), s.kind == Kind.ROAD ? 46 : 50);
             case SIDE -> new View(p.local(s.side * 7.4 * s.far, 2.2 * s.up, 2.6), p.local(0, 1.45, 0.2), 52);
@@ -187,10 +195,10 @@ public final class RideCam {
         Vec3 at = Vec3.ZERO;
         if (k == Kind.ROAD) {
             Track.Pose p = b.track().pose(b.s() + 13);
-            at = p.local(side * 4.6 * far, 1.5 * up, 0);
+            at = b.taxi() ? p.local(side * 3.4 * far, 1.1 * up, -2) : p.local(side * 4.6 * far, 1.5 * up, 0);
         } else if (k == Kind.ARRIVE) {
             Track.Pose p = b.track().pose(stop);
-            at = p.local(side * 5.4 * far, 1.75 * up, 6.6);
+            at = b.taxi() ? p.local(side * 4.2 * far, 1.3 * up, 4.8) : p.local(side * 5.4 * far, 1.75 * up, 6.6);
         }
         return new Shot(k, side, far, up, at, switch (k) { case ROAD -> 78; case SIDE -> 92; case INSIDE -> 84; case HIGH -> 84; case FRONT -> 74; case ARRIVE -> 100000; });
     }
@@ -201,12 +209,12 @@ public final class RideCam {
         return hit.getType() == HitResult.Type.MISS || mc.level.getBlockState(hit.getBlockPos()).getBlock() instanceof TallBlock;   // знак и автомат в кадре — это красиво
     }
 
-    private static boolean sees(Shot s, Track.Pose p) {
+    private static boolean sees(Shot s, Track.Pose p, boolean taxi) {
         if (s.kind == Kind.INSIDE) return true;
-        Vec3 c = view(s, p).pos;
+        Vec3 c = view(s, p, taxi).pos;
         Minecraft mc = Minecraft.getInstance();
         if (!mc.level.noCollision(new AABB(c, c).inflate(0.3)) || !mc.level.getFluidState(BlockPos.containing(c)).isEmpty()) return false;
-        return clear(c, p.local(0, 1.9, 0)) && clear(c, p.local(0, 1.9, 2.9));
+        return taxi ? clear(c, p.local(0, 1.4, 0)) && clear(c, p.local(0, 1.2, 1.9)) : clear(c, p.local(0, 1.9, 0)) && clear(c, p.local(0, 1.9, 2.9));
     }
 
     /** Видно ли автобус из этого кадра ближайшие секунды. */
@@ -215,7 +223,7 @@ public final class RideCam {
             double at = b.s() + Math.max(b.speed(), stage == Rides.S_DEPART || stage == Rides.S_WHOLE ? 0.3 : 0.45) * t;
             if (stage == Rides.S_WHOLE || stage == Rides.S_LAST) at = Math.min(at, stop);
             if (s.kind == Kind.ROAD && s.fixed.distanceTo(b.track().at(at)) > 17) break;
-            if (!sees(s, b.track().pose(at))) return false;
+            if (!sees(s, b.track().pose(at), b.taxi())) return false;
         }
         return true;
     }
@@ -265,7 +273,7 @@ public final class RideCam {
         if (!filming()) return null;
         BusEntity b = bus();
         if (b == null) return null;
-        View v = view(shot, b.pose(pt));
+        View v = view(shot, b.pose(pt), b.taxi());
         Vec3 d = v.look.subtract(v.pos);
         yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
         pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
@@ -355,7 +363,7 @@ public final class RideCam {
         }
         age++;
         boolean ends = stage == Rides.S_WHOLE || stage == Rides.S_LAST, dock = ends && !dockingDone && stop - b.s() < 19 && age > 24;
-        blocked = sees(shot, b.track().pose(b.s())) ? 0 : blocked + 1;
+        blocked = sees(shot, b.track().pose(b.s()), b.taxi()) ? 0 : blocked + 1;
         boolean passed = shot.kind == Kind.ROAD && age > 30 && shot.fixed.distanceTo(b.position()) > 15;
         if (age > shot.max || dock || passed || blocked > 5 && age > 10) cut(b);
     }

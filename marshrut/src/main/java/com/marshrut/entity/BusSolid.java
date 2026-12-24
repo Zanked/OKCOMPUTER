@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
  * Пока он стоит с открытой дверью, игрок может войти и ходить по проходу. Когда автобусов нет, вся работа — проверка пустого списка.
  */
 public final class BusSolid {
-    public static final double WIDE = 1.33, LONG = 3.62, HIGH = 3.02;
     private static final double PUSH = 0.3;
     /** Где в салоне может стоять середина игрока: x0, x1, z0, z1 (дверь при x меньше нуля). Проход, площадка у водителя, ступенька, дверь. */
     private static final double[][] ROOM = {{-0.12, 0.12, -2.38, 1.66}, {-0.46, 0.46, 1.14, 1.66}, {-0.46, 0.07, 1.14, 2.74}, {-0.95, 0.07, 2.41, 2.74}, {-1.9, -0.9, 2.52, 2.86}};
@@ -48,7 +47,7 @@ public final class BusSolid {
 
     private static Vec3 clip(BusEntity b, Entity e, Vec3 v) {
         AABB box = e.getBoundingBox();
-        double r = box.getXsize() / 2, w = WIDE + r, l = LONG + r;
+        double r = box.getXsize() / 2, w = b.wide() + r, l = b.length() + r, HIGH = b.high();
         Vec3 feet = new Vec3(e.getX(), box.minY, e.getZ()), p = local(b, feet), q = local(b, feet.add(v));
         if (Math.abs(q.x) >= w || Math.abs(q.z) >= l || p.y + box.getYsize() < 0.05 && q.y + box.getYsize() < 0.05) return v;
         if (p.y >= HIGH - 0.4) return q.y < HIGH ? new Vec3(v.x, v.y + HIGH - q.y, v.z) : v;             // крыша
@@ -158,12 +157,13 @@ public final class BusSolid {
     static boolean onRoof(BusEntity b, Entity e) {
         if (b.open() && inside(b, e.position())) return true;
         Vec3 p = local(b, e.position());
-        return Math.abs(p.x) < WIDE + 0.4 && Math.abs(p.z) < LONG + 0.4 && Mth.abs((float) (p.y - HIGH)) < 0.6F;
+        return Math.abs(p.x) < b.wide() + 0.4 && Math.abs(p.z) < b.length() + 0.4 && Mth.abs((float) (p.y - b.high())) < 0.6F;
     }
 
     /** Смотрит ли луч на сам автобус, а не на пустой угол его рамки. */
     static boolean aimed(BusEntity b, Vec3 eye, Vec3 look, double reach) {
         Vec3 o = local(b, eye), t = local(b, eye.add(look.scale(reach)));
+        double WIDE = b.wide(), LONG = b.length(), HIGH = b.high();
         return new AABB(-WIDE - 0.2, -0.1, -LONG - 0.05, WIDE + 0.2, HIGH + 0.1, LONG + 0.05).clip(o, t).isPresent() || Math.abs(o.x) < WIDE + 0.2 && Math.abs(o.z) < LONG && o.y < HIGH;
     }
 

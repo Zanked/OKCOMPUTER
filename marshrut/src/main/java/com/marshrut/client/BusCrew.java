@@ -13,11 +13,16 @@ final class BusCrew {
     private static final float U = 1 / 32F;
 
     static void driver(BusEntity e, PoseStack pose, VertexConsumer vc, int light, float time, float turn, boolean small) {
+        driver(e, pose, vc, light, time, turn, small, -e.side() * 24, 34.9F, 74.5F, 1);   // место водителя всегда напротив двери
+    }
+
+    static void driver(BusEntity e, PoseStack pose, VertexConsumer vc, int light, float time, float turn, boolean small, float x, float y, float z, float size) {
         Mesh m = Mesh.get("driver");
         int seed = e.getId();
         float breath = Mth.sin(time * 0.09F + seed) * 0.012F, w = Mth.clamp(turn, -30, 30) * 0.010F;
         pose.pushPose();
-        pose.translate(-e.side() * 24 * U, 34.9F * U, 74.5F * U);            // место водителя всегда напротив двери
+        pose.translate(x * U, y * U, z * U);
+        if (size != 1) pose.scale(size, size, size);
         part(m, "legs", pose, vc, light, 0, 0, small);
         part(m, "torso", pose, vc, light, 0, 0, small);
         part(m, "head", pose, vc, light, look(seed, time) * 26 * Mth.DEG_TO_RAD - turn * 0.8F * Mth.DEG_TO_RAD, 0.05F + breath, small);

@@ -59,5 +59,32 @@
     "name": "marshrut:tap"
    }
   ]
+ },
+ "car_open": {
+  "subtitle": "subtitle.marshrut.car_open",
+  "sounds": [
+   {
+    "name": "marshrut:car_open",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "car_close": {
+  "subtitle": "subtitle.marshrut.car_close",
+  "sounds": [
+   {
+    "name": "marshrut:car_close",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "honk": {
+  "subtitle": "subtitle.marshrut.honk",
+  "sounds": [
+   {
+    "name": "marshrut:honk",
+    "attenuation_distance": 40
+   }
+  ]
  }
 }

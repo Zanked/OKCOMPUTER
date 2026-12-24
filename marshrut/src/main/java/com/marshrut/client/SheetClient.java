@@ -60,6 +60,7 @@ public final class SheetClient {
         PTS.clear();
         roads = List.of();
         RideCam.reset();
+        TaxiPhone.clear();
     }
 
     @SubscribeEvent

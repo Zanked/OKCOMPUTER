@@ -25,10 +25,20 @@ public final class ClientHooks {
 
     public static void cine(Net.Cine v) { RideCam.command(v); }
 
+    public static void taxi(net.minecraft.nbt.CompoundTag t) {
+        if (t == null) return;
+        if (t.getBoolean("sign")) Minecraft.getInstance().setScreen(new PlaceScreen(t));
+        else TaxiPhone.set(t);
+    }
+
+    public static void say(net.minecraft.network.chat.Component c) { RideHud.say(c.getString()); }
+
     public static void track(Net.BusTrack v) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null && mc.level.getEntity(v.bus()) instanceof BusEntity b) b.clientTrack(v.track());
     }
+
+    public static boolean recording() { return SheetClient.recording; }
 
     private ClientHooks() {}
 }

@@ -34,7 +34,7 @@ import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
  * Автобус. Едет по {@link Track}: сервер считает пройденный путь и скорость, клиент получает только эти два числа и сам
  * ставит автобус на дорогу — поэтому движение и повороты гладкие, а по сети идёт несколько байт в тик.
  */
-public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
+public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<Float> S = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), V = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
@@ -52,9 +52,9 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
 
     private int[] sit = new int[SEATS.length];
     private int lastSeat;
-    private Track track = new Track(List.of());
+    protected Track track = new Track(List.of());
     // сервер
-    private double s, v, stopAt = Double.NaN;
+    protected double s, v, stopAt = Double.NaN;
     private boolean ghost;
     private int waited, ignore, queue, leaveIn = -1;
     // клиент
@@ -81,17 +81,32 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
 
     // ================================================================ сервер
     public static BusEntity create(ServerLevel lv, Track track, double s, double v, int number, int color, String title) {
-        BusEntity b = new BusEntity(Marshrut.BUS.get(), lv);
+        return setup(new BusEntity(Marshrut.BUS.get(), lv), track, s, v, number, color, title);
+    }
+
+    protected static <T extends BusEntity> T setup(T b, Track track, double s, double v, int number, int color, String title) {
         b.track = track;
         b.s = s;
         b.v = v;
-        b.entityData.set(LOOK, Mth.clamp(number, 1, 99) | Math.floorMod(color, Marshrut.COLORS.length) << 8);
+        b.entityData.set(LOOK, Mth.clamp(number, 0, 99) | Math.floorMod(color, Marshrut.COLORS.length) << 8);
         b.entityData.set(TITLE, title);
         b.place(s);
         b.setOldPosAndRot();
         b.share();
         return b;
     }
+
+    // ---------------------------------------------------------------- размеры: у такси свои
+    public double wide() { return 1.33; }
+    public double length() { return 3.62; }
+    public double high() { return 3.02; }
+    /** Во сколько раз машина меньше автобуса — для кадров поездки. */
+    public double size() { return 1; }
+    public boolean taxi() { return false; }
+    protected double cruise() { return CRUISE; }
+    protected double doorZ() { return Track.DOOR; }
+    protected float[][] places() { return SEATS; }
+    public int seatCount() { return places().length; }
 
     private void share() {
         entityData.set(S, (float) s);
@@ -120,7 +135,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public void boarding(boolean on) {
         boolean was = isBoarding();
         flag(BOARD, on);
-        if (on || !was || !(level() instanceof ServerLevel lv)) return;
+        if (on || !was || taxi() || !(level() instanceof ServerLevel lv)) return;
         List<Vec3> taken = new java.util.ArrayList<>();
         for (ServerPlayer p : List.copyOf(lv.players())) {
             if (p.isPassenger() || p.isSpectator() || !BusSolid.inside(this, p.position())) continue;
@@ -135,7 +150,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Место на остановке у двери. */
     private Vec3 doorstep(ServerLevel lv, List<Vec3> taken) {
         Track.Pose p = track.pose(s);
-        return Paths.exit(lv, p.local(side() * 1.35, 0, Track.DOOR), p.right().scale(-side()), blockPosition(), taken);
+        return Paths.exit(lv, p.local(side() * (wide() + 0.02), 0, doorZ()), p.right().scale(-side()), blockPosition(), taken);
     }
 
     /** Стоит с открытой дверью: можно войти. */
@@ -174,17 +189,19 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public String title() { return entityData.get(TITLE); }
 
     /** Один шаг: новая скорость от дороги впереди и от места остановки. Общий для езды и для расчёта времени. */
-    private static double step(Track t, double s, double v, double stopAt, boolean brake) {
-        double want = brake ? 0 : CRUISE * (1 - 0.6 * t.bend(s));
+    private static double step(Track t, double s, double v, double stopAt, boolean brake, double cruise) {
+        double want = brake ? 0 : cruise * (1 - 0.6 * t.bend(s));
         if (!Double.isNaN(stopAt)) want = Math.min(want, Math.max(0.02, Math.sqrt(2 * DEC * Math.max(0, stopAt - s))));
         return Math.max(0, v + Mth.clamp(want - v, brake ? -0.06 : -DEC * 2.2, ACC));
     }
 
     /** Сколько тиков ехать до остановки. */
-    public static int estimate(Track t, double s, double v, double stopAt) {
+    public static int estimate(Track t, double s, double v, double stopAt) { return estimate(t, s, v, stopAt, CRUISE); }
+
+    public static int estimate(Track t, double s, double v, double stopAt, double cruise) {
         int n = 0;
         while (s < stopAt - 1e-6 && n < 6000) {
-            v = step(t, s, v, stopAt, false);
+            v = step(t, s, v, stopAt, false, cruise);
             s += Math.max(v, 0.01);
             n++;
         }
@@ -204,7 +221,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         }
         if (Double.isNaN(stopAt) || s < stopAt) {
             boolean brake = obstacle() || busAhead() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
-            v = step(track, s, v, stopAt, brake);
+            v = step(track, s, v, stopAt, brake, cruise());
             s += v;
             if (!Double.isNaN(stopAt) && s >= stopAt - 0.012) {
                 s = stopAt;
@@ -244,7 +261,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
             if (b == this || b.isRemoved()) continue;
             Vec3 d = b.position().subtract(position());
             double along = d.x * f.x + d.z * f.z, side = Math.abs(d.x * f.z - d.z * f.x);
-            if (along < 2 || along > 9.5 + v * 12 || side > 2 || b.speed() > v || track.pose(s).forward().dot(b.track.pose(b.s).forward()) < 0.3) continue;
+            if (along < 2 || along > length() + b.length() + 2.3 + v * 12 || side > 2 || b.speed() > v || track.pose(s).forward().dot(b.track.pose(b.s).forward()) < 0.3) continue;
             if (++queue <= (getPassengers().isEmpty() ? 400 : 80)) return true;
             queue = -100;
             return false;
@@ -258,13 +275,13 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         if (ignore > 0) ignore--;
         if (v < 0.02 && waited == 0 || ignore > 0) return false;
         Track.Pose p = track.pose(s);
-        Vec3 f = p.forward(), c = p.local(0, 1, 5.6);
+        Vec3 f = p.forward(), c = p.local(0, 1, length() + 2);
         boolean hit = false;
         for (Player q : level().getEntitiesOfClass(Player.class, new AABB(c, c).inflate(2.6))) {
             if (q.isPassengerOfSameVehicle(this) || q.getVehicle() == this || q.isSpectator()) continue;
             Vec3 d = q.position().subtract(p.pos());
             double along = d.x * f.x + d.z * f.z, side = Math.abs(d.x * f.z - d.z * f.x);
-            if (along > 3 && along < 8 && side < 1.6) hit = true;
+            if (along > length() - 0.6 && along < length() + 4.4 && side < wide() + 0.27) hit = true;
         }
         if (!hit) {
             waited = 0;
@@ -358,13 +375,13 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     }
 
     private int freeSeat() {
-        for (int i = 0; i < SEATS.length; i++) if (!taken(i)) return i;
+        for (int i = 0; i < seatCount(); i++) if (!taken(i)) return i;
         return 0;
     }
 
     /** Записать игрока на место (до посадки); занятое или неверное место заменяется свободным. */
     public void reserve(Entity e, int seat) {
-        int at = seat < 0 || seat >= SEATS.length || taken(seat) ? freeSeat() : seat;
+        int at = seat < 0 || seat >= seatCount() || taken(seat) ? freeSeat() : seat;
         int[] n = sit.clone();
         for (int i = 0; i < n.length; i++) if (n[i] == e.getId()) n[i] = 0;
         n[at] = e.getId();
@@ -395,12 +412,12 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         share(n);
     }
 
-    @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < SEATS.length; }
+    @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < seatCount(); }
     @Override protected boolean canRide(Entity e) { return false; }
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions dim, float scale) {
-        float[] t = SEATS[Math.max(0, seatOf(e))];
+        float[] t = places()[Math.max(0, Math.min(seatCount() - 1, seatOf(e)))];
         return new Track.Pose(Vec3.ZERO, getYRot(), getXRot()).local(t[0] / 32, t[1] / 32 + 0.02, t[2] / 32);
     }
 
@@ -477,8 +494,8 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Длинный автобус: рамка захватывает его целиком при любом повороте. */
     @Override
     protected AABB makeBoundingBox() {
-        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), hx = 1.35 * c + 3.5 * sn, hz = 1.35 * sn + 3.5 * c;
-        return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + 3.05, getZ() + hz);
+        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), w = wide() + 0.02, l = length() - 0.12, hx = w * c + l * sn, hz = w * sn + l * c;
+        return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + high() + 0.03, getZ() + hz);
     }
 
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(0.6, 0.4, 0.6); }

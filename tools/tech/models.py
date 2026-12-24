@@ -118,7 +118,9 @@ def phone3(p='rose',part='base',v='B'):
             for x in range(32):
                 k=x+y*.8
                 if (16<k<27 or 30<k<33) and 1<x<30 and 1<y<39:a[y,x,:3]=FL(lit(gd,.10))[:3]
-        img(m,-SCW/2-.7,SC0-.7,SCW+1.4,SCH+1.4,TH_+.06,Image.fromarray(a,'RGBA'))                    # стекло чуть больше дисплея — это и есть тонкая чёрная рамка
+        img(m,-SCW/2,SC0,SCW,SCH,TH_+.06,Image.fromarray(a,'RGBA'))
+        B_=.75;bl=Image.new('RGBA',(4,4),FL(BLK))                                   # тонкая чёрная рамка: четыре полоски вокруг дисплея
+        for x_,y_,w_,h_ in((-SCW/2-B_,SC0-B_,SCW+2*B_,B_),(-SCW/2-B_,SC0+SCH,SCW+2*B_,B_),(-SCW/2-B_,SC0,B_,SCH),(SCW/2,SC0,B_,SCH)):img(m,x_,y_,w_,h_,TH_+.05,bl)
         with m.at(rot(180,'y')):
             W=PW-2;q=Pt(W,PL-2,ld,5);q.d.rounded_rectangle((2,4,W-3,31),4,fill=FL(lit(ld,.55)));q.d.rounded_rectangle((2,3,W-3,30),4,fill=FL(tn(ld,.72)));q.d.rounded_rectangle((3,4,W-4,30),3,fill=FL(GL))
             for y in range(5,30):

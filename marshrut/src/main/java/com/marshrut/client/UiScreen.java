@@ -64,7 +64,7 @@ abstract class UiScreen extends Screen {
         float a = Math.min(Math.min(1F, age / 150F), age > 2500 ? (2800 - age) / 300F : 1F);
         if (a < 0.03F) return;
         String s = Ui.fit(toast, w - 40);
-        int tw = font.width(s) + 24, x = (w - tw) / 2, y = h - 24;
+        int tw = font.width(s) + 24, x = (w - tw) / 2, y = toastY();
         g.pose().pushPose();
         g.pose().translate(0, 0, 300);
         Ui.rr(g, x, y, tw, 18, 4, Ui.alpha(Ui.DARK, a));
@@ -72,6 +72,9 @@ abstract class UiScreen extends Screen {
         g.drawString(font, s, x + 18, y + 5, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), false);
         g.pose().popPose();
     }
+
+    /** Где всплывает строка: там, где не закроет кнопки. */
+    protected int toastY() { return h - 24; }
 
     protected void say(String s, boolean good) {
         toast = s;

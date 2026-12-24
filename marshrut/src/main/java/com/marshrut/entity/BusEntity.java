@@ -281,6 +281,28 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return new Track.Pose(Vec3.ZERO, getYRot(), getXRot()).local(t[0] / 32, t[1] / 32 + 0.02, t[2] / 32);
     }
 
+    /** Сел — смотрит вперёд, а не назад через спинку. */
+    @Override
+    protected void addPassenger(Entity e) {
+        super.addPassenger(e);
+        if (!level().isClientSide || !(e instanceof Player p) || !p.isLocalPlayer()) return;
+        p.setYRot(getYRot());
+        p.yRotO = getYRot();
+        p.setYHeadRot(getYRot());
+        p.setXRot(4);
+        p.xRotO = 4;
+    }
+
+    /** Голову за спину не вывернуть. */
+    @Override
+    public void onPassengerTurned(Entity e) {
+        float d = Mth.wrapDegrees(e.getYRot() - getYRot()), c = Mth.clamp(d, -110, 110);
+        if (c == d) return;
+        e.yRotO += c - d;
+        e.setYRot(e.getYRot() + c - d);
+        e.setYHeadRot(e.getYRot());
+    }
+
     @Override
     protected void positionRider(Entity e, MoveFunction move) {
         super.positionRider(e, move);

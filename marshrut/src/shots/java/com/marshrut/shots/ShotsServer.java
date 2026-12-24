@@ -20,7 +20,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod(value = "marshrut_shots", dist = Dist.DEDICATED_SERVER)
 public class ShotsServer {
     private Scene s;
-    private int wait = -1, n;
+    private int wait = -1, n, calm, trip;
 
     public ShotsServer(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -36,6 +36,7 @@ public class ShotsServer {
                 s.net().addRoute(s.id(s.a), s.id(s.b), Paths.build(s.walkAB(1), Vec3.atBottomCenterOf(s.a), Vec3.atBottomCenterOf(s.b)));
                 s.net().addRoute(s.id(s.b), s.id(s.c), Paths.build(s.walkBC(1), Vec3.atBottomCenterOf(s.b), Vec3.atBottomCenterOf(s.c)));
             }
+            if (n >= 2) return;                                              // вернулся после выхода из игры
             ItemStack t = new ItemStack(Marshrut.TICKET.get());
             t.set(Marshrut.TICKET_DATA.get(), new TicketData(s.id(s.a), s.id(s.c), "Дом", "Кафе", 1, 0, 0, 0));
             p.getInventory().add(t);
@@ -47,6 +48,19 @@ public class ShotsServer {
                 ServerPlayer p = e.getServer().getPlayerList().getPlayers().get(0);
                 Rides.call(p, s.id(s.a), s.id(s.c));
                 LogUtils.getLogger().info("SHOTS server called the bus");
+                trip = 1;
+            }
+            if (trip == 1) {
+                calm = Rides.debug().isEmpty() ? calm + 1 : 0;
+                if (calm > 160) {                                            // все вышли — обратный рейс
+                    trip = 2;
+                    for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                        ItemStack t = new ItemStack(Marshrut.TICKET.get());
+                        t.set(Marshrut.TICKET_DATA.get(), new TicketData(s.id(s.c), s.id(s.a), "Кафе", "Дом", 2, 0, 0, 0));
+                        p.getInventory().add(t);
+                        Rides.call(p, s.id(s.c), s.id(s.a));
+                    }
+                }
             }
             if (s != null && e.getServer().getTickCount() % 40 == 0) {
                 String d = Rides.debug();

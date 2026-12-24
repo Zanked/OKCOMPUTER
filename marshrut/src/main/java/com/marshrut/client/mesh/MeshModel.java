@@ -44,14 +44,32 @@ public record MeshModel(String mesh, int level) implements IUnbakedGeometry<Mesh
     public static final class Loader implements IGeometryLoader<MeshModel> {
         @Override
         public MeshModel read(JsonObject json, JsonDeserializationContext context) {
-            return new MeshModel(GsonHelper.getAsString(json, "mesh"), GsonHelper.getAsInt(json, "level", -1));
+            return new MeshModel(GsonHelper.getAsString(json, "mesh"), GsonHelper.getAsInt(json, "level", -1));   // картинка для инвентаря — textures.icon
         }
     }
 
     @Override
     public BakedModel bake(IGeometryBakingContext context, ModelBaker baker, Function<Material, TextureAtlasSprite> sprites, ModelState state, ItemOverrides overrides) {
         TextureAtlasSprite tex = sprites.apply(new Material(TextureAtlas.LOCATION_BLOCKS, Mesh.TEXTURE));
-        return new Baked(quads(state.getRotation().getMatrix(), tex), sprites.apply(context.getMaterial("particle")), context.getTransforms());
+        Baked icon = context.hasMaterial("icon") ? flat(sprites.apply(context.getMaterial("icon"))) : null;
+        return new Baked(quads(state.getRotation().getMatrix(), tex), sprites.apply(context.getMaterial("particle")), context.getTransforms(), icon);
+    }
+
+    /** Плоский значок предмета: в клетке инвентаря высокий столбик иначе превращается в палочку. */
+    private static Baked flat(TextureAtlasSprite tex) {
+        int[] d = new int[32];
+        float[][] v = {{0, 1, 0, 0}, {0, 0, 0, 1}, {1, 0, 1, 1}, {1, 1, 1, 0}};
+        for (int k = 0; k < 4; k++) {
+            int o = k * 8;
+            d[o] = Float.floatToRawIntBits(v[k][0]);
+            d[o + 1] = Float.floatToRawIntBits(v[k][1]);
+            d[o + 2] = Float.floatToRawIntBits(0.5F);
+            d[o + 3] = -1;
+            d[o + 4] = Float.floatToRawIntBits(tex.getU(v[k][2]));
+            d[o + 5] = Float.floatToRawIntBits(tex.getV(v[k][3]));
+            d[o + 7] = 127 << 16;
+        }
+        return new Baked(List.of(new BakedQuad(d, -1, Direction.SOUTH, tex, false)), tex, ItemTransforms.NO_TRANSFORMS, null);
     }
 
     private List<BakedQuad> quads(Matrix4f turn, TextureAtlasSprite tex) {
@@ -92,8 +110,10 @@ public record MeshModel(String mesh, int level) implements IUnbakedGeometry<Mesh
         private final List<BakedQuad> quads;
         private final TextureAtlasSprite dust;
         private final ItemTransforms transforms;
+        private final Baked icon;
 
-        Baked(List<BakedQuad> quads, TextureAtlasSprite dust, ItemTransforms transforms) {
+        Baked(List<BakedQuad> quads, TextureAtlasSprite dust, ItemTransforms transforms, @Nullable Baked icon) {
+            this.icon = icon;
             this.quads = List.copyOf(quads);
             this.dust = dust;
             this.transforms = transforms;
@@ -105,13 +125,14 @@ public record MeshModel(String mesh, int level) implements IUnbakedGeometry<Mesh
 
         @Override
         public BakedModel applyTransform(ItemDisplayContext ctx, PoseStack pose, boolean leftHand) {
+            if (ctx == ItemDisplayContext.GUI && icon != null) return icon;
             transforms.getTransform(ctx).apply(leftHand, pose);
             return this;
         }
 
         @Override public boolean useAmbientOcclusion() { return false; }
         @Override public boolean isGui3d() { return true; }
-        @Override public boolean usesBlockLight() { return true; }
+        @Override public boolean usesBlockLight() { return icon == null && transforms != ItemTransforms.NO_TRANSFORMS; }
         @Override public boolean isCustomRenderer() { return false; }
         @Override public TextureAtlasSprite getParticleIcon() { return dust; }
         @Override public ItemTransforms getTransforms() { return transforms; }

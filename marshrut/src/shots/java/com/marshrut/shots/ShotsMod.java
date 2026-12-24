@@ -134,7 +134,7 @@ public class ShotsMod {
         view("at_kiosk", -3.5, 11.2, 0, 8, 1.5);
         server("open", (lv, p) -> Kiosks.open(p, s.kiosk));
         wait(1.2, () -> shot("gui_kiosk"));
-        step("second", () -> ui(230, 34 + 19 + 8));
+        step("second", () -> ui(230, 34 + 28 + 8));
         wait(0.6, () -> { shot("gui_kiosk_far"); mc.setScreen(null); });
         server("money", (lv, p) -> {
             p.setGameMode(GameType.SURVIVAL);
@@ -185,8 +185,16 @@ public class ShotsMod {
         wait(1, () -> LOG.info("SHOTS got off: tickets {} (expect 1), riding {}", tickets(srv()), mc.player.isPassenger()));
         wait(0.5, () -> shot("got_off"));
         // ночь
-        server("night", (lv, p) -> lv.setDayTime(18000));
+        server("night", (lv, p) -> {
+            lv.setDayTime(18000);
+            p.getInventory().clearContent();
+            p.teleportTo(lv, s.a.getX() + 10.5, s.a.getY(), s.a.getZ() + 0.8, 112, 0);
+        });
         wait(2, () -> shot("night"));
+        server("night door", (lv, p) -> p.teleportTo(lv, s.a.getX() + 1.5, s.a.getY(), s.a.getZ() + 3.5, 160, -4));
+        wait(1.5, () -> shot("night_door"));
+        server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() - 1.0, s.kiosk.getY(), s.kiosk.getZ() - 2.2, -30, 6));
+        wait(1.5, () -> shot("night_kiosk"));
         server("day", (lv, p) -> lv.setDayTime(5000));
         items();
         bench();
@@ -397,6 +405,42 @@ public class ShotsMod {
     private void net() {
         until("joined", () -> mc.level != null && mc.player != null && mc.screen == null && mc.player.tickCount > 40, 300, () -> LOG.info("SHOTS joined as {}", mc.player.getName().getString()));
         until("bus", () -> near() != null, 240, () -> shot("net_bus"));
+        sit();
+        ridden("net_ride", () -> !RideCam.active());
+        wait(3, () -> {
+            shot("net_end");
+            LOG.info("SHOTS net ended at {} riding {}", mc.player.position(), mc.player.isPassenger());
+        });
+        // обратно; Барсик посреди дороги выходит из игры и возвращается
+        until("bus back", () -> near() != null, 120, () -> shot("back_bus"));
+        sit();
+        if (mc.getUser().getName().equals("Barsik")) {
+            net.minecraft.client.multiplayer.ServerData[] sd = {null};
+            wait(9, () -> {
+                LOG.info("SHOTS leaving the game in the middle: {}", RideCam.debug());
+                sd[0] = mc.getCurrentServer();
+                mc.level.disconnect();
+                mc.disconnect(new TitleScreen());
+            });
+            wait(4, () -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(sd[0].ip), sd[0], false, null));
+            until("again", () -> mc.level != null && mc.player != null && mc.screen == null && mc.player.tickCount > 40, 120, () -> {
+                shot("back_rejoined");
+                LOG.info("SHOTS rejoined at {} riding {} scene {} black {}", mc.player.position(), mc.player.isPassenger(), RideCam.active(), RideCam.debug());
+            });
+        } else {
+            ridden("back_ride", () -> !RideCam.active());
+            wait(3, () -> {
+                shot("back_end");
+                LOG.info("SHOTS back ended at {} riding {}", mc.player.position(), mc.player.isPassenger());
+            });
+        }
+        wait(4, () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+    }
+
+    private void sit() {
         wait(mc.getUser().getName().equals("Murzik") ? 0.5 : 2.5, () -> {
             for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).is(Marshrut.TICKET.get())) mc.player.getInventory().selected = i;
             if (near() != null) mc.gameMode.interact(mc.player, near(), InteractionHand.MAIN_HAND);
@@ -404,23 +448,18 @@ public class ShotsMod {
         });
         wait(1, () -> shot("net_seated"));
         until("leave", RideCam::active, 60, () -> lastShot = 0);
+    }
+
+    private void ridden(String name, BooleanSupplier end) {
         until("ride", () -> {
             if (System.nanoTime() - lastShot > 2.2e9) {
                 lastShot = System.nanoTime();
-                shot("net_ride");
+                shot(name);
                 BusEntity b = RideCam.bus();
                 LOG.info("SHOTS cam {} | with {} passengers", RideCam.debug(), b == null ? -1 : b.getPassengers().size());
             }
-            return !RideCam.active();
+            return end.getAsBoolean();
         }, 120, () -> {});
-        wait(3, () -> {
-            shot("net_end");
-            LOG.info("SHOTS net ended at {} riding {}", mc.player.position(), mc.player.isPassenger());
-        });
-        wait(4, () -> {
-            LOG.info("SHOTS finished: {} shots", shots);
-            mc.stop();
-        });
     }
 
     private void view(String name, double x, double z, float yaw, float pitch, double sec) {

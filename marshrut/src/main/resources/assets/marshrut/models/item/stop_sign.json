@@ -2,7 +2,8 @@
  "loader": "marshrut:mesh",
  "mesh": "stop",
  "textures": {
-  "particle": "marshrut:block/dust_stop"
+  "particle": "marshrut:block/dust_stop",
+  "icon": "marshrut:item/stop_sign"
  },
  "display": {
   "gui": {

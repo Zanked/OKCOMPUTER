@@ -4,6 +4,7 @@ import com.marshrut.Marshrut;
 import com.marshrut.money.Money;
 import com.marshrut.net.Net;
 import com.marshrut.world.Kiosks;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -18,7 +19,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Экран билетного автомата: слева живая схема маршрутов, справа остановки, внизу количество и оплата. */
 public final class KioskScreen extends UiScreen {
-    private static final int W = 320, H = 204, ROWS = 6, ROW = 19;
+    private static final int W = 320, H = 204, ROWS = 4, ROW = 28;
     private Net.KioskState st;
     private int sel = -1, qty = 1, top;
 
@@ -110,6 +111,8 @@ public final class KioskScreen extends UiScreen {
         foot(g);
     }
 
+    @Override protected int toastY() { return 129; }
+
     private void empty(GuiGraphics g, String key) {
         Ui.bus(g, W / 2 - 11, 52, 0xC9C2B4, 1);
         Ui.wrap(g, Ui.tr(key), W / 2, 74, W - 60, Ui.INK, 1, 2);
@@ -177,9 +180,11 @@ public final class KioskScreen extends UiScreen {
                 }
                 go -= l;
             }
-            label(g, at.get(d.id()), d.name(), x, y, w, h);
         } else dots(g, at);
-        label(g, at.get(st.from()), st.fromName(), x, y, w, h);
+        List<int[]> busy = new ArrayList<>();                                // подписи не ложатся ни на точки пути, ни друг на друга
+        for (int id : d == null ? List.of(st.from()) : d.path()) if (at.get(id) instanceof float[] p) busy.add(new int[]{Math.round(p[0]) - 5, Math.round(p[1]) - 5, 11, 11});
+        if (d != null) label(g, at.get(d.id()), d.name(), x, y, w, h, busy);
+        label(g, at.get(st.from()), st.fromName(), x, y, w, h, busy);
     }
 
     private void dots(GuiGraphics g, Map<Integer, float[]> at) {
@@ -191,15 +196,25 @@ public final class KioskScreen extends UiScreen {
         }
     }
 
-    /** Подпись под точкой; прижимается к краям схемы и не вылезает. */
-    private void label(GuiGraphics g, float[] p, String s, int x, int y, int w, int h) {
+    /** Подпись рядом с точкой: снизу, сверху, справа или слева — где свободно; за край схемы не вылезает. */
+    private void label(GuiGraphics g, float[] p, String s, int x, int y, int w, int h, List<int[]> busy) {
         if (p == null) return;
         s = Ui.fit(s, w - 14);
-        int tw = font.width(s) + 6, lx = Mth.clamp(Math.round(p[0]) - tw / 2, x + 3, x + w - tw - 3), ly = Math.min(y + h - 13, Math.round(p[1]) + 7);
+        int tw = font.width(s) + 6, px = Math.round(p[0]), py = Math.round(p[1]), least = Integer.MAX_VALUE;
+        int[] best = null;
+        int[][] at = {{px - tw / 2, py + 7}, {px - tw / 2, py - 17}, {px + 7, py - 5}, {px - 6 - tw, py - 5}, {px + 7, py + 7}, {px - 6 - tw, py + 7}, {px + 7, py - 17}, {px - 6 - tw, py - 17}, {px - tw / 2, py + 19}, {px - tw / 2, py - 29}};
+        for (int[] q : at) {
+            int lx = Mth.clamp(q[0], x + 3, x + w - tw - 3), ly = Mth.clamp(q[1], y + 3, y + h - 14), over = 0;
+            for (int[] r : busy) over += Math.max(0, Math.min(lx + tw + 1, r[0] + r[2]) - Math.max(lx - 1, r[0])) * Math.max(0, Math.min(ly + 12, r[1] + r[3]) - Math.max(ly - 1, r[1]));
+            if (over >= least) continue;
+            least = over;
+            best = new int[]{lx, ly, tw, 11};
+        }
+        busy.add(best);
         g.pose().pushPose();
         g.pose().translate(0, 0, 10);
-        Ui.rr(g, lx, ly, tw, 11, 3, 0xF0FFFDF7);
-        g.drawString(font, s, lx + 3, ly + 2, Ui.INK, false);
+        Ui.rr(g, best[0], best[1], tw, 11, 3, 0xF0FFFDF7);
+        g.drawString(font, s, best[0] + 3, best[1] + 2, Ui.INK, false);
         g.pose().popPose();
     }
 
@@ -212,8 +227,9 @@ public final class KioskScreen extends UiScreen {
             boolean on = i == sel, hv = over(x, ry, w, ROW - 2);
             if (on) Ui.rr(g, x - 1, ry - 1, w + 2, ROW, 4, 0xFF000000 | Marshrut.color(d.color()));
             Ui.rr(g, x, ry, w, ROW - 2, 4, on ? Ui.WHITE : hv ? Ui.KEY_HV : Ui.KEY);
-            int cw = Ui.chip(g, x + 4, ry + 3, d.number(), Marshrut.color(d.color())), pw = cost(g, d.price(), x + w - 6, ry + 5, Ui.SUB);
-            Ui.squeeze(g, d.name(), x + 8 + cw, ry + 5, Ui.INK, 0, w - cw - pw - 20);
+            int cw = Ui.chip(g, x + 4, ry + 3, d.number(), Marshrut.color(d.color())), pw = cost(g, d.price(), x + w - 6, ry + 15, Ui.INK);
+            Ui.squeeze(g, d.name(), x + 8 + cw, ry + 5, Ui.INK, 0, w - cw - 14);
+            Ui.txt(g, Ui.tr("gui.marshrut.blocks", d.blocks()), x + 8 + cw, ry + 15, Ui.SUB, 0, w - cw - pw - 20);
             hit(x, ry, w, ROW - 1, () -> { sel = k; tap(1.3F); });
         }
         if (n > ROWS) {

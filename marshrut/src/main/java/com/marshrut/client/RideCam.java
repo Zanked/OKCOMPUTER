@@ -98,6 +98,7 @@ public final class RideCam {
                 skip = c.n();
                 of = Math.max(1, c.of());
                 if (c.a() >= 0) {
+                    if (boardLeft < 0) Minecraft.getInstance().gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);
                     boardLeft = c.a();
                     boardAge = 0;
                     title = c.title();
@@ -220,7 +221,7 @@ public final class RideCam {
     // ================================================================ события
     @SubscribeEvent
     public static void angles(ViewportEvent.ComputeCameraAngles e) {
-        if (!filming() || bus() == null) return;
+        if (frame((float) e.getPartialTick()) == null) return;                // считаем здесь же: иначе первый кадр после смены плана смотрел бы не туда
         e.setYaw(yaw);
         e.setPitch(pitch);
         e.setRoll(0);

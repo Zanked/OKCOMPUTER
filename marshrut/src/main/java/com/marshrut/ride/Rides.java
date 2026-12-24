@@ -344,6 +344,7 @@ public final class Rides {
 
     private static void back(ServerPlayer p, Ride r) {
         ItemStack t = r.riders.remove(p.getUUID());
+        if (p.hasInfiniteMaterials() && !ticket(p, r).isEmpty()) return;       // в творческом билет и не тратился
         if (t != null && !t.isEmpty() && !p.getInventory().add(t)) p.drop(t, false);
     }
 

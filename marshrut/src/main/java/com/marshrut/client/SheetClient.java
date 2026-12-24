@@ -74,14 +74,15 @@ public final class SheetClient {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
         float t = (mc.level.getGameTime() % 1000 + e.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.06F;
-        if (held()) for (Net.Road r : roads) ribbon(pose.last().pose(), vc, r.pts(), Marshrut.color(r.color()), c, t, 0.45F);
-        if (recording) ribbon(pose.last().pose(), vc, PTS, Marshrut.color(color), c, t, 0.8F);
+        if (held()) for (Net.Road r : roads) ribbon(pose.last().pose(), vc, r.pts(), Marshrut.color(r.color()), c, t, 0.75F);
+        if (recording) ribbon(pose.last().pose(), vc, PTS, Marshrut.color(color), c, t, 0.95F);
         buf.endBatch(RenderType.debugQuads());
         pose.popPose();
     }
 
     /** Лента из стрелок: каждая вторая точка — уголок, яркость бежит вперёд по дороге. */
-    private static void ribbon(Matrix4f m, VertexConsumer vc, List<Vec3> p, int rgb, Vec3 eye, float t, float alpha) {
+    private static void ribbon(Matrix4f m, VertexConsumer vc, List<Vec3> p, int color, Vec3 eye, float t, float alpha) {
+        int rgb = Ui.mix(0xFF000000 | color, 0xFFFFFFFF, 0.25F) & 0xFFFFFF;
         for (int i = 1; i < p.size(); i++) {
             Vec3 a = p.get(i - 1), b = p.get(i);
             double far = a.distanceToSqr(eye);

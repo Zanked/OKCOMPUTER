@@ -70,7 +70,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 1.9F) * 0.010F : Mth.sin(time * 2.4F) * 0.0025F, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.10F));
         if (e.mirror()) pose.scale(-1, 1, 1);                                // дверь с другой стороны
-        Mesh.draw(m.part("body"), pose.last(), vc, light, ov, tint, false, small);
+        Mesh.draw(m.part("body"), pose.last(), vc, light, lamps(light), ov, tint, false, small);
         float open = Mth.lerp(pt, e.doorO, e.door);
         open = open * open * (3 - 2 * open);
         for (int i = 0; i < 2; i++) {
@@ -98,6 +98,9 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.popPose();
         pose.popPose();
     }
+
+    /** В салоне горят лампы: ночью окна светятся тёплым светом. */
+    private static int lamps(int light) { return LightTexture.pack(Math.max(LightTexture.block(light), 13), LightTexture.sky(light)); }
 
     /** Табло: номер и название остановки; длинное название ужимается, но всегда целиком. */
     private void text(BusEntity e, PoseStack pose, MultiBufferSource buf) {

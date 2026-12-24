@@ -281,6 +281,13 @@ public final class RideCam {
     @SubscribeEvent
     public static void outline(RenderHighlightEvent.Block e) { if (on) e.setCanceled(true); }
 
+    /** Раньше игры: иначе она сама забирает F5 и переключает вид, которого в сценке не видно. */
+    @SubscribeEvent
+    public static void keys(ClientTickEvent.Pre e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (on && mc.player != null && mc.screen == null) while (mc.options.keyTogglePerspective.consumeClick()) turnView(mc.player);
+    }
+
     private static boolean built(Vec3 p) {
         Minecraft mc = Minecraft.getInstance();
         BlockPos b = BlockPos.containing(p);
@@ -298,7 +305,7 @@ public final class RideCam {
         if (mc.isPaused()) return;
         blackO = black;
         black = Mth.clamp(black + (wantBlack ? 0.1F : -0.085F), 0, 1);
-        if (boardLeft >= 0 && ++boardAge > 40) boardLeft = -1;
+        if (boardLeft >= 0 && (++boardAge > 40 || boardAge > 6 && !me.isPassenger())) boardLeft = -1;
         if (ending >= 0 && (++ending > 60 || ending > 5 && built(me.position()) && built(me.position().add(me.getLookAngle().scale(12))))) {
             ending = -1;
             wantBlack = false;
@@ -309,7 +316,6 @@ public final class RideCam {
         shiftWas = shift;
         jumpWas = jump;
         if (!on) return;
-        while (mc.options.keyTogglePerspective.consumeClick()) turnView(me);
         BusEntity b = bus();
         lost = b != null && me.getVehicle() == b ? 0 : lost + 1;
         if (lost > 200) {                                                    // что-то пошло не так — отдаём управление

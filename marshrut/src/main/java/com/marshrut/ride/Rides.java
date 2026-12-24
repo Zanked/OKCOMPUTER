@@ -55,6 +55,23 @@ public final class Rides {
     /** true — пассажиров пересаживаем мы сами, а не игрок нажал Shift. */
     private static boolean moving;
 
+    /** Уезжающие пустые автобусы и время, после которого их точно не должно быть. */
+    private static final Map<BusEntity, Long> GHOSTS = new java.util.HashMap<>();
+
+    public static void ghost(BusEntity b) { GHOSTS.put(b, b.level().getGameTime() + 20 * 20); }
+
+    /** Без зрителей мир вокруг замирает, и пустой автобус ждал бы там игрока, чтобы поехать следом. Поэтому сразу убираем. */
+    private static void sweep() {
+        GHOSTS.entrySet().removeIf(g -> {
+            BusEntity b = g.getKey();
+            if (b.isRemoved()) return true;
+            boolean seen = b.level().players().stream().anyMatch(p -> p.distanceToSqr(b) < 128 * 128);
+            if (seen && b.level().getGameTime() < g.getValue()) return false;
+            b.discard();
+            return true;
+        });
+    }
+
     private static final class Ride {
         final ServerLevel lv;
         final Network.Stop from, to;
@@ -172,6 +189,7 @@ public final class Rides {
     // ================================================================ ход поездки
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post e) {
+        if (!GHOSTS.isEmpty()) sweep();
         for (int i = 0; i < ALL.size(); i++) {
             Ride r = ALL.get(i);
             boolean on;
@@ -611,6 +629,7 @@ public final class Rides {
     @SubscribeEvent
     public static void stopped(ServerStoppedEvent e) {
         ALL.clear();
+        GHOSTS.clear();
         moving = false;
     }
 

@@ -122,13 +122,17 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Пассажиров больше нет: доезжает по дороге и пропадает. */
     public void leave() {
         ghost = true;
+        Rides.ghost(this);
         go();
         doors(false);
         boarding(false);
     }
 
     /** Уехать через столько тиков: сначала пассажиры отойдут от двери. */
-    public void leaveLater(int ticks) { leaveIn = ticks; }
+    public void leaveLater(int ticks) {
+        leaveIn = ticks;
+        Rides.ghost(this);
+    }
 
     private void flag(int f, boolean on) { entityData.set(LOOK, on ? entityData.get(LOOK) | f : entityData.get(LOOK) & ~f); }
 

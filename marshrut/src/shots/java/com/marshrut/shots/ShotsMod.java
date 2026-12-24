@@ -240,6 +240,7 @@ public class ShotsMod {
             wait(1.2, () -> shot("way"));
             server("way", (lv, p) -> { if (bus(lv) != null) solid(lv, p, "in the way, speed " + String.format("%.2f", bus(lv).speed())); });
         }
+        server("creative", (lv, p) -> p.setGameMode(GameType.CREATIVE));
         items();
         bench();
         broken();
@@ -325,9 +326,9 @@ public class ShotsMod {
                 shot(name);
                 int seen = 0;
                 for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden) seen++;
-                LOG.info("SHOTS cam {} | {} | buses {} view {}", RideCam.debug(), Rides.debug(), seen, mc.options.getCameraType());
+                LOG.info("SHOTS cam {} | {} | buses {} view {} seat {}", RideCam.debug(), Rides.debug(), seen, mc.options.getCameraType(), RideCam.seatView());
                 if (seen > 1) LOG.error("SHOTS FAILED a second bus follows");
-                if (++rideShots == 5 || rideShots == 7 || rideShots == 9) net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
+                if (++rideShots == 5 || rideShots == 7 || rideShots == 10) net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
             }
             return !RideCam.active();
         }, max, () -> {});
@@ -366,6 +367,9 @@ public class ShotsMod {
     /** Камера в точке автобуса (в блоках от его середины) и смотрит в другую его точку. */
     private void close(String name, double x, double y, double z, double tx, double ty, double tz) {
         server("close", (lv, p) -> {
+            int n = 0;
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) n++;
+            if (n != 1) LOG.error("SHOTS FAILED {} buses instead of one", n);
             var q = bus(lv).pose(1);
             Vec3 a = q.local(x, y, z), d = q.local(tx, ty, tz).subtract(a);
             p.setGameMode(GameType.SPECTATOR);

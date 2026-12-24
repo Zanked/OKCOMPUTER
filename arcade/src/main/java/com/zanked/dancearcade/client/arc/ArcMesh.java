@@ -41,8 +41,8 @@ public final class ArcMesh {
         }
     }
 
-    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 256f, 256f), MACHINES = new Tex("block/machines", 2048f, 1184f);
-    /** Эти модели рисуются общей картинкой автоматов; у дино, плюшевых и билетов своя, прежняя. */
+    private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 1024f, 1568f), MACHINES = new Tex("block/machines", 2048f, 1248f);
+    /** Эти модели рисуются общей картинкой автоматов; у дино и билетов своя, прежняя, у плюшевых — общая с игрушками. */
     private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "dance", "shop");
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, FULL_LIGHT = 0xF000F0;
 
@@ -110,7 +110,7 @@ public final class ArcMesh {
             String path = "/assets/" + DanceArcadeMod.MODID + "/meshes/" + k + ".bin";
             try (InputStream raw = ArcMesh.class.getResourceAsStream(path)) {
                 if (raw == null) throw new IOException("missing " + path);
-                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") ? TOYS : PAINTED.contains(k) ? MACHINES : ARCADE);
+                return new ArcMesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), k.equals("toys") || k.equals("plush") ? TOYS : PAINTED.contains(k) ? MACHINES : ARCADE);
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -174,6 +174,7 @@ public final class ArcMesh {
             pos = bent;
             cull = Cull.NONE;
         }
+        if (p.count < 5) cull = Cull.NONE;                                    // у крошечной части дольше искать глаз, чем нарисовать всё
         Matrix4f m = pose.pose();
         if (cull == Cull.EYE || cull == Cull.WORLD) EYE.set(m).invertAffine().transformPosition(EYE_AT.set(0f, 0f, 0f));
         else if (cull == Cull.FLAT) EYE.set(m).invertAffine().transformDirection(EYE_AT.set(0f, 0f, 1f)).normalize();

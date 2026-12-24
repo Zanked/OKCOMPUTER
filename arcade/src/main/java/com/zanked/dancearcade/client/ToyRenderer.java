@@ -177,7 +177,7 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         }
         ArcMesh.Part[] a;
         if (item instanceof FidgetToyItem f) a = switch (f.fidgetType) {
-            case MESH_SLIME -> new ArcMesh.Part[]{M.SLIME};
+            case MESH_SLIME -> new ArcMesh.Part[]{M.SLIME, M.SLIME_JELLY};
             case POP_IT -> new ArcMesh.Part[]{M.POPIT};
             case TABA_PAW -> new ArcMesh.Part[]{M.PAW};
             case BUTTER_SQUISHY -> new ArcMesh.Part[]{M.BUTTER};
@@ -233,8 +233,7 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
                 ps.scale(1f + sq * 0.10f, 1f - sq * 0.20f, 1f + sq * 0.10f);
                 base(M.SLIME);
                 part(M.SLIME);
-                clear();
-                // желе выпирает из ячеек сильнее, чем сжимается сетка
+                // сетка нарисована прямо на желе; при сжатии пузыри раздаются сильнее, чем горловина
                 float b = 1f + Math.max(0f, sq) * (0.13f + 0.02f * Mth.sin(time * 0.9f));
                 at(0, 13.2f, 0);
                 ps.scale(b, b, b);

@@ -37,7 +37,7 @@ public final class BusSound extends AbstractTickableSoundInstance {
         }
         place();
         float v = (float) bus.speed(), black = RideCam.black;
-        volume += ((bus.taxi() ? 0.22F : 0.32F) + v * 0.75F) * (1 - black * 0.8F) - volume) * 0.15F;
+        volume += (((bus.taxi() ? 0.22F : 0.32F) + v * 0.75F) * (1 - black * 0.8F) - volume) * 0.15F;
         pitch += ((bus.taxi() ? 1.02F : 0.72F) + v * 0.85F - pitch) * 0.12F;
     }
 

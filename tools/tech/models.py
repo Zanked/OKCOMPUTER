@@ -123,7 +123,7 @@ def phone3(p='rose',part='base',v='B'):
         for y in range(h_):
             for x in range(w_):
                 u,v=min(x,w_-1-x),min(y,h_-1-y)
-                if u+v>=2 and (u<1 or v<1 or u+v<=3):im.putpixel((x,y),FL(BLK))
+                if u+v>=2 and (u<1 or v<1 or u+v<=2):im.putpixel((x,y),FL(BLK))
         img(m,-SCW/2-1,SC0-1,SCW+2,SCH+2,TH_+.13,im)
         with m.at(rot(180,'y')):
             W=PW-2;q=Pt(W,PL-2,ld,5);q.d.rounded_rectangle((2,4,W-3,31),4,fill=FL(lit(ld,.55)));q.d.rounded_rectangle((2,3,W-3,30),4,fill=FL(tn(ld,.72)));q.d.rounded_rectangle((3,4,W-4,30),3,fill=FL(GL))

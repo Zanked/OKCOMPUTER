@@ -590,6 +590,42 @@ public class ShotsMod {
         wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(1.5, () -> quiet(phone(), "unlock"));
         wait(1.2, () -> shot("w_phone"));
+        step("a song on the phone", () -> {
+            try {
+                java.nio.file.Path f = mc.gameDirectory.toPath().resolve("paranoid/music/cat.ogg");
+                java.nio.file.Files.createDirectories(f.getParent());
+                try (var in = mc.getResourceManager().open(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sounds/records/cat.ogg"))) {
+                    java.nio.file.Files.copy(in, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+                com.retrotech.client.music.MusicPlayer.play(List.of(new com.retrotech.client.music.Library.Track(f, "Кошкина песня", "Котик и друзья", null, null, 1, 185, null, null)), 0);
+                com.retrotech.client.music.MusicPlayer.phone = true;
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            var pr = quiet(phone(), "prefs");
+            put(pr, "installed", new java.util.ArrayList<>(List.of("a:music")));
+            quiet(phone(), "openById", "a:music", 52, 70, 20, 20);
+        });
+        wait(1.2, () -> quiet(field(phone(), "music"), "setNp", true));
+        wait(1.0, () -> {
+            double best = 1e9, bx = 0, by = 0;                            // курсор — на кнопку паузы, как на снимке игрока
+            int gw = mc.getWindow().getGuiScaledWidth(), gh = mc.getWindow().getGuiScaledHeight();
+            for (int x = 0; x < gw; x++) for (int y = 0; y < gh; y++) {
+                double[] m = com.retrotech.client.phone.PhoneView.map(x, y);
+                double d = m == null ? 1e9 : Math.hypot(m[0] - 64, m[1] - 137);
+                if (d < best) {
+                    best = d;
+                    bx = x;
+                    by = y;
+                }
+            }
+            double k = mc.getWindow().getScreenWidth() / (double) gw;
+            put(mc.mouseHandler, "xpos", bx * k);
+            put(mc.mouseHandler, "ypos", by * k);
+        });
+        wait(0.6, () -> shot("w_song"));
+        step("pause", () -> com.retrotech.client.music.MusicPlayer.toggle());
+        wait(0.6, () -> shot("w_song_pause"));
         step("put the phone away", () -> mc.setScreen(null));
     }
 

@@ -23,7 +23,7 @@ import net.minecraft.world.item.Items;
  * цена, большая чёрная кнопка заказывает. Всё решает сервер (мод «Транспорт»), телефон только показывает и просит.
  */
 final class PhoneTaxi implements PhoneApp {
-    private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13, SHEET = 50;
+    private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13, SHEET = 40, ROW = 23;
     private static final int YELLOW = 0xFFFFC83A, AMBER = 0xFFF2B32E, INK = 0xFF17181D, RED = 0xFFFF3B30, GREEN = 0xFF34C759;
     private static final ItemStack EMERALD = new ItemStack(Items.EMERALD);
     private static final int[] TINT = {0xFF3E95F0, 0xFFFF9F2E, 0xFF43B85C, 0xFF8C8794, 0xFFF0605A, 0xFF9A6AE8};
@@ -264,7 +264,7 @@ final class PhoneTaxi implements PhoneApp {
             int x = Math.round((i & 1) == 0 ? p : w - p), y = rows[1 + i * 2 % 7] + ((i & 1) == 0 ? 1 : 0);
             if (y < h - 2) mini(g, x, y0 + y, (i & 1) == 0);
         }
-        if (pin == 1) dot(g, 62, y0 + 34);
+        if (pin == 1) dot(g, 62, y0 + 27);
     }
 
     private static void box(GuiGraphics g, int x, int y, int w, int h, int y0, int mw, int mh, int c) {
@@ -378,7 +378,7 @@ final class PhoneTaxi implements PhoneApp {
     private int tabs(GuiGraphics g, int y, int mx, int my) {
         Sprite[] ic = {OsAtlas.G_PIN, OsAtlas.G_BUS, OsAtlas.G_PEOPLE};
         String[] key = {"places", "stops", "friends"};
-        int wide = W - 12 - 2 * 21, x = 6;
+        int wide = W - 12 - (tab == 0 ? 3 : 2) * 21, x = 6;
         for (int i = 0; i < 3; i++) {
             int w = i == tab ? wide : 18, n = i;
             boolean ob = in(x, y, w, 15, mx, my);
@@ -386,15 +386,20 @@ final class PhoneTaxi implements PhoneApp {
             int c = i == tab ? Theme.dark ? YELLOW : 0xFF6E4C00 : Theme.TEXT2;
             if (i == tab) {
                 String s = tr("os.retrotech.taxi.tab." + key[i]);
-                int tw = ic[i].w() + 4 + Math.min(62, width(s, true)), at = x + (w - tw) / 2;
+                int tw = ic[i].w() + 4 + width(s, false), at = x + (w - tw) / 2;
                 glyph(g, ic[i], at, y + (15 - ic[i].h()) / 2, c);
-                text(g, s, at + ic[i].w() + 4, y + 4, c, true, 62);
+                text(g, s, at + ic[i].w() + 4, y + 4, c, false, 62);
             } else glyphCentered(g, ic[i], x + w / 2, y + 7, c);
             hit(x, y, w, 15, () -> {
                 if (tab != n) PhoneOs.click(1.4F);
                 tab = n;
             });
             x += w + 3;
+        }
+        if (tab == 0) {
+            rect(g, x, y, 18, 15, 7, in(x, y, 18, 15, mx, my) ? Theme.mix(YELLOW, 0xFFFFFFFF, 0.3F) : YELLOW);
+            glyphCentered(g, OsAtlas.G_PLUS, x + 9, y + 7, INK);
+            hit(x, y, 18, 15, () -> openEdit(null));
         }
         return y + 19;
     }
@@ -416,17 +421,15 @@ final class PhoneTaxi implements PhoneApp {
 
     /** Строка списка: значок на цветной плитке, название, расстояние. */
     private int row(GuiGraphics g, int y, Sprite ic, int color, String name, int far, boolean pen, boolean sep, int mx, int my, Runnable open, Runnable editRun) {
-        int h = 19;
+        int h = ROW;
         if (vis(y, h)) {
             if (in(6, y, W - 12, h, mx, my)) fill(g, 6, y + 1, W - 12, h - 2, Theme.HOVER);
-            rect(g, 10, y + 3, 13, 13, 4, color);
-            glyphCentered(g, ic, 16, y + 9, Theme.WHITE);
-            String d = far == -2 ? tr("os.retrotech.taxi.otherworld") : far >= 0 ? dist(far) : "";
-            int right = W - 11 - (pen ? 12 : 0), dw = width(d, false);
-            textRight(g, d, right, y + 6, Theme.TEXT3, false, 60);
-            text(g, name, 28, y + 6, far == -2 ? Theme.TEXT3 : Theme.TEXT, false, right - dw - 4 - 28);
-            if (pen) glyph(g, OsAtlas.G_PEN, W - 19, y + 6, Theme.TEXT3);
-            if (sep) fill(g, 28, y + h - 1, W - 34, 1, Theme.SEP);
+            rect(g, 10, y + 4, 15, 15, 5, color);
+            glyphCentered(g, ic, 17, y + 11, Theme.WHITE);
+            text(g, name, 30, y + 2, far == -2 ? Theme.TEXT3 : Theme.TEXT, false, W - 38 - (pen ? 12 : 0));
+            text(g, far == -2 ? tr("os.retrotech.taxi.otherworld") : far >= 0 ? dist(far) : "", 30, y + 12, Theme.TEXT3, false, 70);
+            if (pen) glyph(g, OsAtlas.G_PEN, W - 19, y + 8, Theme.TEXT3);
+            if (sep) fill(g, 30, y + h - 1, W - 36, 1, Theme.SEP);
         }
         hit(6, y, W - 12, h, open);
         if (pen) hit(W - 24, y, 18, h, editRun);
@@ -448,22 +451,17 @@ final class PhoneTaxi implements PhoneApp {
             (c.getBoolean("mine") && !c.getBoolean("shared") ? mine : all).add(c);
         }
         if (add) {
-            rect(g, 6, y, W - 12, 19, 7, Theme.CARD);
-            if (in(6, y, W - 12, 19, mx, my)) fill(g, 6, y + 2, W - 12, 15, Theme.HOVER);
-            rect(g, 10, y + 3, 13, 13, 4, YELLOW);
-            glyphCentered(g, OsAtlas.G_PLUS, 16, y + 9, INK);
-            text(g, tr("os.retrotech.taxi.add"), 28, y + 6, Theme.TEXT, true, W - 38);
-            hit(6, y, W - 12, 19, () -> openEdit(null));
-            y += 23;
             if (mine.isEmpty() && all.isEmpty()) return note(g, y, tr("os.retrotech.taxi.noplaces"));
         }
         for (int part = 0; part < 2; part++) {
             List<CompoundTag> l = part == 0 ? mine : all;
             if (l.isEmpty()) continue;
             l.sort((a, b) -> Integer.compare(order(a), order(b)));
-            text(g, tr(part == 0 ? "os.retrotech.taxi.mine" : "os.retrotech.taxi.shared"), 9, y, Theme.TEXT2, true, W - 18);
-            y += 11;
-            rect(g, 6, y, W - 12, l.size() * 19, 7, Theme.CARD);
+            if (!mine.isEmpty() && !all.isEmpty()) {
+                text(g, tr(part == 0 ? "os.retrotech.taxi.mine" : "os.retrotech.taxi.shared"), 9, y, Theme.TEXT2, true, W - 18);
+                y += 11;
+            }
+            rect(g, 6, y, W - 12, l.size() * ROW, 7, Theme.CARD);
             for (int i = 0; i < l.size(); i++) {
                 CompoundTag c = l.get(i);
                 y = row(g, y, placeIcon(c.getInt("icon")), TINT[Math.floorMod(c.getInt("icon"), 6)], c.getString("name"), c.getInt("far"), c.getBoolean("edit") && find.isEmpty(), i < l.size() - 1, mx, my,
@@ -492,7 +490,7 @@ final class PhoneTaxi implements PhoneApp {
         for (Tag e : st.getList("stops", Tag.TAG_COMPOUND)) if (match(((CompoundTag) e).getString("name"), find)) l.add((CompoundTag) e);
         if (l.isEmpty()) return find.isEmpty() ? note(g, y, tr("os.retrotech.taxi.nostops")) : y;
         l.sort((a, b) -> Integer.compare(order(a), order(b)));
-        rect(g, 6, y, W - 12, l.size() * 19, 7, Theme.CARD);
+        rect(g, 6, y, W - 12, l.size() * ROW, 7, Theme.CARD);
         for (int i = 0; i < l.size(); i++) {
             CompoundTag c = l.get(i);
             y = row(g, y, OsAtlas.G_BUS, 0xFF000000 | c.getInt("color"), c.getString("name"), c.getInt("far"), false, i < l.size() - 1, mx, my, () -> pick(c.getInt("far"), "stop", c.getInt("id") + "", c.getString("name")), null);
@@ -519,25 +517,25 @@ final class PhoneTaxi implements PhoneApp {
         List<CompoundTag> l = new ArrayList<>();
         for (Tag e : st.getList("friends", Tag.TAG_COMPOUND)) if (match(((CompoundTag) e).getString("name"), find)) l.add((CompoundTag) e);
         if (l.isEmpty()) return find.isEmpty() ? note(g, y, tr("os.retrotech.taxi.nofriends")) : y;
-        rect(g, 6, y, W - 12, l.size() * 19, 7, Theme.CARD);
+        rect(g, 6, y, W - 12, l.size() * ROW, 7, Theme.CARD);
         for (int i = 0; i < l.size(); i++) {
             CompoundTag c = l.get(i);
             int s = Math.max(c.getInt("visit"), c.getInt("fetch"));
-            if (vis(y, 19)) {
-                if (in(6, y, W - 12, 19, mx, my)) fill(g, 6, y + 1, W - 12, 17, Theme.HOVER);
-                face(g, c.getString("id"), 10, y + 3, 12);
-                text(g, c.getString("name"), 28, y + 6, Theme.TEXT, false, W - 58);
-                if (s == 2) glyph(g, OsAtlas.G_CHECK, W - 26, y + 6, GREEN);
-                else if (s == 1) dots(g, W - 28, y + 9, AMBER);
-                glyph(g, OsAtlas.G_CHEV_R, W - 14, y + 6, Theme.TEXT3);
-                if (i < l.size() - 1) fill(g, 28, y + 18, W - 34, 1, Theme.SEP);
+            if (vis(y, ROW)) {
+                if (in(6, y, W - 12, ROW, mx, my)) fill(g, 6, y + 1, W - 12, ROW - 2, Theme.HOVER);
+                face(g, c.getString("id"), 10, y + 3, 16);
+                text(g, c.getString("name"), 31, y + 7, Theme.TEXT, false, W - 47 - (s > 0 ? 13 : 0));
+                if (s == 2) glyph(g, OsAtlas.G_CHECK, W - 26, y + 8, GREEN);
+                else if (s == 1) dots(g, W - 28, y + 11, AMBER);
+                glyph(g, OsAtlas.G_CHEV_R, W - 14, y + 8, Theme.TEXT3);
+                if (i < l.size() - 1) fill(g, 31, y + ROW - 1, W - 37, 1, Theme.SEP);
             }
-            hit(6, y, W - 12, 19, () -> {
+            hit(6, y, W - 12, ROW, () -> {
                 friend = c.getString("id");
                 friendName = c.getString("name");
                 go(Page.FRIEND);
             });
-            y += 19;
+            y += ROW;
         }
         return y + 5;
     }

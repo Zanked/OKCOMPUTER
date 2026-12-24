@@ -869,7 +869,7 @@ public class ShotsMod {
         String want = com.retrotech.client.os.OsDraw.tr(key, args);
         for (int i = full.size() - 1; i >= 0; i--) if (full.get(i).s().equals(want)) {
             LOG.info("SHOTS press '{}' at {} {}", want, full.get(i).x0() + 2, full.get(i).y0() + 4);
-            tap((int) full.get(i).x0() + 2, (int) full.get(i).y0() + 4);
+            tap((int) (full.get(i).x0() / 3) + 2, (int) (full.get(i).y0() / 3) + 4);
             return;
         }
         LOG.error("SHOTS FAILED no label '{}'", want);
@@ -940,13 +940,13 @@ public class ShotsMod {
         look("taxi_home", 2.4);
         step("no bed", () -> press("os.retrotech.taxi.home"));
         look("taxi_nobed", 0.6);
-        step("stops", () -> tap(88, 112));
+        step("stops", () -> tap(67, 101));
         look("taxi_stops", 0.5);
-        step("friends", () -> tap(W() - 15, 112));
+        step("friends", () -> tap(W() - 15, 101));
         look("taxi_friends", 0.5);
-        step("places", () -> tap(15, 112));
+        step("places", () -> tap(15, 101));
         // своё место
-        step("add", () -> press("os.retrotech.taxi.add"));
+        step("add", () -> tap(W() - 15, 101));
         wait(2.2, () -> {
             LOG.info("SHOTS here {}", taxiState().getInt("here"));
             if (taxiState().getInt("here") < 0) LOG.error("SHOTS FAILED no road here");
@@ -961,7 +961,7 @@ public class ShotsMod {
         step("back", () -> mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
         wait(0.6, () -> {
             for (Label l : java.util.List.copyOf(full)) if (l.s().equals("Моя база")) {
-                tap(108, (int) l.y0() + 4);
+                tap(108, (int) (l.y0() / 3) + 4);
                 return;
             }
         });
@@ -1082,7 +1082,7 @@ public class ShotsMod {
 
     private void press0(String s) {
         for (int i = full.size() - 1; i >= 0; i--) if (full.get(i).s().equals(s)) {
-            tap((int) full.get(i).x0() + 2, (int) full.get(i).y0() + 4);
+            tap((int) (full.get(i).x0() / 3) + 2, (int) (full.get(i).y0() / 3) + 4);
             return;
         }
         LOG.error("SHOTS FAILED no label '{}'", s);

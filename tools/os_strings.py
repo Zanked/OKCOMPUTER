@@ -76,7 +76,7 @@ S("os.retrotech.shop.note1", "Оплата из рюкзака", "Paid from inve
 S("os.retrotech.shop.note2", "Товар сразу в руки", "Delivered instantly", 106)
 for k, ru, en in (("lunch", "Обед", "Lunch"), ("meat", "Мясо", "Meat"), ("fish", "Рыба", "Fish"), ("cakes", "Сладкое", "Sweets"),
                   ("pickaxes", "Кирки", "Picks"), ("combat", "Бой", "Combat"), ("axes", "Топоры", "Axes"), ("gear", "Разное", "Gear")):
-    S(f"os.retrotech.cat.{k}", ru, en, 62, True)      # segmented control cell: 312 / 5 - 4
+    S(f"os.retrotech.cat.{k}", ru, en, 56)      # segmented control cell: 312 / 5 - 4
 ITEMS = [("bread", "Хлеб", "Bread"), ("cookie", "Печенье", "Cookies"), ("melon_slice", "Арбуз", "Melon"),
          ("cooked_beef", "Стейк", "Steak"), ("cooked_porkchop", "Свинина", "Porkchop"), ("cooked_chicken", "Курица", "Chicken"),
          ("cooked_salmon", "Лосось", "Salmon"), ("cooked_cod", "Треска", "Cod"), ("rabbit_stew", "Рагу", "Stew"), ("dried_kelp", "Нори", "Kelp"),
@@ -1350,13 +1350,13 @@ S("os.retrotech.cards.say.finish", "Дальше я сам!", "I'll take it from
 
 # --- «Такси» (мод «Транспорт»)
 S("os.retrotech.phone.app.taxi", "Такси", "Taxi", 94, True)
-for k, ru, en, w in (("where", "Куда едем?", "Where to?", 88), ("home", "Домой", "Home", 60), ("add", "Новое место", "Save this spot", 94), ("new", "Новое место", "New place", 90), ("edit", "Изменить место", "Edit place", 104)): S(f"os.retrotech.taxi.{k}", ru, en, w, True)
-for k, ru, en in (("places", "Места", "Places"), ("stops", "Остановки", "Stops"), ("friends", "Друзья", "Friends")): S(f"os.retrotech.taxi.tab.{k}", ru, en, 62, True)
-S("os.retrotech.taxi.nobed", "Поспи в кровати", "Sleep in a bed", 90)
+for k, ru, en, w in (("where", "Куда едем?", "Where to?", 88), ("home", "Домой", "Home", 60), ("new", "Новое место", "New place", 90), ("edit", "Изменить место", "Edit place", 104)): S(f"os.retrotech.taxi.{k}", ru, en, w, True)
+for k, ru, en in (("places", "Места", "Places"), ("stops", "Остановки", "Stops"), ("friends", "Друзья", "Friends")): S(f"os.retrotech.taxi.tab.{k}", ru, en, 56)
+S("os.retrotech.taxi.nobed", "Нет кровати", "No bed yet", 80)
 S("os.retrotech.taxi.otherworld", "другой мир", "other world", 60)
 S("os.retrotech.taxi.mine", "Мои", "Mine", 60, True)
 S("os.retrotech.taxi.shared", "Общие", "Shared", 60, True)
-S("os.retrotech.taxi.noplaces", "Встань у нужного места и сохрани его. А табличка места добавит его всем.", "Stand at a spot and save it. A place sign adds it for everyone.", 400)
+S("os.retrotech.taxi.noplaces", "Нажми «+», чтобы сохранить место, где стоишь. Табличка места добавит его всем.", "Press + to save the spot you are standing at. A place sign adds one for everyone.", 400)
 S("os.retrotech.taxi.nostops", "Автобусных остановок пока нет", "No bus stops yet", 200)
 S("os.retrotech.taxi.nofriends", "Сейчас в игре больше никого", "Nobody else is online", 200)
 S("os.retrotech.taxi.nothing", "Ничего не нашлось", "Nothing found", 110)

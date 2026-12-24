@@ -117,14 +117,8 @@ def phone3(p='rose',part='base',v='B'):
         for y in range(41):
             for x in range(32):
                 k=x+y*.8
-                if 16<k<27 or 30<k<33:a[y,x,:3]=FL(lit(gd,.10))[:3]
-        img(m,-SCW/2,SC0,SCW,SCH,TH_+.06,Image.fromarray(a,'RGBA'))
-        im=Image.new('RGBA',(36,46),(0,0,0,0));w_,h_=im.size                       # тонкая чёрная рамка со скруглёнными углами поверх дисплея
-        for y in range(h_):
-            for x in range(w_):
-                u,v=min(x,w_-1-x),min(y,h_-1-y)
-                if u+v>=2 and (u<1 or v<1 or u+v<=2):im.putpixel((x,y),FL(BLK))
-        img(m,-SCW/2-1,SC0-1,SCW+2,SCH+2,TH_+.13,im)
+                if (16<k<27 or 30<k<33) and 1<x<30 and 1<y<39:a[y,x,:3]=FL(lit(gd,.10))[:3]
+        img(m,-SCW/2-.7,SC0-.7,SCW+1.4,SCH+1.4,TH_+.06,Image.fromarray(a,'RGBA'))                    # стекло чуть больше дисплея — это и есть тонкая чёрная рамка
         with m.at(rot(180,'y')):
             W=PW-2;q=Pt(W,PL-2,ld,5);q.d.rounded_rectangle((2,4,W-3,31),4,fill=FL(lit(ld,.55)));q.d.rounded_rectangle((2,3,W-3,30),4,fill=FL(tn(ld,.72)));q.d.rounded_rectangle((3,4,W-4,30),3,fill=FL(GL))
             for y in range(5,30):

@@ -735,7 +735,6 @@ public class ShotsMod {
         });
         wait(0.5, () -> shot("marked"));
         server("clear", (lv, p) -> p.getInventory().clearContent());
-        wait(6.5, () -> {});
         // ждать, пока прошлый ответ «дороги нет» устареет, игрок не должен
         quote("cafe", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "");
         hail("cafe", 0);
@@ -947,6 +946,7 @@ public class ShotsMod {
     private void netTaxi() {
         boolean murzik = mc.getUser().getName().equals("Murzik");
         until("taxi stage", () -> mc.player != null && mc.player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) > 0, 300, () -> LOG.info("SHOTS taxi stage at {}", mc.player.position()));
+        until("friend seen", () -> poll() && !mate().isEmpty(), 60, () -> {});
         wait(2, () -> {});
         if (murzik) {
             step("ask", () -> { LOG.info("SHOTS friends {}", st().getList("friends", 10)); send("a", "ask", "id", mate(), "fetch", false); });

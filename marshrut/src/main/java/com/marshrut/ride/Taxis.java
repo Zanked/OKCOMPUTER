@@ -86,7 +86,7 @@ public final class Taxis {
         }
 
         int walk() { return !job.done() ? WAIT : job.way() == null ? NONE : job.way().walk(); }
-        boolean old() { return job.done() && lv.getServer().getTickCount() - born > 20 * 120; }
+        boolean old() { return job.done() && lv.getServer().getTickCount() - born > (job.way() == null ? 20 * 8 : 20 * 90); }   // «дороги нет» забываем быстро: её могли только что построить
     }
 
     public static final class Quote {
@@ -285,6 +285,12 @@ public final class Taxis {
         s = new Spot(lv, pos.immutable(), toward, load);
         SPOTS.put(key, s);
         return s;
+    }
+
+    /** Асфальт отметили или сняли отметку: прежние поиски больше не верны. */
+    public static void forget() {
+        SPOTS.clear();
+        HERE.clear();
     }
 
     private static void check(ServerPlayer p, Quote q) {

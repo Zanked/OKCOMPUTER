@@ -140,6 +140,7 @@ public final class RideHud {
         int tw = 0;
         for (var s : l) tw = Math.max(tw, Ui.font().width(s));
         int pw = tw + 20, ph = l.size() * 10 + 10, x = (w - pw) / 2, y = h - Math.max(22, Math.round(h * 0.105F)) - ph - 12 - (RideCam.boardLeft >= 0 ? 78 : RideCam.active() ? 0 : 40) + Math.round((1 - a) * 5);
+        if (Minecraft.getInstance().screen != null) y = 10;                   // открыт телефон или окно: говорит сверху и не закрывает их
         Ui.rr(g, x, y + 1, pw, ph, 6, Ui.alpha(0x50000000, a));
         Ui.rr(g, x, y, pw, ph, 6, Ui.alpha(0xF6FFFDF7, a));
         for (int i = 0; i < 4; i++) g.fill(x + 22 + i, y + ph + i, x + 30 - i, y + ph + i + 1, Ui.alpha(0xF6FFFDF7, a));

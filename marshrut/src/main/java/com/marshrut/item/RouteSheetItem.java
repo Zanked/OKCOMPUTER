@@ -48,6 +48,7 @@ public final class RouteSheetItem extends Item {
         }
         if (low(s, level, at)) return InteractionResult.FAIL;
         boolean on = TaxiData.get(p.server).toggle(s.getBlock());
+        com.marshrut.ride.Taxis.forget();
         p.displayClientMessage(Component.translatable(on ? "msg.marshrut.asphalt.on" : "msg.marshrut.asphalt.off", s.getBlock().getName()), true);
         p.playNotifySound(Marshrut.TAP.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.9F, on ? 1.4F : 0.8F);
         return InteractionResult.CONSUME;

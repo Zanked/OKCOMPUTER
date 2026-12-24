@@ -84,7 +84,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return setup(new BusEntity(Marshrut.BUS.get(), lv), track, s, v, number, color, title);
     }
 
-    protected static <T extends BusEntity> T setup(T b, Track track, double s, double v, int number, int color, String title) {
+    protected static <T extends BusEntity> T setup(T made, Track track, double s, double v, int number, int color, String title) {
+        BusEntity b = made;
         b.track = track;
         b.s = s;
         b.v = v;
@@ -93,7 +94,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         b.place(s);
         b.setOldPosAndRot();
         b.share();
-        return b;
+        return made;
     }
 
     // ---------------------------------------------------------------- размеры: у такси свои

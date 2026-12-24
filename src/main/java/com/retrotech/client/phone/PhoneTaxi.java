@@ -160,9 +160,9 @@ final class PhoneTaxi implements PhoneApp {
     public void render(GuiGraphics g, int mx, int my) {
         hits.clear();
         sync();
-        String w = TaxiLink.words();
-        if (w != null) {
-            say(w);
+        String heard = TaxiLink.words();
+        if (heard != null) {
+            say(heard);
             talk = true;
         }
         fill(g, 0, 0, W, H, bg());

@@ -756,7 +756,7 @@ public final class StoreApp implements OsApp {
         y += 16;
         List<String> found = new ArrayList<>();
         for (Info i : StoreData.APPS) {
-            String hay = (name(i.id()) + " " + sub(i.id()) + " " + i.dev() + " " + i.desc()).toLowerCase(Locale.ROOT);
+            String hay = (name(i.id()) + " " + sub(i.id()) + " " + i.maker() + " " + i.desc()).toLowerCase(Locale.ROOT);
             if (hay.contains(q)) found.add(i.id());
         }
         if (found.isEmpty()) {
@@ -784,7 +784,7 @@ public final class StoreApp implements OsApp {
             if (OsDraw.width(n, true) * 2 <= tw) textBig(g, n, tx, y + 3, Theme.TEXT, 2, true, tw);
             else text(g, n, tx, y + 6, Theme.TEXT, true, tw);
             text(g, sub(id), tx, y + 21, Theme.TEXT2, false, tw);
-            text(g, info.dev(), tx, y + 31, BLUE, false, tw);
+            text(g, info.maker(), tx, y + 31, BLUE, false, tw);
             int ax = tx;
             int aw = action(g, info, ax, y + 42, 14, mx, my, true);
             if (removable(id) && os.installed(id)) {
@@ -842,7 +842,7 @@ public final class StoreApp implements OsApp {
         // информация
         y = sectionTitle(g, tr("os.retrotech.store.info"), x, y + 6, cw);
         String[][] rows = {
-                {tr("os.retrotech.store.i.dev"), info.dev()},
+                {tr("os.retrotech.store.i.dev"), info.maker()},
                 {tr("os.retrotech.store.i.size"), tr("os.retrotech.store.mb", info.sizeMb())},
                 {tr("os.retrotech.store.i.cat"), tr("os.retrotech.store.nav" + (info.cat() + 1))},
                 {tr("os.retrotech.store.i.age"), age(id)},

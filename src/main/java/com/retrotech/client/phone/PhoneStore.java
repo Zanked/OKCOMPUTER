@@ -574,7 +574,7 @@ final class PhoneStore implements PhoneApp {
         boolean builtin = PhonePrefs.BUILTIN.contains(a.id);
         icon(g, a.id, 7, y + 2, 32 / 28F);
         text(g, PhoneHome.name(a.id), 45, y + 3, Theme.TEXT, true, W - 51);
-        text(g, a.dev, 45, y + 12, Theme.TEXT3, false, W - 51);
+        text(g, com.retrotech.client.os.apps.StoreData.dev(a.dev), 45, y + 12, Theme.TEXT3, false, W - 51);
         button(g, a, W - 6, y + 23, mx, my, false);
         y += 42;
         fill(g, 7, y, W - 14, 1, Theme.SEP);

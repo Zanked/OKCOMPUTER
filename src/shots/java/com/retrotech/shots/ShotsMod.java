@@ -573,6 +573,13 @@ public class ShotsMod {
             });
             wait(0.6, () -> {});
         }
+        step("a page in the store", () -> {
+            os().openId("store");
+            put(app("store"), "detail", "tiles");
+        });
+        wait(1.4, () -> shot("w_page"));
+        step("close the store", () -> window(12, 10));
+        wait(0.8, () -> {});
         step("sound button twice", () -> os().openId("mines"));
         wait(1.2, () -> {
             quiet(app("mines"), "go", 0, true);

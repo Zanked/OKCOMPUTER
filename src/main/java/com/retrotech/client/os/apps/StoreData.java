@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft;
  * Витрина PearStore: карточки приложений, описания и отзывы. Длинные тексты здесь (на двух языках), а не в
  * lang-файлах: их всё равно переносит вёрстка, а проверять ширину одной строкой бессмысленно.
  */
-final class StoreData {
+public final class StoreData {
     /** Отзыв: ник, звёзды, заголовок, текст, сколько дней назад, ответ разработчика (или null). */
     record Review(String nick, int stars, String title, String text, int daysAgo, String reply) {}
 
@@ -16,6 +16,11 @@ final class StoreData {
      */
     record Info(String id, String dev, int cat, int sizeMb, String version, int shot, int accent, int[] dist,
                 String descRu, String descEn, String newRu, String newEn, List<Review> reviewsRu, List<Review> reviewsEn) {
+        /** Имя для показа ({@link #dev} — как в списке). */
+        String maker() {
+            return StoreData.dev(dev);
+        }
+
         String desc() {
             return StoreData.ru() ? descRu : descEn;
         }
@@ -42,6 +47,19 @@ final class StoreData {
             }
             return n == 0 ? 0 : s / (float) n;
         }
+    }
+
+    /** Имя разработчика на языке игры. */
+    public static String dev(String name) {
+        if (ru()) return name;
+        return switch (name) {
+            case "Пиксель Плэй" -> "Pixel Play";
+            case "Котокурьер" -> "Cat Courier";
+            case "Кото-школа" -> "Cat School";
+            case "Изумруд" -> "Emerald";
+            case "Мурлык Студия" -> "Purr Studio";
+            default -> name;
+        };
     }
 
     static boolean ru() {

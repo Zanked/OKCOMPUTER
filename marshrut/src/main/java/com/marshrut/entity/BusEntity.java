@@ -104,6 +104,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Во сколько раз машина меньше автобуса — для кадров поездки. */
     public double size() { return 1; }
     public boolean taxi() { return false; }
+    /** Яркость ламп в салоне. */
+    public int lamps() { return 13; }
     protected double cruise() { return CRUISE; }
     protected double doorZ() { return Track.DOOR; }
     protected float[][] places() { return SEATS; }

@@ -26,6 +26,7 @@ public final class RideHud {
     @SubscribeEvent
     public static void layer(RenderGuiLayerEvent.Pre e) {
         ResourceLocation id = e.getName();
+        if (TaxiPhone.showing() && id.equals(VanillaGuiLayers.OVERLAY_MESSAGE)) e.setCanceled(true);     // то же самое написано в приложении, а строка вылезала бы на рамку телефона
         if (RideCam.boardLeft >= 0 && id.equals(VanillaGuiLayers.OVERLAY_MESSAGE)) e.setCanceled(true);   // «Shift, чтобы спешиться» уже есть в нашей подсказке
         if (!RideCam.active()) return;
         if (!id.equals(VanillaGuiLayers.CHAT) && !id.equals(VanillaGuiLayers.DEBUG_OVERLAY) && !id.equals(VanillaGuiLayers.TAB_LIST)) e.setCanceled(true);
@@ -65,7 +66,11 @@ public final class RideHud {
         // подсказки справа
         String skip = RideCam.of > 1 && RideCam.skip > 0 ? Ui.tr("hud.marshrut.skip.many", RideCam.skip, RideCam.of) : Ui.tr("hud.marshrut.skip");
         String view = Ui.tr(RideCam.outside() ? "hud.marshrut.film" : RideCam.seat ? "hud.marshrut.outside" : "hud.marshrut.seat");
-        Ui.squeeze(g, skip + "   " + view, w - 12, y, 0xFF9A93A6, 2, third);
+        if (Ui.font().width(skip + "   " + view) <= third) Ui.txt(g, skip + "   " + view, w - 12, y, 0xFF9A93A6, 2, third);
+        else {                                                               // крупный интерфейс: в две строки, а не с многоточием
+            Ui.squeeze(g, skip, w - 12, y - 5, 0xFF9A93A6, 2, third);
+            Ui.squeeze(g, view, w - 12, y + 5, 0xFF9A93A6, 2, third);
+        }
         // полоска пути с автобусом
         float at = progress(b);
         int lx = w / 3 + 12, lw = w / 3 - 24;
@@ -125,6 +130,7 @@ public final class RideHud {
     private static long wordsAt;
 
     static void say(String s) {
+        if (!s.isEmpty()) TaxiPhone.hear(s);
         words = s;
         wordsAt = Util.getMillis();
     }
@@ -133,6 +139,8 @@ public final class RideHud {
     private static void speech(GuiGraphics g, int w, int h, long now) {
         long age = now - wordsAt, life = 2600 + words.length() * 55L;
         if (words.isEmpty() || age > life) return;
+        var screen = Minecraft.getInstance().screen;
+        if (screen != null && screen.getClass().getName().startsWith("com.retrotech.client.phone")) return;   // открыт телефон: слова покажет приложение, внутри своего экрана
         float a = Mth.clamp(Math.min(age / 180F, (life - age) / 260F), 0, 1);
         if (a < 0.05F) return;
         int max = Math.min(230, w - 24);
@@ -140,7 +148,6 @@ public final class RideHud {
         int tw = 0;
         for (var s : l) tw = Math.max(tw, Ui.font().width(s));
         int pw = tw + 20, ph = l.size() * 10 + 10, x = (w - pw) / 2, y = h - Math.max(22, Math.round(h * 0.105F)) - ph - 12 - (RideCam.boardLeft >= 0 ? 78 : RideCam.active() ? 0 : 40) + Math.round((1 - a) * 5);
-        if (Minecraft.getInstance().screen != null) y = 10;                   // открыт телефон или окно: говорит сверху и не закрывает их
         Ui.rr(g, x, y + 1, pw, ph, 6, Ui.alpha(0x50000000, a));
         Ui.rr(g, x, y, pw, ph, 6, Ui.alpha(0xF6FFFDF7, a));
         for (int i = 0; i < 4; i++) g.fill(x + 22 + i, y + ph + i, x + 30 - i, y + ph + i + 1, Ui.alpha(0xF6FFFDF7, a));

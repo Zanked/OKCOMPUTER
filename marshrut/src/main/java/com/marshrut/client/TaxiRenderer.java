@@ -56,26 +56,26 @@ public final class TaxiRenderer extends EntityRenderer<TaxiEntity> {
         }
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 2.1F) * 0.008F : Mth.sin(time * 2.6F) * 0.002F, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.12F));
-        int room = LightTexture.pack(Math.max(LightTexture.block(light), 9), LightTexture.sky(light));
+        int room = LightTexture.pack(Math.max(LightTexture.block(light), e.lamps()), LightTexture.sky(light));
         if (far < 64 * 64) BusCrew.driver(e, pose, vc, room, time, turn, far < 24 * 24, 15.5F, 23.6F, 1, 0.92F);
         Mesh.draw(m.part("body"), pose.last(), vc, light, room, OV, -1, false, far < 56 * 56, far < 80 * 80);
-        doors(e, m, pose, vc, light, open, false);
+        doors(e, m, pose, vc, light, room, open, false);
         if (far < 90 * 90) {
             VertexConsumer glass = buf.getBuffer(Glass.TYPE);
             Mesh.draw(m.part("body"), pose.last(), glass, light, OV, -1, true, true);
-            doors(e, m, pose, glass, light, open, true);
+            doors(e, m, pose, glass, light, room, open, true);
         }
         pose.popPose();
     }
 
     /** Открывается только дверь со стороны тротуара. */
-    private static void doors(TaxiEntity e, Mesh m, PoseStack pose, VertexConsumer vc, int light, float open, boolean glass) {
+    private static void doors(TaxiEntity e, Mesh m, PoseStack pose, VertexConsumer vc, int light, int room, float open, boolean glass) {
         for (int i = 0; i < 2; i++) {
             Mesh.Part d = m.part("door" + i);
             pose.pushPose();
             pose.translate(d.px, d.py, d.pz);
             if (e.mirror() == (i == 1)) pose.mulPose(Axis.YP.rotationDegrees((i == 0 ? 1 : -1) * open * 62));
-            Mesh.draw(d, pose.last(), vc, light, OV, -1, glass, true);
+            Mesh.draw(d, pose.last(), vc, light, room, OV, -1, glass, true, true);
             pose.popPose();
         }
     }

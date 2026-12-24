@@ -3,6 +3,6 @@
   "package": "com.marshrut.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EntityMixin", "FloatAccessor"],
-  "client": ["CameraMixin"],
+  "client": ["CameraMixin", "EntityRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }

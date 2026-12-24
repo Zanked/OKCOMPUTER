@@ -29,6 +29,7 @@ public final class TaxiEntity extends BusEntity {
     @Override public double high() { return 2.03; }
     @Override public double size() { return 0.7; }
     @Override public boolean taxi() { return true; }
+    @Override public int lamps() { return 11; }
     @Override public boolean open() { return false; }                        // внутрь не заходят — садятся
     @Override protected double cruise() { return CRUISE; }
     @Override protected double doorZ() { return -0.45; }

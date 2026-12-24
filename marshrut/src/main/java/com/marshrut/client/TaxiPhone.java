@@ -25,6 +25,22 @@ public final class TaxiPhone {
 
     public static void send(CompoundTag t) { PacketDistributor.sendToServer(new Net.TaxiUp(t)); }
 
+    private static String words = "";
+    private static long wordsId, seenAt;
+
+    /** Водитель что-то сказал. */
+    static void hear(String s) {
+        words = s;
+        wordsId++;
+    }
+
+    public static String words() { return words; }
+    public static long wordsId() { return wordsId; }
+
+    /** Приложение на экране: слова водителя и подсказки такси показывает оно само. */
+    public static void shown() { seenAt = net.minecraft.Util.getMillis(); }
+    static boolean showing() { return net.minecraft.Util.getMillis() - seenAt < 300; }
+
     /** Игрок сейчас едет: телефон может включить музыку. */
     public static boolean riding() { return RideCam.active() && RideCam.number == 0; }
 

@@ -655,8 +655,15 @@ public class ShotsMod {
         wait(1, () -> shot(name + "_door"));
         step("get in " + name, () -> mc.gameMode.interact(mc.player, car(), InteractionHand.MAIN_HAND));
         wait(0.8, () -> { shot(name + "_seated"); LOG.info("SHOTS {} seated {}", name, mc.player.getVehicle()); });
-        until("leave " + name, RideCam::active, 30, () -> lastShot = 0);
+        if (name.equals("cafe") || name.equals("night")) for (int k = 0; k < 4; k++) {              // виды от третьего лица ещё на месте
+            int n = k;
+            step("view", () -> { mc.options.setCameraType(n < 2 ? CameraType.THIRD_PERSON_BACK : n == 2 ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON); if (n == 1) mc.player.setYRot(mc.player.getYRot() + 60); });
+            wait(0.25, () -> shot(name + "_f5_" + n));
+        }
+        until("leave " + name, RideCam::active, 30, () -> { lastShot = 0; tripShots = 0; });
     }
+
+    private int tripShots;
 
     private void cruise(String name, java.util.function.Supplier<BlockPos> to, double miss) {
         until("ride " + name, () -> {
@@ -665,6 +672,7 @@ public class ShotsMod {
                 shot(name);
                 int seen = 0;
                 for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden && !b.isRemoved()) seen++;
+                if (!name.equals("own") && !name.equals("visit") && (++tripShots == 1 || tripShots == 3 || tripShots == 9)) net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
                 LOG.info("SHOTS cam {} | {} | cars {}", RideCam.debug(), com.marshrut.ride.Taxis.debug(), seen);
             }
             return !RideCam.active();

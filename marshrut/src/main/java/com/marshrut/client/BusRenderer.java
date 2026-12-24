@@ -83,7 +83,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
             pose.pushPose();
             pose.translate(d.px, d.py, d.pz);
             pose.mulPose(Axis.YP.rotationDegrees((i == 0 ? -1 : 1) * open * 86));
-            Mesh.draw(d, pose.last(), vc, light, ov, tint, false, true);
+            Mesh.draw(d, pose.last(), vc, light, lamps(light), ov, tint, false, true, true);
             pose.popPose();
         }
         if (far < 90 * 90) {

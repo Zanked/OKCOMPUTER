@@ -617,7 +617,7 @@ public class ShotsMod {
         step("quote " + why, () -> { asked = System.nanoTime(); send("a", "quote", "kind", kind, "id", id.get()); });
         wait(0.3, () -> {});
         long[] at = {0};
-        until("quoted " + why, () -> { if (at[0] == 0) at[0] = System.nanoTime(); poll(); var q = st().getCompound("quote"); return !q.isEmpty() && (!q.getString("bad").isEmpty() || q.getInt("near") > -2 && q.getInt("far") > -2); }, 30, () -> {
+        until("quoted " + why, () -> { if (at[0] == 0) at[0] = System.nanoTime(); poll(); var q = st().getCompound("quote"); return !q.isEmpty() && (!q.getString("bad").isEmpty() || q.getInt("near") > -2 && q.getInt("far") > -2 && (bad.isEmpty() || System.nanoTime() - at[0] > 4e9)); }, 30, () -> {
             var q = st().getCompound("quote");
             LOG.info("SHOTS quote {} in {} ms: {}", why, (System.nanoTime() - at[0]) / 1000000, q);
             if (!q.getString("bad").equals(bad)) LOG.error("SHOTS FAILED quote {}: bad '{}' expected '{}'", why, q.getString("bad"), bad);
@@ -782,7 +782,10 @@ public class ShotsMod {
         quote("close", "place", () -> String.valueOf(placeId("Кафе у моря")), 1, 1, "close");
         quote("bed", "home", () -> "", 1, 1, "bed");
         server("grass", (lv, p) -> p.teleportTo(lv, at[1].getX() + 0.5, at[1].getY(), at[1].getZ() + 0.5, 180, 10));
-        wait(2, () -> {});
+        wait(6, () -> {});
+        step("bed again", () -> send("a", "quote", "kind", "home", "id", ""));
+        wait(5, () -> { send("a", "sync", "full", true); });
+        wait(0.6, () -> { LOG.info("SHOTS bed from afar: {}", st().getCompound("quote")); if (!st().getCompound("quote").getString("bad").equals("bed")) LOG.error("SHOTS FAILED bed from afar"); });
         quote("grass", "place", () -> String.valueOf(placeId("Кафе у моря")), -1, 1, "");
         // вблизи: ищем дырки
         server("models", (lv, p) -> {

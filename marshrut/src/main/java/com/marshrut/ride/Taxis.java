@@ -271,6 +271,7 @@ public final class Taxis {
             d.guess(lv, Network.get(p.server));
             Vec3 to = Vec3.atBottomCenterOf(g.pos), at = Vec3.atBottomCenterOf(from);
             q.near = spot(lv, from, to, false);
+            if (kind.equals("home") && !lv.isLoaded(g.pos)) SPOTS.remove(lv.dimension().location() + "/" + g.pos.asLong());   // кровать надо увидеть, а не вспомнить
             q.far = spot(lv, g.pos, at, true);
         }
         QUOTES.put(p.getUUID(), q);
@@ -481,6 +482,10 @@ public final class Taxis {
         var srv = e.getServer();
         int t = now(srv);
         search();
+        if (t % 5 == 0) for (var q : QUOTES.entrySet()) {
+            ServerPlayer p = srv.getPlayerList().getPlayer(q.getKey());
+            if (p != null) check(p, q.getValue());
+        }
         if (t % 20 == 0) {
             ASKS.removeIf(a -> a.until < t);
             AFTER.values().removeIf(a -> a.until < t);

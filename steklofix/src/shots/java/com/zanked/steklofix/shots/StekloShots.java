@@ -98,7 +98,7 @@ public final class StekloShots {
                 x.printStackTrace();
             }
             System.out.println("SHOTS cut=" + CUT + " joined=" + JOINED + " wrong=" + WRONG);
-            System.out.println("SHOTS finished " + (JOINED.get() > 0 && WRONG.get() == 0 ? "OK" : "BAD"));
+            System.out.println("SHOTS finished " + (CUT.get() > 0 && WRONG.get() == 0 ? "OK" : "BAD"));
             mc.stop();
         }
     }

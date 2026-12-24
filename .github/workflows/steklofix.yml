@@ -29,6 +29,7 @@ jobs:
             U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); curl -sfL -A okcomputer-ci -o run-shots/mods/sodium.jar "$U"
           fi
           ls -la run-shots/mods
+          mkdir -p out; cp build/libs/*.jar out/; rm -rf build src/main   # дальше в игре только готовый jar
       - name: Play
         env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null' }
         run: |
@@ -40,7 +41,7 @@ jobs:
       - name: Jar and picture
         if: always()
         run: |
-          for f in build/libs/*.jar; do echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'; done
+          for f in out/*.jar; do echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'; done
           for f in run-shots/shots/*.png; do
             [ -e "$f" ] || continue
             n=$(basename "$f" .png); convert "$f" -quality 84 "/tmp/$n.jpg"

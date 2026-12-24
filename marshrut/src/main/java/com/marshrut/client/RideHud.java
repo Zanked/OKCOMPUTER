@@ -42,7 +42,7 @@ public final class RideHud {
         bars = Mth.clamp(bars + (RideCam.active() ? dt * 2.2F : -dt * 3), 0, 1);
         float black = Mth.lerp(pt, RideCam.blackO, RideCam.black);
         g.pose().pushPose();
-        g.pose().translate(0, 0, 600);
+        g.pose().translate(0, 0, 4000);                                     // выше всех слоёв: чат рисуется примерно на 1600
         if (bars > 0.001F) bars(g, w, h, bars * bars * (3 - 2 * bars));
         else if (RideCam.boardLeft >= 0) board(g, w, h);
         else if (SheetClient.recording && mc.screen == null) recording(g, w);

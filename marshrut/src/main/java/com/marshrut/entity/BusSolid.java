@@ -19,7 +19,7 @@ public final class BusSolid {
     public static final double WIDE = 1.33, LONG = 3.62, HIGH = 3.02;
     private static final double PUSH = 0.3;
     /** Где в салоне может стоять середина игрока: x0, x1, z0, z1 (дверь при x меньше нуля). Проход, площадка у водителя, ступенька, дверь. */
-    private static final double[][] ROOM = {{-0.12, 0.12, -2.38, 1.74}, {-0.46, 0.46, 1.14, 1.74}, {-0.46, 0.07, 1.14, 2.74}, {-0.95, 0.07, 2.41, 2.74}, {-1.9, -0.9, 2.52, 2.86}};
+    private static final double[][] ROOM = {{-0.12, 0.12, -2.38, 1.66}, {-0.46, 0.46, 1.14, 1.66}, {-0.46, 0.07, 1.14, 2.74}, {-0.95, 0.07, 2.41, 2.74}, {-1.9, -0.9, 2.52, 2.86}};
     private static final double FLOOR = 0.5625, STEP = 0.45, CEILING = 2.76, EPS = 1e-6;
     private static final List<BusEntity> CLIENT = new CopyOnWriteArrayList<>(), SERVER = new CopyOnWriteArrayList<>();
 

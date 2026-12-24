@@ -444,7 +444,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
-        if (open()) return track.pose(s).local(0, 0.58, Mth.clamp(SEATS[lastSeat][2] / 32, -2.3, 1.7));    // встал в проходе: можно пересесть или выйти самому
+        if (open()) return track.pose(s).local(0, 0.58, Mth.clamp(SEATS[lastSeat][2] / 32, -2.3, 1.6));    // встал в проходе: можно пересесть или выйти самому
         return doorstep(lv, List.of());
     }
 

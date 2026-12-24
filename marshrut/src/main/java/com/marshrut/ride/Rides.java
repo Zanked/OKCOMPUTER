@@ -286,6 +286,7 @@ public final class Rides {
                 int c = fleet();
                 if (c < 0) return queue(r, true);
                 r.color = c;
+                if (r.timer > 20) for (ServerPlayer p : r.lv.players()) if (p.distanceToSqr(Vec3.atCenterOf(r.from.pos)) < 48 * 48 && !ticket(p, r).isEmpty()) tell(p, "msg.marshrut.bus.coming");
                 r.calm = 0;
                 return begin(r);
             }

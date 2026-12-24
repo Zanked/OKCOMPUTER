@@ -207,6 +207,13 @@ public class ShotsMod {
         wait(0.2, () -> mc.options.keyUp.setDown(true));
         wait(2.2, () -> face(anyBus().side() * 3, 1.6, 2.69));
         wait(1.6, () -> { mc.options.keyUp.setDown(false); shot("walk_out"); spot("walked out", false); });
+        // зеркальный автобус: дверь с другой стороны; потом двери закрываются, а игрок ещё внутри
+        server("mirror", (lv, p) -> { BusEntity b = bus(lv); b.mirror(true); at(p, b.pose(1).local(b.side() * 2.5, 0.1, 2.69), b.pose(1).local(0, 1, 2.69)); });
+        wait(0.6, () -> mc.options.keyUp.setDown(true));
+        wait(1.4, () -> { mc.options.keyUp.setDown(false); shot("mirror_in"); spot("walked in, mirrored", true); });
+        server("shut", (lv, p) -> { bus(lv).doors(false); bus(lv).boarding(false); });
+        wait(1.0, () -> { shot("shut"); spot("doors closed", false); });
+        server("open again", (lv, p) -> { BusEntity b = bus(lv); b.mirror(false); b.doors(true); b.boarding(true); });
         // автобус вблизи и изнутри: ищем дырки в модели
         step("hud", () -> mc.options.hideGui = true);
         close("in_back", -0.55, 1.75, 0.9, 0.9, 2.2, -2.5);

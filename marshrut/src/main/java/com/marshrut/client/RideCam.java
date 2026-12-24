@@ -1,0 +1,296 @@
+package com.marshrut.client;
+
+import com.marshrut.Marshrut;
+import com.marshrut.entity.BusEntity;
+import com.marshrut.net.Net;
+import com.marshrut.ride.Rides;
+import com.marshrut.world.Track;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Камера поездки: сама выбирает кадры — у дороги, сбоку, сверху, из салона, у остановки. Кадр берётся, только если автобус
+ * из него видно (между ними нет стен и деревьев); если по пути что-то закрыло вид, камера переключается на другой.
+ */
+@EventBusSubscriber(modid = Marshrut.ID, value = Dist.CLIENT)
+public final class RideCam {
+    enum Kind { ROAD, SIDE, INSIDE, HIGH, FRONT, ARRIVE }
+
+    private record Shot(Kind kind, int side, double far, double up, Vec3 fixed, int max) {}
+    private record View(Vec3 pos, Vec3 look, float fov) {}
+
+    private static final Kind[] LOOP = {Kind.SIDE, Kind.INSIDE, Kind.HIGH, Kind.FRONT, Kind.ROAD};
+
+    static boolean on, seat;
+    static int stage, number = 1, color, skip, of = 1;
+    static String title = "";
+    static double stop;
+    /** Затемнение: 1 — чёрный экран. */
+    static float black, blackO;
+    static int boardLeft = -1;
+    private static int busId, waited = -1, ending = -1, lost, age, blocked, turn, boardAge;
+    private static boolean wantBlack, shiftWas, jumpWas, dockingDone;
+    private static Shot shot;
+    private static float yaw, pitch, fov = 70;
+
+    public static BusEntity bus() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level != null && mc.level.getEntity(busId) instanceof BusEntity b ? b : null;
+    }
+
+    /** Сценка идёт (камера наша или вид с места). */
+    public static boolean active() { return on; }
+
+    /** Игра показывает кадр сценки, а не глаза игрока. */
+    public static boolean filming() { return on && !seat && shot != null; }
+
+    static void command(Net.Cine c) {
+        switch (c.kind()) {
+            case Net.C_STAGE -> {
+                on = true;
+                busId = c.bus();
+                stage = c.a();
+                stop = c.stop();
+                title = c.title();
+                number = c.number();
+                color = c.color();
+                skip = c.n();
+                of = Math.max(1, c.of());
+                boardLeft = -1;
+                shot = null;
+                dockingDone = false;
+                turn = stage == Rides.S_WHOLE ? 0 : stage == Rides.S_LAST ? 2 : 0;
+                waited = stage == Rides.S_MID || stage == Rides.S_LAST ? 0 : -1;
+                ending = -1;
+                lost = 0;
+            }
+            case Net.C_GO -> {
+                waited = -1;
+                wantBlack = false;
+            }
+            case Net.C_FADE -> wantBlack = true;
+            case Net.C_END -> {
+                on = false;
+                seat = false;
+                shot = null;
+                waited = -1;
+                boardLeft = -1;
+                ending = 0;
+            }
+            case Net.C_BOARD -> {
+                skip = c.n();
+                of = Math.max(1, c.of());
+                if (c.a() >= 0) {
+                    boardLeft = c.a();
+                    boardAge = 0;
+                    title = c.title();
+                    number = c.number();
+                    color = c.color();
+                }
+            }
+            default -> { }
+        }
+    }
+
+    static void reset() {
+        on = seat = wantBlack = false;
+        shot = null;
+        black = blackO = 0;
+        waited = ending = boardLeft = -1;
+    }
+
+    // ================================================================ кадры
+    private static View view(Shot s, Track.Pose p) {
+        return switch (s.kind) {
+            case ROAD, ARRIVE -> new View(s.fixed, p.local(0, 1.45, 0.9), s.kind == Kind.ROAD ? 46 : 50);
+            case SIDE -> new View(p.local(s.side * 7.4 * s.far, 2.2 * s.up, 2.6), p.local(0, 1.45, 0.2), 52);
+            case HIGH -> new View(p.local(s.side * 3.6 * s.far, 6.4 * s.up, -9.5 * s.far), p.local(0, 1.1, 4), 58);
+            case FRONT -> new View(p.local(s.side * 2.8, 1.35 * s.up, 9.4 * s.far), p.local(0, 1.5, 0), 48);
+            case INSIDE -> new View(p.local(0.05, 2.12, -2.3), p.local(0, 1.72, 2.6), 68);
+        };
+    }
+
+    private static Shot make(Kind k, int side, double far, double up, BusEntity b) {
+        Vec3 at = Vec3.ZERO;
+        if (k == Kind.ROAD) {
+            Track.Pose p = b.track().pose(b.s() + 13);
+            at = p.local(side * 4.6 * far, 1.5 * up, 0);
+        } else if (k == Kind.ARRIVE) {
+            Track.Pose p = b.track().pose(stop);
+            at = p.local(side * 5.4 * far, 1.75 * up, 6.6);
+        }
+        return new Shot(k, side, far, up, at, switch (k) { case ROAD -> 78; case SIDE -> 92; case INSIDE -> 84; case HIGH -> 84; case FRONT -> 74; case ARRIVE -> 100000; });
+    }
+
+    private static boolean clear(Vec3 a, Vec3 b) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.level.clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, mc.player)).getType() == HitResult.Type.MISS;
+    }
+
+    private static boolean sees(Shot s, Track.Pose p) {
+        if (s.kind == Kind.INSIDE) return true;
+        Vec3 c = view(s, p).pos;
+        Minecraft mc = Minecraft.getInstance();
+        if (!mc.level.noCollision(new AABB(c, c).inflate(0.3)) || !mc.level.getFluidState(BlockPos.containing(c)).isEmpty()) return false;
+        return clear(c, p.local(0, 1.9, 0)) && clear(c, p.local(0, 1.9, 2.9));
+    }
+
+    /** Видно ли автобус из этого кадра ближайшие секунды. */
+    private static boolean good(Shot s, BusEntity b) {
+        for (int t : new int[]{0, 10, 24, 40, 60}) {
+            double at = b.s() + Math.max(b.speed(), stage == Rides.S_DEPART || stage == Rides.S_WHOLE ? 0.3 : 0.45) * t;
+            if (stage == Rides.S_WHOLE || stage == Rides.S_LAST) at = Math.min(at, stop);
+            if (s.kind == Kind.ROAD && s.fixed.distanceTo(b.track().at(at)) > 17) break;
+            if (!sees(s, b.track().pose(at))) return false;
+        }
+        return true;
+    }
+
+    private static final double[][] TRIES = {{1, 1}, {0.8, 1}, {0.62, 1.25}, {1, 1.7}, {1.25, 1.4}, {0.7, 2.1}};
+
+    private static Shot pick(Kind k, BusEntity b) {
+        int first = (turn & 1) == 0 ? -1 : 1;                                // минус — со стороны двери
+        if (k == Kind.ARRIVE) first = -1;
+        for (double[] t : TRIES) for (int side : new int[]{first, -first}) {
+            Shot s = make(k, side, t[0], t[1], b);
+            if (good(s, b)) return s;
+            if (k == Kind.INSIDE) return s;
+        }
+        return null;
+    }
+
+    private static void cut(BusEntity b) {
+        age = 0;
+        blocked = 0;
+        boolean ends = stage == Rides.S_WHOLE || stage == Rides.S_LAST;
+        if (ends && stop - b.s() < 19 && !dockingDone) {
+            dockingDone = true;
+            shot = pick(Kind.ARRIVE, b);
+            if (shot != null) return;
+        }
+        if (stage == Rides.S_MID) {
+            shot = make(Kind.INSIDE, 1, 1, 1, b);
+            return;
+        }
+        if (shot == null && stage != Rides.S_LAST && (shot = pick(Kind.ROAD, b)) != null) return;   // отъезд снимаем с обочины
+        Kind before = shot == null ? null : shot.kind;
+        for (int i = 0; i < LOOP.length; i++) {
+            Kind k = LOOP[Math.floorMod(turn++, LOOP.length)];
+            if (k == before) continue;
+            Shot s = pick(k, b);
+            if (s != null) {
+                shot = s;
+                return;
+            }
+        }
+        shot = make(Kind.INSIDE, 1, 1, 1, b);
+    }
+
+    /** Место камеры в этом кадре; null — обычная камера. */
+    public static Vec3 frame(float pt) {
+        if (!filming()) return null;
+        BusEntity b = bus();
+        if (b == null) return null;
+        View v = view(shot, b.pose(pt));
+        Vec3 d = v.look.subtract(v.pos);
+        yaw = (float) Math.toDegrees(Math.atan2(-d.x, d.z));
+        pitch = (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z)));
+        fov = v.fov;
+        return v.pos;
+    }
+
+    // ================================================================ события
+    @SubscribeEvent
+    public static void angles(ViewportEvent.ComputeCameraAngles e) {
+        if (!filming() || bus() == null) return;
+        e.setYaw(yaw);
+        e.setPitch(pitch);
+        e.setRoll(0);
+    }
+
+    @SubscribeEvent
+    public static void fov(ViewportEvent.ComputeFov e) {
+        if (filming() && e.usedConfiguredFov() && bus() != null) e.setFOV(fov);
+    }
+
+    @SubscribeEvent
+    public static void hand(RenderHandEvent e) { if (on) e.setCanceled(true); }
+
+    @SubscribeEvent
+    public static void outline(RenderHighlightEvent.Block e) { if (on) e.setCanceled(true); }
+
+    private static boolean built(Vec3 p) {
+        Minecraft mc = Minecraft.getInstance();
+        BlockPos b = BlockPos.containing(p);
+        return mc.level.isLoaded(b) && mc.levelRenderer.isSectionCompiled(b);
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer me = mc.player;
+        if (me == null || mc.level == null) {
+            reset();
+            return;
+        }
+        if (mc.isPaused()) return;
+        blackO = black;
+        black = Mth.clamp(black + (wantBlack ? 0.1F : -0.085F), 0, 1);
+        if (boardLeft >= 0 && ++boardAge > 40) boardLeft = -1;
+        if (ending >= 0 && (++ending > 60 || ending > 5 && built(me.position()) && built(me.position().add(me.getLookAngle().scale(12))))) {
+            ending = -1;
+            wantBlack = false;
+        }
+        boolean shift = mc.options.keyShift.isDown() && mc.screen == null, jump = mc.options.keyJump.isDown() && mc.screen == null;
+        if (boardLeft >= 0 && jump && !jumpWas) PacketDistributor.sendToServer(new Net.Key(Net.KEY_GO, 0));
+        if (on && shift && !shiftWas && waited < 0 && !wantBlack) PacketDistributor.sendToServer(new Net.Key(Net.KEY_SKIP, 0));
+        shiftWas = shift;
+        jumpWas = jump;
+        if (!on) return;
+        while (mc.options.keyTogglePerspective.consumeClick()) seat = !seat;
+        BusEntity b = bus();
+        lost = b != null && me.getVehicle() == b ? 0 : lost + 1;
+        if (lost > 200) {                                                    // что-то пошло не так — отдаём управление
+            reset();
+            return;
+        }
+        if (b == null) return;
+        if (shot == null) cut(b);
+        if (waited >= 0) {                                                   // экран тёмный: ждём, пока новое место прогрузится
+            waited++;
+            boolean ready = me.getVehicle() == b && built(b.position()) && built(b.track().at(b.s() + 14)) && built(b.track().at(b.s() + 28));
+            if (waited > 8 && ready || waited > 110) {
+                waited = -1;
+                shot = null;
+                cut(b);
+                PacketDistributor.sendToServer(new Net.Key(Net.KEY_READY, stage));
+            }
+            return;
+        }
+        age++;
+        boolean ends = stage == Rides.S_WHOLE || stage == Rides.S_LAST, dock = ends && !dockingDone && stop - b.s() < 19 && age > 24;
+        blocked = sees(shot, b.track().pose(b.s())) ? 0 : blocked + 1;
+        boolean passed = shot.kind == Kind.ROAD && age > 30 && shot.fixed.distanceTo(b.position()) > 15;
+        if (age > shot.max || dock || passed || blocked > 5 && age > 10) cut(b);
+    }
+
+    /** Для проверок. */
+    public static String debug() { return (on ? "stage " + stage + " " : "off ") + (shot == null ? "-" : shot.kind + " side " + shot.side + " far " + shot.far + " up " + shot.up) + " black " + black + " board " + boardLeft; }
+    public static boolean seatView() { return seat; }
+
+    private RideCam() {}
+}

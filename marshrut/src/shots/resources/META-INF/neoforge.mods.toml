@@ -1,0 +1,9 @@
+# Только для проверки (-Pshots): сам строит дорогу, ездит на автобусе и делает снимки. Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="marshrut_shots"
+version="1.0.0"
+displayName="Marshrut Shots"

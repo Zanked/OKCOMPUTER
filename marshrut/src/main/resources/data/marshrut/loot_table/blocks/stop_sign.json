@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "marshrut:stop_sign",
+     "conditions": [
+      {
+       "condition": "minecraft:block_state_property",
+       "block": "marshrut:stop_sign",
+       "properties": {
+        "level": "0"
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

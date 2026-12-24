@@ -1,0 +1,492 @@
+package com.marshrut.shots;
+
+import com.marshrut.Marshrut;
+import com.marshrut.client.RideCam;
+import com.marshrut.entity.BusEntity;
+import com.marshrut.money.Money;
+import com.marshrut.net.Net;
+import com.marshrut.ride.Rides;
+import com.marshrut.world.Kiosks;
+import com.marshrut.world.Network;
+import com.marshrut.world.Paths;
+import com.marshrut.world.Recorder;
+import com.marshrut.world.Track;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import java.io.File;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+/** Проверка в настоящей игре: строит улицу, записывает маршруты, покупает билеты, ездит, пропускает поездку и мерит скорость. */
+@Mod(value = "marshrut_shots", dist = Dist.CLIENT)
+public class ShotsMod {
+    private static final Logger LOG = LogUtils.getLogger();
+    private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
+    private interface OnServer { void run(ServerLevel lv, ServerPlayer p); }
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private long stepAt = System.nanoTime(), cpu0, cpuSum;
+    private int shots, frames;
+    private boolean measure, failed;
+    private Scene s;
+    private List<Vec3> walk = new ArrayList<>();
+
+    public ShotsMod(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
+        NeoForge.EVENT_BUS.addListener(this::frame);
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (walk.isEmpty()) return;
+            Vec3 v = walk.remove(0), w = walk.isEmpty() ? v : walk.get(0);
+            ServerPlayer p = e.getServer().getPlayerList().getPlayers().get(0);
+            p.teleportTo(p.serverLevel(), v.x, v.y, v.z, (float) Math.toDegrees(Math.atan2(-(w.x - v.x), w.z - v.z)), 12);
+        });
+        if (Boolean.getBoolean("shots.net")) net();
+        else script();
+    }
+
+    private void script() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
+        server("build", (lv, p) -> {
+            lv.setDayTime(5000);
+            lv.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, lv.getServer());
+            lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, lv.getServer());
+            s = new Scene(lv, p.blockPosition(), 460);
+            s.build();
+            int own = 0;
+            for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("marshrut")) own++;
+            LOG.info("SHOTS recipes {} of 3, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
+        });
+        step("hud", () -> mc.options.hideGui = true);
+        view("kiosk", -4.2, 11.6, 0, 14, 5);
+        view("kiosk_side", -6.2, 12.0, -48, 14, 1);
+        view("sign", 1.4, 10.4, 24, -12, 1);
+        view("sign_far", -8, 5, -40, 0, 1);
+        step("hud", () -> mc.options.hideGui = false);
+        // экраны без маршрутов
+        server("no routes", (lv, p) -> Kiosks.open(p, s.kiosk));
+        wait(1.2, () -> { shot("gui_noroute"); mc.setScreen(null); });
+        server("stop gui", (lv, p) -> Net.openStop(p, s.sign(s.a)));
+        wait(1.2, () -> {
+            shot("gui_stop");
+            for (char c : " у моря".toCharArray()) mc.screen.charTyped(c, 0);
+        });
+        wait(0.4, () -> { shot("gui_stop_typed"); mc.screen.onClose(); });
+        wait(1, () -> LOG.info("SHOTS name saved: {}", s.net().stop(s.id(s.a)).name));
+        server("names", (lv, p) -> {
+            s.name(s.a, "Дом", 0);
+            s.name(s.b, "Аркады", 2);
+            s.name(s.c, "Кафе у старого маяка", 4);
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.ROUTE_SHEET.get()));
+        });
+        // запись дороги, как это делает игрок
+        record("ab", () -> s.a, () -> s.b, () -> s.walkAB(0.9), 30);
+        record("bc", () -> s.b, () -> s.c, () -> s.walkBC(1.6), 60);
+        server("routes", (lv, p) -> {
+            for (Network.Route r : s.net().routes()) LOG.info("SHOTS route {} -> {} length {} points {} first {} last {}", r.a, r.b, (int) r.length, r.pts.size(), r.pts.get(0), r.pts.get(r.pts.size() - 1));
+            LOG.info("SHOTS reach {}", s.net().reach(s.id(s.a)).keySet());
+        });
+        view("roads", 6, 14.4, -120, 24, 2);
+        view("roads_turn", 74, 14, -80, 28, 2);
+        server("stop gui 2", (lv, p) -> { p.teleportTo(lv, s.b.getX() + 1.5, s.b.getY(), s.b.getZ() + 0.5, 90, 0); Net.openStop(p, s.sign(s.b)); });
+        wait(1.2, () -> { shot("gui_stop_routes"); mc.setScreen(null); });
+        // покупка: творческий, наличные, карта
+        view("at_kiosk", -3.5, 11.2, 0, 8, 1.5);
+        server("open", (lv, p) -> Kiosks.open(p, s.kiosk));
+        wait(1.2, () -> shot("gui_kiosk"));
+        step("second", () -> ui(230, 34 + 19 + 8));
+        wait(0.6, () -> { shot("gui_kiosk_far"); mc.setScreen(null); });
+        server("money", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.getInventory().add(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("cash", "bill_5")), 3));
+            Kiosks.open(p, s.kiosk);
+        });
+        wait(1.2, () -> shot("gui_kiosk_cash"));
+        step("plus", () -> ui(126, 187));
+        step("pay", () -> ui(275, 182));
+        wait(0.45, () -> shot("gui_bought"));
+        step("close", () -> mc.setScreen(null));
+        wait(0.1, () -> shot("print"));
+        server("bag", (lv, p) -> LOG.info("SHOTS after cash: wallet {} (was 1500), tickets {}", Money.wallet(p), tickets(p)));
+        // короткая поездка целиком
+        step("cam", () -> mc.player.moveTo(s.a.getX() + 3.5, s.a.getY(), s.a.getZ() + 1.5, 60, 4));
+        server("cam", (lv, p) -> p.teleportTo(lv, s.a.getX() + 4.5, s.a.getY(), s.a.getZ() + 1.5, 80, 4));
+        for (int i = 0; i < 3; i++) wait(1.6, () -> { shot("coming"); LOG.info("SHOTS coming {}", Rides.debug()); });
+        ride("short", 70, () -> s.b);
+        server("bag", (lv, p) -> LOG.info("SHOTS tickets left {}", tickets(p)));
+        // длинная — с переносами, вид с места посередине
+        server("call", (lv, p) -> {
+            p.setGameMode(GameType.CREATIVE);
+            p.teleportTo(lv, s.a.getX() + 5.5, s.a.getY(), s.a.getZ() + 1.5, 100, 6);
+            Kiosks.buy(p, s.kiosk, s.id(s.c), 1, 0);
+            LOG.info("SHOTS bought too far from the kiosk: tickets {} (one of them is new only if it is near)", tickets(p));
+        });
+        server("give", (lv, p) -> give(p, s.a, s.c));
+        ride("long", 110, () -> s.c);
+        // пропуск
+        server("skip call", (lv, p) -> {
+            p.teleportTo(lv, s.c.getX() + 1.5, s.c.getY(), s.c.getZ() + 0.5, 0, 0);
+            give(p, s.c, s.a);
+        });
+        board("skip");
+        until("skip drive", RideCam::active, 60, () -> {});
+        wait(2.5, () -> { shot("skip_before"); net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Key(Net.KEY_SKIP, 0)); });
+        until("skip end", () -> !RideCam.active(), 60, () -> {});
+        wait(3, () -> { shot("skip_after"); where("skip", s.a); });
+        // выход из автобуса до отправления возвращает билет
+        server("back call", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.teleportTo(lv, s.a.getX() + 1.5, s.a.getY(), s.a.getZ() + 0.5, 180, 0);
+            give(p, s.a, s.b);
+        });
+        board("back");
+        server("off", (lv, p) -> p.stopRiding());
+        wait(1, () -> LOG.info("SHOTS got off: tickets {} (expect 1), riding {}", tickets(srv()), mc.player.isPassenger()));
+        wait(0.5, () -> shot("got_off"));
+        // ночь
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        wait(2, () -> shot("night"));
+        server("day", (lv, p) -> lv.setDayTime(5000));
+        items();
+        bench();
+        broken();
+        step("done", () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+    }
+
+    private ServerPlayer srv() { return mc.getSingleplayerServer().getPlayerList().getPlayers().get(0); }
+
+    private int tickets(ServerPlayer p) {
+        int n = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Marshrut.TICKET.get())) n += p.getInventory().getItem(i).getCount();
+        return n;
+    }
+
+    private void give(ServerPlayer p, BlockPos from, BlockPos to) {
+        ItemStack t = new ItemStack(Marshrut.TICKET.get());
+        var a = s.net().stop(s.id(from));
+        var b = s.net().stop(s.id(to));
+        t.set(Marshrut.TICKET_DATA.get(), new com.marshrut.item.TicketData(a.id, b.id, a.name, b.name, 1, 0, 0, 0));
+        p.setItemInHand(InteractionHand.MAIN_HAND, t);
+        Rides.call(p, a.id, b.id);
+    }
+
+    /** Клик по точке окна мода в его собственных координатах. */
+    private void ui(int x, int y) {
+        try {
+            var c = mc.screen.getClass().getSuperclass();
+            double[] v = new double[3];
+            String[] f = {"ox", "oy", "k"};
+            for (int i = 0; i < 3; i++) {
+                var q = c.getDeclaredField(f[i]);
+                q.setAccessible(true);
+                v[i] = ((Number) q.get(mc.screen)).doubleValue();
+            }
+            boolean hit = mc.screen.mouseClicked(v[0] + x * v[2], v[1] + y * v[2], 0);
+            LOG.info("SHOTS click {} {} hit {}", x, y, hit);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LOG.error("SHOTS FAILED click", e);
+        }
+    }
+
+    private void record(String name, java.util.function.Supplier<BlockPos> from, java.util.function.Supplier<BlockPos> to, java.util.function.Supplier<List<Vec3>> road, double max) {
+        server("rec " + name, (lv, p) -> {
+            List<Vec3> w = road.get();
+            p.teleportTo(lv, w.get(0).x, w.get(0).y, w.get(0).z, 0, 10);
+            Recorder.click(p, s.sign(from.get()));
+            walk = new ArrayList<>(w);
+        });
+        wait(3, () -> shot("rec_" + name));
+        until("walked", () -> walk.isEmpty(), max, () -> {});
+        wait(0.5, () -> shot("rec_end_" + name));
+        server("rec end " + name, (lv, p) -> Recorder.click(p, s.sign(to.get())));
+        wait(1.2, () -> { shot("gui_route_" + name); if (mc.screen != null) mc.screen.onClose(); else LOG.error("SHOTS FAILED no route screen"); });
+    }
+
+    private BusEntity near() {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && b.isBoarding() && b.distanceTo(mc.player) < 12) return b;
+        return null;
+    }
+
+    /** Подойти к двери стоящего автобуса и сесть, как игрок: ПКМ. */
+    private void board(String name) {
+        until("bus " + name, () -> near() != null, 60, () -> {});
+        wait(1.2, () -> shot(name + "_stop"));
+        step("sit " + name, () -> mc.gameMode.interact(mc.player, near(), InteractionHand.MAIN_HAND));
+        wait(0.9, () -> { LOG.info("SHOTS {} seated {}", name, mc.player.isPassenger()); shot(name + "_seated"); });
+    }
+
+    private long lastShot;
+    private Vec3 lastBus;
+    private double worst, turnWorst;
+    private float lastYaw;
+
+    private void ride(String name, double max, java.util.function.Supplier<BlockPos> to) {
+        board(name);
+        until("leave " + name, RideCam::active, 60, () -> { lastShot = 0; });
+        until("ride " + name, () -> {
+            if (System.nanoTime() - lastShot > 1.05e9) {
+                lastShot = System.nanoTime();
+                shot(name);
+                LOG.info("SHOTS cam {} | {}", RideCam.debug(), Rides.debug());
+            }
+            return !RideCam.active();
+        }, max, () -> {});
+        wait(2.2, () -> { shot(name + "_arrived"); where(name, to.get()); });
+        wait(3, () -> shot(name + "_bus_leaves"));
+    }
+
+    private void where(String name, BlockPos sign) {
+        Vec3 p = mc.player.position(), q = Vec3.atBottomCenterOf(sign);
+        LOG.info("SHOTS {} ended {} blocks from the sign, riding {}, height {}, first person {}, tag {}", name, String.format("%.1f", p.distanceTo(q)), mc.player.isPassenger(), String.format("%.2f", p.y - q.y), mc.options.getCameraType(), srv().getPersistentData().contains("marshrut_ride"));
+        if (p.distanceTo(q) > 9 || mc.player.isPassenger()) LOG.error("SHOTS FAILED wrong place after {}", name);
+    }
+
+    private void items() {
+        server("clear", (lv, p) -> { p.getInventory().clearContent(); p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY(), s.o.getZ() + 14.5, 180, 4); });
+        ItemStack[] hold = {new ItemStack(Marshrut.ROUTE_SHEET.get()), ItemStack.EMPTY, new ItemStack(Marshrut.KIOSK_ITEM.get()), new ItemStack(Marshrut.STOP_SIGN_ITEM.get())};
+        for (int i = 0; i < hold.length; i++) {
+            int k = i;
+            server("hold", (lv, p) -> {
+                if (k == 1) give(p, s.a, s.b);
+                else p.setItemInHand(InteractionHand.MAIN_HAND, hold[k]);
+            });
+            wait(1, () -> shot("hand" + k));
+        }
+        step("tab", () -> {
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+            for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (t.getDisplayName().getString().equals(net.minecraft.network.chat.Component.translatable("itemGroup.marshrut").getString())) {
+                try {
+                    var m = CreativeModeInventoryScreen.class.getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class);
+                    m.setAccessible(true);
+                    m.invoke(mc.screen, t);
+                } catch (ReflectiveOperationException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+        });
+        wait(1, () -> { shot("tab"); mc.setScreen(null); });
+        // мелкое окно и крупный масштаб: всё должно влезать
+        step("big gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
+        server("open", (lv, p) -> { p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 2.0, 0, 8); Kiosks.open(p, s.kiosk); });
+        wait(1.2, () -> { shot("gui_big"); mc.setScreen(null); });
+        step("normal gui", () -> { mc.options.guiScale().set(2); mc.resizeDisplay(); });
+    }
+
+    private void bench() {
+        server("bench", (lv, p) -> {
+            p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY() + 1, s.o.getZ() + 40.5, 0, 10);
+            for (int x = 6; x < 36; x++) for (int z = 44; z < 80; z++) for (int y = 0; y < 9; y++) if (!lv.getBlockState(s.o.offset(x, y, z)).isAir()) lv.setBlock(s.o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 2 | 16);
+        });
+        wait(3, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench empty: {} ms per frame", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames))); });
+        server("buses", (lv, p) -> {
+            for (int i = 0; i < 8; i++) {
+                double x = s.o.getX() + 8.5 + i % 4 * 7, z = s.o.getZ() + 50.5 + i / 4 * 11;
+                BusEntity b = BusEntity.create(lv, new Track(List.of(new Vec3(x, s.o.getY(), z), new Vec3(x, s.o.getY(), z - 30))), 0, 0, i + 1, i, "Остановка " + (i + 1));
+                b.stopAt(0);
+                lv.addFreshEntity(b);
+            }
+        });
+        wait(3, () -> { shot("buses"); cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench 8 buses: {} ms per frame", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames))); });
+        server("close look", (lv, p) -> p.teleportTo(lv, s.o.getX() + 11.6, s.o.getY(), s.o.getZ() + 44.6, 20, 2));
+        wait(1.5, () -> shot("bus_close"));
+        server("doors", (lv, p) -> {
+            for (BusEntity b : lv.getEntitiesOfClass(BusEntity.class, new AABB(s.o).inflate(120))) if (b.number() < 5) b.doors(true);
+            p.teleportTo(lv, s.o.getX() + 4.4, s.o.getY(), s.o.getZ() + 46.2, -60, 4);
+        });
+        wait(1.8, () -> shot("bus_door"));
+        server("rear", (lv, p) -> p.teleportTo(lv, s.o.getX() + 12.4, s.o.getY() + 1, s.o.getZ() + 68.5, 160, 10));
+        wait(1.5, () -> shot("bus_rear"));
+        server("machines", (lv, p) -> {
+            for (BusEntity b : lv.getEntitiesOfClass(BusEntity.class, new AABB(s.o).inflate(200))) b.discard();
+            for (int i = 0; i < 60; i++) s.put(s.o.offset(8 + i % 12 * 2, 0, 50 + i / 12 * 3), i % 2 == 0 ? Marshrut.KIOSK.get() : Marshrut.STOP_SIGN.get(), Direction.NORTH);
+            p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY() + 1, s.o.getZ() + 42.5, 0, 10);
+        });
+        wait(3, () -> { shot("machines"); cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench 30 kiosks and 30 signs: {} ms per frame", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames))); });
+        server("clean", (lv, p) -> {
+            for (int i = 0; i < 60; i++) lv.destroyBlock(s.o.offset(8 + i % 12 * 2, 0, 50 + i / 12 * 3), false);
+            LOG.info("SHOTS stops after breaking {} (expect 3)", s.net().stops().size());
+        });
+    }
+
+    /** Сломанный знак: маршруты уходят, автомат не падает, билет можно вернуть. */
+    private void broken() {
+        server("break", (lv, p) -> {
+            for (int i = 0; i < 3; i++) if (lv.getBlockState(s.b.above(i)).isAir()) LOG.error("SHOTS FAILED sign was already broken");
+            lv.destroyBlock(s.b.above(2), false);
+            LOG.info("SHOTS sign top broken: base air {}, stops {}, routes {} (expect true 2 0)", lv.getBlockState(s.b).isAir(), s.net().stops().size(), s.net().routes().size());
+            Kiosks.open(p, s.kiosk);
+        });
+        wait(1, () -> mc.setScreen(null));
+        server("still fine", (lv, p) -> {
+            p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 2, 0, 0);
+            ItemStack t = new ItemStack(Marshrut.TICKET.get());
+            t.set(Marshrut.TICKET_DATA.get(), new com.marshrut.item.TicketData(1, 2, "A", "B", 1, 0, 150, Money.CASH));
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, t);
+            Rides.callByTicket(p, t, s.sign(s.a));
+            Kiosks.refund(p, s.kiosk, t);
+            LOG.info("SHOTS refund: tickets {} wallet {} (expect 0 150), rides '{}'", tickets(p), Money.wallet(p), Rides.debug());
+            p.setGameMode(GameType.CREATIVE);
+        });
+        // кривая дорога по лестнице и с резким разворотом не ломает автобус
+        step("maths", () -> {
+            List<Vec3> l = new ArrayList<>();
+            for (int i = 0; i < 40; i++) l.add(new Vec3(i, i > 20 ? (i - 20) * 0.5 : 0, 0));
+            for (int i = 0; i < 40; i++) l.add(new Vec3(40 - i * 0.9, 9.5, 4));
+            List<Vec3> r = Paths.build(l, new Vec3(1, 0, 3), new Vec3(6, 9.5, 7));
+            Track t = new Track(r);
+            double turn = 0, tilt = 0;
+            for (double d = 0; d < t.length(); d += 0.5) {
+                var a = t.pose(d);
+                var b = t.pose(d + 0.5);
+                turn = Math.max(turn, Math.abs(net.minecraft.util.Mth.wrapDegrees(b.yaw() - a.yaw())));
+                tilt = Math.max(tilt, Math.abs(a.pitch()));
+            }
+            LOG.info("SHOTS maths: length {}, sharpest turn {} deg per half block, tilt {}", (int) t.length(), (int) turn, (int) tilt);
+        });
+    }
+
+    // ------------------------------------------------------------------ настоящий сервер, двое игроков
+    private void net() {
+        until("joined", () -> mc.level != null && mc.player != null && mc.screen == null && mc.player.tickCount > 40, 300, () -> LOG.info("SHOTS joined as {}", mc.player.getName().getString()));
+        until("bus", () -> near() != null, 240, () -> shot("net_bus"));
+        wait(mc.getUser().getName().equals("Murzik") ? 0.5 : 2.5, () -> {
+            for (int i = 0; i < 9; i++) if (mc.player.getInventory().getItem(i).is(Marshrut.TICKET.get())) mc.player.getInventory().selected = i;
+            if (near() != null) mc.gameMode.interact(mc.player, near(), InteractionHand.MAIN_HAND);
+            else LOG.error("SHOTS FAILED bus left without me");
+        });
+        wait(1, () -> shot("net_seated"));
+        until("leave", RideCam::active, 60, () -> lastShot = 0);
+        until("ride", () -> {
+            if (System.nanoTime() - lastShot > 2.2e9) {
+                lastShot = System.nanoTime();
+                shot("net_ride");
+                BusEntity b = RideCam.bus();
+                LOG.info("SHOTS cam {} | with {} passengers", RideCam.debug(), b == null ? -1 : b.getPassengers().size());
+            }
+            return !RideCam.active();
+        }, 120, () -> {});
+        wait(3, () -> {
+            shot("net_end");
+            LOG.info("SHOTS net ended at {} riding {}", mc.player.position(), mc.player.isPassenger());
+        });
+        wait(4, () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
+    }
+
+    private void view(String name, double x, double z, float yaw, float pitch, double sec) {
+        server("tp " + name, (lv, p) -> p.teleportTo(lv, s.o.getX() + 0.5 + x, s.o.getY(), s.o.getZ() + 0.5 + z, yaw, pitch));
+        wait(sec, () -> shot(name));
+    }
+
+    private double since() { return (System.nanoTime() - stepAt) / 1e9; }
+
+    private void until(String name, BooleanSupplier when, double max, Runnable run) { steps.add(new Step(name, when, max, run)); }
+    private void step(String name, Runnable run) { until(name, () -> true, 10, run); }
+    private void wait(double sec, Runnable run) {
+        long[] at = {0};
+        until("wait", () -> {
+            if (at[0] == 0) at[0] = System.nanoTime();
+            return System.nanoTime() - at[0] > sec * 1e9;
+        }, sec + 60, run);
+    }
+
+    private void server(String name, OnServer job) {
+        boolean[] done = {false};
+        step(name, () -> {
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> {
+                try {
+                    job.run(srv.getPlayerList().getPlayers().get(0).serverLevel(), srv.getPlayerList().getPlayers().get(0));
+                } catch (Throwable t) {
+                    LOG.error("SHOTS FAILED on server: " + name, t);
+                }
+                done[0] = true;
+            });
+        });
+        until("after " + name, () -> done[0], 60, () -> {});
+    }
+
+    private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
+
+    private void frame(RenderFrameEvent.Post e) {
+        if (measure) {
+            cpuSum += cpu() - cpu0;
+            frames++;
+        }
+        if (failed || steps.isEmpty()) return;
+        Step s = steps.peek();
+        try {
+            if (s.when.getAsBoolean()) {
+                steps.poll();
+                s.run.run();
+                stepAt = System.nanoTime();
+            } else if (since() > s.max) throw new IllegalStateException("too long: " + s.name);
+        } catch (Throwable t) {
+            failed = true;
+            LOG.error("SHOTS FAILED at " + s.name, t);
+            shot("failed");
+            mc.stop();
+        }
+    }
+
+    private void shot(String name) {
+        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        f.getParentFile().mkdirs();
+        try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            im.writeToFile(f);
+            LOG.info("SHOTS saved {}", f.getName());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+}

@@ -1,0 +1,63 @@
+{
+ "engine": {
+  "subtitle": "subtitle.marshrut.engine",
+  "sounds": [
+   {
+    "name": "marshrut:engine",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "door_open": {
+  "subtitle": "subtitle.marshrut.door_open",
+  "sounds": [
+   {
+    "name": "marshrut:door_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "door_close": {
+  "subtitle": "subtitle.marshrut.door_close",
+  "sounds": [
+   {
+    "name": "marshrut:door_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "ding": {
+  "subtitle": "subtitle.marshrut.ding",
+  "sounds": [
+   {
+    "name": "marshrut:ding",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "print": {
+  "subtitle": "subtitle.marshrut.print",
+  "sounds": [
+   {
+    "name": "marshrut:print",
+    "attenuation_distance": 12
+   }
+  ]
+ },
+ "horn": {
+  "subtitle": "subtitle.marshrut.horn",
+  "sounds": [
+   {
+    "name": "marshrut:horn",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "tap": {
+  "sounds": [
+   {
+    "name": "marshrut:tap"
+   }
+  ]
+ }
+}

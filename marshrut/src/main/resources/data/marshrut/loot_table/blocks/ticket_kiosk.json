@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "marshrut:ticket_kiosk",
+     "conditions": [
+      {
+       "condition": "minecraft:block_state_property",
+       "block": "marshrut:ticket_kiosk",
+       "properties": {
+        "level": "0"
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

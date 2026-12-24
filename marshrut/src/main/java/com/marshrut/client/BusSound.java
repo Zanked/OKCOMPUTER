@@ -1,0 +1,45 @@
+package com.marshrut.client;
+
+import com.marshrut.Marshrut;
+import com.marshrut.entity.BusEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
+import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.sounds.SoundSource;
+
+/** Мотор: громче и выше на ходу, тихо урчит на остановке. */
+public final class BusSound extends AbstractTickableSoundInstance {
+    private final BusEntity bus;
+
+    private BusSound(BusEntity bus) {
+        super(Marshrut.ENGINE.get(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        this.bus = bus;
+        looping = true;
+        delay = 0;
+        volume = 0.01F;
+        pitch = 0.7F;
+        place();
+    }
+
+    public static void start(BusEntity bus) { Minecraft.getInstance().getSoundManager().queueTickingSound(new BusSound(bus)); }
+
+    private void place() {
+        x = bus.getX();
+        y = bus.getY() + 0.8;
+        z = bus.getZ();
+    }
+
+    @Override
+    public void tick() {
+        if (bus.isRemoved()) {
+            stop();
+            return;
+        }
+        place();
+        float v = (float) bus.speed(), black = RideCam.black;
+        volume += ((0.32F + v * 0.75F) * (1 - black * 0.8F) - volume) * 0.15F;
+        pitch += (0.72F + v * 0.85F - pitch) * 0.12F;
+    }
+
+    @Override public boolean canStartSilent() { return true; }
+}

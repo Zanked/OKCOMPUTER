@@ -1,0 +1,8 @@
+{
+ "loader": "marshrut:mesh",
+ "mesh": "stop",
+ "level": 0,
+ "textures": {
+  "particle": "marshrut:block/dust_stop"
+ }
+}

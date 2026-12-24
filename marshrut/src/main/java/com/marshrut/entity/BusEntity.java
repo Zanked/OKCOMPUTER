@@ -1,0 +1,322 @@
+package com.marshrut.entity;
+
+import com.marshrut.Marshrut;
+import com.marshrut.net.Net;
+import com.marshrut.ride.Rides;
+import com.marshrut.world.Paths;
+import com.marshrut.world.Track;
+import java.util.List;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
+
+/**
+ * Автобус. Едет по {@link Track}: сервер считает пройденный путь и скорость, клиент получает только эти два числа и сам
+ * ставит автобус на дорогу — поэтому движение и повороты гладкие, а по сети идёт несколько байт в тик.
+ */
+public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
+    private static final EntityDataAccessor<Float> S = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), V = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
+    private static final int DOOR = 1 << 16, BOARD = 1 << 17;
+
+    public static final double CRUISE = 0.5, ACC = 0.011, DEC = 0.012;
+    /** Места: x (вправо от водителя — минус), высота сиденья, z; единицы модели (1/32 блока). Первые два — рядом. */
+    private static final float[][] SEATS = {{31, 29, -10}, {17, 29, -10}, {-31, 29, -10}, {-17, 29, -10}, {31, 29, 18}, {17, 29, 18}, {-31, 29, 18}, {-17, 29, 18},
+            {31, 29, -38}, {17, 29, -38}, {-31, 29, -38}, {-17, 29, -38}, {31, 37.6F, -64}, {17, 37.6F, -64}, {-31, 37.6F, -64}, {-17, 37.6F, -64}, {9, 31, -95}, {-9, 31, -95}, {27, 31, -95}, {-27, 31, -95}};
+
+    private Track track = new Track(List.of());
+    // сервер
+    private double s, v, stopAt = Double.NaN;
+    private boolean ghost;
+    private int waited, ignore, leaveIn = -1;
+    // клиент
+    private double cs, cso;
+    private boolean placed;
+    public float door, doorO, turn, turnO;
+
+    public BusEntity(EntityType<? extends BusEntity> type, Level level) {
+        super(type, level);
+        noPhysics = true;
+        setNoGravity(true);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) {
+        b.define(S, 0F);
+        b.define(V, 0F);
+        b.define(LOOK, 1);
+        b.define(TITLE, "");
+    }
+
+    // ================================================================ сервер
+    public static BusEntity create(ServerLevel lv, Track track, double s, double v, int number, int color, String title) {
+        BusEntity b = new BusEntity(Marshrut.BUS.get(), lv);
+        b.track = track;
+        b.s = s;
+        b.v = v;
+        b.entityData.set(LOOK, Mth.clamp(number, 1, 99) | Math.floorMod(color, Marshrut.COLORS.length) << 8);
+        b.entityData.set(TITLE, title);
+        b.place(s);
+        b.setOldPosAndRot();
+        b.share();
+        return b;
+    }
+
+    private void share() {
+        entityData.set(S, (float) s);
+        entityData.set(V, (float) v);
+    }
+
+    /** Новая дорога с тем же началом (дорога продолжилась). */
+    public void extend(Track t) {
+        track = t;
+        Net.track(this);
+    }
+
+    public Track track() { return track; }
+    public double s() { return level().isClientSide ? cs : s; }
+    public double speed() { return level().isClientSide ? entityData.get(V) : v; }
+    public void stopAt(double at) { stopAt = at; }
+    public void go() { stopAt = Double.NaN; }
+    /** Сразу с такой скоростью: участок дороги начинается на ходу. */
+    public void start(double speed) {
+        go();
+        v = speed;
+    }
+    public boolean arrived() { return !Double.isNaN(stopAt) && s >= stopAt - 1e-6 && v == 0; }
+    public void doors(boolean open) { flag(DOOR, open); }
+    public void boarding(boolean on) { flag(BOARD, on); }
+
+    /** Пассажиров больше нет: доезжает по дороге и пропадает. */
+    public void leave() {
+        ghost = true;
+        go();
+        doors(false);
+        boarding(false);
+    }
+
+    /** Уехать через столько тиков: сначала пассажиры отойдут от двери. */
+    public void leaveLater(int ticks) { leaveIn = ticks; }
+
+    private void flag(int f, boolean on) { entityData.set(LOOK, on ? entityData.get(LOOK) | f : entityData.get(LOOK) & ~f); }
+
+    public int number() { return entityData.get(LOOK) & 255; }
+    public int color() { return entityData.get(LOOK) >> 8 & 255; }
+    public boolean doorsOpen() { return (entityData.get(LOOK) & DOOR) != 0; }
+    public boolean isBoarding() { return (entityData.get(LOOK) & BOARD) != 0; }
+    public String title() { return entityData.get(TITLE); }
+
+    /** Один шаг: новая скорость от дороги впереди и от места остановки. Общий для езды и для расчёта времени. */
+    private static double step(Track t, double s, double v, double stopAt, boolean brake) {
+        double want = brake ? 0 : CRUISE * (1 - 0.6 * t.bend(s));
+        if (!Double.isNaN(stopAt)) want = Math.min(want, Math.max(0.02, Math.sqrt(2 * DEC * Math.max(0, stopAt - s))));
+        return Math.max(0, v + Mth.clamp(want - v, brake ? -0.06 : -DEC * 2.2, ACC));
+    }
+
+    /** Сколько тиков ехать до остановки. */
+    public static int estimate(Track t, double s, double v, double stopAt) {
+        int n = 0;
+        while (s < stopAt - 1e-6 && n < 6000) {
+            v = step(t, s, v, stopAt, false);
+            s += Math.max(v, 0.01);
+            n++;
+        }
+        return n;
+    }
+
+    @Override
+    public void tick() {
+        baseTick();
+        if (level().isClientSide) {
+            clientTick();
+            return;
+        }
+        if (leaveIn >= 0 && leaveIn-- == 0) {
+            leave();
+            level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.DOOR_CLOSE.get(), SoundSource.NEUTRAL, 1F, 1F);
+        }
+        if (Double.isNaN(stopAt) || s < stopAt) {
+            boolean brake = obstacle() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
+            v = step(track, s, v, stopAt, brake);
+            s += v;
+            if (!Double.isNaN(stopAt) && s >= stopAt - 0.012) {
+                s = stopAt;
+                v = 0;
+            }
+        } else v = 0;
+        if (!ghost && s > track.length() - 2 && Double.isNaN(stopAt)) v = 0;            // дальше дороги нет — ждём, пока пассажиров перенесут
+        place(s);
+        share();
+        if (ghost && (s > track.length() - 2 || tickCount > 1200)) {
+            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 40, 1.4, 0.9, 1.4, 0.02);
+            discard();
+        }
+    }
+
+    /** Кто-то стоит на дороге: сигналим и ждём четыре секунды, потом едем дальше. */
+    private boolean obstacle() {
+        if (ignore > 0) ignore--;
+        if (v < 0.02 && waited == 0 || ignore > 0) return false;
+        Track.Pose p = track.pose(s);
+        Vec3 f = p.forward(), c = p.local(0, 1, 5.6);
+        boolean hit = false;
+        for (Player q : level().getEntitiesOfClass(Player.class, new AABB(c, c).inflate(2.6))) {
+            if (q.isPassengerOfSameVehicle(this) || q.getVehicle() == this || q.isSpectator()) continue;
+            Vec3 d = q.position().subtract(p.pos());
+            double along = d.x * f.x + d.z * f.z, side = Math.abs(d.x * f.z - d.z * f.x);
+            if (along > 3 && along < 8 && side < 1.6) hit = true;
+        }
+        if (!hit) {
+            waited = 0;
+            return false;
+        }
+        if (waited++ % 40 == 0) level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.HORN.get(), SoundSource.NEUTRAL, 1.4F, 1F);
+        if (waited > 80) {
+            waited = 0;
+            ignore = 80;
+            return false;
+        }
+        return true;
+    }
+
+    private void place(double at) {
+        Track.Pose p = track.pose(at);
+        setYRot(p.yaw());
+        setXRot(p.pitch());
+        setPos(p.pos());
+    }
+
+    // ================================================================ клиент
+    private void clientTick() {
+        doorO = door;
+        turnO = turn;
+        if (!placed) {
+            cs = entityData.get(S);
+            placed = true;
+            door = doorO = doorsOpen() ? 1 : 0;
+            place(cs);
+            setOldPosAndRot();
+            com.marshrut.client.BusSound.start(this);
+        }
+        cso = cs;
+        double real = entityData.get(S), sp = entityData.get(V), miss = real - cs;
+        cs = Math.abs(miss) > 6 ? real : cs + Mth.clamp(sp + (miss - sp) * 0.25, 0, 0.8);
+        if (sp == 0 && Math.abs(real - cs) < 0.004) cs = real;
+        place(cs);
+        door = Mth.clamp(door + (doorsOpen() ? 0.075F : -0.075F), 0, 1);
+        Vec3 a = track.at(cs + 2.5).subtract(track.at(cs)), f = track.pose(cs).forward();
+        double l = Math.hypot(a.x, a.z);
+        float want = l < 1e-4 ? 0 : (float) Mth.clamp(Math.toDegrees(Math.asin(Mth.clamp((f.x * a.z - f.z * a.x) / l, -1, 1))), -32, 32);
+        turn += (want - turn) * 0.3F;
+    }
+
+    public void clientTrack(Track t) { track = t; }
+
+    /** Пройденный путь с дробной частью тика — для колёс и камеры. */
+    public double s(float pt) { return Mth.lerp(pt, cso, cs); }
+
+    /** Плавное положение для кадра. */
+    public Track.Pose pose(float pt) {
+        return new Track.Pose(new Vec3(Mth.lerp(pt, xo, getX()), Mth.lerp(pt, yo, getY()), Mth.lerp(pt, zo, getZ())), Mth.rotLerp(pt, yRotO, getYRot()), Mth.lerp(pt, xRotO, getXRot()));
+    }
+
+    /** Место ставит дорога, а не пакеты движения. */
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {}
+
+    @Override public double lerpTargetX() { return getX(); }
+    @Override public double lerpTargetY() { return getY(); }
+    @Override public double lerpTargetZ() { return getZ(); }
+    @Override public float lerpTargetXRot() { return getXRot(); }
+    @Override public float lerpTargetYRot() { return getYRot(); }
+
+    @Override
+    public void writeSpawnData(RegistryFriendlyByteBuf b) { track.write(b); }
+
+    @Override
+    public void readSpawnData(RegistryFriendlyByteBuf b) { track = Track.read(b); }
+
+    // ================================================================ пассажиры
+    public static int seats() { return SEATS.length; }
+
+    @Override protected boolean canAddPassenger(Entity e) { return getPassengers().size() < SEATS.length; }
+    @Override protected boolean canRide(Entity e) { return false; }
+
+    @Override
+    protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions dim, float scale) {
+        float[] t = SEATS[Mth.clamp(getPassengers().indexOf(e), 0, SEATS.length - 1)];
+        return new Track.Pose(Vec3.ZERO, getYRot(), getXRot()).local(t[0] / 32, t[1] / 32 + 0.02, t[2] / 32);
+    }
+
+    @Override
+    protected void positionRider(Entity e, MoveFunction move) {
+        super.positionRider(e, move);
+        float d = Mth.wrapDegrees(getYRot() - yRotO);
+        if (d != 0 && level().isClientSide == (e instanceof Player q && q.isLocalPlayer())) {     // взгляд поворачивается вместе с автобусом
+            e.setYRot(e.getYRot() + d);
+            e.setYHeadRot(e.getYHeadRot() + d);
+        }
+        if (e instanceof LivingEntity l) {
+            float off = Mth.clamp(Mth.wrapDegrees(l.getYHeadRot() - getYRot()), -60, 60);
+            l.yBodyRot = l.yBodyRotO = getYRot() + off * 0.2F;
+        }
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity e) {
+        if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
+        Track.Pose p = track.pose(s);
+        return Paths.exit(lv, p.local(-1.35, 0, Track.DOOR), p.right(), blockPosition());
+    }
+
+    @Override
+    public InteractionResult interact(Player player, InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !isBoarding()) return InteractionResult.PASS;
+        if (player instanceof ServerPlayer sp) Rides.board(sp, this);
+        return InteractionResult.sidedSuccess(level().isClientSide);
+    }
+
+    @Override public boolean isPickable() { return !isRemoved() && isBoarding(); }
+    @Override public boolean isPushable() { return false; }
+    @Override public boolean skipAttackInteraction(Entity e) { return true; }
+    @Override public boolean hurt(DamageSource src, float amount) { return false; }
+    @Override public boolean isIgnoringBlockTriggers() { return true; }
+    @Override public boolean shouldBeSaved() { return false; }
+    @Override public boolean canUsePortal(boolean passengers) { return false; }
+    @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
+    @Override protected void readAdditionalSaveData(CompoundTag t) {}
+    @Override protected void addAdditionalSaveData(CompoundTag t) {}
+
+    /** Длинный автобус: рамка захватывает его целиком при любом повороте. */
+    @Override
+    protected AABB makeBoundingBox() {
+        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), sn = Math.abs(Math.sin(a)), hx = 1.35 * c + 3.5 * sn, hz = 1.35 * sn + 3.5 * c;
+        return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + 3.05, getZ() + hz);
+    }
+
+    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(0.6, 0.4, 0.6); }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double d) { return d < 200 * 200; }
+}

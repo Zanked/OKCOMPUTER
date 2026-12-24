@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Zanked"
+description='''
+Автобусы с кинематографичными поездками: ставь остановки, записывай путь маршрутным листом, покупай билет в автомате и поезжай вместе с другом.
+Bus routes with cinematic rides: place stops, record the road with a route sheet, buy a ticket and ride with a friend.
+'''
+
+[[mixins]]
+config="marshrut.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="cash"
+type="optional"
+versionRange="[2.0,)"
+ordering="AFTER"
+side="BOTH"

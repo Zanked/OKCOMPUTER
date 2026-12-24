@@ -1,0 +1,57 @@
+package com.marshrut.shots;
+
+import com.marshrut.Marshrut;
+import com.marshrut.item.TicketData;
+import com.marshrut.ride.Rides;
+import com.marshrut.world.Paths;
+import com.mojang.logging.LogUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** Настоящий сервер: строит улицу, раздаёт билеты двум игрокам и вызывает автобус, когда оба на месте. */
+@Mod(value = "marshrut_shots", dist = Dist.DEDICATED_SERVER)
+public class ShotsServer {
+    private Scene s;
+    private int wait = -1, n;
+
+    public ShotsServer(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
+            if (!(e.getEntity() instanceof ServerPlayer p)) return;
+            var lv = p.serverLevel();
+            if (s == null) {
+                lv.setDayTime(5000);
+                s = new Scene(lv, new BlockPos(8, lv.getMinBuildHeight() + 4, 8), 260);
+                s.build();
+                s.name(s.a, "Дом", 0);
+                s.name(s.b, "Аркады", 2);
+                s.name(s.c, "Кафе", 4);
+                s.net().addRoute(s.id(s.a), s.id(s.b), Paths.build(s.walkAB(1), Vec3.atBottomCenterOf(s.a), Vec3.atBottomCenterOf(s.b)));
+                s.net().addRoute(s.id(s.b), s.id(s.c), Paths.build(s.walkBC(1), Vec3.atBottomCenterOf(s.b), Vec3.atBottomCenterOf(s.c)));
+            }
+            ItemStack t = new ItemStack(Marshrut.TICKET.get());
+            t.set(Marshrut.TICKET_DATA.get(), new TicketData(s.id(s.a), s.id(s.c), "Дом", "Кафе", 1, 0, 0, 0));
+            p.getInventory().add(t);
+            p.teleportTo(s.a.getX() + 1.5 + n++, s.a.getY(), s.a.getZ() + 1.5);
+            if (lv.getServer().getPlayerList().getPlayerCount() >= 2) wait = 200;
+        });
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (wait >= 0 && wait-- == 0) {
+                ServerPlayer p = e.getServer().getPlayerList().getPlayers().get(0);
+                Rides.call(p, s.id(s.a), s.id(s.c));
+                LogUtils.getLogger().info("SHOTS server called the bus");
+            }
+            if (s != null && e.getServer().getTickCount() % 40 == 0) {
+                String d = Rides.debug();
+                if (!d.isEmpty()) LogUtils.getLogger().info("SHOTS server {}", d);
+            }
+        });
+    }
+}

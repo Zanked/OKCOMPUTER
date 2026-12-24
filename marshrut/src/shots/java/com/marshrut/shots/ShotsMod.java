@@ -273,7 +273,7 @@ public class ShotsMod {
         wait(2, () -> shot("night"));
         server("night door", (lv, p) -> p.teleportTo(lv, s.a.getX() + 1.5, s.a.getY(), s.a.getZ() + 3.5, 160, -4));
         wait(1.5, () -> shot("night_door"));
-        server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 1.6, 0, 6));
+        server("night kiosk", (lv, p) -> { bus(lv).tickCount = 0; p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 1.6, 0, 6); });
         wait(1.5, () -> shot("night_kiosk"));
         close("night_in", 0, 2.1, -2.3, 0, 1.7, 2.6);
         close("night_back", 0, 2.2, 1.6, 0, 1.6, -2.6);

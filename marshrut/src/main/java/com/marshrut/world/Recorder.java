@@ -124,7 +124,7 @@ public final class Recorder {
         Network net = Network.get(p.server);
         if (!held) {
             SEEN.remove(p.getUUID());
-        } else if (SEEN.getOrDefault(p.getUUID(), -1) != net.version || p.tickCount % 100 == 0) {
+        } else if (SEEN.getOrDefault(p.getUUID(), -1) != net.version || p.tickCount % 40 == 0) {
             SEEN.put(p.getUUID(), net.version);
             Net.sendRoads(p, net);
         }

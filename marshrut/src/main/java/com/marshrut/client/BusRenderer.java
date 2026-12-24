@@ -9,7 +9,6 @@ import com.mojang.math.Axis;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -82,7 +81,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
             pose.popPose();
         }
         if (far < 90 * 90) {
-            VertexConsumer glass = buf.getBuffer(RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS));
+            VertexConsumer glass = buf.getBuffer(Glass.TYPE);
             Mesh.draw(m.part("body"), pose.last(), glass, light, ov, tint, true, true);
             for (int i = 0; i < 2; i++) {
                 Mesh.Part d = m.part("door" + i);

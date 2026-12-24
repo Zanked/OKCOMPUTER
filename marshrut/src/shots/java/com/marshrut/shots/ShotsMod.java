@@ -193,7 +193,7 @@ public class ShotsMod {
         wait(2, () -> shot("night"));
         server("night door", (lv, p) -> p.teleportTo(lv, s.a.getX() + 1.5, s.a.getY(), s.a.getZ() + 3.5, 160, -4));
         wait(1.5, () -> shot("night_door"));
-        server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() - 1.0, s.kiosk.getY(), s.kiosk.getZ() - 2.2, -30, 6));
+        server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 1.6, 0, 6));
         wait(1.5, () -> shot("night_kiosk"));
         server("day", (lv, p) -> lv.setDayTime(5000));
         items();

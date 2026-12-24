@@ -41,6 +41,7 @@
  "hud.marshrut.skip": "Shift — пропустить",
  "hud.marshrut.skip.many": "Пропустить: %s из %s",
  "hud.marshrut.seat": "F5 — вид с места",
+ "hud.marshrut.outside": "F5 — вид снаружи",
  "hud.marshrut.film": "F5 — вид камеры",
  "gui.marshrut.kiosk": "Билеты",
  "gui.marshrut.creative": "Творческий режим",

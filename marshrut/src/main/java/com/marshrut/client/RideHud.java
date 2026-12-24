@@ -62,7 +62,7 @@ public final class RideHud {
         Ui.squeeze(g, RideCam.title, x, y, 0xFFFFF6E0, 0, third);
         // подсказки справа
         String skip = RideCam.of > 1 && RideCam.skip > 0 ? Ui.tr("hud.marshrut.skip.many", RideCam.skip, RideCam.of) : Ui.tr("hud.marshrut.skip");
-        String view = Ui.tr(RideCam.seat ? "hud.marshrut.film" : "hud.marshrut.seat");
+        String view = Ui.tr(RideCam.outside() ? "hud.marshrut.film" : RideCam.seat ? "hud.marshrut.outside" : "hud.marshrut.seat");
         Ui.squeeze(g, skip + "   " + view, w - 12, y, 0xFF9A93A6, 2, third);
         // полоска пути с автобусом
         float at = progress(b);

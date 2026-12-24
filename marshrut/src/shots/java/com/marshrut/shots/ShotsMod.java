@@ -184,6 +184,36 @@ public class ShotsMod {
         server("off", (lv, p) -> p.stopRiding());
         wait(1, () -> LOG.info("SHOTS got off: tickets {} (expect 1), riding {}", tickets(srv()), mc.player.isPassenger()));
         wait(0.5, () -> shot("got_off"));
+        // автобус вблизи и изнутри: ищем дырки в модели
+        step("hud", () -> mc.options.hideGui = true);
+        close("in_back", -0.55, 1.75, 0.9, 0.9, 2.2, -2.5);
+        close("in_cab", 0.1, 2.0, 1.9, 1.0, 1.35, 3.4);
+        close("in_corner", 0.35, 1.9, 2.5, 1.2, 0.9, 3.5);
+        close("in_corner_up", 0.3, 1.7, 2.3, 1.2, 2.4, 3.4);
+        close("in_step", -0.2, 2.1, 2.2, -1.1, 0.5, 3.2);
+        close("in_floor", -0.1, 2.1, 0.2, 0.0, 0.5, -2.2);
+        close("door", -3.0, 1.9, 3.6, -1.2, 1.0, 2.4);
+        close("wheel", -2.6, 1.1, 2.6, -1.3, 0.5, 1.5);
+        close("wheel_back", -2.5, 1.2, -1.2, -1.3, 0.5, -2.06);
+        close("front", 0.4, 2.2, 6.3, 0, 1.6, 2);
+        close("under", 2.8, 0.35, 0.2, -1.0, 0.5, -0.6);
+        close("top", 3.0, 5.0, -4.6, 0, 2.2, 0);
+        step("hud", () -> mc.options.hideGui = false);
+        // насквозь не пройти, на крыше можно стоять
+        for (double z : new double[]{2.0, 0.0, -2.8}) {
+            server("push", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, bus(lv).pose(1).local(-2.6, 0, z), bus(lv).pose(1).local(0, 1, z - 0.8)); });
+            wait(0.5, () -> mc.options.keyUp.setDown(true));
+            wait(1.6, () -> mc.options.keyUp.setDown(false));
+            server("pushed", (lv, p) -> solid(lv, p, "walked into the side"));
+        }
+        server("jump", (lv, p) -> at(p, bus(lv).pose(1).local(0.2, 5, -0.5), bus(lv).pose(1).local(0, 1, 4)));
+        wait(1.8, () -> shot("roof"));
+        server("roof", (lv, p) -> {
+            double h = p.getY() - bus(lv).getY();
+            LOG.info("SHOTS on the roof {} (expect 3.02), ground {}", String.format("%.2f", h), p.onGround());
+            if (Math.abs(h - 3.02) > 0.05) LOG.error("SHOTS FAILED roof");
+            p.setGameMode(GameType.CREATIVE);
+        });
         // ночь
         server("night", (lv, p) -> {
             lv.setDayTime(18000);
@@ -196,6 +226,20 @@ public class ShotsMod {
         server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 1.6, 0, 6));
         wait(1.5, () -> shot("night_kiosk"));
         server("day", (lv, p) -> lv.setDayTime(5000));
+        // стоим на дороге: автобус сигналит, ждёт и отодвигает в сторону
+        server("way call", (lv, p) -> {
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
+            p.setGameMode(GameType.SURVIVAL);
+            p.teleportTo(lv, s.b.getX() + 1.5, s.b.getY(), s.b.getZ() + 0.5, 0, 0);
+            give(p, s.b, s.c);
+        });
+        until("way bus", () -> any() != null, 60, () -> {});
+        server("way stand", (lv, p) -> { BusEntity b = bus(lv); at(p, b.track().at(b.s() + 13), b.position()); });
+        for (int i = 0; i < 9; i++) server("way", (lv, p) -> { if (bus(lv) != null) LOG.info("SHOTS in the way: {} speed {}", place(bus(lv), p), String.format("%.2f", bus(lv).speed())); });
+        for (int i = 0; i < 7; i++) {
+            wait(1.2, () -> shot("way"));
+            server("way", (lv, p) -> { if (bus(lv) != null) solid(lv, p, "in the way, speed " + String.format("%.2f", bus(lv).speed())); });
+        }
         items();
         bench();
         broken();
@@ -279,13 +323,58 @@ public class ShotsMod {
             if (System.nanoTime() - lastShot > 1.05e9) {
                 lastShot = System.nanoTime();
                 shot(name);
-                LOG.info("SHOTS cam {} | {}", RideCam.debug(), Rides.debug());
+                int seen = 0;
+                for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden) seen++;
+                LOG.info("SHOTS cam {} | {} | buses {} view {}", RideCam.debug(), Rides.debug(), seen, mc.options.getCameraType());
+                if (seen > 1) LOG.error("SHOTS FAILED a second bus follows");
+                if (++rideShots == 5 || rideShots == 7 || rideShots == 9) net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
             }
             return !RideCam.active();
         }, max, () -> {});
         wait(2.2, () -> { shot(name + "_arrived"); where(name, to.get()); });
         wait(3, () -> shot(name + "_bus_leaves"));
     }
+
+    private BusEntity any() {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b) return b;
+        return null;
+    }
+
+    private static BusEntity bus(ServerLevel lv) {
+        for (var e : lv.getAllEntities()) if (e instanceof BusEntity b && !b.isRemoved()) return b;
+        return null;
+    }
+
+    private static void at(ServerPlayer p, Vec3 pos, Vec3 look) {
+        Vec3 d = look.subtract(pos);
+        p.teleportTo(p.serverLevel(), pos.x, pos.y, pos.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), 5);
+    }
+
+    private static String place(BusEntity b, ServerPlayer p) {
+        Vec3 d = p.position().subtract(b.position()), f = b.track().pose(b.s()).forward();
+        return String.format("side %.2f along %.2f", Math.abs(d.x * f.z - d.z * f.x), d.x * f.x + d.z * f.z);
+    }
+
+    private void solid(ServerLevel lv, ServerPlayer p, String why) {
+        BusEntity b = bus(lv);
+        Vec3 d = p.position().subtract(b.position()), f = b.track().pose(b.s()).forward();
+        double side = Math.abs(d.x * f.z - d.z * f.x), along = Math.abs(d.x * f.x + d.z * f.z);
+        LOG.info("SHOTS solid ({}): side {} along {}", why, String.format("%.2f", side), String.format("%.2f", along));
+        if (side < 1.5 && along < 3.7 && b.speed() < 0.02) LOG.error("SHOTS FAILED inside the bus");
+    }
+
+    /** Камера в точке автобуса (в блоках от его середины) и смотрит в другую его точку. */
+    private void close(String name, double x, double y, double z, double tx, double ty, double tz) {
+        server("close", (lv, p) -> {
+            var q = bus(lv).pose(1);
+            Vec3 a = q.local(x, y, z), d = q.local(tx, ty, tz).subtract(a);
+            p.setGameMode(GameType.SPECTATOR);
+            p.teleportTo(lv, a.x, a.y - p.getEyeHeight(), a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+        });
+        wait(0.7, () -> shot("close_" + name));
+    }
+
+    private int rideShots;
 
     private void where(String name, BlockPos sign) {
         Vec3 p = mc.player.position(), q = Vec3.atBottomCenterOf(sign);

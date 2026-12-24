@@ -319,9 +319,10 @@ public final class Rides {
                 load(r.lv, List.of(sign), r.timer);
                 if (r.timer > FADE && ticking(r.lv, sign) || r.timer > 200) {
                     BusEntity old = r.bus;
+                    Set<UUID> all = Set.copyOf(r.riders.keySet());
                     r.bus = null;
                     unload(r, null);
-                    if (old != null && !old.isRemoved()) old.leave();
+                    part(r, old, all);
                     return false;
                 }
             }
@@ -465,6 +466,16 @@ public final class Rides {
         r.extended = false;
     }
 
+    /** Старый автобус после пересадки: если рядом есть зрители, уезжает своим ходом, иначе сразу пропадает и не едет следом. */
+    private static void part(Ride r, BusEntity old, Set<UUID> riders) {
+        if (old == null || old.isRemoved()) return;
+        for (ServerPlayer p : r.lv.players()) if (!riders.contains(p.getUUID()) && p.distanceToSqr(old) < 96 * 96) {
+            old.leave();
+            return;
+        }
+        old.discard();
+    }
+
     /** Экран тёмный: старый автобус едет дальше сам, пассажиры переносятся к новому. */
     private static void hop(Ride r, Vec3 at) {
         BusEntity old = r.bus;
@@ -480,7 +491,7 @@ public final class Rides {
         }
         moving = false;
         r.lv.addFreshEntity(r.bus);
-        if (old != null && !old.isRemoved()) old.leave();
+        part(r, old, r.riders.keySet());
         next(r, State.SEATING);
     }
 

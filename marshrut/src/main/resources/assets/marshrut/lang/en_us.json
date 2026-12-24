@@ -41,6 +41,7 @@
  "hud.marshrut.skip": "Shift - skip",
  "hud.marshrut.skip.many": "Skip: %s of %s",
  "hud.marshrut.seat": "F5 - seat view",
+ "hud.marshrut.outside": "F5 - outside view",
  "hud.marshrut.film": "F5 - film view",
  "gui.marshrut.kiosk": "Tickets",
  "gui.marshrut.creative": "Creative mode",

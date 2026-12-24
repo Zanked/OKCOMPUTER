@@ -52,11 +52,13 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
     // сервер
     private double s, v, stopAt = Double.NaN;
     private boolean ghost;
-    private int waited, ignore, leaveIn = -1;
+    private int waited, ignore, queue, leaveIn = -1;
     // клиент
     private double cs, cso;
     private boolean placed;
     public float door, doorO, turn, turnO;
+    /** Из этого автобуса мы уже пересели в темноте: он не должен ехать за нами следом. */
+    public boolean hidden;
 
     public BusEntity(EntityType<? extends BusEntity> type, Level level) {
         super(type, level);
@@ -169,7 +171,7 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
             level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.DOOR_CLOSE.get(), SoundSource.NEUTRAL, 1F, 1F);
         }
         if (Double.isNaN(stopAt) || s < stopAt) {
-            boolean brake = obstacle() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
+            boolean brake = obstacle() || busAhead() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
             v = step(track, s, v, stopAt, brake);
             s += v;
             if (!Double.isNaN(stopAt) && s >= stopAt - 0.012) {
@@ -180,10 +182,43 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         if (!ghost && s > track.length() - 2 && Double.isNaN(stopAt)) v = 0;            // дальше дороги нет — ждём, пока пассажиров перенесут
         place(s);
         share();
+        for (Player p : level().players()) if (p instanceof ServerPlayer sp && p.distanceToSqr(this) < 40 && BusSolid.onRoof(this, p)) ((com.marshrut.mixin.FloatAccessor) sp.connection).marshrut$floating(0);
         if (ghost && (s > track.length() - 2 || tickCount > 1200)) {
             ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 40, 1.4, 0.9, 1.4, 0.02);
             discard();
         }
+    }
+
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        BusSolid.add(this);
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        BusSolid.remove(this);
+    }
+
+    /** Впереди в ту же сторону едет или стоит другой автобус: ждём за ним, а не проезжаем насквозь. */
+    private boolean busAhead() {
+        if (queue < 0) {
+            queue++;
+            return false;
+        }
+        Vec3 f = track.pose(s).forward();
+        for (BusEntity b : level().getEntitiesOfClass(BusEntity.class, getBoundingBox().inflate(7))) {
+            if (b == this || b.isRemoved()) continue;
+            Vec3 d = b.position().subtract(position());
+            double along = d.x * f.x + d.z * f.z, side = Math.abs(d.x * f.z - d.z * f.x);
+            if (along < 2 || along > 9.5 + v * 12 || side > 2 || b.speed() > v || track.pose(s).forward().dot(b.track.pose(b.s).forward()) < 0.3) continue;
+            if (++queue <= (getPassengers().isEmpty() ? 400 : 80)) return true;
+            queue = -100;
+            return false;
+        }
+        queue = 0;
+        return false;
     }
 
     /** Кто-то стоит на дороге: сигналим и ждём четыре секунды, потом едем дальше. */
@@ -331,7 +366,9 @@ public final class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return InteractionResult.sidedSuccess(level().isClientSide);
     }
 
-    @Override public boolean isPickable() { return !isRemoved() && isBoarding(); }
+    @Override public boolean isPickable() { return !isRemoved() && isBoarding() && (!level().isClientSide || com.marshrut.client.RideCam.aims(this)); }
+    /** Смотрит ли игрок на сам автобус: рамка у повёрнутого автобуса больше его самого и загораживала бы знак и автомат. */
+    public boolean aimed(Vec3 eye, Vec3 look) { return BusSolid.aimed(this, eye, look, 8); }
     @Override public boolean isPushable() { return false; }
     @Override public boolean skipAttackInteraction(Entity e) { return true; }
     @Override public boolean hurt(DamageSource src, float amount) { return false; }

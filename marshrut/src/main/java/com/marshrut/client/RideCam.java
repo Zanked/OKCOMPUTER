@@ -6,7 +6,9 @@ import com.marshrut.entity.BusEntity;
 import com.marshrut.net.Net;
 import com.marshrut.ride.Rides;
 import com.marshrut.world.Track;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -18,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
@@ -64,6 +67,8 @@ public final class RideCam {
     static void command(Net.Cine c) {
         switch (c.kind()) {
             case Net.C_STAGE -> {
+                if (!on) before = Minecraft.getInstance().options.getCameraType();
+                else if (busId != c.bus() && bus() != null) bus().hidden = true;
                 on = true;
                 busId = c.bus();
                 stage = c.a();
@@ -87,6 +92,7 @@ public final class RideCam {
             }
             case Net.C_FADE -> wantBlack = true;
             case Net.C_END -> {
+                back();
                 on = false;
                 seat = false;
                 shot = null;
@@ -111,10 +117,43 @@ public final class RideCam {
     }
 
     static void reset() {
+        if (on) back();
         on = seat = wantBlack = false;
         shot = null;
         black = blackO = 0;
         waited = ending = boardLeft = -1;
+    }
+
+    /** Вид игрока, какой был до поездки. */
+    private static CameraType before = CameraType.FIRST_PERSON;
+
+    private static void back() { if (seat) Minecraft.getInstance().options.setCameraType(before); }
+
+    /** F5 в поездке: камера → с места → снаружи, за автобусом → снова камера. */
+    private static void turnView(LocalPlayer me) {
+        Options o = Minecraft.getInstance().options;
+        if (!seat) {
+            seat = true;
+            o.setCameraType(CameraType.FIRST_PERSON);
+        } else if (o.getCameraType().isFirstPerson()) {
+            o.setCameraType(CameraType.THIRD_PERSON_BACK);
+            me.setXRot(18);
+            me.xRotO = 18;
+        } else {
+            seat = false;
+            o.setCameraType(before);
+        }
+    }
+
+    static boolean outside() { return seat && !Minecraft.getInstance().options.getCameraType().isFirstPerson(); }
+
+    /** Вид от третьего лица в автобусе: камера отъезжает дальше, за кузов, а не застревает в салоне. */
+    @SubscribeEvent
+    public static void distance(CalculateDetachedCameraDistanceEvent e) { if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof BusEntity) e.setDistance(Math.max(e.getDistance(), 9.5F)); }
+
+    public static boolean aims(BusEntity b) {
+        net.minecraft.world.entity.Entity me = Minecraft.getInstance().getCameraEntity();
+        return me != null && b.aimed(me.getEyePosition(), me.getViewVector(1));
     }
 
     // ================================================================ кадры
@@ -270,7 +309,7 @@ public final class RideCam {
         shiftWas = shift;
         jumpWas = jump;
         if (!on) return;
-        while (mc.options.keyTogglePerspective.consumeClick()) seat = !seat;
+        while (mc.options.keyTogglePerspective.consumeClick()) turnView(me);
         BusEntity b = bus();
         lost = b != null && me.getVehicle() == b ? 0 : lost + 1;
         if (lost > 200) {                                                    // что-то пошло не так — отдаём управление

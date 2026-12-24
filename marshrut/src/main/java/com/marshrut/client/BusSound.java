@@ -31,7 +31,7 @@ public final class BusSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (bus.isRemoved()) {
+        if (bus.isRemoved() || bus.hidden) {
             stop();
             return;
         }

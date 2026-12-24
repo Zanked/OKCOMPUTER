@@ -120,6 +120,18 @@ public final class BusSolid {
         return at;
     }
 
+    /** Высота, выше которой над этой клеткой видно дождь: над машиной он кончается на крыше. ground — если машины здесь нет. */
+    public static int roof(Level l, double x, double z, int ground) {
+        List<BusEntity> all = list(l);
+        if (all.isEmpty()) return ground;
+        for (BusEntity b : all) {
+            if (b.isRemoved() || b.hidden || Math.abs(b.getX() - x) > 5 || Math.abs(b.getZ() - z) > 5) continue;
+            Vec3 p = local(b, new Vec3(x, b.getY(), z));
+            if (Math.abs(p.x) < b.wide() + 0.35 && Math.abs(p.z) < b.length() + 0.35) return Math.max(ground, Mth.ceil(b.getY() + b.high()));
+        }
+        return ground;
+    }
+
     /** Точка внутри салона. */
     public static boolean inside(BusEntity b, Vec3 at) {
         Vec3 p = local(b, at);

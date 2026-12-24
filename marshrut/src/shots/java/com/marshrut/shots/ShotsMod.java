@@ -275,6 +275,9 @@ public class ShotsMod {
         wait(1.5, () -> shot("night_door"));
         server("night kiosk", (lv, p) -> p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 1.6, 0, 6));
         wait(1.5, () -> shot("night_kiosk"));
+        close("night_in", 0, 2.1, -2.3, 0, 1.7, 2.6);
+        close("night_back", 0, 2.2, 1.6, 0, 1.6, -2.6);
+        close("night_out", 4.6, 2.6, -3.4, 0, 1.7, -0.6);
         server("day", (lv, p) -> lv.setDayTime(5000));
         // стоим на дороге: автобус сигналит, ждёт и отодвигает в сторону
         server("way call", (lv, p) -> {
@@ -825,6 +828,18 @@ public class ShotsMod {
         close("left_door", 2.5, 1.75, 0.5, 0.7, 1.05, -0.7);
         close("seat_base", -1.5, 1.6, -1.2, 0.1, 0.45, 0.2);
         close("roof_line", 5.5, 1.7, 1.5, 0, 1.3, 0);
+        for (int seat : new int[] {0, 2}) {                                   // как сидит игрок: со всех сторон, голова вверх и вниз
+            server("ride it", (lv, p) -> { p.stopRiding(); p.setGameMode(GameType.CREATIVE); var c = (com.marshrut.entity.TaxiEntity) bus(lv); p.teleportTo(c.getX(), c.getY(), c.getZ()); c.reserve(p, seat); p.startRiding(c, true); });
+            wait(0.8, () -> { mc.options.fov().set(30); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
+            for (float[] v : new float[][] {{0, 8}, {90, 8}, {-90, 8}, {150, 8}, {50, 60}, {20, -55}}) {
+                step("turn", () -> { mc.player.setYRot(anyBus().getYRot() + v[0]); mc.player.setXRot(v[1]); mc.player.yHeadRot = mc.player.getYRot(); });
+                wait(0.4, () -> shot("sit" + seat + "_" + (int) v[0] + "_" + (int) v[1]));
+            }
+            step("front", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.player.setYRot(anyBus().getYRot()); mc.player.setXRot(20); });
+            wait(0.4, () -> shot("sit" + seat + "_front"));
+            step("back to normal", () -> { mc.options.fov().set(70); mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        }
+        server("off", (lv, p) -> p.stopRiding());
         step("hud", () -> mc.options.hideGui = false);
         server("solid", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, bus(lv).pose(1).local(2.4, 0, 0.8), bus(lv).pose(1).local(0, 1, 0.4)); });
         wait(0.5, () -> mc.options.keyUp.setDown(true));

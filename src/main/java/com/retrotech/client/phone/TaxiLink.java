@@ -15,7 +15,7 @@ import net.neoforged.fml.ModList;
 /** Связь с модом «Транспорт» (marshrut). Мягкая: без него приложения «Такси» просто нет, а телефон работает как раньше. */
 public final class TaxiLink {
     private static Boolean on;
-    private static Method state, send, version, riding;
+    private static Method state, send, version, riding, words, wordsId, shown;
     private static boolean rode, ours;
 
     public static boolean on() {
@@ -31,6 +31,13 @@ public final class TaxiLink {
             send = c.getMethod("send", CompoundTag.class);
             version = c.getMethod("version");
             riding = c.getMethod("riding");
+            try {
+                words = c.getMethod("words");
+                wordsId = c.getMethod("wordsId");
+                shown = c.getMethod("shown");
+            } catch (NoSuchMethodException e) {                       // «Транспорт» чуть старше: слова водителя он рисует сам
+                words = null;
+            }
             return true;
         } catch (ReflectiveOperationException | LinkageError e) {      // старая версия «Транспорта»: такси в нём ещё нет
             LogUtils.getLogger().info("OK COMPUTER: no taxi in this version of the bus mod");
@@ -49,6 +56,18 @@ public final class TaxiLink {
 
     static CompoundTag state() {
         return on() && call(state) instanceof CompoundTag t ? t : new CompoundTag();
+    }
+
+    private static long heard = -1;
+
+    /** Приложение на экране; новая реплика водителя или null. */
+    static String words() {
+        if (!on() || words == null) return null;
+        call(shown);
+        long id = call(wordsId) instanceof Long l ? l : 0;
+        boolean fresh = heard >= 0 && id != heard;
+        heard = id;
+        return fresh && call(words) instanceof String s ? s : null;
     }
 
     static long version() {

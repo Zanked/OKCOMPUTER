@@ -1012,7 +1012,7 @@ public class ShotsMod {
         look("taxi_rate4", 0.4);
         step("tip", () -> tap(W() / 2, 129));
         wait(0.3, () -> press("os.retrotech.taxi.done"));
-        look("taxi_after", 1.2);
+        look("taxi_after", 0.7);
         server("wallet", (lv, p) -> {
             int n = 0;
             for (var st : p.getInventory().items) if (st.is(net.minecraft.world.item.Items.EMERALD)) n += st.getCount();

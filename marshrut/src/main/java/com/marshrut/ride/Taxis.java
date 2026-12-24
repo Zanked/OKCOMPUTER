@@ -125,7 +125,8 @@ public final class Taxis {
         TaxiEntity car;
         int timer, stage, calm;
         double stop, cut;
-        boolean paid, said;
+        boolean paid;
+        final int driver;
         final Set<UUID> riders = new LinkedHashSet<>(), go = new HashSet<>(), skip = new HashSet<>(), ready = new HashSet<>(), warned = new HashSet<>();
         long eta;
 
@@ -140,6 +141,7 @@ public final class Taxis {
             this.split = split;
             this.near = near;
             this.far = far;
+            driver = nextDriver(lv);
         }
 
         boolean travelling() { return state.ordinal() >= State.CLOSING.ordinal(); }
@@ -169,7 +171,20 @@ public final class Taxis {
     }
 
     /** Закончившаяся поездка: можно поставить оценку и дать чаевые. */
-    private record After(String name, long price, int pay, int until) {}
+    private record After(String name, long price, int pay, int until, int driver) {}
+
+    /** Водитель, который сейчас никого не везёт и не тот же, что в прошлый раз. */
+    private static int nextDriver(ServerLevel lv) {
+        int d = lastDriver;
+        for (int i = 0; i < 40; i++) {
+            d = lv.random.nextInt(TaxiData.DRIVERS);
+            int k = d;
+            if (d != lastDriver && ALL.stream().noneMatch(r -> r.driver == k)) break;
+        }
+        return lastDriver = d;
+    }
+
+    private static int lastDriver = -1;
 
     private static final List<Ride> ALL = new ArrayList<>();
     private static final Map<UUID, Quote> QUOTES = new HashMap<>();
@@ -788,7 +803,7 @@ public final class Taxis {
             int walk = car == null ? 0 : (int) Math.round(Math.sqrt(p.distanceToSqr(Vec3.atCenterOf(r.goal.pos))));
             if (walk > 8) tell(p, "msg.marshrut.taxi.walk", name(r.goal.name), walk);
             else tell(p, "msg.marshrut.arrived", name(r.goal.name));
-            AFTER.put(p.getUUID(), new After(r.goal.name, p.getUUID().equals(r.payer) || r.riders.size() == 1 ? r.price : 0, r.pay, now(p.server) + 20 * 300));
+            AFTER.put(p.getUUID(), new After(r.goal.name, r.pay != Money.FREE && p.getUUID().equals(r.payer) ? r.price : 0, r.pay, now(p.server) + 20 * 300, r.driver));
         }
         TaxiData d = TaxiData.get(r.lv.getServer());
         d.trips++;
@@ -840,7 +855,7 @@ public final class Taxis {
     public static void rate(ServerPlayer p, int stars, int tip, int pay) {
         After a = AFTER.remove(p.getUUID());
         if (a == null) return;
-        if (stars >= 1 && stars <= 5) TaxiData.get(p.server).vote(stars);
+        if (stars >= 1 && stars <= 5) TaxiData.get(p.server).vote(a.driver, stars);
         long sum = tip(a, tip);
         if (sum > 0 && !p.getAbilities().instabuild && !Money.pay(p, Money.cash() ? pay : Money.EMERALD, sum, Component.translatable("taxi.marshrut.tip").getString())) {
             LAST_ERROR.put(p.getUUID(), "poor");
@@ -849,7 +864,13 @@ public final class Taxis {
         Net.say(p, Component.translatable("say.marshrut." + (sum > 0 ? "tip" : stars >= 4 || stars == 0 ? "bye" : "sorry") + "." + (1 + p.getRandom().nextInt(2))));
     }
 
-    private static long tip(After a, int kind) { return kind <= 0 || a.price <= 0 ? 0 : Money.cash() ? Math.max(25, Math.round(a.price * (kind == 1 ? 0.1 : 0.2) / 25) * 25) : kind; }
+    /** Чаевые: около 10% или 20%, но вторая сумма всегда больше первой. */
+    private static long tip(After a, int kind) {
+        if (kind <= 0 || kind > 2 || a.price <= 0) return 0;
+        if (!Money.cash()) return kind;
+        long small = Math.max(25, Math.round(a.price * 0.1 / 25) * 25);
+        return kind == 1 ? small : Math.max(small + 25, Math.round(a.price * 0.2 / 25) * 25);
+    }
 
     // ================================================================ для телефона
     /** Всё, что показывает приложение. */
@@ -912,8 +933,6 @@ public final class Taxis {
         t.putLong("card", Money.card(p));
         t.putBoolean("cash", Money.cash());
         t.putBoolean("free", p.getAbilities().instabuild);
-        t.putInt("stars", d.votes == 0 ? 50 : Math.round(d.stars * 10F / d.votes));
-        t.putInt("trips", d.trips);
         t.putBoolean("marked", d.marked());
         t.putInt("max", TaxiData.MINE);
         String err = LAST_ERROR.remove(me);
@@ -945,6 +964,8 @@ public final class Taxis {
             c.putBoolean("payer", r.payer.equals(me));
             c.putBoolean("main", r.main.equals(me));
             c.putInt("riders", r.riders.size());
+            c.putInt("driver", r.driver);
+            c.putInt("stars", d.rating(r.driver));
             ServerPlayer m = r.player(r.main);
             c.putString("who", m == null ? "" : m.getGameProfile().getName());
             if (r.car != null && m == p) c.putInt("dist", (int) Math.sqrt(p.distanceToSqr(r.car)));
@@ -954,6 +975,7 @@ public final class Taxis {
         if (a != null) {
             CompoundTag c = new CompoundTag();
             c.putString("name", a.name);
+            c.putInt("driver", a.driver);
             c.putLong("tip1", tip(a, 1));
             c.putLong("tip2", tip(a, 2));
             t.put("after", c);

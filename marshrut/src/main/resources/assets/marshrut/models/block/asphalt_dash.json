@@ -1,8 +1,0 @@
-{
- "parent": "minecraft:block/cube_bottom_top",
- "textures": {
-  "top": "marshrut:block/asphalt_dash",
-  "bottom": "marshrut:block/asphalt",
-  "side": "marshrut:block/asphalt"
- }
-}

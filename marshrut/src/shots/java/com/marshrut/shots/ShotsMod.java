@@ -99,7 +99,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("marshrut")) own++;
-            LOG.info("SHOTS recipes {} of 8, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
+            LOG.info("SHOTS recipes {} of 4, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
         });
     }
 
@@ -232,6 +232,8 @@ public class ShotsMod {
         close("driver_front", 0.3, 2.1, 5.4, 0.5, 1.6, 2.3);
         close("crew", 0.0, 2.2, 1.0, 0.0, 1.4, -2.6);
         close("crew_side", -4.4, 2.3, -0.6, 0.0, 1.7, -1.0);
+        close("rails_out", 2.9, 2.0, -2.6, -0.3, 2.1, -0.6);
+        close("rails_front", 0.0, 2.2, -1.0, 0.1, 2.5, 2.4);
         close("poles", 0.0, 2.3, -2.3, 0.1, 1.2, 1.0);
         close("in_corner_up", 0.3, 1.7, 2.3, 1.2, 2.4, 3.4);
         close("in_step", -0.2, 2.1, 2.2, -1.1, 0.5, 3.2);
@@ -757,6 +759,8 @@ public class ShotsMod {
         quote("home", "home", () -> "", 1, 1, "");
         hail("home", 1);
         cruise("home", () -> at[2], 9);
+        step("tips", () -> send("a", "sync", "full", true));
+        wait(1, () -> { var a = st().getCompound("after"); LOG.info("SHOTS after {}", a); if (a.getLong("tip1") <= 0 || a.getLong("tip2") <= a.getLong("tip1")) LOG.error("SHOTS FAILED tips"); });
         server("dry", (lv, p) -> { lv.setWeatherParameters(6000, 0, false, false); LOG.info("SHOTS wallet after {}", Money.wallet(p)); });
         // место без дороги: высаживаем прямо там; ночь, пропуск
         server("field", (lv, p) -> {
@@ -810,6 +814,9 @@ public class ShotsMod {
         close("wheel", -2.2, 0.8, 2.3, -1.0, 0.4, 1.4);
         close("under", 2.4, 0.3, 0.3, -0.6, 0.35, -0.3);
         close("top", 2.3, 4.0, -3.2, 0, 1.6, 0);
+        close("left_door", 2.5, 1.75, 0.5, 0.7, 1.05, -0.7);
+        close("seat_base", -1.5, 1.6, -1.2, 0.1, 0.45, 0.2);
+        close("roof_line", 5.5, 1.7, 1.5, 0, 1.3, 0);
         step("hud", () -> mc.options.hideGui = false);
         server("solid", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, bus(lv).pose(1).local(2.4, 0, 0.8), bus(lv).pose(1).local(0, 1, 0.4)); });
         wait(0.5, () -> mc.options.keyUp.setDown(true));
@@ -825,10 +832,7 @@ public class ShotsMod {
         server("own road", (lv, p) -> {
             for (var e : lv.getAllEntities()) if (e instanceof BusEntity) e.discard();
             BlockPos o = s.o.offset(-20, 0, 300);
-            var line = Marshrut.ROADS.get(1).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
-            var dash = Marshrut.ROADS.get(2).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
-            var zebra = Marshrut.ROADS.get(3).get().defaultBlockState().setValue(com.marshrut.block.RoadBlock.FACING, Direction.EAST);
-            for (int x = 0; x < 70; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, -1, z), x > 30 && x < 34 ? zebra : z == 3 ? dash : z == 0 || z == 6 ? line : Marshrut.ROADS.get(0).get().defaultBlockState(), 2);
+            for (int x = 0; x < 70; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, -1, z), (z == 3 ? Blocks.WHITE_CONCRETE : Blocks.GRAY_CONCRETE).defaultBlockState(), 2);
             for (int x = 5; x < 20; x += 3) lv.setBlock(o.offset(x, 0, 3), Blocks.WHITE_CARPET.defaultBlockState(), 2);
             s.put(o.offset(26, 0, 8), Marshrut.PLACE.get(), Direction.SOUTH);
             p.teleportTo(lv, o.getX() + 24.5, o.getY() + 2, o.getZ() + 11.5, 200, 25);
@@ -885,7 +889,7 @@ public class ShotsMod {
             int k = i;
             server("hold", (lv, p) -> {
                 p.teleportTo(lv, s.o.getX() + 20.5, s.o.getY(), s.o.getZ() + 14.5, 180, 4);
-                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(k == 0 ? Marshrut.PLACE_ITEM.get() : k < 5 ? Marshrut.ROAD_ITEMS.get(k - 1).get() : Marshrut.ROUTE_SHEET.get()));
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(k == 0 ? Marshrut.PLACE_ITEM.get() : Marshrut.ROUTE_SHEET.get()));
             });
             if (k < 3) wait(0.8, () -> shot("hand" + k));
         }

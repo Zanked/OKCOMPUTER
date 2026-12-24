@@ -67,6 +67,12 @@ public final class TaxiData extends SavedData {
     private final Set<ResourceLocation> asphalt = new HashSet<>();
     private int next = 1;
     public int stars, votes, trips;
+    /** У каждого водителя свои оценки: сумма и число. */
+    public static final int DRIVERS = 16;
+    private final int[] sum = new int[DRIVERS], count = new int[DRIVERS];
+
+    /** Оценка водителя в десятых; новичок начинает с пятёрки. */
+    public int rating(int driver) { return count[driver] == 0 ? 50 : Math.round(sum[driver] * 10F / count[driver]); }
     /** Кому должны вернуть деньги, когда он зайдёт: способ и сумма. */
     private final Map<UUID, long[]> owed = new HashMap<>();
 
@@ -95,7 +101,6 @@ public final class TaxiData extends SavedData {
     // ---------------------------------------------------------------- асфальт
     public Set<Block> blocks() {
         Set<Block> o = new HashSet<>();
-        for (var b : Marshrut.ROADS) o.add(b.get());
         for (ResourceLocation r : asphalt) BuiltInRegistries.BLOCK.getOptional(r).ifPresent(o::add);
         o.remove(Blocks.AIR);
         return o;
@@ -152,7 +157,9 @@ public final class TaxiData extends SavedData {
         setDirty();
     }
 
-    public void vote(int s) {
+    public void vote(int driver, int s) {
+        sum[driver] += s;
+        count[driver]++;
         stars += s;
         votes++;
         setDirty();
@@ -191,6 +198,8 @@ public final class TaxiData extends SavedData {
         t.putInt("stars", stars);
         t.putInt("votes", votes);
         t.putInt("trips", trips);
+        t.putIntArray("sum", sum);
+        t.putIntArray("count", count);
         return t;
     }
 
@@ -216,6 +225,11 @@ public final class TaxiData extends SavedData {
         d.stars = t.getInt("stars");
         d.votes = t.getInt("votes");
         d.trips = t.getInt("trips");
+        int[] s = t.getIntArray("sum"), n = t.getIntArray("count");
+        for (int i = 0; i < DRIVERS && i < s.length && i < n.length; i++) {
+            d.sum[i] = s[i];
+            d.count[i] = n[i];
+        }
         return d;
     }
 }

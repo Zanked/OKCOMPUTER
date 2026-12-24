@@ -6,7 +6,6 @@ import com.marshrut.block.StopSignBlock;
 import com.marshrut.block.StopSignBlockEntity;
 import com.marshrut.block.PlaceSignBlock;
 import com.marshrut.block.PlaceSignBlockEntity;
-import com.marshrut.block.RoadBlock;
 import com.marshrut.entity.BusEntity;
 import com.marshrut.entity.TaxiEntity;
 import com.marshrut.item.RouteSheetItem;
@@ -66,15 +65,7 @@ public final class Marshrut {
             .mapColor(MapColor.QUARTZ).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
     public static final DeferredBlock<PlaceSignBlock> PLACE = BLOCKS.register("taxi_place", () -> new PlaceSignBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_YELLOW).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
-    /** Дорожные блоки: асфальт для такси они всегда, отмечать не надо. */
-    public static final java.util.List<DeferredBlock<? extends net.minecraft.world.level.block.Block>> ROADS = java.util.List.of(
-            BLOCKS.register("asphalt", () -> new net.minecraft.world.level.block.Block(road())), BLOCKS.register("asphalt_line", () -> new RoadBlock(road())),
-            BLOCKS.register("asphalt_dash", () -> new RoadBlock(road())), BLOCKS.register("asphalt_zebra", () -> new RoadBlock(road())));
-
-    private static BlockBehaviour.Properties road() { return BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F).sound(SoundType.STONE).requiresCorrectToolForDrops(); }
-
     public static final DeferredItem<BlockItem> PLACE_ITEM = ITEMS.registerSimpleBlockItem("taxi_place", PLACE);
-    public static final java.util.List<DeferredItem<BlockItem>> ROAD_ITEMS = ROADS.stream().map(b -> ITEMS.registerSimpleBlockItem(b.getId().getPath(), b)).toList();
     public static final DeferredItem<BlockItem> STOP_SIGN_ITEM = ITEMS.registerSimpleBlockItem("stop_sign", STOP_SIGN);
     public static final DeferredItem<BlockItem> KIOSK_ITEM = ITEMS.registerSimpleBlockItem("ticket_kiosk", KIOSK);
     public static final DeferredItem<Item> TICKET = ITEMS.register("ticket", () -> new TicketItem(new Item.Properties().stacksTo(16)));
@@ -113,7 +104,6 @@ public final class Marshrut {
                     out.accept(KIOSK_ITEM.get());
                     out.accept(ROUTE_SHEET.get());
                     out.accept(PLACE_ITEM.get());
-                    for (var i : ROAD_ITEMS) out.accept(i.get());
                 })
                 .build());
     }

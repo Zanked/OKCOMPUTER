@@ -42,10 +42,6 @@ public final class RouteSheetItem extends Item {
         if (!(player instanceof ServerPlayer p) || Recorder.recording(p)) return InteractionResult.PASS;
         if (!p.mayBuild()) return InteractionResult.FAIL;
         if (low(s, level, at) && !low(level.getBlockState(at.below()), level, at.below())) s = level.getBlockState(at = at.below());   // нажали по ковру — имелась в виду дорога под ним
-        for (var r : Marshrut.ROADS) if (s.is(r.get())) {
-            p.displayClientMessage(Component.translatable("msg.marshrut.asphalt.own"), true);
-            return InteractionResult.CONSUME;
-        }
         if (low(s, level, at)) return InteractionResult.FAIL;
         boolean on = TaxiData.get(p.server).toggle(s.getBlock());
         com.marshrut.ride.Taxis.forget();

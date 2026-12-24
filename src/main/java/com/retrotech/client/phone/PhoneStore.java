@@ -70,7 +70,7 @@ final class PhoneStore implements PhoneApp {
         return new Rev(nick, stars, title, text, days);
     }
 
-    static final List<App> APPS = List.of(
+    static final List<App> APPS = java.util.stream.Stream.of(
             new App("a:msgs", "Chirp Team", 0, 6, 0xFF2DC653, new int[] {1420, 260, 58, 14, 21},
                     "Чирик теперь и в кармане", "Chirp, now in your pocket",
                     "Вся переписка с компьютера — на телефоне. Облачка, реакции, «печатает…», эмодзи и метки на карте: отправь своё место, и друг увидит маршрут.",
@@ -117,6 +117,16 @@ final class PhoneStore implements PhoneApp {
                     List.of(r("TraderVasya", 5, "paid for a pickaxe", "a friend sold me a pickaxe, paid him right in the mine. fast", 2),
                             r("Pixel", 4, "", "wish I could deposit from the phone, but transfers are handy", 7),
                             r("GrumpyGolem", 2, "savings", "put everything in savings and forgot. not a bug, that's me", 12))),
+            new App("a:taxi", "Шашечки", 3, 5, 0xFFF2B32E, new int[] {1640, 210, 47, 9, 15},
+                    "Домой за пару минут", "Home in a couple of minutes",
+                    "Заказывай такси прямо с телефона: домой, к сохранённому месту, на остановку или к другу. Цена видна сразу, а за рулём Степаныч. Машине нужен асфальт рядом.",
+                    "Order a taxi from your phone: home, to a saved place, to a bus stop or to a friend. You see the price first, and Stepan is at the wheel. The car needs asphalt nearby.",
+                    List.of(r("Кексик", 5, "домой из шахты!", "вылезла ночью, вокруг зомби, а тут жёлтая машинка. уехала красиво", 1),
+                            r("Ястреб", 5, "Степаныч лучший", "оставил чаевые, он пошутил про крипера. пять звёзд", 3),
+                            r("Квадратик", 4, "", "у моей базы нет дороги, пришлось построить. теперь есть дорога", 7)),
+                    List.of(r("Cupcake", 5, "home from the mine!", "climbed out at night, zombies everywhere, and there was the yellow car. left in style", 1),
+                            r("Hawk", 5, "Stepan is the best", "left a tip and he joked about creepers. five stars", 3),
+                            r("Squarey", 4, "", "my base had no road so I had to build one. now I have a road", 7))),
             new App("a:cat", "Мурлык Студия", 4, 18, 0xFFFF9A3D, new int[] {2210, 340, 80, 21, 37},
                     "Рыжий, говорящий, твой", "Ginger, chatty, yours",
                     "Живой 3D-кот в уютной комнате. Напиши ему что-нибудь — повторит смешным голоском. Гладь — замурчит, корми рыбкой, но не тыкай в уши и хвост: обидится. Если долго не заходить, загрустит.",
@@ -232,7 +242,7 @@ final class PhoneStore implements PhoneApp {
                     "Сделай телефон своим", "Make the phone yours",
                     "Обои, тема, Liquid Glass, яркость, звуки и экран «Домой».",
                     "Wallpaper, theme, Liquid Glass, brightness, sounds and the Home Screen.",
-                    List.of(), List.of()));
+                    List.of(), List.of())).filter(a -> PhonePrefs.known(a.id)).toList();
 
     static App find(String id) {
         for (App a : APPS) if (a.id.equals(id)) return a;
@@ -697,6 +707,15 @@ final class PhoneStore implements PhoneApp {
                 rect(g, x + 4, y + 12, w - 8, 16, 3, acc);
                 fill(g, x + 7, y + 20, 12, 3, 0xCCFFFFFF);
                 for (int i = 0; i < 3; i++) fill(g, x + 4, y + 33 + i * 7, w - 8, 4, Theme.CONTROL);
+            }
+            case "a:taxi" -> {
+                rect(g, x + 4, y + 12, w - 8, 18, 3, Theme.CONTROL);
+                for (int i = 0; i < 3; i++) fill(g, x + 4, y + 16 + i * 5, w - 8, 1, 0xFFFFFFFF);
+                rect(g, x + 8 + k * 6, y + 18, 7, 4, 1, acc);
+                for (int i = 0; i < 3; i++) {
+                    rect(g, x + 4, y + 34 + i * 7, 5, 5, 1, i == k ? acc : Theme.CONTROL2);
+                    fill(g, x + 11, y + 36 + i * 7, 14, 2, Theme.TEXT3);
+                }
             }
             case "a:notes" -> {
                 for (int i = 0; i < 5; i++) {

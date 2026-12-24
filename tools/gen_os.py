@@ -1570,6 +1570,34 @@ XX.X.XX
 ...X...
 ...X...
 ...X...""")
+glyph("bus", """
+.XXXXXXX.
+X.......X
+X.......X
+XXXXXXXXX
+XXXXXXXXX
+X.XXXXX.X
+XXXXXXXXX
+.XX...XX.""")
+glyph("farm", """
+.XX...XX.
+XXXX.XXXX
+XXXXXXXXX
+.XXXXXXX.
+...XXX...
+....X....
+....X....
+.XXXXXXX.""")
+glyph("mine", """
+..XXXXX..
+.X....XX.
+......XXX
+.....XX.X
+....XX..X
+...XX...X
+..XX.....
+.XX......
+XX.......""")
 glyph("people", """
 ...XX..........
 ..XXXX...XX....
@@ -2029,6 +2057,20 @@ for fur in CAT_FURS:
     pal2 = dict(pal); pal2["B"] = hexc("FFB0BC") if fur != "tuxedo" else hexc("FF9CAE")
     C[f"cat_face_{fur}"] = art([r.ljust(16, ".") for r in FACE.strip("\n").split("\n")], pal2)
 C["house"] = art(HOUSE.strip("\n").split("\n"), {"R": hexc("F07A5C"), "W": hexc("FFF6EA"), "G": hexc("8FD3FF"), "d": hexc("B9875A")})
+C["taxi_car"] = Image.open(f"{HERE}/taxi_car.png").convert("RGBA")
+C["taxi_side"] = art("""
+..........LLLLL...........
+.....YYYYYYYYYYYYYYY......
+....YwwwwYwwwwwYwwwwY.....
+....YwwwwYwwwwwYwwwwwY....
+...YYYYYYYYYYYYYYYYYYYYYY.
+..YYYYYYYYYYYYYYYYYYYYYYYY
+..dfdfdfdfdfdfdfdfdfdfYYYW
+..fdfdfdfdfdfdfdfdfdfdYYYW
+..OOkkkkOOOOOOOOOkkkkOOOOO
+..OkkkkkkOOOOOOOkkkkkkOOO.
+...kkSSkk.......kkSSkk....
+....kkkk.........kkkk.....""".strip("\n").split("\n"), {"L": hexc("FFF6D6"), "Y": hexc("FFD24A"), "O": hexc("EBAA2A"), "w": hexc("BFE0F6"), "d": hexc("3A3642"), "f": hexc("FFFAEC"), "k": hexc("2C2A34"), "S": hexc("D4D8E2"), "W": hexc("FFFFFF")})
 C["shop_icon"] = art(SHOPICON.strip("\n").split("\n"), {"A": hexc("F0475E"), "W": hexc("FFF6EA"), "G": hexc("8FD3FF"), "d": hexc("B9875A")})
 glyph("star_o", """
 ...X...

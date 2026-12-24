@@ -105,6 +105,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("taxi".equals(only)) {                                    // короткая проверка: приложение «Такси» вместе с модом «Транспорт»
+            taxi();
+            finish();
+            return;
+        }
         if ("texts".equals(only)) {                                   // короткая проверка: стол, значок диска, уведомления, подписи
             tidy();
             finish();
@@ -834,6 +839,253 @@ public class ShotsMod {
         step("courier", () -> com.retrotech.client.os.OsDraw.probe = null);
         disc("courier", RetroGames.DISC_COURIER);
         wait(2, () -> shot("t_courier"));
+    }
+
+    // ------------------------------------------------------------------ «Такси» (нужен мод marshrut)
+    private static net.minecraft.world.level.block.Block block(String id) {
+        return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
+    }
+
+    private static Object marshrut(String cls, String method, Class<?>[] types, Object... args) {
+        try {
+            Method m = Class.forName("com.marshrut." + cls).getDeclaredMethod(method, types);
+            m.setAccessible(true);
+            return m.invoke(null, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static net.minecraft.nbt.CompoundTag taxiState() { return (net.minecraft.nbt.CompoundTag) marshrut("client.TaxiPhone", "state", new Class<?>[0]); }
+
+    private void fake(net.minecraft.nbt.CompoundTag t) { marshrut("client.TaxiPhone", "set", new Class<?>[] {net.minecraft.nbt.CompoundTag.class}, t); }
+
+    private Object taxiApp() { return field(phone(), "taxi"); }
+
+    private String taxiPage() { return String.valueOf(field(taxiApp(), "page")); }
+
+    /** Нажать то, что нарисовано с такой подписью: ищем по последним подписям кадра. */
+    private void press(String key, Object... args) {
+        String want = com.retrotech.client.os.OsDraw.tr(key, args);
+        for (int i = full.size() - 1; i >= 0; i--) if (full.get(i).s().equals(want)) {
+            LOG.info("SHOTS press '{}' at {} {}", want, full.get(i).x0() + 2, full.get(i).y0() + 4);
+            tap((int) full.get(i).x0() + 2, (int) full.get(i).y0() + 4);
+            return;
+        }
+        LOG.error("SHOTS FAILED no label '{}'", want);
+        shot("no_label");
+    }
+
+    private void road(ServerLevel lv, BlockPos o, int len) {
+        for (int x = -len; x <= len; x++) for (int z = 0; z < 7; z++) lv.setBlock(o.offset(x, 0, z), block(z == 3 ? "marshrut:asphalt_dash" : "marshrut:asphalt").defaultBlockState().hasProperty(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING)
+                ? block("marshrut:asphalt_dash").defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.EAST) : block("marshrut:asphalt").defaultBlockState(), 2);
+    }
+
+    private void sign(ServerLevel lv, BlockPos b, String id, String name, ServerPlayer p) {
+        var bl = block(id);
+        lv.setBlock(b, bl.defaultBlockState(), 3);
+        bl.setPlacedBy(lv, b, bl.defaultBlockState(), null, ItemStack.EMPTY);
+        if (id.endsWith("place")) marshrut("block.PlaceSignBlock", "edit", new Class<?>[] {ServerPlayer.class, BlockPos.class, String.class, int.class}, p, b, name, 1);
+    }
+
+    private void openPhone() {
+        wait(1.2, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(1.6, () -> quiet(phone(), "unlock"));
+        wait(0.8, () -> {});
+    }
+
+    private void openTaxi() { step("taxi app", () -> quiet(phone(), "openById", "a:taxi", 52, 70, 20, 20)); }
+
+    private void taxi() {
+        BlockPos[] at = new BlockPos[3];
+        server("town", (lv, p) -> {
+            BlockPos o = p.blockPosition();
+            at[0] = o.offset(0, -1, -11);
+            at[1] = o.offset(0, 0, -300);
+            at[2] = o.offset(140, 0, -4);
+            p.setGameMode(GameType.SURVIVAL);
+            for (int i = 0; i < 2; i++) {
+                BlockPos r = i == 0 ? at[0] : at[1].offset(0, -1, -9);
+                p.teleportTo(lv, r.getX() + 0.5, r.getY() + 1, r.getZ() + 9.5, 180, 10);
+                road(lv, r, 60);
+            }
+            sign(lv, at[1], "marshrut:taxi_place", "Кафе у моря", p);
+            sign(lv, at[1].offset(6, 0, 1), "marshrut:stop_sign", "", p);
+            for (int i = 0; i < 2; i++) lv.setBlock(at[1].offset(-6 - i, 0, 1), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.WEST).setValue(net.minecraft.world.level.block.BedBlock.PART,
+                    i == 0 ? net.minecraft.world.level.block.state.properties.BedPart.FOOT : net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
+            p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() - 2.5, 180, 10);
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("retrotech:phone"))));
+            p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 12));
+            var bill = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("cash:bill_5"));
+            if (bill != net.minecraft.world.item.Items.AIR) p.getInventory().add(new ItemStack(bill, 3));
+        });
+        step("labels", () -> com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d)));
+        openPhone();
+        openTaxi();
+        look("taxi_store", 1.6);                                          // ещё не скачано — страница в магазине
+        step("home", () -> quiet(phone(), "goHome"));
+        step("install", () -> {
+            try {
+                for (Method m : Class.forName("com.retrotech.client.phone.PhonePrefs").getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : new String[] {"taxi", "phone", "msgs", "music", "bank", "notes"}) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        look("taxi_icon", 1.2);
+        openTaxi();
+        look("taxi_home", 2.4);
+        step("no bed", () -> press("os.retrotech.taxi.home"));
+        look("taxi_nobed", 0.6);
+        step("stops", () -> tap(88, 112));
+        look("taxi_stops", 0.5);
+        step("friends", () -> tap(W() - 15, 112));
+        look("taxi_friends", 0.5);
+        step("places", () -> tap(15, 112));
+        // своё место
+        step("add", () -> press("os.retrotech.taxi.add"));
+        wait(2.2, () -> {
+            LOG.info("SHOTS here {}", taxiState().getInt("here"));
+            if (taxiState().getInt("here") < 0) LOG.error("SHOTS FAILED no road here");
+            for (char c : "Моя база".toCharArray()) mc.screen.charTyped(c, 0);
+        });
+        look("taxi_add", 0.4);
+        step("save", () -> press("os.retrotech.taxi.save"));
+        wait(1.4, () -> LOG.info("SHOTS places {}", taxiState().getList("places", 10)));
+        look("taxi_saved", 0.1);
+        step("close to me", () -> press0("Моя база"));
+        look("taxi_close", 1.2);
+        step("back", () -> mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        wait(0.6, () -> {
+            for (Label l : java.util.List.copyOf(full)) if (l.s().equals("Моя база")) {
+                tap(108, (int) l.y0() + 4);
+                return;
+            }
+        });
+        look("taxi_edit", 0.8);
+        step("back", () -> mc.screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0));
+        // поиск
+        step("search", () -> press("os.retrotech.taxi.where"));
+        wait(0.5, () -> { for (char c : "каф".toCharArray()) mc.screen.charTyped(c, 0); });
+        look("taxi_search", 0.6);
+        step("cafe", () -> press0("Кафе у моря"));
+        look("taxi_quote_wait", 0.25);
+        until("quote", () -> taxiState().getCompound("quote").getInt("far") >= 0 && taxiState().getCompound("quote").getInt("near") >= 0, 20, () -> LOG.info("SHOTS quote {}", taxiState().getCompound("quote")));
+        look("taxi_quote", 0.6);
+        step("scroll", () -> quiet(taxiApp(), "scroll", -4.0));
+        look("taxi_quote_down", 0.7);
+        step("dark", () -> put(quiet(phone(), "prefs"), "appearance", 1));
+        look("taxi_quote_dark", 0.5);
+        step("light", () -> put(quiet(phone(), "prefs"), "appearance", 0));
+        wait(0.4, () -> press("os.retrotech.taxi.order"));
+        until("ordered", () -> taxiPage().equals("RIDE"), 10, () -> LOG.info("SHOTS ordered: {}", taxiState().getCompound("ride")));
+        for (int i = 0; i < 4; i++) look("taxi_ride", 1.0);
+        until("here", () -> taxiState().getCompound("ride").getString("st").equals("here"), 30, () -> {});
+        look("taxi_here", 0.8);
+        step("away", () -> com.retrotech.client.phone.Phone.close());
+        wait(1.4, () -> {
+            for (var e : mc.level.entitiesForRendering()) if (e.getType().toString().contains("taxi")) {
+                mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 1, 0));
+                mc.gameMode.interact(mc.player, e, InteractionHand.MAIN_HAND);
+                LOG.info("SHOTS sit, {} blocks away", e.distanceTo(mc.player));
+                return;
+            }
+            LOG.error("SHOTS FAILED no taxi");
+        });
+        wait(1.0, () -> { shot("taxi_seated"); if (!mc.player.isPassenger()) LOG.error("SHOTS FAILED not seated"); });
+        until("driving", () -> (boolean) marshrut("client.TaxiPhone", "riding", new Class<?>[0]), 30, () -> {});
+        for (int i = 0; i < 4; i++) wait(2.2, () -> shot("taxi_trip"));
+        until("arrived", () -> !(boolean) marshrut("client.TaxiPhone", "riding", new Class<?>[0]), 60, () -> {});
+        wait(1.5, () -> shot("taxi_arrived"));
+        openPhone();
+        until("rate", () -> taxiPage().equals("RATE"), 6, () -> {});
+        look("taxi_rate", 0.8);
+        step("four stars", () -> tap(W() / 2 - 50 + 70, 98));
+        look("taxi_rate4", 0.4);
+        step("tip", () -> tap(W() / 2, 129));
+        wait(0.3, () -> press("os.retrotech.taxi.done"));
+        look("taxi_after", 1.2);
+        server("wallet", (lv, p) -> {
+            int n = 0;
+            for (var st : p.getInventory().items) if (st.is(net.minecraft.world.item.Items.EMERALD)) n += st.getCount();
+            LOG.info("SHOTS emeralds left {} of 12, position {}", n, p.blockPosition().subtract(at[1]));
+        });
+        // выдуманный город: друзья, просьбы, длинные названия
+        step("fake", () -> {
+            var t = taxiState().copy();
+            var fr = new net.minecraft.nbt.ListTag();
+            String me = mc.player.getUUID().toString();
+            for (int i = 0; i < 4; i++) {
+                var c = new net.minecraft.nbt.CompoundTag();
+                c.putString("id", i == 0 ? me : new java.util.UUID(i, i).toString());
+                c.putString("name", new String[] {"Barsik", "Kotofey_The_16th", "WWWWWWWWWWWWWWWW", "Murzik"}[i]);
+                c.putBoolean("here", i != 3);
+                if (i == 0) c.putInt("visit", 2);
+                if (i == 0) c.putInt("fetch", 1);
+                if (i == 1) c.putInt("fetch", 1);
+                fr.add(c);
+            }
+            t.put("friends", fr);
+            var as = new net.minecraft.nbt.ListTag();
+            var a = new net.minecraft.nbt.CompoundTag();
+            a.putString("id", me);
+            a.putString("name", "Kotofey_The_16th");
+            a.putBoolean("fetch", true);
+            as.add(a);
+            t.put("asks", as);
+            var pl = t.getList("places", 10);
+            String[] n = {"Ферма за рекой у мельницы", "Шахта", "Очень длинное название!!", "Замок", "Маяк"};
+            for (int i = 0; i < 5; i++) {
+                var c = new net.minecraft.nbt.CompoundTag();
+                c.putInt("id", 100 + i);
+                c.putString("name", n[i]);
+                c.putInt("icon", i + 2);
+                c.putInt("far", new int[] {640, 1250, 23400, -2, 90}[i]);
+                c.putBoolean("mine", i < 2);
+                c.putBoolean("edit", i < 2);
+                c.putBoolean("shared", i > 0);
+                pl.add(c);
+            }
+            t.putInt("home", 12400);
+            fake(t);
+        });
+        look("taxi_fake", 0.5);
+        step("down", () -> quiet(taxiApp(), "scroll", -3.0));
+        look("taxi_fake_down", 0.6);
+        step("down", () -> quiet(taxiApp(), "scroll", -20.0));
+        look("taxi_fake_end", 0.8);
+        step("up", () -> { quiet(taxiApp(), "scroll", 90.0); put(taxiApp(), "tab", 2); });
+        look("taxi_fake_friends", 0.8);
+        step("friend", () -> press0("Barsik"));
+        look("taxi_friend", 0.7);
+        step("dark", () -> { put(quiet(phone(), "prefs"), "appearance", 1); quiet(taxiApp(), "back"); });
+        look("taxi_dark", 0.8);
+        step("queue", () -> {
+            var t = taxiState().copy();
+            var r = new net.minecraft.nbt.CompoundTag();
+            r.putString("st", "queue");
+            r.putString("name", "Очень длинное название!!");
+            r.putBoolean("payer", true);
+            r.putString("who", "Kotofey_The_16th");
+            t.put("ride", r);
+            fake(t);
+        });
+        look("taxi_queue_dark", 1.0);
+        step("put away", () -> mc.setScreen(null));
+        step("probe off", () -> com.retrotech.client.os.OsDraw.probe = null);
+    }
+
+    private static int W() { return 124; }
+
+    private void press0(String s) {
+        for (int i = full.size() - 1; i >= 0; i--) if (full.get(i).s().equals(s)) {
+            tap((int) full.get(i).x0() + 2, (int) full.get(i).y0() + 4);
+            return;
+        }
+        LOG.error("SHOTS FAILED no label '{}'", s);
     }
 
     // ------------------------------------------------------------------ «Кото-ралли»

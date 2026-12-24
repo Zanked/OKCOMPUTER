@@ -203,6 +203,13 @@ def photos():
     p.fill(ell(14, 14, 1.8), W); return p
 
 
+def taxi():
+    p = Pic(); p.fill(box(5, 19, 10, 24, 1.2) | box(18, 19, 23, 24, 1.2), "8D92A4"); p.soft(box(10, 3, 18, 7, 1.2), W, S, (0, 1)); p.dots("3A3642", (11, 4), (13, 4), (15, 4), (12, 5), (14, 5), (16, 5))
+    p.fill(poly((8, 6), (20, 6), (23.4, 14), (4.6, 14)), "FFD24A"); p.fill(poly((9.4, 8), (18.6, 8), (21, 13), (7, 13)), "C6E6FF"); p.fill(poly((9.4, 8), (13, 8), (9.6, 13), (7, 13)), "E4F4FF")
+    p.soft(box(3, 13, 25, 22, 2.6), "FFD24A", "F2B32E", (0, 1)); p.fill(ell(7, 16.5, 2), W); p.fill(ell(21, 16.5, 2), W); p.fill(box(11, 15, 17, 18, .8), "4A4552"); p.fill(box(12, 16, 16, 17), "8D92A4")
+    p.dots("3A3642", *[(x, 19 + x % 2) for x in range(5, 23)]); return p
+
+
 def pad():
     p = Pic(); p.soft(box(4, 8, 24, 18, 5) | seg(7, 14, 6.4, 18.4, 2.8, 2.4) | seg(21, 14, 21.6, 18.4, 2.8, 2.4), W, "DDD5F4", (0, 1)); p.fill(box(7, 12, 12, 13) | box(9, 10, 10, 15), "7A5CDC"); p.fill(box(19, 10, 21, 12), "FF7088"); p.fill(box(16, 12, 18, 14), "FFC93C"); return p
 
@@ -233,7 +240,7 @@ ALL = dict(food=("FF9A5A", "F2505A", food), tools=("4CC6E8", "2C86DC", tools), c
            sweets=("FFF0D2", "FFD9A6", sweets), paint=("A88AFF", "6E50EE", paint), mines=("A4E070", "5CBC50", mines), tube=("FF6A64", "E42C40", tube), mail=("5CB8FF", "2A74F0", mail),
            bank=("48D48C", "1A9C62", bank), weather=("5CB8FF", "2C7CEC", weather), sudoku=("FF9CBE", "EC6494", sudoku), cards=("4CC08C", "20905E", cards), cat=("FFF0D2", "FFD9A6", cat),
            blocks=("5C60A8", "3C3E7C", blocks), bird=("86DAFF", "48B4F0", bird), snake=("4CCCA4", "22A27C", snake), calc=("5E6272", "3A3D4A", calc), notes=("FFF6DC", "F6DE9C", notes),
-           jigsaw=("FFCE58", "FF9C3C", jigsaw), english=("74BCFF", "3A80F2", english), music=("C486FF", "F0589C", music), phone=("6CE684", "26BC52", phone), msgs=("6CE684", "26BC52", msgs), pad=("A48AFA", "7454E2", pad), settings=("F4F5F8", "D2D6DF", settings), photos=("FFFFFF", "EEF0F5", photos))
+           taxi=("454956", "1E2028", taxi), jigsaw=("FFCE58", "FF9C3C", jigsaw), english=("74BCFF", "3A80F2", english), music=("C486FF", "F0589C", music), phone=("6CE684", "26BC52", phone), msgs=("6CE684", "26BC52", msgs), pad=("A48AFA", "7454E2", pad), settings=("F4F5F8", "D2D6DF", settings), photos=("FFFFFF", "EEF0F5", photos))
 DISCS = [("FFE3EC", "FFB9D0", d_cakes), ("8C7CE0", "5A48B4", d_lids), ("8EDCC4", "4CAE96", d_granny), ("7CCCFA", "4488E2", d_courier),
          ("FFD877", "F8A638", d_bombers), ("A8E070", "5CB850", d_race), ("FFA88C", "EC6A8C", d_tower), ("7EA4FF", "4A56D4", d_pinball)]
 def icons(): return {n: (a, b, f().img()) for n, (a, b, f) in ALL.items()}

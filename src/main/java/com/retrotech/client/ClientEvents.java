@@ -21,6 +21,7 @@ public final class ClientEvents {
         Profile.tick();
         com.retrotech.client.os.WarmUp.tick();
         MusicPlayer.tick();
+        com.retrotech.client.phone.TaxiLink.tick();
         com.retrotech.client.os.apps.Events.tick();
         com.retrotech.client.phone.ClientCalls.tick();
     }

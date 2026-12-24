@@ -221,6 +221,7 @@ public final class Glass {
         if (appIcon == OsAtlas.APP_MAIL) return OsAtlas.GLASS_MAIL;
         if (appIcon == OsAtlas.APP_WEATHER) return OsAtlas.GLASS_WEATHER;
         if (appIcon == OsAtlas.APP_BANK) return OsAtlas.GLASS_BANK;
+        if (appIcon == OsAtlas.APP_TAXI) return OsAtlas.GLASS_TAXI;
         if (appIcon == OsAtlas.APP_STORE) return OsAtlas.GLASS_STORE;
         if (appIcon == OsAtlas.APP_PHONE) return OsAtlas.GLASS_PHONE;
         if (appIcon == OsAtlas.APP_MSGS) return OsAtlas.GLASS_MSGS;

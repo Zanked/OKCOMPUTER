@@ -36,6 +36,7 @@ final class PhoneOs {
     private final PhoneMusic music = new PhoneMusic();
     private final PhoneCalls calls = new PhoneCalls();
     private final PhoneBank bank = new PhoneBank();
+    private final PhoneTaxi taxi = new PhoneTaxi();
     private final PhoneMessages msgs = new PhoneMessages();
     private final PhoneNotes notes = new PhoneNotes();
     private final PhoneStore store;
@@ -103,6 +104,7 @@ final class PhoneOs {
             case "a:phone" -> calls;
             case "a:music" -> music;
             case "a:bank" -> bank;
+            case "a:taxi" -> taxi;
             case "a:msgs" -> msgs;
             case "a:notes" -> notes;
             case "a:store" -> store;

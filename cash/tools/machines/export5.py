@@ -33,13 +33,19 @@ def clip(q,y0=32.):
             f=[d[0],d[i],d[i+1],d[min(i+2,len(d)-1)]];out.append((np.array([v[:3] for v in f]),n,np.array([v[5] for v in f]),m,None if u is None else tuple(x for v in f for x in v[3:5])))
     return out
 WINB=lambda c:-19.55<=c[0]<=8.05 and 12.9<=c[1]<=56.55 and -2.1<=c[2]<=10.4
+def GOODS(q):
+    """Нарисованные товары: в автомате с настоящим товаром они не показываются."""
+    p=np.array(q[0]);k=KEEP.setdefault('v',{tuple(np.round(np.mean(np.array(z[0],float),0),2)) for z in _bare()});return -2.1<p[:,2].min() and p[:,2].max()<7.5 and p[:,0].max()<8.05 and p[:,0].min()>-19.55 and p[:,1].min()>12.9 and tuple(np.round(np.mean(p,0),2)) not in k
+KEEP={}
+def _bare():
+    o=mon3.bot,mon3.bag;mon3.bot=mon3.bag=lambda *a:None;Q=mon3.vend('sky').P['body']['q'];ex.mats();q=[r for z in Q for r in clip((np.array(z[0],float),None,np.ones(4),z[1],z[2]))];mon3.bot,mon3.bag=o;return q
 def write(path,vs,scale,a,dy=0.,shop_=False,cut=False):
     if cut:vs=[[r for q in v for r in clip(q)] for v in vs]
     q0=vs[0];nq=len(q0);assert all(len(v)==nq for v in vs),[len(v) for v in vs]
     for v in vs:assert max(np.abs(np.array(x[0])-np.array(y[0])).max() for x,y in zip(q0,v))<1e-6,path
     P_=np.array([q[0] for q in q0],float)*scale;P_[:,:,1]+=dy;b=bytearray(b'CAS2')+struct.pack('>iiii',len(vs),nq,*a.im.size)
     b+=P_.reshape(-1).astype('>f4').tobytes();b+=np.array([q[1] for q in q0],float).reshape(-1).astype('>f4').tobytes();b+=bytes([int(round(max(0,min(1,x))*255)) for q in q0 for x in q[2]])
-    b+=bytes([(1 if RK[q[3]][4]>0 or shop_ and WINB(np.mean(q[0],0)) else 0)|(2 if RK[q[3]][4]<0 else 0)|(8 if P_[i,:,1].mean()>1 else 0)|(16 if RK[q[3]][5] in MARK else 0) for i,q in enumerate(q0)])
+    b+=bytes([(1 if RK[q[3]][4]>0 or shop_ and WINB(np.mean(q[0],0)) else 0)|(2 if RK[q[3]][4]<0 else 0)|(8 if P_[i,:,1].mean()>1 else 0)|(16 if RK[q[3]][5] in MARK else 0)|(32 if shop_ and GOODS(q) else 0) for i,q in enumerate(q0)])
     for v in vs:
         col=[];uv=[]
         for q in v:
@@ -77,7 +83,11 @@ def display(n,k,fp_=.62,tp_=.42,gr=.5):
 if __name__=='__main__':
     OUT=sys.argv[1];RS=OUT+'/src/main/resources/';AS=RS+'assets/cash/';DT=RS+'data/cash/';ns='cash:';a=build();a.im.save('/tmp/m/atlas5.png')
     H=max(y+h for x,y,w,h in a.pos.values());print('высота атласа',H)
-    a.im=a.im.crop((0,0,1024,-(-(H+2)//16)*16))
+    H=-(-(H+2)//16)*16;a.im=a.im.crop((0,0,1024,H+16));ImageDraw.Draw(a.im).rectangle((0,H,1023,H+15),fill=(0,0,0,0))
+    for i,(c,g) in enumerate(mon3.glyphs().items()):                              # последняя полоса: знаки для ценников, клетка 11x11
+        for y,r in enumerate(g):
+            for x,v in enumerate(r):
+                if v=='#':a.im.putpixel((i*11+1+x,H+1+y),(255,255,255,255))
     os.makedirs(AS+'meshes',exist_ok=True);[os.remove(f) for f in glob.glob(AS+'meshes/*')]
     for n,vs in R.items():
         bl=n in('atm','vending');print(n,write(AS+f'meshes/{n}.bin',vs,1/32 if bl else IT[n][1]/32,a,0. if bl else .5,n=='vending',bl))

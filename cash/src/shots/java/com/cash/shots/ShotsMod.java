@@ -363,7 +363,7 @@ public class ShotsMod {
     }
 
     private void type(String s) {
-        for (char c : s.toCharArray()) wait(0.08, () -> mc.screen.keyPressed(c, 0, 0));
+        for (char c : s.toCharArray()) wait(0.08, () -> { mc.screen.keyPressed(c, 0, 0); if (mc.screen instanceof VendingScreen) mc.screen.charTyped(c, 0); });
     }
 
     /** Нажать мышью в точку экрана банкомата (его пиксели). */
@@ -383,64 +383,182 @@ public class ShotsMod {
     }
 
     // ------------------------------------------------------------------ автомат
+    private static int bagOf(ServerPlayer p, net.minecraft.world.item.Item it) {
+        int n = 0;
+        for (ItemStack s : p.getInventory().items) if (s.is(it)) n += s.getCount();
+        return n;
+    }
+
     private void vending() {
         server("stock", (lv, p) -> {
             p.getInventory().clearContent();
             p.getInventory().add(new ItemStack(Cash.BILL_20.get(), 9));
+            p.getInventory().add(new ItemStack(Items.HONEY_BOTTLE, 3));
         });
-        openVend(2, "vend_empty");
-        step("x", () -> mc.setScreen(null));
+        openVend(2, "vend_admin_empty");
+        tapV(5, "vend_admin_added");
+        step("hand", () -> mc.player.getInventory().selected = 1);
+        wait(0.4, () -> {});
+        tapV(6, "vend_admin_added2");
+        type("2");
+        step("dot", () -> { mc.screen.charTyped('.', 0); mc.screen.charTyped('5', 0); });
+        wait(0.3, () -> shot("vend_price"));
+        hover(VendingScreen.SAVE, "vend_save");
+        tapV(VendingScreen.SAVE, "vend_saved");
+        server("slots", (lv, p) -> {
+            var v = (VendingBlockEntity) lv.getBlockEntity(vend(2));
+            LOG.info("SHOTS slot 5 {} slot 6 {} for {} (expect cash:bill_20, minecraft:honey_bottle, 250)", v.shelf().stack(5), v.shelf().stack(6), v.shelf().at(6).price());
+            // старый мир: мест в сохранении не было
+            var tag = v.saveWithoutMetadata(lv.registryAccess());
+            for (var t : tag.getList("offers", 10)) ((net.minecraft.nbt.CompoundTag) t).remove("slot");
+            var old = new VendingBlockEntity(vend(2), lv.getBlockState(vend(2)));
+            old.loadWithComponents(tag, lv.registryAccess());
+            LOG.info("SHOTS old world: {} / {} / {} (expect 2 in slots 0 and 1)", old.offers().size(), old.shelf().stack(0), old.shelf().stack(1));
+        });
+        tapV(5, null);
+        tapV(VendingScreen.REMOVE, "vend_removed");
+        closeVend();
         server("goods", (lv, p) -> {
-            for (int j = 0; j < 4; j++) {
+            p.getInventory().clearContent();
+            p.getInventory().add(new ItemStack(Cash.BILL_20.get(), 9));
+            for (int j = 0; j < 5; j++) {
                 var v = (VendingBlockEntity) lv.getBlockEntity(vend(j));
-                ItemStack[] g = {new ItemStack(Cash.VENDING.get(4).get(), 2), new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.CAKE), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE), new ItemStack(Items.OAK_PLANKS, 16), new ItemStack(Items.HONEY_BOTTLE), new ItemStack(Items.COOKIE, 8), new ItemStack(Items.POTION),
-                        new ItemStack(Items.MELON_SLICE, 4), new ItemStack(Items.ENDER_PEARL)};
-                for (int i = 0; i < g.length; i++) v.add(g[i], i == 3 ? 99_999_999L : 125 + i * 60, new java.util.UUID(5, 5));
+                for (int k = 0; k < 16; k++) v.remove(k, new java.util.UUID(5, 5));
+                ItemStack boots = new ItemStack(Items.LEATHER_CHESTPLATE);
+                boots.set(net.minecraft.core.component.DataComponents.DYED_COLOR, new net.minecraft.world.item.component.DyedItemColor(0x3AA0E0, true));
+                ItemStack[] g = {new ItemStack(Items.APPLE), new ItemStack(Items.DIAMOND_SWORD), new ItemStack(Items.CAKE), new ItemStack(Items.ENCHANTED_GOLDEN_APPLE),
+                        new ItemStack(Items.OAK_PLANKS, 16), net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION, net.minecraft.world.item.alchemy.Potions.SWIFTNESS), new ItemStack(Items.COOKIE, 8), boots,
+                        new ItemStack(Items.GRASS_BLOCK, 4), new ItemStack(Items.SHIELD), new ItemStack(Items.CHEST), new ItemStack(Cash.BILL_100.get(), 40),
+                        new ItemStack(Cash.VENDING.get(4).get()), new ItemStack(Items.OAK_FENCE, 2), new ItemStack(Items.RED_STAINED_GLASS), new ItemStack(Cash.CARD_GOLD.get())};
+                for (int i = 0; i < (j == 4 ? 0 : 16); i++) if (i != 13 || j != 0) v.add(g[i], i == 3 ? 99_999_999L : i == 0 ? 75 : i == 4 ? 500 : 125 + i * 60, new java.util.UUID(5, 5), i);
             }
         });
+        view("goods_row", 5, -1.0, 180, 8, 1.2);
+        view("goods_near", 5 - 1.1, -2.7, 205, 8, 1);
+        view("goods_far", 4, 14, 180, 2, 1);
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        view("goods_night", 5, -1.0, 180, 8, 1.5);
+        server("day", (lv, p) -> lv.setDayTime(5000));
         openVend(3, "vend_goods");
-        step("buy", () -> PacketDistributor.sendToServer(new VendNet.Action(vend(3), VendNet.BUY_CASH, 1, 1)));
-        wait(0.6, () -> shot("vend_bought"));
-        step("x", () -> mc.setScreen(null));
-        server("other price", (lv, p) -> {
-            long had = com.cash.bank.AtmServer.wallet(p);
-            var v = ((VendingBlockEntity) lv.getBlockEntity(vend(3))).offers().get(4);
-            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 4, 1, VendNet.check(v.stack(), v.price() - 1)));
-            long same = com.cash.bank.AtmServer.wallet(p);
-            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 4, 1, VendNet.check(v.stack(), v.price())));
-            LOG.info("SHOTS old price takes {} (expect 0), right one {} of {}", had - same, same - com.cash.bank.AtmServer.wallet(p), v.price());
+        hover(5, "vend_hover");
+        hover(0, "vend_hover0");
+        hover(15, "vend_hover15");
+        hover(9, "vend_hover_shield");
+        tapV(5, "vend_pick");
+        tapV(VendingScreen.KEY + 1, "vend_plus");
+        hover(VendingScreen.CARD, "vend_card_label");
+        tapV(VendingScreen.CARD, "vend_no_card");
+        wait(1.6, () -> {});
+        step("double", () -> { clickV(VendingScreen.COIN); clickV(VendingScreen.COIN); });
+        wait(0.25, () -> shot("vend_pay"));
+        wait(0.2, () -> shot("vend_fall"));
+        wait(0.7, () -> shot("vend_tray"));
+        server("one purchase", (lv, p) -> LOG.info("SHOTS potions {} wallet {} (expect 2, 17150)", bagOf(p, Items.POTION), com.cash.bank.AtmServer.wallet(p)));
+        tapV(VendingScreen.TRAY, "vend_taken");
+        tapV(3, null);
+        tapV(VendingScreen.COIN, "vend_poor");
+        tapV(4, null);
+        tapV(VendingScreen.KEY + 3, "vend_four");
+        step("card", () -> {});
+        server("card", (lv, p) -> {
+            ItemStack c = new ItemStack(Cash.CARD_GOLD.get());
+            c.set(Cash.CARD_DATA.get(), new com.cash.bank.CardData(p.getUUID(), "Dev"));
+            p.getInventory().add(c);
+            com.cash.bank.VendServer.open(p, vend(3));
         });
-        for (int i = 0; i < 4; i++) {
-            int k = i;
-            int[] what = {2, 4, 6, 9};
-            tp("v", vend(k).getX() - o.getX(), vend(k).getZ() - o.getZ() + 2.4, 180, 14);
-            wait(0.7, () -> PacketDistributor.sendToServer(new VendNet.Action(vend(k), VendNet.BUY_CASH, what[k], k == 2 ? 3 : 1)));
-            wait(0.2, () -> shot("fall_a" + k));
-            wait(0.12, () -> shot("fall_b" + k));
-            wait(0.7, () -> shot("fall_c" + k));
-        }
-        openVend(0, null);
-        step("setup", () -> click((w() / 2.0 - 150 + 40) / w(), (h() / 2.0 - 100 + 188) / h(), 0));
-        wait(0.5, () -> shot("vend_setup"));
-        step("x", () -> mc.setScreen(null));
+        wait(0.6, () -> {});
+        step("by card", () -> clickV(VendingScreen.CARD));
+        wait(0.3, () -> shot("vend_card_in"));
+        wait(0.8, () -> shot("vend_many"));
+        server("card sum", (lv, p) -> LOG.info("SHOTS planks {} (expect 64)", bagOf(p, Items.OAK_PLANKS)));
+        closeVend();
+        // узкое окно и крупный интерфейс
+        step("scale", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
+        openVend(0, "vend_big_gui");
+        tapV(3, "vend_big_pick");
+        closeVend();
+        step("scale", () -> { mc.options.guiScale().set(2); mc.resizeDisplay(); });
+        // стена напротив и взгляд сбоку
+        server("wall", (lv, p) -> { for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++) lv.setBlock(vend(1).offset(x, y, 3), Blocks.STONE.defaultBlockState(), 3); });
+        openVend(1, "vend_wall");
+        closeVend();
+        server("no wall", (lv, p) -> { for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++) lv.setBlock(vend(1).offset(x, y, 3), Blocks.AIR.defaultBlockState(), 3); });
+        server("side", (lv, p) -> p.teleportTo(lv, vend(1).getX() + 2.2, o.getY(), vend(1).getZ() + 2.4, 140, 10));
+        wait(0.6, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(vend(1)), Direction.SOUTH, vend(1), false)));
+        until("side open", () -> mc.screen instanceof VendingScreen && com.cash.client.VendCamera.arrived(), 20, () -> {});
+        hover(12, "vend_side");
+        // сломали автомат, пока он открыт
+        server("break", (lv, p) -> lv.setBlock(vend(1), Blocks.AIR.defaultBlockState(), 3));
+        until("closed", () -> mc.screen == null, 10, () -> LOG.info("SHOTS broken machine closes the view"));
+        wait(0.8, () -> shot("vend_gone"));
+        server("behind", (lv, p) -> p.teleportTo(lv, vend(3).getX() + 0.5, o.getY(), vend(3).getZ() - 1.3, 0, 10));
+        wait(0.5, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(vend(3)), Direction.NORTH, vend(3), false)));
+        wait(0.8, () -> LOG.info("SHOTS vending behind opens {} (expect false)", mc.screen != null));
+        server("not admin", (lv, p) -> { p.teleportTo(lv, vend(4).getX() + 0.5, o.getY(), vend(4).getZ() + 2.4, 180, 10); lv.getServer().getPlayerList().deop(p.getGameProfile()); });
+        wait(0.6, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(vend(4)), Direction.SOUTH, vend(4), false)));
+        wait(0.8, () -> { LOG.info("SHOTS empty machine opens {}", mc.screen != null); shot("vend_nothing"); if (mc.screen != null) mc.screen.onClose(); });
+        wait(1, () -> {});
+        server("price", (lv, p) -> {
+            p.getInventory().add(new ItemStack(Cash.BILL_20.get(), 5));
+            p.teleportTo(lv, vend(3).getX() + 0.5, o.getY(), vend(3).getZ() + 2.4, 180, 10);
+            long had = com.cash.bank.AtmServer.wallet(p);
+            var v = ((VendingBlockEntity) lv.getBlockEntity(vend(3))).shelf().at(6);
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 6, 1, VendNet.check(v.stack(), v.price() - 1)));
+            long same = com.cash.bank.AtmServer.wallet(p);
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 6, 1, VendNet.check(v.stack(), v.price())));
+            LOG.info("SHOTS old price takes {} (expect 0), right one {} of {}", had - same, same - com.cash.bank.AtmServer.wallet(p), v.price());
+            // инвентарь полон: лишнее выпадает у лотка
+            for (var e : lv.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60))) e.discard();
+            p.getInventory().clearContent();
+            p.getInventory().setItem(0, new ItemStack(Cash.BILL_20.get(), 9));
+            for (int i = 1; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STICK, 64));
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 4, 1));
+            LOG.info("SHOTS full bag: planks {} on the ground {} (expect 16 in all with change)", bagOf(p, Items.OAK_PLANKS), count(lv));
+        });
+        wait(1.2, () -> {});
+    }
+
+    private double[] find(int what) {
+        double sx = 0, sy = 0;
+        int n = 0;
+        for (double y = 0; y < h(); y += 3) for (double x = 0; x < w(); x += 3) if (((VendingScreen) mc.screen).pick(x, y) == what) { sx += x; sy += y; n++; }
+        if (n == 0) throw new IllegalStateException("nothing to press: " + what);
+        return new double[]{sx / n, sy / n};
+    }
+
+    private void clickV(int what) { double[] p = find(what); click(p[0] / w(), p[1] / h(), 0); }
+
+    private void tapV(int what, String name) {
+        step("tapV " + what, () -> clickV(what));
+        wait(0.6, () -> { if (name != null) shot(name); });
+    }
+
+    private void hover(int what, String name) {
+        step("hover " + what, () -> { double[] p = find(what); cursor(p[0] / w(), p[1] / h()); });
+        wait(0.4, () -> shot(name));
+    }
+
+    private void closeVend() {
+        step("close", () -> { if (mc.screen != null) mc.screen.onClose(); });
+        until("closed", () -> mc.screen == null, 10, () -> {});
+        wait(0.4, () -> {});
     }
 
     private void openVend(int i, String name) {
         tp("vend", vend(i).getX() - o.getX(), vend(i).getZ() - o.getZ() + 2, 180, 10);
         wait(0.6, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(vend(i)), Direction.SOUTH, vend(i), false)));
-        until("vend open", () -> mc.screen instanceof VendingScreen, 20, () -> {});
-        wait(0.5, () -> { cursor(0.02, 0.02); if (name != null) shot(name); });
+        until("vend open", () -> mc.screen instanceof VendingScreen && com.cash.client.VendCamera.arrived(), 20, () -> {});
+        wait(0.5, () -> { cursor(0.02, 0.02); });
+        wait(0.2, () -> { if (name != null) shot(name); });
     }
 
-    /** Мир закрыли, пока товар падал: он обязан оказаться в мире. */
+    /** Мир закрыли сразу после покупки: купленное уже у игрока. */
     private void quitMidFall() {
         server("mid", (lv, p) -> {
-            for (var e : lv.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60))) e.discard();
-            p.teleportTo(lv, vend(1).getX() + 0.5, o.getY(), vend(1).getZ() + 3.5, 180, 0);
-            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(1), VendNet.BUY_CASH, 0, 2));
-            int before = count(lv);
-            Fx.finish();
-            LOG.info("SHOTS closing mid-fall: {} before, {} after (expect 0, 4)", before, count(lv));
+            p.getInventory().clearContent();
+            p.getInventory().add(new ItemStack(Cash.BILL_20.get(), 9));
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 0, 2));
+            LOG.info("SHOTS closing mid-fall: apples {} (expect 2)", bagOf(p, Items.APPLE));
         });
     }
 

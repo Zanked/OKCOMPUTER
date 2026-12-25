@@ -16,9 +16,14 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class AtmClientEvents {
     @SubscribeEvent
     public static void onAngles(ViewportEvent.ComputeCameraAngles event) {
-        if (!AtmCamera.active()) return;
-        float v = AtmCamera.value();
-        Vec3 p = event.getCamera().getPosition(), t = AtmCamera.target();
+        boolean vend = VendCamera.active();
+        if (!vend && !AtmCamera.active()) return;
+        float v = vend ? VendCamera.value() : AtmCamera.value();
+        if (vend) {                                                    // к автомату камера подъезжает сама, игрок стоит на месте
+            Vec3 at = event.getCamera().getPosition().lerp(VendCamera.eye(), v);
+            event.getCamera().setPosition(at.x, at.y, at.z);
+        }
+        Vec3 p = event.getCamera().getPosition(), t = vend ? VendCamera.target() : AtmCamera.target();
         double dx = t.x - p.x, dy = t.y - p.y, dz = t.z - p.z;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F;
         float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);
@@ -29,7 +34,9 @@ public final class AtmClientEvents {
 
     @SubscribeEvent
     public static void onFov(ViewportEvent.ComputeFov event) {
-        if (!AtmCamera.active() || !event.usedConfiguredFov()) return;
+        if (!event.usedConfiguredFov()) return;
+        if (VendCamera.active()) event.setFOV(Mth.lerp(VendCamera.value(), event.getFOV(), VendCamera.fov()));
+        if (!AtmCamera.active()) return;
         Vec3 p = event.getCamera().getPosition();
         double target = AtmCamera.fovFor(p.distanceTo(AtmCamera.target()));
         double fov = event.getFOV();
@@ -52,25 +59,29 @@ public final class AtmClientEvents {
 
     @SubscribeEvent
     public static void onHand(RenderHandEvent event) {
-        if (AtmCamera.active()) event.setCanceled(true);
+        if (AtmCamera.active() || VendCamera.active()) event.setCanceled(true);
     }
 
     @SubscribeEvent
     public static void onHud(RenderGuiEvent.Pre event) {
-        if (AtmCamera.active()) event.setCanceled(true);
+        if (AtmCamera.active() || VendCamera.active()) event.setCanceled(true);
     }
 
     /** Рамка выделения блока не мешает смотреть на экран. */
     @SubscribeEvent
     public static void onOutline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block event) {
-        if (AtmCamera.active()) event.setCanceled(true);
+        if (AtmCamera.active() || VendCamera.active()) event.setCanceled(true);
     }
 
     /** Если экран закрыли иначе, чем кнопкой (другой экран, выход в меню), камера всё равно возвращается. */
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
-        if (!AtmCamera.active() && !AtmCamera.closing()) return;
         Minecraft mc = Minecraft.getInstance();
+        if (VendCamera.active() || VendCamera.closing()) {
+            if (VendCamera.finished() || VendCamera.closing() && mc.level == null) VendCamera.reset();
+            else if (!(mc.screen instanceof VendingScreen)) VendCamera.close();
+        }
+        if (!AtmCamera.active() && !AtmCamera.closing()) return;
         if (!(mc.screen instanceof AtmScreen)) {
             if (AtmCamera.finished() || mc.level == null) AtmCamera.reset();
             else AtmCamera.close();

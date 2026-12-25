@@ -1,8 +1,6 @@
 package com.cash.bank;
 
 import com.cash.Cash;
-import java.util.ArrayList;
-import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -24,30 +22,12 @@ public final class VendNet {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(Cash.MODID, name));
     }
 
-    /** Сервер -> клиент: витрина и деньги игрока. balance = -1 — своей карты нет. */
-    public record State(BlockPos pos, List<ItemStack> items, List<Long> prices, long wallet, long balance, boolean admin, int result, long arg)
-            implements CustomPacketPayload {
+    /** Сервер -> клиент: деньги игрока и итог действия (сами товары клиент знает из блока). balance = -1 — своей карты нет. */
+    public record State(BlockPos pos, long wallet, long balance, boolean admin, int result, long arg) implements CustomPacketPayload {
         public static final Type<State> TYPE = id("vend_state");
-        public static final StreamCodec<RegistryFriendlyByteBuf, State> CODEC = StreamCodec.of((b, v) -> {
-            b.writeBlockPos(v.pos);
-            int n = Math.min(v.items.size(), 32);
-            b.writeVarInt(n);
-            for (int i = 0; i < n; i++) {
-                ItemStack.STREAM_CODEC.encode(b, v.items.get(i));
-                b.writeVarLong(v.prices.get(i));
-            }
-            b.writeVarLong(v.wallet); b.writeLong(v.balance); b.writeBoolean(v.admin); b.writeVarInt(v.result); b.writeVarLong(v.arg);
-        }, b -> {
-            BlockPos pos = b.readBlockPos();
-            int n = Math.min(b.readVarInt(), 32);
-            List<ItemStack> items = new ArrayList<>(n);
-            List<Long> prices = new ArrayList<>(n);
-            for (int i = 0; i < n; i++) {
-                items.add(ItemStack.STREAM_CODEC.decode(b));
-                prices.add(b.readVarLong());
-            }
-            return new State(pos, items, prices, b.readVarLong(), b.readLong(), b.readBoolean(), b.readVarInt(), b.readVarLong());
-        });
+        public static final StreamCodec<FriendlyByteBuf, State> CODEC = StreamCodec.of((b, v) -> {
+            b.writeBlockPos(v.pos); b.writeVarLong(v.wallet); b.writeLong(v.balance); b.writeBoolean(v.admin); b.writeVarInt(v.result); b.writeVarLong(v.arg);
+        }, b -> new State(b.readBlockPos(), b.readVarLong(), b.readLong(), b.readBoolean(), b.readVarInt(), b.readVarLong()));
         @Override public Type<State> type() { return TYPE; }
     }
 
@@ -56,7 +36,7 @@ public final class VendNet {
         return price * 1_000_003L + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(s.getItem()) * 131L + s.getCount() + 1;
     }
 
-    /** Клиент -> сервер: действие. index — товар, n — количество или цена в центах, check — отпечаток товара (0 — без проверки). */
+    /** Клиент -> сервер: действие. index — место на витрине, n — количество или цена в центах, check — отпечаток товара (0 — без проверки). */
     public record Action(BlockPos pos, int kind, int index, long n, long check) implements CustomPacketPayload {
         public Action(BlockPos pos, int kind, int index, long n) {
             this(pos, kind, index, n, 0);

@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 
 /** Купленные товары, которые прямо сейчас падают за стеклом автоматов (видят все рядом). Обычно список пуст. */
 public final class VendFx {
-    /** Сколько секунд товар падает; столько же сервер ждёт, прежде чем выкатить его из лотка. */
+    /** Сколько секунд товар падает; потом он лежит в лотке. */
     public static final float FALL = 0.45F, GAP = 0.09F;
 
     record Fall(BlockPos pos, ItemStack stack, int index, int count, long at) {}

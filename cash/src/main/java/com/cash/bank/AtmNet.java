@@ -75,7 +75,7 @@ public final class AtmNet {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("3");
+        PayloadRegistrar r = event.registrar("4");
         r.playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.open(p.pos())));
         r.playToClient(State.TYPE, State.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.state(p)));
         r.playToClient(History.TYPE, History.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.history(p.entries())));

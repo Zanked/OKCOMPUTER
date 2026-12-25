@@ -1,5 +1,6 @@
 package com.retrotech.shop;
 
+import com.retrotech.money.Dollars;
 import java.util.List;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
@@ -7,13 +8,25 @@ import net.minecraft.world.item.Items;
 /** Товары доставки еды и магазина инструментов. Один и тот же список на клиенте и сервере: сервер считает цену сам. */
 public final class Catalog {
     /** Валюты по возрастанию ценности. */
-    public static final List<Item> CURRENCIES = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND);
-    public static final int IRON = 0, GOLD = 1, EMERALD = 2, DIAMOND = 3;
+    public static final List<Item> CURRENCIES = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.EMERALD, Items.DIAMOND, Items.AIR);
+    /** DOLLARS — не предмет: с модом на деньги все цены в центах и валюта у всех товаров одна. */
+    public static final int IRON = 0, GOLD = 1, EMERALD = 2, DIAMOND = 3, DOLLARS = 4;
 
     /** @param key   ключ названия: os.retrotech.item.&lt;key&gt;
      *  @param count сколько штук приходит за одну покупку
      *  @param price цена в единицах валюты {@code currency} */
-    public record Entry(int id, String key, Item item, int count, int price, int currency) {}
+    public record Entry(int id, String key, Item item, int count, int price, int currency) {
+        /** Цена сейчас: в слитках и камнях или, с модом на деньги, в центах. */
+        @Override
+        public int price() {
+            return Dollars.on() ? Prices.cents(key, price, currency) : price;
+        }
+
+        @Override
+        public int currency() {
+            return Dollars.on() ? DOLLARS : currency;
+        }
+    }
 
     public record Category(String key, int[] entries) {}
 

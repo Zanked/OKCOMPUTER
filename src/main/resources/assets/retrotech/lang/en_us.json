@@ -1643,5 +1643,22 @@
   "os.retrotech.wall.g_rose": "Rose",
   "os.retrotech.wall.g_mint": "Mint",
   "os.retrotech.wall.g_amber": "Amber",
-  "os.retrotech.wall.g_graphite": "Graphite"
+  "os.retrotech.wall.g_graphite": "Graphite",
+  "os.retrotech.shop.food.sub.usd": "Fresh, just $29.99",
+  "os.retrotech.store.sub.bank.usd": "Dollars on a card",
+  "os.retrotech.bank.brand.usd": "COIN BANK",
+  "os.retrotech.bank.card_kind.usd": "Same account as the ATM",
+  "os.retrotech.bank.empty.usd": "No transactions yet. Deposit some cash to start.",
+  "os.retrotech.bank.s.deposit.usd": "Cash",
+  "os.retrotech.bank.min_savings.usd": "Interest starts at $10",
+  "os.retrotech.bank.r.no_items.usd": "You have no cash",
+  "os.retrotech.bank.t.shop.usd": "Purchase",
+  "os.retrotech.bank.s.withdraw.usd": "In cash",
+  "os.retrotech.shop.note1.usd": "Your account first,",
+  "os.retrotech.shop.note2.usd": "then cash",
+  "os.retrotech.bank.r.limit.usd": "Too much or too often",
+  "os.retrotech.bank.t.sale": "Sale",
+  "os.retrotech.shop.card": "Account",
+  "os.retrotech.shop.cash": "Cash",
+  "msg.retrotech.bank.old": "The bank now uses dollars. %s emeralds from your old account are in your inventory."
 }

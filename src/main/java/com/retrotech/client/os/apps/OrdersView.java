@@ -203,6 +203,10 @@ final class OrdersView {
                     int[] r = tipRect(k);
                     boolean over = in(r[0], r[1], r[2], r[3], mx, my);
                     pill(g, r[0], r[1], r[2], r[3], over ? Theme.ACCENT_SOFT : Theme.CONTROL);
+                    if (com.retrotech.money.Dollars.on()) {
+                        textCentered(g, com.retrotech.money.Dollars.text(com.retrotech.money.Dollars.TIPS[k]), r[0] + r[2] / 2, r[1] + 3, Theme.TEXT, true, 36);
+                        continue;
+                    }
                     sprite(g, Ui.currency(k), r[0] + 8, r[1] + 2);
                     text(g, "+1", r[0] + 20, r[1] + 3, Theme.TEXT, true, 20);
                 }

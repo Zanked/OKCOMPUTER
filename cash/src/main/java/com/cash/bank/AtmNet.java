@@ -63,7 +63,7 @@ public final class AtmNet {
             b.writeVarInt(n);
             for (int i = 0; i < n; i++) {
                 Bank.Entry e = v.entries.get(i);
-                b.writeVarInt(e.kind()); b.writeVarLong(e.cents()); b.writeUtf(e.other(), 32); b.writeVarLong(e.time());
+                b.writeVarInt(e.kind()); b.writeVarLong(e.cents()); b.writeUtf(Bank.cut(e.other(), Bank.NOTE_MAX), 32); b.writeVarLong(e.time());
             }
         }, b -> {
             int n = Math.min(b.readVarInt(), Bank.LOG_MAX);
@@ -75,7 +75,7 @@ public final class AtmNet {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("2");
+        PayloadRegistrar r = event.registrar("5");
         r.playToClient(Open.TYPE, Open.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.open(p.pos())));
         r.playToClient(State.TYPE, State.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.state(p)));
         r.playToClient(History.TYPE, History.CODEC, (p, ctx) -> ctx.enqueueWork(() -> com.cash.client.ClientHooks.history(p.entries())));

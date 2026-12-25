@@ -32,9 +32,9 @@ public final class ClientApps {
             for (AppData.Txn t : b.txns()) {
                 if (t.id() <= bankSeen) break;
                 if (t.kind() == AppData.RECEIVE)
-                    notifyApp("bank", OsDraw.tr("os.retrotech.bank.n.in_title", "+" + t.amount()), OsDraw.tr("os.retrotech.bank.n.in", t.otherName()));
+                    notifyApp("bank", OsDraw.tr("os.retrotech.bank.n.in_title", "+" + sum(t.amount())), OsDraw.tr("os.retrotech.bank.n.in", t.otherName()));
                 else if (t.kind() == AppData.INTEREST)
-                    notifyApp("bank", OsDraw.tr("os.retrotech.bank.n.int_title", "+" + t.amount()), OsDraw.tr("os.retrotech.bank.n.int"));
+                    notifyApp("bank", OsDraw.tr("os.retrotech.bank.n.int_title", "+" + sum(t.amount())), OsDraw.tr("os.retrotech.bank.n.int"));
             }
         }
         for (AppData.Txn t : b.txns()) maxSeen = Math.max(maxSeen, t.id());
@@ -49,7 +49,19 @@ public final class ClientApps {
         bankVersion++;
     }
 
+    private static String sum(long n) {
+        return com.retrotech.money.Dollars.on() ? com.retrotech.money.Dollars.text(n) : Long.toString(n);
+    }
+
+    private static long bankAsked;
+
+    /** Счёт. С модом на деньги он меняется и мимо компьютера (банкомат, такси, автомат), поэтому, пока на него смотрят, обновляется сам. */
     public static AppData.Bank bank() {
+        long now = System.currentTimeMillis();
+        if (now - bankAsked > 3000 && com.retrotech.money.Dollars.on()) {
+            bankAsked = now;
+            bankOp(AppData.B_SYNC, 0, null, "", BlockPos.ZERO);
+        }
         return bank;
     }
 

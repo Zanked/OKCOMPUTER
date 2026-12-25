@@ -172,7 +172,14 @@ public final class ModNetwork {
             return;
         }
         boolean free = player.getAbilities().instabuild;
-        if (!free) {
+        if (!free && com.retrotech.money.Dollars.on()) {
+            if (!com.retrotech.money.Dollars.pay(player, cost[Catalog.DOLLARS], what(l))) {
+                PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.POOR));
+                return;
+            }
+            player.containerMenu.broadcastChanges();
+            com.retrotech.apps.AppsNet.bankSync(player, -1, -1);
+        } else if (!free) {
             // изумрудов в инвентаре не хватает — остаток списывается с карты банка «Изумруд»
             com.retrotech.apps.BankStore bank = com.retrotech.apps.BankStore.get(player.server);
             int fromCard = 0;
@@ -204,6 +211,13 @@ public final class ModNetwork {
         deliveries.place(player, lines, free ? new int[cost.length] : cost, p.pos());
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
         PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.OK));
+    }
+
+    /** Подпись покупки для истории счёта: «Хлеб ×4 +2». */
+    private static String what(List<Integer> l) {
+        Catalog.Entry e = Catalog.get(l.get(0));
+        int n = e.count() * l.get(1);
+        return e.item().getDescription().getString() + (n > 1 ? " \u00d7" + n : "") + (l.size() > 2 ? " +" + (l.size() / 2 - 1) : "");
     }
 
     private static void onOrderAction(OrderAction p, IPayloadContext ctx) {

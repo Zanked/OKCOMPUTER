@@ -245,6 +245,8 @@ public final class AppsNet {
     private static void onBank(BankOpP p, IPayloadContext ctx) {
         if (!(ctx.player() instanceof ServerPlayer sp)) return;
         BankStore bank = BankStore.get(sp.server);
+        int old = bank.returnOld(sp);
+        if (old > 0) sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.retrotech.bank.old", old), false);
         int res = switch (p.op()) {
             case BankOpP.SYNC -> -1;
             case BankOpP.DEPOSIT -> nearComputer(sp, p.pos()) ? bank.deposit(sp, p.amount()) : AppData.FAR;

@@ -69,7 +69,24 @@ public final class OsDraw {
         return TEXTURES.computeIfAbsent(name, n -> ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "textures/gui/os/" + n + ".png"));
     }
 
+    /** Подписи, у которых с модом на деньги есть второй вариант — про доллары (ключ с хвостом .usd). */
+    private static final java.util.Set<String> USD = java.util.Set.of(
+            "os.retrotech.shop.food.sub",
+            "os.retrotech.store.sub.bank",
+            "os.retrotech.bank.brand",
+            "os.retrotech.bank.card_kind",
+            "os.retrotech.bank.empty",
+            "os.retrotech.bank.s.deposit",
+            "os.retrotech.bank.min_savings",
+            "os.retrotech.bank.r.no_items",
+            "os.retrotech.bank.t.shop",
+            "os.retrotech.bank.s.withdraw",
+            "os.retrotech.shop.note1",
+            "os.retrotech.shop.note2",
+            "os.retrotech.bank.r.limit");
+
     public static String tr(String key, Object... args) {
+        if (USD.contains(key) && com.retrotech.money.Dollars.on()) key += ".usd";
         if (args.length > 0 || !net.minecraft.client.Minecraft.getInstance().isSameThread()) return I18n.get(key, args);
         checkLanguage();
         String hit = LABELS.get(key);

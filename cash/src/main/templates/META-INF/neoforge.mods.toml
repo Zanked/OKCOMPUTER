@@ -59,6 +59,9 @@ Bills with villagers, coins, bank cards, ATMs with real accounts and drink vendi
 #file="META-INF/accesstransformer.cfg"
 
 # A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
+[[mixins]]
+config="cash.mixins.json"
+
 [[dependencies.${mod_id}]] #optional
     # the modid of the dependency
     modId="neoforge" #mandatory

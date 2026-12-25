@@ -786,10 +786,11 @@ final class PhoneHome {
             }
             for (int i = 0; i < 10; i++) fill(g, x + 22 + i, y + i * 2 + 3, 8, 2, 0x10FFFFFF);
         }
-        item(g, EMERALD, x + 5, y + 5, 12);
+        if (com.retrotech.money.Dollars.on()) com.retrotech.client.os.Ui.coin(g, x + 7, y + 7);
+        else item(g, EMERALD, x + 5, y + 5, 12);
         text(g, tr("os.retrotech.bank.ph.balance"), x + 5, y + 20, 0xCCFFFFFF, false, w - 10);
         AppData.Bank b = ClientApps.bank();
-        String bal = ClientApps.bankSynced() ? String.valueOf(b.balance()) : "…";
+        String bal = !ClientApps.bankSynced() ? "…" : com.retrotech.money.Dollars.on() ? com.retrotech.money.Dollars.tight(b.balance()) : String.valueOf(b.balance());
         int scale = width(bal, true) * 2 <= w - 10 ? 2 : 1;
         textBig(g, bal, x + 5, y + (scale == 2 ? 30 : 33), WHITE, scale, true, w - 10);
         text(g, "•••• " + String.format(java.util.Locale.ROOT, "%04d", b.card() % 10000), x + 5, y + h - 11, 0xD9FFFFFF, false, w - 10);

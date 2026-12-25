@@ -1,6 +1,8 @@
 package com.cash.client.mesh;
 
 import com.cash.Cash;
+import com.cash.block.Shelf;
+import com.cash.block.VendingBlockEntity;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -19,6 +21,7 @@ import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.client.resources.model.ModelBaker;
 import net.minecraft.client.resources.model.ModelState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.GsonHelper;
@@ -26,9 +29,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.model.data.ModelData;
+import net.neoforged.neoforge.client.model.data.ModelProperty;
 import net.neoforged.neoforge.client.model.geometry.IGeometryBakingContext;
 import net.neoforged.neoforge.client.model.geometry.IGeometryLoader;
 import net.neoforged.neoforge.client.model.geometry.IUnbakedGeometry;
@@ -60,7 +65,19 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         Matrix4f turn = state.getRotation().getMatrix();
         ItemTransforms tr = context.getTransforms();
         CashMesh m = CashMesh.get(mesh);
-        if (half != null) return new Baked(quads(m, turn, tex, screen, false), quads(m, turn, tex, screen, true), dust, tr, ItemOverrides.EMPTY);
+        if (half != null) {
+            List<BakedQuad> all = quads(m, turn, tex, screen, false), glass = quads(m, turn, tex, screen, true);
+            if (!mesh.equals("vending")) return new Baked(all, glass, dust, tr, ItemOverrides.EMPTY);
+            List<BakedQuad> bare = new ArrayList<>();
+            boolean upper = half.equals("upper");
+            for (int q = 0, i = 0; q < m.count; q++) {                       // те же грани в том же порядке, но без нарисованных товаров
+                int f = m.flags[q];
+                if ((f & CashMesh.GLASS) != 0 || (f & CashMesh.UPPER) != 0 != upper) continue;
+                if ((f & CashMesh.GOODS) == 0) bare.add(all.get(i));
+                i++;
+            }
+            return new Vending(all, bare, glass, dust, tr, upper, turn, tex);
+        }
         if (many == null) return new Baked(quads(m, turn, tex, screen, false), List.of(), dust, tr, ItemOverrides.EMPTY);
         BakedModel pack = new Baked(quads(CashMesh.get(many), turn, tex, screen, false), List.of(), dust, tr, ItemOverrides.EMPTY);
         return new Baked(quads(m, turn, tex, screen, false), List.of(), dust, tr, new ItemOverrides() {
@@ -109,7 +126,55 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
         return out;
     }
 
-    private static final class Baked implements BakedModel {
+    /** Автомат, на полках которого — настоящий товар админа; пока товаров нет, видны нарисованные. */
+    private static final class Vending extends Baked {
+        private static final ModelProperty<Shelf> SHELF = new ModelProperty<>();
+        private record Ready(Vending by, List<BakedQuad> quads, List<BakedQuad> glass) {}
+
+        private final List<BakedQuad> bare;
+        private final boolean upper;
+        private final Matrix4f turn;
+        private final TextureAtlasSprite tex;
+
+        Vending(List<BakedQuad> all, List<BakedQuad> bare, List<BakedQuad> glass, TextureAtlasSprite dust, ItemTransforms tr, boolean upper, Matrix4f turn, TextureAtlasSprite tex) {
+            super(all, glass, dust, tr, ItemOverrides.EMPTY);
+            this.bare = List.copyOf(bare);
+            this.upper = upper;
+            this.turn = new Matrix4f(turn);
+            this.tex = tex;
+        }
+
+        /** Товары хранит нижний блок; верхний спрашивает у него. */
+        @Override
+        public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
+            if (!(level.getBlockEntity(upper ? pos.below() : pos) instanceof VendingBlockEntity v)) return data;
+            Shelf s = v.shelf();
+            return s.isEmpty() && !v.bare ? data : data.derive().with(SHELF, s).build();
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType type) {
+            Shelf s = side == null ? data.get(SHELF) : null;
+            boolean clear = type == RenderType.translucent();
+            if (s == null || clear && s.isEmpty()) return super.getQuads(state, side, random, data, type);
+            if (s.isEmpty()) return bare;
+            Ready r = (upper ? s.upper : s.lower) instanceof Ready had && had.by == this ? had : null;
+            if (r == null) {
+                Object seen = s.pieces;
+                List<BakedQuad> out = new ArrayList<>(bare), glass = new ArrayList<>(Goods.baked(s, turn, tex, upper, true));
+                out.addAll(Goods.baked(s, turn, tex, upper, false));
+                glass.addAll(super.getQuads(state, null, random, data, type == null ? null : RenderType.translucent()));
+                r = new Ready(this, List.copyOf(out), List.copyOf(glass));
+                if (seen == null || seen == s.pieces) {                      // пока считали, товары могли переснять
+                    if (upper) s.upper = r;
+                    else s.lower = r;
+                }
+            }
+            return clear ? r.glass : r.quads;
+        }
+    }
+
+    private static class Baked implements BakedModel {
         private static final ChunkRenderTypeSet SOLID = ChunkRenderTypeSet.of(RenderType.cutout());
         private static final ChunkRenderTypeSet BOTH = ChunkRenderTypeSet.of(RenderType.cutout(), RenderType.translucent());
         private static final List<RenderType> ITEM = List.of(Sheets.cutoutBlockSheet());

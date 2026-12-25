@@ -150,13 +150,32 @@ public final class Ui {
 
     /** Значок валюты 9x9 и число справа. Возвращает ширину. */
     public static int price(GuiGraphics g, int amount, int currency, int x, int y, int color, boolean bold) {
+        if (currency == com.retrotech.shop.Catalog.DOLLARS) return text(g, com.retrotech.money.Dollars.text(amount), x, y + 1, color, bold, 90);
         sprite(g, currency(currency), x, y);
         String n = amount > 999 ? "999+" : String.valueOf(amount);
         return 11 + text(g, n, x + 11, y + 1, color, bold, 60);
     }
 
     public static int priceWidth(int amount, boolean bold) {
+        if (com.retrotech.money.Dollars.on()) return width(com.retrotech.money.Dollars.text(amount), bold);
         return 11 + width(amount > 999 ? "999+" : String.valueOf(amount), bold);
+    }
+
+    /** Крупная сумма: если не влезает, шрифт становится на ступень меньше. Возвращает ширину. */
+    public static int sum(GuiGraphics g, String s, int x, int y, int color, int scale, boolean bold, int maxPx) {
+        int k = scale;
+        while (k > 1 && width(s, bold) * k + 1 > maxPx) k--;
+        return textBig(g, s, x, y + (scale - k) * 4, color, k, bold, maxPx);
+    }
+
+    /** Знак денег: изумруд или, с модом на деньги, зелёный значок доллара. Место 9x9. */
+    public static void coin(GuiGraphics g, int x, int y) {
+        if (!com.retrotech.money.Dollars.on()) {
+            sprite(g, currency(2), x, y);
+            return;
+        }
+        rect(g, x - 1, y - 1, 11, 11, 3, 0xFF10B26C);
+        textCentered(g, "$", x + 5, y + 1, 0xFFFFFFFF, true, 11);
     }
 
     public static Sprite currency(int k) {

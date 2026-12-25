@@ -2,6 +2,7 @@ package com.retrotech.apps;
 
 import com.retrotech.apps.AppData.Txn;
 import com.retrotech.chat.Chats;
+import com.retrotech.money.Dollars;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -25,6 +26,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * Банк «Изумруд» (хранится вместе с миром). Валюта — изумруды: внести из инвентаря, снять обратно, перевести
  * другому игроку, отложить в копилку под процент. Переводы идут несколько секунд со стадиями
  * «отправлен → в пути → зачислен». Всё считает сервер; клиент только показывает.
+ * С модом на деньги счёт общий с банкоматом ({@link Dollars}), здесь остаётся только копилка.
  */
 public final class BankStore extends SavedData {
     private static final String NAME = "retrotech_bank";
@@ -35,6 +37,8 @@ public final class BankStore extends SavedData {
 
     static final class Account {
         long balance, savings, earned, since, lastDay, nextTxn = 1;
+        /** Копилка в центах — когда стоит мод на деньги (сам счёт тогда общий с банкоматом). */
+        long centsSaved, centsEarned;
         int card;
         final ArrayDeque<Txn> txns = new ArrayDeque<>();
     }
@@ -70,6 +74,8 @@ public final class BankStore extends SavedData {
             a.balance = Math.max(0, t.getLong("Balance"));
             a.savings = Math.max(0, t.getLong("Savings"));
             a.earned = t.getLong("Earned");
+            a.centsSaved = Math.max(0, t.getLong("CentsSaved"));
+            a.centsEarned = t.getLong("CentsEarned");
             a.since = t.getLong("Since");
             a.lastDay = t.getLong("LastDay");
             a.nextTxn = Math.max(1, t.getLong("NextTxn"));
@@ -107,6 +113,8 @@ public final class BankStore extends SavedData {
             t.putLong("Balance", a.balance);
             t.putLong("Savings", a.savings);
             t.putLong("Earned", a.earned);
+            t.putLong("CentsSaved", a.centsSaved);
+            t.putLong("CentsEarned", a.centsEarned);
             t.putLong("Since", a.since);
             t.putLong("LastDay", a.lastDay);
             t.putLong("NextTxn", a.nextTxn);
@@ -162,16 +170,28 @@ public final class BankStore extends SavedData {
             accounts.put(id, a);
             setDirty();
         }
-        interest(s, a);
+        interest(s, id, a);
         return a;
     }
 
     /** Проценты копилки за прошедшие игровые дни (не больше чем за неделю разом). */
-    private void interest(MinecraftServer s, Account a) {
+    private void interest(MinecraftServer s, UUID id, Account a) {
         long today = day(s);
         if (a.lastDay >= today) return;
         long days = Math.min(7, today - a.lastDay);
         long total = 0;
+        if (Dollars.on()) {
+            for (int i = 0; i < days && a.centsSaved >= AppData.interestFrom(); i++) {
+                long add = Math.max(1, Math.min(AppData.interestCap(), a.centsSaved * AppData.INTEREST_PCT / 100));
+                a.centsSaved += add;
+                total += add;
+            }
+            a.lastDay = today;
+            a.centsEarned += total;
+            if (total > 0) Dollars.interest(s, id, total);
+            setDirty();
+            return;
+        }
         for (int i = 0; i < days; i++) {
             if (a.savings < 10) break;
             long add = Math.max(1, Math.min(AppData.INTEREST_CAP, a.savings * AppData.INTEREST_PCT / 100));
@@ -209,6 +229,7 @@ public final class BankStore extends SavedData {
 
     public AppData.Bank view(MinecraftServer s, UUID id) {
         Account a = account(s, id);
+        if (Dollars.on()) return new AppData.Bank(Dollars.balance(s, id), a.centsSaved, a.centsEarned, a.card, a.since, day(s), Dollars.history(s, id));
         List<Txn> l = new ArrayList<>(Math.min(40, a.txns.size()));
         for (Txn t : a.txns) {
             if (l.size() >= 40) break;
@@ -229,6 +250,7 @@ public final class BankStore extends SavedData {
     /** Внести изумруды из инвентаря (amount ≤ 0 — все). */
     public int deposit(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
+        if (Dollars.on()) return sound(p, Dollars.deposit(p, amount), SoundEvents.EXPERIENCE_ORB_PICKUP, 1.4F);
         var inv = p.getInventory();
         int have = inv.countItem(Items.EMERALD);
         if (have <= 0) return AppData.NO_ITEMS;
@@ -246,6 +268,7 @@ public final class BankStore extends SavedData {
     /** Снять изумруды в инвентарь (что не влезло — падает рядом). */
     public int withdraw(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
+        if (Dollars.on()) return sound(p, Dollars.withdraw(p, amount), SoundEvents.ITEM_PICKUP, 1.1F);
         Account a = account(p.server, p.getUUID());
         if (amount <= 0 || amount > a.balance) return AppData.POOR;
         if (amount > 64L * 36) return AppData.LIMIT;
@@ -269,6 +292,15 @@ public final class BankStore extends SavedData {
         if (to.equals(p.getUUID())) return AppData.SELF;
         Chats chats = Chats.get(p.server);
         if (!chats.known(to)) return AppData.NO_PLAYER;
+        if (Dollars.on()) {
+            int r = Dollars.send(p, to, chats.name(to), amount);
+            ServerPlayer rp = r == AppData.OK ? p.server.getPlayerList().getPlayer(to) : null;
+            if (rp != null) {
+                rp.level().playSound(null, rp.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.4F, 1.6F);
+                AppsNet.bankSync(rp, -1, -1);
+            }
+            return r;
+        }
         Account a = account(p.server, p.getUUID());
         if (amount <= 0 || amount > a.balance) return AppData.POOR;
         if (amount > MAX_SEND) return AppData.LIMIT;
@@ -290,9 +322,48 @@ public final class BankStore extends SavedData {
         return AppData.OK;
     }
 
+    private static int sound(ServerPlayer p, int result, net.minecraft.sounds.SoundEvent ev, float pitch) {
+        if (result == AppData.OK) {
+            p.containerMenu.broadcastChanges();
+            p.level().playSound(null, p.blockPosition(), ev, SoundSource.PLAYERS, 0.4F, pitch);
+        }
+        return result;
+    }
+
+    /**
+     * Старый счёт в изумрудах: с модом на деньги банк считает в долларах, поэтому изумруды возвращаются игроку в свободные
+     * ячейки. Что не влезло, ждёт на счёте до следующего раза. Возвращает, сколько отдано.
+     */
+    public int returnOld(ServerPlayer p) {
+        Account a = Dollars.on() ? accounts.get(p.getUUID()) : null;
+        if (a == null || a.balance + a.savings <= 0) return 0;
+        int gave = 0;
+        while (a.balance + a.savings > 0) {
+            int n = (int) Math.min(64, a.balance + a.savings);
+            ItemStack st = new ItemStack(Items.EMERALD, n);
+            if (p.getInventory().getFreeSlot() < 0) break;             // только в пустую ячейку: ничего не падает на землю
+            p.getInventory().add(st);
+            long fromBalance = Math.min(a.balance, n);
+            a.balance -= fromBalance;
+            a.savings -= n - fromBalance;
+            gave += n;
+        }
+        if (gave > 0) {
+            setDirty();
+            p.containerMenu.broadcastChanges();
+        }
+        return gave;
+    }
+
     public int toSavings(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
         Account a = account(p.server, p.getUUID());
+        if (Dollars.on()) {
+            if (!Dollars.toSavings(p, amount)) return AppData.POOR;
+            a.centsSaved += amount;
+            setDirty();
+            return AppData.OK;
+        }
         if (amount <= 0 || amount > a.balance) return AppData.POOR;
         a.balance -= amount;
         a.savings += amount;
@@ -303,6 +374,12 @@ public final class BankStore extends SavedData {
     public int fromSavings(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
         Account a = account(p.server, p.getUUID());
+        if (Dollars.on()) {
+            if (amount <= 0 || amount > a.centsSaved || !Dollars.fromSavings(p, amount)) return AppData.POOR;
+            a.centsSaved -= amount;
+            setDirty();
+            return AppData.OK;
+        }
         if (amount <= 0 || amount > a.savings) return AppData.POOR;
         a.savings -= amount;
         a.balance += amount;

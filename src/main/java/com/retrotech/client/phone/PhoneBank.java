@@ -8,6 +8,7 @@ import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.Sprite;
 import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.gen.OsAtlas;
+import com.retrotech.money.Dollars;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -54,6 +55,22 @@ final class PhoneBank implements PhoneApp {
     @Override
     public boolean wantsText() {
         return page == Page.AMOUNT;
+    }
+
+    private static boolean usd() {
+        return Dollars.on();
+    }
+
+    private static String sum(long n) {
+        return usd() ? Dollars.text(n) : String.valueOf(n);
+    }
+
+    private long typed() {
+        return amount.length() == 0 ? 0 : usd() ? Dollars.parse(amount.toString()) : Long.parseLong(amount.toString());
+    }
+
+    private static void gem(GuiGraphics g, int x, int y) {
+        if (!usd()) item(g, EMERALD, x, y, 12);
     }
 
     private void go(Page p) {
@@ -156,11 +173,12 @@ final class PhoneBank implements PhoneApp {
         // косой блик
         for (int i = 0; i < 14; i++) fill(g, x + 40 + i * 2 - (i), y + i * 2 + 4, 10, 2, 0x10FFFFFF);
         text(g, tr("os.retrotech.bank.brand"), x + 7, y + 6, Theme.WHITE, true, w - 30);
-        item(g, EMERALD, x + w - 19, y + 4, 12);
+        if (usd()) com.retrotech.client.os.Ui.coin(g, x + w - 17, y + 6);
+        else item(g, EMERALD, x + w - 19, y + 4, 12);
         text(g, tr("os.retrotech.bank.ph.balance"), x + 7, y + 20, 0xCCFFFFFF, false, w - 14);
-        String bal = ClientApps.bankSynced() ? String.valueOf(b.balance()) : "…";
-        int bw = textBig(g, bal, x + 7, y + 30, Theme.WHITE, 2, true, w - 30);
-        item(g, EMERALD, x + 7 + bw + 3, y + 31, 12);
+        String bal = ClientApps.bankSynced() ? sum(b.balance()) : "…";
+        int bw = com.retrotech.client.os.Ui.sum(g, bal, x + 7, y + 30, Theme.WHITE, 2, true, w - (usd() ? 12 : 30));
+        gem(g, x + 7 + bw + 3, y + 31);
         text(g, "•••• " + String.format(java.util.Locale.ROOT, "%04d", b.card() % 10000), x + 7, y + h - 11, 0xD9FFFFFF, false, w - 14);
     }
 
@@ -178,13 +196,13 @@ final class PhoneBank implements PhoneApp {
     }
 
     private void txn(GuiGraphics g, int y, AppData.Txn t, boolean sep) {
-        boolean plus = t.kind() == AppData.DEPOSIT || t.kind() == AppData.RECEIVE || t.kind() == AppData.INTEREST || t.kind() == AppData.FROM_SAVINGS;
+        boolean plus = t.kind() == AppData.DEPOSIT || t.kind() == AppData.RECEIVE || t.kind() == AppData.INTEREST || t.kind() == AppData.FROM_SAVINGS || t.kind() == AppData.SALE;
         Sprite icon = switch (t.kind()) {
             case AppData.DEPOSIT -> OsAtlas.G_IN;
             case AppData.WITHDRAW -> OsAtlas.G_OUT;
             case AppData.SEND, AppData.RECEIVE -> OsAtlas.G_SWAP;
             case AppData.INTEREST -> OsAtlas.G_PERCENT;
-            case AppData.SHOP -> OsAtlas.G_BOX;
+            case AppData.SHOP, AppData.SALE -> OsAtlas.G_BOX;
             default -> OsAtlas.G_PIGGY;
         };
         disc(g, 10, y + 3, 14, plus ? Theme.alpha(GREEN, 0x33) : Theme.CONTROL);
@@ -196,13 +214,15 @@ final class PhoneBank implements PhoneApp {
             case AppData.RECEIVE -> "receive";
             case AppData.INTEREST -> "interest";
             case AppData.SHOP -> "shop";
+            case AppData.SALE -> "sale";
             case AppData.TO_SAVINGS -> "to_savings";
             default -> "from_savings";
         };
         String who = t.otherName() != null ? t.otherName() : "";
-        String amt = (plus ? "+" : "−") + t.amount();
+        String amt = (plus ? "+" : "−") + (usd() ? Dollars.tight(t.amount()) : t.amount());
         int aw = width(amt, true);
-        text(g, tr("os.retrotech.bank.t." + key, who), 28, y + 2, Theme.TEXT, false, W - 40 - aw);
+        boolean named = usd() && t.kind() == AppData.SHOP && t.note() != null && !t.note().isEmpty();   // что куплено — понятнее, чем «Покупка»
+        text(g, named ? t.note() : tr("os.retrotech.bank.t." + key, who), 28, y + 2, Theme.TEXT, false, W - 40 - aw);
         text(g, tr("os.retrotech.bank.day_n", t.day()), 28, y + 11, Theme.TEXT3, false, W - 40 - aw);
         textRight(g, amt, W - 10, y + 6, plus ? GREEN : Theme.TEXT, true, aw + 2);
         if (sep) fill(g, 28, y + 19, W - 34, 1, Theme.SEP);
@@ -241,8 +261,8 @@ final class PhoneBank implements PhoneApp {
         y = title(g, tr("os.retrotech.bank.ph.savings"), y);
         rect(g, 6, y, W - 12, 40, 8, Theme.CARD);
         glyph(g, OsAtlas.G_PIGGY, 12, y + 7, 0xFFFF9F0A);
-        int bw = textBig(g, String.valueOf(b.savings()), 24, y + 5, Theme.TEXT, 2, true, W - 50);
-        item(g, EMERALD, 24 + bw + 3, y + 6, 12);
+        int bw = com.retrotech.client.os.Ui.sum(g, sum(b.savings()), 24, y + 5, Theme.TEXT, 2, true, W - (usd() ? 34 : 50));
+        gem(g, 24 + bw + 3, y + 6);
         text(g, tr("os.retrotech.bank.f.rate_v", AppData.INTEREST_PCT), 12, y + 26, 0xFF1FB86A, true, W - 24);
         y += 46;
         rect(g, 6, y, W - 12, 32, 6, Theme.CARD);
@@ -267,15 +287,15 @@ final class PhoneBank implements PhoneApp {
         String head = op == AppData.B_SEND ? tr("os.retrotech.bank.send_to", toName)
                 : tr(op == AppData.B_TO_SAVINGS ? "os.retrotech.bank.a.put" : "os.retrotech.bank.a.take");
         textCentered(g, head, W / 2, y + 1, Theme.TEXT2, false, W - 12);
-        String a = amount.length() == 0 ? "0" : amount.toString();
-        int aw = width(a, true) * 3;
-        int ax = W / 2 - (aw + 15) / 2;
-        textBig(g, a, ax, y + 12, amount.length() == 0 ? Theme.TEXT3 : Theme.TEXT, 3, true, W - 30);
-        item(g, EMERALD, ax + aw + 3, y + 16, 12);
+        String a = (usd() ? "$" : "") + (amount.length() == 0 ? "0" : amount.toString());
+        int big = width(a, true) * 3 + 2 > W - (usd() ? 12 : 30) ? 2 : 3, aw = width(a, true) * big;
+        int ax = W / 2 - (aw + (usd() ? 0 : 15)) / 2;
+        textBig(g, a, ax, y + 12 + (3 - big) * 4, amount.length() == 0 ? Theme.TEXT3 : Theme.TEXT, big, true, W - 6);
+        gem(g, ax + aw + 3, y + 16);
         long avail = op == AppData.B_FROM_SAVINGS ? b.savings() : b.balance();
-        long val = amount.length() == 0 ? 0 : Long.parseLong(amount.toString());
+        long val = typed();
         boolean ok = val > 0 && val <= avail;
-        textCentered(g, tr("os.retrotech.bank.available", avail), W / 2, y + 37, val > avail ? 0xFFFF3B30 : Theme.TEXT3, false, W - 12);
+        textCentered(g, tr("os.retrotech.bank.available", sum(avail)), W / 2, y + 37, val > avail ? 0xFFFF3B30 : Theme.TEXT3, false, W - 12);
         // результат последнего действия
         int res = ClientApps.bankResult(op);
         if (sentAt > 0 && res >= 0) {
@@ -296,7 +316,7 @@ final class PhoneBank implements PhoneApp {
         }
         // клавиатура
         int ky = y + 58, kw = (W - 12 - 8) / 3, kh = 13;
-        String[] keys = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "<"};
+        String[] keys = {"1", "2", "3", "4", "5", "6", "7", "8", "9", usd() ? "." : "", "0", "<"};
         for (int i = 0; i < 12; i++) {
             if (keys[i].isEmpty()) continue;
             int x = 6 + (i % 3) * (kw + 4), yy = ky + (i / 3) * (kh + 3);
@@ -319,11 +339,17 @@ final class PhoneBank implements PhoneApp {
         PhoneOs.click(1.5F);
         if (k.equals("<")) {
             if (amount.length() > 0) amount.setLength(amount.length() - 1);
+        } else if (usd()) {
+            int dot = amount.indexOf(".");
+            if (k.equals(".") ? dot < 0 : dot >= 0 ? amount.length() - dot <= 2 : amount.length() < 6) {
+                if (amount.length() == 1 && amount.charAt(0) == '0' && !k.equals(".")) amount.setLength(0);
+                amount.append(amount.length() == 0 && k.equals(".") ? "0." : k);
+            }
         } else if (amount.length() < 6 && !(amount.length() == 0 && k.equals("0"))) amount.append(k);
     }
 
     private void send() {
-        long v = amount.length() == 0 ? 0 : Long.parseLong(amount.toString());
+        long v = typed();
         if (v <= 0) return;
         PhoneOs.click(1.6F);
         ClientApps.bankOp(op, v, op == AppData.B_SEND ? to : null, "", BlockPos.ZERO);
@@ -388,6 +414,6 @@ final class PhoneBank implements PhoneApp {
 
     @Override
     public void typed(char c) {
-        if (page == Page.AMOUNT && c >= '0' && c <= '9') press(String.valueOf(c));
+        if (page == Page.AMOUNT && (c >= '0' && c <= '9' || usd() && (c == '.' || c == ','))) press(c == ',' ? "." : String.valueOf(c));
     }
 }

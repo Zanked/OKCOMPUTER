@@ -2,6 +2,7 @@ package com.retrotech.delivery;
 
 import com.retrotech.entity.CourierCat;
 import com.retrotech.net.ModNetwork;
+import com.retrotech.money.Dollars;
 import com.retrotech.shop.Catalog;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -141,8 +142,18 @@ public final class Deliveries extends SavedData {
     public void cancel(ServerPlayer p, int id) {
         Order o = orders.get(id);
         if (o == null || o.isGift() || !o.owner.equals(p.getUUID()) || o.status > Order.WAITING) return;
-        for (int c = 0; c < o.paid.length; c++) give(p, Catalog.CURRENCIES.get(c), o.paid[c]);
-        if (o.tip >= 0 && !p.getAbilities().instabuild) give(p, Catalog.CURRENCIES.get(o.tip), 1);
+        long cents = 0;
+        for (int c = 0; c < o.paid.length; c++) {
+            if (c == Catalog.DOLLARS) cents += o.paid[c];
+            else give(p, Catalog.CURRENCIES.get(c), o.paid[c]);
+        }
+        if (o.tip >= Catalog.DOLLARS) cents += p.getAbilities().instabuild ? 0 : Dollars.TIPS[Math.min(2, o.tip - Catalog.DOLLARS)];
+        else if (o.tip >= 0 && !p.getAbilities().instabuild) give(p, Catalog.CURRENCIES.get(o.tip), 1);
+        if (cents > 0 && Dollars.on()) {
+            Dollars.refund(p, cents, "");
+            p.containerMenu.broadcastChanges();
+            com.retrotech.apps.AppsNet.bankSync(p, -1, -1);
+        }
         orders.remove(id);
         setDirty();
         p.level().playSound(null, p.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.4F, 0.8F);
@@ -153,7 +164,12 @@ public final class Deliveries extends SavedData {
         Order o = orders.get(id);
         if (o == null || o.isGift() || !o.owner.equals(p.getUUID()) || !o.active() || o.tip >= 0 || currency < 0 || currency > 2) return;
         Item cur = Catalog.CURRENCIES.get(currency);
-        if (!p.getAbilities().instabuild) {
+        if (Dollars.on()) {                                            // $1, $3 или $5; в заказе хранится DOLLARS + номер
+            if (!p.getAbilities().instabuild && !Dollars.pay(p, Dollars.TIPS[currency], courierName(o).getString())) return;
+            p.containerMenu.broadcastChanges();
+            com.retrotech.apps.AppsNet.bankSync(p, -1, -1);
+            currency += Catalog.DOLLARS;
+        } else if (!p.getAbilities().instabuild) {
             if (p.getInventory().countItem(cur) < 1) return;
             p.getInventory().clearOrCountMatchingItems(s -> s.is(cur), 1, p.inventoryMenu.getCraftSlots());
             p.containerMenu.broadcastChanges();

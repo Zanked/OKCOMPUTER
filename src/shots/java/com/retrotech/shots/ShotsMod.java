@@ -105,6 +105,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("dollars".equals(only)) {                                 // короткая проверка: цены, магазин, банк и чаевые в долларах (с модом «Деньги») и без него
+            dollars();
+            finish();
+            return;
+        }
         if ("taxi".equals(only)) {                                    // короткая проверка: приложение «Такси» вместе с модом «Транспорт»
             taxi();
             finish();
@@ -842,6 +847,202 @@ public class ShotsMod {
     }
 
     // ------------------------------------------------------------------ «Такси» (нужен мод marshrut)
+    private static boolean usd() { return com.retrotech.money.Dollars.on(); }
+
+    /** Счёт, копилка, наличные и камни в сумке — глазами сервера. */
+    private void purse(String when) {
+        server("purse", (lv, p) -> {
+            var b = com.retrotech.apps.BankStore.get(p.server).view(p.server, p.getUUID());
+            int[] n = new int[4];
+            for (int k = 0; k < 4; k++) n[k] = p.getInventory().countItem(com.retrotech.shop.Catalog.CURRENCIES.get(k));
+            LOG.info("SHOTS purse {}: account {} savings {} earned {} cash {} items {} txns {}", when, b.balance(), b.savings(), b.earned(), com.retrotech.money.Dollars.wallet(p), java.util.Arrays.toString(n),
+                    b.txns().stream().map(t -> t.id() + ":" + t.kind() + ":" + t.amount() + ">" + t.balance() + (t.note() == null || t.note().isEmpty() ? "" : "'" + t.note() + "'")).toList());
+        });
+        wait(0.3, () -> {});
+    }
+
+    private void nav(String app, int k) { quiet(app(app), "click", 30, (int) field(app(app), "NAV_Y") + (int) field(app(app), "NAV_STEP") * k + 2); }
+
+    @SuppressWarnings("unchecked")
+    private void order(String app, int... lines) {
+        List<int[]> cart = (List<int[]>) field(app(app), "cart");
+        cart.clear();
+        for (int i = 0; i < lines.length; i += 2) cart.add(new int[] {lines[i], lines[i + 1]});
+        nav(app, 2);
+    }
+
+    private void checkout(String app) {
+        int[] b = (int[]) quiet(app(app), "checkoutRect");
+        quiet(app(app), "click", b[0] + 4, b[1] + 4);
+        quiet(app(app), "click", b[0] + 4, b[1] + 4);                  // двойной щелчок — всё равно один заказ
+    }
+
+    private void bankDialog(int op, String typed) {
+        step("bank dialog", () -> {
+            quiet(app("bank"), "openDialog", op);
+            for (char c : typed.toCharArray()) quiet(app("bank"), "typed", c);
+        });
+    }
+
+    private void bankPage(int k) { step("bank page", () -> quiet(app("bank"), "go", ((Object) field(app("bank"), "page")).getClass().getEnumConstants()[k])); }
+
+    private void dollars() {
+        server("money", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            LOG.info("SHOTS dollars {}", usd());
+            if (usd() != net.neoforged.fml.ModList.get().isLoaded("cash")) LOG.error("SHOTS FAILED dollars are not linked");
+            for (int id = 0; id < 49; id++) {
+                var e = com.retrotech.shop.Catalog.get(id);
+                if (e != null) LOG.info("SHOTS price {} x{} {} of {}", e.key(), e.count(), usd() ? com.retrotech.money.Dollars.text(e.price()) : e.price(), e.currency());
+            }
+            for (int k = 0; k < 4; k++) p.getInventory().add(new ItemStack(com.retrotech.shop.Catalog.CURRENCIES.get(k), 40));
+            if (!usd()) return;
+            for (String[] b : new String[][] {{"cash:bill_100", "20"}, {"cash:bill_20", "7"}, {"cash:coin_25c", "9"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+            try {                                                       // счёт старого банка в изумрудах, как в мире прошлой версии
+                var store = com.retrotech.apps.BankStore.get(p.server);
+                store.view(p.server, p.getUUID());
+                Object a = ((java.util.Map<?, ?>) field(store, "accounts")).get(p.getUUID());
+                put(a, "balance", 70L);
+                put(a, "savings", 25L);
+            } catch (RuntimeException e) {
+                LOG.error("SHOTS FAILED old account", e);
+            }
+        });
+        purse("start");
+        wait(1.2, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> {
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+            com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
+            os().openId("bank");
+        });
+        look("bank_empty", 1.6);
+        purse("old emeralds came back");
+        bankDialog(1, usd() ? "1500.555" : "35");
+        look("bank_deposit", 0.6);
+        step("ok", () -> { quiet(app("bank"), "confirm"); quiet(app("bank"), "confirm"); });
+        look("bank_home", 1.2);
+        purse("after a deposit");
+        bankDialog(2, usd() ? "20.05" : "15");
+        wait(0.5, () -> quiet(app("bank"), "confirm"));
+        wait(0.8, () -> {});
+        bankDialog(4, usd() ? "300" : "20");
+        look("bank_to_savings", 0.5);
+        step("ok", () -> quiet(app("bank"), "confirm"));
+        bankPage(2);
+        look("bank_savings", 1.2);
+        purse("after withdraw and savings");
+        server("morning", (lv, p) -> p.server.overworld().setDayTime(5000 + 24000 * 3));
+        wait(4.5, () -> {});
+        purse("three days later");
+        look("bank_savings_days", 0.2);
+        bankPage(3);
+        look("bank_history", 0.8);
+        step("detail", () -> quiet(app("bank"), "openDetail", com.retrotech.client.apps.ClientApps.bank().txns().get(0)));
+        look("bank_detail", 0.7);
+        bankPage(1);
+        look("bank_send", 0.8);
+        step("shop", () -> os().openId("food"));
+        look("food_home", 1.2);
+        step("catalog", () -> nav("food", 1));
+        look("food_catalog", 0.6);
+        step("cart", () -> order("food", 0, 2, 9, 1, 33, 1));
+        look("food_cart", 0.6);
+        purse("before the order");
+        step("checkout", () -> checkout("food"));
+        look("food_order", 1.4);
+        purse("after the order");
+        step("tip", () -> {
+            int[] r = (int[]) statics("com.retrotech.client.os.apps.OrdersView", "tipRect", 1);
+            quiet(app("food"), "click", r[0] + 4, r[1] + 4);
+        });
+        look("food_tipped", 0.7);
+        purse("after the tip");
+        step("cancel", () -> {
+            int[] r = (int[]) statics("com.retrotech.client.os.apps.OrdersView", "cancelRect");
+            quiet(app("food"), "click", r[0] + 4, r[1] + 4);
+        });
+        look("food_cancelled", 1.0);
+        purse("after a cancel");
+        step("tools", () -> os().openId("tools"));
+        look("tools_home", 1.2);
+        step("catalog", () -> nav("tools", 1));
+        look("tools_catalog", 0.6);
+        step("cart", () -> order("tools", id("netherite_sword"), 9, id("netherite_pickaxe"), 9, id("diamond_chestplate"), 9, id("arrow"), 1));
+        look("tools_cart", 0.6);
+        step("too expensive", () -> checkout("tools"));
+        look("tools_poor", 0.7);
+        purse("a refused order");
+        step("card and cash together", () -> order("tools", id(usd() ? "golden_sword" : "stone_sword"), 1));
+        step("checkout", () -> checkout("tools"));
+        look("tools_order", 1.3);
+        purse("card and cash together");
+        step("games", () -> os().openId("games"));
+        look("games_shop", 1.4);
+        step("disc", () -> window(74 + 312 - 50, 24 + 142 - 15));
+        look("games_cart", 1.0);
+        step("rich", () -> {});
+        server("rich", (lv, p) -> {
+            if (usd()) com.retrotech.money.Dollars.refund(p, 1_234_567_890L, "");
+        });
+        step("bank", () -> os().openId("bank"));
+        bankPage(0);
+        look("bank_rich", 4.5);
+        step("shop", () -> os().openId("tools"));
+        step("cart", () -> nav("tools", 2));
+        look("tools_rich", 0.6);
+        purse("rich");
+        step("leave", () -> mc.setScreen(null));
+        server("phone", (lv, p) -> {
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("retrotech:phone"))));
+            p.teleportTo(lv, p.getX(), p.getY(), p.getZ() - 6, 180, 10);
+        });
+        openPhone();
+        step("install", () -> {
+            try {
+                for (Method m : Class.forName("com.retrotech.client.phone.PhonePrefs").getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : new String[] {"phone", "msgs", "music", "bank", "notes"}) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        look("phone_home", 1.5);
+        step("bank", () -> quiet(phone(), "openById", "a:bank", 52, 70, 20, 20));
+        look("phone_bank_rich", 3.5);
+        server("less", (lv, p) -> {
+            if (usd()) com.retrotech.money.Dollars.withdraw(p, 10);
+            if (usd()) com.retrotech.money.Dollars.pay(p, 1_234_500_000L, "Проверка длинного названия товара");
+        });
+        look("phone_bank", 3.6);
+        step("savings", () -> quiet(field(phone(), "bank"), "startAmount", 4, null, ""));
+        step("type", () -> { for (char c : "12.345".toCharArray()) quiet(field(phone(), "bank"), "typed", c); });
+        look("phone_amount", 0.6);
+        step("send", () -> quiet(field(phone(), "bank"), "send"));
+        look("phone_sent", 0.8);
+        purse("the end");
+    }
+
+    private static int id(String key) {
+        for (int i = 0; i < 49; i++) if (com.retrotech.shop.Catalog.get(i) != null && com.retrotech.shop.Catalog.get(i).key().equals(key)) return i;
+        throw new IllegalStateException(key);
+    }
+
+    private static Object statics(String cls, String name, Object... args) {
+        try {
+            for (Method m : Class.forName(cls).getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                m.setAccessible(true);
+                return m.invoke(null, args);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException(cls + "." + name);
+    }
+
     private static net.minecraft.world.level.block.Block block(String id) {
         return net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(id));
     }

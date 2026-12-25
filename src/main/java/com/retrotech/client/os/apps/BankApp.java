@@ -17,6 +17,7 @@ import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.WeatherModel;
 import com.retrotech.client.os.gen.OsAtlas;
+import com.retrotech.money.Dollars;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -96,7 +97,12 @@ public final class BankApp implements OsApp {
     }
 
     // ================================================================== числа и подписи
+    private static boolean usd() {
+        return Dollars.on();
+    }
+
     static String money(long n) {
+        if (usd()) return Dollars.text(n);
         String s = Long.toString(Math.abs(n));
         StringBuilder out = new StringBuilder();
         for (int i = 0; i < s.length(); i++) {
@@ -107,7 +113,7 @@ public final class BankApp implements OsApp {
     }
 
     private static boolean plus(AppData.Txn t) {
-        return t.kind() == AppData.DEPOSIT || t.kind() == AppData.RECEIVE || t.kind() == AppData.INTEREST || t.kind() == AppData.FROM_SAVINGS;
+        return t.kind() == AppData.DEPOSIT || t.kind() == AppData.RECEIVE || t.kind() == AppData.INTEREST || t.kind() == AppData.FROM_SAVINGS || t.kind() == AppData.SALE;
     }
 
     private static Sprite icon(AppData.Txn t) {
@@ -117,7 +123,7 @@ public final class BankApp implements OsApp {
             case AppData.SEND -> OsAtlas.G_SEND;
             case AppData.RECEIVE -> OsAtlas.G_SWAP;
             case AppData.INTEREST -> OsAtlas.G_PERCENT;
-            case AppData.SHOP -> OsAtlas.G_BAG;
+            case AppData.SHOP, AppData.SALE -> OsAtlas.G_BAG;
             default -> OsAtlas.G_PIGGY;
         };
     }
@@ -130,12 +136,14 @@ public final class BankApp implements OsApp {
             case AppData.RECEIVE -> tr("os.retrotech.bank.t.receive", t.otherName());
             case AppData.INTEREST -> tr("os.retrotech.bank.t.interest");
             case AppData.SHOP -> tr("os.retrotech.bank.t.shop");
+            case AppData.SALE -> tr("os.retrotech.bank.t.sale");
             case AppData.TO_SAVINGS -> tr("os.retrotech.bank.t.to_savings");
             default -> tr("os.retrotech.bank.t.from_savings");
         };
     }
 
     private static String subOf(AppData.Txn t) {
+        if (usd() && t.note() != null && !t.note().isEmpty()) return t.note();
         if ((t.kind() == AppData.SEND || t.kind() == AppData.RECEIVE) && t.note() != null && !t.note().isEmpty()) return t.note();
         return switch (t.kind()) {
             case AppData.DEPOSIT -> tr("os.retrotech.bank.s.deposit");
@@ -152,8 +160,9 @@ public final class BankApp implements OsApp {
         return tr("os.retrotech.bank.day_n", day);
     }
 
-    private static int emeraldsInInventory() {
+    private static long emeraldsInInventory() {
         var p = Minecraft.getInstance().player;
+        if (usd()) return Dollars.wallet(p);
         return p != null ? p.getInventory().countItem(Items.EMERALD) : 0;
     }
 
@@ -216,7 +225,7 @@ public final class BankApp implements OsApp {
         rect(g, 0, 0, SIDE, h, winR, Theme.SIDEBAR, TL | BL);
         fill(g, SIDE - 1, 0, 1, h, Theme.SEP);
         // логотип: изумруд и название
-        sprite(g, Ui.currency(2), 10, 24);
+        Ui.coin(g, 11, 26);
         text(g, tr("os.retrotech.bank.brand"), 27, 27, Theme.TEXT, true, SIDE - 32);
         Page[] ps = Page.values();
         Sprite[] ic = {OsAtlas.G_WALLET, OsAtlas.G_SWAP, OsAtlas.G_PIGGY, OsAtlas.G_LIST};
@@ -335,8 +344,8 @@ public final class BankApp implements OsApp {
                 text(g, titleOf(t), tx, y + 4, fg, true, tw);
                 text(g, subOf(t), tx, y + 14, fg2, false, tw);
                 int ac = sel ? Theme.WHITE : plus(t) ? GREEN : Theme.TEXT;
-                textRight(g, amt, x + cw - 12, y + 4, ac, true, aw);
-                sprite(g, Ui.currency(2), x + cw - 10, y + 3);
+                textRight(g, amt, x + cw - (usd() ? 0 : 12), y + 4, ac, true, aw);
+                if (!usd()) sprite(g, Ui.currency(2), x + cw - 10, y + 3);
                 if (t.kind() == AppData.SEND && t.stage() < AppData.ST_DONE) {
                     float pulse = 0.5F + 0.5F * (float) Math.sin(System.nanoTime() / 2e8);
                     textRight(g, tr(t.stage() == AppData.ST_SENT ? "os.retrotech.bank.st.sent" : "os.retrotech.bank.st.pending"), x + cw, y + 14,
@@ -388,8 +397,9 @@ public final class BankApp implements OsApp {
         fill(g, x + 9, y + 28, 14, 1, 0xFFE0A830);
         // нижняя тёмная полоса с балансом
         rect(g, x, y + ch - 24, cw, 24, 7, 0x59000000, BL | BR);
-        sprite(g, Ui.currency(2), x + 8, y + ch - 18);
-        textBig(g, money(bank.balance()), x + 24, y + ch - 19, Theme.WHITE, 2, true, cw - 80);
+        if (!usd()) sprite(g, Ui.currency(2), x + 8, y + ch - 18);
+        int bx = usd() ? 8 : 24;
+        Ui.sum(g, money(bank.balance()), x + bx, y + ch - 19, Theme.WHITE, 2, true, cw - 56 - bx);
         textRight(g, "•• " + (bank.card() > 0 ? bank.card() : "····"), x + cw - 8, y + ch - 15, 0xE6FFFFFF, true, 50);
     }
 
@@ -398,7 +408,7 @@ public final class BankApp implements OsApp {
         rect(g, x, y, cw, ch, 7, over ? Theme.mix(Theme.CARD, Theme.HOVER | 0xFF000000, 0.3F) : Theme.dark ? Theme.CONTROL : Theme.CARD);
         glyph(g, icon, x + 8, y + 8, Theme.TEXT2);
         text(g, label, x + 8 + icon.w() + 4, y + 8, Theme.TEXT2, false, cw - icon.w() - 16);
-        textBig(g, value, x + 8, y + 36, Theme.TEXT, 2, false, cw - 16);
+        Ui.sum(g, value, x + 8, y + 36, Theme.TEXT, 2, false, cw - 14);
         text(g, sub, x + 8, y + ch - 14, Theme.TEXT3, false, cw - 16);
     }
 
@@ -485,10 +495,10 @@ public final class BankApp implements OsApp {
         rect(g, x, y, cw, hh, 8, Theme.dark ? 0xFF14382A : 0xFFE3F7EC);
         glyph(g, OsAtlas.G_PIGGY, x + 10, y + 10, GREEN, 2);
         text(g, tr("os.retrotech.bank.savings"), x + 34, y + 13, GREEN, true, cw - 44);
-        sprite(g, Ui.currency(2), x + 10, y + 36);
-        textBig(g, money(bank.savings()), x + 28, y + 33, Theme.TEXT, 3, true, cw - 40);
-        long next = bank.savings() < 10 ? 0 : Math.max(1, Math.min(AppData.INTEREST_CAP, bank.savings() * AppData.INTEREST_PCT / 100));
-        String nl = next > 0 ? tr("os.retrotech.bank.next_interest", "+" + next) : tr("os.retrotech.bank.min_savings");
+        if (!usd()) sprite(g, Ui.currency(2), x + 10, y + 36);
+        Ui.sum(g, money(bank.savings()), x + (usd() ? 10 : 28), y + 33, Theme.TEXT, 3, true, cw - 40);
+        long next = bank.savings() < AppData.interestFrom() ? 0 : Math.max(1, Math.min(AppData.interestCap(), bank.savings() * AppData.INTEREST_PCT / 100));
+        String nl = next > 0 ? tr("os.retrotech.bank.next_interest", "+" + money(next)) : tr("os.retrotech.bank.min_savings");
         text(g, nl, x + 10, y + hh - 14, Theme.TEXT2, false, cw - 20);
         y += hh + 8;
         String[] labels = {tr("os.retrotech.bank.a.put"), tr("os.retrotech.bank.a.take")};
@@ -505,7 +515,7 @@ public final class BankApp implements OsApp {
         y += Ui.BTN_H + 12;
         // как это работает: три факта плитками
         String[][] facts = {{tr("os.retrotech.bank.f.rate"), tr("os.retrotech.bank.f.rate_v", AppData.INTEREST_PCT)},
-                {tr("os.retrotech.bank.f.cap"), tr("os.retrotech.bank.f.cap_v", AppData.INTEREST_CAP)},
+                {tr("os.retrotech.bank.f.cap"), tr("os.retrotech.bank.f.cap_v", money(AppData.interestCap()))},
                 {tr("os.retrotech.bank.f.earned"), "+" + money(bank.earned())}};
         int cols = cw >= 300 ? 3 : 1, gap = 6, fw = (cw - gap * (cols - 1)) / cols;
         for (int i = 0; i < 3; i++) {
@@ -533,7 +543,7 @@ public final class BankApp implements OsApp {
             int bh = Math.max(3, Math.round(ch * t.amount() / (float) top));
             rect(g, bxx, y + ch - bh, bw, bh, 3, GREEN, bh >= ch - 2 ? ALL : BL | BR);
             boolean inside = bh >= 14;
-            textCentered(g, "+" + t.amount(), bxx + bw / 2, inside ? y + ch - bh + 3 : y + ch - bh - 10, inside ? Theme.WHITE : Theme.TEXT2, false, bw + 4);
+            textCentered(g, usd() ? Dollars.tight(t.amount()) : "+" + t.amount(), bxx + bw / 2, inside ? y + ch - bh + 3 : y + ch - bh - 10, inside ? Theme.WHITE : Theme.TEXT2, false, bw + 4);
             textCentered(g, String.valueOf(t.day()), bxx + bw / 2, y + ch + 3, Theme.TEXT3, false, bw + 4);
         }
         y += ch + 16;
@@ -598,8 +608,8 @@ public final class BankApp implements OsApp {
         text(g, tr("os.retrotech.bank.amount"), x, y, 0x99FFFFFF, false, iw);
         y += 11;
         String amt = (plus(t) ? "+" : "−") + money(t.amount());
-        sprite(g, Ui.currency(2), x, y + 2);
-        int aw = textBig(g, amt, x + 16, y, Theme.WHITE, 2, true, iw - 16);
+        if (!usd()) sprite(g, Ui.currency(2), x, y + 2);
+        Ui.sum(g, amt, x + (usd() ? 0 : 16), y, Theme.WHITE, 2, true, iw - (usd() ? 0 : 16));
         y += 20;
         String rest = tr("os.retrotech.bank.after", money(t.balance()));
         int rw = OsDraw.width(rest, false) + 10;
@@ -694,14 +704,14 @@ public final class BankApp implements OsApp {
         int fy = y + 38;
         rect(g, x + 12, fy, dw - 24, 24, 6, Theme.CARD);
         outline(g, x + 11, fy - 1, dw - 22, 26, 7, Theme.alpha(GREEN, 0xB0));
-        sprite(g, Ui.currency(2), x + 18, fy + 4);
-        String shown = amount.text().isEmpty() ? "0" : money(parse(amount.text()));
-        int tw = textBig(g, shown, x + 36, fy + 5, amount.text().isEmpty() ? Theme.TEXT3 : Theme.TEXT, 2, true, dw - 60);
-        if ((System.nanoTime() / 500_000_000L) % 2 == 0) fill(g, x + 37 + tw, fy + 4, 1, 16, GREEN);
+        if (!usd()) sprite(g, Ui.currency(2), x + 18, fy + 4);
+        String shown = usd() ? "$" + (amount.text().isEmpty() ? "0" : amount.text()) : amount.text().isEmpty() ? "0" : money(parse(amount.text()));
+        int sx = usd() ? 20 : 36, tw = Ui.sum(g, shown, x + sx, fy + 5, amount.text().isEmpty() ? Theme.TEXT3 : Theme.TEXT, 2, true, dw - 24 - sx);
+        if ((System.nanoTime() / 500_000_000L) % 2 == 0) fill(g, x + sx + 1 + tw, fy + 4, 1, 16, GREEN);
         // быстрые суммы
         long max = dialogMax(bank);
-        long[] quick = {1, 10, 64, max};
-        String[] ql = {"1", "10", "64", tr("os.retrotech.bank.all")};
+        long[] quick = usd() ? new long[] {2000, 10000, 50000, max} : new long[] {1, 10, 64, max};
+        String[] ql = usd() ? new String[] {"$20", "$100", "$500", tr("os.retrotech.bank.all")} : new String[] {"1", "10", "64", tr("os.retrotech.bank.all")};
         int qx = x + 12, qy = fy + 30;
         for (int i = 0; i < 4; i++) {
             int qw = OsDraw.width(ql[i], true) + 14;
@@ -711,7 +721,7 @@ public final class BankApp implements OsApp {
             long v = quick[i];
             if (ok) topHits.add(new Hit(qx, qy, qw, 13, () -> {
                 os.click();
-                amount.set(Long.toString(v));
+                amount.set(usd() ? Dollars.plain(v) : Long.toString(v));
             }));
             qx += qw + 5;
         }
@@ -776,7 +786,16 @@ public final class BankApp implements OsApp {
         blit(g, skin, x, y, size, size, 40, 8, 8, 8, 64, 64);
     }
 
+    /** Цифры и одна точка с центами; в изумрудах — только цифры. */
+    private static boolean fits(TextField f, char c) {
+        String s = f.text();
+        if (!usd()) return Character.isDigit(c);
+        int dot = s.indexOf('.');
+        return c == '.' ? dot < 0 : Character.isDigit(c) && (dot < 0 || s.length() - dot <= 2);
+    }
+
     private static long parse(String s) {
+        if (usd()) return Dollars.parse(s);
         if (s == null || s.isBlank()) return 0;
         try {
             return Math.max(0, Long.parseLong(s.replaceAll("[^0-9]", "")));
@@ -849,11 +868,13 @@ public final class BankApp implements OsApp {
     @Override
     public boolean typed(char c) {
         if (dialog >= 0) {
-            if (Character.isDigit(c) && amount.text().length() < 9) amount.typed(c);
+            if (c == ',') c = '.';
+            if (fits(amount, c) && amount.text().length() < 9) amount.typed(c);
             return true;
         }
         if (sendAmount.focused) {
-            if (Character.isDigit(c)) sendAmount.typed(c);
+            if (c == ',') c = '.';
+            if (fits(sendAmount, c)) sendAmount.typed(c);
             return true;
         }
         if (sendNote.focused) return sendNote.typed(c);

@@ -13,12 +13,16 @@ public final class AppData {
 
     // ================================================================== банк
     /** Виды операций. */
-    public static final int DEPOSIT = 0, WITHDRAW = 1, SEND = 2, RECEIVE = 3, INTEREST = 4, SHOP = 5, TO_SAVINGS = 6, FROM_SAVINGS = 7;
+    public static final int DEPOSIT = 0, WITHDRAW = 1, SEND = 2, RECEIVE = 3, INTEREST = 4, SHOP = 5, TO_SAVINGS = 6, FROM_SAVINGS = 7, SALE = 8;
     /** Стадии перевода: отправлен, в пути, зачислен, возвращён. */
     public static final int ST_SENT = 0, ST_PENDING = 1, ST_DONE = 2, ST_RETURNED = 3;
     public static final int MAX_NOTE = 60;
     /** Процент копилки в игровой день и потолок начисления за день. */
     public static final int INTEREST_PCT = 2, INTEREST_CAP = 8;
+
+    /** Потолок процентов за день и с какой суммы они идут: в изумрудах или, с модом на деньги, в центах ($25 и $10). */
+    public static long interestCap() { return com.retrotech.money.Dollars.on() ? 2500 : INTEREST_CAP; }
+    public static long interestFrom() { return com.retrotech.money.Dollars.on() ? 1000 : 10; }
 
     /** Операция: day/tod — игровой день и время суток (тики), когда случилась. */
     public record Txn(long id, int kind, long amount, long balance, UUID other, String otherName, String note, long day, int tod, int stage) {}

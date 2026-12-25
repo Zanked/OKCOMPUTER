@@ -68,6 +68,20 @@ public final class AtmView {
         return new double[] {u * AtmLayer.W, t * AtmLayer.H};
     }
 
+    /** Куда смотрит мышь: направление луча из камеры в мире (не единичное), или null, пока кадра не было. */
+    static Vec3 ray(double mouseX, double mouseY) {
+        if (!captured) return null;
+        var win = Minecraft.getInstance().getWindow();
+        double scale = win.getGuiScale();
+        Vector4f v = new Vector4f((float) (2 * mouseX * scale / win.getWidth() - 1), (float) (1 - 2 * mouseY * scale / win.getHeight()), 0.5F, 1);
+        new Matrix4f(PROJ).mul(VIEW).invert().transform(v);
+        return Math.abs(v.w) < 1e-9F ? null : new Vec3(v.x / v.w, v.y / v.w, v.z / v.w);
+    }
+
+    static Vec3 camera() {
+        return cam;
+    }
+
     /** Единичный квадрат -> четырёхугольник q (Heckbert). */
     private static double[] homography(double[][] q) {
         double x0 = q[0][0], y0 = q[0][1], x1 = q[1][0], y1 = q[1][1], x2 = q[2][0], y2 = q[2][1], x3 = q[3][0], y3 = q[3][1];

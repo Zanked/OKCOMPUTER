@@ -61,7 +61,7 @@
   "gui.cash.s8": "Interest",
   "gui.cash.h4": "Purchase: %s",
   "gui.cash.s4": "Purchase",
-  "gui.cash.bank": "COIN BANK",
+  "gui.cash.bank": "Bank",
   "gui.cash.insert": "Insert your card",
   "gui.cash.insert_hint": "Hold the card or keep it in your inventory",
   "gui.cash.enter_pin": "Enter your PIN",

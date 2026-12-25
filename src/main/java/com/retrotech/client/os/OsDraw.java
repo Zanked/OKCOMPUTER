@@ -5,7 +5,6 @@ import com.retrotech.RetroTech;
 import com.retrotech.client.os.gen.OsAtlas;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -327,11 +326,37 @@ public final class OsDraw {
     // ------------------------------------------------------------------ text (шрифт Minecraft, 1:1, без тени)
     public static Component comp(String s, boolean bold) {
         if (com.retrotech.chat.Emoji.has(s)) return EmojiArt.component(s, net.minecraft.network.chat.Style.EMPTY.withBold(bold));
-        MutableComponent c = Component.literal(s);
-        return bold ? c.withStyle(ChatFormatting.BOLD) : c;
+        return bold ? run(s, net.minecraft.network.chat.Style.EMPTY.withBold(true)) : Component.literal(s);
     }
 
+    /** Буквы, у которых обычная «жирность» игры закрашивает просветы: для них свой шрифт retrotech:bold (tools/gen_bold.py). */
+    private static final String WIDE = "жшщфмюыЖШЩФМЮЫmwMW";
+    private static final net.minecraft.network.chat.Style WIDE_FONT = net.minecraft.network.chat.Style.EMPTY.withBold(false).withFont(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "bold"));
+
+    static Component run(String s, net.minecraft.network.chat.Style style) {
+        int from = 0;
+        MutableComponent out = null;
+        if (style.isBold()) for (int i = 0; i < s.length(); i++) {
+            if (WIDE.indexOf(s.charAt(i)) < 0) continue;
+            int end = i + 1;
+            while (end < s.length() && WIDE.indexOf(s.charAt(end)) >= 0) end++;
+            if (out == null) out = Component.empty();
+            if (i > from) out.append(Component.literal(s.substring(from, i)).withStyle(style));
+            out.append(Component.literal(s.substring(i, end)).withStyle(WIDE_FONT));
+            from = end;
+            i = end - 1;
+        }
+        if (out == null) return Component.literal(s).withStyle(style);
+        if (from < s.length()) out.append(Component.literal(s.substring(from)).withStyle(style));
+        return out;
+    }
+
+    /** Ширина строки; считается один раз и запоминается. */
     public static int width(String s, boolean bold) {
+        return s == null || s.isEmpty() ? 0 : line(s, 1 << 20, bold).width;
+    }
+
+    private static int measure(String s, boolean bold) {
         return font().width(comp(s, bold));
     }
 
@@ -369,9 +394,9 @@ public final class OsDraw {
         Line hit = LINES.get(key);
         if (hit != null) return hit;
         String t = key.s;
-        if (width(t, bold) > maxPx) {
+        if (maxPx < 1 << 20 && width(t, bold) > maxPx) {
             int n = t.length();
-            while (n > 0 && width(t.substring(0, n).stripTrailing() + "…", bold) > maxPx) n = t.offsetByCodePoints(n, -1);
+            while (n > 0 && measure(t.substring(0, n).stripTrailing() + "…", bold) > maxPx) n = t.offsetByCodePoints(n, -1);
             t = n == 0 ? "" : t.substring(0, n).stripTrailing() + "…";
         }
         Component c = comp(t, bold);
@@ -447,6 +472,14 @@ public final class OsDraw {
     private static boolean cyrillic(String s) {
         for (int i = 0; i < s.length(); i++) if (s.charAt(i) >= 0x400 && s.charAt(i) < 0x460) return true;
         return false;
+    }
+
+    /** Пять звёзд рейтинга: все одной формы и на одной линии, пустые — бледные. big — 7 точек, иначе 5. Возвращает ширину. */
+    public static int stars(GuiGraphics g, int x, int y, float rating, int color, boolean big) {
+        Sprite s = big ? OsAtlas.G_STAR : OsAtlas.G_STAR_S;
+        int step = s.w() + 1;
+        for (int i = 0; i < 5; i++) glyph(g, s, x + i * step, y, rating >= i + 0.5F ? color : Theme.CONTROL2);
+        return step * 5 - 1;
     }
 
     // ------------------------------------------------------------------ hit tests

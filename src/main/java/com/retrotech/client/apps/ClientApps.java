@@ -53,6 +53,16 @@ public final class ClientApps {
         return com.retrotech.money.Dollars.on() ? com.retrotech.money.Dollars.text(n) : Long.toString(n);
     }
 
+    /** Сколько потрачено за последние семь дней: [6] — сегодня. Для графика в банке. */
+    public static long[] spent(AppData.Bank b) {
+        long[] d = new long[7];
+        for (AppData.Txn t : b.txns()) {
+            long ago = b.day() - t.day();
+            if (ago >= 0 && ago < 7 && (t.kind() == AppData.SHOP || t.kind() == AppData.SEND)) d[6 - (int) ago] += t.amount();
+        }
+        return d;
+    }
+
     private static long bankAsked;
 
     /** Счёт. С модом на деньги он меняется и мимо компьютера (банкомат, такси, автомат), поэтому, пока на него смотрят, обновляется сам. */

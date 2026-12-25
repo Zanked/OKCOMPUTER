@@ -849,13 +849,73 @@ public class ShotsMod {
     // ------------------------------------------------------------------ «Такси» (нужен мод marshrut)
     private static boolean usd() { return com.retrotech.money.Dollars.on(); }
 
+    /** Наличные в сумке. */
+    private static long wallet(ServerPlayer p) {
+        try {
+            return usd() ? (long) Class.forName("com.cash.bank.AtmServer").getMethod("wallet", ServerPlayer.class).invoke(null, p) : 0;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Фотоаппарат: экран, зум, снимок, уведомление, селфи. */
+    private void photo() {
+        server("camera", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.getInventory().setItem(p.getInventory().selected, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("retrotech:camera_sakura"))));
+            for (int i = 0; i < 9; i++) lv.setBlock(p.blockPosition().offset(-4 + i, i % 3, -9), Blocks.CHERRY_LEAVES.defaultBlockState(), 2);
+        });
+        wait(1.5, () -> LOG.info("SHOTS in hand {}", mc.player.getMainHandItem()));
+        step("aim", () -> mc.options.keyUse.setDown(true));
+        wait(0.32, () -> shot("p_raise"));
+        look("p_view", 1.2);
+        step("zoom", () -> com.retrotech.client.camera.PhotoCam.scroll(1));
+        step("zoom", () -> com.retrotech.client.camera.PhotoCam.scroll(1));
+        look("p_zoom", 0.6);
+        step("click", com.retrotech.client.camera.PhotoCam::click);
+        wait(0.05, () -> shot("p_dark"));
+        for (int i = 0; i < 4; i++) wait(0.16, () -> shot("p_fly"));
+        look("p_done", 1.0);
+        step("selfie", com.retrotech.client.camera.PhotoCam::middle);
+        look("p_selfie", 1.0);
+        step("click", com.retrotech.client.camera.PhotoCam::click);
+        wait(0.5, () -> mc.options.keyUse.setDown(false));
+        look("p_saved", 1.2);
+        step("no chat", () -> mc.gui.getChat().clearMessages(false));
+    }
+
+    /** Страница приложения в магазине на телефоне: звёзды и отзывы. */
+    private void stars() {
+        step("store", () -> quiet(phone(), "openById", "a:store", 52, 70, 20, 20));
+        step("page", () -> {
+            Object store = field(phone(), "store");
+            try {
+                for (Object a : (List<?>) get(Class.forName("com.retrotech.client.phone.PhoneStore"), store, "APPS")) if (String.valueOf(quiet(a, "id")).equals("a:bank")) quiet(store, "open", a);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        look("store_top", 1.2);
+        for (int i = 0; i < 4; i++) {
+            step("scroll", () -> quiet(field(phone(), "store"), "scroll", -5.0));
+            look("store_down", 0.7);
+        }
+        step("home", () -> quiet(phone(), "goHome"));
+    }
+
+    private static Object get(Class<?> c, Object o, String name) throws ReflectiveOperationException {
+        Field f = c.getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(o);
+    }
+
     /** Счёт, копилка, наличные и камни в сумке — глазами сервера. */
     private void purse(String when) {
         server("purse", (lv, p) -> {
             var b = com.retrotech.apps.BankStore.get(p.server).view(p.server, p.getUUID());
             int[] n = new int[4];
             for (int k = 0; k < 4; k++) n[k] = p.getInventory().countItem(com.retrotech.shop.Catalog.CURRENCIES.get(k));
-            LOG.info("SHOTS purse {}: account {} savings {} earned {} cash {} items {} txns {}", when, b.balance(), b.savings(), b.earned(), com.retrotech.money.Dollars.wallet(p), java.util.Arrays.toString(n),
+            LOG.info("SHOTS purse {}: account {} savings {} earned {} cash {} items {} txns {}", when, b.balance(), b.savings(), b.earned(), wallet(p), java.util.Arrays.toString(n),
                     b.txns().stream().map(t -> t.id() + ":" + t.kind() + ":" + t.amount() + ">" + t.balance() + (t.note() == null || t.note().isEmpty() ? "" : "'" + t.note() + "'")).toList());
         });
         wait(0.3, () -> {});
@@ -920,13 +980,23 @@ public class ShotsMod {
         });
         look("bank_empty", 1.6);
         purse("old emeralds came back");
-        bankDialog(1, usd() ? "1500.555" : "35");
-        look("bank_deposit", 0.6);
-        step("ok", () -> { quiet(app("bank"), "confirm"); quiet(app("bank"), "confirm"); });
+        if (usd()) {
+            step("cash through the computer is refused", () -> com.retrotech.client.apps.ClientApps.bankOp(1, 0, null, "", pos));
+            wait(0.5, () -> {});
+            purse("refused deposit");
+            server("money at the atm", (lv, p) -> com.retrotech.money.Dollars.refund(p, 150055, ""));
+            wait(3.5, () -> {});
+        } else {
+            bankDialog(1, "35");
+            look("bank_deposit", 0.6);
+            step("ok", () -> { quiet(app("bank"), "confirm"); quiet(app("bank"), "confirm"); });
+        }
         look("bank_home", 1.2);
         purse("after a deposit");
-        bankDialog(2, usd() ? "20.05" : "15");
-        wait(0.5, () -> quiet(app("bank"), "confirm"));
+        if (!usd()) {
+            bankDialog(2, "15");
+            wait(0.5, () -> quiet(app("bank"), "confirm"));
+        }
         wait(0.8, () -> {});
         bankDialog(4, usd() ? "300" : "20");
         look("bank_to_savings", 0.5);
@@ -944,6 +1014,8 @@ public class ShotsMod {
         look("bank_detail", 0.7);
         bankPage(1);
         look("bank_send", 0.8);
+        bankPage(0);
+        look("bank_home2", 0.8);
         step("shop", () -> os().openId("food"));
         look("food_home", 1.2);
         step("catalog", () -> nav("food", 1));
@@ -975,7 +1047,7 @@ public class ShotsMod {
         step("too expensive", () -> checkout("tools"));
         look("tools_poor", 0.7);
         purse("a refused order");
-        step("card and cash together", () -> order("tools", id(usd() ? "crossbow" : "stone_sword"), 4));
+        step("card and cash together", () -> order("tools", id(usd() ? "diamond_axe" : "stone_sword"), 2));
         step("checkout", () -> checkout("tools"));
         look("tools_order", 1.3);
         purse("card and cash together");
@@ -996,6 +1068,11 @@ public class ShotsMod {
         step("shop", () -> os().openId("tools"));
         step("cart", () -> nav("tools", 2));
         look("tools_rich", 0.6);
+        step("money after shopping", () -> os().openId("bank"));
+        step("no panel", () -> put(app("bank"), "detail", null));
+        look("bank_after", 0.8);
+        step("music", () -> os().openId("music"));
+        look("bold", 1.0);
         purse("rich");
         step("leave", () -> mc.setScreen(null));
         server("phone", (lv, p) -> {
@@ -1017,7 +1094,6 @@ public class ShotsMod {
         step("bank", () -> quiet(phone(), "openById", "a:bank", 52, 70, 20, 20));
         look("phone_bank_rich", 3.5);
         server("less", (lv, p) -> {
-            if (usd()) com.retrotech.money.Dollars.withdraw(p, 10);
             if (usd()) com.retrotech.money.Dollars.pay(p, 1_234_500_000L, "Проверка длинного названия товара");
         });
         look("phone_bank", 3.6);
@@ -1027,6 +1103,10 @@ public class ShotsMod {
         step("send", () -> quiet(field(phone(), "bank"), "send"));
         look("phone_sent", 0.8);
         purse("the end");
+        step("home", () -> quiet(phone(), "goHome"));
+        stars();
+        step("close", () -> mc.setScreen(null));
+        photo();
     }
 
     private static int id(String key) {

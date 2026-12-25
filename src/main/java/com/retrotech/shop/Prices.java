@@ -3,27 +3,27 @@ package com.retrotech.shop;
 import java.util.Map;
 
 /**
- * Цены в долларах, когда стоит мод на деньги: по ценникам США 2026 года (еда — за столько штук, сколько приходит в заказе,
- * фунт говядины около $6.8, батон $1.9; новая большая игра $79.99). Алмаз и незерит — роскошь. В центах.
+ * Цены в долларах, когда стоит мод на деньги: по ценникам США 2026 года (фунт говядины около $6.8, батон $1.9, новая большая
+ * игра $79.99), дорогое — алмазы и незерит, но накопить можно. Еда — за столько штук, сколько приходит в заказе. В центах.
  */
 final class Prices {
     private static final Map<String, Integer> USD = Map.ofEntries(
             // еда
-            e("bread", 749), e("rabbit_stew", 899), e("melon_slice", 599), e("cooked_beef", 3999), e("cooked_porkchop", 2399), e("cooked_chicken", 1599),
-            e("cooked_salmon", 3599), e("cooked_cod", 2799), e("dried_kelp", 599), e("cake", 2999), e("pumpkin_pie", 1799), e("cookie", 599),
-            e("baked_potato", 899), e("mushroom_stew", 699), e("beetroot_soup", 599), e("cooked_mutton", 4499), e("cooked_rabbit", 3699), e("tropical_fish", 2999),
-            e("honey_bottle", 1599), e("apple", 599), e("sweet_berries", 499), e("golden_apple", 99900), e("golden_carrot", 39900),
+            e("bread", 499), e("rabbit_stew", 699), e("melon_slice", 399), e("cooked_beef", 1999), e("cooked_porkchop", 1499), e("cooked_chicken", 1199),
+            e("cooked_salmon", 1999), e("cooked_cod", 1599), e("dried_kelp", 399), e("cake", 1499), e("pumpkin_pie", 999), e("cookie", 399),
+            e("baked_potato", 599), e("mushroom_stew", 599), e("beetroot_soup", 499), e("cooked_mutton", 1999), e("cooked_rabbit", 1799), e("tropical_fish", 1499),
+            e("honey_bottle", 999), e("apple", 399), e("sweet_berries", 399), e("golden_apple", 9999), e("golden_carrot", 3999),
             // инструменты, оружие, броня
-            e("stone_pickaxe", 1999), e("iron_pickaxe", 4499), e("golden_pickaxe", 299900), e("diamond_pickaxe", 899900), e("netherite_pickaxe", 2999900),
-            e("stone_axe", 1499), e("iron_axe", 4999), e("golden_axe", 299900), e("diamond_axe", 849900), e("netherite_axe", 2799900),
-            e("stone_sword", 2499), e("iron_sword", 12999), e("golden_sword", 199900), e("diamond_sword", 799900), e("netherite_sword", 2499900),
-            e("iron_helmet", 8999), e("iron_chestplate", 24999), e("diamond_chestplate", 1899900), e("shield", 9999),
-            e("bow", 17999), e("crossbow", 34999), e("arrow", 5999), e("fishing_rod", 3999), e("shears", 1499), e("flint_and_steel", 1299), e("bucket", 999),
+            e("stone_pickaxe", 1299), e("iron_pickaxe", 3999), e("golden_pickaxe", 9999), e("diamond_pickaxe", 39900), e("netherite_pickaxe", 199900),
+            e("stone_axe", 999), e("iron_axe", 3499), e("golden_axe", 8999), e("diamond_axe", 34900), e("netherite_axe", 179900),
+            e("stone_sword", 1499), e("iron_sword", 4999), e("golden_sword", 7999), e("diamond_sword", 29900), e("netherite_sword", 149900),
+            e("iron_helmet", 6999), e("iron_chestplate", 11999), e("diamond_chestplate", 79900), e("shield", 4999),
+            e("bow", 7999), e("crossbow", 11999), e("arrow", 1999), e("fishing_rod", 2499), e("shears", 999), e("flint_and_steel", 799), e("bucket", 799),
             // игры на дисках
-            e("disc_race", 7999), e("disc_bombers", 7999), e("disc_courier", 6999), e("disc_tower", 5999), e("disc_cakes", 5999), e("disc_pinball", 4999),
-            e("disc_granny", 4999), e("disc_lids", 3999));
+            e("disc_race", 7999), e("disc_bombers", 5999), e("disc_courier", 4999), e("disc_tower", 3999), e("disc_cakes", 3999), e("disc_pinball", 2999),
+            e("disc_granny", 2499), e("disc_lids", 1999));
     /** Чужой товар без своей цены: сколько стоит единица его валюты. */
-    private static final int[] UNIT = {500, 2500, 2000, 20000};
+    private static final int[] UNIT = {250, 2000, 1000, 15000};
 
     private static Map.Entry<String, Integer> e(String key, int cents) {
         return Map.entry(key, cents);

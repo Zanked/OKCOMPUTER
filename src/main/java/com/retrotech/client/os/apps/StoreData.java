@@ -1,5 +1,6 @@
 package com.retrotech.client.os.apps;
 
+import com.retrotech.money.Dollars;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 
@@ -16,6 +17,14 @@ public final class StoreData {
      */
     record Info(String id, String dev, int cat, int sizeMb, String version, int shot, int accent, int[] dist,
                 String descRu, String descEn, String newRu, String newEn, List<Review> reviewsRu, List<Review> reviewsEn) {
+        Info {
+            dev = Dollars.words(dev);
+            descRu = Dollars.words(descRu);
+            descEn = Dollars.words(descEn);
+            newRu = Dollars.words(newRu);
+            newEn = Dollars.words(newEn);
+        }
+
         /** Имя для показа ({@link #dev} — как в списке). */
         String maker() {
             return StoreData.dev(dev);
@@ -69,11 +78,11 @@ public final class StoreData {
     }
 
     private static Review r(String nick, int stars, String title, String text, int days) {
-        return new Review(nick, stars, title, text, days, null);
+        return new Review(nick, stars, title, Dollars.words(text), days, null);
     }
 
     private static Review r(String nick, int stars, String title, String text, int days, String reply) {
-        return new Review(nick, stars, title, text, days, reply);
+        return new Review(nick, stars, title, Dollars.words(text), days, Dollars.words(reply));
     }
 
     static final List<Info> APPS = List.of(

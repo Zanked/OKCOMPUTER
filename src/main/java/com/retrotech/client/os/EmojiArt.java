@@ -37,13 +37,13 @@ public final class EmojiArt {
         while (i < s.length()) {
             int cp = s.codePointAt(i), n = Character.charCount(cp);
             if (Emoji.index(cp) >= 0) {
-                if (i > from) out.append(Component.literal(s.substring(from, i)).withStyle(style));
+                if (i > from) out.append(OsDraw.run(s.substring(from, i), style));
                 out.append(Component.literal(s.substring(i, i + n)).withStyle(STYLE));
                 from = i + n;
             }
             i += n;
         }
-        if (from < s.length()) out.append(Component.literal(s.substring(from)).withStyle(style));
+        if (from < s.length()) out.append(OsDraw.run(s.substring(from), style));
         return out;
     }
 

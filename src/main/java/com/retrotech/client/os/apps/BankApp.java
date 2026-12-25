@@ -162,7 +162,6 @@ public final class BankApp implements OsApp {
 
     private static long emeraldsInInventory() {
         var p = Minecraft.getInstance().player;
-        if (usd()) return Dollars.wallet(p);
         return p != null ? p.getInventory().countItem(Items.EMERALD) : 0;
     }
 
@@ -281,27 +280,39 @@ public final class BankApp implements OsApp {
                     tr("os.retrotech.bank.rate_short", AppData.INTEREST_PCT), in(sx, y + 6, sw, 88, mx, my) && my >= TOP);
             hitIn(sx, y + 6, sw, 88, () -> go(Page.SAVINGS));
             int ix = sx + sw + 6;
-            miniCard(g, ix, y + 6, sw, 88, OsAtlas.G_BAG, tr("os.retrotech.bank.pocket"), money(emeraldsInInventory()),
+            if (usd()) {                                                // наличные — дело банкомата, здесь — на что уходят деньги
+                long[] days = ClientApps.spent(bank);
+                miniCard(g, ix, y + 6, sw, 88, OsAtlas.G_BAG, tr("os.retrotech.bank.week"), Dollars.tight(java.util.Arrays.stream(days).sum()), "", false);
+                Ui.days(g, ix + 8, y + 64, sw - 16, 22, days, GREEN);
+            } else miniCard(g, ix, y + 6, sw, 88, OsAtlas.G_BAG, tr("os.retrotech.bank.pocket"), money(emeraldsInInventory()),
                     tr("os.retrotech.bank.pocket_sub"), false);
         }
         y += stripH + 6;
         // действия
-        String[] labels = {tr("os.retrotech.bank.a.deposit"), tr("os.retrotech.bank.a.withdraw"), tr("os.retrotech.bank.a.send")};
-        Sprite[] icons = {OsAtlas.G_IN, OsAtlas.G_OUT, OsAtlas.G_SEND};
+        String[] labels = usd() ? new String[] {tr("os.retrotech.bank.a.send"), tr("os.retrotech.bank.t.to_savings")}
+                : new String[] {tr("os.retrotech.bank.a.deposit"), tr("os.retrotech.bank.a.withdraw"), tr("os.retrotech.bank.a.send")};
+        Sprite[] icons = usd() ? new Sprite[] {OsAtlas.G_SEND, OsAtlas.G_PIGGY} : new Sprite[] {OsAtlas.G_IN, OsAtlas.G_OUT, OsAtlas.G_SEND};
         int bx = x;
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < labels.length; i++) {
             int bw = Ui.buttonWidth(labels[i], icons[i]);
             if (bx + bw > x + cw) break;
             boolean over = in(bx, y, bw, Ui.BTN_H, mx, my) && my >= TOP;
             Ui.button(g, bx, y, labels[i], icons[i], i == 0, GREEN, over);
             int k = i;
             hitIn(bx, y, bw, Ui.BTN_H, () -> {
-                if (k == 2) go(Page.SEND);
+                if (usd()) {
+                    go(k == 0 ? Page.SEND : Page.SAVINGS);
+                    if (k == 1) openDialog(AppData.B_TO_SAVINGS);
+                } else if (k == 2) go(Page.SEND);
                 else openDialog(k == 0 ? AppData.B_DEPOSIT : AppData.B_WITHDRAW);
             });
             bx += bw + 6;
         }
-        if (sentOp == AppData.B_DEPOSIT || sentOp == AppData.B_WITHDRAW) result(g, sentOp, bx + 2, y + 3, x + cw - bx - 2);
+        if (usd()) {
+            String s = tr("os.retrotech.bank.atm");
+            int room = x + cw - bx - 4;
+            if (OsDraw.width(s, false) <= room) textRight(g, s, x + cw, y + 3, Theme.TEXT3, false, room);
+        } else if (sentOp == AppData.B_DEPOSIT || sentOp == AppData.B_WITHDRAW) result(g, sentOp, bx + 2, y + 3, x + cw - bx - 2);
         y += Ui.BTN_H + 10;
         // операции по дням
         List<AppData.Txn> list = bank.txns();

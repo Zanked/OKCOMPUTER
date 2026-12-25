@@ -137,13 +137,23 @@ final class PhoneBank implements PhoneApp {
         card(g, 6, y, W - 12, 62, b);
         y += 68;
         // действия — список, как в настройках iOS
-        rect(g, 6, y, W - 12, 3 * 16, 6, Theme.CARD);
+        rect(g, 6, y, W - 12, (usd() ? 2 : 3) * 16, 6, Theme.CARD);
         y = row(g, y, OsAtlas.G_SEND, 0xFF0A84FF, tr("os.retrotech.bank.a.send"), mx, my, () -> go(Page.WHO), true);
-        y = row(g, y, OsAtlas.G_PIGGY, 0xFFFF9F0A, tr("os.retrotech.bank.ph.savings"), mx, my, () -> go(Page.SAVINGS), true);
-        rect(g, 10, y + 3, 10, 10, 3, 0xFF8E8E93);
-        glyphCentered(g, OsAtlas.G_IN, 15, y + 8, Theme.WHITE);
-        text(g, tr("os.retrotech.bank.ph.near"), 25, y + 4, Theme.TEXT2, false, W - 31);
-        y += 22;
+        y = row(g, y, OsAtlas.G_PIGGY, 0xFFFF9F0A, tr("os.retrotech.bank.ph.savings"), mx, my, () -> go(Page.SAVINGS), !usd());
+        if (usd()) {                                                    // сколько ушло за неделю: сумма и столбики по дням
+            y += 6;
+            long[] days = ClientApps.spent(b);
+            rect(g, 6, y, W - 12, 34, 6, Theme.CARD);
+            text(g, tr("os.retrotech.bank.week"), 12, y + 6, Theme.TEXT2, false, 52);
+            text(g, Dollars.tight(java.util.Arrays.stream(days).sum()), 12, y + 18, Theme.TEXT, true, 52);
+            com.retrotech.client.os.Ui.days(g, 68, y + 7, W - 80, 20, days, GREEN);
+            y += 40;
+        } else {
+            rect(g, 10, y + 3, 10, 10, 3, 0xFF8E8E93);
+            glyphCentered(g, OsAtlas.G_IN, 15, y + 8, Theme.WHITE);
+            text(g, tr("os.retrotech.bank.ph.near"), 25, y + 4, Theme.TEXT2, false, W - 31);
+            y += 22;
+        }
         // операции
         text(g, tr("os.retrotech.bank.ph.ops"), 9, y, Theme.TEXT, true, W - 18);
         y += 11;

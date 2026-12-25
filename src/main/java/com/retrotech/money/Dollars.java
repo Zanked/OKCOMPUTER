@@ -9,9 +9,6 @@ import java.util.Locale;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.neoforged.fml.ModList;
 
 /**
@@ -24,8 +21,7 @@ public final class Dollars {
     private static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3, K_PURCHASE = 4, K_SALE = 5, K_TO = 6, K_FROM = 7, K_INTEREST = 8;
 
     private static volatile Boolean on;
-    private static Method wallet, payCash, giveCash, bankGet, balance, withdraw, deposit, transfer, log, logged, history, kind, cents, other, time, worth, isCard;
-    private static Class<?> money;
+    private static Method giveCash, bankGet, balance, withdraw, deposit, transfer, log, logged, history, kind, cents, other, time;
 
     /** Стоит ли мод на деньги. Ответ одинаков у сервера и игрока: мод нужен обоим. */
     public static boolean on() {
@@ -38,9 +34,6 @@ public final class Dollars {
         boolean ok = false;
         if (ModList.get() != null && ModList.get().isLoaded("cash")) try {
             Class<?> atm = Class.forName("com.cash.bank.AtmServer"), bank = Class.forName("com.cash.bank.Bank"), entry = Class.forName("com.cash.bank.Bank$Entry");
-            money = Class.forName("com.cash.item.MoneyItem");
-            wallet = atm.getMethod("wallet", ServerPlayer.class);
-            payCash = atm.getMethod("payCash", ServerPlayer.class, long.class);
             giveCash = atm.getDeclaredMethod("giveCash", ServerPlayer.class, long.class);
             giveCash.setAccessible(true);
             bankGet = bank.getMethod("get", MinecraftServer.class);
@@ -55,8 +48,6 @@ public final class Dollars {
             cents = entry.getMethod("cents");
             other = entry.getMethod("other");
             time = entry.getMethod("time");
-            worth = money.getMethod("cents");
-            isCard = money.getMethod("isCard");
             ok = true;
         } catch (ReflectiveOperationException | RuntimeException e) {
             LogUtils.getLogger().warn("Retrotech: this version of the cash mod is too old for dollars on computers, 3.2.0 is needed", e);
@@ -105,18 +96,16 @@ public final class Dollars {
         return c % 100 == 0 ? Long.toString(c / 100) : String.format(Locale.US, "%d.%02d", c / 100, c % 100);
     }
 
-    // ------------------------------------------------------------------ наличные
-    /** Наличные в инвентаре — считается и у игрока на экране. */
-    public static long wallet(Player p) {
-        if (p == null || !on()) return 0;
-        Inventory inv = p.getInventory();
-        long n = 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (s.isEmpty() || !money.isInstance(s.getItem()) || (boolean) call(isCard, s.getItem())) continue;
-            n += (long) call(worth, s.getItem()) * s.getCount();
-        }
-        return n;
+    /** Слова про изумруды в описаниях приложений — про деньги, когда стоит мод. */
+    public static String words(String s) {
+        if (s == null || !on()) return s;
+        if (s.equals("Изумруд") || s.equals("Emerald")) return "Bank";
+        return s.replace("Внесите их на счёт и платите", "Кладите их на счёт в банкомате, платите").replace("Deposit them and pay", "Deposit them at the ATM, pay")
+                .replace("Пополнять — у компьютера", "Пополнять — в банкомате").replace("Deposit at the computer", "Deposit at the ATM")
+                .replace("не больше 8.", "не больше $25.").replace("no more than 8.", "no more than $25.")
+                .replace("потерял стак в лаве", "потерял всё в лаве").replace("lost a stack in lava", "lost it all in lava")
+                .replace("изумрудов", "денег").replace("изумруды", "деньги").replace("Изумруды", "Деньги").replace("изумруд", "доллар")
+                .replace("an emerald", "a dollar").replace("emerald inflation", "inflation").replace("emeralds", "money").replace("Emeralds", "Money").replace("emerald", "dollar");
     }
 
     // ------------------------------------------------------------------ сервер
@@ -132,16 +121,12 @@ public final class Dollars {
         return (long) call(balance, bank(s), id);
     }
 
-    /** Оплатить: сначала со счёта, чего не хватает — наличными. false — денег мало, ничего не тронуто. */
+    /** Оплатить картой, то есть со счёта: наличные компьютер и телефон не берут. false — денег мало, ничего не тронуто. */
     public static boolean pay(ServerPlayer p, long sum, String what) {
         if (sum <= 0) return true;
         Object b = bank(p.server);
-        long has = (long) call(balance, b, p.getUUID()), card = Math.min(has, sum), rest = sum - card;
-        if (rest > 0 && ((long) call(wallet, null, p) < rest || !(boolean) call(payCash, null, p, rest))) return false;
-        if (card > 0) {
-            call(withdraw, b, p.getUUID(), card);
-            call(log, b, p.getUUID(), K_PURCHASE, card, what, now(p));
-        }
+        if (!(boolean) call(withdraw, b, p.getUUID(), sum)) return false;
+        call(log, b, p.getUUID(), K_PURCHASE, sum, what, now(p));
         return true;
     }
 
@@ -151,31 +136,6 @@ public final class Dollars {
         Object b = bank(p.server);
         if ((boolean) call(deposit, b, p.getUUID(), sum)) call(log, b, p.getUUID(), K_DEPOSIT, sum, what, now(p));
         else call(giveCash, null, p, sum);
-    }
-
-    /** Внести наличные (sum ≤ 0 — все). */
-    public static int deposit(ServerPlayer p, long sum) {
-        long has = (long) call(wallet, null, p);
-        if (has <= 0) return AppData.NO_ITEMS;
-        if (sum <= 0) sum = has;
-        if (sum > has) return AppData.POOR;
-        Object b = bank(p.server);
-        if (!(boolean) call(payCash, null, p, sum)) return AppData.POOR;
-        if (!(boolean) call(deposit, b, p.getUUID(), sum)) {
-            call(giveCash, null, p, sum);
-            return AppData.LIMIT;
-        }
-        call(log, b, p.getUUID(), K_DEPOSIT, sum, "", now(p));
-        return AppData.OK;
-    }
-
-    public static int withdraw(ServerPlayer p, long sum) {
-        if (sum > 1_000_000) return AppData.LIMIT;                     // как в банкомате: не больше $10 000 за раз
-        Object b = bank(p.server);
-        if (sum <= 0 || !(boolean) call(withdraw, b, p.getUUID(), sum)) return AppData.POOR;
-        call(giveCash, null, p, sum);
-        call(log, b, p.getUUID(), K_WITHDRAW, sum, "", now(p));
-        return AppData.OK;
     }
 
     public static int send(ServerPlayer p, UUID to, String toName, long sum) {

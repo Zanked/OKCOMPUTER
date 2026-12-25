@@ -240,11 +240,9 @@ public class ShopApp implements OsApp {
         fill(g, 10, 160, 40, 1, 0x40FFFFFF);
         textCentered(g, tr("os.retrotech.shop.wallet"), 30, 166, 0xB3FFFFFF, true, 56);
         if (Dollars.on()) {
-            long[] n = {com.retrotech.client.apps.ClientApps.bank().balance(), Dollars.wallet(player)};
-            for (int k = 0; k < 2; k++) {
-                textCentered(g, tr(k == 0 ? "os.retrotech.shop.card" : "os.retrotech.shop.cash"), 30, 180 + 25 * k, 0xB3FFFFFF, false, 56);
-                textCentered(g, Dollars.tight(n[k]), 30, 190 + 25 * k, n[k] > 0 ? Theme.WHITE : 0x80FFFFFF, true, 57);
-            }
+            long n = com.retrotech.client.apps.ClientApps.bank().balance();
+            glyphCentered(g, OsAtlas.G_CARD, 30, 185, n > 0 ? Theme.WHITE : 0x80FFFFFF);
+            textCentered(g, Dollars.tight(n), 30, 193, n > 0 ? Theme.WHITE : 0x80FFFFFF, true, 57);
         } else for (int k = 0; k < 4; k++) {
             int y = 180 + 15 * k;
             sprite(g, Ui.currency(k), 11, y);
@@ -419,16 +417,12 @@ public class ShopApp implements OsApp {
             if (c[k] == 0) continue;
             int y = 46 + row++ * 14;
             if (k == Catalog.DOLLARS) {
-                long card = com.retrotech.client.apps.ClientApps.bank().balance(), cash = Dollars.wallet(player);
-                boolean ok = creative || card + cash >= c[k];
+                long card = com.retrotech.client.apps.ClientApps.bank().balance();
+                boolean ok = creative || card >= c[k];
                 enough &= ok;
                 Ui.sum(g, Dollars.text(c[k]), sumX() + 8, y, Theme.TEXT, 2, true, SUM_W - 16);
-                String[] name = {tr("os.retrotech.shop.card"), tr("os.retrotech.shop.cash")};
-                long[] n = {card, cash};
-                for (int i = 0; i < 2; i++) {
-                    text(g, name[i], sumX() + 8, y + 24 + i * 12, Theme.TEXT2, false, 40);
-                    textRight(g, Dollars.tight(n[i]), sumX() + SUM_W - 8, y + 24 + i * 12, ok ? Theme.TEXT2 : Theme.BAD, false, 50);
-                }
+                text(g, tr("os.retrotech.shop.card"), sumX() + 8, y + 24, Theme.TEXT2, false, 46);
+                textRight(g, Dollars.tight(card), sumX() + SUM_W - 8, y + 24, ok ? Theme.TEXT2 : Theme.BAD, false, 44);
                 continue;
             }
             int have = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;

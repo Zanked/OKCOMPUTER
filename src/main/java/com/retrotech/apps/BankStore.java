@@ -250,7 +250,7 @@ public final class BankStore extends SavedData {
     /** Внести изумруды из инвентаря (amount ≤ 0 — все). */
     public int deposit(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
-        if (Dollars.on()) return sound(p, Dollars.deposit(p, amount), SoundEvents.EXPERIENCE_ORB_PICKUP, 1.4F);
+        if (Dollars.on()) return AppData.FAR;                        // наличные — только в банкомате
         var inv = p.getInventory();
         int have = inv.countItem(Items.EMERALD);
         if (have <= 0) return AppData.NO_ITEMS;
@@ -268,7 +268,7 @@ public final class BankStore extends SavedData {
     /** Снять изумруды в инвентарь (что не влезло — падает рядом). */
     public int withdraw(ServerPlayer p, long amount) {
         if (tooFast(p)) return AppData.LIMIT;
-        if (Dollars.on()) return sound(p, Dollars.withdraw(p, amount), SoundEvents.ITEM_PICKUP, 1.1F);
+        if (Dollars.on()) return AppData.FAR;
         Account a = account(p.server, p.getUUID());
         if (amount <= 0 || amount > a.balance) return AppData.POOR;
         if (amount > 64L * 36) return AppData.LIMIT;
@@ -320,14 +320,6 @@ public final class BankStore extends SavedData {
         transfers.add(x);
         setDirty();
         return AppData.OK;
-    }
-
-    private static int sound(ServerPlayer p, int result, net.minecraft.sounds.SoundEvent ev, float pitch) {
-        if (result == AppData.OK) {
-            p.containerMenu.broadcastChanges();
-            p.level().playSound(null, p.blockPosition(), ev, SoundSource.PLAYERS, 0.4F, pitch);
-        }
-        return result;
     }
 
     /**

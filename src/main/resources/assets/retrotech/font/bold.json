@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "retrotech:font/bold.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        "жшщфмюыЖШЩФМЮЫmwMW"
+      ]
+    }
+  ]
+}

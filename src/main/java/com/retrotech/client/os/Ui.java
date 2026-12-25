@@ -168,6 +168,17 @@ public final class Ui {
         return textBig(g, s, x, y + (scale - k) * 4, color, k, bold, maxPx);
     }
 
+    /** Столбики по дням: последний — сегодня. Пустые дни — бледная черта. */
+    public static void days(GuiGraphics g, int x, int y, int w, int h, long[] v, int color) {
+        long top = 1;
+        for (long n : v) top = Math.max(top, n);
+        int bw = Math.max(2, (w - 2 * (v.length - 1)) / v.length);
+        for (int i = 0; i < v.length; i++) {
+            int bh = v[i] <= 0 ? 2 : Math.max(3, (int) (h * v[i] / top));
+            rect(g, x + i * (bw + 2), y + h - bh, bw, bh, 1, v[i] <= 0 ? Theme.CONTROL : i == v.length - 1 ? color : Theme.alpha(color, 0x80));
+        }
+    }
+
     /** Знак денег: изумруд или, с модом на деньги, зелёный значок доллара. Место 9x9. */
     public static void coin(GuiGraphics g, int x, int y) {
         if (!com.retrotech.money.Dollars.on()) {

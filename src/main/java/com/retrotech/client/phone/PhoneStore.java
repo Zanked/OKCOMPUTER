@@ -10,6 +10,7 @@ import com.retrotech.client.os.gen.OsAtlas;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
+import com.retrotech.money.Dollars;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,11 +28,23 @@ final class PhoneStore implements PhoneApp {
     private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13, BAR = 20;
     private static final int BLUE = 0xFF0A84FF;
 
-    record Rev(String nick, int stars, String title, String text, int days) {}
+    record Rev(String nick, int stars, String title, String text, int days) {
+        Rev {
+            text = Dollars.words(text);
+        }
+    }
 
     /** cat: 0 общение, 1 развлечения, 2 финансы, 3 утилиты. */
     record App(String id, String dev, int cat, int size, int accent, int[] dist, String tagRu, String tagEn,
                String descRu, String descEn, List<Rev> ru, List<Rev> en) {
+        App {
+            dev = Dollars.words(dev);
+            tagRu = Dollars.words(tagRu);
+            tagEn = Dollars.words(tagEn);
+            descRu = Dollars.words(descRu);
+            descEn = Dollars.words(descEn);
+        }
+
         String tag() {
             return PhoneStore.ru() ? tagRu : tagEn;
         }
@@ -356,7 +369,7 @@ final class PhoneStore implements PhoneApp {
         if (Math.abs(target - scroll) < 0.05F) scroll = target;
         float in = Anim.easeOut(Math.min(1, (System.nanoTime() - pageAt) / 2.2e8F));
         int bottom = page == Page.DETAIL ? H : H - BAR;
-        int y0 = page == Page.DETAIL ? TOP + 12 : TOP + 1, y = y0 - Math.round(scroll), start = y;
+        int y0 = page == Page.DETAIL ? TOP + 14 : TOP + 1, y = y0 - Math.round(scroll), start = y;
         int imx = my < bottom ? mx : -999;
         g.pose().pushPose();
         g.pose().translate(Math.round((forward ? 16 : -16) * (1 - in)), 0, 0);
@@ -373,18 +386,18 @@ final class PhoneStore implements PhoneApp {
         target = Math.max(0, Math.min(max, target));
         fill(g, 0, 0, W, TOP, Theme.BG);
         headerHits = hits.size();
-        headerBottom = page == Page.DETAIL ? TOP + 12 : scroll > 18 ? TOP + 11 : TOP;
+        headerBottom = page == Page.DETAIL ? TOP + 14 : scroll > 18 ? TOP + 11 : TOP;
         if (page == Page.DETAIL) {
-            fill(g, 0, TOP, W, 12, Theme.BG);
+            fill(g, 0, TOP, W, 14, Theme.BG);
             boolean ob = in(0, TOP, 60, 11, mx, my);
             int c = ob ? Theme.mix(BLUE, Theme.BG, 0.35F) : BLUE;
-            glyph(g, OsAtlas.G_CHEV_L, 4, TOP + 2, c);
-            text(g, tr("os.retrotech.phone.msg.back"), 11, TOP + 2, c, false, 40);
+            glyph(g, OsAtlas.G_CHEV_L, 4, TOP + 3, c);
+            text(g, tr("os.retrotech.phone.msg.back"), 11, TOP + 3, c, false, 40);
             hits.add(new Hit(0, TOP, 60, 12, this::back));
             if (scroll > 30 && detail != null) {                       // маленький значок и кнопка в шапке, как в iOS
                 button(g, detail, W - 6, TOP + 1, mx, my, true);
             }
-            if (scroll > 2) fill(g, 0, TOP + 12, W, 1, Theme.SEP);
+            if (scroll > 2) fill(g, 0, TOP + 14, W, 1, Theme.SEP);
         } else {
             if (scroll > 18) {
                 fill(g, 0, TOP, W, 11, Theme.BG2);
@@ -595,7 +608,7 @@ final class PhoneStore implements PhoneApp {
         for (int i = 0; i < 3; i++) {
             int cx = 7 + i * cw + cw / 2;
             textCentered(g, vals[i], cx, y + 5, Theme.TEXT2, true, cw - 2);
-            if (i == 0) starRow(g, cx - 12, y + 15, a.rating());
+            if (i == 0) stars(g, cx - 14, y + 16, a.rating(), 0xFFFF9F0A, false);
             else textCentered(g, subs[i], cx, y + 15, Theme.TEXT3, false, cw - 2);
             if (i > 0) fill(g, 7 + i * cw, y + 5, 1, 16, Theme.SEP);
         }
@@ -634,11 +647,6 @@ final class PhoneStore implements PhoneApp {
         return y + 4;
     }
 
-    /** Пять звёздочек (заполненные по рейтингу). */
-    private static void starRow(GuiGraphics g, int x, int y, float rating) {
-        for (int i = 0; i < 5; i++) glyph(g, rating >= i + 0.5F ? OsAtlas.G_STAR_S : OsAtlas.G_STAR_O, x + i * 5, y, Theme.TEXT3);
-    }
-
     private static void bars(GuiGraphics g, App a, int x, int y) {
         int total = Math.max(1, a.ratings()), bw = W - 7 - x;
         for (int i = 0; i < 5; i++) {
@@ -650,14 +658,16 @@ final class PhoneStore implements PhoneApp {
 
     private int review(GuiGraphics g, Rev r, int y) {
         List<String> lines = Wrap.clamp(r.text, W - 22, false, 4);
-        int h = 26 + lines.size() * 9;
+        int h = 28 + lines.size() * 9;
         rect(g, 6, y, W - 12, h, 6, Theme.CARD);
         String title = r.title.isEmpty() ? r.nick : r.title;
-        text(g, title, 11, y + 4, Theme.TEXT, true, W - 22);
-        for (int i = 0; i < 5; i++) glyph(g, i < r.stars ? OsAtlas.G_STAR_S : OsAtlas.G_STAR_O, 11 + i * 5, y + 14, 0xFFFF9F0A);
-        String who = (r.title.isEmpty() ? "" : r.nick + " · ") + tr("os.retrotech.nc.days", r.days);
-        text(g, who, 42, y + 13, Theme.TEXT3, false, W - 53);
-        for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), 11, y + 23 + i * 9, Theme.TEXT, false, W - 22);
+        String ago = tr("os.retrotech.nc.days", r.days);                  // как в магазине айфона: заголовок и дата, под ними звёзды и автор
+        int aw = width(ago, false);
+        text(g, title, 11, y + 4, Theme.TEXT, true, W - 26 - aw);
+        textRight(g, ago, W - 11, y + 4, Theme.TEXT3, false, aw);
+        int sw = stars(g, 11, y + 14, r.stars, 0xFFFF9F0A, true);
+        if (!r.title.isEmpty()) textRight(g, r.nick, W - 11, y + 14, Theme.TEXT3, false, W - 27 - sw);
+        for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), 11, y + 25 + i * 9, Theme.TEXT, false, W - 22);
         return y + h;
     }
 

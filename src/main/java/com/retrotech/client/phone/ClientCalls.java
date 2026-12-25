@@ -157,14 +157,14 @@ public final class ClientCalls {
         int sw = mc.getWindow().getGuiScaledWidth();
         if (state == CallNet.INCOMING) {
             String title = OsDraw.tr("os.retrotech.call.hud.incoming", name), hint = OsDraw.tr("os.retrotech.call.hud.hint");
-            int w = Math.max(font.width(title), font.width(hint)) + 36, x = sw / 2 - w / 2;
+            int w = Math.max(OsDraw.width(title, true), font.width(hint)) + 36, x = sw / 2 - w / 2;
             int shake = (tick % 34) < 10 ? (int) Math.round(Math.sin(tick * 2.1) * 1.5) : 0;   // «вибрация» в такт звонку
             x += shake;
             g.fill(x + 2, 6, x + w - 2, 34, 0xE6141418);
             g.fill(x, 8, x + w, 32, 0xE6141418);
             var info = mc.getConnection() != null && other != null ? mc.getConnection().getPlayerInfo(other) : null;
             if (info != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkin(), x + 7, 11, 18);
-            g.drawString(font, Component.literal(title).withStyle(net.minecraft.ChatFormatting.BOLD), x + 30, 11, 0xFFFFFFFF, false);
+            g.drawString(font, OsDraw.comp(title, true), x + 30, 11, 0xFFFFFFFF, false);
             g.drawString(font, hint, x + 30, 22, 0xFF9AE6A8, false);
         } else if (state == CallNet.ACTIVE) {
             String s = clock(seconds()) + "  " + name;

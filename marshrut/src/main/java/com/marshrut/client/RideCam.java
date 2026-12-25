@@ -277,7 +277,7 @@ public final class RideCam {
             shot = make(b.metro() ? Kind.CAB : Kind.INSIDE, 1, 1, 1, b);
             return;
         }
-        if (shot == null && stage != Rides.S_LAST && (shot = pick(Kind.ROAD, b)) != null) return;   // отъезд снимаем с обочины
+        if (shot == null && stage != Rides.S_LAST && ((shot = pick(Kind.ROAD, b)) != null || b.metro() && (shot = pick(Kind.FRONT, b)) != null)) return;   // отъезд снимаем с обочины
         Kind before = shot == null ? null : shot.kind;
         Kind[] loop = b.metro() ? METRO : LOOP;
         for (int i = 0; i < loop.length; i++) {

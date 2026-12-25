@@ -38,5 +38,23 @@ public final class VendFx {
         return LIST;
     }
 
+    private static final java.util.Set<com.cash.block.VendingBlockEntity> ASK = new java.util.LinkedHashSet<>();
+
+    /** В автомате есть предмет со своим кодом рисования: снять его в готовые грани при ближайшем тике. */
+    static void ask(com.cash.block.VendingBlockEntity be) {
+        ASK.add(be);
+    }
+
+    /** По одному автомату за тик, чтобы не было рывка. */
+    static void tick() {
+        if (ASK.isEmpty()) return;
+        var it = ASK.iterator();
+        var be = it.next();
+        it.remove();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null || be.isRemoved() || be.getLevel() != mc.level) return;
+        if (com.cash.client.mesh.Goods.capture(be.shelf(), VendingRenderer.sprite())) be.redraw();
+    }
+
     private VendFx() {}
 }

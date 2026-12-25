@@ -39,12 +39,13 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
 
     public VendingRenderer(BlockEntityRendererProvider.Context ctx) {}
 
-    private static TextureAtlasSprite sprite() {
+    static TextureAtlasSprite sprite() {
         return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(CashMesh.TEXTURE);
     }
 
     @Override
     public boolean shouldRender(VendingBlockEntity be, Vec3 camera) {
+        if (!be.shelf().isEmpty() && Goods.waits(be.shelf(), sprite())) VendFx.ask(be);
         return VendingScreen.live(be.getBlockPos()) != null || VendFx.any(be.getBlockPos())
                 || !be.shelf().isEmpty() && camera.distanceToSqr(Vec3.atCenterOf(be.getBlockPos())) < 20 * 20 && special(be.shelf());
     }
@@ -68,13 +69,19 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         if (!shelf.isEmpty() && special(shelf)) {
             Goods.Piece[] at = Goods.of(shelf, sprite());
             for (int i = 0; i < at.length; i++) if (at[i] != null && at[i].special())
-                item(be, shelf.stack(i), Goods.x(i), Goods.y(i) + Goods.UP, Goods.Z, 5.6F, 0, pose, buffers);
+                item(be, shelf.stack(i), Goods.x(i), Goods.y(i) + Goods.UP, Goods.Z, 5F, 0, pose, buffers);
         }
         if (ui != null) live(ui, be, shelf, pose, buffers, light);
         pose.popPose();
     }
 
     private static void item(VendingBlockEntity be, ItemStack s, float x, float y, float z, float size, float roll, PoseStack pose, MultiBufferSource buffers) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.ZP.rotationDegrees(roll));
+        pose.scale(size, size, size * 0.5F);
+        if (Goods.own(s, pose, buffers)) { pose.popPose(); return; }
+        pose.popPose();
         pose.pushPose();
         pose.translate(x, y, z);
         pose.mulPose(Axis.ZP.rotationDegrees(roll));
@@ -92,7 +99,7 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         pose.mulPose(Axis.ZP.rotationDegrees(roll));
         pose.scale(0.86F, 0.86F, 0.5F);
         pose.translate(-Goods.x(slot), -Goods.y(slot) - Goods.UP, -Goods.Z);
-        Goods.draw(p, pose.last().pose(), buffers.getBuffer(Sheets.cutoutBlockSheet()));
+        Goods.draw(p, pose.last().pose(), buffers);
         pose.popPose();
     }
 
@@ -138,8 +145,8 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
             pose.translate(x + (0 - x) * k, y + (VendCamera.EYE_Y - y) * k, Goods.Z + 4.4F * ui.lift());
             pose.scale(s, s, s * 0.6F);
             pose.translate(-x, -y, -Goods.Z);
-            if (!p.special()) Goods.draw(p, pose.last().pose(), vc);
-            else item(be, shelf.stack(hot), x, y, Goods.Z, 5.6F, 0, pose, buffers);
+            if (!p.special()) Goods.draw(p, pose.last().pose(), buffers);
+            else item(be, shelf.stack(hot), x, y, Goods.Z, 5F, 0, pose, buffers);
             pose.popPose();
         }
         ItemStack tray = ui.tray();
@@ -222,9 +229,9 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
             if (t > 1.1F) { pose.popPose(); return; }
             float in = t < 0.3F ? t / 0.3F : t > 0.75F ? 1 - (t - 0.75F) / 0.35F : 1;
             in = in * in * (3 - 2 * in);
-            pose.translate(px(8.5F), py(45.5F), 14.4F - in * 2.7F);
+            pose.translate(px(8.5F), py(45.5F), 14.15F - in * 2.3F);
             pose.mulPose(Axis.XP.rotationDegrees(-90F));
-            pose.scale(32 * 0.29F, 32 * 0.29F, 32 * 0.29F);
+            pose.scale(32 * 0.245F, 32 * 0.245F, 32 * 0.245F);
         } else {
             if (t > 0.4F) { pose.popPose(); return; }
             float k = t / 0.4F;

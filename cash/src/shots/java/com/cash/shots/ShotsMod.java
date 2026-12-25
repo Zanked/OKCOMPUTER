@@ -439,6 +439,7 @@ public class ShotsMod {
         server("night", (lv, p) -> lv.setDayTime(18000));
         view("goods_night", 5, -1.0, 180, 8, 1.5);
         server("day", (lv, p) -> lv.setDayTime(5000));
+        toys();
         openVend(3, "vend_goods");
         hover(5, "vend_hover");
         hover(0, "vend_hover0");
@@ -516,6 +517,33 @@ public class ShotsMod {
             LOG.info("SHOTS full bag: planks {} on the ground {} (expect 16 in all with change)", bagOf(p, Items.OAK_PLANKS), count(lv));
         });
         wait(1.2, () -> {});
+    }
+
+    /** Игрушки из мода на аркады: они рисуются своим кодом. */
+    private void toys() {
+        server("toys", (lv, p) -> {
+            String[] n = {"dino_dentist", "tamagotchi", "water_ring_game", "plush_cat_purple", "keycap_clicker_white", "plush_bunny", "bubble_wand_pink", "kinetic_sand",
+                    "slime_jar", "gummy_bear_pink", "cotton_candy_pink", "croissant_squishy", "pop_it", "claw_machine", "macaron_matcha_squishy", "tamagotchi_mint"};
+            var v = (VendingBlockEntity) lv.getBlockEntity(vend(4));
+            for (int i = 0; i < 16; i++) {
+                var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("dancearcade", n[i]));
+                if (it != Items.AIR) v.add(new ItemStack(it), i == 0 ? 100_000_000L : 100, new java.util.UUID(5, 5), i);
+            }
+            LOG.info("SHOTS toys on the shelf {}", v.offers().size());
+        });
+        wait(1.5, () -> {});
+        openVend(4, "toys");
+        hover(2, "toys_hover");
+        closeVend();
+        tp("toys side", 9 - 0.9, -3.4, 218, 6);
+        wait(0.8, () -> shot("toys_side"));
+        tp("toys side", 9 + 1.0, -3.5, 135, 6);
+        wait(0.8, () -> shot("toys_side2"));
+        server("fly", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(lv, vend(4).getX() + 2.4, o.getY() + 1.2, vend(4).getZ() - 1.0, 60, 25); });
+        wait(1, () -> shot("roof_corner"));
+        server("fly", (lv, p) -> { p.teleportTo(lv, vend(4).getX() + 0.5, o.getY() + 1.4, vend(4).getZ() - 1.8, 0, 30); });
+        wait(1, () -> shot("roof_back"));
+        server("land", (lv, p) -> { p.getAbilities().flying = false; p.onUpdateAbilities(); p.setGameMode(GameType.SURVIVAL); var v = (VendingBlockEntity) lv.getBlockEntity(vend(4)); for (int i = 0; i < 16; i++) v.remove(i, new java.util.UUID(5, 5)); });
     }
 
     private double[] find(int what) {

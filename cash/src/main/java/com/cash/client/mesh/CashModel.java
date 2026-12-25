@@ -129,7 +129,7 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
     /** Автомат, на полках которого — настоящий товар админа; пока товаров нет, видны нарисованные. */
     private static final class Vending extends Baked {
         private static final ModelProperty<Shelf> SHELF = new ModelProperty<>();
-        private record Ready(Vending by, List<BakedQuad> quads) {}
+        private record Ready(Vending by, List<BakedQuad> quads, List<BakedQuad> glass) {}
 
         private final List<BakedQuad> bare;
         private final boolean upper;
@@ -154,16 +154,23 @@ public record CashModel(String mesh, int variant, @Nullable String half, @Nullab
 
         @Override
         public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource random, ModelData data, @Nullable RenderType type) {
-            Shelf s = side == null && type != RenderType.translucent() ? data.get(SHELF) : null;
-            if (s == null) return super.getQuads(state, side, random, data, type);
+            Shelf s = side == null ? data.get(SHELF) : null;
+            boolean clear = type == RenderType.translucent();
+            if (s == null || clear && s.isEmpty()) return super.getQuads(state, side, random, data, type);
             if (s.isEmpty()) return bare;
-            if ((upper ? s.upper : s.lower) instanceof Ready r && r.by == this) return r.quads;
-            List<BakedQuad> out = new ArrayList<>(bare);
-            out.addAll(Goods.baked(s, turn, tex, upper));
-            Ready r = new Ready(this, List.copyOf(out));
-            if (upper) s.upper = r;
-            else s.lower = r;
-            return r.quads;
+            Ready r = (upper ? s.upper : s.lower) instanceof Ready had && had.by == this ? had : null;
+            if (r == null) {
+                Object seen = s.pieces;
+                List<BakedQuad> out = new ArrayList<>(bare), glass = new ArrayList<>(Goods.baked(s, turn, tex, upper, true));
+                out.addAll(Goods.baked(s, turn, tex, upper, false));
+                glass.addAll(super.getQuads(state, null, random, data, type == null ? null : RenderType.translucent()));
+                r = new Ready(this, List.copyOf(out), List.copyOf(glass));
+                if (seen == null || seen == s.pieces) {                      // пока считали, товары могли переснять
+                    if (upper) s.upper = r;
+                    else s.lower = r;
+                }
+            }
+            return clear ? r.glass : r.quads;
         }
     }
 

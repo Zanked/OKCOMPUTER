@@ -73,6 +73,7 @@ public final class AtmClientEvents {
     /** Если экран закрыли иначе, чем кнопкой (другой экран, выход в меню), камера всё равно возвращается. */
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post event) {
+        VendFx.tick();
         Minecraft mc = Minecraft.getInstance();
         if (VendCamera.active() || VendCamera.closing()) {
             if (VendCamera.finished() || VendCamera.closing() && mc.level == null) VendCamera.reset();

@@ -302,7 +302,7 @@ public class ShotsMod {
         step("open", () -> use(lot(0).east(), Direction.SOUTH));
         wait(1.4, () -> {
             cursor(0.02, 0.5);
-            LOG.info("SHOTS shop screen {} prizes reachable {} of 14 tickets {}", mc.screen, reach(14, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())), TicketFeed.mine());
+            LOG.info("SHOTS shop screen {} prizes reachable {} of 17 tickets {}", mc.screen, reach(17, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())), TicketFeed.mine());
         });
         wait(0.6, () -> shot("shop"));
         for (int i : new int[]{0, 2, 7, 11}) {
@@ -373,7 +373,7 @@ public class ShotsMod {
         });
         wait(0.8, () -> use(o.offset(-10, 0, 27), Direction.EAST));
         wait(1.6, () -> {
-            LOG.info("SHOTS east shop reachable {}", reach(14, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())));
+            LOG.info("SHOTS east shop reachable {}", reach(17, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h())));
             shot("shop_east");
         });
         close();

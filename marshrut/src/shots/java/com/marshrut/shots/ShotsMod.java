@@ -533,6 +533,7 @@ public class ShotsMod {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64));
         });
         // знак без рельсов
+        step("watch", () -> watching = true);
         server("sign alone", (lv, p) -> { p.teleportTo(lv, w.a.getX() + 0.5, w.a.getY(), w.a.getZ() - 1.5, 0, 4); Net.openStop(p, w.sign(w.a)); });
         wait(1.4, () -> { shot("gui_norails"); mc.setScreen(null); });
         server("kiosk alone", (lv, p) -> { p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); Kiosks.open(p, w.kiosk); });
@@ -545,7 +546,7 @@ public class ShotsMod {
         wait(2.6, () -> shot("lay_blocked"));
         server("bad off", (lv, p) -> { w.set(-10, 0, 20, Blocks.AIR); w.set(-13, 2, 19, Blocks.AIR); });
         server("tight look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 27.0, w.o.getY() + 1, w.o.getZ() + 24.5, 10, 40));
-        wait(2.6, () -> shot("lay_tight"));
+        wait(2.6, () -> shot("lay_near"));
         for (int i = 1; i < 11; i++) {
             int k = i;
             step("next", () -> { });
@@ -576,6 +577,35 @@ public class ShotsMod {
         look("kiosk_side", -7.6, 2.8, 22.6, -5.5, 1.9, 24.4, 1);
         look("station_b", 51.5, 3.2, 189, 48.5, 2, 201, 2.5);
         step("show", () -> { mc.options.hideGui = false; });
+        // петля, поворот под 45 градусов и уборка целиком
+        server("rail item", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); for (int x = -36; x < 46; x++) for (int z = -72; z < -20; z++) for (int y = 0; y < 9; y++) if (!lv.getBlockState(w.o.offset(x, y, z)).isAir()) w.set(x, y, z, Blocks.AIR); });
+        step("cancel old", () -> { mc.options.keyShift.setDown(true); });
+        wait(0.4, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.4, () -> mc.options.keyShift.setDown(false));
+        rail(new int[]{-30, 0, -30, -90}, false);
+        rail(new int[]{0, 0, -30, -90}, false);
+        server("behind", (lv, p) -> p.teleportTo(lv, w.o.getX() - 6.5, w.o.getY() + 3, w.o.getZ() - 41.5, 90, 40));
+        wait(2.9, () -> shot("loop_auto"));
+        server("behind2", (lv, p) -> { p.getAbilities().flying = true; p.onUpdateAbilities(); p.teleportTo(lv, w.o.getX() - 2.5, w.o.getY() + 14, w.o.getZ() - 20.5, 170, 50); });
+        wait(2.0, () -> shot("loop_above"));
+        rail(new int[]{-10, 0, -46, 90}, true);
+        rail(new int[]{-26, 0, -62, 135}, true);
+        look("loop_done", 6, 20, -20, -10, 0, -44, 2.5);
+        look("loop_close", 10, 4, -24, 7, 0, -36, 1);
+        look("diag", -12, 5, -44, -20, 0, -56, 1);
+        server("sweep look", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); p.teleportTo(lv, w.o.getX() - 20.5, w.o.getY() + 0.3, w.o.getZ() - 32.5, -20, 40); mc.options.keyShift.setDown(true); });
+        wait(1.6, () -> shot("sweep"));
+        server("sweep", (lv, p) -> {
+            int before = com.marshrut.rail.RailData.get(lv).pieces().size();
+            p.setShiftKeyDown(true);
+            p.gameMode.destroyBlock(w.o.offset(-20, 0, -30));
+            int after = com.marshrut.rail.RailData.get(lv).pieces().size(), left = 0;
+            for (int x = -30; x < 1; x++) for (int z = -31; z < -28; z++) if (lv.getBlockState(w.o.offset(x, 0, z)).getBlock() instanceof com.marshrut.rail.RailBlock) left++;
+            LOG.info("SHOTS swept: pieces {} -> {}, cells left {} (expect 3 or less)", before, after, left);
+            if (after >= before - 5 || left > 3) LOG.error("SHOTS FAILED sweep");
+        });
+        step("unshift", () -> mc.options.keyShift.setDown(false));
+        server("clean", (lv, p) -> { for (var q : new ArrayList<>(com.marshrut.rail.RailData.get(lv).pieces())) if (q.a.z < w.o.getZ() - 20) lv.destroyBlock(q.cells().keySet().iterator().next(), false); p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); });
         server("names", (lv, p) -> {
             w.name(w.a, "Парк", 1, 1);
             w.name(w.b, "Старый маяк", 1, 1);
@@ -597,7 +627,7 @@ public class ShotsMod {
         wait(0.5, () -> { shot("gui_bought"); mc.setScreen(null); });
         wait(0.1, () -> shot("print"));
         stand(() -> w.a, 3.5, -1.2, 60);
-        for (int i = 0; i < 4; i++) wait(1.3, () -> { shot("coming"); LOG.info("SHOTS coming {}", Rides.debug()); });
+        for (int i = 0; i < 9; i++) wait(0.55, () -> { shot("coming"); LOG.info("SHOTS coming {}", Rides.debug()); });
         board("m");
         server("stand up", (lv, p) -> { p.stopRiding(); });
         wait(0.8, () -> { shot("aisle"); LOG.info("SHOTS stood up inside {}", com.marshrut.entity.BusSolid.around(mc.player) != null); });
@@ -670,6 +700,28 @@ public class ShotsMod {
     }
 
     private int rideShots;
+    private boolean watching;
+    private final java.util.Map<Integer, Vec3> was = new java.util.HashMap<>();
+    private long wasAt;
+
+    /** Каждый кадр: не прыгает ли поезд и не видно ли двух сразу. */
+    private void watch(float pt) {
+        long now = System.nanoTime();
+        double dt = Math.min(1, (now - wasAt) / 1e9);
+        wasAt = now;
+        java.util.Map<Integer, Vec3> cur = new java.util.HashMap<>();
+        int seen = 0;
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.marshrut.entity.TrainEntity t && !t.hidden) {
+            Vec3 p = t.pose(pt).pos(), q = was.get(t.getId());
+            cur.put(t.getId(), p);
+            if (!t.isTail() && t.alpha > 0.3F) seen++;
+            if (q != null && t.alpha > 0.1F && p.distanceTo(q) > 0.35 + t.speed() * (dt * 20 + 1.5) * 1.6) LOG.error("SHOTS FAILED train jumps by {} in {} s, speed {} stage {}", String.format("%.2f", p.distanceTo(q)), String.format("%.3f", dt), t.speed(), RideCam.debug());
+            if (q == null) LOG.info("SHOTS train {} appears, tail {}, alpha {}, open {}", t.getId(), t.isTail(), t.alpha, t.doorsOpen());
+        }
+        if (seen > 1 && RideCam.dark() < 0.95F) LOG.error("SHOTS FAILED {} trains at once", seen);
+        was.clear();
+        was.putAll(cur);
+    }
 
     private void where(String name, BlockPos sign) {
         Vec3 p = mc.player.position(), q = Vec3.atBottomCenterOf(sign);
@@ -1283,6 +1335,7 @@ public class ShotsMod {
     private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
 
     private void frame(RenderFrameEvent.Post e) {
+        if (watching && mc.level != null && mc.player != null) watch(e.getPartialTick().getGameTimeDeltaPartialTick(false));
         if (measure) {
             cpuSum += cpu() - cpu0;
             frames++;

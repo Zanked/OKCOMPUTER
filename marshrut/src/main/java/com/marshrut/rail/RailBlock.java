@@ -53,6 +53,13 @@ public final class RailBlock extends Block implements EntityBlock {
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return s.getValue(DRAWS) ? new RailBlockEntity(p, s) : null; }
     @Override public ItemStack getCloneItemStack(BlockState s, HitResult hit, LevelReader l, BlockPos p, net.minecraft.world.entity.player.Player pl) { return new ItemStack(Marshrut.RAIL_ITEM.get()); }
 
+    /** С рельсами в руке и Shift убирается всё, что положили за один раз. */
+    @Override
+    public BlockState playerWillDestroy(Level lv, BlockPos pos, BlockState s, net.minecraft.world.entity.player.Player p) {
+        if (!lv.isClientSide) Rails.whole(p.isShiftKeyDown() && p.getMainHandItem().getItem() instanceof RailItem ? pos : null);
+        return super.playerWillDestroy(lv, pos, s, p);
+    }
+
     /** Сломали одну клетку — снимается весь кусок, рельсы возвращаются. */
     @Override
     protected void onRemove(BlockState s, Level lv, BlockPos pos, BlockState now, boolean moved) {
@@ -64,6 +71,8 @@ public final class RailBlock extends Block implements EntityBlock {
     protected List<ItemStack> getDrops(BlockState s, LootParams.Builder b) {
         net.minecraft.world.phys.Vec3 at = b.getOptionalParameter(LootContextParams.ORIGIN);
         int n = at == null ? 0 : Rails.drops(b.getLevel(), BlockPos.containing(at));
-        return n <= 0 ? List.of() : List.of(new ItemStack(Marshrut.RAIL_ITEM.get(), Math.min(64, n)));
+        List<ItemStack> o = new java.util.ArrayList<>();
+        for (; n > 0; n -= 64) o.add(new ItemStack(Marshrut.RAIL_ITEM.get(), Math.min(64, n)));
+        return o;
     }
 }

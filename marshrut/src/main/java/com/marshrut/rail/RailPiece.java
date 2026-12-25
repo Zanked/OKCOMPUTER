@@ -18,14 +18,17 @@ public final class RailPiece {
     /** Половина ширины полотна. */
     public static final double HALF = 1.5;
     public final int id, items;
+    /** Что положено за один раз — один и тот же номер; 0 — рельсы из старой версии. */
+    public final int run;
     public final Vec3 a, b;
     public final double ax, az, bx, bz, length;
     public final float v0, v1;
     private Map<BlockPos, Float> cells;
     private List<BlockPos> carriers;
 
-    public RailPiece(int id, Vec3 a, double ax, double az, Vec3 b, double bx, double bz, float v0, float v1, int items) {
+    public RailPiece(int id, int run, Vec3 a, double ax, double az, Vec3 b, double bx, double bz, float v0, float v1, int items) {
         this.id = id;
+        this.run = run;
         this.a = a;
         this.b = b;
         this.ax = ax;
@@ -38,7 +41,10 @@ public final class RailPiece {
         length = Math.max(1e-3, a.distanceTo(b));
     }
 
-    public RailPiece id(int n) { return new RailPiece(n, a, ax, az, b, bx, bz, v0, v1, items); }
+    public RailPiece id(int n, int run) { return new RailPiece(n, run, a, ax, az, b, bx, bz, v0, v1, items); }
+
+    /** Лежит в том же куске, что положили за один раз. У старых рельсов — если номера идут подряд, а концы сходятся. */
+    public boolean mate(RailPiece o) { return run != 0 || o.run != 0 ? run == o.run : Math.abs(id - o.id) == 1 && (a.distanceToSqr(o.b) < 1e-3 || b.distanceToSqr(o.a) < 1e-3); }
 
     /** Точка пути: t от 0 до 1. На повороте — по дуге, а не по хорде. */
     public Vec3 at(double t) {
@@ -93,6 +99,7 @@ public final class RailPiece {
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("id", id);
+        if (run != 0) t.putInt("run", run);
         t.putInt("n", items);
         ListTag l = new ListTag();
         for (double d : new double[]{a.x, a.y, a.z, ax, az, b.x, b.y, b.z, bx, bz, v0, v1}) l.add(net.minecraft.nbt.DoubleTag.valueOf(d));
@@ -105,7 +112,7 @@ public final class RailPiece {
         if (l.size() < 12) return null;
         double[] d = new double[12];
         for (int i = 0; i < 12; i++) if (!Double.isFinite(d[i] = l.getDouble(i))) return null;
-        RailPiece p = new RailPiece(t.getInt("id"), new Vec3(d[0], d[1], d[2]), d[3], d[4], new Vec3(d[5], d[6], d[7]), d[8], d[9], (float) d[10], (float) d[11], t.getInt("n"));
+        RailPiece p = new RailPiece(t.getInt("id"), t.getInt("run"), new Vec3(d[0], d[1], d[2]), d[3], d[4], new Vec3(d[5], d[6], d[7]), d[8], d[9], (float) d[10], (float) d[11], t.getInt("n"));
         return p.length > 8 ? null : p;
     }
 }

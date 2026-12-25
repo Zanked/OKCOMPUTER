@@ -32,8 +32,7 @@ public class ShotsServer {
             s.id(q);
         }
         Vec3 a = Vec3.atBottomCenterOf(s.o.offset(-30, 0, -34)), b = Vec3.atBottomCenterOf(s.o.offset(130, 0, -34));
-        var e = net.minecraft.core.Direction.EAST;
-        var plan = com.marshrut.rail.RailPlan.make(a, e, e, b, null, e).check(lv);
+        var plan = com.marshrut.rail.RailPlan.make(a, 6, 6, b, 6, 6).get(0).check(lv);
         if (plan.error != null) LogUtils.getLogger().error("SHOTS FAILED rails: {} {}", plan.error, plan.blocked);
         com.marshrut.rail.Rails.place(lv, plan);
         com.marshrut.rail.Rails.lines(lv.getServer());

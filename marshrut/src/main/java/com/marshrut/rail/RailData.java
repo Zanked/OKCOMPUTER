@@ -47,8 +47,10 @@ public final class RailData extends SavedData {
         for (long c : chunks(p)) index.computeIfAbsent(c, k -> new LinkedHashSet<>()).add(p);
     }
 
-    RailPiece add(RailPiece p) {
-        RailPiece q = p.id(next++);
+    int next() { return next; }
+
+    RailPiece add(RailPiece p, int run) {
+        RailPiece q = p.id(next++, run);
         put(q);
         setDirty();
         return q;
@@ -61,6 +63,18 @@ public final class RailData extends SavedData {
             if (s != null && s.remove(p) && s.isEmpty()) index.remove(c);
         }
         setDirty();
+    }
+
+    /** Всё, что положили вместе с этим куском. */
+    java.util.Collection<RailPiece> run(RailPiece p) {
+        Set<RailPiece> o = new LinkedHashSet<>();
+        o.add(p);
+        if (p.run != 0) {
+            for (RailPiece q : all.values()) if (q.run == p.run) o.add(q);
+            return o;
+        }
+        for (int s = -1; s <= 1; s += 2) for (RailPiece q = p, n; (n = all.get(q.id + s)) != null && n.mate(q) && o.size() < 100; q = n) o.add(n);
+        return o;
     }
 
     List<RailPiece> at(BlockPos pos) {

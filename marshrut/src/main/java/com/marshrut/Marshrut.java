@@ -76,7 +76,7 @@ public final class Marshrut {
     public static final DeferredBlock<MetroKioskBlock> METRO_KIOSK = BLOCKS.register("metro_kiosk", () -> new MetroKioskBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_CYAN).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
     public static final DeferredBlock<RailBlock> RAIL = BLOCKS.register("metro_rail", () -> new RailBlock(BlockBehaviour.Properties.of()
-            .mapColor(MapColor.STONE).strength(0.8F, 6.0F).sound(SoundType.METAL).noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+            .mapColor(MapColor.STONE).strength(0F, 6.0F).sound(SoundType.METAL).noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
     public static final DeferredItem<RailItem> RAIL_ITEM = ITEMS.register("metro_rail", () -> new RailItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> METRO_SIGN_ITEM = ITEMS.registerSimpleBlockItem("metro_sign", METRO_SIGN);
     public static final DeferredItem<BlockItem> METRO_KIOSK_ITEM = ITEMS.registerSimpleBlockItem("metro_kiosk", METRO_KIOSK);

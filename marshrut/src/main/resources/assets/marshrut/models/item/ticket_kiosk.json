@@ -2,8 +2,7 @@
  "loader": "marshrut:mesh",
  "mesh": "kiosk",
  "textures": {
-  "particle": "marshrut:block/dust_kiosk",
-  "icon": "marshrut:item/ticket_kiosk"
+  "particle": "marshrut:block/dust_kiosk"
  },
  "display": {
   "gui": {

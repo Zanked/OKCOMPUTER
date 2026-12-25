@@ -1,6 +1,128 @@
 {
- "parent": "minecraft:item/generated",
+ "loader": "marshrut:mesh",
+ "mesh": "i_rail",
  "textures": {
-  "layer0": "marshrut:item/metro_rail"
+  "particle": "marshrut:block/dust_rail"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    30,
+    -40,
+    0
+   ],
+   "translation": [
+    -0.0,
+    4.25,
+    2.68
+   ],
+   "scale": [
+    0.72,
+    0.72,
+    0.72
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    90,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.0,
+    5.86
+   ],
+   "scale": [
+    0.927,
+    0.927,
+    0.927
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    5.33,
+    -0.0
+   ],
+   "scale": [
+    0.448,
+    0.448,
+    0.448
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    14,
+    -34,
+    0
+   ],
+   "translation": [
+    -0.0,
+    4.58,
+    0.59
+   ],
+   "scale": [
+    0.329,
+    0.329,
+    0.329
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    14,
+    -34,
+    0
+   ],
+   "translation": [
+    -0.0,
+    4.58,
+    0.59
+   ],
+   "scale": [
+    0.329,
+    0.329,
+    0.329
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.48,
+    1.58
+   ],
+   "scale": [
+    0.248,
+    0.248,
+    0.248
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.48,
+    1.58
+   ],
+   "scale": [
+    0.248,
+    0.248,
+    0.248
+   ]
+  }
  }
 }

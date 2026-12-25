@@ -460,6 +460,7 @@ public final class RideCam {
     }
 
     /** Для проверок. */
+    public static float dark() { return black; }
     public static String debug() { return (on ? "stage " + stage + " " : "off ") + (shot == null ? "-" : shot.kind + " side " + shot.side + " far " + shot.far + " up " + shot.up) + " black " + black + " board " + boardLeft; }
     public static boolean seatView() { return seat; }
 

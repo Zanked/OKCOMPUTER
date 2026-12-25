@@ -40,7 +40,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
     /** Кто где сидит: номера игроков по местам. */
     private static final EntityDataAccessor<CompoundTag> SIT = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.COMPOUND_TAG);
-    private static final int DOOR = 1 << 16, BOARD = 1 << 17, MIRROR = 1 << 18;
+    private static final int DOOR = 1 << 16, BOARD = 1 << 17, MIRROR = 1 << 18, SOFT = 1 << 19, GONE = 1 << 20;
 
     public static final double CRUISE = 0.5, ACC = 0.011, DEC = 0.012;
     /**
@@ -200,6 +200,14 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         Rides.ghost(this);
     }
 
+    /** Появляется плавно, а не выскакивает из воздуха. */
+    public void soft() { flag(SOFT, true); }
+    protected boolean isSoft() { return (entityData.get(LOOK) & SOFT) != 0; }
+    protected void fadeOut() { flag(GONE, true); }
+    protected boolean fading() { return (entityData.get(LOOK) & GONE) != 0; }
+    /** Насколько виден: 1 — полностью. */
+    public float alpha = 1, alphaO = 1;
+
     private void flag(int f, boolean on) { entityData.set(LOOK, on ? entityData.get(LOOK) | f : entityData.get(LOOK) & ~f); }
 
     public int number() { return entityData.get(LOOK) & 255; }
@@ -335,10 +343,13 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             cs = clientS(entityData.get(S));
             placed = true;
             door = doorO = doorsOpen() ? 1 : 0;
+            alpha = alphaO = (entityData.get(LOOK) & SOFT) != 0 && tickCount < 40 ? 0 : 1;
             place(cs);
             setOldPosAndRot();
             if (lead() == this) com.marshrut.client.BusSound.start(this);
         }
+        alphaO = alpha;
+        alpha = Mth.clamp(alpha + (fading() ? -0.06F : 0.05F), 0, 1);
         cso = cs;
         double real = entityData.get(S), sp = entityData.get(V), miss = real - cs;
         cs = Math.abs(miss) > 6 ? real : cs + Mth.clamp(sp + (miss - sp) * 0.25, 0, 0.8);

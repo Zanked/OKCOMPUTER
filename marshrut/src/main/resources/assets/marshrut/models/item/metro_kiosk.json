@@ -2,8 +2,7 @@
  "loader": "marshrut:mesh",
  "mesh": "mkiosk",
  "textures": {
-  "particle": "marshrut:block/dust_mkiosk",
-  "icon": "marshrut:item/metro_kiosk"
+  "particle": "marshrut:block/dust_mkiosk"
  },
  "display": {
   "gui": {

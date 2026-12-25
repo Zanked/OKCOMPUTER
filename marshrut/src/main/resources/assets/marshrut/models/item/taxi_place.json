@@ -1,26 +1,25 @@
 {
  "loader": "marshrut:mesh",
- "mesh": "place",
+ "mesh": "i_place",
  "textures": {
-  "particle": "marshrut:block/dust_place",
-  "icon": "marshrut:item/taxi_place"
+  "particle": "marshrut:block/dust_place"
  },
  "display": {
   "gui": {
    "rotation": [
-    16,
-    -32,
+    14,
+    -26,
     0
    ],
    "translation": [
     -0.0,
-    -3.47,
-    -1.17
+    -1.41,
+    -0.29
    ],
    "scale": [
-    0.523,
-    0.523,
-    0.523
+    0.77,
+    0.77,
+    0.77
    ]
   },
   "fixed": {
@@ -31,13 +30,13 @@
    ],
    "translation": [
     -0.0,
-    -3.55,
+    -1.55,
     -0.0
    ],
    "scale": [
-    0.507,
-    0.507,
-    0.507
+    0.756,
+    0.756,
+    0.756
    ]
   },
   "ground": {
@@ -48,13 +47,13 @@
    ],
    "translation": [
     -0.0,
-    0.63,
+    1.69,
     -0.0
    ],
    "scale": [
-    0.267,
-    0.267,
-    0.267
+    0.398,
+    0.398,
+    0.398
    ]
   },
   "firstperson_righthand": {
@@ -65,13 +64,13 @@
    ],
    "translation": [
     -0.0,
-    0.22,
-    -0.2
+    1.72,
+    0.04
    ],
    "scale": [
-    0.329,
-    0.329,
-    0.329
+    0.395,
+    0.395,
+    0.395
    ]
   },
   "firstperson_lefthand": {
@@ -82,13 +81,13 @@
    ],
    "translation": [
     -0.0,
-    0.22,
-    -0.2
+    1.72,
+    0.04
    ],
    "scale": [
-    0.329,
-    0.329,
-    0.329
+    0.395,
+    0.395,
+    0.395
    ]
   },
   "thirdperson_righthand": {
@@ -99,13 +98,13 @@
    ],
    "translation": [
     -0.0,
-    1.85,
-    -3.25
+    2.98,
+    -0.83
    ],
    "scale": [
-    0.482,
-    0.482,
-    0.482
+    0.427,
+    0.427,
+    0.427
    ]
   },
   "thirdperson_lefthand": {
@@ -116,13 +115,13 @@
    ],
    "translation": [
     -0.0,
-    1.85,
-    -3.25
+    2.98,
+    -0.83
    ],
    "scale": [
-    0.482,
-    0.482,
-    0.482
+    0.427,
+    0.427,
+    0.427
    ]
   }
  }

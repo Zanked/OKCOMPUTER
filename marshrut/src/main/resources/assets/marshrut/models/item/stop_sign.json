@@ -1,26 +1,25 @@
 {
  "loader": "marshrut:mesh",
- "mesh": "stop",
+ "mesh": "i_stop",
  "textures": {
-  "particle": "marshrut:block/dust_stop",
-  "icon": "marshrut:item/stop_sign"
+  "particle": "marshrut:block/dust_stop"
  },
  "display": {
   "gui": {
    "rotation": [
-    16,
-    -32,
+    14,
+    -26,
     0
    ],
    "translation": [
     -0.0,
-    -4.74,
-    -1.48
+    -1.71,
+    -0.14
    ],
    "scale": [
-    0.369,
-    0.369,
-    0.369
+    0.729,
+    0.729,
+    0.729
    ]
   },
   "fixed": {
@@ -31,13 +30,13 @@
    ],
    "translation": [
     -0.0,
-    -4.77,
+    -1.88,
     -0.0
    ],
    "scale": [
-    0.353,
-    0.353,
-    0.353
+    0.715,
+    0.715,
+    0.715
    ]
   },
   "ground": {
@@ -48,13 +47,13 @@
    ],
    "translation": [
     -0.0,
-    -0.01,
+    1.51,
     -0.0
    ],
    "scale": [
-    0.186,
-    0.186,
-    0.186
+    0.376,
+    0.376,
+    0.376
    ]
   },
   "firstperson_righthand": {
@@ -65,13 +64,13 @@
    ],
    "translation": [
     -0.0,
-    -0.58,
-    -0.34
+    1.55,
+    0.02
    ],
    "scale": [
-    0.23,
-    0.23,
-    0.23
+    0.373,
+    0.373,
+    0.373
    ]
   },
   "firstperson_lefthand": {
@@ -82,13 +81,13 @@
    ],
    "translation": [
     -0.0,
-    -0.58,
-    -0.34
+    1.55,
+    0.02
    ],
    "scale": [
-    0.23,
-    0.23,
-    0.23
+    0.373,
+    0.373,
+    0.373
    ]
   },
   "thirdperson_righthand": {
@@ -99,13 +98,13 @@
    ],
    "translation": [
     -0.0,
-    1.44,
-    -4.79
+    3.08,
+    -0.9
    ],
    "scale": [
-    0.37,
-    0.37,
-    0.37
+    0.365,
+    0.365,
+    0.365
    ]
   },
   "thirdperson_lefthand": {
@@ -116,13 +115,13 @@
    ],
    "translation": [
     -0.0,
-    1.44,
-    -4.79
+    3.08,
+    -0.9
    ],
    "scale": [
-    0.37,
-    0.37,
-    0.37
+    0.365,
+    0.365,
+    0.365
    ]
   }
  }

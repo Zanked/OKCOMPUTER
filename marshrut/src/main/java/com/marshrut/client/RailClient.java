@@ -2,6 +2,8 @@ package com.marshrut.client;
 
 import com.marshrut.Marshrut;
 import com.marshrut.block.TallBlock;
+import com.marshrut.net.Net;
+import com.marshrut.rail.RailBlock;
 import com.marshrut.rail.RailItem;
 import com.marshrut.rail.RailPiece;
 import com.marshrut.rail.RailPlan;
@@ -23,7 +25,9 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Matrix4f;
 
 /** Подсветка будущего пути: зелёный — ляжет, красный — мешают блоки, жёлтый — поезд заденет стену. */
@@ -36,6 +40,21 @@ public final class RailClient {
     private static Rails.Start from;
     private static long quiet;
 
+    /** Что снимется, если сломать с Shift. */
+    private static java.util.Collection<RailPiece> gone = List.of();
+
+    /** Shift + колесо: с какой стороны путь придёт в эту точку. */
+    @SubscribeEvent
+    public static void wheel(InputEvent.MouseScrollingEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null || !held() || !mc.player.isShiftKeyDown() || Rails.start(mc.player) == null || e.getScrollDeltaY() == 0) return;
+        int k = Math.floorMod(Rails.into(mc.player) + 1 + (e.getScrollDeltaY() > 0 ? 1 : -1), 9);
+        Rails.into(mc.player, k - 1);
+        PacketDistributor.sendToServer(new Net.Key(Net.KEY_RAIL, k));
+        quiet = 0;
+        e.setCanceled(true);
+    }
+
     static boolean held() {
         LocalPlayer p = Minecraft.getInstance().player;
         return p != null && (p.getMainHandItem().getItem() instanceof RailItem || p.getOffhandItem().getItem() instanceof RailItem);
@@ -47,17 +66,29 @@ public final class RailClient {
         if (mc.level == null || mc.player == null || !held() || RideCam.active() || mc.screen != null) {
             plan = null;
             node = null;
+            gone = List.of();
             last = null;
             return;
         }
         Rails.Start s = Rails.start(mc.player);
         BlockHitResult hit = mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && !(mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof TallBlock) ? h : null;
         if (hit == null && s != null && mc.player.pick(RailItem.FAR, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && !(mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof TallBlock)) hit = h;   // путь видно и дальше вытянутой руки
-        Object now = java.util.Arrays.asList(s, hit == null ? null : hit.getBlockPos(), hit == null ? null : hit.getDirection(), mc.player.getDirection(), mc.level.getGameTime() / 10);
+        int look = RailPlan.heading(mc.player.getYRot()), into = Rails.into(mc.player);
+        boolean sweep = mc.player.isShiftKeyDown() && mc.player.getMainHandItem().getItem() instanceof RailItem && mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof RailBlock;
+        Object now = java.util.Arrays.asList(s, hit == null ? null : hit.getBlockPos(), hit == null ? null : hit.getDirection(), look, into, sweep, mc.level.getGameTime() / 30);   // считаем заново, только когда что-то поменялось
         if (now.equals(last)) return;
         last = now;
-        node = hit == null ? null : Rails.node(mc.level, hit.getBlockPos(), hit.getDirection(), mc.player.getDirection());
-        plan = node == null || s == null ? null : Rails.plan(mc.level, s, node, mc.player.getDirection());
+        gone = sweep ? List.copyOf(Rails.run(mc.level, ((BlockHitResult) mc.hitResult).getBlockPos())) : List.of();
+        if (sweep) {
+            node = null;
+            plan = null;
+            int n = 0;
+            for (RailPiece p : gone) n += p.items;
+            mc.gui.setOverlayMessage(Component.translatable("msg.marshrut.rail.sweep", n).withStyle(ChatFormatting.RED), false);
+            return;
+        }
+        node = hit == null ? null : Rails.node(mc.level, hit.getBlockPos(), hit.getDirection(), look);
+        plan = node == null || s == null ? null : Rails.plan(mc.level, s, node, look, into);
         enough = plan == null || RailItem.count(mc.player) >= plan.items();
         if (s != from) {
             from = s;
@@ -71,7 +102,7 @@ public final class RailClient {
     @SubscribeEvent
     public static void draw(RenderLevelStageEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || node == null || mc.options.hideGui || mc.player == null) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || node == null && gone.isEmpty() || mc.options.hideGui || mc.player == null) return;
         Vec3 c = e.getCamera().getPosition();
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
@@ -79,6 +110,12 @@ public final class RailClient {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
         Matrix4f m = pose.last().pose();
+        for (RailPiece p : gone) band(m, vc, p, -1.5, 1.5, 0.22, 0x78F0564A);
+        if (node == null) {
+            buf.endBatch(RenderType.debugQuads());
+            pose.popPose();
+            return;
+        }
         if (plan != null) {
             int rgb = plan.error != null || !enough ? 0xF0564A : plan.tight.isEmpty() ? 0x58D08A : 0xFFC24A;
             if (plan.pieces.isEmpty()) box(m, vc, node.at(), 0xB0F0564A);
@@ -86,6 +123,7 @@ public final class RailClient {
                 band(m, vc, p, -1.5, 1.5, 0.09, 0x48000000 | rgb);
                 for (int s = -1; s <= 1; s += 2) band(m, vc, p, s * 0.75 - 0.07, s * 0.75 + 0.07, 0.2, 0xD8000000 | rgb);
             }
+            if (!plan.pieces.isEmpty()) arrow(m, vc, plan.end, RailPlan.dir(plan.endDir), 0xF0000000 | rgb);
             cubes(m, vc, plan.blocked, 0x70F0564A);
             if (plan.error == null) cubes(m, vc, plan.tight, 0x48FFC24A);
         } else box(m, vc, node.at(), 0xB058D08A);
@@ -102,6 +140,17 @@ public final class RailClient {
         v(m, vc, p.b.x - p.bz * a, p.b.y + y, p.b.z + p.bx * a, c);
         v(m, vc, p.b.x - p.bz * b, p.b.y + y, p.b.z + p.bx * b, c);
         v(m, vc, p.a.x - p.az * b, p.a.y + y, p.a.z + p.ax * b, c);
+    }
+
+    /** Стрелка на конце: куда путь пойдёт дальше. */
+    private static void arrow(Matrix4f m, VertexConsumer vc, Vec3 p, Vec3 d, int c) {
+        double y = p.y + 0.24, x = -d.z, z = d.x;
+        for (int s = -1; s <= 1; s += 2) {                                   // видна сверху с обеих сторон
+            v(m, vc, p.x + x * 0.55 * s + d.x * 0.2, y, p.z + z * 0.55 * s + d.z * 0.2, c);
+            v(m, vc, p.x + d.x * 1.1, y, p.z + d.z * 1.1, c);
+            v(m, vc, p.x + d.x * 0.75, y, p.z + d.z * 0.75, c);
+            v(m, vc, p.x + x * 0.55 * s - d.x * 0.15, y, p.z + z * 0.55 * s - d.z * 0.15, c);
+        }
     }
 
     private static void box(Matrix4f m, VertexConsumer vc, Vec3 p, int c) {

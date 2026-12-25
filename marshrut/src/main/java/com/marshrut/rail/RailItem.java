@@ -69,7 +69,7 @@ public final class RailItem extends Item {
     public static final double FAR = 48;
 
     private void lay(Level lv, Player p, BlockPos at, Direction face) {
-        Direction look = p.getDirection();
+        int look = RailPlan.heading(p.getYRot());
         Rails.Node n = Rails.node(lv, at, face, look);
         Rails.Start s = Rails.start(p);
         if (s == null) {
@@ -80,7 +80,7 @@ public final class RailItem extends Item {
             }
             return;
         }
-        RailPlan plan = Rails.plan(lv, s, n, look);
+        RailPlan plan = Rails.plan(lv, s, n, look, Rails.into(p));
         int need = plan.items(), have = count(p);
         if (plan.error != null || have < need) {
             if (!lv.isClientSide) {

@@ -101,10 +101,8 @@ public final class Rides {
         Track next;
         double nextS, nextStop;
         boolean extended;
-        /** Поезд метро: номер и цвет — у линии, а подъехал он, может быть, с другой стороны. */
+        /** Поезд метро: номер и цвет — у линии. */
         final boolean metro;
-        Track turn;
-        double turnAt;
         /** Кто где сидел при пересадке: вагон и кресло. */
         final Map<UUID, int[]> seats = new HashMap<>();
 
@@ -258,6 +256,10 @@ public final class Rides {
     }
 
     public static void key(ServerPlayer p, int kind, int arg) {
+        if (kind == Net.KEY_RAIL) {
+            Rails.into(p, arg - 1);
+            return;
+        }
         if (kind != Net.KEY_SEAT && Taxis.key(p, kind, arg)) return;
         if (kind == Net.KEY_SEAT) {
             BusEntity b = p.isSpectator() || arg < 0 ? null : BusSolid.around(p);
@@ -343,18 +345,7 @@ public final class Rides {
             }
             case COMING -> {
                 if (r.bus.arrived()) {
-                    if (r.turn != null) {                                    // конечная: дальше поедет в другую сторону
-                        TrainEntity t = ((TrainEntity) r.bus).turned(r.lv, r.turn, r.turnAt);
-                        r.bus.discard();
-                        r.bus = t;
-                        r.stop = r.turnAt;
-                        t.stopAt(r.stop);
-                        t.spawn(r.lv);
-                        t.mirror(left(t.poseAt(t.s()), r.from));
-                        r.turn = null;
-                        r.timer = 0;
-                        return true;
-                    }
+                    if (r.metro && r.timer < 34) return true;                // сначала поезд появляется, потом открывает двери
                     r.bus.doors(true);
                     r.bus.boarding(true);
                     r.sound(r.metro ? Marshrut.SLIDE_OPEN.get() : Marshrut.DOOR_OPEN.get(), 1F, 1F);
@@ -531,7 +522,7 @@ public final class Rides {
         return true;
     }
 
-    /** Поезд выезжает из туннеля; если станция конечная и сзади рельсов нет — приезжает спереди и там же разворачивается. */
+    /** Поезд всегда приезжает сзади, а не оттуда, куда нам ехать. На конечной рельсов сзади мало: выезжает с самого их края или плавно появляется у платформы. */
     private static boolean beginMetro(Ride r) {
         Network net = Network.get(r.lv.getServer());
         List<Network.Leg> way = net.stop(r.from.id) == null ? null : net.reach(r.from.id).get(r.to.id);
@@ -553,26 +544,13 @@ public final class Rides {
         double tail = TrainEntity.GAP + TrainEntity.FRONT + 2.2, s = behind;
         r.stop = behind;
         TrainEntity bus;
-        if (seen > 34) {
-            s = Math.max(tail, behind - Math.min(seen, 62) + tail);
-            bus = TrainEntity.create(r.lv, t, s, TrainEntity.CRUISE * 0.9, r.number, r.color, r.to.name);
-        } else {
-            double ahead = loaded(r.lv, RailData.cut(r.road, 0, 80));
-            if (ahead < 34) bus = TrainEntity.create(r.lv, t, s, 0, r.number, r.color, r.to.name);
-            else {
-                Track rev = new Track(RailData.cut(pts, 0, behind + ahead)).reversed();
-                double stop = rev.length() - (behind - TrainEntity.GAP);
-                s = tail;
-                r.turn = t;
-                r.turnAt = behind;
-                r.stop = stop;
-                bus = TrainEntity.create(r.lv, rev, s, s < stop - 12 ? TrainEntity.CRUISE * 0.9 : 0, r.number, r.color, r.from.name);
-                t = rev;
-            }
-        }
+        s = Math.max(tail, behind - Math.min(seen, 62) + tail);
+        if (behind - s < 5) s = behind;
+        bus = TrainEntity.create(r.lv, t, s, Math.min(TrainEntity.CRUISE * 0.9, Math.sqrt(2 * BusEntity.DEC * (behind - s)) * 0.8), r.number, r.color, r.to.name);
         r.bus = bus;
         bus.mirror(left(t.pose(r.stop), r.from));
         bus.stopAt(r.stop);
+        bus.soft();
         bus.spawn(r.lv);
         eta(r, r.lv.getGameTime() + BusEntity.estimate(t, s, bus.speed(), r.stop, TrainEntity.CRUISE));
         next(r, State.COMING);
@@ -704,7 +682,7 @@ public final class Rides {
             List<Vec3> on = at == null ? List.of() : rails.trace(at, 60);
             Track longer = on.size() < 2 ? t : t.plus(on.subList(1, on.size()));
             if (longer != t) r.bus.extend(longer);
-            if (longer.length() - r.stop < 26) ((TrainEntity) r.bus).home(longer.reversed());       // конечная: обратно по тем же рельсам
+            if (longer.length() - r.stop < 26) ((TrainEntity) r.bus).last();
             return;
         }
         List<Vec3> more = null;

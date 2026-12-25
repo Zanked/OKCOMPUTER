@@ -3,109 +3,175 @@ package com.marshrut.rail;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Укладка пути между двумя точками: прямая, плавный сдвиг вбок или поворот на 90°. Одинаково считается для подсветки и на сервере. */
+/**
+ * Укладка пути между двумя точками: дуга, прямая, дуга (или три дуги, если места мало). Так получается всё сразу: прямая, сдвиг
+ * вбок, поворот на любой угол, разворот и петля. Направления — восемь, через 45°. Одинаково считается для подсветки и на сервере.
+ */
 public final class RailPlan {
-    public static final double TURN = 12, WIDE = 24, MAX = 160;
-    private static final double SLOPE = 0.25;
+    public static final double MAX = 160;
+    private static final double SLOPE = 0.25, FULL = Math.PI * 2;
+    /** Радиусы от плавного к крутому; разворот самым крутым занимает 16 блоков в ширину. */
+    private static final double[] RADII = {24, 20, 16, 12, 10, 8};
 
     public final List<RailPiece> pieces = new ArrayList<>();
     /** Почему так не положить; null — всё хорошо. */
     public String error;
     public double length;
     public Vec3 end;
-    public Direction endDir;
+    public int endDir;
     /** Где мешают блоки и где поезд заденет стены. */
     public final List<BlockPos> blocked = new ArrayList<>(), tight = new ArrayList<>();
 
     /** Отрезок будущего пути: прямая (r = 0) или дуга. */
     private record Seg(double x, double z, double dx, double dz, double len, double r, int turn) {}
+    /** Вариант: повороты a и c (со знаком, направо — плюс), между ними прямая b или дуга b. */
+    private record Way(int from, int to, double r, double a, double b, double c, boolean arcs, double length, double cost) {}
 
     public int items() { return (int) Math.ceil(length - 1e-6); }
 
+    /** Направление 0…7: как взгляд игрока, 0 — юг, 2 — запад, 4 — север, 6 — восток. */
+    public static int heading(float yaw) { return Math.floorMod(Mth.floor(yaw / 45F + 0.5F), 8); }
+
+    /** Направление ближайшее к вектору; −1 — под другим углом. */
+    public static int heading(double x, double z) {
+        int h = heading((float) Math.toDegrees(Math.atan2(-x, z)));
+        Vec3 d = dir(h);
+        return d.x * x + d.z * z > 0.99995 * Math.hypot(x, z) ? h : -1;
+    }
+
+    public static Vec3 dir(int h) {
+        double k = (h & 1) == 0 ? 1 : Math.sqrt(0.5);
+        int x = h == 0 || h == 4 ? 0 : h < 4 ? -1 : 1, z = h == 2 || h == 6 ? 0 : h == 7 || h < 2 ? 1 : -1;
+        return new Vec3(x * k, 0, z * k);
+    }
+
     /**
-     * @param dir куда идёт путь из начала; null — начало свободное, направление можно выбрать
+     * Варианты от лучшего к худшему.
+     *
+     * @param dir куда идёт путь из начала; −1 — начало свободное
      * @param want куда смотрел игрок, когда ставил начало
-     * @param into куда путь должен смотреть в конце; null — как удобнее
+     * @param into куда путь смотрит в конце; −1 — как удобнее
      * @param look куда игрок смотрит сейчас
      */
-    public static RailPlan make(Vec3 p, Direction dir, Direction want, Vec3 q, Direction into, Direction look) {
-        RailPlan best = null;
-        if (dir != null) best = one(p, dir, q, into, look);
-        else {
-            Direction[] all = {want, want.getClockWise(), want.getCounterClockWise(), want.getOpposite()};
-            for (Direction d : all) {
-                RailPlan r = one(p, d, q, into, look);
-                if (r.error == null && (best == null || best.error != null || r.length < best.length - 6)) best = r;
-                else if (best == null) best = r;
+    public static List<RailPlan> make(Vec3 p, int dir, int want, Vec3 q, int into, int look) {
+        List<RailPlan> out = new ArrayList<>();
+        if (Math.hypot(q.x - p.x, q.z - p.z) < 0.9) {
+            RailPlan r = new RailPlan();
+            r.error = "short";
+            r.end = q;
+            out.add(r);
+            return out;
+        }
+        List<Way> all = new ArrayList<>();
+        for (int f = 0; f < 8; f++) for (int t = 0; t < 8; t++) {
+            if (dir >= 0 && f != dir || into >= 0 && t != into) continue;
+            double plus = (dir >= 0 ? 0 : (f == want ? 0 : 5) + (f & 1) * 2) + (into >= 0 ? 0 : (t == look ? 0 : 5) + (t & 1) * 2);
+            for (double r : RADII) ways(all, p, f, q, t, r, plus + (24 - r) * 0.3);
+        }
+        all.sort((a, b) -> Double.compare(a.cost, b.cost));
+        List<Way> got = new ArrayList<>();
+        for (Way w : all) {                                                  // запасные варианты — по-настоящему другие, а не тот же путь чуть круче
+            boolean same = false;
+            for (Way g : got) same |= g.from == w.from && g.to == w.to && Math.signum(g.a) == Math.signum(w.a) && Math.signum(g.c) == Math.signum(w.c) && Math.abs(g.r - w.r) < 7;
+            if (same) continue;
+            got.add(w);
+            out.add(lay(p, q, w));
+            if (got.size() >= 4) break;
+        }
+        return out;
+    }
+
+    private static double arc(double from, double to, int side) {
+        double a = side * (to - from) % FULL;
+        if (a < 0) a += FULL;
+        return a > FULL - 1e-5 || a < 1e-5 ? 0 : a;
+    }
+
+    private static void way(List<Way> all, int f, int t, double r, double a, double b, double c, boolean arcs, double plus) {
+        double turn = Math.abs(a) + Math.abs(c) + (arcs ? Math.abs(b) : 0), len = r * turn + (arcs ? 0 : b);
+        if (turn < 7.6) all.add(new Way(f, t, r, a, b, c, arcs, len, len + turn * 2.5 + plus));
+    }
+
+    /** Все способы доехать дугами одного радиуса. */
+    private static void ways(List<Way> all, Vec3 p, int f, Vec3 q, int t, double r, double plus) {
+        Vec3 d = dir(f), e = dir(t);
+        double ad = Math.atan2(d.z, d.x), ae = Math.atan2(e.z, e.x);
+        for (int s = -1; s <= 1; s += 2) {
+            double x = p.x - d.z * s * r, z = p.z + d.x * s * r;
+            for (int k = -1; k <= 1; k += 2) {
+                double vx = q.x - e.z * k * r - x, vz = q.z + e.x * k * r - z, far = Math.hypot(vx, vz), to = Math.atan2(vz, vx);
+                if (s == k) {
+                    double m = far < 1e-6 ? ad : to;
+                    way(all, f, t, r, s * arc(ad, m, s), far, s * arc(m, ae, s), false, plus);
+                    if (far < 4 * r - 1e-6 && far > 1e-6) for (int i = -1; i <= 1; i += 2) {
+                        double u = to + i * Math.acos(far / (4 * r)), cx = x + Math.cos(u) * 2 * r, cz = z + Math.sin(u) * 2 * r, w = Math.atan2(z + vz - cz, x + vx - cx);
+                        double m1 = u + s * Math.PI / 2, m2 = w - s * Math.PI / 2;          // куда смотрим на стыках дуг
+                        way(all, f, t, r, s * arc(ad, m1, s), -s * arc(m1, m2, -s), s * arc(m2, ae, s), true, plus + 4);
+                    }
+                } else if (far >= 2 * r - 1e-9) {
+                    double b = Math.sqrt(Math.max(0, far * far - 4 * r * r)), m = to + s * Math.atan2(2 * r, b);
+                    way(all, f, t, r, s * arc(ad, m, s), b, k * arc(m, ae, k), false, plus);
+                }
             }
         }
-        return best;
     }
 
-    private static RailPlan fail(RailPlan r, String key) {
-        r.error = key;
-        return r;
-    }
+    private static double clean(double v) { return Math.abs(v) < 1e-7 ? 0 : Math.abs(v) > 1 - 1e-9 ? Math.signum(v) : v; }
 
-    private static RailPlan one(Vec3 p, Direction d, Vec3 q, Direction into, Direction look) {
+    private static RailPlan lay(Vec3 p, Vec3 q, Way w) {
         RailPlan r = new RailPlan();
-        double dx = d.getStepX(), dz = d.getStepZ(), f = (q.x - p.x) * dx + (q.z - p.z) * dz, l = (q.x - p.x) * -dz + (q.z - p.z) * dx, al = Math.abs(l);
-        if (Math.hypot(f, l) < 0.9) return fail(r, "short");
-        List<Seg> s = new ArrayList<>();
-        int side = l > 0 ? 1 : -1;                                           // 1 — направо
-        Direction turned = side > 0 ? d.getClockWise() : d.getCounterClockWise();
-        if (al < 0.01) {
-            if (f < 0) return fail(r, "behind");
-            if (into != null && into != d) return fail(r, "angle");
-            s.add(new Seg(p.x, p.z, dx, dz, f, 0, 0));
-            r.endDir = d;
-        } else {
-            double shift = f > 0 ? (f * f + al * al) / (4 * al) : 0, turn = Math.min(Math.min(f, al), WIDE);
-            boolean canShift = shift >= TURN && al < f && (into == null || into == d), canTurn = turn >= TURN && (into == null || into == turned);
-            if (!canShift && !canTurn) return fail(r, f <= 0 ? "behind" : "tight");
-            if (canShift && canTurn) canTurn = look == turned || look != d && al >= 10;
-            if (canTurn) {
-                double lead = f - turn, tail = al - turn, x = p.x + dx * lead, z = p.z + dz * lead;
-                if (lead > 0.01) s.add(new Seg(p.x, p.z, dx, dz, lead, 0, 0));
-                s.add(new Seg(x, z, dx, dz, Math.PI / 2 * turn, turn, side));
-                if (tail > 0.01) s.add(new Seg(q.x - turned.getStepX() * tail, q.z - turned.getStepZ() * tail, turned.getStepX(), turned.getStepZ(), tail, 0, 0));
-                r.endDir = turned;
-            } else {
-                double rad = Math.min(shift, 30), run = Math.sqrt(Math.max(0, 4 * al * rad - al * al)), lead = (f - run) / 2, a = Math.asin(Mth.clamp(run / (2 * rad), 0, 1)), x = p.x + dx * lead, z = p.z + dz * lead;
-                if (lead > 0.01) s.add(new Seg(p.x, p.z, dx, dz, lead, 0, 0));
-                s.add(new Seg(x, z, dx, dz, a * rad, rad, side));
-                double nx = -dz * side, nz = dx * side, c = Math.cos(a), n = Math.sin(a);
-                s.add(new Seg(x + dx * run / 2 + nx * al / 2, z + dz * run / 2 + nz * al / 2, dx * c + nx * n, dz * c + nz * n, a * rad, rad, -side));
-                if (lead > 0.01) s.add(new Seg(q.x - dx * lead, q.z - dz * lead, dx, dz, lead, 0, 0));
-                r.endDir = d;
+        r.length = w.length;
+        r.end = q;
+        r.endDir = w.to;
+        if (r.length > MAX) r.error = "long";
+        else if (Math.abs(q.y - p.y) > r.length * SLOPE + 1e-6) r.error = "steep";
+        if (r.error != null) return r;
+        Vec3 d = dir(w.from);
+        double x = p.x, z = p.z, h = Math.atan2(d.z, d.x), at = 0;
+        double[] part = {w.a, w.b, w.c};
+        for (int i = 0; i < 3; i++) {
+            double v = part[i], dx = clean(Math.cos(h)), dz = clean(Math.sin(h));
+            if (i == 1 && !w.arcs) {
+                if (v < 0.01) continue;
+                straight(r, new Seg(x, z, dx, dz, v, 0, 0), at, p.y, q.y);
+                x += dx * v;
+                z += dz * v;
+                at += v;
+            } else if (v != 0) {
+                int side = v > 0 ? 1 : -1;
+                double a = Math.abs(v), nx = -dz * side, nz = dx * side;
+                arc(r, new Seg(x, z, dx, dz, a * w.r, w.r, side), at, p.y, q.y);
+                x += nx * w.r * (1 - Math.cos(a)) + dx * w.r * Math.sin(a);
+                z += nz * w.r * (1 - Math.cos(a)) + dz * w.r * Math.sin(a);
+                h += v;
+                at += a * w.r;
             }
         }
-        for (Seg g : s) r.length += g.len;
-        r.end = q;
-        if (r.length > MAX) return fail(r, "long");
-        if (Math.abs(q.y - p.y) > r.length * SLOPE + 1e-6) return fail(r, "steep");
-        double at = 0;
-        for (Seg g : s) {
-            if (g.r == 0) straight(r, g, at, p.y, q.y);
-            else arc(r, g, at, p.y, q.y);
-            at += g.len;
-        }
+        if (Math.hypot(x - q.x, z - q.z) > 0.02) r.error = "short";
         return r;
     }
 
     private void add(Vec3 a, double ax, double az, Vec3 b, double bx, double bz, double v0, double v1, double from, double to) {
-        pieces.add(new RailPiece(0, a, ax, az, b, bx, bz, (float) v0, (float) v1, (int) Math.ceil(to - 1e-6) - (int) Math.ceil(from - 1e-6)));
+        pieces.add(new RailPiece(0, 0, a, ax, az, b, bx, bz, (float) v0, (float) v1, (int) Math.ceil(to - 1e-6) - (int) Math.ceil(from - 1e-6)));
     }
 
     /** Прямая режется по линиям через четыре блока мира: так кусок не вылезает из своего участка, а шпалы сходятся сами. */
     private static void straight(RailPlan r, Seg g, double at, double y0, double y1) {
+        if (g.dx != 0 && g.dz != 0) {                                        // наискосок: просто куски до четырёх блоков, шпалы чуть растягиваются
+            int n = Math.max(1, (int) Math.ceil(g.len / 4 - 1e-6));
+            double l = g.len / n;
+            for (int i = 0; i < n; i++) {
+                Vec3 a = new Vec3(g.x + g.dx * l * i, Mth.lerp((at + l * i) / r.length, y0, y1), g.z + g.dz * l * i), b = new Vec3(g.x + g.dx * l * (i + 1), Mth.lerp((at + l * (i + 1)) / r.length, y0, y1), g.z + g.dz * l * (i + 1));
+                r.add(a, g.dx, g.dz, b, g.dx, g.dz, 0, l < 1 ? l : Math.max(2, Math.round(l / 2) * 2), at + l * i, at + l * (i + 1));
+            }
+            return;
+        }
         boolean alongX = Math.abs(g.dx) > 0.5;
         double c0 = alongX ? g.x : g.z, sign = alongX ? g.dx : g.dz, done = 0;
         while (done < g.len - 1e-4) {
@@ -122,7 +188,7 @@ public final class RailPlan {
         Vec3 last = null;
         double lx = 0, lz = 0;
         for (int i = 0; i <= n; i++) {
-            double a = g.len / g.r * i / n, c = Math.cos(a), s = Math.sin(a), tx = g.dx * c + nx * s, tz = g.dz * c + nz * s;
+            double a = g.len / g.r * i / n, c = Math.cos(a), s = Math.sin(a), tx = clean(g.dx * c + nx * s), tz = clean(g.dz * c + nz * s);
             Vec3 p = new Vec3(cx - nx * g.r * c + g.dx * g.r * s, Mth.lerp((at + g.len * i / n) / r.length, y0, y1), cz - nz * g.r * c + g.dz * g.r * s);
             if (last != null) r.add(last, lx, lz, p, tx, tz, 0, 2, at + g.len * (i - 1) / n, at + g.len * i / n);
             last = p;

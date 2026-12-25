@@ -44,7 +44,7 @@ public final class ClientSetup {
         e.register((stack, i) -> i == 0 ? 0xFF000000 | Marshrut.COLORS[0] : -1, Marshrut.STOP_SIGN_ITEM.get(), Marshrut.METRO_SIGN_ITEM.get());
         e.register((stack, i) -> {
             TicketData d = TicketItem.data(stack);
-            return i == 1 ? 0xFF000000 | Marshrut.color(d == null ? 0 : d.color()) : -1;
+            return i == 0 ? 0xFF000000 | Marshrut.color(d == null ? 0 : d.color()) : -1;
         }, Marshrut.TICKET.get());
     }
 

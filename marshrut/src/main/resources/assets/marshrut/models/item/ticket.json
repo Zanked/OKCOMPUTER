@@ -1,8 +1,128 @@
 {
- "parent": "minecraft:item/generated",
+ "loader": "marshrut:mesh",
+ "mesh": "i_ticket",
  "textures": {
-  "layer0": "marshrut:item/ticket",
-  "layer1": "marshrut:item/ticket_color",
-  "layer2": "marshrut:item/ticket_icon"
+  "particle": "marshrut:block/dust_ticket"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    18,
+    -24,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.04,
+    0.99
+   ],
+   "scale": [
+    0.985,
+    0.985,
+    0.985
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    2.91,
+    -0.0
+   ],
+   "scale": [
+    0.894,
+    0.894,
+    0.894
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.78,
+    -0.0
+   ],
+   "scale": [
+    0.395,
+    0.395,
+    0.395
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.91,
+    0.1
+   ],
+   "scale": [
+    0.435,
+    0.435,
+    0.435
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.91,
+    0.1
+   ],
+   "scale": [
+    0.435,
+    0.435,
+    0.435
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.27,
+    1.02
+   ],
+   "scale": [
+    0.326,
+    0.326,
+    0.326
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.27,
+    1.02
+   ],
+   "scale": [
+    0.326,
+    0.326,
+    0.326
+   ]
+  }
  }
 }

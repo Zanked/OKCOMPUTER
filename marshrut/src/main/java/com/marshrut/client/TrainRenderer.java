@@ -58,19 +58,35 @@ public final class TrainRenderer extends EntityRenderer<TrainEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, e.xRotO, e.getXRot())));
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 1.4F) * 0.006F : 0, 0);
-        VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
+        float see = Mth.lerp(pt, e.alphaO, e.alpha);
+        if (see <= 0.01F) {
+            pose.popPose();
+            return;
+        }
+        boolean solid = see > 0.99F;
+        VertexConsumer vc = solid ? buf.getBuffer(Sheets.cutoutBlockSheet()) : new Pale(buf.getBuffer(Sheets.translucentCullBlockSheet()), see);
         if (!e.isTail() && far < 64 * 64) BusCrew.driver(e, pose, vc, room, time, 0, far < 24 * 24, 20, 43, 119, 0.92F);
         Mesh.draw(m.part("body"), pose.last(), vc, light, room, OV, tint, false, far < 48 * 48, far < 72 * 72);
         Mesh.draw(m.part(e.isTail() ? "red" : "white"), pose.last(), vc, light, OV, tint, false, true);
         leaves(e, m, pose, vc, light, room, tint, open, false);
-        if (far < 72 * 72) {
+        if (far < 72 * 72 && solid) {
             VertexConsumer glass = buf.getBuffer(Glass.TYPE);
             Mesh.draw(m.part("body"), pose.last(), glass, light, OV, tint, true, true);
             leaves(e, m, pose, glass, light, room, tint, open, true);
         }
-        if (far < 64 * 64) text(e, pose, buf);
+        if (far < 64 * 64 && see > 0.5F) text(e, pose, buf);
         if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), e.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
         pose.popPose();
+    }
+
+    /** Полупрозрачный поезд: только пока появляется или исчезает. */
+    private record Pale(VertexConsumer to, float a) implements VertexConsumer {
+        @Override public VertexConsumer addVertex(float x, float y, float z) { to.addVertex(x, y, z); return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int al) { to.setColor(r, g, b, (int) (al * a)); return this; }
+        @Override public VertexConsumer setUv(float u, float v) { to.setUv(u, v); return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { to.setUv1(u, v); return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { to.setUv2(u, v); return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { to.setNormal(x, y, z); return this; }
     }
 
     /** Двери открываются только к платформе. */

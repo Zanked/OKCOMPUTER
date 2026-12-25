@@ -39,14 +39,8 @@ public final class TrainEntity extends BusEntity {
         tail = t;
         setup(t, track.copy().axles(REAR, FRONT), s - GAP, v, number(), color(), title());
         t.mirror(!mirror());
+        if (isSoft()) t.soft();
         lv.addFreshEntity(t);
-    }
-
-    /** Такой же поезд на том же месте, но едет обратно: на конечной. */
-    public TrainEntity turned(ServerLevel lv, Track to, double at) {
-        TrainEntity t = create(lv, to, at, 0, number(), color(), title());
-        t.mirror(!mirror());
-        return t;
     }
 
     public boolean isTail() { return leadId != 0; }
@@ -145,19 +139,20 @@ public final class TrainEntity extends BusEntity {
             share();
             return;
         }
-        if (!level().isClientSide && leaveIn == 16 && home != null && doorsOpen()) {
-            doors(false);
-            level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.SLIDE_CLOSE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1F, 1F);
-        }
-        if (!level().isClientSide && leaveIn == 0 && home != null) {          // конечная: водитель перешёл в другую кабину
-            ServerLevel lv = (ServerLevel) level();
-            TrainEntity t = turned(lv, home, home.length() - (s - GAP));
-            home = null;
-            leaveIn = -1;
-            t.spawn(lv);
-            t.leaveLater(1);
-            discard();
-            return;
+        if (!level().isClientSide) {
+            if (last && leaveIn == 0) {                                      // конечная: дальше рельсов нет, поэтому не едет, а плавно исчезает на месте
+                leaveIn = -1;
+                doors(false);
+                boarding(false);
+                level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.SLIDE_CLOSE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1F, 1F);
+                off = 34;
+            }
+            if (off > 0 && --off == 18) fade();
+            if (off == 0 && last && fading()) {
+                discard();
+                return;
+            }
+            if (ghost && !fading() && s > track.length() - 5 - v * 18) fade();
         }
         super.tick();
         if (!level().isClientSide && tail != null && !tail.isRemoved()) {
@@ -166,10 +161,17 @@ public final class TrainEntity extends BusEntity {
         }
     }
 
-    private Track home;
+    private boolean last;
+    private int off;
 
-    /** Дальше рельсов нет: уедет обратно по этой дороге. */
-    public void home(Track back) { home = back; }
+    private void fade() {
+        fadeOut();
+        if (tail != null) tail.fadeOut();
+    }
+
+    /** Конечная: дальше ехать некуда. */
+    public void last() { last = true; }
+
 
     @Override protected double clientS(double own) { return isTail() && lead() instanceof TrainEntity t && t != this ? t.cs - GAP : own; }
 

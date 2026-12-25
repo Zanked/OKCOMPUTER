@@ -56,15 +56,15 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
                 JAR = p("jar"), JAR_TOP = p("jartop"), JAR_DRIP = p("jardrip"), JAR_GLASS = p("jarglass"), JAR_LID = p("jarlid");
         static final ArcMesh.Part[] COOKIE = {p("cookb"), p("cookc"), p("cookt")}, PLUSH = new ArcMesh.Part[9];
 
+        /** Вата в руке — то же облачко, что крутится в автомате. */
+        static final ArcMesh.Part[] COTTON = new ArcMesh.Part[4];
+
         static {
             for (int i = 0; i < 5; i++) LCD[i] = row("lcd" + i + "_", 4);
             for (int i = 0; i < 3; i++) MACARON[i] = new ArcMesh.Part[]{p("mac" + i + "b"), p("mac" + i + "c"), p("mac" + i + "t")};
             for (int i = 0; i < 4; i++) COTTON[i] = ArcMesh.get("vata").part("cot" + i);
             for (int i = 0; i < 9; i++) PLUSH[i] = ArcMesh.get("plush").part("plush" + i);
         }
-
-        /** Вата в руке — то же облачко, что крутится в автомате. */
-        static final ArcMesh.Part[] COTTON = new ArcMesh.Part[4];
 
         static void touch() {}
     }

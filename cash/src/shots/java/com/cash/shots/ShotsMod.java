@@ -469,7 +469,7 @@ public class ShotsMod {
         });
         wait(0.6, () -> {});
         step("by card", () -> clickV(VendingScreen.CARD));
-        wait(0.3, () -> shot("vend_card_in"));
+        until("card", () -> cardOutHalf(), 10, () -> shot("vend_card_in"));
         wait(0.8, () -> shot("vend_many"));
         server("card sum", (lv, p) -> LOG.info("SHOTS planks {} (expect 64)", bagOf(p, Items.OAK_PLANKS)));
         closeVend();
@@ -564,6 +564,18 @@ public class ShotsMod {
     private void hover(int what, String name) {
         step("hover " + what, () -> { double[] p = find(what); cursor(p[0] / w(), p[1] / h()); });
         wait(0.4, () -> shot(name));
+    }
+
+    /** Карта наполовину в щели. */
+    private boolean cardOutHalf() {
+        try {
+            var m = VendingScreen.class.getDeclaredMethod("payTime");
+            m.setAccessible(true);
+            float t = (float) m.invoke(mc.screen);
+            return t > 0.05F && t < 0.22F;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private void closeVend() {

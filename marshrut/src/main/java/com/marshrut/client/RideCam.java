@@ -187,8 +187,8 @@ public final class RideCam {
             case HIGH -> new View(p.local(s.side * 4.4 * s.far, 7.4 * s.up, -17.5 * s.far), p.local(0, 1.2, 2), 56);
             case FRONT -> new View(b.track().pose(at + 11.5 * s.far).local(s.side * 1.1, 2.15 * s.up, 0), p.local(0, 1.9, 2.5), 54);
             case TAIL -> new View(b.track().pose(at - TrainEntity.GAP - 12 * s.far).local(s.side * 0.9, 2.5 * s.up, 0), p.local(0, 1.8, -TrainEntity.GAP), 54);
-            case INSIDE -> new View(p.local(s.side * 0.28, 2.72, -3.7), p.local(s.side * -0.18, 2.05, 1.6), 74);
-            case CAB -> new View(p.local(-0.32, 2.45, 3.15), p.local(-0.12, 1.95, 12), 76);
+            case INSIDE -> new View(p.local(s.side * 0.42, 2.84, -3.75), p.local(s.side * -0.10, 1.95, 1.6), 74);
+            case CAB -> new View(p.local(-0.52, 2.5, 3.3), p.local(-0.3, 1.95, 12), 74);
         };
         if (taxi) return switch (s.kind) {                                    // машина меньше — камера ближе и ниже
             case ROAD, ARRIVE -> new View(s.fixed, p.local(0, 0.95, 0.5), s.kind == Kind.ROAD ? 44 : 48);
@@ -209,6 +209,10 @@ public final class RideCam {
 
     private static Shot make(Kind k, int side, double far, double up, BusEntity b) {
         Vec3 at = Vec3.ZERO;
+        if (k == Kind.INSIDE && b.metro() && Minecraft.getInstance().player != null) {   // с другой стороны от нас: иначе наше плечо закрывает весь вагон
+            Vec3 d = Minecraft.getInstance().player.position().subtract(b.position()), l = b.track().pose(b.s()).local(1, 0, 0).subtract(b.track().pose(b.s()).pos());
+            side = d.dot(l) > 0 ? -1 : 1;
+        }
         if (k == Kind.ROAD) {
             Track.Pose p = b.track().pose(b.s() + (b.metro() ? 17 : 13));
             at = b.metro() ? p.local(side * 3.7 * far, 2.3 * up, 0) : b.taxi() ? p.local(side * 3.4 * far, 1.1 * up, -2) : p.local(side * 4.6 * far, 1.5 * up, 0);

@@ -623,20 +623,20 @@ public class ShotsMod {
         server("day", (lv, p) -> lv.setDayTime(5000));
         step("show", () -> { mc.options.hideGui = false; });
         stand(() -> w.a, 3.5, -1.2, 60);
-        server("again", (lv, p) -> pass(w.a, w.b, p));
-        ride("ab", 90, () -> w.b);
-        server("far", (lv, p) -> { p.teleportTo(lv, w.b.getX() + 2.0, w.b.getY(), w.b.getZ() + 2.5, -90, 4); pass(w.b, w.c, p); });
-        ride("bc", 90, () -> w.c);
+        server("again", (lv, p) -> pass(w.a, w.c, p));
+        ride("ac", 90, () -> w.c);
+        server("far", (lv, p) -> { p.teleportTo(lv, w.c.getX() + 2.0, w.c.getY(), w.c.getZ() + 2.5, -90, 4); pass(w.c, w.b, p); });
+        ride("cb", 90, () -> w.b);
         wait(6, () -> { shot("terminal"); LOG.info("SHOTS terminal {}", Rides.debug()); });
         step("rides", () -> rideShots = 0);
-        server("back", (lv, p) -> { p.teleportTo(lv, w.c.getX() + 2.0, w.c.getY(), w.c.getZ() + 2.5, -90, 4); pass(w.c, w.a, p); });
-        ride("ca", 130, () -> w.a);
+        server("back", (lv, p) -> { p.teleportTo(lv, w.b.getX() + 2.0, w.b.getY(), w.b.getZ() + 2.5, -90, 4); pass(w.b, w.a, p); });
+        ride("ba", 130, () -> w.a);
         // снять рельсы в выживании: вернулись те же
         server("break", (lv, p) -> {
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
             p.teleportTo(lv, w.o.getX() - 20.5, w.o.getY() + 0.2, w.o.getZ() + 20.5, -90, 60);
-            boolean ok = lv.destroyBlock(w.o.offset(-18, 0, 20), true, p);
+            boolean ok = lv.destroyBlock(w.o.offset(-18, 0, 20), true, p) & p.gameMode.destroyBlock(w.o.offset(-22, 0, 20));
             int left = 0;
             for (int x = -24; x < -10; x++) for (int z = 18; z < 23; z++) if (lv.getBlockState(w.o.offset(x, 0, z)).getBlock() instanceof com.marshrut.rail.RailBlock) left++;
             LOG.info("SHOTS broken {}: cells left of 42: {}", ok, left);
@@ -644,7 +644,9 @@ public class ShotsMod {
         wait(2, () -> {
             int n = 0;
             for (int i = 0; i < srv().getInventory().getContainerSize(); i++) if (srv().getInventory().getItem(i).is(Marshrut.RAIL_ITEM.get())) n += srv().getInventory().getItem(i).getCount();
-            LOG.info("SHOTS rails returned {} (expect 4)", n);
+            for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity q && q.getItem().is(Marshrut.RAIL_ITEM.get())) n += q.getItem().getCount();
+            LOG.info("SHOTS rails returned {} (expect 8)", n);
+            if (n != 8) LOG.error("SHOTS FAILED rails returned");
             shot("broken");
         });
         // скорость: вдоль пути на улице, рельсы есть и рельсов нет

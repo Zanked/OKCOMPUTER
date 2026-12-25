@@ -828,6 +828,10 @@ public class ShotsMod {
         close("left_door", 2.5, 1.75, 0.5, 0.7, 1.05, -0.7);
         close("seat_base", -1.5, 1.6, -1.2, 0.1, 0.45, 0.2);
         close("roof_line", 5.5, 1.7, 1.5, 0, 1.3, 0);
+        close("gap_front", -1.9, 1.5, 0.15, -1.0, 1.2, 0.05);                 // стыки двери в упор
+        close("gap_back", 1.9, 1.5, -0.95, 1.0, 1.15, -0.95);
+        close("sill", -2.0, 1.7, 0.6, -0.9, 0.2, -0.4);
+        close("wipers", 0.4, 1.9, 3.0, 0.1, 1.25, 1.0);
         for (int seat : new int[] {0, 1, 2}) {                                   // как сидит игрок: со всех сторон, голова вверх и вниз
             server("ride it", (lv, p) -> { p.stopRiding(); p.setGameMode(GameType.CREATIVE); var c = (com.marshrut.entity.TaxiEntity) bus(lv); p.teleportTo(c.getX(), c.getY(), c.getZ()); c.reserve(p, seat); p.startRiding(c, true); });
             wait(0.8, () -> { mc.options.fov().set(50); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });

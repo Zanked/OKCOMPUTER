@@ -83,6 +83,19 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         pose.popPose();
     }
 
+    /** Товар с этой же витрины — теми же гранями, что на полке (свет одинаковый); если витрину уже сменили — обычным предметом. */
+    private static void good(VendingBlockEntity be, int slot, ItemStack s, float x, float y, float z, float roll, PoseStack pose, MultiBufferSource buffers) {
+        Goods.Piece p = ItemStack.isSameItemSameComponents(be.shelf().stack(slot), s) ? Goods.of(be.shelf(), sprite())[slot] : null;
+        if (p == null || p.special()) { item(be, s, x, y, z, 4.8F, roll, pose, buffers); return; }
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.ZP.rotationDegrees(roll));
+        pose.scale(0.86F, 0.86F, 0.5F);
+        pose.translate(-Goods.x(slot), -Goods.y(slot) - Goods.UP, -Goods.Z);
+        Goods.draw(p, pose.last().pose(), buffers.getBuffer(Sheets.cutoutBlockSheet()));
+        pose.popPose();
+    }
+
     private static void falls(VendingBlockEntity be, PoseStack pose, MultiBufferSource buffers) {
         if (!VendFx.any(be.getBlockPos())) return;
         for (VendFx.Fall f : VendFx.all()) {
@@ -92,7 +105,7 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
             for (int i = 0; i < f.count(); i++) {
                 float t = (VendFx.since(f) - i * VendFx.GAP) / VendFx.FALL;
                 if (t <= 0 || t >= 1) continue;
-                item(be, f.stack(), x + i % 2 * 0.8F, top + (15F - top) * t * t, 10F, 4.8F, t * 90F + i * 30F, pose, buffers);
+                good(be, slot, f.stack(), x + i % 2 * 0.8F, top + (15F - top) * t * t, 9.9F, t * 90F + i * 30F, pose, buffers);
             }
         }
     }
@@ -131,7 +144,7 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         }
         ItemStack tray = ui.tray();
         if (!tray.isEmpty()) {
-            for (int i = 0; i < Math.min(3, ui.trayCount()); i++) item(be, tray, 15.2F + (i == 1 ? -1.6F : i == 2 ? 1.7F : 0), 9.7F - i * 0.35F, 8F + i * 0.9F, 4.8F, -68 + i * 40, pose, buffers);
+            for (int i = 0; i < Math.min(3, ui.trayCount()); i++) good(be, ui.traySlot(), tray, 15.2F + (i == 1 ? -1.6F : i == 2 ? 1.7F : 0), 9.7F - i * 0.35F, 7F + i * 1.6F, -68 + i * 40, pose, buffers);
         }
         pay(ui, pose, buffers, tex, light);
     }

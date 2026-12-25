@@ -578,6 +578,18 @@ public class ShotsMod {
         wait(1.5, () -> PacketDistributor.sendToServer(new VendNet.Action(v, VendNet.BUY_CASH, 0, 2)));
         wait(0.25, () -> shot("net_fall"));
         wait(2.5, () -> { shot("net_bought"); LOG.info("SHOTS net bag {}", bag()); });
+        // обычный игрок, не админ: покупка мышью и пустой автомат
+        step("use", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(v), Direction.SOUTH, v, false)));
+        until("vend", () -> mc.screen instanceof VendingScreen && com.cash.client.VendCamera.arrived(), 20, () -> {});
+        wait(0.5, () -> clickV(0));
+        wait(0.4, () -> clickV(VendingScreen.COIN));
+        wait(0.35, () -> shot("net_ui_fall"));
+        wait(0.8, () -> { shot("net_ui"); LOG.info("SHOTS net bag {}", bag()); });
+        closeVend();
+        BlockPos e = at.offset(-5, 0, -3);
+        step("go", () -> mc.player.moveTo(e.getX() + 0.5, at.getY(), e.getZ() + 2.4, 180, 10));
+        wait(1.2, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(e), Direction.SOUTH, e, false)));
+        wait(0.8, () -> { LOG.info("SHOTS empty machine for a player opens {} (expect false)", mc.screen != null); shot("net_empty"); });
         step("go", () -> mc.player.moveTo(a.getX() + 0.5, at.getY(), a.getZ() + 1.8, 180, 10));
         wait(1.5, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(a), Direction.SOUTH, a, false)));
         until("atm", () -> mc.screen instanceof AtmScreen && AtmCamera.arrived(), 20, () -> {});

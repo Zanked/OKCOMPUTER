@@ -46,7 +46,7 @@ public class VendingScreen extends Screen {
     private final Direction facing;
     private VendNet.State st;
     private Shelf seen = Shelf.NONE;
-    private int sel = NOTHING, qty = 1, hot = NOTHING, trayCount, landing;
+    private int sel = NOTHING, qty = 1, hot = NOTHING, trayCount, traySlot, landing;
     private boolean edit, closing, payingCard, fresh;
     private final StringBuilder price = new StringBuilder();
     private String toast = "", payMesh;
@@ -85,6 +85,7 @@ public class VendingScreen extends Screen {
     long sinceOk() { return Util.getMillis() - okAt; }
     ItemStack tray() { return tray; }
     int trayCount() { return trayCount; }
+    int traySlot() { return traySlot; }
     /** Насколько товар под мышкой уже выехал вперёд, 0..1. */
     float lift() { float t = Math.min(1F, (Util.getMillis() - hotAt) / 110F); return t * (2 - t); }
     float payTime() { long t = Util.getMillis() - payAt; return t > 1200 ? -1 : t / 1000F; }
@@ -121,6 +122,7 @@ public class VendingScreen extends Screen {
                 if (o != null) {
                     landingStack = o.stack().copyWithCount(1);
                     landing = qty;
+                    traySlot = Math.max(0, sel);
                     landAt = Util.getMillis() + 520 + 90L * Math.min(3, qty - 1);
                 }
             }
@@ -453,6 +455,7 @@ public class VendingScreen extends Screen {
 
     /** Подпись у курсора: название и цена товара или что сделает нажатие. */
     private void label(GuiGraphics g) {
+        if (edit && hot == sel) return;                               // набирают цену: ничего не закрываем
         List<String> lines = new ArrayList<>();
         if (hot < Shelf.SIZE) {
             Offer o = shelf().at(hot);
@@ -478,7 +481,7 @@ public class VendingScreen extends Screen {
         int max = Math.min(190, width - 24), w = 0;
         for (String s : lines) w = Math.max(w, Math.min(max, font.width(s)));
         int h = lines.size() * 10 + 7, x = mx + 12, y = my - h - 2;
-        if (x + w + 14 > width) x = mx - w - 18;
+        if (hot < Shelf.SIZE && mx - w - 18 > 4 || x + w + 14 > width) x = mx - w - 18;   // подпись товара слева от мышки, чтобы не закрывать панель
         x = Math.max(4, x);
         y = Math.max(4, Math.min(y, barTop - h - 2));
         g.pose().pushPose();

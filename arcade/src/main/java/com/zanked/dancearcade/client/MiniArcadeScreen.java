@@ -66,12 +66,14 @@ public class MiniArcadeScreen extends Screen {
             Component txt = kh.getLastScore() > 0
                     ? Component.translatable("hud.dancearcade.hammer_score", kh.getLastScore() + " [" + scoreRank(kh.getLastScore()) + "]", kh.getHighScore())
                     : Component.translatable("hud.dancearcade.hammer_ready", kh.getHighScore());
+            if (kh.getHitsLeft() > 0) txt = Component.empty().append(txt).append(Component.translatable("hud.dancearcade.hits_left", kh.getHitsLeft()));
             drawTopPill(gg, txt, kh.getLastScore() >= 880 ? 0xFFE55A : 0x72D6FF);
             if (!kh.isBusy()) drawTimingBar(gg, getMeterPosition(time), 0xFF42A5FF);
         } else if (kind == ArcadeMiniFocusPayload.KIND_BOXING && be instanceof BoxingMachineBlockEntity bx) {
             Component txt = bx.getLastScore() > 0
                     ? Component.translatable("hud.dancearcade.boxing_score", bx.getLastScore() + " [" + scoreRank(bx.getLastScore()) + "]", bx.getHighScore())
                     : Component.translatable("hud.dancearcade.boxing_ready", bx.getHighScore());
+            if (bx.getHitsLeft() > 0) txt = Component.empty().append(txt).append(Component.translatable("hud.dancearcade.hits_left", bx.getHitsLeft()));
             drawTopPill(gg, txt, bx.getLastScore() >= 880 ? 0xFFE55A : 0xFF666E);
             if (!bx.isBusy()) drawTimingBar(gg, getMeterPosition(time), 0xFFFF4A52);
         } else if (kind == ArcadeMiniFocusPayload.KIND_CAT_SLAP && be instanceof CatSlapBlockEntity cs) {

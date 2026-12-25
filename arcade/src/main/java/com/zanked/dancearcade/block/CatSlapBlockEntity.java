@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -51,6 +52,8 @@ public class CatSlapBlockEntity extends BlockEntity {
     private boolean playing = false, finished = false;
     private int timeLeft = 0, score = 0, bestScore = 0, combo = 0, stolenCount = 0;
     @Nullable private UUID activePlayer = null;
+    /** Когда кончился прошлый раунд. */
+    private long over = Long.MIN_VALUE / 2;
 
     public CatSlapBlockEntity(BlockPos pos, BlockState state) {
         super(DanceArcadeMod.CAT_SLAP_BE.get(), pos, state);
@@ -136,7 +139,8 @@ public class CatSlapBlockEntity extends BlockEntity {
             if (be.timeLeft <= 0) {
                 be.playing = false; be.finished = true;
                 if (be.score > be.bestScore) be.bestScore = be.score;
-                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "cat", Tickets.forScore(be.score, 8000), be.score >= 18000);
+                be.over = level.getGameTime();
+                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "cat", Tickets.forScore(be.score, 18000), be.score >= 18000);
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.92f, 1.2f);
                     sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.30, pos.getZ() + 0.5, 8, 0.30, 0.24, 0.30, 0.03);
@@ -157,14 +161,23 @@ public class CatSlapBlockEntity extends BlockEntity {
 
     public boolean joinPlayer(Player player) {
         if (!ArcSeat.free(level, worldPosition, activePlayer, player)) return false;
+        if (!playing) {
+            if (!Plays.spend(player)) return false;
+            startRound();
+        }
         activePlayer = player.getUUID();
-        if (!playing) startRound();
         sync();
         return true;
     }
     public boolean isSeated(Player player) { return player.getUUID().equals(activePlayer); }
     public void leavePlayer(Player player) {
         if (activePlayer != null && activePlayer.equals(player.getUUID())) { activePlayer = null; playing = false; sync(); }
+    }
+
+    /** Ещё раунд за одну игру с карточки. */
+    public void again(Player player) {
+        if (playing || !isSeated(player) || level == null || level.getGameTime() - over < Plays.PAUSE) return;
+        if (Plays.spend(player)) startRound();
     }
 
     public void startRound() {
@@ -177,7 +190,7 @@ public class CatSlapBlockEntity extends BlockEntity {
 
     public void grabAt(Player player, float lx) {
         if (!isSeated(player)) return;
-        if (!playing) { startRound(); return; }
+        if (!playing) { again(player); return; }
         double wx = worldPosition.getX() + 0.5, wy = worldPosition.getY() + 0.88, wz = worldPosition.getZ() + 0.5;
 
         // PAW PARRY! If cat paw is currently lunging and player clicks near it -> +250 PARRY & STUN!

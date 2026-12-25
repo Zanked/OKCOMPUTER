@@ -5,6 +5,7 @@ import com.zanked.dancearcade.network.TicketPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -16,41 +17,41 @@ public final class Tickets {
     /** Столько обычных билетов в мотке и столько же стоит золотой. */
     public static final int PACK = 50;
     /** Больше за одну игру не бывает. */
-    private static final int MAX = 40;
-    /** Золотой — не чаще раза в игровые сутки с каждого вида автоматов. */
+    public static final int MAX = 12;
+    /** Золотой — один на игрока в игровые сутки, с какого бы автомата он ни был. */
     private static final long GOLD_EVERY = 24000;
-    private static final String GOLD_KEY = DanceArcadeMod.MODID + "_gold";
+    private static final String GOLD_KEY = DanceArcadeMod.MODID + "_gold", GOLD_DAY = "day";
 
     private Tickets() {}
 
-    /** Билеты за очки: сначала растут быстро, потом всё медленнее; half — счёт, за который дают половину предела. */
-    public static int forScore(int score, int half) {
-        return score <= 0 ? 0 : Math.max(1, Math.round(MAX * score / (float) (score + half)));
+    /** Билеты за очки: растут ровно, весь предел — за отличный счёт great. */
+    public static int forScore(int score, int great) {
+        return score <= 0 ? 0 : Mth.clamp(Math.round(MAX * score / (float) great), 1, MAX);
     }
 
     /**
      * Награда за игру: билеты сразу в инвентарь, а рядом все видят ленту, ползущую из автомата.
      *
-     * @param game вид автомата — у каждого свой отсчёт до следующего золотого билета
+     * @param game вид автомата
      * @param best отличный результат: за него положен золотой билет
      */
     public static void award(@Nullable Level level, BlockPos pos, @Nullable Player player, String game, int count, boolean best) {
         if (!(level instanceof ServerLevel sl) || player == null || player.isRemoved() || player.isSpectator()) return;
         int n = Math.max(0, Math.min(MAX, count));
-        boolean gold = best && takeGold(player, game, sl.getGameTime());
+        boolean gold = best && takeGold(player, sl.getGameTime());
         if (n == 0 && !gold) return;
         if (n > 0) give(player, new ItemStack(DanceArcadeMod.TICKET.get(), n));
         if (gold) give(player, new ItemStack(DanceArcadeMod.GOLDEN_TICKET.get()));
         TicketPayload.send(sl, pos, n, gold, false, player);
     }
 
-    private static boolean takeGold(Player player, String game, long now) {
+    private static boolean takeGold(Player player, long now) {
         CompoundTag all = player.getPersistentData(), keep = all.getCompound(Player.PERSISTED_NBT_TAG), gold = keep.getCompound(GOLD_KEY);
-        if (gold.contains(game)) {
-            long ago = now - gold.getLong(game);
+        if (gold.contains(GOLD_DAY)) {
+            long ago = now - gold.getLong(GOLD_DAY);
             if (ago >= 0 && ago < GOLD_EVERY) return false;
         }
-        gold.putLong(game, now);
+        gold.putLong(GOLD_DAY, now);
         keep.put(GOLD_KEY, gold);
         all.put(Player.PERSISTED_NBT_TAG, keep);
         return true;

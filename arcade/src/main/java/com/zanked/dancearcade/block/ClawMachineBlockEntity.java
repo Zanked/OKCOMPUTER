@@ -3,6 +3,7 @@ package com.zanked.dancearcade.block;
 import net.minecraft.network.FriendlyByteBuf;
 import com.zanked.dancearcade.network.LivePayload;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -376,6 +377,7 @@ public class ClawMachineBlockEntity extends BlockEntity implements LivePayload.L
                 }
             }
         }
+        if (!Plays.ready(player)) return false;
         activePlayer = player.getUUID();
         sync();
         return true;
@@ -397,7 +399,7 @@ public class ClawMachineBlockEntity extends BlockEntity implements LivePayload.L
 
     public void triggerDrop(Player player) {
         if (activePlayer != null && !activePlayer.equals(player.getUUID())) return;
-        if (phase != 0) return;
+        if (phase != 0 || !Plays.spend(player)) return;
         if (Math.hypot(targetX - clawX, targetZ - clawZ) < 0.16f) {
             clawX = prevClawX = targetX;
             clawZ = prevClawZ = targetZ;

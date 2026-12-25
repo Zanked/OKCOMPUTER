@@ -105,7 +105,7 @@ public class MiniArcadeCameraController {
         if (facing == null) return -1;
         int best = -1;
         double miss = 1.0;
-        for (int i = 0; i < com.zanked.dancearcade.game.PrizeShelf.SIZE; i++) {
+        for (int i = 0; i < PrizeShopScreen.SLOTS; i++) {
             float room = PrizeShopRenderer.room(i);
             double m = CAM.miss(activePos, facing, PrizeShopRenderer.slotX(i), PrizeShopRenderer.slotY(i) + 0.02, PrizeShopRenderer.slotZ(i), room * 0.7, 0.17, mouseX, mouseY, guiW, guiH);
             if (m < miss) {

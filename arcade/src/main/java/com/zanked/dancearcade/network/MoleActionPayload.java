@@ -40,7 +40,7 @@ public record MoleActionPayload(BlockPos pos, int action, int holeIndex) impleme
             }
             if (player.level().getBlockEntity(payload.pos()) instanceof WhacAMoleBlockEntity be) {
                 switch (payload.action()) {
-                    case ACTION_START -> { if (!be.isPlaying()) be.startGame(player); }
+                    case ACTION_START -> be.again(player);
                     case ACTION_LEAVE -> be.stopIfPlayer(player);
                     case ACTION_HOVER -> be.setHoverHole(player, payload.holeIndex());
                     case ACTION_WHACK -> be.whackHole(player, payload.holeIndex());

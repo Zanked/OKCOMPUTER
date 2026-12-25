@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.client;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import com.zanked.dancearcade.network.TicketPayload;
 import net.minecraft.client.DeltaTracker;
@@ -48,6 +49,9 @@ public final class TicketFeed {
     private static final int TOAST = 74;
     private static int toastAge = TOAST, toastCount, mine, mineAge;
     private static boolean toastGold;
+    /** Карточки: сколько их и сколько на них игр; табличка появляется, когда автомат списал одну. */
+    private static final int CARD_TOAST = 46;
+    private static int cards = -1, plays, cardAge = CARD_TOAST;
 
     private TicketFeed() {}
 
@@ -56,6 +60,9 @@ public final class TicketFeed {
 
     /** Сколько билетов у игрока за этим компьютером. */
     public static int mine() { return mine; }
+
+    /** Сколько игр на карточках игрока или -1, если карточки нет. */
+    public static int plays() { return cards <= 0 ? -1 : plays; }
 
     public static void start(TicketPayload p) {
         Minecraft mc = Minecraft.getInstance();
@@ -82,13 +89,20 @@ public final class TicketFeed {
         if (mc.level == null || mc.player == null) {
             FEEDS.clear();
             toastAge = TOAST;
+            cardAge = CARD_TOAST;
+            cards = -1;
             return;
         }
         if (mc.isPaused()) return;
         if (toastAge < TOAST) toastAge++;
+        if (cardAge < CARD_TOAST) cardAge++;
         if (--mineAge <= 0) {
             mineAge = 5;
             mine = Tickets.count(mc.player);
+            int[] c = Plays.count(mc.player);
+            if (c[0] == cards && c[1] == plays - 1) cardAge = 0;
+            cards = c[0];
+            plays = c[1];
         }
         if (FEEDS.isEmpty()) return;
         for (var it = FEEDS.entrySet().iterator(); it.hasNext(); ) {
@@ -103,7 +117,9 @@ public final class TicketFeed {
     @SubscribeEvent
     public static void gui(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (toastAge >= TOAST || mc.options.hideGui || mc.font == null) return;
+        if (mc.options.hideGui || mc.font == null) return;
+        if (cardAge < CARD_TOAST) spent(e.getGuiGraphics(), mc, cardAge + e.getPartialTick().getGameTimeDeltaPartialTick(true));
+        if (toastAge >= TOAST) return;
         DeltaTracker d = e.getPartialTick();
         float t = toastAge + d.getGameTimeDeltaPartialTick(true), in = ease(t / 8f), out = 1f - ease((t - TOAST + 10f) / 10f), a = Math.min(in, out);
         if (a <= 0.02f) return;
@@ -124,6 +140,21 @@ public final class TicketFeed {
             ry += 18;
         }
         if (toastGold) row(g, new ItemStack(DanceArcadeMod.GOLDEN_TICKET.get()), gold, x, ry, 0xFFE07A, al);
+        g.pose().popPose();
+    }
+
+    /** «Осталось игр: 6» — чуть выше таблички с билетами. */
+    private static void spent(GuiGraphics g, Minecraft mc, float t) {
+        float a = Math.min(ease(t / 6f), 1f - ease((t - CARD_TOAST + 10f) / 10f));
+        if (a <= 0.02f) return;
+        Component text = Component.translatable("hud.dancearcade.card_left", Math.max(0, plays));
+        int w = mc.font.width(text) + 32, x = Mth.clamp(Math.round(g.guiWidth() * 0.78f - w / 2f), 4, Math.max(4, g.guiWidth() - w - 8)), y = Math.round(g.guiHeight() * 0.36f - 30 + (1f - a) * 10);
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 60);
+        int al = Math.round(a * 255);
+        g.fill(x, y, x + w, y + 24, Math.round(a * 0xC8) << 24 | 0x1E1A2E);
+        g.fill(x, y + 23, x + w, y + 24, al << 24 | 0xB9A6FF);
+        row(g, new ItemStack(DanceArcadeMod.ARCADE_CARD.get()), text, x, y + 4, plays > 0 ? 0xE4DCFF : 0xFF8A96, al);
         g.pose().popPose();
     }
 

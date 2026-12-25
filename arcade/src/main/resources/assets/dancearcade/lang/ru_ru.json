@@ -146,5 +146,18 @@
   "advancement.dancearcade.shop.desc": "Сделай лавку призов",
   "advancement.dancearcade.star": "Звезда аркады",
   "advancement.dancearcade.star.desc": "Забери Звёздного котика",
-  "color.dancearcade.4": "мятный"
+  "color.dancearcade.4": "мятный",
+  "item.dancearcade.arcade_card": "Аркадная карточка",
+  "tooltip.dancearcade.card_left": "Осталось игр: %s",
+  "tooltip.dancearcade.card": "Держи в инвентаре: автоматы сами списывают игры. Пополняй у хомяка в лавке призов",
+  "message.dancearcade.card_none": "Нужна аркадная карточка. Её продаёт хомяк в лавке призов",
+  "message.dancearcade.card_empty": "На карточке не осталось игр. Пополни её в лавке призов",
+  "hud.dancearcade.card_left": "Осталось игр: %s",
+  "hud.dancearcade.shop_top_card": "Билеты: %s  |  Игры: %s  |  Новые призы через %s",
+  "hud.dancearcade.card_pack": "Аркадная карточка, игр: %s",
+  "hud.dancearcade.card_new": "Без карточки не поиграть",
+  "hud.dancearcade.card_fill": "Пополнит твою: было %s, станет %s",
+  "hud.dancearcade.card_buy": "Нажми, чтобы купить",
+  "hud.dancearcade.card_poor": "Не хватает изумрудов",
+  "hud.dancearcade.hits_left": "  •  Осталось ударов: %s"
 }

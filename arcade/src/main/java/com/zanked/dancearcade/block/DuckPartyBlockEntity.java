@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -47,6 +48,8 @@ public class DuckPartyBlockEntity extends BlockEntity {
     private int bestScore = 0;
     private int combo = 0;
     @Nullable private UUID activePlayer = null;
+    /** Когда кончился прошлый раунд. */
+    private long over = Long.MIN_VALUE / 2;
 
     public DuckPartyBlockEntity(BlockPos pos, BlockState state) {
         super(DanceArcadeMod.DUCK_PARTY_BE.get(), pos, state);
@@ -99,7 +102,8 @@ public class DuckPartyBlockEntity extends BlockEntity {
                 be.playing = false;
                 be.finished = true;
                 if (be.score > be.bestScore) be.bestScore = be.score;
-                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "ducks", Tickets.forScore(be.score, 9000), be.score >= 20000);
+                be.over = level.getGameTime();
+                Tickets.award(level, pos, be.activePlayer == null ? null : level.getPlayerByUUID(be.activePlayer), "ducks", Tickets.forScore(be.score, 20000), be.score >= 20000);
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, pos, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.95f, 1.25f);
                     sl.sendParticles(ParticleTypes.HEART, pos.getX() + 0.5, pos.getY() + 1.35, pos.getZ() + 0.5, 8, 0.35, 0.25, 0.35, 0.03);
@@ -120,8 +124,11 @@ public class DuckPartyBlockEntity extends BlockEntity {
                 }
             }
         }
+        if (!playing) {
+            if (!Plays.spend(player)) return false;
+            startRound();
+        }
         activePlayer = player.getUUID();
-        if (!playing) startRound();
         sync();
         return true;
     }
@@ -135,6 +142,12 @@ public class DuckPartyBlockEntity extends BlockEntity {
     }
 
     public boolean isSeated(Player player) { return player.getUUID().equals(activePlayer); }
+
+    /** Ещё раунд за одну игру с карточки. */
+    public void again(Player player) {
+        if (playing || !isSeated(player) || level == null || level.getGameTime() - over < Plays.PAUSE) return;
+        if (Plays.spend(player)) startRound();
+    }
 
     public void startRound() {
         playing = true;
@@ -161,7 +174,7 @@ public class DuckPartyBlockEntity extends BlockEntity {
 
     public void shootAt(Player player, float lx, float lz) {
         if (activePlayer != null && !activePlayer.equals(player.getUUID())) return;
-        if (!playing) { startRound(); return; }
+        if (!playing) { again(player); return; }
         btnBounce = 1.0f;
 
         int hitIdx = -1;

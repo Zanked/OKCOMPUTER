@@ -3,6 +3,7 @@ package com.zanked.dancearcade.client;
 import com.zanked.dancearcade.DanceArcadeMod;
 import com.zanked.dancearcade.block.PrizeShopBlockEntity;
 import com.zanked.dancearcade.game.Dollars;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.PrizeShelf;
 import com.zanked.dancearcade.network.ShopBuyPayload;
 import net.minecraft.ChatFormatting;
@@ -22,7 +23,9 @@ import org.jetbrains.annotations.Nullable;
 public class PrizeShopScreen extends Screen {
     /** Дороже этого переспрашиваем: случайный щелчок не должен стоить двух вечеров игры. */
     private static final int ASK = 100;
-    private static final float[] GLOW = new float[PrizeShelf.SIZE], PREV = new float[PrizeShelf.SIZE];
+    /** Призы на полках, а за ними — карточки на прилавке. */
+    public static final int SLOTS = PrizeShelf.SIZE + Plays.PACK.length;
+    private static final float[] GLOW = new float[SLOTS], PREV = new float[SLOTS];
     private static int hovered = -1;
 
     private final BlockPos pos;
@@ -89,12 +92,15 @@ public class PrizeShopScreen extends Screen {
         }
         int have = TicketFeed.mine();
         long left = PrizeShelf.PERIOD - Math.floorMod(minecraft.level.getGameTime(), PrizeShelf.PERIOD), sec = left / 20;
-        top(g, Component.translatable("hud.dancearcade.shop_top", have, String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60)));
+        String next = String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60);
+        int plays = TicketFeed.plays();
+        top(g, plays < 0 ? Component.translatable("hud.dancearcade.shop_top", have, next) : Component.translatable("hud.dancearcade.shop_top_card", have, plays, next));
         Component hint = Component.translatable(Dollars.on() && !free() ? "hud.dancearcade.shop_hint_usd" : "hud.dancearcade.shop_hint");
         int hw = font.width(hint);
         g.fill(width / 2 - hw / 2 - 8, height - 20, width / 2 + hw / 2 + 8, height - 6, 0x90121622);
         g.drawCenteredString(font, hint, width / 2, height - 17, 0xCFC8E4);
-        if (hovered >= 0 && be.serveSlot() != hovered) card(g, offers[hovered], have, mx, my);
+        if (hovered >= PrizeShelf.SIZE) plays(g, hovered - PrizeShelf.SIZE, mx, my);
+        else if (hovered >= 0 && be.serveSlot() != hovered) card(g, offers[hovered], have, mx, my);
     }
 
     private void top(GuiGraphics g, Component text) {
@@ -108,6 +114,37 @@ public class PrizeShopScreen extends Screen {
         g.pose().translate(cx - dw / 2f, 12, 0);
         g.pose().scale(k, k, 1f);
         g.drawString(font, text, 0, 0, 0xFFE07A, true);
+        g.pose().popPose();
+    }
+
+    private int emeralds() { return minecraft == null || minecraft.player == null ? 0 : minecraft.player.getInventory().countItem(net.minecraft.world.item.Items.EMERALD); }
+
+    /** Подсказка у карточки: сколько игр, сколько стоит и пополнит ли она ту, что уже есть. */
+    private void plays(GuiGraphics g, int pack, int mx, int my) {
+        boolean usd = Dollars.on(), ok = free() || (usd ? poor == 0 : emeralds() >= Plays.EMERALDS[pack]);
+        ItemStack fill = minecraft == null || minecraft.player == null ? ItemStack.EMPTY : Plays.toFill(minecraft.player, Plays.PACK[pack]);
+        Component name = Component.translatable("hud.dancearcade.card_pack", Plays.PACK[pack]), price = Component.literal(usd ? Dollars.text(Plays.CENTS[pack]) : String.valueOf(Plays.EMERALDS[pack])),
+                what = fill.isEmpty() ? Component.translatable("hud.dancearcade.card_new") : Component.translatable("hud.dancearcade.card_fill", Plays.of(fill), Plays.of(fill) + Plays.PACK[pack]),
+                act = Component.translatable(!ok ? usd ? "hud.dancearcade.shop_poor" : "hud.dancearcade.card_poor" : asked == hovered ? "hud.dancearcade.shop_sure" : "hud.dancearcade.card_buy");
+        int w = Math.min(width - 8, Math.max(Math.max(font.width(name), font.width(what)), Math.max(font.width(act), font.width(price) + 18)) + 16), h = 60;
+        int x = mx + 14, y = my - h / 2;
+        if (x + w > width - 4) x = mx - 14 - w;
+        x = Mth.clamp(x, 4, Math.max(4, width - 4 - w));
+        y = Mth.clamp(y, 30, Math.max(30, height - 26 - h));
+        if (shake > 0) x += (shake & 1) == 0 ? 2 : -2;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 200);
+        g.fill(x, y, x + w, y + h, 0xE61E1A2E);
+        g.fill(x, y, x + 2, y + h, ok ? 0xFFB9A6FF : 0xFFFF6B7B);
+        g.drawString(font, name, x + 8, y + 5, 0xFFFFFF, true);
+        g.drawString(font, what, x + 8, y + 17, 0xCFC8E4, true);
+        int px = x + 8;
+        if (!usd) {
+            g.renderItem(new ItemStack(net.minecraft.world.item.Items.EMERALD), px - 2, y + 27);
+            px += 17;
+        }
+        g.drawString(font, price, px, y + 31, 0x8EF2B2, true);
+        g.drawString(font, act, x + 8, y + 46, !ok ? 0xFF8A96 : asked == hovered ? 0xFFE07A : 0x8EF2B2, true);
         g.pose().popPose();
     }
 
@@ -164,6 +201,24 @@ public class PrizeShopScreen extends Screen {
         PrizeShopBlockEntity be = shop();
         if (button != 0 || be == null || minecraft == null || wait > 0) return super.mouseClicked(mx, my, button);
         int slot = MiniArcadeCameraController.pickPrize(mx, my, width, height);
+        if (slot >= PrizeShelf.SIZE) {
+            int pack = slot - PrizeShelf.SIZE;
+            if (!free() && !Dollars.on() && emeralds() < Plays.EMERALDS[pack]) {
+                shake = 8;
+                asked = -1;
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(DanceArcadeMod.HIT_MISS.get(), 1f, 0.6f));
+            } else if (asked != slot) {
+                asked = slot;
+                hovered = slot;
+                askedAt = ticks;
+                minecraft.getSoundManager().play(SimpleSoundInstance.forUI(DanceArcadeMod.KEYCAP_THOCK.get(), 1f, 0.6f));
+            } else {
+                asked = -1;
+                wait = 10;
+                PacketDistributor.sendToServer(new ShopBuyPayload(pos, slot, 0L, false));
+            }
+            return true;
+        }
         if (slot < 0 || be.serveSlot() == slot) return true;
         PrizeShelf.Offer o = be.offers()[slot];
         boolean usd = dollars(o);

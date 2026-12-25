@@ -3,6 +3,8 @@ package com.zanked.dancearcade.client;
 import com.zanked.dancearcade.block.PrizeShopBlockEntity;
 import com.zanked.dancearcade.client.arc.ArcMesh;
 import com.zanked.dancearcade.client.arc.ArcRenderer;
+import com.zanked.dancearcade.game.Dollars;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.PrizeShelf;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.util.Mth;
@@ -15,10 +17,14 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             {-33f, 64f, -14f}, {-16.5f, 64f, -14f}, {0f, 64f, -14f}, {16.5f, 64f, -14f}, {33f, 64f, -14f},
             {-33f, 44f, -14f}, {-16.5f, 44f, -14f}, {0f, 44f, -14f}, {16.5f, 44f, -14f}, {33f, 44f, -14f},
             {-33f, 5.4f, 8f}, {-19.4f, 5.4f, 8f}, {-5.8f, 5.4f, 8f}, {7.2f, 5.4f, 8f}};
-    private static final float HOME_X = -6f, DECK = 27.4f, HOME_Z = 4f;
+    private static final float HOME_X = 13.5f, DECK = 27.4f, HOME_Z = 4f;
+    /** Карточки стоят на прилавке слева от продавца: x середины, низ, z; ширина. */
+    private static final float[] CARD_X = {-34f, -20.5f, -7f};
+    private static final float CARD_Z = 9f, CARD_W = 11.6f;
     private static final float[] SLOT = {CX + 35.6f, 15.4f, CZ + 16.1f, 0f, 5f};
 
     private final ArcMesh.Part seller = mesh.part("seller"), sale = mesh.part("sale");
+    private static final ArcMesh.Part TAG = ArcMesh.get("tag").part("tag");
     private final ToyRenderer toys = new ToyRenderer();
 
     public PrizeShopRenderer(BlockEntityRendererProvider.Context ctx) {
@@ -27,11 +33,11 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
 
     @Override protected float[] slot() { return SLOT; }
 
-    public static float slotX(int i) { return (SHELF[i][0] + CX) * UNIT; }
-    public static float slotY(int i) { return SHELF[i][1] * UNIT; }
-    public static float slotZ(int i) { return (SHELF[i][2] + CZ) * UNIT; }
+    public static float slotX(int i) { return ((i < PrizeShelf.SIZE ? SHELF[i][0] : CARD_X[i - PrizeShelf.SIZE]) + CX) * UNIT; }
+    public static float slotY(int i) { return (i < PrizeShelf.SIZE ? SHELF[i][1] : DECK) * UNIT; }
+    public static float slotZ(int i) { return ((i < PrizeShelf.SIZE ? SHELF[i][2] : CARD_Z) + CZ) * UNIT; }
     /** Высота места на полке в блоках. */
-    public static float room(int i) { return (i < PrizeShelf.TOP ? 18f : i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.4f : 11.4f) * UNIT; }
+    public static float room(int i) { return (i >= PrizeShelf.SIZE ? 7f : i < PrizeShelf.TOP ? 18f : i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.4f : 11.4f) * UNIT; }
     private static float wide(int i) { return (i < PrizeShelf.TOP + PrizeShelf.MIDDLE ? 14.6f : 12f) * UNIT; }
 
     private void shop(float x, float y, float z) { at(x + CX, y, z + CZ); }
@@ -67,6 +73,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             toys.shelf(offers[busy].stack(), ps, buffer, light, wide(busy), room(busy));
             ps.popPose();
         }
+        cards(be, mine);
         solid();
         for (int i = 0; i < offers.length; i++) {
             PrizeShelf.Offer o = offers[i];
@@ -93,6 +100,53 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
         at(0f, 7.75f, 3.68f);
         text(String.valueOf(TicketFeed.mine()), 4.2f, 11f, 0xFFD45C);
         ps.popPose();
+    }
+
+    private static final net.minecraft.world.item.ItemStack[] CARDS = new net.minecraft.world.item.ItemStack[Plays.PACK.length];
+    private static final net.minecraft.world.item.ItemStack EMERALD = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD);
+
+    private void item(net.minecraft.world.item.ItemStack s) {
+        net.minecraft.client.Minecraft.getInstance().getItemRenderer().renderStatic(s, net.minecraft.world.item.ItemDisplayContext.NONE, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, ps, buffer, null, 0);
+    }
+
+    /** Аркадные карточки на 5, 10 и 20 игр и цены на краю прилавка. Проданная улетает к покупателю, на её место встаёт такая же. */
+    private void cards(PrizeShopBlockEntity be, boolean mine) {
+        for (int i = 0; i < CARDS.length; i++) {
+            if (CARDS[i] == null) CARDS[i] = Plays.card(Plays.PACK[i]);
+            float look = mine ? PrizeShopScreen.glow(PrizeShelf.SIZE + i, pt) : 0f, t = be.cardTime(i, pt), size = 1f, up = 0f, out = 0f;
+            if (t < PrizeShopBlockEntity.FLY) {
+                float f = smooth(t / PrizeShopBlockEntity.FLY);
+                up = f * 14f;
+                out = f * 26f;
+                size = 1f - Math.max(0f, f - 0.7f) / 0.3f;
+            } else if (t < PrizeShopBlockEntity.FLY + 10f) size = smooth((t - PrizeShopBlockEntity.FLY) / 10f);
+            if (size > 0.02f) {
+                float k = CARD_W * unit * size * (1f + look * 0.12f);
+                ps.pushPose();
+                shop(CARD_X[i], DECK + 0.1f + up + look * 0.8f, CARD_Z + out + look * 1.5f);
+                rx(-24f);
+                ry(look * Mth.sin(time * 0.16f) * 12f);
+                ps.scale(k, k, k);
+                ps.translate(0f, 0.3125f, 0f);
+                item(CARDS[i]);
+                ps.popPose();
+            }
+            boolean usd = Dollars.on();
+            ps.pushPose();
+            shop(CARD_X[i], DECK, 15.4f);
+            rx(-14f);
+            solid();
+            part(TAG, 0xFFFFFF, 0);
+            at(usd ? 0f : 1.6f, 1.75f, 0.32f);
+            text(usd ? Dollars.text(Plays.CENTS[i]) : String.valueOf(Plays.EMERALDS[i]), 2.4f, 9f, 0x7A463C);
+            if (!usd) {
+                at(-3.6f, 0f, 0f);
+                float k = 4f * unit;
+                ps.scale(k, k, k * 0.3f);
+                item(EMERALD);
+            }
+            ps.popPose();
+        }
     }
 
     private void seller(int busy, float t) {

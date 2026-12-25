@@ -26,7 +26,10 @@ public record ShopBuyPayload(BlockPos pos, int slot, long turn, boolean dollars)
         context.enqueueWork(() -> {
             var player = context.player();
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(p.pos().getX() + 0.5, p.pos().getY() + 0.5, p.pos().getZ() + 0.5) > 64.0) return;
-            if (player.level().isLoaded(p.pos()) && player.level().getBlockEntity(p.pos()) instanceof PrizeShopBlockEntity shop) shop.buy(player, p.slot(), p.turn(), p.dollars());
+            if (player.level().isLoaded(p.pos()) && player.level().getBlockEntity(p.pos()) instanceof PrizeShopBlockEntity shop) {
+                if (p.slot() >= com.zanked.dancearcade.game.PrizeShelf.SIZE) shop.buyPlays(player, p.slot() - com.zanked.dancearcade.game.PrizeShelf.SIZE);
+                else shop.buy(player, p.slot(), p.turn(), p.dollars());
+            }
         });
     }
 }

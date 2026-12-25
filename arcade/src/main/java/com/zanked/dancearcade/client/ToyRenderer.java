@@ -49,7 +49,7 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
     /** Части сетки. Отдельным классом, чтобы прочитать их заранее. */
     private static final class M {
         static final ArcMesh.Part[] PET = row("pet", 5), BTN = row("petbtn", 5), SEL = row("petsel", 5), RING = row("wring", 4), KEYS = row("keys", 2), KEY = row("key", 4),
-                UP = row("pup", 4), DOWN = row("pdn", 4), GUM = row("gum", 4), GUM_JELLY = row("gumj", 4), COTTON = row("cot", 4), WAND = row("wand", 4), HEAD = row("whead", 4), LOOP = row("wloop", 4);
+                UP = row("pup", 4), DOWN = row("pdn", 4), GUM = row("gum", 4), GUM_JELLY = row("gumj", 4), WAND = row("wand", 4), HEAD = row("whead", 4), LOOP = row("wloop", 4);
         static final ArcMesh.Part[][] LCD = new ArcMesh.Part[5][], MACARON = new ArcMesh.Part[3][];
         static final ArcMesh.Part WATER = p("water"), WATER_GLASS = p("wglass"), WATER_BTN = p("wbtn"), WATER_BUB = p("wbub"), BUTTER = p("butter"), CHOCO = p("choco"), PAW = p("paw"),
                 CHEESE = p("cheese"), CROISSANT = p("croi"), SLIME = p("slime"), SLIME_JELLY = p("slimej"), POPIT = p("popit"), SAND = p("sand"), SLICE = p("slice"), KNIFE = p("knife"),
@@ -59,8 +59,12 @@ public class ToyRenderer extends BlockEntityWithoutLevelRenderer {
         static {
             for (int i = 0; i < 5; i++) LCD[i] = row("lcd" + i + "_", 4);
             for (int i = 0; i < 3; i++) MACARON[i] = new ArcMesh.Part[]{p("mac" + i + "b"), p("mac" + i + "c"), p("mac" + i + "t")};
+            for (int i = 0; i < 4; i++) COTTON[i] = ArcMesh.get("vata").part("cot" + i);
             for (int i = 0; i < 9; i++) PLUSH[i] = ArcMesh.get("plush").part("plush" + i);
         }
+
+        /** Вата в руке — то же облачко, что крутится в автомате. */
+        static final ArcMesh.Part[] COTTON = new ArcMesh.Part[4];
 
         static void touch() {}
     }

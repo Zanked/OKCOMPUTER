@@ -146,5 +146,18 @@
   "advancement.dancearcade.shop.desc": "Craft a prize shop",
   "advancement.dancearcade.star": "Star of the Arcade",
   "advancement.dancearcade.star.desc": "Take home the Star Cat",
-  "color.dancearcade.4": "mint"
+  "color.dancearcade.4": "mint",
+  "item.dancearcade.arcade_card": "Arcade Card",
+  "tooltip.dancearcade.card_left": "Plays left: %s",
+  "tooltip.dancearcade.card": "Keep it in your inventory: the machines take plays by themselves. Top it up at the prize shop",
+  "message.dancearcade.card_none": "You need an arcade card. The hamster at the prize shop sells them",
+  "message.dancearcade.card_empty": "No plays left on the card. Top it up at the prize shop",
+  "hud.dancearcade.card_left": "Plays left: %s",
+  "hud.dancearcade.shop_top_card": "Tickets: %s  |  Plays: %s  |  New prizes in %s",
+  "hud.dancearcade.card_pack": "Arcade card, plays: %s",
+  "hud.dancearcade.card_new": "The machines need a card",
+  "hud.dancearcade.card_fill": "Tops up yours: %s to %s",
+  "hud.dancearcade.card_buy": "Click to buy",
+  "hud.dancearcade.card_poor": "Not enough emeralds",
+  "hud.dancearcade.hits_left": "  •  Hits left: %s"
 }

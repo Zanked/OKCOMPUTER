@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -93,7 +94,7 @@ public class CottonCandyMachineBlockEntity extends BlockEntity {
     }
 
     public void startSpinning(Player player) {
-        if (spinning) return;
+        if (spinning || !Plays.spend(player)) return;
         spinning = true;
         spinTicks = 0;
         spinProgress = 0f;

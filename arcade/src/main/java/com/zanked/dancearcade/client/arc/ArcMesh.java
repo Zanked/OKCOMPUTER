@@ -43,7 +43,7 @@ public final class ArcMesh {
 
     private static final Tex ARCADE = new Tex("block/arcade", 512f, 256f), TOYS = new Tex("block/toys", 1024f, 1600f), MACHINES = new Tex("block/machines", 2048f, 1248f);
     /** Эти модели рисуются общей картинкой автоматов, следующие — общей картинкой игрушек; у билетов своя. */
-    private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "dance", "shop"),
+    private static final java.util.Set<String> PAINTED = java.util.Set.of("claw", "hockey", "mole", "ducks", "catslap", "capy", "hammer", "boxing", "cotton", "vata", "tag", "dance", "shop"),
             WITH_TOYS = java.util.Set.of("toys", "plush", "dino");
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, FULL_LIGHT = 0xF000F0;
 

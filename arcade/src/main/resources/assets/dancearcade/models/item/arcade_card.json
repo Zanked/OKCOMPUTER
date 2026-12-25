@@ -1,0 +1,195 @@
+{
+ "parent": "dancearcade:item/arcade_card_base",
+ "elements": [
+  {
+   "to": [
+    16,
+    13,
+    8.4
+   ],
+   "faces": {
+    "south": {
+     "uv": [
+      0.0,
+      0.0,
+      3.0,
+      1.875
+     ],
+     "texture": "#c"
+    },
+    "north": {
+     "uv": [
+      12.25,
+      7.75,
+      15.25,
+      9.625
+     ],
+     "texture": "#c"
+    },
+    "up": {
+     "uv": [
+      0.0,
+      11.25,
+      3.0,
+      11.375
+     ],
+     "texture": "#c"
+    },
+    "down": {
+     "uv": [
+      0.0,
+      11.25,
+      3.0,
+      11.375
+     ],
+     "texture": "#c"
+    },
+    "east": {
+     "uv": [
+      0.0,
+      11.25,
+      3.0,
+      11.375
+     ],
+     "texture": "#c"
+    },
+    "west": {
+     "uv": [
+      0.0,
+      11.25,
+      3.0,
+      11.375
+     ],
+     "texture": "#c"
+    }
+   },
+   "from": [
+    0,
+    3,
+    7.6
+   ]
+  }
+ ],
+ "overrides": [
+  {
+   "predicate": {
+    "dancearcade:plays": 0.025
+   },
+   "model": "dancearcade:item/arcade_card_1"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.075
+   },
+   "model": "dancearcade:item/arcade_card_2"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.125
+   },
+   "model": "dancearcade:item/arcade_card_3"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.175
+   },
+   "model": "dancearcade:item/arcade_card_4"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.225
+   },
+   "model": "dancearcade:item/arcade_card_5"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.275
+   },
+   "model": "dancearcade:item/arcade_card_6"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.325
+   },
+   "model": "dancearcade:item/arcade_card_7"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.375
+   },
+   "model": "dancearcade:item/arcade_card_8"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.425
+   },
+   "model": "dancearcade:item/arcade_card_9"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.475
+   },
+   "model": "dancearcade:item/arcade_card_10"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.525
+   },
+   "model": "dancearcade:item/arcade_card_11"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.575
+   },
+   "model": "dancearcade:item/arcade_card_12"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.625
+   },
+   "model": "dancearcade:item/arcade_card_13"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.675
+   },
+   "model": "dancearcade:item/arcade_card_14"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.725
+   },
+   "model": "dancearcade:item/arcade_card_15"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.775
+   },
+   "model": "dancearcade:item/arcade_card_16"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.825
+   },
+   "model": "dancearcade:item/arcade_card_17"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.875
+   },
+   "model": "dancearcade:item/arcade_card_18"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.925
+   },
+   "model": "dancearcade:item/arcade_card_19"
+  },
+  {
+   "predicate": {
+    "dancearcade:plays": 0.975
+   },
+   "model": "dancearcade:item/arcade_card_20"
+  }
+ ]
+}

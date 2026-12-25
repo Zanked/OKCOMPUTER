@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -36,6 +37,10 @@ public class BoxingMachineBlockEntity extends BlockEntity {
     private float displayScore = 0f, prevDisplayScore = 0f;
     private float shake = 0f, prevShake = 0f;
     @Nullable private UUID activePlayer = null;
+    /** Одна игра с карточки — три удара; недобитые остаются за тем, кто заплатил. */
+    public static final int HITS = 3;
+    private int left = 0;
+    @Nullable private UUID payer = null;
 
     public BoxingMachineBlockEntity(BlockPos pos, BlockState state) {
         super(DanceArcadeMod.BOXING_BE.get(), pos, state);
@@ -69,6 +74,7 @@ public class BoxingMachineBlockEntity extends BlockEntity {
 
     public boolean joinPlayer(Player player) {
         if (!ArcSeat.free(level, worldPosition, activePlayer, player)) return false;
+        if (!owns(player) && !Plays.ready(player)) return false;
         activePlayer = player.getUUID();
         sync();
         return true;
@@ -81,8 +87,17 @@ public class BoxingMachineBlockEntity extends BlockEntity {
         }
     }
 
+    private boolean owns(Player player) { return left > 0 && player.getUUID().equals(payer); }
+    public int getHitsLeft() { return left; }
+
     public void triggerPunch(Player player, float power01) {
         if (cooldown > 12 || !player.getUUID().equals(activePlayer) || !Float.isFinite(power01)) return;
+        if (!owns(player)) {
+            if (!Plays.spend(player)) return;
+            left = HITS;
+            payer = player.getUUID();
+        }
+        left--;
         float p = Mth.clamp(power01, 0.10f, 1.0f);
         lastScore = Math.round(140f + p * 859f);
         if (lastScore > highScore) highScore = lastScore;
@@ -93,7 +108,7 @@ public class BoxingMachineBlockEntity extends BlockEntity {
         punchId++;
 
         if (level instanceof ServerLevel sl) {
-            Tickets.award(sl, worldPosition, player, "boxing", lastScore >= 980 ? 4 : lastScore >= 880 ? 2 : 1, lastScore >= 990);
+            Tickets.award(sl, worldPosition, player, "boxing", lastScore >= 990 ? 4 : lastScore >= 960 ? 3 : lastScore >= 880 ? 2 : 1, lastScore >= 997);
             double[] o = ArcSeat.turn(getBlockState().getValue(BoxingMachineBlock.FACING), 0, 0.30);
             double wx = worldPosition.getX() + 0.5 + o[0], wy = worldPosition.getY() + 1.30, wz = worldPosition.getZ() + 0.5 + o[1];
             sl.playSound(null, worldPosition, DanceArcadeMod.HOCKEY_HIT.get(), SoundSource.BLOCKS, 1.0f, 0.58f + p * 0.22f);
@@ -124,6 +139,8 @@ public class BoxingMachineBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.saveAdditional(tag, reg);
+        tag.putInt("Left", left);
+        if (payer != null) tag.putUUID("Payer", payer);
         tag.putInt("Last", lastScore); tag.putInt("High", highScore);
         tag.putInt("CD", cooldown); tag.putInt("PId", punchId);
     }
@@ -131,6 +148,8 @@ public class BoxingMachineBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider reg) {
         super.loadAdditional(tag, reg);
+        left = tag.getInt("Left");
+        payer = tag.hasUUID("Payer") ? tag.getUUID("Payer") : null;
         lastScore = tag.getInt("Last"); highScore = Math.max(700, tag.getInt("High"));
         cooldown = tag.getInt("CD");
         int pid = tag.getInt("PId");

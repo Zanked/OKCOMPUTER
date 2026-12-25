@@ -88,8 +88,7 @@ public class DinoDentistBlock extends BaseEntityBlock {
             if (player.isShiftKeyDown()) {
                 be.resetGame(player);
             } else {
-                be.joinPlayer(player);
-                if (player instanceof ServerPlayer sp) {
+                if (be.joinPlayer(player) && player instanceof ServerPlayer sp) {
                     PacketDistributor.sendToPlayer(sp, new DinoFocusPayload(pos, true));
                 }
             }

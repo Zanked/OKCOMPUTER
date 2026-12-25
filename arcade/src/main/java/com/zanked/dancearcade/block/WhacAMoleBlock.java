@@ -6,6 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.ItemInteractionResult;
 import com.mojang.serialization.MapCodec;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.network.MoleFocusPayload;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -78,6 +79,7 @@ public class WhacAMoleBlock extends BaseEntityBlock {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof WhacAMoleBlockEntity be) {
             if (!be.isPlaying() || be.isActivePlayer(player.getUUID())) {
                 if (!be.isPlaying()) {
+                    if (!Plays.spend(player)) return InteractionResult.CONSUME;
                     be.startGame(player);
                 }
                 if (player instanceof ServerPlayer sp) {

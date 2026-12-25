@@ -44,7 +44,7 @@ public record ArcadeMiniActionPayload(BlockPos pos, int action, float p1, float 
                 switch (payload.action()) {
                     case ACTION_LEAVE   -> dp.leavePlayer(player);
                     case ACTION_PRIMARY -> dp.shootAt(player, payload.p1(), payload.p2());
-                    case ACTION_RESTART -> { if (dp.isSeated(player) && !dp.isPlaying()) dp.startRound(); }
+                    case ACTION_RESTART -> dp.again(player);
                 }
             } else if (be instanceof KingHammerBlockEntity kh) {
                 switch (payload.action()) {
@@ -60,14 +60,14 @@ public record ArcadeMiniActionPayload(BlockPos pos, int action, float p1, float 
                 switch (payload.action()) {
                     case ACTION_LEAVE   -> cs.leavePlayer(player);
                     case ACTION_PRIMARY -> cs.grabAt(player, payload.p1());
-                    case ACTION_RESTART -> { if (cs.isSeated(player) && !cs.isPlaying()) cs.startRound(); }
+                    case ACTION_RESTART -> cs.again(player);
                 }
             } else if (be instanceof FeedCapybaraBlockEntity cp) {
                 switch (payload.action()) {
                     case ACTION_LEAVE     -> cp.leavePlayer(player);
                     case ACTION_PRIMARY   -> cp.tossFood(player);
                     case ACTION_SECONDARY -> cp.cycleSnack(player);
-                    case ACTION_RESTART   -> { if (cp.isSeated(player) && !cp.isPlaying()) cp.startRound(); }
+                    case ACTION_RESTART   -> cp.again(player);
                 }
             }
         });

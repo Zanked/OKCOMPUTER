@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -167,6 +168,15 @@ public class WhacAMoleBlockEntity extends BlockEntity {
         return -1;
     }
 
+    /** Когда кончился прошлый раунд. */
+    private long over = Long.MIN_VALUE / 2;
+
+    /** Ещё раунд за одну игру с карточки. */
+    public void again(Player player) {
+        if (playing || !isActivePlayer(player.getUUID()) || level == null || level.getGameTime() - over < Plays.PAUSE) return;
+        if (Plays.spend(player)) startGame(player);
+    }
+
     public void startGame(Player player) {
         for (int i = 0; i < HOLE_COUNT; i++) {
             moleType[i] = 0;
@@ -206,7 +216,8 @@ public class WhacAMoleBlockEntity extends BlockEntity {
         if (score > bestScore) bestScore = score;
 
         if (completedRound && level instanceof ServerLevel sl) {
-            Tickets.award(sl, worldPosition, activePlayer == null ? null : sl.getPlayerByUUID(activePlayer), "mole", Tickets.forScore(score, 6000), score >= 15000);
+            over = sl.getGameTime();
+            Tickets.award(sl, worldPosition, activePlayer == null ? null : sl.getPlayerByUUID(activePlayer), "mole", Tickets.forScore(score, 15000), score >= 15000);
             sl.playSound(null, worldPosition, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 1.0f, 1.3f);
             sl.sendParticles(ParticleTypes.HEART, worldPosition.getX() + 0.5, worldPosition.getY() + 1.25, worldPosition.getZ() + 0.5, 10, 0.35, 0.25, 0.35, 0.03);
         }
@@ -227,7 +238,7 @@ public class WhacAMoleBlockEntity extends BlockEntity {
 
     public void whackHole(Player player, int hole) {
         if (!playing) {
-            startGame(player);
+            again(player);
             return;
         }
         if (activePlayer != null && !activePlayer.equals(player.getUUID())) return;

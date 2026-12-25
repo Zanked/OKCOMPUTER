@@ -3,6 +3,7 @@ package com.zanked.dancearcade.shots;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.block.*;
 import com.zanked.dancearcade.client.*;
 import com.zanked.dancearcade.network.*;
@@ -403,7 +404,9 @@ public class ShotsMod {
             for (int sc : new int[]{0, 1, 500, 2000, 5000, 8000, 15000, 30000, 200000}) b.append(' ').append(sc).append(':').append(com.zanked.dancearcade.game.Tickets.forScore(sc, 9000));
             LOG.info("SHOTS tickets for ducks{}", b);
         });
+        cardShots();
         // целый раунд: билеты должны прийти сами
+        server("card for ducks", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(3)); });
         open("ducks round", () -> at(4), 1.6);
         for (int i = 0; i < 40; i++) wait(0.5, this::duck);
         until("round over", () -> !((DuckPartyBlockEntity) mc.level.getBlockEntity(at(4))).isPlaying(), 40, () -> {});
@@ -420,6 +423,105 @@ public class ShotsMod {
         wait(0.4, () -> { if (mc.screen instanceof CreativeModeInventoryScreen s) s.mouseScrolled(w() / 2.0, h() / 2.0, 0, -20); });
         wait(0.6, () -> shot("tab_tickets"));
         step("shut", () -> mc.setScreen(null));
+    }
+
+    // ------------------------------------------------------------------ аркадная карточка
+    private static void check(boolean ok, String what) { if (ok) LOG.info("SHOTS ok {}", what); else LOG.error("SHOTS FAILED {}", what); }
+    private int plays() { return Plays.count(mc.player)[1]; }
+
+    private void cardShots() {
+        boolean cash = net.neoforged.fml.ModList.get().isLoaded("cash");
+        server("no card", (lv, p) -> { p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); });
+        // без карточки ни один автомат не включается, с пустой тоже
+        for (int i = 0; i < 9; i++) {
+            int k = i;
+            tp("front " + i, k * 3 - 12 + 0.5, -3.6, 180, 10);
+            wait(0.5, () -> use(at(k), Direction.SOUTH));
+            wait(0.6, () -> { check(mc.screen == null && !busy(k), "no card, no game: " + k); if (k == 4) shot("card_none"); });
+        }
+        server("empty", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(0)); });
+        tp("front", 4 * 3 - 12 + 0.5, -3.6, 180, 10);
+        wait(0.5, () -> use(at(4), Direction.SOUTH));
+        wait(0.5, () -> { check(mc.screen == null, "empty card, no game"); shot("card_empty"); });
+        // с карточкой: каждая партия списывает ровно одну
+        for (int i = 0; i < 9; i++) {
+            int k = i;
+            server("fresh card", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(9)); });
+            tp("front " + i, k * 3 - 12 + 0.5, -3.6, 180, 10);
+            wait(0.5, () -> use(at(k), Direction.SOUTH));
+            boolean later = i == 0 || i == 7 || i == 8;                  // клешня и сила удара берут игру при первом щелчке
+            wait(1.4, () -> { check(plays() == (later ? 9 : 8), "opened " + k + " plays " + plays()); if (k == 4) shot("card_spent"); });
+            if (later) {
+                step("press", () -> click(0.5, 0.5, 0));
+                wait(0.6, () -> { check(plays() == 8, "first press " + k + " plays " + plays()); shot("card_press" + k); });
+                if (i != 0) {
+                    for (int j = 0; j < 2; j++) wait(2.4, () -> click(0.5, 0.5, 0));
+                    wait(0.6, () -> { check(plays() == 8, "three hits " + k + " plays " + plays()); shot("card_hits" + k); });
+                    wait(2.4, () -> click(0.5, 0.5, 0));
+                    wait(0.6, () -> check(plays() == 7, "fourth hit " + k + " plays " + plays()));
+                }
+            }
+            close();
+            wait(1.0, () -> {});
+        }
+        // дино: платишь первым зубом, остальные в этой партии бесплатно
+        server("dino card", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(9)); p.teleportTo(lv, dino(1).getX() + 0.5, o.getY(), dino(1).getZ() + 1.8, 180, 20); });
+        wait(0.6, () -> use(dino(1), Direction.SOUTH));
+        wait(1.4, () -> check(plays() == 9, "dino opened " + plays()));
+        for (int j = 0; j < 3; j++) {
+            int t = j;
+            wait(0.8, () -> PacketDistributor.sendToServer(new com.zanked.dancearcade.network.DinoActionPayload(dino(1), com.zanked.dancearcade.network.DinoActionPayload.ACTION_PRESS, t)));
+            wait(0.5, () -> LOG.info("SHOTS dino tooth {} plays {}", t, plays()));
+        }
+        close();
+        // танцы
+        server("dance card", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(2)); p.teleportTo(lv, dance(1).getX() + 0.5, o.getY(), dance(1).getZ() - 3.2, 0, 10); });
+        wait(0.8, () -> use(dance(1), Direction.NORTH));
+        wait(1.0, () -> { check(plays() == 1, "dance plays " + plays()); shot("card_dance"); });
+        server("stop dance", (lv, p) -> { if (lv.getBlockEntity(dance(1)) instanceof com.zanked.dancearcade.block.ArcadeMachineBlockEntity be) be.stopGame(p); });
+        // лавка: наборы
+        server("to the shop", (lv, p) -> {
+            p.getInventory().clearContent();
+            if (cash) for (String[] b : new String[][]{{"cash:bill_10", "2"}, {"cash:bill_5", "1"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+            else p.getInventory().add(new ItemStack(Items.EMERALD, 4));
+            p.teleportTo(lv, lot(0).getX() + 1, o.getY(), lot(0).getZ() + 2.2, 180, 10);
+        });
+        wait(1.0, () -> use(lot(0).east(), Direction.SOUTH));
+        wait(1.6, () -> { cursor(0.02, 0.5); LOG.info("SHOTS cards reachable {} of 17", reach(17, (x, y) -> MiniArcadeCameraController.pickPrize(x, y, w(), h()))); });
+        wait(0.6, () -> shot("card_shop"));
+        for (int i = 14; i < 17; i++) {
+            int k = i;
+            step("aim card", () -> aim(k));
+            wait(0.7, () -> shot("card_shop" + (k - 14)));
+        }
+        step("aim", () -> aim(16));
+        wait(0.4, () -> buy(16));
+        wait(0.3, () -> { check(plays() == 0, "asked first"); shot("card_sure"); buy(16); });
+        wait(0.35, () -> shot("card_fly"));
+        wait(1.2, () -> { check(plays() == 20, "bought 20: " + plays() + " " + bag()); aim(14); });
+        wait(0.6, () -> { shot("card_topup"); buy(14); });
+        wait(0.4, () -> buy(14));
+        wait(1.2, () -> { if (cash) check(plays() == 25 && Plays.count(mc.player)[0] == 1, "topped up: " + plays() + " " + bag()); else check(plays() == 25 && Plays.count(mc.player)[0] == 1, "topped up: " + plays() + " " + bag()); shot("card_after"); });
+        step("poor", () -> aim(15));
+        wait(0.4, () -> buy(15));
+        wait(0.4, () -> buy(15));
+        wait(0.4, () -> { check(plays() == 25, "too poor: " + plays() + " " + bag()); shot("card_poor"); });
+        close();
+        server("in hand", (lv, p) -> { p.getInventory().clearContent(); for (int i = 0; i < 9; i++) p.getInventory().setItem(i, Plays.card(new int[]{7, 20, 0, 1, 3, 10, 13, 19, 99}[i])); p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 3, 180, 6); });
+        step("slot", () -> mc.player.getInventory().selected = 0);
+        wait(1.0, () -> shot("card_hand"));
+        step("bag", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)));
+        wait(0.8, () -> shot("card_bag"));
+        step("shut", () -> mc.setScreen(null));
+    }
+
+    /** Идёт ли на автомате игра, по данным с сервера. */
+    private boolean busy(int k) {
+        var be = mc.level.getBlockEntity(at(k));
+        if (be instanceof DuckPartyBlockEntity d) return d.isPlaying();
+        if (be instanceof com.zanked.dancearcade.block.WhacAMoleBlockEntity d) return d.isPlaying();
+        if (be instanceof com.zanked.dancearcade.block.CottonCandyMachineBlockEntity d) return d.isSpinning();
+        return false;
     }
 
     private com.zanked.dancearcade.game.PrizeShelf.Offer[] prizes() { return ((PrizeShopBlockEntity) mc.level.getBlockEntity(lot(0))).offers(); }

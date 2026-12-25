@@ -3,6 +3,7 @@ package com.zanked.dancearcade.block;
 import net.minecraft.network.FriendlyByteBuf;
 import com.zanked.dancearcade.network.LivePayload;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -63,6 +64,9 @@ public class AirHockeyBlockEntity extends BlockEntity implements LivePayload.Liv
 
     @Nullable private UUID player1 = null;
     @Nullable private UUID player2 = null;
+    /** Кто заплатил за этот матч: билеты только им. */
+    private boolean paid1 = false, paid2 = false;
+    private long over = Long.MIN_VALUE / 2;
 
     public AirHockeyBlockEntity(BlockPos pos, BlockState state) {
         super(DanceArcadeMod.AIR_HOCKEY_BE.get(), pos, state);
@@ -328,8 +332,10 @@ public class AirHockeyBlockEntity extends BlockEntity implements LivePayload.Liv
         if (winner != 0) {
             UUID w = winner == 1 ? player1 : player2, l = winner == 1 ? player2 : player1;
             int low = Math.min(score1, score2);
-            if (w != null) Tickets.award(level, pos, level.getPlayerByUUID(w), "hockey", 12 + WIN_SCORE - low, low == 0);
-            if (l != null) Tickets.award(level, pos, level.getPlayerByUUID(l), "hockey", Math.min(5, low), false);
+            if (w != null && (winner == 1 ? paid1 : paid2)) Tickets.award(level, pos, level.getPlayerByUUID(w), "hockey", 5 + WIN_SCORE - low, low == 0);
+            if (l != null && (winner == 1 ? paid2 : paid1)) Tickets.award(level, pos, level.getPlayerByUUID(l), "hockey", low / 2, false);
+            paid1 = paid2 = false;
+            over = level.getGameTime();
         }
 
         if (level instanceof ServerLevel sl) {
@@ -349,14 +355,22 @@ public class AirHockeyBlockEntity extends BlockEntity implements LivePayload.Liv
         if (id.equals(player1)) return 1;
         if (id.equals(player2)) return 2;
 
+        if (player1 != null && player2 != null || !Plays.spend(player)) return 0;
         if (player1 == null) {
             player1 = id;
+            paid1 = true;
             if (player2 == null) resetBoard(true);
+            else if (winner != 0) {
+                charge();
+                resetBoard(true);
+            }
             sync();
             return 1;
         }
         if (player2 == null) {
             player2 = id;
+            paid2 = true;
+            charge();
             resetBoard(true); // Start fresh 1v1 match when a friend joins!
             sync();
             return 2;
@@ -388,9 +402,21 @@ public class AirHockeyBlockEntity extends BlockEntity implements LivePayload.Liv
         }
     }
 
+    /** Новый матч: игру списываем и у соперника; если нечем — он доиграет, но без билетов. */
+    private void charge() {
+        if (level == null) return;
+        Player a = player1 == null ? null : level.getPlayerByUUID(player1), b = player2 == null ? null : level.getPlayerByUUID(player2);
+        if (a != null && !paid1) paid1 = Plays.spend(a);
+        if (b != null && !paid2) paid2 = Plays.spend(b);
+    }
+
     public void restartMatch(Player player) {
         UUID id = player.getUUID();
         if (!id.equals(player1) && !id.equals(player2)) return;
+        if (winner == 0 || level == null || level.getGameTime() - over < Plays.PAUSE || !Plays.spend(player)) return;
+        if (id.equals(player1)) paid1 = true;
+        else paid2 = true;
+        charge();
         resetBoard(true);
         if (level != null) {
             level.playSound(null, worldPosition, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 0.75f, 1.15f);

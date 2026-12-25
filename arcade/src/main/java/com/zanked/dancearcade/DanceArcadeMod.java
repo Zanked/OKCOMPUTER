@@ -46,6 +46,7 @@ import com.zanked.dancearcade.client.arc.ArcModel;
 import com.zanked.dancearcade.client.arc.ArcRenderer;
 import com.zanked.dancearcade.block.ArcColor;
 import com.zanked.dancearcade.item.ArcMachineItem;
+import com.zanked.dancearcade.item.ArcadeCardItem;
 import com.zanked.dancearcade.network.LivePayload;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
@@ -126,6 +127,13 @@ public class DanceArcadeMod {
                     .networkSynchronized(ByteBufCodecs.VAR_INT)
                     .build());
 
+    /** Сколько игр осталось на аркадной карточке. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PLAYS =
+            DATA_COMPONENTS.register("plays", () -> DataComponentType.<Integer>builder()
+                    .persistent(Codec.INT)
+                    .networkSynchronized(ByteBufCodecs.VAR_INT)
+                    .build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> TAMA_DATA =
             DATA_COMPONENTS.register("tama_data", () -> DataComponentType.<Integer>builder()
                     .persistent(Codec.INT)
@@ -196,6 +204,7 @@ public class DanceArcadeMod {
     public static final DeferredItem<BlockItem> PRIZE_SHOP_ITEM = ITEMS.register("prize_shop", () -> new ArcMachineItem(PRIZE_SHOP.get(), new Item.Properties()));
 
     // Билеты
+    public static final DeferredItem<Item> ARCADE_CARD = ITEMS.register("arcade_card", () -> new ArcadeCardItem(new Item.Properties()));
     public static final DeferredItem<Item> TICKET = ITEMS.register("ticket", () -> new TicketItem(TicketItem.Kind.SINGLE, new Item.Properties()));
     public static final DeferredItem<Item> TICKET_ROLL = ITEMS.register("ticket_roll", () -> new TicketItem(TicketItem.Kind.ROLL, new Item.Properties()));
     public static final DeferredItem<Item> GOLDEN_TICKET = ITEMS.register("golden_ticket", () -> new TicketItem(TicketItem.Kind.GOLD, new Item.Properties()));
@@ -383,6 +392,7 @@ public class DanceArcadeMod {
                         colors(output, BOXING_MACHINE.get());
                         // 5. Билеты и лавка призов
                         colors(output, PRIZE_SHOP.get());
+                        output.accept(com.zanked.dancearcade.game.Plays.card(com.zanked.dancearcade.game.Plays.FULL));
                         output.accept(TICKET.get());
                         output.accept(TICKET_ROLL.get());
                         output.accept(GOLDEN_TICKET.get());
@@ -497,6 +507,19 @@ public class DanceArcadeMod {
             event.register(ArcModel.ID, new ArcModel.Loader());
         }
 
+        /** Сколько игр на карточке — цифрой в углу: квадратики в маленькой ячейке не сосчитать. */
+        @SubscribeEvent
+        public static void registerDecorations(net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent event) {
+            event.register(ARCADE_CARD.get(), (g, font, stack, x, y) -> {
+                String n = String.valueOf(com.zanked.dancearcade.game.Plays.of(stack));
+                g.pose().pushPose();
+                g.pose().translate(0f, 0f, 200f);
+                g.drawString(font, n, x + 17 - font.width(n), y + 9, "0".equals(n) ? 0xFF8A96 : 0xFFFFFF, true);
+                g.pose().popPose();
+                return true;
+            });
+        }
+
         @SubscribeEvent
         public static void onAtlas(TextureAtlasStitchedEvent event) {
             ArcMesh.forgetSprite();
@@ -522,6 +545,8 @@ public class DanceArcadeMod {
 
         @SubscribeEvent
         public static void registerClientExtensions(RegisterClientExtensionsEvent event) {
+            net.minecraft.client.renderer.item.ItemProperties.register(ARCADE_CARD.get(), ResourceLocation.fromNamespaceAndPath(MODID, "plays"),
+                    (stack, level, who, seed) -> com.zanked.dancearcade.game.Plays.of(stack) / (float) com.zanked.dancearcade.game.Plays.FULL);
             ToyRenderer.load();     // сетку читаем при запуске, а не в первый раз, когда игрушка попадёт на экран
             IClientItemExtensions toys = new IClientItemExtensions() {
                 private ToyRenderer r;

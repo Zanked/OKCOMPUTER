@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -85,7 +86,7 @@ public class ArcadeMachineBlock extends BaseEntityBlock {
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof ArcadeMachineBlockEntity be) {
             if (!be.isPlaying()) {
                 if (player.isShiftKeyDown()) be.cycleSong(player);
-                else be.startGame(player);
+                else if (Plays.spend(player)) be.startGame(player);
             }
             // While dancing, exit is strictly via SHIFT (or breaking the block / end of song)!
         }

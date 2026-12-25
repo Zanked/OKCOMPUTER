@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Plays;
 import com.zanked.dancearcade.game.Tickets;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -44,6 +45,8 @@ public class DinoDentistBlockEntity extends BlockEntity {
     private final List<UUID> playerQueue = new ArrayList<>();
     private final Map<UUID, String> playerNames = new HashMap<>();
     private int turnIndex = 0;
+    /** Кто уже заплатил за эту партию. */
+    private final java.util.Set<UUID> paid = new java.util.HashSet<>();
 
     @Nullable
     private UUID turnPlayerUUID = null;
@@ -142,13 +145,15 @@ public class DinoDentistBlockEntity extends BlockEntity {
         }
     }
 
-    public void joinPlayer(Player player) {
+    public boolean joinPlayer(Player player) {
         UUID id = player.getUUID();
+        if (!paid.contains(id) && !Plays.ready(player)) return false;
         if (!playerQueue.contains(id)) playerQueue.add(id);
         playerNames.put(id, player.getGameProfile().getName());
         refreshTurnFields();
         ensureValidHoveredTooth();
         sync();
+        return true;
     }
 
     public void leavePlayer(Player player) {
@@ -180,9 +185,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
             resetGame(player);
             return;
         }
-        if (!playerQueue.contains(player.getUUID())) {
-            joinPlayer(player);
-        }
+        if (!playerQueue.contains(player.getUUID()) && !joinPlayer(player)) return;
         if (!isPlayersTurn(player.getUUID())) {
             return;
         }
@@ -192,6 +195,17 @@ public class DinoDentistBlockEntity extends BlockEntity {
             return;
         }
 
+        if (!paid.contains(player.getUUID())) {                     // за партию каждый платит один раз, при первом своём зубе
+            if (!Plays.spend(player)) {
+                if (playerQueue.size() > 1) {                       // платить нечем — ход дальше, чтобы другие не ждали
+                    turnIndex = (turnIndex + 1) % playerQueue.size();
+                    refreshTurnFields();
+                    sync();
+                }
+                return;
+            }
+            paid.add(player.getUUID());
+        }
         pressed[toothIndex] = true;
         pressSquish = 1.0f;
 
@@ -201,7 +215,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
             biteShake = 1.0f;
             actionCooldown = 14; // Prevent accidental instant restart on chomp!
             bittenPlayerName = player.getGameProfile().getName();
-            if (countPressed() > TOOTH_COUNT / 2) Tickets.award(level, worldPosition, player, "dino", 1, false);   // утешительный: почти получилось
+            Tickets.award(level, worldPosition, player, "dino", (countPressed() - 1) / 2, false);   // утешительные: чем дальше дошёл, тем больше
             if (level instanceof ServerLevel sl) {
                 sl.playSound(null, worldPosition, DanceArcadeMod.DINO_CHOMP.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
                 sl.sendParticles(ParticleTypes.CRIT, worldPosition.getX() + 0.5, worldPosition.getY() + 0.28, worldPosition.getZ() + 0.5, 14, 0.16, 0.12, 0.16, 0.12);
@@ -219,7 +233,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
             }
             if (safePressed >= TOOTH_COUNT - 1) {
                 won = true;
-                Tickets.award(level, worldPosition, player, "dino", 15, true);
+                Tickets.award(level, worldPosition, player, "dino", Tickets.MAX, true);
                 actionCooldown = 14;
                 if (level instanceof ServerLevel sl) {
                     sl.playSound(null, worldPosition, DanceArcadeMod.HIT_PERFECT.get(), SoundSource.BLOCKS, 1.0f, 1.2f);
@@ -239,6 +253,7 @@ public class DinoDentistBlockEntity extends BlockEntity {
     public void resetGame(Player player) {
         if (actionCooldown > 0) return;
         actionCooldown = 8;
+        if (snapped || won) paid.clear();
         for (int i = 0; i < TOOTH_COUNT; i++) pressed[i] = false;
         soreTooth = RNG.nextInt(TOOTH_COUNT);
         snapped = false;

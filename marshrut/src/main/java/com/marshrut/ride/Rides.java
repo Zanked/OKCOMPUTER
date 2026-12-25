@@ -297,7 +297,7 @@ public final class Rides {
     private static void rescue(Ride r) {
         moving = true;
         for (ServerPlayer p : r.players()) {
-            p.stopRiding();
+            off(p);
             arrive(p, r.lv, r.to);
         }
         moving = false;
@@ -676,7 +676,7 @@ public final class Rides {
         }
         moving = true;
         for (ServerPlayer p : r.players()) {
-            p.stopRiding();
+            off(p);
             p.teleportTo(r.lv, at.x, at.y + 0.6, at.z, r.bus.getYRot(), 0);
             p.resetFallDistance();
         }
@@ -746,7 +746,7 @@ public final class Rides {
         for (ServerPlayer p : r.players()) {
             Vec3 at = Paths.exit(r.lv, door, out, r.to.pos, taken);
             taken.add(at);
-            p.stopRiding();
+            off(p);
             p.teleportTo(r.lv, at.x, at.y, at.z, yaw, 0);
             p.resetFallDistance();
             p.getPersistentData().remove(TAG);
@@ -756,6 +756,16 @@ public final class Rides {
         for (ServerPlayer p : r.players()) tell(p, "msg.marshrut.arrived", r.to.name);
         r.riders.clear();
         if (bus != null) bus.leaveLater(50);
+    }
+
+    /**
+     * Высаживает и сразу сообщает об этом игре пассажира. Обычно она узнаёт об этом только в конце такта, уже после переноса
+     * на новое место, — и если успевала между ними, возвращала игрока туда, где он сошёл.
+     */
+    static void off(ServerPlayer p) {
+        net.minecraft.world.entity.Entity v = p.getVehicle();
+        p.stopRiding();
+        if (v != null && p.getVehicle() == null && p.connection != null && !p.hasDisconnected()) p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetPassengersPacket(v));
     }
 
     /** Игрока прямо к остановке: вышел из игры в пути или что-то пошло не так. */
@@ -794,7 +804,7 @@ public final class Rides {
             if (!r.riders.containsKey(p.getUUID())) continue;
             if (!r.travelling()) back(p, r);
             moving = true;
-            p.stopRiding();
+            off(p);
             moving = false;
         }
     }

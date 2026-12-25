@@ -379,7 +379,7 @@ public final class Taxis {
         refund(r);
         r.tell(r.pay == Money.FREE && why.equals("msg.marshrut.taxi.late") ? "msg.marshrut.taxi.late.free" : why);
         moving = true;
-        for (ServerPlayer p : r.players()) p.stopRiding();
+        for (ServerPlayer p : r.players()) Rides.off(p);
         moving = false;
         r.riders.clear();
         if (r.car != null && !r.car.isRemoved()) r.car.leave();
@@ -538,7 +538,7 @@ public final class Taxis {
     private static void rescue(Ride r) {
         moving = true;
         for (ServerPlayer p : r.players()) {
-            p.stopRiding();
+            Rides.off(p);
             if (r.travelling()) arrive(p, r.lv, r.goal.pos);
         }
         moving = false;
@@ -758,7 +758,7 @@ public final class Taxis {
         moving = true;
         for (ServerPlayer p : r.players()) {
             if (old != null && old.seatOf(p) >= 0) r.car.reserve(p, old.seatOf(p));
-            p.stopRiding();
+            Rides.off(p);
             p.teleportTo(r.lv, at.x, at.y + 0.4, at.z, r.car.getYRot(), 0);
             p.resetFallDistance();
         }
@@ -791,7 +791,7 @@ public final class Taxis {
         for (ServerPlayer p : all) {
             Vec3 at = door == null ? spot(r.lv, r.goal.pos, taken) : Paths.exit(r.lv, door, out, BlockPos.containing(door).above(-2), taken);
             taken.add(at);
-            p.stopRiding();
+            Rides.off(p);
             Vec3 look = Vec3.atCenterOf(r.goal.pos).subtract(at);
             p.teleportTo(r.lv, at.x, at.y, at.z, look.horizontalDistanceSqr() < 1 ? p.getYRot() : (float) Math.toDegrees(Math.atan2(-look.x, look.z)), 0);   // лицом к месту
             p.resetFallDistance();
@@ -1075,7 +1075,7 @@ public final class Taxis {
             }
             if (!r.riders.contains(me)) continue;
             moving = true;
-            p.stopRiding();
+            Rides.off(p);
             moving = false;
         }
     }

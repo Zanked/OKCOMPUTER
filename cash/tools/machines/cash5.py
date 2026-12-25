@@ -77,7 +77,7 @@ def coin5(n):
         m.quad((a[0],a[1],z),(a[0],a[1],-z),(b[0],b[1],-z),(b[0],b[1],z),mat(WH,.3,0,.3,0,texture(im)),(0,0,0,1,1,1,1,0))
     return m
 F35={'A':'.#.#.####.##.#','B':'##.#.###.#.###.','C':'.###..#..#...##','D':'##.#.##.##.###.','E':'####..##.#..###','G':'.###..#.##.#.##','I':'###.#..#..#.###','K':'#.##.###.#.##.#','L':'#..#..#..#..###','N':'##.#.##.##.##.#','O':'####.##.##.####','R':'##.#.###.#.##.#','S':'.###...#...###.'}
-F35['A']='.#.#.#####.##.#';F35['S']='.###...#...###.'
+F35['P']='##.#.###.#..#..';F35['A']='.#.#.#####.##.#';F35['S']='.###...#...###.'
 def t35(im,x,y,s,c,al='l'):
     if al=='r':x-=len(s)*4-1
     for ch in s:
@@ -92,7 +92,7 @@ def t57(im,x,y,s,c):
             for i,b in enumerate(r):
                 if b=='1':d.point((x+i,y+j),fill=FL(c))
         x+=6 if ch!='I' else 5
-CARD=dict(classic=((106,162,214),'CLASSIC'),gold=((238,190,92),'GOLD'),black=((72,68,84),'BLACK'),sakura=((238,156,174),'ROSE'))
+CARD=dict(classic=((106,162,214),'CLASSIC'),gold=((238,190,92),'GOLD'),black=((72,68,84),'BLACK'),sakura=((238,156,174),'PINK'))
 def card_a(k,back):
     c,t=CARD[k];w,h=56,36;im=Image.new('RGBA',(w,h),FL(c));d=ImageDraw.Draw(im);R=lambda a,b,e,f,q:d.rectangle((a,b,e,f),fill=FL(q));W=(255,252,242)
     if not back:

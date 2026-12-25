@@ -30,7 +30,12 @@ public final class ClientHooks {
     public static void vend(com.cash.bank.VendNet.State s) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof VendingScreen v && v.at(s.pos())) v.onState(s);
-        else if (mc.level != null && s.result() == com.cash.bank.VendNet.R_NONE) mc.setScreen(new VendingScreen(s));
+        else if (mc.level != null && mc.screen == null && s.result() == com.cash.bank.VendNet.R_NONE) {
+            var st = mc.level.getBlockState(s.pos());
+            if (!(st.getBlock() instanceof com.cash.block.VendingBlock)) return;
+            VendCamera.open(mc.level, s.pos(), st.getValue(com.cash.block.VendingBlock.FACING));
+            mc.setScreen(new VendingScreen(s));
+        }
     }
 
     public static void vendDrop(com.cash.bank.VendNet.Drop d) {

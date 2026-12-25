@@ -64,7 +64,7 @@ public final class Kiosks {
                 path.add(l.to());
             }
             Network.Route first = e.getValue().get(0).route();
-            o.add(new Dest(s.id, s.name, first.number, first.color, (int) Math.round(len), Rides.seconds(len), Money.price(len), path));
+            o.add(new Dest(s.id, s.name, first.number, first.color, (int) Math.round(len), Rides.seconds(len), from.metro ? Money.metro(len) : Money.price(len), path));
             if (o.size() >= 60) break;
         }
         return o;

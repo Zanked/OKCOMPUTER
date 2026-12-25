@@ -116,13 +116,19 @@ public final class Money {
     /** Цена поездки: с деньгами — центы, без них — изумруды. */
     public static long price(double blocks) {
         if (!cash()) return blocks < 400 ? 1 : 2;
-        return Math.clamp(Math.round((50 + blocks * 0.5) / 25) * 25, 50, 1000);
+        return Math.clamp(Math.round((200 + blocks * 0.5) / 25) * 25, 200, 1500);
     }
 
-    /** Такси дороже автобуса, но не больше двадцати долларов, как бы далеко ни ехать. */
+    /** Метро: билет от $3, как в Нью-Йорке, и чуть больше за расстояние. */
+    public static long metro(double blocks) {
+        if (!cash()) return price(blocks);
+        return Math.clamp(Math.round((290 + blocks * 0.5) / 25) * 25, 300, 2000);
+    }
+
+    /** Такси: $5 за посадку и 2 цента за каждый блок — чем дальше, тем дороже. */
     public static long taxi(double blocks) {
         if (!cash()) return blocks < 400 ? 1 : blocks < 1500 ? 2 : 3;
-        return Math.clamp(Math.round((100 + blocks * 0.8) / 25) * 25, 100, 2000);
+        return Math.max(500, Math.round((500 + blocks * 2) / 25) * 25);
     }
 
     /** Сумма словами игры: «$3.25» или «2 изумруда». */

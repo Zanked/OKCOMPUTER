@@ -87,12 +87,12 @@ public final class AtmCamera {
         }
     }
 
-    /** Банкомат выдаёт деньги: на пару секунд отъехать и показать окошко. */
+    /** Банкомат выдаёт деньги: на пару секунд отъехать и показать щель. */
     public static void peek() {
         peekAt = System.nanoTime();
     }
 
-    /** 0 — в кадре экран, 1 — экран вместе с окошком. */
+    /** 0 — в кадре экран, 1 — экран вместе со щелью. */
     private static float peekValue() {
         if (peekAt == 0) return 0;
         float s = (System.nanoTime() - peekAt) / 1e9F;

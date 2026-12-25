@@ -302,7 +302,7 @@ public final class AtmServer {
     }
 
     /** Выдаёт сумму наличными, крупными купюрами вперёд; что не влезло — падает под ноги. */
-    private static void giveCash(ServerPlayer p, long cents) {
+    public static void giveCash(ServerPlayer p, long cents) {
         List<Item> items = Cash.MONEY.stream().map(h -> (Item) h.get()).toList();
         for (long d : DENOMS) {
             long n = cents / d;

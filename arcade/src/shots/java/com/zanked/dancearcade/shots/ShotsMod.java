@@ -336,6 +336,22 @@ public class ShotsMod {
             PacketDistributor.sendToServer(new ShopBuyPayload(lot(3).offset(40, 0, 0), 1, 0, false));
         });
         wait(0.6, () -> LOG.info("SHOTS cheat: tickets {} -> {} items {} -> {} bag {}", tickets, TicketFeed.mine(), items, things(), bag()));
+        if (net.neoforged.fml.ModList.get().isLoaded("cash")) {        // за доллары: билетов не хватает, деньги с собой
+            server("dollars", (lv, p) -> {
+                if (!com.zanked.dancearcade.game.Dollars.on()) LOG.error("SHOTS FAILED dollars are not linked");
+                for (String[] b : new String[][]{{"cash:bill_100", "1"}, {"cash:bill_20", "1"}, {"cash:coin_1c", "3"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+                com.zanked.dancearcade.game.Tickets.pay(p, com.zanked.dancearcade.game.Tickets.count(p));
+            });
+            step("aim", () -> { cursor(0.02, 0.5); aim(0); });
+            wait(1.6, () -> { LOG.info("SHOTS usd price {} bag {}", com.zanked.dancearcade.game.Dollars.text(com.zanked.dancearcade.game.Dollars.price(prizes()[0].price())), bag()); shot("shop_usd"); buy(0); });
+            wait(0.4, () -> { shot("shop_usd_sure"); LOG.info("SHOTS usd asked first: {}", bag()); buy(0); buy(0); });
+            wait(0.5, () -> shot("shop_usd_serve"));
+            wait(2.5, () -> LOG.info("SHOTS usd bought once: {}", bag()));
+            step("star", () -> aim(2));
+            wait(0.5, () -> buy(2));
+            wait(0.6, () -> buy(2));
+            wait(0.5, () -> { shot("shop_usd_poor"); LOG.info("SHOTS usd too dear: {}", bag()); });
+        }
         close();
         for (int i = 1; i < 4; i++) {
             int k = i;

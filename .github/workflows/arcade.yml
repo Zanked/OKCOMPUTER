@@ -53,6 +53,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.10.2' }
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - uses: actions/checkout@v4
+        if: matrix.with == 'plain'
+        with: { ref: cash, path: arcade/money }
+      - name: The money mod
+        if: matrix.with == 'plain'
+        run: |
+          mkdir -p run-shots/mods
+          (cd money/cash && ./gradlew build -x test -q 2>&1 | tail -5)
+          cp $(ls money/cash/build/libs/cash-*.jar | grep -v sources | head -1) run-shots/mods/ && ls -la run-shots/mods
       - name: Sodium, as many players have
         if: matrix.with == 'sodium'
         run: |

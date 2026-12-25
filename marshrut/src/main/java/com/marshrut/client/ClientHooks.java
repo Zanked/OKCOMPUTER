@@ -23,7 +23,7 @@ public final class ClientHooks {
     public static void kiosk(Net.KioskState v) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof KioskScreen s && s.at(v.pos())) s.update(v);
-        else if (v.result() == Net.K_OPEN) mc.setScreen(v.metro() ? new MetroKioskScreen(v) : new KioskScreen(v));
+        else if (v.result() == Net.K_OPEN && mc.level != null && KioskCam.open(mc.level, v.pos())) mc.setScreen(v.metro() ? new MetroKioskScreen(v) : new KioskScreen(v));
     }
 
     public static void cine(Net.Cine v) { RideCam.command(v); }

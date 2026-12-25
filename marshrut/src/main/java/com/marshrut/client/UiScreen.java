@@ -14,7 +14,7 @@ abstract class UiScreen extends Screen {
     private record Hit(int x, int y, int w, int h, Runnable act) {}
 
     protected final int w, h;
-    protected int mx, my;
+    protected int mx, my, tint = Ui.BLUE;
     private final List<Hit> hits = new ArrayList<>();
     private float k = 1;
     private double ox, oy;
@@ -35,6 +35,12 @@ abstract class UiScreen extends Screen {
     protected int bar() { return 20; }
     protected void emblem(GuiGraphics g, int x, int y) {}
     protected boolean hasEmblem() { return false; }
+
+    /** Содержимое без рамки — для экрана, который нарисован прямо на модели. */
+    protected final void paint(GuiGraphics g, float pt) {
+        hits.clear();
+        body(g, pt);
+    }
 
     private void chrome(GuiGraphics g) {
         int b = bar(), y = b / 2 - 4;
@@ -118,7 +124,7 @@ abstract class UiScreen extends Screen {
 
     protected void button(GuiGraphics g, int x, int y, int w, int h, String label, boolean on, boolean main, Runnable act) {
         boolean hv = on && over(x, y, w, h);
-        int c = main ? Ui.BLUE : Ui.KEY_HV, r = Math.min(h / 2, 7);
+        int c = main ? tint : Ui.KEY_HV, r = Math.min(h / 2, 7);
         Ui.rr(g, x, y, w, h, r, !on ? Ui.KEY : hv ? Ui.shade(c, 0.08F) : c);
         if (on && main) Ui.head(g, label, x + w / 2, y + (h - 8) / 2 + (h % 2 == 0 ? 0 : 1), Ui.WHITE, 1, w - 4);
         else Ui.squeeze(g, label, x + w / 2, y + (h - 8) / 2 + (h % 2 == 0 ? 0 : 1), on ? Ui.INK : 0xFFA1A1A6, 1, w - 6);
@@ -139,7 +145,11 @@ abstract class UiScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double x, double y, int b) {
-        int px = (int) Math.floor((x - ox) / k), py = (int) Math.floor((y - oy) / k);
+        return press((int) Math.floor((x - ox) / k), (int) Math.floor((y - oy) / k)) || super.mouseClicked(x, y, b);
+    }
+
+    /** Нажатие в точку самого интерфейса. */
+    protected final boolean press(int px, int py) {
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit t = hits.get(i);
             if (px >= t.x && px < t.x + t.w && py >= t.y && py < t.y + t.h) {
@@ -147,6 +157,6 @@ abstract class UiScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(x, y, b);
+        return false;
     }
 }

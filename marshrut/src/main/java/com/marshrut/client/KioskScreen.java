@@ -13,28 +13,45 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FormattedText;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
 
-/** Экран билетного автомата: слева живая схема маршрутов, справа остановки, внизу количество и оплата. */
+/**
+ * Билетный автомат. Это не окно: камера встаёт перед терминалом ({@link KioskCam}), а интерфейс рисуется прямо на его стекле.
+ * Сверху живая схема маршрутов, под ней остановки, внизу количество и оплата.
+ */
 public class KioskScreen extends UiScreen {
-    private static final int W = 320, H = 204, ROWS = 4, ROW = 28;
+    protected static final int W = KioskLayer.W;
+    private static final int ROW = 24;
     protected Net.KioskState st;
     protected int sel = -1, qty = 1, top;
+    private String toast = "";
+    private boolean good, closing, hidden;
+    private long toastAt = -10000;
 
-    public KioskScreen(Net.KioskState st) { this(st, "gui.marshrut.kiosk"); }
+    public KioskScreen(Net.KioskState st) { this(st, "gui.marshrut.kiosk", KioskLayer.BUS_H); }
 
-    /** Чем автомат метро отличается от автобусного: значок и свои слова. */
+    /** Чем автомат метро отличается от автобусного: экран выше, свой цвет, значок и слова. */
+    protected boolean metro() { return false; }
+    protected int band() { return 0xFF5EA0D6; }
+    protected int mapH() { return 56; }
+    protected int rows() { return 3; }
     protected String key(String k) { return "gui.marshrut." + k; }
     protected void icon(GuiGraphics g, int x, int y, int color) { Ui.bus(g, x, y, color, 1); }
 
-    protected KioskScreen(Net.KioskState st, String title) {
-        super(Component.translatable(title), W, H);
+    protected KioskScreen(Net.KioskState st, String title, int h) {
+        super(Component.translatable(title), W, h);
         this.st = st;
         if (!st.dests().isEmpty()) sel = 0;
     }
 
+    public int w() { return w; }
+    public int h() { return h; }
+    public int picked() { return sel; }
+    public int count() { return st.dests().size(); }
     public boolean at(BlockPos p) { return st.pos().equals(p); }
 
     public void update(Net.KioskState s) {
@@ -46,6 +63,7 @@ public class KioskScreen extends UiScreen {
             case Net.K_BOUGHT -> {
                 say(Ui.tr(key(s.arg() > 1 ? "bought.many" : "bought")), true);
                 qty = 1;
+                KioskCam.peek();
             }
             case Net.K_POOR -> say(Ui.tr("gui.marshrut.poor"), false);
             case Net.K_GONE -> say(Ui.tr("gui.marshrut.gone"), false);
@@ -53,9 +71,108 @@ public class KioskScreen extends UiScreen {
         }
     }
 
+    // ================================================================ жизнь экрана
     @Override
     public void tick() {
-        if (minecraft.player == null || minecraft.player.distanceToSqr(Vec3.atCenterOf(st.pos())) > 81) onClose();
+        if (closing) {
+            if (!KioskCam.active()) minecraft.setScreen(null);
+            return;
+        }
+        if (minecraft.player == null || !(minecraft.level.getBlockState(st.pos()).getBlock() instanceof com.marshrut.block.KioskBlock)
+                || minecraft.player.distanceToSqr(Vec3.atCenterOf(st.pos())) > 81) onClose();
+    }
+
+    /** Сначала отъезжает камера, потом возвращается управление. */
+    @Override
+    public void onClose() {
+        if (closing) return;
+        closing = true;
+        cursor(false);
+        KioskCam.close();
+    }
+
+    @Override
+    public void removed() {
+        cursor(false);
+        KioskCam.close();
+    }
+
+    @Override public void renderBackground(GuiGraphics g, int x, int y, float pt) {}
+    @Override public void render(GuiGraphics g, int x, int y, float pt) {}
+
+    /** Рисует интерфейс в кадр стекла (каждый кадр, до мира). */
+    void renderLayer(float pt) {
+        var win = minecraft.getWindow();
+        double[] m = KioskCam.arrived() ? KioskCam.map(minecraft.mouseHandler.xpos() * win.getGuiScaledWidth() / Math.max(1, win.getScreenWidth()), minecraft.mouseHandler.ypos() * win.getGuiScaledHeight() / Math.max(1, win.getScreenHeight())) : null;
+        mx = m == null ? -99 : (int) (m[0] * w);
+        my = m == null ? -99 : (int) (m[1] * h);
+        cursor(m != null);
+        KioskLayer l = KioskLayer.of(metro());
+        GuiGraphics g = l.begin();
+        try {
+            g.fill(0, 0, w, h, Ui.BG);
+            paint(g, pt);
+            note(g);
+            if (m != null) arrow(g, mx, my);
+        } finally {
+            l.end(g);
+        }
+    }
+
+    /** Над стеклом обычный курсор спрятан: стрелка нарисована на самом экране. */
+    private void cursor(boolean hide) {
+        if (hide == hidden) return;
+        hidden = hide;
+        GLFW.glfwSetInputMode(minecraft.getWindow().getWindow(), GLFW.GLFW_CURSOR, hide ? GLFW.GLFW_CURSOR_HIDDEN : GLFW.GLFW_CURSOR_NORMAL);
+    }
+
+    private static final String[] ARROW = {"X", "XX", "XoX", "XooX", "XoooX", "XooooX", "XoooooX", "XooooXXX", "XoXoX", "XX XoX", "X  XoX", "    XX"};
+
+    private static void arrow(GuiGraphics g, int x, int y) {
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 500);
+        for (int r = 0; r < ARROW.length; r++) for (int c = 0; c < ARROW[r].length(); c++) {
+            char ch = ARROW[r].charAt(c);
+            if (ch != ' ') g.fill(x + c, y + r, x + c + 1, y + r + 1, ch == 'X' ? Ui.WHITE : Ui.INK);
+        }
+        g.pose().popPose();
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int b) {
+        double[] m = b == 0 && !closing && KioskCam.arrived() ? KioskCam.map(x, y) : null;
+        if (m != null) press((int) (m[0] * w), (int) (m[1] * h));
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        top -= (int) Math.signum(dy);
+        return true;
+    }
+
+    @Override
+    protected void say(String s, boolean good) {
+        toast = s;
+        this.good = good;
+        toastAt = Util.getMillis();
+    }
+
+    /** Ответ терминала: плашка внизу схемы, длинный — в две строки. */
+    private void note(GuiGraphics g) {
+        long age = Util.getMillis() - toastAt;
+        if (toast.isEmpty() || age > 3600) return;
+        float a = Math.min(Math.min(1F, age / 150F), age > 3300 ? (3600 - age) / 300F : 1F);
+        if (a < 0.05F) return;
+        var l = font.split(FormattedText.of(toast), w - 46);
+        int n = Math.min(2, l.size()), nh = n * 10 + 8, y = 24 + mapH() - nh - 3;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        Ui.rr(g, 10, y + 1, w - 20, nh, 7, Ui.alpha(0x40000000, a));
+        Ui.rr(g, 10, y, w - 20, nh, 7, Ui.alpha(Ui.DARK, a));
+        Ui.rr(g, 17, y + nh / 2 - 3, 6, 6, 3, Ui.alpha(good ? 0xFF34C759 : 0xFFFF6961, a));
+        for (int i = 0; i < n; i++) g.drawString(font, l.get(i), 29, y + 5 + i * 10, Ui.alpha(0xFFFFFFFF, a), false);
+        g.pose().popPose();
     }
 
     static String price(long v, boolean cash) {
@@ -86,21 +203,16 @@ public class KioskScreen extends UiScreen {
 
     @Override
     protected void body(GuiGraphics g, float pt) {
-        String purse = st.free() ? Ui.tr("gui.marshrut.creative") : st.cash() ? Ui.tr("gui.marshrut.cash", price(st.wallet(), true)) : "";
-        String card = !st.free() && st.cash() ? st.card() >= 0 ? Ui.tr("gui.marshrut.card", price(st.card(), true)) : Ui.tr("gui.marshrut.nocard") : "";
-        int pw = Math.min(130, Math.max(font.width(purse), font.width(card)));
-        if (!st.free() && !st.cash()) {
-            String n = String.valueOf(st.wallet());
-            Ui.head(g, n, W - 18, 9, Ui.INK, 2, 60);
-            gem(g, W - 15, 9);
-            pw = font.width(n) + 12;
-        } else if (card.isEmpty()) Ui.txt(g, purse, W - 10, 9, Ui.SUB, 2, 130);
-        else {
-            Ui.txt(g, purse, W - 10, 4, Ui.INK, 2, 130);
-            Ui.txt(g, card, W - 10, 14, Ui.SUB, 2, 130);
+        g.fill(0, 0, w, 20, band());
+        icon(g, 7, 5, Marshrut.COLORS[metro() ? 1 : 0]);
+        Ui.head(g, title.getString(), 35, 6, Ui.WHITE, 0, w - 60);
+        boolean x = over(w - 20, 0, 20, 20);
+        Ui.rr(g, w - 17, 3, 14, 14, 7, x ? 0x66FFFFFF : 0x40FFFFFF);
+        for (int i = 0; i < 6; i++) {
+            g.fill(w - 13 + i, 7 + i, w - 12 + i, 8 + i, Ui.WHITE);
+            g.fill(w - 8 - i, 7 + i, w - 7 - i, 8 + i, Ui.WHITE);
         }
-        icon(g, 48, 8, Marshrut.COLORS[0]);
-        Ui.head(g, title.getString(), 76, 9, Ui.INK, 0, W - 94 - pw);
+        hit(w - 22, 0, 22, 20, () -> { tap(0.9F); onClose(); });
         if (st.from() == 0) {
             empty(g, key("nostop"));
             return;
@@ -109,24 +221,22 @@ public class KioskScreen extends UiScreen {
             empty(g, key("noroute"));
             return;
         }
-        map(g, 8, 34, 146, 108);
-        list(g, 162, 34);
-        foot(g);
+        map(g, 6, 24, w - 12, mapH());
+        list(g, 6, 28 + mapH());
+        foot(g, h - 62);
     }
 
-    @Override protected int bar() { return 26; }
-    @Override protected void heading(GuiGraphics g) {}                  // название — слева, рядом с кошельком
-    @Override protected int toastY() { return 129; }
-
     private void empty(GuiGraphics g, String key) {
-        icon(g, W / 2 - 11, 52, 0xC9C2B4);
-        Ui.wrap(g, Ui.tr(key), W / 2, 74, W - 60, Ui.INK, 1, 2);
+        int y = (h - 160) / 2 + 4;
+        icon(g, w / 2 - 11, y, 0xC9C9CE);
+        Ui.head(g, Ui.tr(key), w / 2, y + 18, Ui.INK, 1, w - 12);
         for (int i = 1; i <= 3; i++) {
-            int y = 102 + (i - 1) * 24;
-            Ui.rr(g, 34, y, W - 68, 21, 6, Ui.KEY);
-            Ui.rr(g, 38, y + 4, 13, 13, 6, Ui.BLUE);
-            Ui.txt(g, String.valueOf(i), 45, y + 7, Ui.WHITE, 1, 12);
-            Ui.squeeze(g, Ui.tr(key + "." + i), 57, y + 7, Ui.INK, 0, W - 98);
+            int ry = y + 38 + (i - 1) * 34;
+            var l = font.split(FormattedText.of(Ui.tr(key + "." + i)), w - 48);
+            Ui.rr(g, 8, ry, w - 16, 30, 7, Ui.KEY);
+            Ui.rr(g, 14, ry + 8, 14, 14, 7, tint);
+            Ui.head(g, String.valueOf(i), 22, ry + 11, Ui.WHITE, 1, 12);
+            for (int k = 0; k < Math.min(2, l.size()); k++) g.drawString(font, l.get(k), 35, ry + (l.size() > 1 ? 6 : 11) + k * 10, Ui.INK, false);
         }
     }
 
@@ -151,9 +261,13 @@ public class KioskScreen extends UiScreen {
             z0 = Math.min(z0, d.z());
             z1 = Math.max(z1, d.z());
         }
-        float s = Math.min((w - 40) / Math.max(1F, x1 - x0), (h - 44) / Math.max(1F, z1 - z0));
+        boolean lie = z1 - z0 > x1 - x0;                                      // экран низкий: дорогу с севера на юг кладём набок, иначе она сожмётся в точку
+        float along = lie ? z1 - z0 : x1 - x0, across = lie ? x1 - x0 : z1 - z0, s = Math.min((w - 40) / Math.max(1F, along), (h - 34) / Math.max(1F, across));
         Map<Integer, float[]> at = new HashMap<>();
-        for (Net.Dot d : st.dots()) at.put(d.id(), new float[]{x + w / 2F + (d.x() - (x0 + x1) / 2) * s, y + h / 2F + (d.z() - (z0 + z1) / 2) * s});
+        for (Net.Dot d : st.dots()) {
+            float a = d.x() - (x0 + x1) / 2, b = d.z() - (z0 + z1) / 2;
+            at.put(d.id(), new float[]{x + w / 2F + (lie ? b : a) * s, y + h / 2F + (lie ? -a : b) * s});
+        }
         for (Net.Wire v : st.wires()) {
             float[] a = at.get(v.a()), b = at.get(v.b());
             if (a != null && b != null) dash(g, a[0], a[1], b[0], b[1], 1, Ui.mix(Ui.KEY, Marshrut.color(v.color()), 0.55F));
@@ -224,59 +338,62 @@ public class KioskScreen extends UiScreen {
     }
 
     private void list(GuiGraphics g, int x, int y) {
-        int n = st.dests().size(), w = 150;
-        top = Mth.clamp(top, 0, Math.max(0, n - ROWS));
-        for (int i = top; i < Math.min(n, top + ROWS); i++) {
+        int n = st.dests().size(), rows = rows();
+        top = Mth.clamp(top, 0, Math.max(0, n - rows));
+        int lw = w - x * 2 - (n > rows ? 5 : 0);
+        for (int i = top; i < Math.min(n, top + rows); i++) {
             Kiosks.Dest d = st.dests().get(i);
             int ry = y + (i - top) * ROW, k = i;
-            boolean on = i == sel, hv = over(x, ry, w, ROW - 2);
-            if (on) Ui.rr(g, x - 1, ry - 1, w + 2, ROW, 7, Ui.BLUE);
-            Ui.rr(g, x, ry, w, ROW - 2, 6, on ? Ui.WHITE : hv ? Ui.KEY_HV : Ui.KEY);
-            int cw = Ui.chip(g, x + 4, ry + 3, d.number(), Marshrut.color(d.color())), pw = cost(g, d.price(), x + w - 6, ry + 15, Ui.INK);
-            Ui.squeeze(g, d.name(), x + 8 + cw, ry + 5, Ui.INK, 0, w - cw - 14);
-            Ui.txt(g, Ui.tr("gui.marshrut.blocks", d.blocks()), x + 8 + cw, ry + 15, Ui.SUB, 0, w - cw - pw - 20);
-            hit(x, ry, w, ROW - 1, () -> { sel = k; tap(1.3F); });
+            boolean on = i == sel, hv = over(x, ry, lw, ROW - 2);
+            if (on) Ui.rr(g, x - 1, ry - 1, lw + 2, ROW, 7, tint);
+            Ui.rr(g, x, ry, lw, ROW - 2, 6, on ? Ui.WHITE : hv ? Ui.KEY_HV : Ui.KEY);
+            int cw = Ui.chip(g, x + 4, ry + 5, d.number(), Marshrut.color(d.color())), pw = cost(g, d.price(), x + lw - 6, ry + 7, Ui.INK);
+            Ui.squeeze(g, d.name(), x + 8 + cw, ry + 2, Ui.INK, 0, lw - cw - pw - 20);
+            Ui.squeeze(g, Ui.tr("gui.marshrut.trip", d.blocks(), Ui.time(d.seconds())), x + 8 + cw, ry + 12, Ui.SUB, 0, lw - cw - pw - 20);
+            hit(x, ry, lw, ROW - 1, () -> { sel = k; tap(1.3F); });
         }
-        if (n > ROWS) {
-            int bh = ROWS * ROW - 2, th = Math.max(12, bh * ROWS / n);
-            g.fill(x + w + 3, y, x + w + 5, y + bh, Ui.LINE);
-            int ty = y + (bh - th) * top / (n - ROWS);
-            g.fill(x + w + 3, ty, x + w + 5, ty + th, Ui.SUB);
+        if (n > rows) {
+            int bh = rows * ROW - 2, th = Math.max(12, bh * rows / n), ty = y + (bh - th) * top / (n - rows);
+            Ui.rr(g, x + lw + 3, ty, 3, th, 1, 0xFFC7C7CC);
         }
     }
 
-    private void foot(GuiGraphics g) {
-        g.fill(8, 151, W - 8, 152, Ui.LINE);
+    /** Низ: сколько билетов, итог и чем платить. */
+    private void foot(GuiGraphics g, int y) {
+        g.fill(6, y, w - 6, y + 1, Ui.LINE);
         Kiosks.Dest d = st.dests().get(Math.max(0, sel));
-        Ui.head(g, d.name(), 10, 158, Ui.INK, 0, 142);
-        Ui.squeeze(g, Ui.tr("gui.marshrut.trip", d.blocks(), Ui.time(d.seconds())), 10, 169, Ui.SUB, 0, 142);
-        int y = 180;                                                         // сколько билетов
-        Ui.txt(g, Ui.tr("gui.marshrut.count"), 10, y + 4, Ui.SUB, 0, 62);
-        step(g, 78, y, "-", qty > 1, () -> qty--);
-        Ui.rr(g, 95, y, 22, 15, 5, Ui.KEY);
-        Ui.txt(g, String.valueOf(qty), 106, y + 4, Ui.INK, 1, 20);
-        step(g, 119, y, "+", qty < Kiosks.MAX_QTY, () -> qty++);
+        step(g, 6, y + 7, "-", qty > 1, () -> qty--);
+        Ui.head(g, String.valueOf(qty), 34, y + 11, Ui.INK, 1, 20);
+        step(g, 46, y + 7, "+", qty < Kiosks.MAX_QTY, () -> qty++);
         long sum = d.price() * qty;
-        Ui.txt(g, Ui.tr("gui.marshrut.total"), 164, 158, Ui.SUB, 0, 80);
-        cost(g, sum, W - 10, 158, Ui.INK);
-        if (st.free()) button(g, 162, 172, 150, 22, Ui.tr("gui.marshrut.take"), true, true, () -> buy(d, Money.FREE));
-        else if (!st.cash()) button(g, 162, 172, 150, 22, Ui.tr("gui.marshrut.buy"), st.wallet() >= sum, true, () -> buy(d, Money.EMERALD));
-        else {
-            button(g, 162, 172, 62, 22, Ui.tr("gui.marshrut.pay.card"), st.card() >= sum, true, () -> buy(d, Money.CARD));
-            button(g, 228, 172, 84, 22, Ui.tr("gui.marshrut.pay.cash"), st.wallet() >= sum, st.card() < sum, () -> buy(d, Money.CASH));
+        int cw = cost(g, sum, w - 8, y + 11, Ui.INK);
+        Ui.txt(g, Ui.tr("gui.marshrut.total"), w - 13 - cw, y + 11, Ui.SUB, 2, 60);
+        int by = y + 27, half = (w - 16) / 2;
+        String purse;
+        if (st.free()) {
+            button(g, 6, by, w - 12, 20, Ui.tr("gui.marshrut.take"), true, true, () -> buy(d, Money.FREE));
+            purse = Ui.tr("gui.marshrut.creative");
+        } else if (!st.cash()) {
+            button(g, 6, by, w - 12, 20, Ui.tr("gui.marshrut.buy"), st.wallet() >= sum, true, () -> buy(d, Money.EMERALD));
+            purse = "";
+            String n = String.valueOf(st.wallet());
+            int nw = font.width(n) + 9;
+            Ui.txt(g, n, (w - nw) / 2, y + 51, Ui.SUB, 0, 60);
+            gem(g, (w - nw) / 2 + nw - 6, y + 51);
+        } else {
+            button(g, 6, by, half, 20, Ui.tr("gui.marshrut.pay.card"), st.card() >= sum, true, () -> buy(d, Money.CARD));
+            button(g, w - 6 - half, by, half, 20, Ui.tr("gui.marshrut.pay.cash"), st.wallet() >= sum, st.card() < sum, () -> buy(d, Money.CASH));
+            Ui.squeeze(g, st.card() >= 0 ? price(st.card(), true) : Ui.tr("gui.marshrut.nocard"), 6 + half / 2, y + 51, Ui.SUB, 1, half);
+            Ui.squeeze(g, price(st.wallet(), true), w - 6 - half / 2, y + 51, Ui.SUB, 1, half);
+            return;
         }
+        Ui.squeeze(g, purse, w / 2, y + 51, Ui.SUB, 1, w - 12);
     }
 
-    private void step(GuiGraphics g, int x, int y, String s, boolean on, Runnable act) { button(g, x, y, 15, 15, s, on, false, () -> { tap(1.5F); act.run(); }); }
+    private void step(GuiGraphics g, int x, int y, String s, boolean on, Runnable act) { button(g, x, y, 16, 16, s, on, false, () -> { tap(1.5F); act.run(); }); }
 
     private void buy(Kiosks.Dest d, int pay) {
         tap(1F);
         PacketDistributor.sendToServer(new Net.Buy(st.pos(), d.id(), qty, pay));
-    }
-
-    @Override
-    public boolean mouseScrolled(double x, double y, double dx, double dy) {
-        top -= (int) Math.signum(dy);
-        return true;
     }
 }

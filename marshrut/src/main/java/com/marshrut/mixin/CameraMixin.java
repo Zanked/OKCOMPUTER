@@ -1,5 +1,6 @@
 package com.marshrut.mixin;
 
+import com.marshrut.client.KioskCam;
 import com.marshrut.client.RideCam;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -20,7 +21,13 @@ public abstract class CameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void marshrut$ride(BlockGetter level, Entity entity, boolean detached, boolean mirrored, float pt, CallbackInfo ci) {
         Vec3 p = RideCam.frame(pt);
-        if (p == null) return;
+        if (p == null) {
+            if (KioskCam.active()) {                                         // у терминала камера стоит перед его экраном
+                Vec3 k = KioskCam.at(entity.getEyePosition(pt));
+                setPosition(k.x, k.y, k.z);
+            }
+            return;
+        }
         setPosition(p.x, p.y, p.z);
         this.detached = true;
     }

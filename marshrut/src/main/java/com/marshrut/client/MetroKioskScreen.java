@@ -9,12 +9,19 @@ import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** Экран терминала метро: слева схема линии станция за станцией, по ней едет поезд до выбранной. */
+/** Экран терминала метро: сверху схема линии станция за станцией, по ней едет поезд до выбранной. */
 public final class MetroKioskScreen extends KioskScreen {
     private static final int SHOW = 6;
 
-    public MetroKioskScreen(Net.KioskState st) { super(st, "gui.marshrut.metro"); }
+    public MetroKioskScreen(Net.KioskState st) {
+        super(st, "gui.marshrut.metro", KioskLayer.METRO_H);
+        tint = 0xFF12A08C;
+    }
 
+    @Override protected boolean metro() { return true; }
+    @Override protected int band() { return 0xFF40B0AC; }
+    @Override protected int mapH() { return 94; }
+    @Override protected int rows() { return 4; }
     @Override protected String key(String k) { return "gui.marshrut.metro." + k; }
     @Override protected void icon(GuiGraphics g, int x, int y, int color) { Ui.train(g, x, y, color, 1); }
 

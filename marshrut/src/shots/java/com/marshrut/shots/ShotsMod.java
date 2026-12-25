@@ -144,7 +144,7 @@ public class ShotsMod {
         view("at_kiosk", -3.5, 11.2, 0, 8, 1.5);
         server("open", (lv, p) -> Kiosks.open(p, s.kiosk));
         wait(1.2, () -> shot("gui_kiosk"));
-        step("second", () -> ui(230, 34 + 28 + 8));
+        step("second", () -> ui(60, 88 + 24 + 8));
         wait(0.6, () -> { shot("gui_kiosk_far"); mc.setScreen(null); });
         server("money", (lv, p) -> {
             p.setGameMode(GameType.SURVIVAL);
@@ -153,9 +153,10 @@ public class ShotsMod {
             Kiosks.open(p, s.kiosk);
         });
         wait(1.2, () -> shot("gui_kiosk_cash"));
-        step("plus", () -> ui(126, 187));
-        step("pay", () -> ui(275, 182));
-        wait(0.45, () -> shot("gui_bought"));
+        step("plus", () -> ui(54, 173));
+        step("pay", () -> ui(140, 194));
+        wait(0.6, () -> shot("gui_bought"));
+        wait(1.6, () -> shot("gui_bought2"));
         step("close", () -> mc.setScreen(null));
         wait(0.1, () -> shot("print"));
         server("bag", (lv, p) -> LOG.info("SHOTS after cash: wallet {} (was 1500), tickets {}", Money.wallet(p), tickets(p)));
@@ -347,6 +348,12 @@ public class ShotsMod {
 
     /** Клик по точке окна мода в его собственных координатах. */
     private void ui(int x, int y) {
+        if (mc.screen instanceof com.marshrut.client.KioskScreen s) {            // экран на модели: щелчок настоящей мышью туда, где видна эта точка стекла
+            double[] p = com.marshrut.client.KioskCam.project((x + 0.5) / s.w(), (y + 0.5) / s.h());
+            s.mouseClicked(p[0], p[1], 0);
+            LOG.info("SHOTS click {} {} at {} {} picks {} of {}", x, y, (int) p[0], (int) p[1], s.picked(), s.count());
+            return;
+        }
         try {
             Class<?> c = mc.screen.getClass();
             while (!c.getSimpleName().equals("UiScreen")) c = c.getSuperclass();
@@ -621,10 +628,13 @@ public class ShotsMod {
         wait(0.4, () -> { shot("gui_station2"); mc.screen.onClose(); });
         wait(1, () -> LOG.info("SHOTS line number after edit: {} {}", w.net().stop(w.id(w.a)).number, w.net().stop(w.id(w.c)).number));
         server("open", (lv, p) -> { w.name(w.b, "Старый маяк", 1, 1); p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); Kiosks.open(p, w.kiosk); });
-        wait(1.3, () -> { shot("gui_kiosk"); ui(230, 34 + 28 + 8); });
+        wait(1.3, () -> { shot("gui_kiosk"); ui(60, 126 + 24 + 8); });
         wait(0.6, () -> shot("gui_kiosk2"));
-        step("buy", () -> { ui(230, 34 + 8); ui(230, 182); });
-        wait(0.5, () -> { shot("gui_bought"); mc.setScreen(null); });
+        step("buy", () -> { ui(60, 126 + 8); ui(100, 258); });
+        wait(0.6, () -> shot("gui_bought"));
+        wait(1.6, () -> { shot("gui_bought2"); mc.screen.onClose(); });
+        wait(0.15, () -> shot("gui_closing"));
+        wait(0.6, () -> { shot("gui_closed"); if (mc.screen != null) LOG.error("SHOTS FAILED the terminal is still open"); });
         wait(0.1, () -> shot("print"));
         stand(() -> w.a, 3.5, -1.2, 60);
         for (int i = 0; i < 9; i++) wait(0.55, () -> { shot("coming"); LOG.info("SHOTS coming {}", Rides.debug()); });

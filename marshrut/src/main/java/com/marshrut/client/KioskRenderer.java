@@ -57,6 +57,7 @@ public final class KioskRenderer implements BlockEntityRenderer<KioskBlockEntity
         dot(pose, vc, px, py, 2.2F, 0.20F, 0xFFFFC24A);
         pose.popPose();
         }
+        KioskCam.draw(be.getBlockPos(), pose, buf);
         float p = be.printing(pt);
         if (p >= 0 && p <= KioskBlockEntity.PRINT_TICKS) {
             int c = Math.floorMod(be.printColor(), tickets.length);
@@ -90,6 +91,8 @@ public final class KioskRenderer implements BlockEntityRenderer<KioskBlockEntity
     }
 
     @Override public int getViewDistance() { return 24; }
+    /** Экран — в верхнем блоке: не терять его, когда нижний вне кадра. */
+    @Override public boolean shouldRenderOffScreen(KioskBlockEntity be) { return true; }
 
     @Override
     public AABB getRenderBoundingBox(KioskBlockEntity be) { return new AABB(be.getBlockPos()).expandTowards(0, 1, 0).inflate(0.2); }

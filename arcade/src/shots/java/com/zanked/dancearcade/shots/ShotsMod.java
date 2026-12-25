@@ -406,7 +406,7 @@ public class ShotsMod {
         });
         cardShots();
         // целый раунд: билеты должны прийти сами
-        server("card for ducks", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().add(Plays.card(3)); });
+        server("card for ducks", (lv, p) -> { p.getInventory().clearContent(); p.getInventory().setItem(8, Plays.card(3)); });
         open("ducks round", () -> at(4), 1.6);
         for (int i = 0; i < 40; i++) wait(0.5, this::duck);
         until("round over", () -> !((DuckPartyBlockEntity) mc.level.getBlockEntity(at(4))).isPlaying(), 40, () -> {});

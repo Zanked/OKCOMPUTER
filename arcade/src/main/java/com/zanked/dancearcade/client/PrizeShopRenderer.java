@@ -138,7 +138,7 @@ public class PrizeShopRenderer extends ArcRenderer<PrizeShopBlockEntity> {
             solid();
             part(TAG, 0xFFFFFF, 0);
             at(usd ? 0f : 1.6f, 1.75f, 0.32f);
-            text(usd ? Dollars.text(Plays.CENTS[i]) : String.valueOf(Plays.EMERALDS[i]), 2.4f, 9f, 0x7A463C);
+            text(usd ? Dollars.text(Plays.CENTS[i]) : String.valueOf(Plays.EMERALDS[i]), 2.1f, 11f, 0x7A463C);
             if (!usd) {
                 at(-3.6f, 0f, 0f);
                 float k = 4f * unit;

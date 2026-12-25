@@ -593,7 +593,7 @@ public class ShotsMod {
         look("loop_done", 6, 20, -20, -10, 0, -44, 2.5);
         look("loop_close", 10, 4, -24, 7, 0, -36, 1);
         look("diag", -12, 5, -44, -20, 0, -56, 1);
-        server("sweep look", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); p.teleportTo(lv, w.o.getX() - 20.5, w.o.getY() + 0.3, w.o.getZ() - 32.5, -20, 40); mc.options.keyShift.setDown(true); });
+        server("sweep look", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = true; p.onUpdateAbilities(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); p.teleportTo(lv, w.o.getX() - 20.5, w.o.getY() + 0.3, w.o.getZ() - 32.5, -20, 26); mc.options.keyShift.setDown(true); });
         wait(1.6, () -> shot("sweep"));
         server("sweep", (lv, p) -> {
             int before = com.marshrut.rail.RailData.get(lv).pieces().size();
@@ -658,6 +658,12 @@ public class ShotsMod {
         server("far", (lv, p) -> { p.teleportTo(lv, w.c.getX() + 2.0, w.c.getY(), w.c.getZ() + 2.5, -90, 4); pass(w.c, w.b, p); });
         ride("cb", 90, () -> w.b);
         wait(6, () -> { shot("terminal"); LOG.info("SHOTS terminal {}", Rides.debug()); });
+        // конечная: поезд появляется и исчезает плавно
+        server("soft", (lv, p) -> { p.teleportTo(lv, w.c.getX() + 2.0, w.c.getY(), w.c.getZ() + 7.5, -160, 4); pass(w.c, w.b, p); });
+        for (int i = 0; i < 6; i++) wait(0.3, () -> { shot("soft"); LOG.info("SHOTS soft alpha {}", any() == null ? -1 : any().alpha); });
+        board("soft");
+        server("soft off", (lv, p) -> { p.stopRiding(); p.getInventory().clearContent(); });
+        until("soft gone", () -> any() == null, 130, () -> {});
         step("rides", () -> rideShots = 0);
         server("back", (lv, p) -> { p.teleportTo(lv, w.b.getX() + 2.0, w.b.getY(), w.b.getZ() + 2.5, -90, 4); pass(w.b, w.a, p); });
         ride("ba", 130, () -> w.a);
@@ -687,12 +693,9 @@ public class ShotsMod {
             wait(2, () -> { cpuSum = 0; frames = 0; measure = true; });
             wait(7, () -> { measure = false; LOG.info("SHOTS speed {}: {} us per frame, {} frames", q == 0 ? "with rails" : "no rails", cpuSum / Math.max(1, frames) / 1000, frames); });
         }
-        step("tab", () -> {
-            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
-        });
         server("hold", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.teleportTo(lv, w.o.getX(), w.o.getY(), w.o.getZ() + 0.5, 180, 4); p.getInventory().clearContent(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); p.getInventory().setItem(1, new ItemStack(Marshrut.METRO_SIGN_ITEM.get())); p.getInventory().setItem(2, new ItemStack(Marshrut.METRO_KIOSK_ITEM.get())); });
-        step("close", () -> mc.setScreen(null));
         wait(1, () -> shot("items"));
+        tab();
         wait(1, () -> {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
@@ -715,7 +718,7 @@ public class ShotsMod {
             Vec3 p = t.pose(pt).pos(), q = was.get(t.getId());
             cur.put(t.getId(), p);
             if (!t.isTail() && t.alpha > 0.3F) seen++;
-            if (q != null && t.alpha > 0.1F && p.distanceTo(q) > 0.35 + t.speed() * (dt * 20 + 1.5) * 1.6) LOG.error("SHOTS FAILED train jumps by {} in {} s, speed {} stage {}", String.format("%.2f", p.distanceTo(q)), String.format("%.3f", dt), t.speed(), RideCam.debug());
+            if (q != null && t.alpha > 0.1F && RideCam.dark() < 0.95F && p.distanceTo(q) > 0.35 + t.speed() * (dt * 20 + 1.5) * 1.6) LOG.error("SHOTS FAILED train jumps by {} in {} s, speed {} stage {}", String.format("%.2f", p.distanceTo(q)), String.format("%.3f", dt), t.speed(), RideCam.debug());
             if (q == null) LOG.info("SHOTS train {} appears, tail {}, alpha {}, open {}", t.getId(), t.isTail(), t.alpha, t.doorsOpen());
         }
         if (seen > 1 && RideCam.dark() < 0.95F) LOG.error("SHOTS FAILED {} trains at once", seen);
@@ -739,6 +742,15 @@ public class ShotsMod {
             });
             wait(1, () -> shot("hand" + k));
         }
+        tab();
+        // мелкое окно и крупный масштаб: всё должно влезать
+        step("big gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
+        server("open", (lv, p) -> { p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 2.0, 0, 8); Kiosks.open(p, s.kiosk); });
+        wait(1.2, () -> { shot("gui_big"); mc.setScreen(null); });
+        step("normal gui", () -> { mc.options.guiScale().set(2); mc.resizeDisplay(); });
+    }
+
+    private void tab() {
         step("tab", () -> {
             mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
             for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (t.getDisplayName().getString().equals(net.minecraft.network.chat.Component.translatable("itemGroup.marshrut").getString())) {
@@ -752,11 +764,6 @@ public class ShotsMod {
             }
         });
         wait(1, () -> { shot("tab"); mc.setScreen(null); });
-        // мелкое окно и крупный масштаб: всё должно влезать
-        step("big gui", () -> { mc.options.guiScale().set(4); mc.resizeDisplay(); });
-        server("open", (lv, p) -> { p.teleportTo(lv, s.kiosk.getX() + 0.5, s.kiosk.getY(), s.kiosk.getZ() - 2.0, 0, 8); Kiosks.open(p, s.kiosk); });
-        wait(1.2, () -> { shot("gui_big"); mc.setScreen(null); });
-        step("normal gui", () -> { mc.options.guiScale().set(2); mc.resizeDisplay(); });
     }
 
     private void bench() {

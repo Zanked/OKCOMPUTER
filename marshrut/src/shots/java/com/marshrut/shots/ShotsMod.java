@@ -202,7 +202,7 @@ public class ShotsMod {
         wait(0.5, () -> mc.options.keyLeft.setDown(true));                   // боком в кресла не пройти
         wait(1.8, () -> { mc.options.keyUp.setDown(false); mc.options.keyLeft.setDown(false); shot("walk_aisle"); spot("walked down the aisle", true); });
         for (int seat : new int[]{5, 8, 2}) {
-            step("look", () -> { var c = BusEntity.seatBox(seat).getCenter(); face(c.x, c.y, c.z); });
+            step("look", () -> { var c = any().seatBox(seat).getCenter(); face(c.x, c.y, c.z); });
             wait(0.5, () -> { shot("choose"); LOG.info("SHOTS crosshair on {}", mc.hitResult.getType()); net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey()); });
             wait(0.7, () -> {
                 int got = mc.player.getVehicle() instanceof BusEntity b ? b.seatOf(mc.player) : -1;

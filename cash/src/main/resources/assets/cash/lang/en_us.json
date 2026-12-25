@@ -128,6 +128,8 @@
   "gui.cash.tier0": "Classic",
   "gui.cash.tier1": "Gold",
   "gui.cash.tier2": "Black",
+  "gui.cash.v_changed": "The shelf has changed, take another look",
+  "chat.cash.atm_front": "Stand in front of the ATM",
   "chat.cash.received": "You received %s from %s",
   "item.cash.card_owned": "%s · %s",
   "itemGroup.cash.money": "Cash",

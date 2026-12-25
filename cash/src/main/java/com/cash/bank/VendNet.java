@@ -17,7 +17,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class VendNet {
     public static final int REFRESH = 0, BUY_CASH = 1, BUY_CARD = 2, ADD = 3, REMOVE = 4, PRICE = 5;
     public static final int R_NONE = 0, R_BOUGHT = 1, R_NO_FUNDS = 2, R_NO_CARD = 3, R_ADDED = 4, R_REMOVED = 5, R_PRICE = 6,
-            R_FULL = 7, R_EMPTY_HAND = 8, R_DENIED = 9;
+            R_FULL = 7, R_EMPTY_HAND = 8, R_DENIED = 9, R_CHANGED = 10;
     public static final int MAX_QTY = 16;
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> id(String name) {
@@ -51,12 +51,21 @@ public final class VendNet {
         @Override public Type<State> type() { return TYPE; }
     }
 
-    /** Клиент -> сервер: действие. index — товар, n — количество или цена в центах. */
-    public record Action(BlockPos pos, int kind, int index, long n) implements CustomPacketPayload {
+    /** Отпечаток предложения: по нему сервер понимает, что игрок нажал именно на этот товар с этой ценой. 0 не бывает. */
+    public static long check(ItemStack s, long price) {
+        return price * 1_000_003L + net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(s.getItem()) * 131L + s.getCount() + 1;
+    }
+
+    /** Клиент -> сервер: действие. index — товар, n — количество или цена в центах, check — отпечаток товара (0 — без проверки). */
+    public record Action(BlockPos pos, int kind, int index, long n, long check) implements CustomPacketPayload {
+        public Action(BlockPos pos, int kind, int index, long n) {
+            this(pos, kind, index, n, 0);
+        }
+
         public static final Type<Action> TYPE = id("vend_action");
         public static final StreamCodec<FriendlyByteBuf, Action> CODEC = StreamCodec.of((b, v) -> {
-            b.writeBlockPos(v.pos); b.writeVarInt(v.kind); b.writeVarInt(v.index); b.writeVarLong(v.n);
-        }, b -> new Action(b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarLong()));
+            b.writeBlockPos(v.pos); b.writeVarInt(v.kind); b.writeVarInt(v.index); b.writeVarLong(v.n); b.writeLong(v.check);
+        }, b -> new Action(b.readBlockPos(), b.readVarInt(), b.readVarInt(), b.readVarLong(), b.readLong()));
         @Override public Type<Action> type() { return TYPE; }
     }
 

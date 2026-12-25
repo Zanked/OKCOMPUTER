@@ -44,13 +44,19 @@ public final class VendServer {
         int result = VendNet.R_NONE;
         long arg = 0;
         List<VendingBlockEntity.Offer> offers = be.offers();
+        boolean aimed = a.kind() == VendNet.BUY_CASH || a.kind() == VendNet.BUY_CARD || a.kind() == VendNet.REMOVE || a.kind() == VendNet.PRICE;
+        if (aimed && a.check() != 0 && (a.index() < 0 || a.index() >= offers.size() || VendNet.check(offers.get(a.index()).stack(), offers.get(a.index()).price()) != a.check())) {
+            send(p, be, VendNet.R_CHANGED, 0);                                   // витрину поменяли, пока игрок смотрел: не тот товар и не та цена
+            return;
+        }
         switch (a.kind()) {
             case VendNet.BUY_CASH, VendNet.BUY_CARD -> {
                 if (a.index() < 0 || a.index() >= offers.size()) break;
                 VendingBlockEntity.Offer o = offers.get(a.index());
                 int qty = (int) Math.max(1, Math.min(VendNet.MAX_QTY, a.n()));
                 long total = o.price() * qty;                                // цена <= $1 000 000, qty <= 16: без переполнения
-                String what = o.stack().getHoverName().getString() + (qty * o.stack().getCount() > 1 ? " \u00d7" + qty * o.stack().getCount() : "");
+                String many = qty * o.stack().getCount() > 1 ? " \u00d7" + qty * o.stack().getCount() : "";
+                String what = Bank.cut(o.stack().getHoverName().getString(), Bank.NOTE_MAX - many.length()) + many;
                 Bank bank = Bank.get(p.server);
                 if (a.kind() == VendNet.BUY_CARD) {
                     if (!ownCard(p)) { result = VendNet.R_NO_CARD; break; }
@@ -105,7 +111,7 @@ public final class VendServer {
         // перед лотком; если там стоит блок — у самой заслонки, как раньше
         BlockPos front = pos.relative(f);
         double z = level.getBlockState(front).getCollisionShape(level, front).isEmpty() ? -2.6 : 1.6;
-        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(11.6 / 16, 3.2 / 16, z / 16, f));
+        Vec3 at = Vec3.atLowerCornerOf(pos).add(AtmGeo.rotatePoint(2.2 / 16, 4 / 16.0, z / 16, f));
         long left = (long) proto.getCount() * qty;
         int max = Math.max(1, proto.getMaxStackSize());
         List<ItemStack> out = new ArrayList<>();

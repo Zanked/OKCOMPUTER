@@ -17,8 +17,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Торговый автомат в два блока высотой, во всю ширину. ПКМ открывает витрину; товары и цены настраивают админы. */
 public class VendingBlock extends TallBlock implements net.minecraft.world.level.block.EntityBlock {
     public static final MapCodec<VendingBlock> CODEC = simpleCodec(VendingBlock::new);
-    private static final VoxelShape LOWER_NORTH = Block.box(-4, 0, 0.8, 20, 16, 15);
-    private static final VoxelShape UPPER_NORTH = LOWER_NORTH;
+    private static final VoxelShape LOWER_NORTH = Block.box(-3.5, 0, 1.6, 19.5, 16, 15);
+    private static final VoxelShape UPPER_NORTH = Block.box(-3.5, 0, 1.6, 19.5, 15, 15);
 
     public VendingBlock(Properties props) {
         super(props);

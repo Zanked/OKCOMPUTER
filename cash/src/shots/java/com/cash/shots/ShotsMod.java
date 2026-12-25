@@ -332,6 +332,9 @@ public class ShotsMod {
             fxCall("cardIn", new Class[]{BlockPos.class, ItemStack.class}, atm(1), new ItemStack(Cash.CARD_CLASSIC.get()));
         });
         view("fx_card", -8 + 0.35, -3.85, 172, 36, 0.8);
+        step("fx", () -> fxCall("eject", new Class[]{}));
+        wait(0.55, () -> shot("fx_card_out"));
+        wait(0.8, () -> {});
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_20.get()), new ItemStack(Cash.BILL_50.get()), new ItemStack(Cash.BILL_100.get()))));
         wait(0.9, () -> shot("fx_cash"));
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_5.get()))));

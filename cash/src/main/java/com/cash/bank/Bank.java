@@ -23,13 +23,14 @@ public final class Bank extends SavedData {
 
     /** Операция в истории счёта. kind — K_*, time — время мира (getDayTime). */
     public record Entry(int kind, long cents, String other, long time) {}
-    public static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3, K_PURCHASE = 4, K_SALE = 5;
-    public static final int LOG_MAX = 24;
+    public static final int K_DEPOSIT = 0, K_WITHDRAW = 1, K_SENT = 2, K_RECEIVED = 3, K_PURCHASE = 4, K_SALE = 5, K_TO_SAVINGS = 6, K_FROM_SAVINGS = 7, K_INTEREST = 8;
+    public static final int LOG_MAX = 40;
 
     private static final class Account {
         long cents;
         String pin = "";
         String name = "";
+        long logged;                                                  // сколько операций было всего: номер последней
         final ArrayDeque<Entry> log = new ArrayDeque<>();            // новые первыми
     }
 
@@ -102,8 +103,15 @@ public final class Bank extends SavedData {
     public void log(UUID id, int kind, long cents, String other, long time) {
         Account a = acc(id);
         a.log.addFirst(new Entry(kind, cents, other == null ? "" : cut(other, NOTE_MAX), time));
+        a.logged++;
         while (a.log.size() > LOG_MAX) a.log.removeLast();
         setDirty();
+    }
+
+    /** Номер последней операции счёта: растёт на единицу с каждой записью. */
+    public long logged(UUID id) {
+        Account a = accounts.get(id);
+        return a == null ? 0 : a.logged;
     }
 
     public List<Entry> history(UUID id) {
@@ -152,6 +160,7 @@ public final class Bank extends SavedData {
                 log.add(l);
             }
             t.put("log", log);
+            t.putLong("logged", e.getValue().logged);
             list.add(t);
         }
         tag.put("accounts", list);
@@ -172,6 +181,7 @@ public final class Bank extends SavedData {
                 CompoundTag l = log.getCompound(j);
                 a.log.addLast(new Entry(l.getInt("k"), l.getLong("c"), l.getString("o"), l.getLong("t")));
             }
+            a.logged = Math.max(a.log.size(), t.getLong("logged"));
             b.accounts.put(NbtUtils.loadUUID(t.get("id")), a);
         }
         return b;

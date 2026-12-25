@@ -313,15 +313,29 @@ public class ShotsMod {
         wait(0.6, () -> shot("atm_aside"));
         tap(120, 156, null);
         until("closed by the button", () -> mc.screen == null, 10, () -> LOG.info("SHOTS the exit button works from aside"));
+        // сзади и точно сбоку банкомат не открывается
+        for (int side = 0; side < 2; side++) {
+            int k = side;
+            server("behind", (lv, p) -> { if (k == 0) p.teleportTo(lv, atm(2).getX() + 0.5, o.getY(), atm(2).getZ() - 1.2, 0, 20); else p.teleportTo(lv, atm(0).getX() - 1.0, o.getY(), atm(0).getZ() + 0.6, 270, 20); });
+            wait(0.5, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(atm(k == 0 ? 2 : 0)), Direction.NORTH, atm(k == 0 ? 2 : 0), false)));
+            wait(0.8, () -> { LOG.info("SHOTS behind {} opens {} (expect false)", k, mc.screen != null); if (k == 0) shot("atm_behind"); if (mc.screen != null) mc.setScreen(null); });
+        }
+        server("long note", (lv, p) -> {
+            Bank b = Bank.get(lv.getServer());
+            b.log(p.getUUID(), Bank.K_PURCHASE, 5, "Очень длинное название предмета из какого-нибудь мода", 0);
+            var buf = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.buffer());
+            AtmNet.History.CODEC.encode(buf, new AtmNet.History(java.util.List.of(new Bank.Entry(4, 5, "x".repeat(60), 0))));
+            LOG.info("SHOTS long note is {} letters, old one is sent as {}", b.history(p.getUUID()).get(0).other().length(), AtmNet.History.CODEC.decode(buf).entries().get(0).other().length());
+        });
         // карта и деньги в самом банкомате, вид сверху-сбоку
         step("fx", () -> {
             fxCall("cardIn", new Class[]{BlockPos.class, ItemStack.class}, atm(1), new ItemStack(Cash.CARD_CLASSIC.get()));
         });
-        view("fx_card", -8, -3.9, 180, 52, 0.8);
+        view("fx_card", -8 + 0.35, -3.85, 172, 36, 0.8);
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_20.get()), new ItemStack(Cash.BILL_50.get()), new ItemStack(Cash.BILL_100.get()))));
         wait(0.9, () -> shot("fx_cash"));
         step("fx", () -> fxCall("cash", new Class[]{BlockPos.class, java.util.List.class}, atm(1), java.util.List.of(new ItemStack(Cash.BILL_5.get()))));
-        view("fx_cash1", -8 - 0.5, -4.0, 212, 58, 0.5);
+        view("fx_cash1", -8 - 0.55, -3.9, 210, 32, 0.5);
         step("fx", () -> fxCall("eject", new Class[]{}));
     }
 
@@ -385,6 +399,14 @@ public class ShotsMod {
         step("buy", () -> PacketDistributor.sendToServer(new VendNet.Action(vend(3), VendNet.BUY_CASH, 1, 1)));
         wait(0.6, () -> shot("vend_bought"));
         step("x", () -> mc.setScreen(null));
+        server("other price", (lv, p) -> {
+            long had = com.cash.bank.AtmServer.wallet(p);
+            var v = ((VendingBlockEntity) lv.getBlockEntity(vend(3))).offers().get(4);
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 4, 1, VendNet.check(v.stack(), v.price() - 1)));
+            long same = com.cash.bank.AtmServer.wallet(p);
+            com.cash.bank.VendServer.handle(p, new VendNet.Action(vend(3), VendNet.BUY_CASH, 4, 1, VendNet.check(v.stack(), v.price())));
+            LOG.info("SHOTS old price takes {} (expect 0), right one {} of {}", had - same, same - com.cash.bank.AtmServer.wallet(p), v.price());
+        });
         for (int i = 0; i < 4; i++) {
             int k = i;
             int[] what = {2, 4, 6, 9};

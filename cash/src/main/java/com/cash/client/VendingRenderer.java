@@ -39,14 +39,14 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         pose.mulPose(Axis.YP.rotationDegrees(-state.getValue(VendingBlock.FACING).toYRot()));
         for (VendFx.Fall f : all) {
             if (!f.pos().equals(be.getBlockPos())) continue;
-            // на полке шесть мест, товары меню идут по четыре в ряд — падают со средних
-            float x = -12.75F + (f.index() & 3) * 5.5F, top = 15F + (3 - Math.min(3, f.index() >> 2)) * 11.6F + 3F;
+            // на полке четыре места, и товары меню идут по четыре в ряд: сверху вниз, как на витрине
+            float x = -15.8F + (f.index() & 3) * 6.7F, top = 13F + (3 - Math.min(3, f.index() >> 2)) * 11F + 4F;
             for (int i = 0; i < f.count(); i++) {
                 float t = (VendFx.since(f) - i * VendFx.GAP) / VendFx.FALL;
                 if (t <= 0 || t >= 1) continue;
-                float y = top + (9F - top) * t * t;
+                float y = top + (14.4F - top) * t * t;
                 pose.pushPose();
-                pose.translate((x + i % 2 * 0.8F) * U, y * U, 11F * U);
+                pose.translate((x + i % 2 * 0.8F) * U, y * U, 10F * U);
                 pose.mulPose(Axis.ZP.rotationDegrees(t * 90F + i * 30F));
                 pose.scale(0.15F, 0.15F, 0.08F);
                 items.renderStatic(f.stack(), ItemDisplayContext.FIXED, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, pose, buffers, be.getLevel(), i);

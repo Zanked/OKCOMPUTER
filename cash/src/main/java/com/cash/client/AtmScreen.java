@@ -31,18 +31,18 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Банкомат. Это не окно: камера наезжает на стекло (см. {@link AtmCamera}), а интерфейс рисуется в буфер {@link AtmLayer},
  * который {@link AtmRenderer} натягивает на экран модели в мире. Мышь проецируется на стекло ({@link AtmView}),
- * курсор рисуется прямо на экране. Вид — как у компьютеров мода: светлая шапка с грушей, крупные цветные кнопки, спокойный фон.
+ * курсор рисуется прямо на экране. Вид — как у компьютеров мода: светлая шапка со знаком банка, крупные цветные кнопки, спокойный фон.
  */
 public class AtmScreen extends Screen {
     private static final int W = AtmLayer.W, H = AtmLayer.H;
     private static final int BG = 0xFFFAF3E0, INK = 0xFF422E24, SUB = 0xFF8A7050, LINE = 0xFFDCC79C, KEY = 0xFFF2E6C8, KEY_HV = 0xFFEADAB2,
             KEY_DN = 0xFFDCC896, KEY_LIP = 0xFFD0B98A, BAR = 0xFFECDEBE, WHITE = 0xFFFFFBF0, GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F;
     /** Главный цвет — как подсветка корпуса: кремовый, медовый, небесный, сакура, мятный. */
-    private static final int[] ACCENT = {0xFFC4563E, 0xFFD66832, 0xFF3A6EAA, 0xFFBE3E52, 0xFFCE4A42};
-    private static final int[] DEPOSIT_C = {0xFF5C94AE, 0xFF5C94AE, 0xFF4E9A78, 0xFF5C94AE, 0xFF4E9A86};
+    private static final int[] ACCENT = {0xFFC4604C, 0xFFBE6636, 0xFF4675A8, 0xFFB94F60, 0xFF3F8676};
+    private static final int[] DEPOSIT_C = {0xFF5C94AE, 0xFF5C94AE, 0xFF4E9A78, 0xFF5C94AE, 0xFF5C94AE};
     private static final int SEND_C = 0xFFD99A34;
     /** Карты: обычная, золотая, чёрная, розовая. */
-    private static final int[] CARD_C = {0xFF609ED6, 0xFFF0BC50, 0xFF403636, 0xFFEE92A2};
+    private static final int[] CARD_C = {0xFF6AA2D6, 0xFFEEBE5C, 0xFF484454, 0xFFEE9CAE};
     private static final int BARS = 9;
     private static final long[] QUICK = {20, 50, 100, 500};
     private static final long MAX_WITHDRAW = 10_000, MAX_SEND = 100_000;          // в долларах, как на сервере
@@ -436,28 +436,28 @@ public class AtmScreen extends Screen {
         int a = (int) (alpha * 255) << 24;
         g.pose().pushPose();
         g.pose().translate(0, 0, 450);
-        pear(g, W / 2 - 10, 52, 4, (acc & 0xFFFFFF) | a, 0x60904E | a);
+        coin(g, W / 2 - 18, 46, 4, a);
         txt(g, tr("gui.cash.bank"), W / 2F, 90, (INK & 0xFFFFFF) | a, 1.5F, 1, 220);
         long t = (Util.getMillis() / 220) % 4;
         for (int i = 0; i < 3; i++) g.fill(W / 2 - 10 + i * 8, 112, W / 2 - 6 + i * 8, 116, ((i < t ? acc : LINE) & 0xFFFFFF) | a);
         g.pose().popPose();
     }
 
-    private static final String[] PEAR = {"...o.", "..o..", ".##..", ".###.", "#####", "#####", ".###."};
+    private static final String[] COIN = {"..hhhhh..", ".h#####s.", "h####dd#s", "h###ddd#s", "h##dddd#s", "h##ddd##s", "h#d#####s", ".h#####s.", "..sssss.."};
 
-    /** Груша — знак банка, 5x7 клеток по k пикселей. */
-    private static void pear(GuiGraphics g, int x, int y, int k, int body, int leaf) {
-        for (int r = 0; r < PEAR.length; r++)
-            for (int c = 0; c < 5; c++) {
-                char ch = PEAR[r].charAt(c);
-                if (ch != '.') g.fill(x + c * k, y + r * k, x + c * k + k, y + r * k + k, ch == '#' ? body : leaf);
+    /** Знак банка: монета с листком, 9x9 клеток по k пикселей. */
+    static void coin(GuiGraphics g, int x, int y, int k, int alpha) {
+        for (int r = 0; r < 9; r++)
+            for (int c = 0; c < 9; c++) {
+                char ch = COIN[r].charAt(c);
+                if (ch != '.') g.fill(x + c * k, y + r * k, x + c * k + k, y + r * k + k, alpha | (ch == 'h' ? 0xFFE9A8 : ch == 's' ? 0xBB9A4F : ch == 'd' ? 0x987D40 : 0xF6CA68));
             }
     }
 
     private void statusBar(GuiGraphics g) {
         g.fill(0, 0, W, 16, BAR);
         g.fill(0, 16, W, 17, LINE);
-        pear(g, 10, 4, 1, acc, 0xFF60904E);
+        coin(g, 8, 4, 1, 0xFF000000);
         boolean in = st.status() == AtmNet.OK;
         txt(g, tr("gui.cash.bank"), 20, 5, INK, 1, 0, in ? 100 : W - 62);
         for (int i = 0; i < 3; i++) g.fill(W - 14 - i * 7, 6, W - 10 - i * 7, 10, i == 0 ? acc : KEY_DN);
@@ -810,7 +810,7 @@ public class AtmScreen extends Screen {
         if (alpha <= 4) return;
         int a = alpha << 24, sy = y + Math.max(2, h / 6), sh = Math.max(2, h / 6);
         rr(g, x, y, w, h, h > 24 ? 4 : 2, a | (color & 0xFFFFFF));
-        g.fill(x, sy, x + w, sy + sh, a | ((color & 0xFFFFFF) == 0x403636 ? 0x6E5E5A : INK & 0xFFFFFF));
+        g.fill(x, sy, x + w, sy + sh, a | ((color & 0xFFFFFF) == 0x484454 ? 0x74707E : INK & 0xFFFFFF));
         int cw = Math.max(4, w / 6), ch = Math.max(3, h / 6), cy = y + h * 6 / 11;
         g.fill(x + w / 8, cy, x + w / 8 + cw, cy + ch, a | 0xECBE58);
         g.fill(x + w - w / 8 - w / 4, cy + ch - 1, x + w - w / 8, cy + ch, a | 0xFFFFFF);
@@ -931,13 +931,15 @@ public class AtmScreen extends Screen {
 
     /**
      * Текст, который всегда влезает: крупный кегль уменьшается шагами по 0.5 (пиксели остаются чёткими), а если и в
-     * кегле 1 не влезает — обрезается многоточием. align: 0 — слева, 1 — по центру, 2 — справа от x.
+     * кегле 1 не влезает — чуть сжимается и только потом обрезается многоточием. align: 0 — слева, 1 — по центру, 2 — справа от x.
      */
     private void txt(GuiGraphics g, String s, float x, float y, int color, float scale, int align, int maxW) {
         if (s == null || s.isEmpty()) return;
         float sc = scale;
         while (sc > 1 && font.width(s) * sc > maxW) sc -= 0.5F;
-        if (font.width(s) * sc > maxW) s = ellipsize(s, (int) (maxW / sc));
+        float w0 = font.width(s) * sc;                                        // чуть длиннее места — сжимается, и только потом многоточие
+        if (w0 > maxW) sc *= Math.max(0.72F, maxW / w0);
+        if (font.width(s) * sc > maxW + 0.5F) s = ellipsize(s, (int) (maxW / sc));
         float w = font.width(s) * sc;
         float dx = align == 0 ? x : align == 1 ? x - w / 2 : x - w;
         dx = Math.round(dx * 2) / 2F;

@@ -24,14 +24,14 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Витрина торгового автомата: слева сетка товаров, справа выбранный товар, количество, итог и оплата картой или
  * наличными. Админы включают «Настройку»: «+ Из руки» добавляет любой предмет, цену можно вписать до цента.
- * Вид как у банкомата: светлая шапка с грушей, рамка цвета автомата; любой текст ужимается или обрезается многоточием и не вылезает за рамки.
+ * Вид как у банкомата: светлая шапка со знаком банка, рамка цвета автомата; любой текст ужимается или обрезается многоточием и не вылезает за рамки.
  */
 public class VendingScreen extends Screen {
     private static final int W = 300, H = 200;
     private static final int BG = 0xFFFAF3E0, INK = 0xFF422E24, SUB = 0xFF8A7050, LINE = 0xFFDCC79C, KEY = 0xFFF2E6C8, KEY_HV = 0xFFEADAB2,
             KEY_LIP = 0xFFD0B98A, HEAD = 0xFFECDEBE, WHITE = 0xFFFFFBF0, GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F;
     /** Белый, жёлтый, синий, красный и мятный автоматы. */
-    private static final int[] ACCENT = {0xFFC4563E, 0xFFD6892E, 0xFF4A7FB4, 0xFFC23F38, 0xFF3F9484};
+    private static final int[] ACCENT = {0xFFC4604C, 0xFFBE6636, 0xFF4675A8, 0xFFB04A4A, 0xFF3F8676};
     private static final int COLS = 4, TW = 40, TH = 46, GAP = 4;
 
     private record Hit(int x, int y, int w, int h, Runnable act, boolean on) {}
@@ -78,6 +78,7 @@ public class VendingScreen extends Screen {
         if (s.result() == VendNet.R_ADDED && n > before) select(n - 1);
         else if (sel >= n) select(Math.max(0, n - 1));
         else if (s.result() == VendNet.R_PRICE) loadPrice();
+        else if (s.result() == VendNet.R_CHANGED || s.result() == VendNet.R_REMOVED) select(sel);
         switch (s.result()) {
             case VendNet.R_BOUGHT -> say(tr("gui.cash.v_bought", MoneyItem.usd(s.arg())), true);
             case VendNet.R_NO_FUNDS -> say(tr("gui.cash.r_no_funds"), false);
@@ -87,6 +88,7 @@ public class VendingScreen extends Screen {
             case VendNet.R_PRICE -> say(tr("gui.cash.v_price", MoneyItem.usd(s.arg())), true);
             case VendNet.R_FULL -> say(tr("gui.cash.v_full", 12), false);
             case VendNet.R_EMPTY_HAND -> say(tr("gui.cash.v_empty_hand"), false);
+            case VendNet.R_CHANGED -> say(tr("gui.cash.v_changed"), false);
             case VendNet.R_DENIED -> { say(tr("gui.cash.v_denied"), false); edit = false; }
             default -> { }
         }
@@ -100,7 +102,7 @@ public class VendingScreen extends Screen {
     }
 
     private void send(int kind, int index, long n) {
-        PacketDistributor.sendToServer(new VendNet.Action(pos, kind, index, n));
+        PacketDistributor.sendToServer(new VendNet.Action(pos, kind, index, n, index >= 0 && index < st.items().size() ? VendNet.check(st.items().get(index), st.prices().get(index)) : 0));
     }
 
     private void select(int i) {
@@ -224,21 +226,16 @@ public class VendingScreen extends Screen {
         if (!hover.isEmpty()) g.renderTooltip(font, hover, mouseX, mouseY);
     }
 
-    private static final String[] PEAR = {"...o.", "..o..", ".##..", ".###.", "#####", "#####", ".###."};
 
     private void header(GuiGraphics g) {
         rr(g, x0, y0, W, 20, 5, HEAD);
         g.fill(x0, y0 + 10, x0 + W, y0 + 28, HEAD);
-        for (int r = 0; r < PEAR.length; r++)
-            for (int c = 0; c < 5; c++) {
-                char ch = PEAR[r].charAt(c);
-                if (ch != '.') g.fill(x0 + 10 + c * 2, y0 + 7 + r * 2, x0 + 12 + c * 2, y0 + 9 + r * 2, ch == '#' ? acc : 0xFF60904E);
-            }
+        AtmScreen.coin(g, x0 + 9, y0 + 5, 2, 0xFF000000);
         String cash = tr("gui.cash.v_cash", MoneyItem.usd(st.wallet()));
         String card = st.balance() >= 0 ? tr("gui.cash.v_card", MoneyItem.usd(st.balance())) : tr("gui.cash.v_no_card_short");
         int rw = Math.max(font.width(cash), font.width(card));
         rw = Math.min(rw, 130);
-        txt(g, tr("gui.cash.vending"), x0 + 25, y0 + 10, INK, 0, W - 45 - rw);
+        txt(g, tr("gui.cash.vending"), x0 + 32, y0 + 10, INK, 0, W - 52 - rw);
         txt(g, cash, x0 + W - 10, y0 + 6, INK, 2, 130);
         txt(g, card, x0 + W - 10, y0 + 16, SUB, 2, 130);
         g.fill(x0, y0 + 28, x0 + W, y0 + 29, LINE);
@@ -262,10 +259,9 @@ public class VendingScreen extends Screen {
                 rr(g, x, y + 1, TW, TH, 4, KEY_LIP);
                 rr(g, x, y, TW, TH, 4, hv ? KEY_HV : KEY);
             }
-            g.renderItem(s, x + 12, y + 5);
-            g.renderItemDecorations(font, s, x + 12, y + 5);
-            price(g, st.prices().get(i), x + TW / 2, y + 26, TW - 4);
-            txt(g, s.getHoverName().getString(), x + TW / 2, y + 36, SUB, 1, TW - 4);
+            g.renderItem(s, x + 12, y + 8);                                      // название — справа и в подсказке: в ячейку оно не влезает
+            g.renderItemDecorations(font, s, x + 12, y + 8);
+            price(g, st.prices().get(i), x + TW / 2, y + 32, TW - 4);
             final int k = i;
             hit(x, y, TW, TH, () -> { click(1.4F); select(k); }, true);
             if (edit) {                                                          // крестик: убрать товар
@@ -415,13 +411,21 @@ public class VendingScreen extends Screen {
         rr(g, x + 1, y + 1, w - 2, h - 2, 3, WHITE);
     }
 
-    /** Текст в одну строку, который всегда влезает: длинное обрезается многоточием. align 0 — слева, 1 — центр, 2 — справа. */
+    /** Текст в одну строку, который всегда влезает: длинное чуть сжимается, а совсем длинное обрезается многоточием. align 0 — слева, 1 — центр, 2 — справа. */
     private void txt(GuiGraphics g, String s, int x, int y, int color, int align, int maxW) {
         if (s == null || s.isEmpty()) return;
-        s = ellipsize(s, maxW);
-        int w = font.width(s);
-        int dx = align == 0 ? x : align == 1 ? x - w / 2 : x - w;
-        g.drawString(font, s, dx, y, color, false);
+        float k = Math.min(1F, Math.max(0.75F, maxW / (float) font.width(s)));   // чуть длиннее места — сжимается, и только потом многоточие
+        if (k < 1) s = ellipsize(s, (int) Math.ceil(maxW / k));
+        float w = font.width(s) * k;
+        if (k == 1) {
+            g.drawString(font, s, align == 0 ? x : align == 1 ? x - (int) w / 2 : x - (int) w, y, color, false);
+            return;
+        }
+        g.pose().pushPose();
+        g.pose().translate(align == 0 ? x : align == 1 ? x - w / 2 : x - w, y + (1 - k) * 4F, 0);
+        g.pose().scale(k, k, 1);
+        g.drawString(font, s, 0, 0, color, false);
+        g.pose().popPose();
     }
 
     /** Перенос по словам по центру, не больше maxLines строк (последняя — с многоточием). Возвращает число строк. */

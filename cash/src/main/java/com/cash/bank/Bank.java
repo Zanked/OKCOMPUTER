@@ -88,9 +88,20 @@ public final class Bank extends SavedData {
         }
     }
 
+    /** Самая длинная подпись операции: длиннее пакет истории не пропускает. */
+    public static final int NOTE_MAX = 32;
+
+    /** Обрезает строку до max знаков, не разрывая составные символы. */
+    public static String cut(String s, int max) {
+        if (s.length() <= max) return s;
+        int n = Math.max(0, max - 3);
+        if (n > 0 && Character.isHighSurrogate(s.charAt(n - 1))) n--;
+        return s.substring(0, n).stripTrailing() + "...";
+    }
+
     public void log(UUID id, int kind, long cents, String other, long time) {
         Account a = acc(id);
-        a.log.addFirst(new Entry(kind, cents, other == null ? "" : other, time));
+        a.log.addFirst(new Entry(kind, cents, other == null ? "" : cut(other, NOTE_MAX), time));
         while (a.log.size() > LOG_MAX) a.log.removeLast();
         setDirty();
     }

@@ -61,7 +61,7 @@ SGB,SIN=(250,243,224),(62,58,74)
 def idle4(ac,f):
     """Экран в покое, 128x96: шапка с грушей и карта, которая уходит в щель. Кадры f = 0..5."""
     im,d,u=canvas(128,96,SGB);L_=FL
-    d.rectangle((0,0,127,12),fill=L_((236,222,190)));d.rectangle((0,13,127,13),fill=L_((214,194,154)));im.alpha_composite(coin_im(9),(3,2));d.rectangle((15,5,56,6),fill=L_((176,150,110)));d.rectangle((15,8,40,8),fill=L_((200,178,138)))
+    d.rectangle((0,0,127,12),fill=L_((236,222,190)));d.rectangle((0,13,127,13),fill=L_((214,194,154)));d.rectangle((5,5,46,6),fill=L_((176,150,110)));d.rectangle((5,8,30,8),fill=L_((200,178,138)))
     for i in range(3):d.rectangle((127-9-i*6,6,127-7-i*6,8),fill=L_(ac if i==0 else (200,178,138)))
     y=(20,22,27,34,41,46)[f];c=64
     d.rectangle((c-20,y,c+19,y+25),fill=L_(ac));d.line((c-20,y,c+19,y),fill=L_(lit(ac,.3)));d.rectangle((c-20,y+4,c+19,y+8),fill=L_(SIN));d.rectangle((c-15,y+13,c-8,y+18),fill=L_((236,190,88)));d.rectangle((c+4,y+17,c+14,y+17),fill=L_((255,248,230)));d.rectangle((c+4,y+20,c+10,y+20),fill=L_(lit(ac,.5)))

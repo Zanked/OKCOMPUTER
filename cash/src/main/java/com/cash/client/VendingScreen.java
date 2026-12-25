@@ -461,7 +461,10 @@ public class VendingScreen extends Screen {
             Offer o = shelf().at(hot);
             if (o == null) lines.add(minecraft.player.getMainHandItem().isEmpty() ? tr("gui.cash.v_empty_hand") : minecraft.player.getMainHandItem().getHoverName().getString());
             else {
-                for (Component c : getTooltipFromItem(minecraft, o.stack())) if (lines.size() < 5 && !c.getString().isBlank()) lines.add(c.getString());
+                for (Component c : getTooltipFromItem(minecraft, o.stack())) {
+                    String t = net.minecraft.ChatFormatting.stripFormatting(c.getString());      // чужие цвета на светлой подписи не видны
+                    if (lines.size() < 5 && t != null && !t.isBlank()) lines.add(t);
+                }
                 if (o.stack().getCount() > 1) lines.add(tr("gui.cash.v_pack", o.stack().getCount()));
                 lines.add(tr("gui.cash.v_each", MoneyItem.usd(o.price())));
             }

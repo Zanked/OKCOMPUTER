@@ -31,7 +31,7 @@ import org.lwjgl.glfw.GLFW;
 /**
  * Банкомат. Это не окно: камера наезжает на стекло (см. {@link AtmCamera}), а интерфейс рисуется в буфер {@link AtmLayer},
  * который {@link AtmRenderer} натягивает на экран модели в мире. Мышь проецируется на стекло ({@link AtmView}),
- * курсор рисуется прямо на экране. Вид — как у компьютеров мода: светлая шапка со знаком банка, крупные цветные кнопки, спокойный фон.
+ * курсор рисуется прямо на экране. Вид — как у компьютеров мода: светлая шапка с названием банка, крупные цветные кнопки, спокойный фон.
  */
 public class AtmScreen extends Screen {
     private static final int W = AtmLayer.W, H = AtmLayer.H;
@@ -436,30 +436,17 @@ public class AtmScreen extends Screen {
         int a = (int) (alpha * 255) << 24;
         g.pose().pushPose();
         g.pose().translate(0, 0, 450);
-        coin(g, W / 2 - 18, 46, 4, a);
-        txt(g, tr("gui.cash.bank"), W / 2F, 90, (INK & 0xFFFFFF) | a, 1.5F, 1, 220);
+        txt(g, tr("gui.cash.bank"), W / 2F, 74, (INK & 0xFFFFFF) | a, 1.5F, 1, 220);
         long t = (Util.getMillis() / 220) % 4;
-        for (int i = 0; i < 3; i++) g.fill(W / 2 - 10 + i * 8, 112, W / 2 - 6 + i * 8, 116, ((i < t ? acc : LINE) & 0xFFFFFF) | a);
+        for (int i = 0; i < 3; i++) g.fill(W / 2 - 10 + i * 8, 97, W / 2 - 6 + i * 8, 101, ((i < t ? acc : LINE) & 0xFFFFFF) | a);
         g.pose().popPose();
-    }
-
-    private static final String[] COIN = {"..hhhhh..", ".h#####s.", "h####dd#s", "h###ddd#s", "h##dddd#s", "h##ddd##s", "h#d#####s", ".h#####s.", "..sssss.."};
-
-    /** Знак банка: монета с листком, 9x9 клеток по k пикселей. */
-    static void coin(GuiGraphics g, int x, int y, int k, int alpha) {
-        for (int r = 0; r < 9; r++)
-            for (int c = 0; c < 9; c++) {
-                char ch = COIN[r].charAt(c);
-                if (ch != '.') g.fill(x + c * k, y + r * k, x + c * k + k, y + r * k + k, alpha | (ch == 'h' ? 0xFFE9A8 : ch == 's' ? 0xBB9A4F : ch == 'd' ? 0x987D40 : 0xF6CA68));
-            }
     }
 
     private void statusBar(GuiGraphics g) {
         g.fill(0, 0, W, 16, BAR);
         g.fill(0, 16, W, 17, LINE);
-        coin(g, 8, 4, 1, 0xFF000000);
         boolean in = st.status() == AtmNet.OK;
-        txt(g, tr("gui.cash.bank"), 20, 5, INK, 1, 0, in ? 100 : W - 62);
+        txt(g, tr("gui.cash.bank"), 10, 5, INK, 1, 0, in ? 110 : W - 52);
         for (int i = 0; i < 3; i++) g.fill(W - 14 - i * 7, 6, W - 10 - i * 7, 10, i == 0 ? acc : KEY_DN);
         if (in) txt(g, st.owner(), W - 34, 5, SUB, 1, 2, W - 160);
     }

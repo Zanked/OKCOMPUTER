@@ -57,7 +57,6 @@ def atm(k='sky',scr=None):
     w,h=48,126;ar=Image.new('L',(w,h),0);Q=[((z+12)*2,(62.6-y)*2) for z,y in PR];ImageDraw.Draw(ar).polygon(Q,fill=255);mk=np.asarray(ar)>0;e1=nd.binary_erosion(mk,iterations=5);e2=nd.binary_erosion(e1);e3=nd.binary_erosion(e2)
     q=Pt(w,h,c,5);A_=np.asarray(q.im).copy();A_[e1&~e2]=FL(tn(c,.76));A_[e2&~e3]=FL(lit(c,.5));im=Image.fromarray(A_);d=ImageDraw.Draw(im)
     for y in range(5):d.line((12,96+y*3,32,96+y*3),fill=FL(tn(c,.62)));d.line((12,97+y*3,32,97+y*3),fill=FL(lit(c,.4)))
-    im.alpha_composite(coin_im(20),(11,28))
     uv=lambda z,y:((z+12)/24,(62.6-y)/63)
     T_=mat(WH,.21,0,.3,0,texture(im))
     for s in(-1,1):
@@ -129,9 +128,9 @@ def vend(k='sky'):
     for y in range(4):p.R(10,98+y*3,w-11,98+y*3,tn(c,.62));p.R(10,99+y*3,w-11,99+y*3,lit(c,.4))
     for s in(-1,1):
         im=p.im if s<0 else p.im.transpose(0);v=[(s*X,Y0_,ZB),(s*X,Y0_,Z1-q),(s*X,Y1_-1.5,Z1-q),(s*X,Y1_-1.5,ZB)];paint(m,v if s<0 else [v[1],v[0],v[3],v[2]],im)
-    p=Pt(int(X*4),int((Y1_-Y0_)*2),c,7);p.groove(5,5,85,108);p.R(14,20,77,60,tn(c,.92))
+    p=Pt(int(X*4),int((Y1_-1.5-Y0_)*2),c,7);p.groove(5,5,85,108);p.R(14,20,77,60,tn(c,.92))
     for i in range(11):p.R(18,24+i*3,73,24+i*3,tn(c,.6));p.R(18,25+i*3,73,25+i*3,lit(c,.4))
-    paint(m,[(X,Y0_,ZB),(-X,Y0_,ZB),(-X,Y1_,ZB),(X,Y1_,ZB)],p.im)
+    paint(m,[(X,Y0_,ZB),(-X,Y0_,ZB),(-X,Y1_-1.5,ZB),(X,Y1_-1.5,ZB)],p.im);m.quad((X,Y1_-1.5,ZB),(-X,Y1_-1.5,ZB),(-X+1.6,Y1_,ZB),(X-1.6,Y1_,ZB),Z_(lit(c,.3)))   # по скосу крыши, без уголков наружу
     # лицо одной гранью: окно и лоток вырезаны
     xa,xb=-X+q,X-q;w,h=int(round((xb-xa)*2)),int(round((Y1_-1.5-Y0_)*2));GX=lambda x:int(round((x-xa)*2));GY=lambda y:int(round((Y1_-1.5-y)*2));p=Pt(w,h,c,3);d=p.d;p.edge(-1,0,w,h-1,c)
     x0,x1,y0,y1=GX(WX0),GX(WX1),GY(WY_1),GY(WY_0);d.polygon([(x0-1,y0-3),(x1,y0-3),(x1+2,y0-1),(x1+2,y1),(x1,y1+2),(x0-1,y1+2),(x0-3,y1),(x0-3,y0-1)],fill=FL(K));d.line((x0-1,y1+3,x1,y1+3),fill=FL(lit(c,.5)));d.line((x0-1,y0-3,x1,y0-3),fill=FL(tn(K,.7)))
@@ -157,7 +156,7 @@ def vend(k='sky'):
     for i in range(3):p.R(6+i,10+i,10-i,10+i,g)                                                     # стрелка: ждёт, пока выберут
     for r in range(3):
         for i in range(2):X_,Y_=3+i*6,23+r*6;p.R(X_,Y_,X_+4,Y_+4,(214,218,228));p.R(X_,Y_,X_+4,Y_,(244,246,250));p.R(X_,Y_+4,X_+4,Y_+4,(142,148,166))
-    p.R(3,43,13,47,(176,182,196));p.R(3,43,13,43,(222,226,236));p.R(5,45,11,45,(30,30,40));p.R(3,51,9,59,(176,182,196));p.R(3,51,9,51,(222,226,236));p.R(6,53,6,57,(30,30,40));p.R(11,52,13,54,(236,196,96));p.R(11,57,13,58,(226,104,92))
+    p.R(3,43,13,47,(176,182,196));p.R(3,43,13,43,(222,226,236));p.R(4,45,12,45,(30,30,40));p.R(3,51,9,59,(176,182,196));p.R(3,51,9,51,(222,226,236));p.R(6,53,6,57,(30,30,40));p.R(11,52,13,54,(236,196,96));p.R(11,57,13,58,(226,104,92))
     P2=p.im.resize((34,132),0);d2=ImageDraw.Draw(P2);DG=glyphs()                                     # на клавишах: минус, плюс и сколько штук сразу
     for i,s in enumerate(('-','+','1','4','8','16')):
         w=sum(len(DG[ch][0])+1 for ch in s)-1;X_=6+i%2*12+5-(w+1)//2;Y_=46+i//2*12+(2 if s not in '-+' else 2)

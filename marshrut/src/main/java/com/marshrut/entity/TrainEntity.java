@@ -175,6 +175,15 @@ public final class TrainEntity extends BusEntity {
 
     @Override public boolean ready() { return super.ready() && (!isTail() || lead() instanceof TrainEntity t && t != this && t.ready()); }
 
+    /** Вагоны проявляются и исчезают вместе. */
+    @Override
+    protected void sameAlpha() {
+        if (isTail() && lead() instanceof TrainEntity t && t != this && t.ready()) {
+            alpha = t.alpha;
+            alphaO = t.alphaO;
+        }
+    }
+
     @Override protected double clientS(double own) { return isTail() && lead() instanceof TrainEntity t && t != this ? t.cs - GAP : own; }
 
     @Override

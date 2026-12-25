@@ -356,12 +356,20 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         if (sp == 0 && Math.abs(real - cs) < 0.004) cs = real;
         cs = clientS(cs);
         place(cs);
+        if (Math.abs(cs - cso) > 3) {                                    // чанк прогрузился позже машины: не скользить, а сразу стоять где надо и мягко проявиться
+            cso = cs;
+            setOldPosAndRot();
+            if (getPassengers().isEmpty()) alpha = alphaO = 0;
+        }
+        sameAlpha();
         door = Mth.clamp(door + (doorsOpen() ? 0.075F : -0.075F), 0, 1);
         Vec3 a = track.at(cs + 2.5).subtract(track.at(cs)), f = track.pose(cs).forward();
         double l = Math.hypot(a.x, a.z);
         float want = l < 1e-4 ? 0 : (float) Mth.clamp(Math.toDegrees(Math.asin(Mth.clamp((f.x * a.z - f.z * a.x) / l, -1, 1))), -32, 32);
         turn += (want - turn) * 0.3F;
     }
+
+    protected void sameAlpha() {}
 
     /** Хвост поезда берёт путь у головы, чтобы вагоны не расходились. */
     protected double clientS(double own) { return own; }

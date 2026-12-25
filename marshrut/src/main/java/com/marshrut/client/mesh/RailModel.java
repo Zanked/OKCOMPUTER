@@ -99,7 +99,7 @@ public record RailModel() implements IUnbakedGeometry<RailModel> {
 
         /** Полоса вдоль куска между двумя линиями: поперёк o0…o1 на высоте y0…y1. Режется по границам участка мира. */
         private void strip(List<BakedQuad> out, BlockAndTintGetter lv, BlockPos pos, RailPiece p, double o0, double y0, double o1, double y1, float[] u) {
-            List<Vert> v = new ArrayList<>(List.of(vert(p, false, o0, y0, u[0], p.v0), vert(p, true, o0, y0, u[0], p.v1), vert(p, true, o1, y1, u[1], p.v1), vert(p, false, o1, y1, u[1], p.v0)));
+            List<Vert> v = new ArrayList<>(List.of(vert(p, false, o0, y0, u[0], p.v0), vert(p, false, o1, y1, u[1], p.v0), vert(p, true, o1, y1, u[1], p.v1), vert(p, true, o0, y0, u[0], p.v1)));
             int bx = pos.getX() & ~15, bz = pos.getZ() & ~15;
             v = clip(clip(clip(clip(v, 1, 0, -bx), -1, 0, bx + 16), 0, 1, -bz), 0, -1, bz + 16);
             for (int i = 1; i + 1 < v.size(); i += 2) quad(out, lv, pos, v.get(0), v.get(i), v.get(i + 1), v.get(Math.min(i + 2, v.size() - 1)));

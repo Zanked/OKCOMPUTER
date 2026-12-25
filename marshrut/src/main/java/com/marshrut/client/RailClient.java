@@ -44,7 +44,7 @@ public final class RailClient {
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.player == null || !held() || RideCam.active()) {
+        if (mc.level == null || mc.player == null || !held() || RideCam.active() || mc.screen != null) {
             plan = null;
             node = null;
             last = null;
@@ -52,7 +52,7 @@ public final class RailClient {
         }
         Rails.Start s = Rails.start(mc.player);
         BlockHitResult hit = mc.hitResult instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && !(mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof TallBlock) ? h : null;
-        if (hit == null && s != null && mc.player.pick(RailItem.FAR, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK) hit = h;   // путь видно и дальше вытянутой руки
+        if (hit == null && s != null && mc.player.pick(RailItem.FAR, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && !(mc.level.getBlockState(h.getBlockPos()).getBlock() instanceof TallBlock)) hit = h;   // путь видно и дальше вытянутой руки
         Object now = java.util.Arrays.asList(s, hit == null ? null : hit.getBlockPos(), hit == null ? null : hit.getDirection(), mc.player.getDirection(), mc.level.getGameTime() / 10);
         if (now.equals(last)) return;
         last = now;

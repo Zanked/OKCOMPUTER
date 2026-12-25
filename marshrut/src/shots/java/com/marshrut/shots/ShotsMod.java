@@ -348,7 +348,8 @@ public class ShotsMod {
     /** Клик по точке окна мода в его собственных координатах. */
     private void ui(int x, int y) {
         try {
-            var c = mc.screen.getClass().getSuperclass();
+            Class<?> c = mc.screen.getClass();
+            while (!c.getSimpleName().equals("UiScreen")) c = c.getSuperclass();
             double[] v = new double[3];
             String[] f = {"ox", "oy", "k"};
             for (int i = 0; i < 3; i++) {
@@ -539,10 +540,10 @@ public class ShotsMod {
         // укладка: подсказки «мешает», «слишком круто», потом весь путь
         step("tag", () -> { });
         rail(new int[]{-30, 0, 20, -90}, true);
-        server("bad", (lv, p) -> { w.set(-8, 0, 20, Blocks.BRICKS); w.set(-7, 1, 22, Blocks.STONE); });
-        server("bad look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 6.0, w.o.getY() + 1, w.o.getZ() + 14.5, -40, 26));
+        server("bad", (lv, p) -> { w.set(-10, 0, 20, Blocks.BRICKS); w.set(-13, 2, 19, Blocks.STONE); });
+        server("bad look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 15.0, w.o.getY() + 1, w.o.getZ() + 14.5, -46, 16));
         wait(2.6, () -> shot("lay_blocked"));
-        server("bad off", (lv, p) -> { w.set(-8, 0, 20, Blocks.AIR); w.set(-7, 1, 22, Blocks.AIR); });
+        server("bad off", (lv, p) -> { w.set(-10, 0, 20, Blocks.AIR); w.set(-13, 2, 19, Blocks.AIR); });
         server("tight look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 27.0, w.o.getY() + 1, w.o.getZ() + 24.5, 10, 40));
         wait(2.6, () -> shot("lay_tight"));
         for (int i = 1; i < 10; i++) {
@@ -559,6 +560,7 @@ public class ShotsMod {
             if (Math.abs(end.z - w.o.getZ() - 440.5) > 0.1) LOG.error("SHOTS FAILED the track does not reach the end");
             w.tunnel();
         });
+        server("ids", (lv, p) -> { p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); for (BlockPos q : List.of(w.a, w.b, w.c)) { w.net().adopt(lv, w.sign(q)); w.id(q); } });
         step("hide", () -> { mc.options.hideGui = true; });
         look("rails_low", -20, 1.2, 17.5, -8, 0, 20.5, 2.5);
         look("rails_close", -10.6, 0.9, 19.2, -8, 0.1, 20.6, 1);

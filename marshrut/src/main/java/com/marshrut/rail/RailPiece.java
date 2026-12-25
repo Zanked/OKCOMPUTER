@@ -70,7 +70,7 @@ public final class RailPiece {
         Map<BlockPos, Float> out = new LinkedHashMap<>();
         for (Map.Entry<BlockPos, float[]> e : m.entrySet()) {
             float y = e.getValue()[0] / e.getValue()[1];
-            out.put(new BlockPos(e.getKey().getX(), Mth.floor(y + 1e-3F), e.getKey().getZ()), y);
+            out.put(new BlockPos(e.getKey().getX(), Mth.floor(y + 0.13F), e.getKey().getZ()), y);
         }
         return cells = out;
     }

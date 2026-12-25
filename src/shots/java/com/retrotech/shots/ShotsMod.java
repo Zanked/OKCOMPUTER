@@ -1013,6 +1013,18 @@ public class ShotsMod {
         step("tip", () -> tap(W() / 2, 129));
         wait(0.3, () -> press("os.retrotech.taxi.done"));
         look("taxi_after", 0.7);
+        for (String key : new String[] {"sorry.2", "road.3", "road.4", "mobs.1"}) {   // длинные слова водителя видны целиком
+            step("hear", () -> {
+                try {
+                    var m = Class.forName("com.marshrut.client.TaxiPhone").getDeclaredMethod("hear", String.class);
+                    m.setAccessible(true);
+                    m.invoke(null, net.minecraft.network.chat.Component.translatable("say.marshrut." + key).getString());
+                } catch (ReflectiveOperationException e) {
+                    LOG.error("SHOTS FAILED hear", e);
+                }
+            });
+            look("taxi_words", 0.7);
+        }
         server("wallet", (lv, p) -> {
             int n = 0;
             for (var st : p.getInventory().items) if (st.is(net.minecraft.world.item.Items.EMERALD)) n += st.getCount();

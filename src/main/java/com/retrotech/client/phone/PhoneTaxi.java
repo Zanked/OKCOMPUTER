@@ -233,15 +233,16 @@ final class PhoneTaxi implements PhoneApp {
 
     private void toast(GuiGraphics g) {
         float age = (System.nanoTime() - toastAt) / 1e9F;
-        if (toast.isEmpty() || age > 3.2F) return;
+        float live = 3.2F + Math.max(0, toast.length() - 24) * 0.05F;          // длинную фразу держим дольше
+        if (toast.isEmpty() || age > live) return;
         int left = talk ? 21 : 0;
-        List<String> l = Wrap.clamp(toast, W - 26 - left, false, 3);
-        int h = Math.max(l.size() * 10 + 8, talk ? 24 : 0), y = Math.round(TOP + 2 - (1 - Math.min(1, Math.min(age / 0.2F, (3.2F - age) / 0.25F))) * (h + 18));
+        List<String> l = Wrap.clamp(toast, W - 24 - left, false, 7);
+        int h = Math.max(l.size() * 10 + 8, talk ? 24 : 0), y = Math.round(TOP + 2 - (1 - Math.min(1, Math.min(age / 0.2F, (live - age) / 0.25F))) * (h + 18));
         rect(g, 6, y, W - 12, h, 7, 0xF0222329);
         if (talk) portrait(g, 10, y + (h - 16) / 2);
         for (int i = 0; i < l.size(); i++) {
             int ty = y + (h - l.size() * 10) / 2 + 1 + i * 10;
-            if (talk) text(g, l.get(i), 31, ty, Theme.WHITE, false, W - 40);
+            if (talk) text(g, l.get(i), 31, ty, Theme.WHITE, false, W - 39);
             else textCentered(g, l.get(i), W / 2, ty, Theme.WHITE, false, W - 20);
         }
     }

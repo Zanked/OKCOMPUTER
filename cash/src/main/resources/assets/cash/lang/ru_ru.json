@@ -61,7 +61,7 @@
   "gui.cash.s8": "Проценты",
   "gui.cash.h4": "Покупка: %s",
   "gui.cash.s4": "Покупка",
-  "gui.cash.bank": "COIN BANK",
+  "gui.cash.bank": "Bank",
   "gui.cash.insert": "Вставьте карту",
   "gui.cash.insert_hint": "Карта должна быть в руке или в инвентаре",
   "gui.cash.enter_pin": "Введите PIN-код",

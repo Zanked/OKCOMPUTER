@@ -219,6 +219,13 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
         Signs.text(out, String.valueOf(sign), x + s / 2, y + s / 2, z + 0.05F, 0.2F, s - 0.6F, hot ? DARK : c);
     }
 
+    /** Ставит вещь на луч «глаз — щель»: издалека она видна ровно напротив щели, хотя висит ближе к камере. */
+    private static void aim(PoseStack pose, float x, float y, float z) {
+        float k = Math.max(0F, z + 1.2F - PZ) / (VendCamera.eyeZ() - PZ);
+        pose.translate(x - x * k, y + (VendCamera.EYE_Y - y) * k, z);
+        pose.scale(1 - k, 1 - k, 1);
+    }
+
     /** Карта заезжает в щель и выезжает, монета закатывается в монетоприёмник. */
     private static void pay(VendingScreen ui, PoseStack pose, MultiBufferSource buffers, TextureAtlasSprite tex, int light) {
         float t = ui.payTime();
@@ -229,13 +236,13 @@ public class VendingRenderer implements BlockEntityRenderer<VendingBlockEntity> 
             if (t > 1.1F) { pose.popPose(); return; }
             float in = t < 0.3F ? t / 0.3F : t > 0.75F ? 1 - (t - 0.75F) / 0.35F : 1;
             in = in * in * (3 - 2 * in);
-            pose.translate(px(8.5F), py(45.5F), 14.15F - in * 2.3F);
+            aim(pose, px(8.5F), py(45.5F), 14.15F - in * 2.3F);
             pose.mulPose(Axis.XP.rotationDegrees(-90F));
             pose.scale(32 * 0.245F, 32 * 0.245F, 32 * 0.245F);
         } else {
             if (t > 0.4F) { pose.popPose(); return; }
             float k = t / 0.4F;
-            pose.translate(px(6.5F), py(55.5F), 16.5F - k * k * 5.5F);
+            aim(pose, px(6.5F), py(55.5F), 16.5F - k * k * 5.5F);
             pose.mulPose(Axis.XP.rotationDegrees(k * 200F));
             pose.mulPose(Axis.YP.rotationDegrees(90F));
             pose.scale(32 * 0.5F, 32 * 0.5F, 32 * 0.5F);

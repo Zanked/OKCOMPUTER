@@ -30,6 +30,13 @@ public record TicketPayload(BlockPos pos, int count, boolean gold, boolean eat, 
         PacketDistributor.sendToPlayersNear(level, null, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 40, new TicketPayload(pos, count, gold, eat, player.getId()));
     }
 
+    /** Долларов на приз не хватило: лавка покажет это на карточке. */
+    public static void poor(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
+        PacketDistributor.sendToPlayer(player, new TicketPayload(pos, 0, false, false, POOR));
+    }
+
+    public static final int POOR = -1;
+
     public static void handleOnClient(TicketPayload p, IPayloadContext context) {
         context.enqueueWork(() -> TicketFeed.start(p));
     }

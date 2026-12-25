@@ -472,7 +472,7 @@ public class DanceArcadeMod {
     }
 
     private void registerPayloads(final RegisterPayloadHandlersEvent event) {
-        final PayloadRegistrar registrar = event.registrar("43");
+        final PayloadRegistrar registrar = event.registrar("44");
         registrar.playToServer(DanceActionPayload.TYPE, DanceActionPayload.STREAM_CODEC, DanceActionPayload::handleOnServer);
         registrar.playToClient(DanceAudioPayload.TYPE, DanceAudioPayload.STREAM_CODEC, DanceAudioPayload::handleOnClient);
         registrar.playToServer(DinoActionPayload.TYPE, DinoActionPayload.STREAM_CODEC, DinoActionPayload::handleOnServer);

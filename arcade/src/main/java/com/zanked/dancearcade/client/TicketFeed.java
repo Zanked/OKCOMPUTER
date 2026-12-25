@@ -60,6 +60,10 @@ public final class TicketFeed {
     public static void start(TicketPayload p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        if (p.player() == TicketPayload.POOR) {
+            if (mc.screen instanceof PrizeShopScreen s) s.poor();
+            return;
+        }
         FEEDS.put(p.pos().immutable(), new Feed(p.count() + (p.gold() ? 1 : 0), p.gold(), p.eat()));
         if (p.eat()) mc.level.playLocalSound(p.pos(), DanceArcadeMod.TICKET_EAT.get(), SoundSource.BLOCKS, 0.6f, 1f, false);
         else if (mc.player != null && mc.player.getId() == p.player()) {

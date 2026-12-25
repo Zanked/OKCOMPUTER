@@ -330,10 +330,10 @@ public class ShotsMod {
         wait(0.6, () -> LOG.info("SHOTS poor: tickets {} -> {} items {} -> {}", tickets, TicketFeed.mine(), items, things()));
         // сервер не верит клиенту: чужой завоз и дорогой приз
         step("cheat", () -> {
-            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, 0));
-            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, ((PrizeShopBlockEntity) mc.level.getBlockEntity(lot(0))).turn()));
-            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 99, 0));
-            PacketDistributor.sendToServer(new ShopBuyPayload(lot(3).offset(40, 0, 0), 1, 0));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, 0, false));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 2, ((PrizeShopBlockEntity) mc.level.getBlockEntity(lot(0))).turn(), false));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(0), 99, 0, false));
+            PacketDistributor.sendToServer(new ShopBuyPayload(lot(3).offset(40, 0, 0), 1, 0, false));
         });
         wait(0.6, () -> LOG.info("SHOTS cheat: tickets {} -> {} items {} -> {} bag {}", tickets, TicketFeed.mine(), items, things(), bag()));
         close();

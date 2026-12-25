@@ -2,6 +2,7 @@ package com.zanked.dancearcade.client;
 
 import com.zanked.dancearcade.DanceArcadeMod;
 import com.zanked.dancearcade.block.PrizeShopBlockEntity;
+import com.zanked.dancearcade.game.Dollars;
 import com.zanked.dancearcade.game.PrizeShelf;
 import com.zanked.dancearcade.network.ShopBuyPayload;
 import net.minecraft.ChatFormatting;
@@ -25,7 +26,8 @@ public class PrizeShopScreen extends Screen {
     private static int hovered = -1;
 
     private final BlockPos pos;
-    private int asked = -1, askedAt, shake, wait, ticks;
+    private int asked = -1, askedAt, shake, wait, ticks, poor;
+    private boolean askedDollars;
 
     public PrizeShopScreen(BlockPos pos) {
         super(Component.empty());
@@ -46,6 +48,16 @@ public class PrizeShopScreen extends Screen {
         return minecraft != null && minecraft.level != null && minecraft.level.getBlockEntity(pos) instanceof PrizeShopBlockEntity be ? be : null;
     }
 
+    /** За доллары — с Shift или когда билетов не хватает. */
+    private boolean dollars(PrizeShelf.Offer o) { return Dollars.on() && !free() && (hasShiftDown() || TicketFeed.mine() < o.price()); }
+
+    /** Ответ сервера: долларов не хватило. */
+    void poor() {
+        poor = 50;
+        shake = 8;
+        if (minecraft != null) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(DanceArcadeMod.HIT_MISS.get(), 1f, 0.6f));
+    }
+
     private boolean free() { return minecraft != null && minecraft.player != null && minecraft.player.hasInfiniteMaterials(); }
 
     @Override
@@ -53,6 +65,7 @@ public class PrizeShopScreen extends Screen {
         ticks++;
         if (wait > 0) wait--;
         if (shake > 0) shake--;
+        if (poor > 0) poor--;
         if (asked >= 0 && (ticks - askedAt > 80 || asked != hovered)) asked = -1;
         for (int i = 0; i < GLOW.length; i++) {
             PREV[i] = GLOW[i];
@@ -77,7 +90,7 @@ public class PrizeShopScreen extends Screen {
         int have = TicketFeed.mine();
         long left = PrizeShelf.PERIOD - Math.floorMod(minecraft.level.getGameTime(), PrizeShelf.PERIOD), sec = left / 20;
         top(g, Component.translatable("hud.dancearcade.shop_top", have, String.format(java.util.Locale.ROOT, "%d:%02d", sec / 60, sec % 60)));
-        Component hint = Component.translatable("hud.dancearcade.shop_hint");
+        Component hint = Component.translatable(Dollars.on() && !free() ? "hud.dancearcade.shop_hint_usd" : "hud.dancearcade.shop_hint");
         int hw = font.width(hint);
         g.fill(width / 2 - hw / 2 - 8, height - 20, width / 2 + hw / 2 + 8, height - 6, 0x90121622);
         g.drawCenteredString(font, hint, width / 2, height - 17, 0xCFC8E4);
@@ -99,14 +112,20 @@ public class PrizeShopScreen extends Screen {
     }
 
     private void card(GuiGraphics g, PrizeShelf.Offer o, int have, int mx, int my) {
-        boolean ok = free() || have >= o.price();
+        boolean usd = dollars(o), ok = (free() || have >= o.price() || usd) && poor == 0;
+        String cost = Dollars.text(Dollars.price(o.price()));
+        if (asked == hovered && askedDollars != usd) asked = -1;
         Component name = o.stack().getHoverName(), what;
-        if (!ok) what = Component.translatable("hud.dancearcade.shop_need", o.price() - have);
+        if (poor > 0) what = Component.translatable("hud.dancearcade.shop_poor");
+        else if (usd) what = Component.translatable(asked == hovered ? "hud.dancearcade.shop_sure_usd" : "hud.dancearcade.shop_take_usd", cost);
+        else if (!ok) what = Component.translatable("hud.dancearcade.shop_need", o.price() - have);
         else if (asked == hovered) what = Component.translatable("hud.dancearcade.shop_sure");
         else what = Component.translatable("hud.dancearcade.shop_take");
         MutableComponent price = Component.literal(String.valueOf(o.price()));
         Component old = o.sale() ? Component.literal(String.valueOf(o.usual())).withStyle(ChatFormatting.STRIKETHROUGH) : Component.empty(), sale = o.sale() ? Component.translatable("hud.dancearcade.shop_sale") : Component.empty();
         int pw = 22 + font.width(price) + (o.sale() ? 6 + font.width(old) + 8 + font.width(sale) : 0);
+        boolean both = Dollars.on() && !free();
+        if (both) pw += 12 + font.width(cost);
         int w = Math.max(Math.max(font.width(name), font.width(what)), pw) + 14, h = 48;
         w = Math.min(w, width - 8);
         int x = mx + 14, y = my - h / 2;
@@ -129,7 +148,9 @@ public class PrizeShopScreen extends Screen {
         if (o.sale()) {
             g.drawString(font, old, px, y + 19, 0x9C92B8, false);
             g.drawString(font, sale, px + font.width(old) + 8, y + 19, 0xFFCC50, true);
+            px += font.width(old) + 8 + font.width(sale) + 6;
         }
+        if (both) g.drawString(font, cost, px + 6, y + 19, 0x8EF2B2, true);
         g.drawString(font, what, x + 8, y + 34, ok ? asked == hovered ? 0xFFE07A : 0x8EF2B2 : 0xFF8A96, true);
         g.pose().popPose();
     }
@@ -145,19 +166,21 @@ public class PrizeShopScreen extends Screen {
         int slot = MiniArcadeCameraController.pickPrize(mx, my, width, height);
         if (slot < 0 || be.serveSlot() == slot) return true;
         PrizeShelf.Offer o = be.offers()[slot];
-        if (!free() && TicketFeed.mine() < o.price()) {
+        boolean usd = dollars(o);
+        if (!usd && !free() && TicketFeed.mine() < o.price()) {
             shake = 8;
             asked = -1;
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(DanceArcadeMod.HIT_MISS.get(), 1f, 0.6f));
-        } else if (o.price() >= ASK && asked != slot) {
+        } else if ((usd || o.price() >= ASK) && (asked != slot || askedDollars != usd)) {   // за деньги переспрашиваем всегда
             asked = slot;
+            askedDollars = usd;
             hovered = slot;
             askedAt = ticks;
             minecraft.getSoundManager().play(SimpleSoundInstance.forUI(DanceArcadeMod.KEYCAP_THOCK.get(), 1f, 0.6f));
         } else {
             asked = -1;
             wait = 10;                          // пока ответ идёт с сервера, второй щелчок не считается
-            PacketDistributor.sendToServer(new ShopBuyPayload(pos, slot, be.turn()));
+            PacketDistributor.sendToServer(new ShopBuyPayload(pos, slot, be.turn(), usd));
         }
         return true;
     }

@@ -1,6 +1,7 @@
 package com.zanked.dancearcade.block;
 
 import com.zanked.dancearcade.DanceArcadeMod;
+import com.zanked.dancearcade.game.Dollars;
 import com.zanked.dancearcade.game.PrizeShelf;
 import com.zanked.dancearcade.game.Tickets;
 import com.zanked.dancearcade.network.TicketPayload;
@@ -45,7 +46,7 @@ public class PrizeShopBlockEntity extends BlockEntity {
     }
 
     /** Только на сервере: проверяет цену и билеты, забирает их и отдаёт приз. */
-    public void buy(Player player, int slot, long seenTurn) {
+    public void buy(Player player, int slot, long seenTurn, boolean dollars) {
         if (!(level instanceof ServerLevel sl) || slot < 0 || slot >= PrizeShelf.SIZE) return;
         if (seenTurn != turn()) {
             player.displayClientMessage(Component.translatable("message.dancearcade.shop_restock"), true);
@@ -53,9 +54,15 @@ public class PrizeShopBlockEntity extends BlockEntity {
         }
         PrizeShelf.Offer offer = offers()[slot];
         boolean free = player.hasInfiniteMaterials();
-        if (!free && !Tickets.pay(player, offer.price())) return;
+        if (!free && dollars) {
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer sp) || !Dollars.on()) return;
+            if (!Dollars.pay(sp, Dollars.price(offer.price()), offer.stack().getHoverName().getString())) {
+                TicketPayload.poor(sp, worldPosition);
+                return;
+            }
+        } else if (!free && !Tickets.pay(player, offer.price())) return;
         Tickets.give(player, offer.stack().copy());
-        TicketPayload.send(sl, worldPosition, Mth.clamp(offer.price() / 10, 3, 12), false, true, player);
+        if (!dollars) TicketPayload.send(sl, worldPosition, Mth.clamp(offer.price() / 10, 3, 12), false, true, player);
         sl.blockEvent(worldPosition, getBlockState().getBlock(), EVENT_SERVE, slot);
         double[] o = ArcSeat.turn(getBlockState().getValue(PrizeShopBlock.FACING), 0.5, 0.1);
         double x = worldPosition.getX() + 0.5 + o[0], y = worldPosition.getY() + 0.95, z = worldPosition.getZ() + 0.5 + o[1];

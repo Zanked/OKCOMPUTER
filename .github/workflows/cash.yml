@@ -58,7 +58,7 @@ jobs:
       - name: Toys from the arcade mod
         run: |
           mkdir -p run-shots/mods
-          (cd arc/arcade && chmod +x gradlew && ./gradlew build -x test -q 2>&1 | tail -5)
+          ./gradlew -p arc/arcade build -x test -q 2>&1 | tail -5
           cp $(ls arc/arcade/build/libs/*.jar | grep -v sources | head -1) run-shots/mods/ && ls -la run-shots/mods
           rm -rf arc
       - name: Sodium, as many players have

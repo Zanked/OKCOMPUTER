@@ -150,7 +150,7 @@ public final class Deliveries extends SavedData {
         if (o.tip >= Catalog.DOLLARS) cents += p.getAbilities().instabuild ? 0 : Dollars.TIPS[Math.min(2, o.tip - Catalog.DOLLARS)];
         else if (o.tip >= 0 && !p.getAbilities().instabuild) give(p, Catalog.CURRENCIES.get(o.tip), 1);
         if (cents > 0 && Dollars.on()) {
-            Dollars.refund(p, cents, "");
+            Dollars.refund(p, cents, net.minecraft.network.chat.Component.translatable("msg.retrotech.refund").getString());
             p.containerMenu.broadcastChanges();
             com.retrotech.apps.AppsNet.bankSync(p, -1, -1);
         }

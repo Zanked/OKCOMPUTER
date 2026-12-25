@@ -397,9 +397,13 @@ public final class BankApp implements OsApp {
         fill(g, x + 9, y + 28, 14, 1, 0xFFE0A830);
         // нижняя тёмная полоса с балансом
         rect(g, x, y + ch - 24, cw, 24, 7, 0x59000000, BL | BR);
-        if (!usd()) sprite(g, Ui.currency(2), x + 8, y + ch - 18);
-        int bx = usd() ? 8 : 24;
-        Ui.sum(g, money(bank.balance()), x + bx, y + ch - 19, Theme.WHITE, 2, true, cw - 56 - bx);
+        if (usd()) {                                                  // сумма с центами длиннее: ей вся ширина карты
+            Ui.sum(g, money(bank.balance()), x + 8, y + ch - 46, Theme.WHITE, 2, true, cw - 14);
+            text(g, tr("os.retrotech.bank.ph.balance"), x + 8, y + ch - 15, 0xB3FFFFFF, false, cw - 66);
+        } else {
+            sprite(g, Ui.currency(2), x + 8, y + ch - 18);
+            textBig(g, money(bank.balance()), x + 24, y + ch - 19, Theme.WHITE, 2, true, cw - 80);
+        }
         textRight(g, "•• " + (bank.card() > 0 ? bank.card() : "····"), x + cw - 8, y + ch - 15, 0xE6FFFFFF, true, 50);
     }
 
@@ -454,7 +458,7 @@ public final class BankApp implements OsApp {
         fill(g, x, y, cw, 1, Theme.SEP);
         y += 8;
         text(g, tr("os.retrotech.bank.amount"), x, y, Theme.TEXT2, false, cw);
-        textRight(g, tr("os.retrotech.bank.available", money(bank.balance())), x + cw, y, Theme.TEXT3, false, cw / 2);
+        textRight(g, tr("os.retrotech.bank.available", money(bank.balance())), x + cw, y, Theme.TEXT3, false, cw * 2 / 3);
         y += 12;
         field(g, sendAmount, x, y, Math.min(140, cw), "0", mx, my);
         y += 21;

@@ -975,17 +975,20 @@ public class ShotsMod {
         step("too expensive", () -> checkout("tools"));
         look("tools_poor", 0.7);
         purse("a refused order");
-        step("card and cash together", () -> order("tools", id(usd() ? "golden_sword" : "stone_sword"), 1));
+        step("card and cash together", () -> order("tools", id(usd() ? "crossbow" : "stone_sword"), 4));
         step("checkout", () -> checkout("tools"));
         look("tools_order", 1.3);
         purse("card and cash together");
         step("games", () -> os().openId("games"));
         look("games_shop", 1.4);
-        step("disc", () -> window(74 + 312 - 50, 24 + 142 - 15));
+        step("disc", () -> order("games", RetroGames.GOODS_RACE, 1, RetroGames.GOODS_LIDS, 1));
         look("games_cart", 1.0);
+        step("checkout", () -> checkout("games"));
+        wait(1, () -> {});
+        purse("games");
         step("rich", () -> {});
         server("rich", (lv, p) -> {
-            if (usd()) com.retrotech.money.Dollars.refund(p, 1_234_567_890L, "");
+            if (usd()) com.retrotech.money.Dollars.refund(p, 1_234_567_890L, "Приз");
         });
         step("bank", () -> os().openId("bank"));
         bankPage(0);

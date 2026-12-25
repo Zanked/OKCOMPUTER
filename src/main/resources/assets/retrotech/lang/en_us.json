@@ -1647,7 +1647,7 @@
   "os.retrotech.shop.food.sub.usd": "Fresh, just $29.99",
   "os.retrotech.store.sub.bank.usd": "Dollars on a card",
   "os.retrotech.bank.brand.usd": "COIN BANK",
-  "os.retrotech.bank.card_kind.usd": "Same account as the ATM",
+  "os.retrotech.bank.card_kind.usd": "ATM account",
   "os.retrotech.bank.empty.usd": "No transactions yet. Deposit some cash to start.",
   "os.retrotech.bank.s.deposit.usd": "Cash",
   "os.retrotech.bank.min_savings.usd": "Interest starts at $10",
@@ -1660,5 +1660,6 @@
   "os.retrotech.bank.t.sale": "Sale",
   "os.retrotech.shop.card": "Account",
   "os.retrotech.shop.cash": "Cash",
+  "msg.retrotech.refund": "Order refund",
   "msg.retrotech.bank.old": "The bank now uses dollars. %s emeralds from your old account are in your inventory."
 }

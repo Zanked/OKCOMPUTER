@@ -1647,7 +1647,7 @@
   "os.retrotech.shop.food.sub.usd": "Свежий, всего за $29.99",
   "os.retrotech.store.sub.bank.usd": "Доллары на карте",
   "os.retrotech.bank.brand.usd": "COIN BANK",
-  "os.retrotech.bank.card_kind.usd": "Счёт как в банкомате",
+  "os.retrotech.bank.card_kind.usd": "Счёт банкомата",
   "os.retrotech.bank.empty.usd": "Операций пока нет. Внесите наличные, чтобы начать.",
   "os.retrotech.bank.s.deposit.usd": "Наличные",
   "os.retrotech.bank.min_savings.usd": "Проценты идут от $10",
@@ -1655,10 +1655,11 @@
   "os.retrotech.bank.t.shop.usd": "Покупка",
   "os.retrotech.bank.s.withdraw.usd": "Наличными",
   "os.retrotech.shop.note1.usd": "Сначала со счёта,",
-  "os.retrotech.shop.note2.usd": "остальное наличными",
+  "os.retrotech.shop.note2.usd": "потом наличные",
   "os.retrotech.bank.r.limit.usd": "Слишком много или часто",
   "os.retrotech.bank.t.sale": "Продажа",
   "os.retrotech.shop.card": "Счёт",
   "os.retrotech.shop.cash": "С собой",
+  "msg.retrotech.refund": "Возврат за заказ",
   "msg.retrotech.bank.old": "Банк теперь считает в долларах. %s изумрудов со старого счёта у вас в инвентаре."
 }

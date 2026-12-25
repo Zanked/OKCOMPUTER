@@ -329,6 +329,7 @@ public final class Rides {
         }
         switch (r.state) {
             case QUEUED -> {
+                if (!ticking(r.lv, Vec3.atCenterOf(r.from.pos))) return ++r.calm < 400;     // мир у знака ещё загружается (только что телепортировались) — подождём, а не забудем вызов
                 for (Ride o : ALL) if (o != r && o.lv == r.lv && (o.from.id == r.from.id && o.atStop() || o.state == State.OPENING && o.to.id == r.from.id)) return queue(r, false);
                 if (r.metro) {
                     if (busyLine(r)) return queue(r, true);

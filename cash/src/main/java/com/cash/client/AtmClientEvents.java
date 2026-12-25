@@ -19,11 +19,8 @@ public final class AtmClientEvents {
         boolean vend = VendCamera.active();
         if (!vend && !AtmCamera.active()) return;
         float v = vend ? VendCamera.value() : AtmCamera.value();
-        if (vend) {                                                    // к автомату камера подъезжает сама, игрок стоит на месте
-            Vec3 at = event.getCamera().getPosition().lerp(VendCamera.eye(), v);
-            event.getCamera().setPosition(at.x, at.y, at.z);
-        }
-        Vec3 p = event.getCamera().getPosition(), t = vend ? VendCamera.target() : AtmCamera.target();
+        // место камеры у автомата задаёт CameraMixin, здесь нужно то же самое место
+        Vec3 p = vend ? VendCamera.at(event.getCamera().getEntity().getEyePosition((float) event.getPartialTick())) : event.getCamera().getPosition(), t = vend ? VendCamera.target() : AtmCamera.target();
         double dx = t.x - p.x, dy = t.y - p.y, dz = t.z - p.z;
         float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90F;
         float pitch = (float) (-Mth.atan2(dy, Math.sqrt(dx * dx + dz * dz)) * Mth.RAD_TO_DEG);

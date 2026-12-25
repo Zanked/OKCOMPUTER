@@ -77,6 +77,11 @@ public final class VendCamera {
         }
     }
 
+    /** Где камера сейчас: между глазами игрока и своим местом перед автоматом. */
+    public static Vec3 at(Vec3 eyes) {
+        return eyes.lerp(eye(), value());
+    }
+
     static float eyeZ() { return dist; }
     static Vec3 eye() { return world(pos, facing, 0, EYE_Y, dist); }
     static Vec3 target() { return world(pos, facing, 0, LOOK_Y, LOOK_Z); }

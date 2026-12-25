@@ -47,7 +47,7 @@ public class VendingScreen extends Screen {
     private VendNet.State st;
     private Shelf seen = Shelf.NONE;
     private int sel = NOTHING, qty = 1, hot = NOTHING, trayCount, landing;
-    private boolean edit, closing, payingCard;
+    private boolean edit, closing, payingCard, fresh;
     private final StringBuilder price = new StringBuilder();
     private String toast = "", payMesh;
     private boolean toastGood;
@@ -191,6 +191,7 @@ public class VendingScreen extends Screen {
 
     private void loadPrice() {
         price.setLength(0);
+        fresh = true;
         Offer o = shelf().at(sel);
         if (o == null) return;
         price.append(o.price() / 100);
@@ -333,7 +334,7 @@ public class VendingScreen extends Screen {
     public boolean keyPressed(int key, int scan, int mods) {
         if (key == GLFW.GLFW_KEY_ESCAPE || minecraft.options.keyInventory.matches(key, scan)) { onClose(); return true; }
         if (!closing && edit && shelf().at(sel) != null) {
-            if (key == GLFW.GLFW_KEY_BACKSPACE) { if (price.length() > 0) price.setLength(price.length() - 1); return true; }
+            if (key == GLFW.GLFW_KEY_BACKSPACE) { fresh = false; if (price.length() > 0) price.setLength(price.length() - 1); return true; }
             if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) { savePrice(); return true; }
         }
         return super.keyPressed(key, scan, mods);
@@ -342,6 +343,10 @@ public class VendingScreen extends Screen {
     @Override
     public boolean charTyped(char c, int mods) {
         if (closing || !edit || shelf().at(sel) == null) return false;
+        if ((c >= '0' && c <= '9' || c == '.' || c == ',') && fresh) {      // первая цифра заменяет старую цену
+            price.setLength(0);
+            fresh = false;
+        }
         int dot = price.indexOf(".");
         if (c >= '0' && c <= '9') {
             if (dot >= 0 ? price.length() - dot <= 2 : price.length() < 7) price.append(c);

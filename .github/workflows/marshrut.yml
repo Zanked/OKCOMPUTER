@@ -42,7 +42,8 @@ jobs:
   play:
     strategy:
       fail-fast: false
-      matrix: { with: [plain, sodium, taxi, metro] }
+      matrix:
+        with: ${{ fromJSON(contains(github.event.head_commit.message, '[metro]') && '["metro"]' || '["plain", "sodium", "taxi", "metro"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: marshrut } }
@@ -86,6 +87,7 @@ jobs:
 
   # настоящий сервер и клиент: проверяем, что короткие сообщения о движении доходят по сети
   net:
+    if: ${{ !contains(github.event.head_commit.message, '[metro]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults: { run: { working-directory: marshrut } }

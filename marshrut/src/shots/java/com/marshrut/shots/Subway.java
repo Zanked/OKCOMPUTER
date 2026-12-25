@@ -32,6 +32,8 @@ final class Subway {
         kiosk = o.offset(-6, 1, 24);
     }
 
+    Vec3 at(int[] n) { return new Vec3(o.getX() + n[0] + 0.5, o.getY() + n[1], o.getZ() + n[2] + 0.5); }
+
     void set(int x, int y, int z, Block bl) { lv.setBlock(o.offset(x, y, z), bl.defaultBlockState(), 2); }
 
     void ground() {

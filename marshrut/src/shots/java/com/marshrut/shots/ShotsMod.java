@@ -481,8 +481,8 @@ public class ShotsMod {
 
     /** Нажать рельсами по клетке, стоя рядом и глядя в нужную сторону. */
     private void rail(int[] n, boolean shot) {
-        Vec3 c = new Vec3(w.o.getX() + n[0] + 0.5, w.o.getY() + n[1], w.o.getZ() + n[2] + 0.5);
         server("near rail", (lv, p) -> {
+            Vec3 c = w.at(n);
             double t = Math.toRadians(n[3]);
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
@@ -490,6 +490,7 @@ public class ShotsMod {
         });
         wait(shot ? 2.6 : 0.8, () -> {
             if (shot) shot("lay");
+            Vec3 c = w.at(n);
             var hit = new BlockHitResult(c, Direction.UP, BlockPos.containing(c.x, c.y - 0.5, c.z), false);
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
         });

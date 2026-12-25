@@ -31,7 +31,7 @@ public final class TaxiRenderer extends EntityRenderer<TaxiEntity> {
     private static BlockPos above(TaxiEntity e) { return BlockPos.containing(e.getX(), e.getY() + 2.3, e.getZ()); }
     @Override protected int getBlockLightLevel(TaxiEntity e, BlockPos pos) { return Math.max(super.getBlockLightLevel(e, pos), super.getBlockLightLevel(e, above(e))); }
     @Override protected int getSkyLightLevel(TaxiEntity e, BlockPos pos) { return Math.max(super.getSkyLightLevel(e, pos), super.getSkyLightLevel(e, above(e))); }
-    @Override public boolean shouldRender(TaxiEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) { return !e.hidden && super.shouldRender(e, f, x, y, z); }
+    @Override public boolean shouldRender(TaxiEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) { return !e.hidden && e.ready() && super.shouldRender(e, f, x, y, z); }
 
     @Override
     public void render(TaxiEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {

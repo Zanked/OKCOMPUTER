@@ -366,6 +366,9 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Хвост поезда берёт путь у головы, чтобы вагоны не расходились. */
     protected double clientS(double own) { return own; }
 
+    /** Уже стоит на своём месте. До первого такта игра знает лишь примерную точку, и машина мигнула бы не там. */
+    public boolean ready() { return placed; }
+
     public void clientTrack(Track t) { track = t; }
 
     /** Пройденный путь с дробной частью тика — для колёс и камеры. */

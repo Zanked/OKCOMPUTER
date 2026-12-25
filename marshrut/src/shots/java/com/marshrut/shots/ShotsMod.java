@@ -714,7 +714,7 @@ public class ShotsMod {
         wasAt = now;
         java.util.Map<Integer, Vec3> cur = new java.util.HashMap<>();
         int seen = 0;
-        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.marshrut.entity.TrainEntity t && !t.hidden) {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof com.marshrut.entity.TrainEntity t && !t.hidden && t.ready()) {
             Vec3 p = t.pose(pt).pos(), q = was.get(t.getId());
             cur.put(t.getId(), p);
             if (!t.isTail() && t.alpha > 0.3F) seen++;

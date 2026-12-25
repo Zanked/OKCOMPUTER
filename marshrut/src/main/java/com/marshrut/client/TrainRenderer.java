@@ -44,7 +44,7 @@ public final class TrainRenderer extends EntityRenderer<TrainEntity> {
 
     @Override protected int getBlockLightLevel(TrainEntity e, BlockPos pos) { return bright(e, pos, p -> super.getBlockLightLevel(e, p)); }
     @Override protected int getSkyLightLevel(TrainEntity e, BlockPos pos) { return bright(e, pos, p -> super.getSkyLightLevel(e, p)); }
-    @Override public boolean shouldRender(TrainEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) { return !e.hidden && super.shouldRender(e, f, x, y, z); }
+    @Override public boolean shouldRender(TrainEntity e, net.minecraft.client.renderer.culling.Frustum f, double x, double y, double z) { return !e.hidden && e.ready() && super.shouldRender(e, f, x, y, z); }
 
     @Override
     public void render(TrainEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {

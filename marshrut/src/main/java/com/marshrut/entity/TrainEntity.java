@@ -173,6 +173,8 @@ public final class TrainEntity extends BusEntity {
     public void last() { last = true; }
 
 
+    @Override public boolean ready() { return super.ready() && (!isTail() || lead() instanceof TrainEntity t && t != this && t.ready()); }
+
     @Override protected double clientS(double own) { return isTail() && lead() instanceof TrainEntity t && t != this ? t.cs - GAP : own; }
 
     @Override

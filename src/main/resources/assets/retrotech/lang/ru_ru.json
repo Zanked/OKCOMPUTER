@@ -1658,10 +1658,9 @@
   "os.retrotech.shop.note2.usd": "счёт — в банкомате",
   "os.retrotech.bank.r.limit.usd": "Слишком много или часто",
   "os.retrotech.bank.t.sale": "Продажа",
-  "os.retrotech.shop.card": "На карте",
   "msg.retrotech.refund": "Возврат за заказ",
   "msg.retrotech.bank.old": "Банк теперь считает в долларах. %s изумрудов со старого счёта у вас в инвентаре.",
-  "os.retrotech.bank.week": "За неделю",
+  "os.retrotech.bank.week": "Расходы",
   "os.retrotech.bank.atm": "Наличные — в банкомате",
   "hud.retrotech.camera.done": "Фото сохранено"
 }

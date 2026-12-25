@@ -340,6 +340,10 @@ final class PhoneOs {
         else blit(g, tex("wall_" + prefs().wall), 0, 0, W, H, 116, 0, 248, 320, 480, 320);
     }
 
+    boolean taxiShown() {
+        return app != null && app == taxi;
+    }
+
     // ------------------------------------------------------------------ строка состояния
     private void statusBar(GuiGraphics g, int mx, int my, float c, boolean dark) {
         var level = Minecraft.getInstance().level;

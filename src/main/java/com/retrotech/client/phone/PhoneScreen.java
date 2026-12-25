@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 public class PhoneScreen extends Screen {
     /** Система живёт между открытиями (открытое приложение и страница остаются), своя для каждой расцветки. */
     private static final java.util.Map<String, PhoneOs> SYSTEMS = new java.util.HashMap<>();
-    private final PhoneOs os;
+    final PhoneOs os;
     private int mouseX = -999, mouseY = -999;
     private double fx = -999, fy = -999;
     private boolean cursorHidden, pressed, finished;

@@ -421,8 +421,8 @@ public class ShopApp implements OsApp {
                 boolean ok = creative || card >= c[k];
                 enough &= ok;
                 Ui.sum(g, Dollars.text(c[k]), sumX() + 8, y, Theme.TEXT, 2, true, SUM_W - 16);
-                text(g, tr("os.retrotech.shop.card"), sumX() + 8, y + 24, Theme.TEXT2, false, 46);
-                textRight(g, Dollars.tight(card), sumX() + SUM_W - 8, y + 24, ok ? Theme.TEXT2 : Theme.BAD, false, 44);
+                glyph(g, OsAtlas.G_CARD, sumX() + 8, y + 24, ok ? Theme.TEXT2 : Theme.BAD);
+                text(g, Dollars.tight(card), sumX() + 21, y + 23, ok ? Theme.TEXT2 : Theme.BAD, false, SUM_W - 28);
                 continue;
             }
             int have = player != null ? player.getInventory().countItem(Catalog.CURRENCIES.get(k)) : 0;

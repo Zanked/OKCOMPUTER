@@ -182,7 +182,7 @@ final class PhoneBank implements PhoneApp {
         }
         // косой блик
         for (int i = 0; i < 14; i++) fill(g, x + 40 + i * 2 - (i), y + i * 2 + 4, 10, 2, 0x10FFFFFF);
-        text(g, tr("os.retrotech.bank.brand"), x + 7, y + 6, Theme.WHITE, true, w - 30);
+        text(g, tr(usd() ? "os.retrotech.bank.card_kind" : "os.retrotech.bank.brand"), x + 7, y + 6, Theme.WHITE, true, w - 30);
         if (usd()) com.retrotech.client.os.Ui.coin(g, x + w - 17, y + 6);
         else item(g, EMERALD, x + w - 19, y + 4, 12);
         text(g, tr("os.retrotech.bank.ph.balance"), x + 7, y + 20, 0xCCFFFFFF, false, w - 14);

@@ -1658,10 +1658,9 @@
   "os.retrotech.shop.note2.usd": "top up at an ATM",
   "os.retrotech.bank.r.limit.usd": "Too much or too often",
   "os.retrotech.bank.t.sale": "Sale",
-  "os.retrotech.shop.card": "On card",
   "msg.retrotech.refund": "Order refund",
   "msg.retrotech.bank.old": "The bank now uses dollars. %s emeralds from your old account are in your inventory.",
-  "os.retrotech.bank.week": "This week",
+  "os.retrotech.bank.week": "Spent",
   "os.retrotech.bank.atm": "Cash is at the ATM",
   "hud.retrotech.camera.done": "Photo saved"
 }

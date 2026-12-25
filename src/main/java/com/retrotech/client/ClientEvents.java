@@ -137,6 +137,7 @@ public final class ClientEvents {
             event.setCanceled(true);
             return;
         }
+        if (com.retrotech.client.phone.PhoneHint.open() && event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.OVERLAY_MESSAGE)) event.setCanceled(true);
         if (com.retrotech.client.phone.Phone.active() && event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR)) event.setCanceled(true);
     }
 
@@ -145,11 +146,17 @@ public final class ClientEvents {
         if (camera()) event.setCanceled(true);
     }
 
+    @SubscribeEvent
+    public static void onOverlay(net.neoforged.neoforge.client.event.ClientChatReceivedEvent.System event) {
+        if (event.isOverlay()) com.retrotech.client.phone.PhoneHint.hear(event.getMessage());
+    }
+
     /** Маршрут из «Чирика» поверх игры. */
     @SubscribeEvent
     public static void onHudPost(RenderGuiEvent.Post event) {
         com.retrotech.client.chat.Waypoint.render(event.getGuiGraphics());
         com.retrotech.client.phone.ClientCalls.hud(event.getGuiGraphics());
+        com.retrotech.client.phone.PhoneHint.draw(event.getGuiGraphics());
         com.retrotech.client.camera.PhotoCam.hud(event.getGuiGraphics());
     }
 

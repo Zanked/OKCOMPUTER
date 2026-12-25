@@ -658,15 +658,13 @@ final class PhoneStore implements PhoneApp {
 
     private int review(GuiGraphics g, Rev r, int y) {
         List<String> lines = Wrap.clamp(r.text, W - 22, false, 4);
-        int h = 28 + lines.size() * 9;
+        int h = 28 + lines.size() * 9 + (r.title.isEmpty() ? 0 : 11);
         rect(g, 6, y, W - 12, h, 6, Theme.CARD);
         String title = r.title.isEmpty() ? r.nick : r.title;
-        String ago = tr("os.retrotech.nc.days", r.days);                  // как в магазине айфона: заголовок и дата, под ними звёзды и автор
-        int aw = width(ago, false);
-        text(g, title, 11, y + 4, Theme.TEXT, true, W - 26 - aw);
-        textRight(g, ago, W - 11, y + 4, Theme.TEXT3, false, aw);
+        text(g, title, 11, y + 4, Theme.TEXT, true, W - 22);
         int sw = stars(g, 11, y + 14, r.stars, 0xFFFF9F0A, true);
-        if (!r.title.isEmpty()) textRight(g, r.nick, W - 11, y + 14, Theme.TEXT3, false, W - 27 - sw);
+        textRight(g, tr("os.retrotech.nc.days", r.days), W - 11, y + 14, Theme.TEXT3, false, W - 27 - sw);
+        if (!r.title.isEmpty()) text(g, r.nick, 11, y + h - 12, Theme.TEXT3, false, W - 22);
         for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), 11, y + 25 + i * 9, Theme.TEXT, false, W - 22);
         return y + h;
     }

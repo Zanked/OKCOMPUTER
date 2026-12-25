@@ -42,6 +42,21 @@ public final class Track {
         at = new double[n];
     }
 
+    /** Та же дорога в обратную сторону: конечная. */
+    public Track reversed() {
+        int n = x.length;
+        Track t = new Track(n);
+        for (int i = 0; i < n; i++) {
+            t.x[i] = x[n - 1 - i];
+            t.y[i] = y[n - 1 - i];
+            t.z[i] = z[n - 1 - i];
+        }
+        t.measure();
+        return t.axles(front, rear);
+    }
+
+    public Track copy() { return plus(List.of()); }
+
     /** Та же дорога с добавкой в конце. */
     public Track plus(List<Vec3> more) {
         int n = x.length;

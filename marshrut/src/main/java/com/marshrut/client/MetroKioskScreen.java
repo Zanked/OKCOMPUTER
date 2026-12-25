@@ -1,0 +1,71 @@
+package com.marshrut.client;
+
+import com.marshrut.Marshrut;
+import com.marshrut.net.Net;
+import com.marshrut.world.Kiosks;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+
+/** Экран терминала метро: слева схема линии станция за станцией, по ней едет поезд до выбранной. */
+public final class MetroKioskScreen extends KioskScreen {
+    private static final int SHOW = 6;
+
+    public MetroKioskScreen(Net.KioskState st) { super(st, "gui.marshrut.metro"); }
+
+    @Override protected int theme() { return Ui.TEAL; }
+    @Override protected String key(String k) { return "gui.marshrut.metro." + k; }
+    @Override protected void icon(GuiGraphics g, int x, int y, int color) { Ui.train(g, x, y, color, 1); }
+
+    private String name(int id) {
+        if (id == st.from()) return st.fromName();
+        for (Kiosks.Dest d : st.dests()) if (d.id() == id) return d.name();
+        return "";
+    }
+
+    private int color(int a, int b, int or) {
+        for (Net.Wire w : st.wires()) if (w.a() == a && w.b() == b || w.a() == b && w.b() == a) return 0xFF000000 | Marshrut.color(w.color());
+        return or;
+    }
+
+    @Override
+    protected void map(GuiGraphics g, int x, int y, int w, int h) {
+        Ui.rr(g, x, y, w, h, 5, 0xFF26304A);
+        Ui.rr(g, x + 2, y + 2, w - 4, h - 4, 4, 0xFF2D3956);
+        if (sel < 0 || sel >= st.dests().size()) return;
+        Kiosks.Dest d = st.dests().get(sel);
+        List<Integer> path = d.path(), show = new ArrayList<>();             // длинный путь: начало, «ещё столько-то», конец
+        int gap = path.size() > SHOW ? path.size() - SHOW + 1 : 0;
+        for (int i = 0; i < path.size(); i++) if (gap == 0 || i < SHOW - 2 || i == path.size() - 1) show.add(i);
+        if (gap > 0) show.add(SHOW - 2, -1);
+        int n = show.size(), lx = x + 17, base = 0xFF000000 | Marshrut.color(d.color());
+        float step = Math.min(26, (h - 26) / (float) Math.max(1, n - 1)), y0 = y + (h - step * (n - 1)) / 2F;
+        for (int i = 1; i < n; i++) {
+            int ya = Math.round(y0 + step * (i - 1)), yb = Math.round(y0 + step * i), a = show.get(i - 1), b = show.get(i);
+            int c = a < 0 || b < 0 ? base : color(path.get(a), path.get(b), base);
+            if (a < 0 || b < 0) for (int q = ya; q < yb; q += 4) g.fill(lx - 2, q, lx + 2, Math.min(yb, q + 2), c);
+            else g.fill(lx - 2, ya, lx + 2, yb, c);
+        }
+        for (int i = 0; i < n; i++) {
+            int py = Math.round(y0 + step * i), k = show.get(i);
+            if (k < 0) {
+                Ui.squeeze(g, Ui.tr("gui.marshrut.metro.skip", gap), lx + 14, py - 4, 0xFF9DACC8, 0, w - 38);
+                continue;
+            }
+            boolean end = i == 0 || i == n - 1;
+            int r = end ? 5 : 4;
+            Ui.rr(g, lx - r, py - r, r * 2, r * 2, r - 1, 0xFF1B2338);
+            Ui.rr(g, lx - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2, r - 2, i == 0 ? Ui.AMBER : Ui.WHITE);
+            Ui.squeeze(g, name(path.get(k)), lx + 14, py - 4, end ? 0xFFFFFAEE : 0xFFC9D3E6, 0, w - 38);
+        }
+        float t = Util.getMillis() % 100000 / 1000F * 16 % (step * (n - 1) + 22);      // поезд едет вниз по линии, на конечной ждёт
+        int ty = Math.round(y0 + Math.min(t, step * (n - 1)));
+        Ui.rr(g, lx - 5, ty - 6, 10, 13, 3, 0xFF1B2338);
+        Ui.rr(g, lx - 4, ty - 5, 8, 11, 2, 0xFFFFF6E0);
+        g.fill(lx - 4, ty - 2, lx + 4, ty + 3, base);
+        g.fill(lx - 3, ty + 3, lx - 1, ty + 5, 0xFFFFC24A);
+        g.fill(lx + 1, ty + 3, lx + 3, ty + 5, 0xFFFFC24A);
+    }
+}

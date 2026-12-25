@@ -11,7 +11,7 @@ import net.minecraft.util.FormattedCharSequence;
 /** Общие кусочки интерфейса: скруглённые плашки, текст, который всегда влезает, значок автобуса. */
 final class Ui {
     static final int BG = 0xFFFAF6EC, INK = 0xFF3A3448, SUB = 0xFF8C8496, LINE = 0xFFDDD5C6, KEY = 0xFFEFE9DB, KEY_HV = 0xFFE4DCC9, WHITE = 0xFFFFFDF7,
-            GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F, AMBER = 0xFFF6B23C, BLUE = 0xFF5EA0D6, DARK = 0xFF423E4C;
+            GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F, AMBER = 0xFFF6B23C, BLUE = 0xFF5EA0D6, TEAL = 0xFF3E9C98, DARK = 0xFF423E4C;
 
     private static final String[] BUS = {
             ".####################.",
@@ -37,8 +37,22 @@ final class Ui {
             ".##kkk########kkk####.",
             "...kkk........kkk....."};
 
-    /** Машинка в тон: у такси своя, у автобуса своя. */
-    static void car(GuiGraphics g, int x, int y, int color, float a) { sprite(g, RideCam.number == 0 ? TAXI : BUS, x, y, color, a); }
+    private static final String[] TRAIN = {
+            ".#################....",
+            "#ccccccccccccccccc##..",
+            "#cwwwcddcwwwcddcwwww#.",
+            "#cwwwcddcwwwcddcwwwww#",
+            "#cccccddcccccddccccc##",
+            "#bbbbbddbbbbbddbbbbby#",
+            "#bbbbbddbbbbbddbbbbbb#",
+            "######################",
+            ".#kk#kk#.....#kk#kk##.",
+            "dddddddddddddddddddddd"};
+
+    static void train(GuiGraphics g, int x, int y, int color, float a) { sprite(g, TRAIN, x, y, color, a); }
+
+    /** Машинка в тон: у такси своя, у автобуса и поезда свои. */
+    static void car(GuiGraphics g, int x, int y, int color, float a) { sprite(g, RideCam.metro ? TRAIN : RideCam.number == 0 ? TAXI : BUS, x, y, color, a); }
 
     /** Полоска шашечек. */
     static void checks(GuiGraphics g, int x, int y, int w, int cell, float a) {

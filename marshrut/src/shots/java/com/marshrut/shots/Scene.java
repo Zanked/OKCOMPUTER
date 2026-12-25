@@ -83,7 +83,7 @@ final class Scene {
 
     Network net() { return Network.get(lv.getServer()); }
 
-    void name(BlockPos p, String s, int color) { net().edit(lv.getServer(), net().adopt(lv, sign(p)), s, color); }
+    void name(BlockPos p, String s, int color) { net().edit(lv.getServer(), net().adopt(lv, sign(p)), s, color, 0); }
 
     private final java.util.Map<BlockPos, Integer> ids = new java.util.concurrent.ConcurrentHashMap<>();
 

@@ -18,13 +18,20 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Экран билетного автомата: слева живая схема маршрутов, справа остановки, внизу количество и оплата. */
-public final class KioskScreen extends UiScreen {
+public class KioskScreen extends UiScreen {
     private static final int W = 320, H = 204, ROWS = 4, ROW = 28;
-    private Net.KioskState st;
-    private int sel = -1, qty = 1, top;
+    protected Net.KioskState st;
+    protected int sel = -1, qty = 1, top;
 
-    public KioskScreen(Net.KioskState st) {
-        super(Component.translatable("gui.marshrut.kiosk"), W, H);
+    public KioskScreen(Net.KioskState st) { this(st, "gui.marshrut.kiosk"); }
+
+    /** Чем автомат метро отличается от автобусного: цвет, значок и свои слова. */
+    protected int theme() { return Ui.BLUE; }
+    protected String key(String k) { return "gui.marshrut." + k; }
+    protected void icon(GuiGraphics g, int x, int y, int color) { Ui.bus(g, x, y, color, 1); }
+
+    protected KioskScreen(Net.KioskState st, String title) {
+        super(Component.translatable(title), W, H);
         this.st = st;
         if (!st.dests().isEmpty()) sel = 0;
     }
@@ -38,7 +45,7 @@ public final class KioskScreen extends UiScreen {
         for (int i = 0; i < s.dests().size(); i++) if (s.dests().get(i).id() == id) sel = i;
         switch (s.result()) {
             case Net.K_BOUGHT -> {
-                say(Ui.tr(s.arg() > 1 ? "gui.marshrut.bought.many" : "gui.marshrut.bought"), true);
+                say(Ui.tr(key(s.arg() > 1 ? "bought.many" : "bought")), true);
                 qty = 1;
             }
             case Net.K_POOR -> say(Ui.tr("gui.marshrut.poor"), false);
@@ -80,10 +87,11 @@ public final class KioskScreen extends UiScreen {
 
     @Override
     protected void body(GuiGraphics g, float pt) {
-        Ui.rr(g, 0, 0, W, 26, 4, Ui.BLUE);
-        g.fill(0, 20, W, 26, Ui.BLUE);
-        g.fill(0, 26, W, 27, Ui.shade(Ui.BLUE, 0.22F));
-        Ui.bus(g, 9, 8, Marshrut.COLORS[4], 1);
+        accent = theme();
+        Ui.rr(g, 0, 0, W, 26, 4, accent);
+        g.fill(0, 20, W, 26, accent);
+        g.fill(0, 26, W, 27, Ui.shade(accent, 0.22F));
+        icon(g, 9, 8, Marshrut.COLORS[4]);
         String purse = st.free() ? Ui.tr("gui.marshrut.creative") : st.cash() ? Ui.tr("gui.marshrut.cash", price(st.wallet(), true)) : "";
         String card = !st.free() && st.cash() ? st.card() >= 0 ? Ui.tr("gui.marshrut.card", price(st.card(), true)) : Ui.tr("gui.marshrut.nocard") : "";
         int pw = Math.min(130, Math.max(font.width(purse), font.width(card)));
@@ -97,13 +105,13 @@ public final class KioskScreen extends UiScreen {
             Ui.txt(g, purse, W - 9, 4, Ui.WHITE, 2, 130);
             Ui.txt(g, card, W - 9, 14, 0xFFDCEBF7, 2, 130);
         }
-        Ui.txt(g, Ui.tr("gui.marshrut.kiosk"), 38, 9, Ui.WHITE, 0, W - 56 - pw);
+        Ui.txt(g, title.getString(), 38, 9, Ui.WHITE, 0, W - 56 - pw);
         if (st.from() == 0) {
-            empty(g, "gui.marshrut.nostop");
+            empty(g, key("nostop"));
             return;
         }
         if (st.dests().isEmpty()) {
-            empty(g, "gui.marshrut.noroute");
+            empty(g, key("noroute"));
             return;
         }
         map(g, 8, 34, 146, 108);
@@ -114,12 +122,12 @@ public final class KioskScreen extends UiScreen {
     @Override protected int toastY() { return 129; }
 
     private void empty(GuiGraphics g, String key) {
-        Ui.bus(g, W / 2 - 11, 52, 0xC9C2B4, 1);
+        icon(g, W / 2 - 11, 52, 0xC9C2B4);
         Ui.wrap(g, Ui.tr(key), W / 2, 74, W - 60, Ui.INK, 1, 2);
         for (int i = 1; i <= 3; i++) {
             int y = 102 + (i - 1) * 24;
             Ui.rr(g, 34, y, W - 68, 21, 4, Ui.KEY);
-            Ui.rr(g, 38, y + 4, 13, 13, 6, Ui.BLUE);
+            Ui.rr(g, 38, y + 4, 13, 13, 6, accent);
             Ui.txt(g, String.valueOf(i), 45, y + 7, Ui.WHITE, 1, 12);
             Ui.squeeze(g, Ui.tr(key + "." + i), 57, y + 7, Ui.INK, 0, W - 98);
         }
@@ -135,7 +143,7 @@ public final class KioskScreen extends UiScreen {
     }
 
     /** Схема: остановки там, где они стоят в мире, путь до выбранной — ярко, по нему едет автобус. */
-    private void map(GuiGraphics g, int x, int y, int w, int h) {
+    protected void map(GuiGraphics g, int x, int y, int w, int h) {
         Ui.rr(g, x, y, w, h, 5, 0xFFE3ECE6);
         for (int i = 1; i < 6; i++) g.fill(x + 4, y + i * h / 6, x + w - 4, y + i * h / 6 + 1, 0xFFD8E4DD);
         for (int i = 1; i < 8; i++) g.fill(x + i * w / 8, y + 4, x + i * w / 8 + 1, y + h - 4, 0xFFD8E4DD);

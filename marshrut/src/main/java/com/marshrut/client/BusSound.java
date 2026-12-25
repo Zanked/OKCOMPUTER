@@ -12,7 +12,7 @@ public final class BusSound extends AbstractTickableSoundInstance {
     private final BusEntity bus;
 
     private BusSound(BusEntity bus) {
-        super(Marshrut.ENGINE.get(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        super(bus.metro() ? Marshrut.TRAIN_RUN.get() : Marshrut.ENGINE.get(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.bus = bus;
         looping = true;
         delay = 0;
@@ -37,6 +37,11 @@ public final class BusSound extends AbstractTickableSoundInstance {
         }
         place();
         float v = (float) bus.speed(), black = RideCam.black;
+        if (bus.metro()) {                                                   // электричка: стоит почти молча, на ходу гудит выше
+            volume += ((0.10F + v * 0.95F) * (1 - black * 0.8F) - volume) * 0.15F;
+            pitch += (0.62F + v * 0.85F - pitch) * 0.12F;
+            return;
+        }
         volume += (((bus.taxi() ? 0.22F : 0.32F) + v * 0.75F) * (1 - black * 0.8F) - volume) * 0.15F;
         pitch += ((bus.taxi() ? 1.02F : 0.72F) + v * 0.85F - pitch) * 0.12F;
     }

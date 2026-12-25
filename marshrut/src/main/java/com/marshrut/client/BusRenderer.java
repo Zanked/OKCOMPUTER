@@ -100,7 +100,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         }
         if (e.mirror()) pose.scale(-1, 1, 1);
         if (far < 64 * 64) text(e, pose, buf);
-        if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), BusEntity.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
+        if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), e.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
         pose.popPose();
         pose.popPose();
     }

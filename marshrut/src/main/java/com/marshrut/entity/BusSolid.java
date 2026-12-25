@@ -18,8 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public final class BusSolid {
     private static final double PUSH = 0.3;
     /** Где в салоне может стоять середина игрока: x0, x1, z0, z1 (дверь при x меньше нуля). Проход, площадка у водителя, ступенька, дверь. */
-    private static final double[][] ROOM = {{-0.12, 0.12, -2.38, 1.66}, {-0.46, 0.46, 1.14, 1.66}, {-0.46, 0.07, 1.14, 2.74}, {-0.95, 0.07, 2.41, 2.74}, {-1.9, -0.9, 2.52, 2.86}};
-    private static final double FLOOR = 0.5625, STEP = 0.45, CEILING = 2.76, EPS = 1e-6;
+    static final double[][] ROOM = {{-0.12, 0.12, -2.38, 1.66}, {-0.46, 0.46, 1.14, 1.66}, {-0.46, 0.07, 1.14, 2.74}, {-0.95, 0.07, 2.41, 2.74}, {-1.9, -0.9, 2.52, 2.86}};
+    private static final double EPS = 1e-6;
     private static final List<BusEntity> CLIENT = new CopyOnWriteArrayList<>(), SERVER = new CopyOnWriteArrayList<>();
 
     static void add(BusEntity b) { list(b.level()).add(b); }
@@ -51,7 +51,7 @@ public final class BusSolid {
         Vec3 feet = new Vec3(e.getX(), box.minY, e.getZ()), p = local(b, feet), q = local(b, feet.add(v));
         if (Math.abs(q.x) >= w || Math.abs(q.z) >= l || p.y + box.getYsize() < 0.05 && q.y + box.getYsize() < 0.05) return v;
         if (p.y >= HIGH - 0.4) return q.y < HIGH ? new Vec3(v.x, v.y + HIGH - q.y, v.z) : v;             // крыша
-        if (e instanceof Player && b.open() && p.y > -0.25 && r < 0.36 && box.getYsize() < 2.1) return walk(b, e, v, box, p, q, w, l);
+        if (e instanceof Player && b.open() && p.y > b.entry() && r < 0.36 && box.getYsize() < 2.1) return walk(b, e, v, box, p, q, w, l);
         double x = q.x, z = q.z, in = w - Math.abs(p.x), on = l - Math.abs(p.z);
         if (in > 1e-3 && on > 1e-3) {                                        // автобус уже наехал: отодвигаем
             if (b.speed() > 0.02 || in <= on) x = side(p.x, q.x, w);
@@ -66,7 +66,7 @@ public final class BusSolid {
     /** Дверь открыта: вокруг автобуса и внутри него ходим по прямоугольникам, между ними — стенки и кресла. */
     private static Vec3 walk(BusEntity b, Entity e, Vec3 v, AABB box, Vec3 p, Vec3 q, double w, double l) {
         double k = b.mirror() ? -1 : 1, big = 1e4;
-        double[][] all = new double[ROOM.length + 4][];
+        double[][] ROOM = b.rooms(), all = new double[ROOM.length + 4][];
         System.arraycopy(ROOM, 0, all, 4, ROOM.length);
         all[0] = new double[]{-big, -w, -big, big};
         all[1] = new double[]{w, big, -big, big};
@@ -92,8 +92,8 @@ public final class BusSolid {
         }
         double y = q.y;
         if (x > -1.45 && x < w - EPS && Math.abs(z) < l - EPS) {
-            y = Math.min(y, CEILING - box.getYsize());
-            y = Math.max(y, x < -0.5625 ? STEP : FLOOR);
+            y = Math.min(y, b.ceiling() - box.getYsize());
+            y = Math.max(y, x < -0.5625 ? b.step() : b.floor());
         }
         double a = Math.toRadians(b.getYRot()), c = Math.cos(a), s = Math.sin(a), dx = x * k - q.x, dz = z - q.z;
         Vec3 to = v.add(dx * c - dz * s, y - q.y, dx * s + dz * c);
@@ -135,7 +135,7 @@ public final class BusSolid {
     /** Точка внутри салона. */
     public static boolean inside(BusEntity b, Vec3 at) {
         Vec3 p = local(b, at);
-        return Math.abs(p.x) < 1.4 && Math.abs(p.z) < 3.5 && p.y > -0.3 && p.y < 2.75;
+        return Math.abs(p.x) < 1.4 && Math.abs(p.z) < b.length() - 0.12 && p.y > b.floor() - 0.86 && p.y < b.ceiling();
     }
 
     /** Автобус с открытой дверью, в котором стоит игрок. */
@@ -149,8 +149,8 @@ public final class BusSolid {
         Vec3 o = local(b, eye), t = local(b, eye.add(look.scale(2.8)));
         int hit = -1;
         double best = 1e9;
-        for (int i = 0; i < BusEntity.seats(); i++) {
-            AABB a = BusEntity.seatBox(i);
+        for (int i = 0; i < b.seatCount(); i++) {
+            AABB a = b.seatBox(i);
             double d = a.contains(o) ? 0 : a.clip(o, t).map(h -> h.distanceToSqr(o)).orElse(1e9);
             if (d < best) {
                 best = d;

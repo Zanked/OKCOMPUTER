@@ -11,7 +11,10 @@ public final class ClientHooks {
 
     public static void stop(Net.StopInfo v) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof StopScreen s && s.at(v.pos())) s.update(v);
+        if (v.count() >= 0) {                                                // станция метро
+            if (mc.screen instanceof StationScreen s && s.at(v.pos())) s.update(v);
+            else mc.setScreen(new StationScreen(v));
+        } else if (mc.screen instanceof StopScreen s && s.at(v.pos())) s.update(v);
         else mc.setScreen(new StopScreen(v));
     }
 
@@ -20,7 +23,7 @@ public final class ClientHooks {
     public static void kiosk(Net.KioskState v) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof KioskScreen s && s.at(v.pos())) s.update(v);
-        else if (v.result() == Net.K_OPEN) mc.setScreen(new KioskScreen(v));
+        else if (v.result() == Net.K_OPEN) mc.setScreen(v.metro() ? new MetroKioskScreen(v) : new KioskScreen(v));
     }
 
     public static void cine(Net.Cine v) { RideCam.command(v); }

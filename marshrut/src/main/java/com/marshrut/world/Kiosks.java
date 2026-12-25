@@ -34,11 +34,14 @@ public final class Kiosks {
         return p.level().isLoaded(pos) && p.level().getBlockState(pos).getBlock() instanceof KioskBlock && p.distanceToSqr(Vec3.atCenterOf(pos)) < 81;
     }
 
+    public static boolean metro(ServerPlayer p, BlockPos pos) { return p.level().getBlockState(pos).getBlock() instanceof com.marshrut.block.MetroKioskBlock; }
+
     public static Network.Stop nearest(ServerPlayer p, BlockPos pos) {
+        boolean metro = metro(p, pos);
         Network.Stop best = null;
         double d = NEAR * NEAR;
         for (Network.Stop s : Network.get(p.server).stops()) {
-            if (s.dim != p.level().dimension()) continue;
+            if (s.dim != p.level().dimension() || s.metro != metro) continue;
             double q = s.pos.distSqr(pos);
             if (q <= d) {
                 d = q;
@@ -71,6 +74,7 @@ public final class Kiosks {
 
     private static void send(ServerPlayer p, BlockPos pos, int result, long arg) {
         Network net = Network.get(p.server);
+        if (metro(p, pos)) com.marshrut.rail.Rails.lines(p.server);
         Network.Stop from = nearest(p, pos);
         Net.kiosk(p, pos, net, from, dests(net, from), result, arg);
     }

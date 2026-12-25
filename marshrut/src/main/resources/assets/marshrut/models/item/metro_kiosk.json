@@ -1,0 +1,129 @@
+{
+ "loader": "marshrut:mesh",
+ "mesh": "mkiosk",
+ "textures": {
+  "particle": "marshrut:block/dust_mkiosk",
+  "icon": "marshrut:item/metro_kiosk"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    16,
+    -32,
+    0
+   ],
+   "translation": [
+    0.06,
+    -3.06,
+    -0.21
+   ],
+   "scale": [
+    0.48,
+    0.48,
+    0.48
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -3.61,
+    0.12
+   ],
+   "scale": [
+    0.498,
+    0.498,
+    0.498
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    0.6,
+    -0.07
+   ],
+   "scale": [
+    0.262,
+    0.262,
+    0.262
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    0.04,
+    0.25,
+    0.1
+   ],
+   "scale": [
+    0.318,
+    0.318,
+    0.318
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    0.04,
+    0.25,
+    0.1
+   ],
+   "scale": [
+    0.318,
+    0.318,
+    0.318
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    0.06,
+    2.87,
+    -2.01
+   ],
+   "scale": [
+    0.315,
+    0.315,
+    0.315
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    0.06,
+    2.87,
+    -2.01
+   ],
+   "scale": [
+    0.315,
+    0.315,
+    0.315
+   ]
+  }
+ }
+}

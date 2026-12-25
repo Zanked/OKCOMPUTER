@@ -18,9 +18,11 @@ public final class SignRenderer implements BlockEntityRenderer<StopSignBlockEnti
 
     public SignRenderer(BlockEntityRendererProvider.Context ctx) { font = ctx.getFont(); }
 
+    private static boolean metro(StopSignBlockEntity be) { return be.getBlockState().getBlock() instanceof com.marshrut.block.MetroSignBlock; }
+
     static String line(StopSignBlockEntity be) {
         long now = be.getLevel() == null ? 0 : be.getLevel().getGameTime(), left = be.eta() - now;
-        if (be.eta() > 0 && left > -10 && (now / 36 & 1) == 0) return Component.translatable("sign.marshrut.eta", be.etaNumber(), Math.max(0, (left + 19) / 20)).getString();
+        if (be.eta() > 0 && left > -10 && (now / 36 & 1) == 0) return Component.translatable(metro(be) ? "sign.marshrut.eta.metro" : "sign.marshrut.eta", be.etaNumber(), Math.max(0, (left + 19) / 20)).getString();
         return be.name();
     }
 
@@ -39,7 +41,7 @@ public final class SignRenderer implements BlockEntityRenderer<StopSignBlockEnti
             if (i == 1) pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.translate(0, 0, 0.0415F);
             pose.scale(K * k, -K * k, K);
-            font.drawInBatch(t, -w / 2, -3.5F, 0xFF3A3448, false, pose.last().pose(), buf, Font.DisplayMode.NORMAL, 0, l);
+            font.drawInBatch(t, -w / 2, -3.5F, metro(be) ? 0xFFFFFAEE : 0xFF3A3448, false, pose.last().pose(), buf, Font.DisplayMode.NORMAL, 0, l);
             pose.popPose();
         }
         pose.popPose();

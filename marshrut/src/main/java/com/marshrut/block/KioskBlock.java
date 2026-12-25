@@ -22,7 +22,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Билетный автомат: выбираешь остановку на экране, платишь — внизу вылезает билет, и автобус уже едет. */
-public final class KioskBlock extends TallBlock implements EntityBlock {
+public class KioskBlock extends TallBlock implements EntityBlock {
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 0, 1);
     public static final MapCodec<KioskBlock> CODEC = simpleCodec(KioskBlock::new);
 

@@ -29,7 +29,7 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Знак остановки: столбик с названием. Маршрутным листом по нему записывают путь, билетом вызывают автобус. */
-public final class StopSignBlock extends TallBlock implements EntityBlock {
+public class StopSignBlock extends TallBlock implements EntityBlock {
     public static final IntegerProperty LEVEL = IntegerProperty.create("level", 0, 2);
     public static final MapCodec<StopSignBlock> CODEC = simpleCodec(StopSignBlock::new);
 
@@ -68,7 +68,8 @@ public final class StopSignBlock extends TallBlock implements EntityBlock {
         if (!sheet && !ticket) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (player instanceof ServerPlayer sp && sp.serverLevel().getBlockEntity(base(state, pos)) instanceof StopSignBlockEntity be) {
             Network.get(sp.server).adopt(sp.serverLevel(), be);
-            if (sheet) Recorder.click(sp, be);
+            if (sheet && this instanceof MetroSignBlock) sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.marshrut.rail.sheet"), true);
+            else if (sheet) Recorder.click(sp, be);
             else Rides.callByTicket(sp, stack, be);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide);

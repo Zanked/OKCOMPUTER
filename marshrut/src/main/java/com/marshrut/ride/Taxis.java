@@ -899,7 +899,7 @@ public final class Taxis {
             places.add(c);
         }
         for (Network.Stop s : Network.get(p.server).stops()) {
-            if (s.dim != dim || stops.size() >= 100) continue;
+            if (s.dim != dim || s.metro || stops.size() >= 100) continue;
             CompoundTag c = new CompoundTag();
             c.putInt("id", s.id);
             c.putString("name", s.name);

@@ -4,6 +4,9 @@ import com.marshrut.Marshrut;
 import com.marshrut.block.StopSignBlockEntity;
 import com.marshrut.entity.BusEntity;
 import com.marshrut.entity.BusSolid;
+import com.marshrut.entity.TrainEntity;
+import com.marshrut.rail.RailData;
+import com.marshrut.rail.Rails;
 import com.marshrut.item.TicketData;
 import com.marshrut.item.TicketItem;
 import com.marshrut.net.Net;
@@ -13,6 +16,7 @@ import com.marshrut.world.Track;
 import com.mojang.logging.LogUtils;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -97,12 +101,24 @@ public final class Rides {
         Track next;
         double nextS, nextStop;
         boolean extended;
+        /** Поезд метро: номер и цвет — у линии, а подъехал он, может быть, с другой стороны. */
+        final boolean metro;
+        Track turn;
+        double turnAt;
+        /** Кто где сидел при пересадке: вагон и кресло. */
+        final Map<UUID, int[]> seats = new HashMap<>();
 
         Ride(ServerLevel lv, Network.Stop from, Network.Stop to) {
             this.lv = lv;
             this.from = from;
             this.to = to;
+            metro = from.metro;
         }
+
+        /** Игрок сидит в этом автобусе или в любом вагоне этого поезда. */
+        boolean holds(ServerPlayer p) { return bus != null && p.getVehicle() instanceof BusEntity b && b.lead() == bus; }
+        /** Подпись: у метро свои слова. */
+        String key(String s) { return "msg.marshrut." + (metro ? "train." : "bus.") + s; }
 
         boolean atStop() { return state == State.COMING || state == State.BOARD || state == State.CLOSING; }
         boolean travelling() { return state.ordinal() >= State.CLOSING.ordinal(); }
@@ -132,24 +148,42 @@ public final class Rides {
     /** Вызвать автобус; если он уже едет или стоит — ничего не меняется. */
     public static void call(ServerPlayer p, int from, int to) {
         for (Ride r : ALL) if (r.from.id == from && r.to.id == to && !r.travelling()) {
-            tell(p, r.state == State.BOARD ? "msg.marshrut.bus.here" : "msg.marshrut.bus.coming");
+            tell(p, r.key(r.state == State.BOARD ? "here" : "coming"));
             return;
         }
         Network net = Network.get(p.server);
         Network.Stop a = net.stop(from), b = net.stop(to);
         ServerLevel lv = a == null || b == null || a.dim != b.dim ? null : p.server.getLevel(a.dim);
         if (lv == null) return;
-        ALL.add(new Ride(lv, a, b));
-        tell(p, fleet() < 0 ? "msg.marshrut.bus.busy" : "msg.marshrut.bus.coming");
+        Ride made = new Ride(lv, a, b);
+        boolean busy = made.metro ? busyLine(made) : fleet() < 0;
+        ALL.add(made);
+        tell(p, made.key(busy ? "busy" : "coming"));
     }
+
+    /** На линии ездит один поезд за раз, а всего поездов на сервере не больше четырёх. */
+    private static boolean busyLine(Ride r) {
+        int n = 0;
+        for (Ride o : ALL) if (o != r && o.metro && o.state != State.QUEUED) {
+            n++;
+            if (o.lv == r.lv && o.from.number == r.from.number) return true;
+        }
+        for (BusEntity b : GHOSTS.keySet()) if (!b.isRemoved() && b.metro()) {
+            n++;
+            if (b.level() == r.lv && b.number() == r.from.number) return true;
+        }
+        return n >= MAX_TRAINS;
+    }
+
+    public static final int MAX_TRAINS = 4;
 
     /** Случайный цвет из свободных; −1 — все автобусы заняты. Уезжающий пустой автобус свой цвет ещё держит. */
     private static int fleet() {
         List<Integer> free = new ArrayList<>();
         for (int c : Marshrut.FLEET) {
             boolean used = false;
-            for (Ride r : ALL) used |= r.state != State.QUEUED && r.color == c;
-            for (BusEntity b : GHOSTS.keySet()) used |= !b.isRemoved() && !b.taxi() && b.color() == c;
+            for (Ride r : ALL) used |= !r.metro && r.state != State.QUEUED && r.color == c;
+            for (BusEntity b : GHOSTS.keySet()) used |= !b.isRemoved() && !b.taxi() && !b.metro() && b.color() == c;
             if (!used) free.add(c);
         }
         return free.isEmpty() ? -1 : free.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(free.size()));
@@ -161,13 +195,13 @@ public final class Rides {
         int before = 1;
         for (Ride o : ALL) {
             if (o == r) break;
-            if (o.state == State.QUEUED) before++;
+            if (o.state == State.QUEUED && o.metro == r.metro) before++;
         }
         boolean waits = false;
         for (ServerPlayer p : r.lv.players()) {
             if (p.distanceToSqr(Vec3.atCenterOf(r.from.pos)) > 48 * 48 || ticket(p, r).isEmpty()) continue;
             waits = true;
-            if (busy && !p.isPassenger()) tell(p, "msg.marshrut.bus.queue", before);
+            if (busy && !p.isPassenger()) tell(p, r.key("queue"), before);
         }
         r.calm = waits ? 0 : r.calm + 1;
         return r.calm < 60;
@@ -198,18 +232,19 @@ public final class Rides {
     /** @param seat место; −1 — любое свободное */
     public static void board(ServerPlayer p, BusEntity bus, int seat) {
         for (Ride r : ALL) {
-            if (r.bus != bus || r.state != State.BOARD || p.isPassenger()) continue;
+            if (r.bus != bus.lead() || r.state != State.BOARD || p.isPassenger()) continue;
             if (p.distanceToSqr(bus) > 100) return;
             ItemStack t = ticket(p, r);
             if (t.isEmpty()) {
-                tell(p, "msg.marshrut.bus.ticket", r.to.name);
+                tell(p, r.key("ticket"), r.to.name);
                 return;
             }
-            if (bus.getPassengers().size() >= BusEntity.seats()) {
-                tell(p, "msg.marshrut.bus.full");
+            if (seat < 0) for (BusEntity c : bus.cars()) if (bus.getPassengers().size() >= bus.seatCount()) bus = c;     // этот вагон полный — в другой
+            if (bus.getPassengers().size() >= bus.seatCount()) {
+                tell(p, r.key("full"));
                 return;
             }
-            if (seat >= 0 && (seat >= BusEntity.seats() || bus.taken(seat))) {
+            if (seat >= 0 && (seat >= bus.seatCount() || bus.taken(seat))) {
                 tell(p, "msg.marshrut.bus.taken");
                 return;
             }
@@ -240,6 +275,7 @@ public final class Rides {
     // ================================================================ ход поездки
     @SubscribeEvent
     public static void tick(ServerTickEvent.Post e) {
+        Rails.tick(e.getServer());
         if (!GHOSTS.isEmpty()) sweep();
         for (int i = 0; i < ALL.size(); i++) {
             Ride r = ALL.get(i);
@@ -275,7 +311,7 @@ public final class Rides {
         if (r.travelling()) {
             r.riders.keySet().removeIf(id -> r.lv.getServer().getPlayerList().getPlayer(id) == null);
             boolean seated = r.state == State.CLOSING || r.state == State.DRIVE || r.state == State.FADING || r.state == State.OPENING;
-            if (seated) for (ServerPlayer p : r.players()) if (p.getVehicle() != r.bus) {               // умер, забрали командой и так далее
+            if (seated) for (ServerPlayer p : r.players()) if (!r.holds(p)) {               // умер, забрали командой и так далее
                 r.riders.remove(p.getUUID());
                 p.getPersistentData().remove(TAG);
                 Net.cine(p, new Net.Cine(Net.C_END, 0, 0, 0, "", 1, 0, 0, 0));
@@ -292,19 +328,37 @@ public final class Rides {
         switch (r.state) {
             case QUEUED -> {
                 for (Ride o : ALL) if (o != r && o.lv == r.lv && (o.from.id == r.from.id && o.atStop() || o.state == State.OPENING && o.to.id == r.from.id)) return queue(r, false);
-                int c = fleet();
-                if (c < 0) return queue(r, true);
-                r.color = c;
-                if (r.timer > 20) for (ServerPlayer p : r.lv.players()) if (p.distanceToSqr(Vec3.atCenterOf(r.from.pos)) < 48 * 48 && !ticket(p, r).isEmpty()) tell(p, "msg.marshrut.bus.coming");
+                if (r.metro) {
+                    if (busyLine(r)) return queue(r, true);
+                    Rails.lines(r.lv.getServer());
+                    r.color = r.from.color;
+                } else {
+                    int c = fleet();
+                    if (c < 0) return queue(r, true);
+                    r.color = c;
+                }
+                if (r.timer > 20) for (ServerPlayer p : r.lv.players()) if (p.distanceToSqr(Vec3.atCenterOf(r.from.pos)) < 48 * 48 && !ticket(p, r).isEmpty()) tell(p, r.key("coming"));
                 r.calm = 0;
-                return begin(r);
+                return r.metro ? beginMetro(r) : begin(r);
             }
             case COMING -> {
                 if (r.bus.arrived()) {
+                    if (r.turn != null) {                                    // конечная: дальше поедет в другую сторону
+                        TrainEntity t = ((TrainEntity) r.bus).turned(r.lv, r.turn, r.turnAt);
+                        r.bus.discard();
+                        r.bus = t;
+                        r.stop = r.turnAt;
+                        t.stopAt(r.stop);
+                        t.spawn(r.lv);
+                        t.mirror(left(t.poseAt(t.s()), r.from));
+                        r.turn = null;
+                        r.timer = 0;
+                        return true;
+                    }
                     r.bus.doors(true);
                     r.bus.boarding(true);
-                    r.sound(Marshrut.DOOR_OPEN.get(), 1F, 1F);
-                    r.sound(Marshrut.DING.get(), 1F, 1F);
+                    r.sound(r.metro ? Marshrut.SLIDE_OPEN.get() : Marshrut.DOOR_OPEN.get(), 1F, 1F);
+                    r.sound(r.metro ? Marshrut.CHIME.get() : Marshrut.DING.get(), 1F, 1F);
                     eta(r, 0);
                     next(r, State.BOARD);
                 } else if (r.timer > 20 * 90) return drop(r);
@@ -334,8 +388,8 @@ public final class Rides {
                     if (!r.extended && r.stop - r.bus.s() < 40) extend(r);
                     if (r.bus.arrived()) {
                         r.bus.doors(true);
-                        r.sound(Marshrut.DOOR_OPEN.get(), 1F, 1F);
-                        r.sound(Marshrut.DING.get(), 1F, 1F);
+                        r.sound(r.metro ? Marshrut.SLIDE_OPEN.get() : Marshrut.DOOR_OPEN.get(), 1F, 1F);
+                        r.sound(r.metro ? Marshrut.CHIME.get() : Marshrut.DING.get(), 1F, 1F);
                         next(r, State.OPENING);
                     }
                 } else if (r.bus.s() >= r.cut - BusEntity.CRUISE * FADE) {
@@ -362,7 +416,11 @@ public final class Rides {
             case SEATING -> {
                 if (r.timer >= 4) {
                     moving = true;
-                    for (ServerPlayer p : r.players()) if (p.getVehicle() != r.bus) p.startRiding(r.bus, true);
+                    for (ServerPlayer p : r.players()) if (!r.holds(p)) {
+                        int[] at = r.seats.getOrDefault(p.getUUID(), new int[]{0, -1});
+                        List<BusEntity> cars = r.bus.cars();
+                        p.startRiding(cars.get(Math.min(at[0], cars.size() - 1)), true);
+                    }
                     moving = false;
                     r.ready.clear();
                     r.cine(Net.C_STAGE, r.stage);
@@ -473,6 +531,61 @@ public final class Rides {
         return true;
     }
 
+    /** Поезд выезжает из туннеля; если станция конечная и сзади рельсов нет — приезжает спереди и там же разворачивается. */
+    private static boolean beginMetro(Ride r) {
+        Network net = Network.get(r.lv.getServer());
+        List<Network.Leg> way = net.stop(r.from.id) == null ? null : net.reach(r.from.id).get(r.to.id);
+        if (way == null || !r.lv.isLoaded(r.from.pos)) return false;
+        r.road = Network.join(way);
+        r.length = Paths.length(r.road);
+        r.number = r.from.number;
+        RailData rails = RailData.get(r.lv);
+        Vec3 p0 = r.road.get(0), dir = flat(p0, r.road.get(Math.min(3, r.road.size() - 1)));
+        RailData.Spot at = rails.spot(p0, dir, 2);
+        if (at == null) return false;
+        List<Vec3> back = new ArrayList<>(rails.trace(new RailData.Spot(at.piece(), at.t(), !at.fwd()), 70));
+        back.set(0, p0);
+        double behind = Paths.length(back), seen = loaded(r.lv, back);
+        List<Vec3> pts = new ArrayList<>(back.subList(1, back.size()));
+        Collections.reverse(pts);
+        pts.addAll(r.length > WHOLE ? RailData.cut(r.road, 0, CUT + 40) : r.road);
+        Track t = new Track(pts);
+        double tail = TrainEntity.GAP + TrainEntity.FRONT + 2.2, s = behind;
+        r.stop = behind;
+        TrainEntity bus;
+        if (seen > 34) {
+            s = Math.max(tail, behind - Math.min(seen, 62) + tail);
+            bus = TrainEntity.create(r.lv, t, s, TrainEntity.CRUISE * 0.9, r.number, r.color, r.to.name);
+        } else {
+            double ahead = loaded(r.lv, RailData.cut(r.road, 0, 80));
+            if (ahead < 34) bus = TrainEntity.create(r.lv, t, s, 0, r.number, r.color, r.to.name);
+            else {
+                Track rev = new Track(RailData.cut(pts, 0, behind + ahead)).reversed();
+                double stop = rev.length() - (behind - TrainEntity.GAP);
+                s = tail;
+                r.turn = t;
+                r.turnAt = behind;
+                r.stop = stop;
+                bus = TrainEntity.create(r.lv, rev, s, s < stop - 12 ? TrainEntity.CRUISE * 0.9 : 0, r.number, r.color, r.from.name);
+                t = rev;
+            }
+        }
+        r.bus = bus;
+        bus.mirror(left(t.pose(r.stop), r.from));
+        bus.stopAt(r.stop);
+        bus.spawn(r.lv);
+        eta(r, r.lv.getGameTime() + BusEntity.estimate(t, s, bus.speed(), r.stop, TrainEntity.CRUISE));
+        next(r, State.COMING);
+        return true;
+    }
+
+    /** Сколько пути от начала ломаной лежит в загруженном мире. */
+    private static double loaded(ServerLevel lv, List<Vec3> p) {
+        double l = 0;
+        for (int i = 1; i < p.size() && ticking(lv, p.get(i)); i++) l += p.get(i).distanceTo(p.get(i - 1));
+        return l;
+    }
+
     private static List<Vec3> concat(List<Vec3> a, List<Vec3> b) {
         List<Vec3> o = new ArrayList<>(a);
         o.addAll(b);
@@ -494,7 +607,7 @@ public final class Rides {
     }
 
     private static boolean boardTick(Ride r) {
-        for (ServerPlayer p : r.players()) if (p.getVehicle() != r.bus) {
+        for (ServerPlayer p : r.players()) if (!r.holds(p)) {
             back(p, r);
             r.go.remove(p.getUUID());
         }
@@ -513,7 +626,7 @@ public final class Rides {
         if (left > 0) return true;
         r.bus.doors(false);
         r.bus.boarding(false);
-        r.sound(Marshrut.DOOR_CLOSE.get(), 1F, 1F);
+        r.sound(r.metro ? Marshrut.SLIDE_CLOSE.get() : Marshrut.DOOR_CLOSE.get(), 1F, 1F);
         for (ServerPlayer p : r.players()) p.getPersistentData().putInt(TAG, r.to.id);
         next(r, State.CLOSING);
         return true;
@@ -525,16 +638,16 @@ public final class Rides {
         double k = (n - 1) / r.length;                                       // точек на блок
         if (r.stage == S_MID) {
             double mid = (CUT + r.length - LAST) / 2, a = mid - MID / 2;
-            int i = Math.max(0, (int) ((a - 10) * k));
+            int i = Math.max(0, (int) ((a - (r.metro ? 18 : 10)) * k));
             r.next = new Track(r.road.subList(i, Math.min(n, (int) ((a + MID + 34) * k) + 1)));
-            r.nextS = a - i / k;
+            r.nextS = r.metro ? Paths.length(r.road.subList(i, Math.min(n, (int) (a * k) + 1))) : a - i / k;
             r.nextStop = Double.NaN;
             r.cut = r.nextS + MID;
         } else {
-            int i = Math.max(0, (int) ((r.length - LAST - 10) * k));
+            int i = Math.max(0, (int) ((r.length - LAST - (r.metro ? 18 : 10)) * k));
             r.next = new Track(r.road.subList(i, n));
-            r.nextStop = r.next.length() - Track.DOOR;
-            r.nextS = Math.max(Track.REAR, r.nextStop - LAST);
+            r.nextStop = r.next.length() - r.bus.stopZ();
+            r.nextS = Math.max(r.bus.tail(), r.nextStop - LAST);
         }
         r.extended = false;
     }
@@ -553,18 +666,25 @@ public final class Rides {
     private static void hop(Ride r, Vec3 at) {
         BusEntity old = r.bus;
         r.stop = Double.isNaN(r.nextStop) ? 0 : r.nextStop;
-        r.bus = BusEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name);
+        r.bus = r.metro ? TrainEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name) : BusEntity.create(r.lv, r.next, r.nextS, BusEntity.CRUISE * 0.94, r.number, r.color, r.to.name);
         r.bus.mirror(r.stage == S_LAST ? left(r.next.pose(r.nextStop), r.to) : old != null && old.mirror());
         r.bus.stopAt(r.nextS);                                               // ждёт, пока у всех прогрузится
+        r.seats.clear();
+        if (old != null) for (ServerPlayer p : r.players()) {               // на то же место
+            List<BusEntity> cars = old.cars();
+            for (int i = 0; i < cars.size(); i++) if (cars.get(i).seatOf(p) >= 0) r.seats.put(p.getUUID(), new int[]{i, cars.get(i).seatOf(p)});
+        }
         moving = true;
         for (ServerPlayer p : r.players()) {
-            if (old != null && old.seatOf(p) >= 0) r.bus.reserve(p, old.seatOf(p));   // на то же место
             p.stopRiding();
             p.teleportTo(r.lv, at.x, at.y + 0.6, at.z, r.bus.getYRot(), 0);
             p.resetFallDistance();
         }
         moving = false;
-        r.lv.addFreshEntity(r.bus);
+        if (r.bus instanceof TrainEntity t) t.spawn(r.lv);
+        else r.lv.addFreshEntity(r.bus);
+        List<BusEntity> cars = r.bus.cars();
+        for (ServerPlayer p : r.players()) if (r.seats.get(p.getUUID()) instanceof int[] at) cars.get(Math.min(at[0], cars.size() - 1)).reserve(p, at[1]);
         part(r, old, r.riders.keySet());
         next(r, State.SEATING);
     }
@@ -578,6 +698,15 @@ public final class Rides {
         int n = (int) Math.round(end);
         if (n < 4) return;
         Vec3 last = t.at(end), dir = flat(t.at(end - 3), last);
+        if (r.metro) {
+            RailData rails = RailData.get(r.lv);
+            RailData.Spot at = rails.spot(last, dir, 2);
+            List<Vec3> on = at == null ? List.of() : rails.trace(at, 60);
+            Track longer = on.size() < 2 ? t : t.plus(on.subList(1, on.size()));
+            if (longer != t) r.bus.extend(longer);
+            if (longer.length() - r.stop < 26) ((TrainEntity) r.bus).home(longer.reversed());       // конечная: обратно по тем же рельсам
+            return;
+        }
         List<Vec3> more = null;
         for (Network.Route q : Network.get(r.lv.getServer()).routes()) {     // если отсюда есть маршрут в ту же сторону — уедет по нему
             if (q.a != r.to.id || q.pts.size() < 20 || q.pts.get(0).distanceTo(last) > 3 || flat(q.pts.get(0), q.pts.get(3)).dot(dir) < 0.6) continue;
@@ -604,12 +733,12 @@ public final class Rides {
         if (bus != null) {
             Track.Pose p = bus.track().pose(bus.s());
             int side = left(p, r.to) ? 1 : -1;                               // выходим к знаку, а не на дорогу
-            door = p.local(side * 1.35, 0, Track.DOOR);
+            door = p.local(side * (r.metro ? 1.45 : 1.35), r.metro ? 1 : 0, r.metro ? -98 / 32.0 : Track.DOOR);
             out = p.right().scale(-side);
         } else {
             Vec3 end = r.road.get(r.road.size() - 1), sign = Vec3.atBottomCenterOf(r.to.pos);
             out = flat(end, sign);
-            door = end.add(out.scale(1.35));
+            door = end.add(out.scale(1.35)).add(0, r.metro ? 1 : 0, 0);
         }
         List<Vec3> taken = new ArrayList<>();
         float yaw = (float) Math.toDegrees(Math.atan2(-out.x, out.z));
@@ -649,7 +778,7 @@ public final class Rides {
     public static void mount(EntityMountEvent e) {
         if (e.isMounting() || moving || e.getLevel().isClientSide || !(e.getEntityBeingMounted() instanceof BusEntity b) || !(e.getEntityMounting() instanceof ServerPlayer p)) return;
         if (!p.isAlive() || p.hasDisconnected() || b.isRemoved()) return;
-        for (Ride r : ALL) if (r.bus == b && r.travelling() && r.riders.containsKey(p.getUUID())) e.setCanceled(true);
+        for (Ride r : ALL) if (r.bus == b.lead() && r.travelling() && r.riders.containsKey(p.getUUID())) e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -687,6 +816,7 @@ public final class Rides {
         ALL.clear();
         GHOSTS.clear();
         moving = false;
+        Rails.clear();
     }
 
     /** Для проверок: сколько поездок сейчас и в каком они состоянии. */

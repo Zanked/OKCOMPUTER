@@ -86,5 +86,41 @@
     "attenuation_distance": 40
    }
   ]
+ },
+ "train": {
+  "subtitle": "subtitle.marshrut.train",
+  "sounds": [
+   {
+    "name": "marshrut:train",
+    "attenuation_distance": 48
+   }
+  ]
+ },
+ "slide_open": {
+  "subtitle": "subtitle.marshrut.slide_open",
+  "sounds": [
+   {
+    "name": "marshrut:slide_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "slide_close": {
+  "subtitle": "subtitle.marshrut.slide_close",
+  "sounds": [
+   {
+    "name": "marshrut:slide_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "chime": {
+  "subtitle": "subtitle.marshrut.chime",
+  "sounds": [
+   {
+    "name": "marshrut:chime",
+    "attenuation_distance": 32
+   }
+  ]
  }
 }

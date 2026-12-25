@@ -36,6 +36,12 @@ public final class Network extends SavedData {
         public final BlockPos pos;
         public String name;
         public int color;
+        /** Станция метро: номер и цвет у неё общие со всей линией. */
+        public boolean metro;
+        public int number = 1;
+        /** Рядом есть рельсы; сколько станций на этой линии. */
+        public boolean rails;
+        public int line = 1;
 
         Stop(int id, ResourceKey<Level> dim, BlockPos pos, String name, int color) {
             this.id = id;
@@ -52,6 +58,9 @@ public final class Network extends SavedData {
         public int number, color;
         public final List<Vec3> pts;
         public final double length;
+        /** Перегон метро: считается по рельсам и не сохраняется. */
+        boolean metro;
+        public boolean metro() { return metro; }
 
         Route(int id, int a, int b, int number, int color, List<Vec3> pts) {
             this.id = id;
@@ -95,10 +104,20 @@ public final class Network extends SavedData {
             s = null;
             for (Stop q : stops.values()) if (q.pos.equals(be.getBlockPos()) && q.dim == lv.dimension()) s = q;
             if (s == null) {
-                int id = nextStop++;
-                String name = be.name().isBlank() ? Component.translatable("stop.marshrut.default", id).getString() : be.name();
-                s = new Stop(id, lv.dimension(), be.getBlockPos(), clean(name), be.name().isBlank() ? (id - 1) % Marshrut.COLORS.length : be.color());
+                boolean metro = be.getBlockState().getBlock() instanceof com.marshrut.block.MetroSignBlock;
+                int id = nextStop++, n = 1;
+                if (metro) for (boolean used = true; used && n < 99; ) {
+                    used = false;
+                    for (Stop q : stops.values()) used |= q.metro && q.number == n;
+                    if (used) n++;
+                }
+                long same = stops.values().stream().filter(q -> q.metro).count() + 1;
+                String name = be.name().isBlank() ? metro ? Component.translatable("station.marshrut.default", same).getString() : Component.translatable("stop.marshrut.default", id).getString() : be.name();
+                s = new Stop(id, lv.dimension(), be.getBlockPos(), clean(name), be.name().isBlank() ? ((metro ? n : id) - 1) % Marshrut.COLORS.length : be.color());
+                s.metro = metro;
+                s.number = n;
                 stops.put(id, s);
+                if (metro) com.marshrut.rail.Rails.changed();
                 changed();
             }
         }
@@ -111,10 +130,60 @@ public final class Network extends SavedData {
         return t.length() > NAME_MAX ? t.substring(0, NAME_MAX).strip() : t;
     }
 
-    public void edit(MinecraftServer srv, Stop s, String name, int color) {
+    /** Станции, до которых от этой можно доехать в любую сторону. */
+    private List<Stop> line(Stop s) {
+        List<Stop> o = new ArrayList<>(List.of(s));
+        for (int i = 0; i < o.size(); i++) for (Route r : routes.values()) if (r.metro && (r.a == o.get(i).id || r.b == o.get(i).id)) {
+            Stop q = stops.get(r.a == o.get(i).id ? r.b : r.a);
+            if (q != null && !o.contains(q)) o.add(q);
+        }
+        return o;
+    }
+
+    private void paint(MinecraftServer srv, Stop from, int color, int number) {
+        List<Stop> l = line(from);
+        for (Stop s : l) {
+            s.color = color;
+            s.number = Math.clamp(number, 1, 99);
+            s.line = l.size();
+            ServerLevel lv = srv.getLevel(s.dim);
+            if (lv != null && lv.isLoaded(s.pos) && lv.getBlockEntity(s.pos) instanceof StopSignBlockEntity be) be.set(s.id, s.name, s.color);
+        }
+        for (Route r : routes.values()) if (r.metro && l.contains(stops.get(r.a))) {
+            r.number = Math.clamp(number, 1, 99);
+            r.color = color;
+        }
+    }
+
+    /** Перегоны метро одного измерения, заново посчитанные по рельсам. */
+    public void metro(ResourceKey<Level> dim, List<Route> made) {
+        routes.values().removeIf(r -> r.metro && (stops.get(r.a) == null || stops.get(r.a).dim == dim));
+        for (Route r : made) routes.put(r.id, r);
+    }
+
+    public Route metroRoute(int a, int b, List<Vec3> pts) {
+        Route r = new Route(metroId--, a, b, 1, 0, pts);
+        r.metro = true;
+        return r;
+    }
+
+    private int metroId = -1;
+
+    /** Линия — это все соединённые станции; номер и цвет берутся у самой первой из них. */
+    public void metroLines(MinecraftServer srv) {
+        java.util.Set<Stop> done = new java.util.HashSet<>();
+        for (Stop s : List.copyOf(stops.values())) if (s.metro && !done.contains(s)) {
+            done.addAll(line(s));
+            paint(srv, s, s.color, s.number);
+        }
+        changed();
+    }
+
+    public void edit(MinecraftServer srv, Stop s, String name, int color, int number) {
         String n = clean(name);
         if (!n.isEmpty()) s.name = n;
         s.color = Math.floorMod(color, Marshrut.COLORS.length);
+        if (s.metro) paint(srv, s, s.color, number);
         changed();
         ServerLevel lv = srv.getLevel(s.dim);
         if (lv != null && lv.isLoaded(s.pos) && lv.getBlockEntity(s.pos) instanceof StopSignBlockEntity be) be.set(s.id, s.name, s.color);
@@ -125,6 +194,7 @@ public final class Network extends SavedData {
         if (s == null || !s.pos.equals(pos) || s.dim != lv.dimension()) return;
         stops.remove(id);
         routes.values().removeIf(r -> r.a == id || r.b == id);
+        if (s.metro) com.marshrut.rail.Rails.changed();
         changed();
     }
 
@@ -145,7 +215,7 @@ public final class Network extends SavedData {
                 color = pair.color;
             } else {
                 boolean[] used = new boolean[100];
-                for (Route r : routes.values()) if (r.number > 0 && r.number < 100) used[r.number] = true;
+                for (Route r : routes.values()) if (!r.metro && r.number > 0 && r.number < 100) used[r.number] = true;
                 while (number < 99 && used[number]) number++;
                 color = (number - 1) % Marshrut.COLORS.length;
             }
@@ -180,6 +250,7 @@ public final class Network extends SavedData {
 
     /** Кратчайший путь от остановки до всех, куда можно доехать, с пересадками на ходу. */
     public Map<Integer, List<Leg>> reach(int from) {
+        if (stops.get(from) != null && stops.get(from).metro) return metroReach(from);
         Map<Integer, List<Leg>> edges = edges(), out = new LinkedHashMap<>();
         Map<Integer, Double> dist = new HashMap<>();
         Map<Integer, Leg> via = new HashMap<>();
@@ -208,14 +279,42 @@ public final class Network extends SavedData {
         return out;
     }
 
+    private static Vec3 heading(Route r, boolean end) {
+        int n = r.pts.size(), i = end ? Math.max(0, n - 4) : 0, k = end ? n - 1 : Math.min(3, n - 1);
+        Vec3 d = r.pts.get(k).subtract(r.pts.get(i));
+        return new Vec3(d.x, 0, d.z).normalize();
+    }
+
+    /** В метро поезд посреди пути не разворачивается: следующий перегон продолжает предыдущий. */
+    private Map<Integer, List<Leg>> metroReach(int from) {
+        record Node(Route r, double d, Node via) {}
+        Map<Integer, List<Leg>> out = new LinkedHashMap<>();
+        java.util.Set<Integer> seen = new java.util.HashSet<>();
+        PriorityQueue<Node> q = new PriorityQueue<>((a, b) -> Double.compare(a.d, b.d));
+        for (Route r : routes.values()) if (r.metro && r.a == from) q.add(new Node(r, r.length, null));
+        while (!q.isEmpty()) {
+            Node n = q.poll();
+            if (!seen.add(n.r.id)) continue;
+            if (n.r.b != from && stops.containsKey(n.r.b) && !out.containsKey(n.r.b)) {
+                List<Leg> way = new ArrayList<>();
+                for (Node v = n; v != null; v = v.via) way.add(0, new Leg(v.r, false));
+                out.put(n.r.b, way);
+            }
+            for (Route r : routes.values()) if (r.metro && r.a == n.r.b && r.b != n.r.a && !seen.contains(r.id) && heading(n.r, true).dot(heading(r, false)) > 0.5) q.add(new Node(r, n.d + r.length, n));
+        }
+        return out;
+    }
+
     /** Дорога целиком: перегоны подряд, стыки сглажены. */
     public static List<Vec3> join(List<Leg> way) {
         List<Vec3> o = new ArrayList<>();
         for (Leg l : way) {
             List<Vec3> p = new ArrayList<>(l.route.pts);
             if (l.back) Collections.reverse(p);
+            if (l.route.metro && !o.isEmpty()) p.remove(0);
             o.addAll(p);
         }
+        if (way.get(0).route.metro) return o;                                // рельсы и так гладкие
         return way.size() < 2 ? o : Paths.resample(Paths.smooth(Paths.resample(o, 1), 10), 1);
     }
 
@@ -236,9 +335,14 @@ public final class Network extends SavedData {
             c.putLong("pos", s.pos.asLong());
             c.putString("name", s.name);
             c.putInt("color", s.color);
+            if (s.metro) {
+                c.putBoolean("metro", true);
+                c.putInt("number", s.number);
+            }
             ss.add(c);
         }
         for (Route q : routes.values()) {
+            if (q.metro) continue;
             CompoundTag c = new CompoundTag();
             c.putInt("id", q.id);
             c.putInt("a", q.a);
@@ -270,6 +374,8 @@ public final class Network extends SavedData {
             ResourceLocation dim = ResourceLocation.tryParse(c.getString("dim"));
             if (dim == null) continue;
             Stop s = new Stop(c.getInt("id"), ResourceKey.create(Registries.DIMENSION, dim), BlockPos.of(c.getLong("pos")), c.getString("name"), c.getInt("color"));
+            s.metro = c.getBoolean("metro");
+            if (s.metro) s.number = Math.clamp(c.getInt("number"), 1, 99);
             n.stops.put(s.id, s);
             n.nextStop = Math.max(n.nextStop, s.id + 1);
         }

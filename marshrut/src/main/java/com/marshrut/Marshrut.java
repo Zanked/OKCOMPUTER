@@ -8,6 +8,12 @@ import com.marshrut.block.PlaceSignBlock;
 import com.marshrut.block.PlaceSignBlockEntity;
 import com.marshrut.entity.BusEntity;
 import com.marshrut.entity.TaxiEntity;
+import com.marshrut.entity.TrainEntity;
+import com.marshrut.block.MetroKioskBlock;
+import com.marshrut.block.MetroSignBlock;
+import com.marshrut.rail.RailBlock;
+import com.marshrut.rail.RailBlockEntity;
+import com.marshrut.rail.RailItem;
 import com.marshrut.item.RouteSheetItem;
 import com.marshrut.item.TicketData;
 import com.marshrut.item.TicketItem;
@@ -65,6 +71,15 @@ public final class Marshrut {
             .mapColor(MapColor.QUARTZ).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
     public static final DeferredBlock<PlaceSignBlock> PLACE = BLOCKS.register("taxi_place", () -> new PlaceSignBlock(BlockBehaviour.Properties.of()
             .mapColor(MapColor.COLOR_YELLOW).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<MetroSignBlock> METRO_SIGN = BLOCKS.register("metro_sign", () -> new MetroSignBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_CYAN).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<MetroKioskBlock> METRO_KIOSK = BLOCKS.register("metro_kiosk", () -> new MetroKioskBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.COLOR_CYAN).strength(2.5F, 6.0F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> 6)));
+    public static final DeferredBlock<RailBlock> RAIL = BLOCKS.register("metro_rail", () -> new RailBlock(BlockBehaviour.Properties.of()
+            .mapColor(MapColor.STONE).strength(0.8F, 6.0F).sound(SoundType.METAL).noOcclusion().forceSolidOn().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)));
+    public static final DeferredItem<RailItem> RAIL_ITEM = ITEMS.register("metro_rail", () -> new RailItem(new Item.Properties()));
+    public static final DeferredItem<BlockItem> METRO_SIGN_ITEM = ITEMS.registerSimpleBlockItem("metro_sign", METRO_SIGN);
+    public static final DeferredItem<BlockItem> METRO_KIOSK_ITEM = ITEMS.registerSimpleBlockItem("metro_kiosk", METRO_KIOSK);
     public static final DeferredItem<BlockItem> PLACE_ITEM = ITEMS.registerSimpleBlockItem("taxi_place", PLACE);
     public static final DeferredItem<BlockItem> STOP_SIGN_ITEM = ITEMS.registerSimpleBlockItem("stop_sign", STOP_SIGN);
     public static final DeferredItem<BlockItem> KIOSK_ITEM = ITEMS.registerSimpleBlockItem("ticket_kiosk", KIOSK);
@@ -73,15 +88,21 @@ public final class Marshrut {
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<StopSignBlockEntity>> STOP_BE = BLOCK_ENTITIES.register("stop_sign",
-            () -> BlockEntityType.Builder.of(StopSignBlockEntity::new, STOP_SIGN.get()).build(null));
+            () -> BlockEntityType.Builder.of(StopSignBlockEntity::new, STOP_SIGN.get(), METRO_SIGN.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<KioskBlockEntity>> KIOSK_BE = BLOCK_ENTITIES.register("ticket_kiosk",
-            () -> BlockEntityType.Builder.of(KioskBlockEntity::new, KIOSK.get()).build(null));
+            () -> BlockEntityType.Builder.of(KioskBlockEntity::new, KIOSK.get(), METRO_KIOSK.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlaceSignBlockEntity>> PLACE_BE = BLOCK_ENTITIES.register("taxi_place",
             () -> BlockEntityType.Builder.of(PlaceSignBlockEntity::new, PLACE.get()).build(null));
 
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RailBlockEntity>> RAIL_BE = BLOCK_ENTITIES.register("metro_rail",
+            () -> BlockEntityType.Builder.of(RailBlockEntity::new, RAIL.get()).build(null));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<TrainEntity>> TRAIN = ENTITIES.register("train", () -> EntityType.Builder.<TrainEntity>of(TrainEntity::new, MobCategory.MISC)
+            .sized(2.8F, 3.55F).eyeHeight(2.4F).clientTrackingRange(12).updateInterval(1).setShouldReceiveVelocityUpdates(false).noSave().noSummon().fireImmune().build(ID + ":train"));
     public static final DeferredHolder<EntityType<?>, EntityType<TaxiEntity>> TAXI = ENTITIES.register("taxi", () -> EntityType.Builder.<TaxiEntity>of(TaxiEntity::new, MobCategory.MISC)
             .sized(2.3F, 2.05F).eyeHeight(1.5F).clientTrackingRange(12).updateInterval(1).setShouldReceiveVelocityUpdates(false).noSave().noSummon().fireImmune().build(ID + ":taxi"));
     public static final DeferredHolder<EntityType<?>, EntityType<BusEntity>> BUS = ENTITIES.register("bus", () -> EntityType.Builder.<BusEntity>of(BusEntity::new, MobCategory.MISC)
@@ -89,7 +110,8 @@ public final class Marshrut {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"),
             DING = sound("ding"), PRINT = sound("print"), HORN = sound("horn"), TAP = sound("tap"),
-            CAR_OPEN = sound("car_open"), CAR_CLOSE = sound("car_close"), HONK = sound("honk");
+            CAR_OPEN = sound("car_open"), CAR_CLOSE = sound("car_close"), HONK = sound("honk"),
+            TRAIN_RUN = sound("train"), SLIDE_OPEN = sound("slide_open"), SLIDE_CLOSE = sound("slide_close"), CHIME = sound("chime");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
@@ -104,6 +126,9 @@ public final class Marshrut {
                     out.accept(KIOSK_ITEM.get());
                     out.accept(ROUTE_SHEET.get());
                     out.accept(PLACE_ITEM.get());
+                    out.accept(RAIL_ITEM.get());
+                    out.accept(METRO_SIGN_ITEM.get());
+                    out.accept(METRO_KIOSK_ITEM.get());
                 })
                 .build());
     }

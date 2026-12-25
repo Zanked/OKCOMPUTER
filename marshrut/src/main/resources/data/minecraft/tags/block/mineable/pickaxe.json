@@ -3,6 +3,9 @@
  "values": [
   "marshrut:ticket_kiosk",
   "marshrut:stop_sign",
-  "marshrut:taxi_place"
+  "marshrut:taxi_place",
+  "marshrut:metro_kiosk",
+  "marshrut:metro_sign",
+  "marshrut:metro_rail"
  ]
 }

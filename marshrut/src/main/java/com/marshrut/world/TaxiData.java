@@ -128,6 +128,7 @@ public final class TaxiData extends SavedData {
         Map<Block, Integer> n = new HashMap<>();
         int all = 0;
         for (Network.Route r : net.routes()) {
+            if (r.metro()) continue;
             List<Vec3> p = r.pts;
             for (int i = 0; i < p.size(); i += 4) {
                 BlockPos b = BlockPos.containing(p.get(i).add(0, -0.4, 0));

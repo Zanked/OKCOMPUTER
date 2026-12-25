@@ -54,7 +54,7 @@ public final class StopScreen extends UiScreen {
 
     @Override
     public void removed() {
-        if (dirty) PacketDistributor.sendToServer(new Net.StopEdit(st.pos(), name, color, 0));
+        if (dirty) PacketDistributor.sendToServer(new Net.StopEdit(st.pos(), name, color, 0, 0));
         dirty = false;
     }
 
@@ -88,7 +88,7 @@ public final class StopScreen extends UiScreen {
             Ui.txt(g, del, W - 12 - dw / 2, y + 4, sure ? Ui.WHITE : Ui.BAD, 1, dw - 2);
             hit(W - 12 - dw, y, dw, 15, () -> {
                 tap(0.9F);
-                if (ask == l.id()) PacketDistributor.sendToServer(new Net.StopEdit(st.pos(), name, color, l.id()));
+                if (ask == l.id()) PacketDistributor.sendToServer(new Net.StopEdit(st.pos(), name, color, l.id(), 0));
                 else ask = l.id();
             });
         }

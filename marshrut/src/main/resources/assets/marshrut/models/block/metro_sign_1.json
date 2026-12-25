@@ -1,0 +1,8 @@
+{
+ "loader": "marshrut:mesh",
+ "mesh": "msign",
+ "level": 1,
+ "textures": {
+  "particle": "marshrut:block/dust_msign"
+ }
+}

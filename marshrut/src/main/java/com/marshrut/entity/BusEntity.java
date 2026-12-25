@@ -55,10 +55,11 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     protected Track track = new Track(List.of());
     // сервер
     protected double s, v, stopAt = Double.NaN;
-    private boolean ghost;
-    private int waited, ignore, queue, leaveIn = -1;
+    protected boolean ghost;
+    protected int leaveIn = -1;
+    private int waited, ignore, queue;
     // клиент
-    private double cs, cso;
+    protected double cs, cso;
     private boolean placed;
     public float door, doorO, turn, turnO;
     /** Из этого автобуса мы уже пересели в темноте: он не должен ехать за нами следом. */
@@ -104,6 +105,25 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Во сколько раз машина меньше автобуса — для кадров поездки. */
     public double size() { return 1; }
     public boolean taxi() { return false; }
+    public boolean metro() { return false; }
+    /** Голова поезда; у автобуса и такси — они сами. */
+    public BusEntity lead() { return this; }
+    /** Все вагоны, голова первой. */
+    public List<BusEntity> cars() { return List.of(this); }
+    /** Какая точка машины останавливается у конца дороги, от её середины. */
+    public double stopZ() { return Track.DOOR; }
+    /** Сколько дороги нужно позади середины. */
+    public double tail() { return Track.REAR; }
+    /** Салон: где можно стоять, высота пола, ступеньки и потолка. */
+    protected double[][] rooms() { return BusSolid.ROOM; }
+    protected double floor() { return 0.5625; }
+    protected double step() { return 0.45; }
+    protected double ceiling() { return 2.76; }
+    /** С какой высоты можно зайти (в поезд — только с платформы). */
+    protected double entry() { return -0.25; }
+    /** Куда повёрнуто кресло. */
+    public float seatYaw(int i) { return 0; }
+    public Track.Pose poseAt(double at) { return track.pose(at); }
     /** Яркость ламп в салоне. */
     public int lamps() { return 13; }
     protected double cruise() { return CRUISE; }
@@ -111,7 +131,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     protected float[][] places() { return SEATS; }
     public int seatCount() { return places().length; }
 
-    private void share() {
+    protected void share() {
         entityData.set(S, (float) s);
         entityData.set(V, (float) v);
     }
@@ -146,13 +166,13 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             taken.add(at);
             p.teleportTo(lv, at.x, at.y, at.z, p.getYRot(), p.getXRot());
             p.resetFallDistance();
-            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.marshrut.bus.leaving"), true);
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable(metro() ? "msg.marshrut.train.leaving" : "msg.marshrut.bus.leaving"), true);
         }
     }
 
     /** Место на остановке у двери. */
     private Vec3 doorstep(ServerLevel lv, List<Vec3> taken) {
-        Track.Pose p = track.pose(s);
+        Track.Pose p = poseAt(s);
         return Paths.exit(lv, p.local(side() * (wide() + 0.02), 0, doorZ()), p.right().scale(-side()), blockPosition(), taken);
     }
 
@@ -219,8 +239,9 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             return;
         }
         if (leaveIn >= 0 && leaveIn-- == 0) {
+            boolean open = doorsOpen();
             leave();
-            level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.DOOR_CLOSE.get(), SoundSource.NEUTRAL, 1F, 1F);
+            if (open) level().playSound(null, getX(), getY() + 1, getZ(), metro() ? Marshrut.SLIDE_CLOSE.get() : Marshrut.DOOR_CLOSE.get(), SoundSource.NEUTRAL, 1F, 1F);
         }
         if (Double.isNaN(stopAt) || s < stopAt) {
             boolean brake = obstacle() || busAhead() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
@@ -235,8 +256,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         place(s);
         share();
         for (Player p : level().players()) if (p instanceof ServerPlayer sp && p.distanceToSqr(this) < 40 && BusSolid.onRoof(this, p)) ((com.marshrut.mixin.FloatAccessor) sp.connection).marshrut$floating(0);
-        if (ghost && (s > track.length() - 2 || tickCount > 1200)) {
-            ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 40, 1.4, 0.9, 1.4, 0.02);
+        if (ghost && (s > track.length() - (metro() ? 5 : 2) || tickCount > 1200)) {
+            if (!metro()) ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 40, 1.4, 0.9, 1.4, 0.02);
             discard();
         }
     }
@@ -299,29 +320,30 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return true;
     }
 
-    private void place(double at) {
-        Track.Pose p = track.pose(at);
+    protected void place(double at) {
+        Track.Pose p = poseAt(at);
         setYRot(p.yaw());
         setXRot(p.pitch());
         setPos(p.pos());
     }
 
     // ================================================================ клиент
-    private void clientTick() {
+    protected void clientTick() {
         doorO = door;
         turnO = turn;
         if (!placed) {
-            cs = entityData.get(S);
+            cs = clientS(entityData.get(S));
             placed = true;
             door = doorO = doorsOpen() ? 1 : 0;
             place(cs);
             setOldPosAndRot();
-            com.marshrut.client.BusSound.start(this);
+            if (lead() == this) com.marshrut.client.BusSound.start(this);
         }
         cso = cs;
         double real = entityData.get(S), sp = entityData.get(V), miss = real - cs;
         cs = Math.abs(miss) > 6 ? real : cs + Mth.clamp(sp + (miss - sp) * 0.25, 0, 0.8);
         if (sp == 0 && Math.abs(real - cs) < 0.004) cs = real;
+        cs = clientS(cs);
         place(cs);
         door = Mth.clamp(door + (doorsOpen() ? 0.075F : -0.075F), 0, 1);
         Vec3 a = track.at(cs + 2.5).subtract(track.at(cs)), f = track.pose(cs).forward();
@@ -329,6 +351,9 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         float want = l < 1e-4 ? 0 : (float) Mth.clamp(Math.toDegrees(Math.asin(Mth.clamp((f.x * a.z - f.z * a.x) / l, -1, 1))), -32, 32);
         turn += (want - turn) * 0.3F;
     }
+
+    /** Хвост поезда берёт путь у головы, чтобы вагоны не расходились. */
+    protected double clientS(double own) { return own; }
 
     public void clientTrack(Track t) { track = t; }
 
@@ -357,10 +382,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     public void readSpawnData(RegistryFriendlyByteBuf b) { track = Track.read(b); }
 
     // ================================================================ пассажиры
-    public static int seats() { return SEATS.length; }
-
     /** Кресло в осях автобуса, в блоках. */
-    public static AABB seatBox(int i) {
+    public AABB seatBox(int i) {
         float[] t = SEATS[i];
         double x0 = i < 8 ? (t[0] > 0 ? 10 : -38) : t[0] - 10.4, x1 = i < 8 ? (t[0] > 0 ? 38 : -10) : t[0] + 10.4;
         return new AABB(x0 / 32, 0.5625, (t[2] - 11) / 32, x1 / 32, (t[1] + 20) / 32, (t[2] + 9) / 32);
@@ -430,9 +453,10 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         super.addPassenger(e);
         if (!level().isClientSide && seatOf(e) < 0) reserve(e, -1);
         if (!level().isClientSide || !(e instanceof Player p) || !p.isLocalPlayer()) return;
-        p.setYRot(getYRot());
-        p.yRotO = getYRot();
-        p.setYHeadRot(getYRot());
+        float y = getYRot() + seatYaw(Math.max(0, seatOf(e)));
+        p.setYRot(y);
+        p.yRotO = y;
+        p.setYHeadRot(y);
         p.setXRot(4);
         p.xRotO = 4;
     }
@@ -440,7 +464,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     /** Голову за спину не вывернуть. */
     @Override
     public void onPassengerTurned(Entity e) {
-        float d = Mth.wrapDegrees(e.getYRot() - getYRot()), c = Mth.clamp(d, -110, 110);
+        float d = Mth.wrapDegrees(e.getYRot() - getYRot() - seatYaw(Math.max(0, seatOf(e)))), c = Mth.clamp(d, -110, 110);
         if (c == d) return;
         e.yRotO += c - d;
         e.setYRot(e.getYRot() + c - d);
@@ -456,15 +480,15 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             e.setYHeadRot(e.getYHeadRot() + d);
         }
         if (e instanceof LivingEntity l) {
-            float off = Mth.clamp(Mth.wrapDegrees(l.getYHeadRot() - getYRot()), -60, 60);
-            l.yBodyRot = l.yBodyRotO = getYRot() + off * 0.2F;
+            float base = getYRot() + seatYaw(Math.max(0, seatOf(e))), off = Mth.clamp(Mth.wrapDegrees(l.getYHeadRot() - base), -60, 60);
+            l.yBodyRot = l.yBodyRotO = base + off * 0.2F;
         }
     }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         if (!(level() instanceof ServerLevel lv)) return super.getDismountLocationForPassenger(e);
-        if (open()) return track.pose(s).local(0, 0.58, Mth.clamp(SEATS[lastSeat][2] / 32, -2.3, 1.6));    // встал в проходе: можно пересесть или выйти самому
+        if (open()) return poseAt(s).local(0, floor() + 0.02, metro() ? places()[lastSeat][2] / 32 : Mth.clamp(SEATS[lastSeat][2] / 32, -2.3, 1.6));    // встал в проходе: можно пересесть или выйти самому
         return doorstep(lv, List.of());
     }
 

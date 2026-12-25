@@ -149,6 +149,7 @@ public final class RailPlan {
         for (RailPiece p : pieces) own.addAll(p.cells().keySet());
         for (BlockPos c : own) if (lv.isOutsideBuildHeight(c) || !lv.isLoaded(c) || !free(lv, c)) blocked.add(c);
         if (!blocked.isEmpty()) error = "blocked";
+        for (BlockPos c : blocked) if (!lv.isLoaded(c)) error = "away";       // начало так далеко, что мир там уже не загружен
         for (RailPiece p : pieces) {
             double turn = Math.acos(Mth.clamp(p.ax * p.bx + p.az * p.bz, -1, 1)) / p.length, half = 1.4 + 6.8 * turn;
             for (double t = 0; t < 1; t += 0.9 / Math.max(1, p.length)) {

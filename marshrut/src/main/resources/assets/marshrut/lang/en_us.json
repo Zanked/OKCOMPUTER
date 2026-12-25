@@ -194,6 +194,7 @@
  "msg.marshrut.rail.angle": "The rails will not meet like this: line them up",
  "msg.marshrut.rail.tight": "The turn is too sharp: move further away",
  "msg.marshrut.rail.long": "Too far: up to 160 m at a time",
+ "msg.marshrut.rail.away": "The start is too far away: lay the track in shorter parts",
  "msg.marshrut.rail.steep": "Too steep: 1 up needs 4 forward",
  "msg.marshrut.rail.blocked": "The red blocks are in the way",
  "msg.marshrut.rail.sheet": "Stations need no sheet: connect them with rails",

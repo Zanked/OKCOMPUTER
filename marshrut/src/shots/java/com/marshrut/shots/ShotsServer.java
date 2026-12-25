@@ -20,6 +20,25 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 @Mod(value = "marshrut_shots", dist = Dist.DEDICATED_SERVER)
 public class ShotsServer {
     private Scene s;
+    private BlockPos ma, mb;
+
+    /** Прямой путь с двумя станциями. */
+    private void metro(net.minecraft.server.level.ServerLevel lv) {
+        ma = s.o.offset(0, 1, -31);
+        mb = s.o.offset(110, 1, -31);
+        for (BlockPos q : new BlockPos[]{ma, mb}) {
+            for (int x = -16; x <= 14; x++) for (int z = -1; z < 4; z++) lv.setBlock(q.offset(x, -1, z), net.minecraft.world.level.block.Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+            s.put(q, Marshrut.METRO_SIGN.get(), net.minecraft.core.Direction.NORTH);
+            s.id(q);
+        }
+        Vec3 a = Vec3.atBottomCenterOf(s.o.offset(-30, 0, -34)), b = Vec3.atBottomCenterOf(s.o.offset(130, 0, -34));
+        var e = net.minecraft.core.Direction.EAST;
+        var plan = com.marshrut.rail.RailPlan.make(a, e, e, b, null, e).check(lv);
+        if (plan.error != null) LogUtils.getLogger().error("SHOTS FAILED rails: {} {}", plan.error, plan.blocked);
+        com.marshrut.rail.Rails.place(lv, plan);
+        com.marshrut.rail.Rails.lines(lv.getServer());
+    }
+
     private int wait = -1, n, calm, trip;
 
     public ShotsServer(IEventBus bus) {
@@ -77,6 +96,25 @@ public class ShotsServer {
                     }
                     LogUtils.getLogger().info("SHOTS server taxi stage");
                 }
+            }
+            if (trip == 3 && e.getServer().getPlayerList().getPlayerCount() == 2 && e.getServer().getPlayerList().getPlayers().stream().allMatch(p -> p.getInventory().selected == 8)) {   // оба доехали — метро
+                trip = 4;
+                metro(e.getServer().getPlayerList().getPlayers().get(0).serverLevel());
+                for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                    p.getInventory().clearContent();
+                    p.teleportTo(p.serverLevel(), ma.getX() + 2.5 + 1.2 * (p.getGameProfile().getName().equals("Murzik") ? 0 : 1), ma.getY(), ma.getZ() - 0.4, 180, 5);
+                }
+                calm = 0;
+            }
+            if (trip == 4 && ++calm == 100) {
+                trip = 5;
+                for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                    ItemStack t = new ItemStack(Marshrut.TICKET.get());
+                    t.set(Marshrut.TICKET_DATA.get(), new TicketData(s.id(ma), s.id(mb), "Парк", "Маяк", 1, 0, 0, 0));
+                    p.getInventory().add(t);
+                    Rides.call(p, s.id(ma), s.id(mb));
+                }
+                LogUtils.getLogger().info("SHOTS server metro called: {}", Rides.debug());
             }
             if (s != null && e.getServer().getTickCount() % 40 == 0) {
                 String d = Rides.debug() + com.marshrut.ride.Taxis.debug();

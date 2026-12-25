@@ -194,6 +194,7 @@
  "msg.marshrut.rail.angle": "Так рельсы не сойдутся: подведи их прямо",
  "msg.marshrut.rail.tight": "Слишком крутой поворот: отойди подальше",
  "msg.marshrut.rail.long": "Слишком далеко: до 160 м за раз",
+ "msg.marshrut.rail.away": "Начало слишком далеко: веди путь кусками покороче",
  "msg.marshrut.rail.steep": "Слишком круто: на 1 вверх нужно 4 вперёд",
  "msg.marshrut.rail.blocked": "Мешают красные блоки",
  "msg.marshrut.rail.sheet": "Станциям лист не нужен: соедини их рельсами",

@@ -114,7 +114,7 @@ public final class Rails {
     }
 
     // ================================================================ постановка и снятие
-    static void place(ServerLevel lv, RailPlan plan) {
+    public static void place(ServerLevel lv, RailPlan plan) {
         RailData data = RailData.get(lv);
         Set<BlockPos> cells = new LinkedHashSet<>();
         for (RailPiece p : plan.pieces) cells.addAll(data.add(p).cells().keySet());

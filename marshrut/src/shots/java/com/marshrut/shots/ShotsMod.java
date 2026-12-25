@@ -546,7 +546,7 @@ public class ShotsMod {
         server("bad off", (lv, p) -> { w.set(-10, 0, 20, Blocks.AIR); w.set(-13, 2, 19, Blocks.AIR); });
         server("tight look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 27.0, w.o.getY() + 1, w.o.getZ() + 24.5, 10, 40));
         wait(2.6, () -> shot("lay_tight"));
-        for (int i = 1; i < 10; i++) {
+        for (int i = 1; i < 11; i++) {
             int k = i;
             step("next", () -> { });
             rail(Subway.NODES[k], k < 5);
@@ -1152,6 +1152,7 @@ public class ShotsMod {
             });
         }
         netTaxi();
+        netMetro();
         wait(4, () -> {
             LOG.info("SHOTS finished: {} shots", shots);
             mc.stop();
@@ -1202,6 +1203,17 @@ public class ShotsMod {
         ridden("both", () -> !RideCam.active());
         wait(3, () -> { shot("both_end"); send("a", "sync", "full", true); });
         wait(1.5, () -> LOG.info("SHOTS both ended at {} wallet {} riding {}", mc.player.position(), st().getLong("wallet"), mc.player.isPassenger()));
+    }
+
+    /** Вдвоём на метро: один поезд на двоих, у каждого своё место. */
+    private void netMetro() {
+        step("ready for metro", () -> mc.player.getInventory().selected = 8);
+        until("metro ticket", () -> mc.player.getInventory().countItem(Marshrut.TICKET.get()) > 0, 120, () -> LOG.info("SHOTS metro stage at {}", mc.player.position()));
+        until("train", () -> near() != null, 60, () -> shot("metro_here"));
+        sit();
+        step("cars", () -> { int n = 0; for (BusEntity b : RideCam.bus().cars()) n += b.getPassengers().size(); LOG.info("SHOTS metro: cars {} passengers {}", RideCam.bus().cars().size(), n); if (n != 2) LOG.error("SHOTS FAILED metro passengers {}", n); });
+        ridden("metro_ride", () -> !RideCam.active());
+        wait(3, () -> { shot("metro_end"); LOG.info("SHOTS metro ended at {} riding {}", mc.player.position(), mc.player.isPassenger()); });
     }
 
     private void hailNet(String name) {

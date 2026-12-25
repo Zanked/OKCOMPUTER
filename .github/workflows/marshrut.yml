@@ -42,7 +42,7 @@ jobs:
   play:
     strategy:
       fail-fast: false
-      matrix: { with: [plain, sodium, taxi] }
+      matrix: { with: [plain, sodium, taxi, metro] }
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: marshrut } }

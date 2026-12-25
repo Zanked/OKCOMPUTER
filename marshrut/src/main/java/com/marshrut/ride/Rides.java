@@ -684,7 +684,7 @@ public final class Rides {
         if (r.bus instanceof TrainEntity t) t.spawn(r.lv);
         else r.lv.addFreshEntity(r.bus);
         List<BusEntity> cars = r.bus.cars();
-        for (ServerPlayer p : r.players()) if (r.seats.get(p.getUUID()) instanceof int[] at) cars.get(Math.min(at[0], cars.size() - 1)).reserve(p, at[1]);
+        for (ServerPlayer p : r.players()) if (r.seats.get(p.getUUID()) instanceof int[] q) cars.get(Math.min(q[0], cars.size() - 1)).reserve(p, q[1]);
         part(r, old, r.riders.keySet());
         next(r, State.SEATING);
     }

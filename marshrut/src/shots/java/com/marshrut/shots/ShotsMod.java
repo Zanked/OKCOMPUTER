@@ -79,6 +79,7 @@ public class ShotsMod {
         });
         if (Boolean.getBoolean("shots.net")) net();
         else if ("taxi".equals(System.getenv("SHOTS_SCRIPT"))) taxi();
+        else if ("metro".equals(System.getenv("SHOTS_SCRIPT"))) metro();
         else script();
     }
 
@@ -99,7 +100,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("marshrut")) own++;
-            LOG.info("SHOTS recipes {} of 4, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
+            LOG.info("SHOTS recipes {} of 7, stops {}, cash {}", own, s.net().stops().size(), Money.cash());
         });
     }
 
@@ -402,7 +403,7 @@ public class ShotsMod {
                 lastShot = System.nanoTime();
                 shot(name);
                 int seen = 0;
-                for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden) seen++;
+                for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && !b.hidden && b.lead() == b) seen++;
                 LOG.info("SHOTS cam {} | {} | buses {} view {} seat {}", RideCam.debug(), Rides.debug(), seen, mc.options.getCameraType(), RideCam.seatView());
                 if (seen > 1) LOG.error("SHOTS FAILED a second bus follows");
                 if (++rideShots == 5 || rideShots == 7 || rideShots == 10) net.minecraft.client.KeyMapping.click(mc.options.keyTogglePerspective.getKey());
@@ -465,7 +466,7 @@ public class ShotsMod {
     private void close(String name, double x, double y, double z, double tx, double ty, double tz) {
         server("close", (lv, p) -> {
             int n = 0;
-            for (var e : lv.getAllEntities()) if (e instanceof BusEntity) n++;
+            for (var e : lv.getAllEntities()) if (e instanceof BusEntity q && q.lead() == q) n++;
             if (n != 1) LOG.error("SHOTS FAILED {} buses instead of one", n);
             var q = bus(lv).pose(1);
             Vec3 a = q.local(x, y, z), d = q.local(tx, ty, tz).subtract(a);
@@ -473,6 +474,194 @@ public class ShotsMod {
             p.teleportTo(lv, a.x, a.y - p.getEyeHeight(), a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
         });
         wait(0.7, () -> shot("close_" + name));
+    }
+
+    // ================================================================ метро
+    private Subway w;
+
+    /** Нажать рельсами по клетке, стоя рядом и глядя в нужную сторону. */
+    private void rail(int[] n, boolean shot) {
+        Vec3 c = new Vec3(w.o.getX() + n[0] + 0.5, w.o.getY() + n[1], w.o.getZ() + n[2] + 0.5);
+        server("near rail", (lv, p) -> {
+            double t = Math.toRadians(n[3]);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, c.x + Math.sin(t) * 2.4, c.y + 0.2, c.z - Math.cos(t) * 2.4, n[3], 38);
+        });
+        wait(shot ? 2.6 : 0.8, () -> {
+            if (shot) shot("lay");
+            var hit = new BlockHitResult(c, Direction.UP, BlockPos.containing(c.x, c.y - 0.5, c.z), false);
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+        });
+        wait(0.3, () -> { });
+    }
+
+    private void look(String name, double x, double y, double z, double tx, double ty, double tz, double sec) {
+        server("look " + name, (lv, p) -> {
+            p.setGameMode(GameType.SPECTATOR);
+            Vec3 a = new Vec3(w.o.getX() + x, w.o.getY() + y, w.o.getZ() + z), d = new Vec3(tx - x, ty - y, tz - z);
+            p.teleportTo(lv, a.x, a.y - p.getEyeHeight(), a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+        });
+        wait(sec, () -> shot(name));
+    }
+
+    private void stand(java.util.function.Supplier<BlockPos> where, double dx, double dz, float yaw) { server("stand", (lv, p) -> { BlockPos at = where.get(); p.setGameMode(GameType.CREATIVE); p.getAbilities().flying = false; p.onUpdateAbilities(); p.teleportTo(lv, at.getX() + 0.5 + dx, at.getY(), at.getZ() + 0.5 + dz, yaw, 6); }); }
+
+    private void pass(BlockPos from, BlockPos to, ServerPlayer p) {
+        ItemStack t = new ItemStack(Marshrut.TICKET.get());
+        var a = w.net().stop(w.id(from));
+        var b = w.net().stop(w.id(to));
+        t.set(Marshrut.TICKET_DATA.get(), new com.marshrut.item.TicketData(a.id, b.id, a.name, b.name, a.number, a.color, 0, 0));
+        p.setItemInHand(InteractionHand.MAIN_HAND, t);
+        Rides.call(p, a.id, b.id);
+        LOG.info("SHOTS call {} -> {}: {}", a.name, b.name, Rides.debug());
+    }
+
+    private void metro() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
+        server("build", (lv, p) -> {
+            lv.setDayTime(5000);
+            lv.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, lv.getServer());
+            lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, lv.getServer());
+            w = new Subway(lv, p.blockPosition());
+            w.ground();
+            w.stations();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64));
+        });
+        // знак без рельсов
+        server("sign alone", (lv, p) -> { p.teleportTo(lv, w.a.getX() + 0.5, w.a.getY(), w.a.getZ() - 1.5, 0, 4); Net.openStop(p, w.sign(w.a)); });
+        wait(1.4, () -> { shot("gui_norails"); mc.setScreen(null); });
+        server("kiosk alone", (lv, p) -> { p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); Kiosks.open(p, w.kiosk); });
+        wait(1.2, () -> { shot("gui_noroute"); mc.setScreen(null); });
+        // укладка: подсказки «мешает», «слишком круто», потом весь путь
+        step("tag", () -> { });
+        rail(new int[]{-30, 0, 20, -90}, true);
+        server("bad", (lv, p) -> { w.set(-8, 0, 20, Blocks.BRICKS); w.set(-7, 1, 22, Blocks.STONE); });
+        server("bad look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 6.0, w.o.getY() + 1, w.o.getZ() + 14.5, -40, 26));
+        wait(2.6, () -> shot("lay_blocked"));
+        server("bad off", (lv, p) -> { w.set(-8, 0, 20, Blocks.AIR); w.set(-7, 1, 22, Blocks.AIR); });
+        server("tight look", (lv, p) -> p.teleportTo(lv, w.o.getX() - 27.0, w.o.getY() + 1, w.o.getZ() + 24.5, 10, 40));
+        wait(2.6, () -> shot("lay_tight"));
+        for (int i = 1; i < 10; i++) {
+            int k = i;
+            step("next", () -> { });
+            rail(Subway.NODES[k], k < 5);
+        }
+        server("rails", (lv, p) -> {
+            var all = com.marshrut.rail.RailData.get(lv).pieces();
+            int cells = 0, be = 0;
+            Vec3 end = Vec3.ZERO;
+            for (var q : all) { cells += q.cells().size(); be += q.carriers().size(); if (q.b.z > end.z) end = q.b; }
+            LOG.info("SHOTS rails: pieces {} cells {} drawing cells {} end {}", all.size(), cells, be, end.subtract(Vec3.atLowerCornerOf(w.o)));
+            if (Math.abs(end.z - w.o.getZ() - 440.5) > 0.1) LOG.error("SHOTS FAILED the track does not reach the end");
+            w.tunnel();
+        });
+        step("hide", () -> { mc.options.hideGui = true; });
+        look("rails_low", -20, 1.2, 17.5, -8, 0, 20.5, 2.5);
+        look("rails_close", -10.6, 0.9, 19.2, -8, 0.1, 20.6, 1);
+        look("rails_turn", 34, 9, 38, 50, 0, 32, 1.5);
+        look("rails_join", 27, 1.6, 18, 33, 0, 21, 1);
+        look("rails_slope", 48, 6, 50, 55, 3, 66, 1.5);
+        look("rails_bridge", 44, 1.5, 78, 54, 5, 84, 1);
+        look("rails_tunnel", 54.5, 2.6, 126, 54.5, 1, 150, 2.5);
+        look("rails_shift", 55, 3.4, 228, 58, 0, 246, 2);
+        look("station_a", -9, 3.2, 15, 1, 1.4, 25, 2);
+        look("sign_close", 0.5, 2.7, 21.6, 0.5, 2.6, 24.5, 1);
+        look("kiosk_close", -5.5, 2.5, 22.2, -5.5, 2.0, 24.5, 1);
+        look("kiosk_side", -7.6, 2.8, 22.6, -5.5, 1.9, 24.4, 1);
+        look("station_b", 51.5, 3.2, 189, 48.5, 2, 201, 2.5);
+        step("show", () -> { mc.options.hideGui = false; });
+        server("names", (lv, p) -> {
+            w.name(w.a, "Парк", 1, 1);
+            w.name(w.b, "Старый маяк", 1, 1);
+            w.name(w.c, "Набережная у моря", 1, 1);
+            com.marshrut.rail.Rails.lines(lv.getServer());
+            for (Network.Route r : w.net().routes()) LOG.info("SHOTS line {} -> {} number {} colour {} length {} points {} first {} last {}", r.a, r.b, r.number, r.color, (int) r.length, r.pts.size(), r.pts.get(0).subtract(Vec3.atLowerCornerOf(w.o)), r.pts.get(r.pts.size() - 1).subtract(Vec3.atLowerCornerOf(w.o)));
+            LOG.info("SHOTS reach {} of 2", w.net().reach(w.id(w.a)).keySet().size());
+            if (w.net().reach(w.id(w.a)).size() != 2) LOG.error("SHOTS FAILED the line is broken");
+        });
+        stand(() -> w.b, 1.5, 0, 90);
+        server("sign gui", (lv, p) -> { p.teleportTo(lv, w.b.getX() + 2.0, w.b.getY(), w.b.getZ() + 0.5, 90, 4); Net.openStop(p, w.sign(w.b)); });
+        wait(1.4, () -> { shot("gui_station"); ui(160 + 48, 80); });
+        wait(0.4, () -> { shot("gui_station2"); mc.screen.onClose(); });
+        wait(1, () -> LOG.info("SHOTS line number after edit: {} {}", w.net().stop(w.id(w.a)).number, w.net().stop(w.id(w.c)).number));
+        server("open", (lv, p) -> { w.name(w.b, "Старый маяк", 1, 1); p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); Kiosks.open(p, w.kiosk); });
+        wait(1.3, () -> { shot("gui_kiosk"); ui(230, 34 + 28 + 8); });
+        wait(0.6, () -> shot("gui_kiosk2"));
+        step("buy", () -> { ui(230, 34 + 8); ui(230, 182); });
+        wait(0.5, () -> { shot("gui_bought"); mc.setScreen(null); });
+        wait(0.1, () -> shot("print"));
+        stand(() -> w.a, 3.5, -1.2, 60);
+        for (int i = 0; i < 4; i++) wait(1.3, () -> { shot("coming"); LOG.info("SHOTS coming {}", Rides.debug()); });
+        board("m");
+        server("stand up", (lv, p) -> { p.stopRiding(); });
+        wait(0.8, () -> { shot("aisle"); LOG.info("SHOTS stood up inside {}", com.marshrut.entity.BusSolid.around(mc.player) != null); });
+        // вагон вблизи: снаружи и внутри
+        step("hide", () -> { mc.options.hideGui = true; });
+        close("front", 3.2, 2.4, 9.5, 0, 1.8, 3);
+        close("front2", -2.6, 2.6, 7.4, 0, 2.2, 4);
+        close("side", 7.5, 2.4, -4.6, 0, 1.7, -4.6);
+        close("door", -3.6, 2.7, 2.4, -0.4, 1.8, 0);
+        close("gangway", -4.4, 3.0, -4.6, 0, 1.9, -4.6);
+        close("under", 3.6, 0.8, 1.5, 0, 0.5, -1);
+        close("roof", 4.5, 6.4, -1, 0, 3, -4);
+        close("tail", 2.6, 2.4, -19, 0, 1.8, -13);
+        close("in_front", 0, 2.7, -3.2, 0, 1.9, 3);
+        close("in_back", 0.1, 2.7, 2.2, 0, 1.8, -4);
+        close("in_through", 0, 2.6, 0, 0, 2.0, -12);
+        close("in_poles", 0.2, 2.6, -1.8, -0.9, 1.9, 0.4);
+        close("in_cab", -0.5, 2.6, 2.2, 0.5, 2.1, 4);
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        close("night_front", 3.6, 2.4, 10.5, 0, 1.8, 3);
+        close("night_side", 8.5, 2.4, -2, 0, 1.7, -4.6);
+        close("night_in", 0, 2.7, -3.2, 0, 1.9, 3);
+        server("day", (lv, p) -> lv.setDayTime(5000));
+        step("show", () -> { mc.options.hideGui = false; });
+        stand(() -> w.a, 3.5, -1.2, 60);
+        server("again", (lv, p) -> pass(w.a, w.b, p));
+        ride("ab", 90, () -> w.b);
+        server("far", (lv, p) -> { p.teleportTo(lv, w.b.getX() + 2.0, w.b.getY(), w.b.getZ() + 2.5, -90, 4); pass(w.b, w.c, p); });
+        ride("bc", 90, () -> w.c);
+        wait(6, () -> { shot("terminal"); LOG.info("SHOTS terminal {}", Rides.debug()); });
+        step("rides", () -> rideShots = 0);
+        server("back", (lv, p) -> { p.teleportTo(lv, w.c.getX() + 2.0, w.c.getY(), w.c.getZ() + 2.5, -90, 4); pass(w.c, w.a, p); });
+        ride("ca", 130, () -> w.a);
+        // снять рельсы в выживании: вернулись те же
+        server("break", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.teleportTo(lv, w.o.getX() - 20.5, w.o.getY() + 0.2, w.o.getZ() + 20.5, -90, 60);
+            boolean ok = lv.destroyBlock(w.o.offset(-18, 0, 20), true, p);
+            int left = 0;
+            for (int x = -24; x < -10; x++) for (int z = 18; z < 23; z++) if (lv.getBlockState(w.o.offset(x, 0, z)).getBlock() instanceof com.marshrut.rail.RailBlock) left++;
+            LOG.info("SHOTS broken {}: cells left of 42: {}", ok, left);
+        });
+        wait(2, () -> {
+            int n = 0;
+            for (int i = 0; i < srv().getInventory().getContainerSize(); i++) if (srv().getInventory().getItem(i).is(Marshrut.RAIL_ITEM.get())) n += srv().getInventory().getItem(i).getCount();
+            LOG.info("SHOTS rails returned {} (expect 4)", n);
+            shot("broken");
+        });
+        // скорость: вдоль пути на улице, рельсы есть и рельсов нет
+        for (int k = 0; k < 2; k++) {
+            int q = k;
+            if (q == 1) server("no rails", (lv, p) -> { for (var piece : new ArrayList<>(com.marshrut.rail.RailData.get(lv).pieces())) if (piece.a.z - w.o.getZ() < 130) lv.destroyBlock(piece.cells().keySet().iterator().next(), false); });
+            look("speed" + q, 20, 7, 8, 52, 0, 60, 6);
+            wait(2, () -> { cpuSum = 0; frames = 0; measure = true; });
+            wait(7, () -> { measure = false; LOG.info("SHOTS speed {}: {} us per frame, {} frames", q == 0 ? "with rails" : "no rails", cpuSum / Math.max(1, frames) / 1000, frames); });
+        }
+        step("tab", () -> {
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+        });
+        server("hold", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.teleportTo(lv, w.o.getX(), w.o.getY(), w.o.getZ() + 0.5, 180, 4); p.getInventory().clearContent(); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Marshrut.RAIL_ITEM.get(), 64)); p.getInventory().setItem(1, new ItemStack(Marshrut.METRO_SIGN_ITEM.get())); p.getInventory().setItem(2, new ItemStack(Marshrut.METRO_KIOSK_ITEM.get())); });
+        step("close", () -> mc.setScreen(null));
+        wait(1, () -> shot("items"));
+        wait(1, () -> {
+            LOG.info("SHOTS finished: {} shots", shots);
+            mc.stop();
+        });
     }
 
     private int rideShots;

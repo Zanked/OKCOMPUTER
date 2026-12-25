@@ -627,7 +627,8 @@ public class ShotsMod {
         wait(1.4, () -> { shot("gui_station"); ui(160 + 48, 80); });
         wait(0.4, () -> { shot("gui_station2"); mc.screen.onClose(); });
         wait(1, () -> LOG.info("SHOTS line number after edit: {} {}", w.net().stop(w.id(w.a)).number, w.net().stop(w.id(w.c)).number));
-        server("open", (lv, p) -> { w.name(w.b, "Старый маяк", 1, 1); p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); Kiosks.open(p, w.kiosk); });
+        server("open", (lv, p) -> { w.name(w.b, "Старый маяк", 1, 1); p.teleportTo(lv, w.kiosk.getX() + 0.5, w.kiosk.getY(), w.kiosk.getZ() - 1.6, 0, 4); });
+        wait(1.5, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(w.kiosk), Direction.NORTH, w.kiosk, false)));
         wait(1.3, () -> { shot("gui_kiosk"); ui(60, 126 + 24 + 8); });
         wait(0.6, () -> shot("gui_kiosk2"));
         step("buy", () -> { ui(60, 126 + 8); ui(100, 258); });

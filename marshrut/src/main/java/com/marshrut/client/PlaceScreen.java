@@ -13,7 +13,7 @@ import org.lwjgl.glfw.GLFW;
 
 /** Табличка места: название и значок. Сохраняется при закрытии. */
 public final class PlaceScreen extends UiScreen {
-    private static final int W = 206, H = 126;
+    private static final int W = 207, H = 128;
     private static final int[] TINT = {0xFF74B0DE, 0xFFF6B25C, 0xFF7CC47A, 0xFFA59A94, 0xFFEE8070, 0xFFAC96DE};
     /** Значки 9x9: дом, магазин, ферма, шахта, друзья, звезда. */
     private static final String[][] ICON = {
@@ -34,7 +34,6 @@ public final class PlaceScreen extends UiScreen {
         pos = BlockPos.of(t.getLong("pos"));
         name = t.getString("name");
         icon = t.getInt("icon");
-        accent = Ui.AMBER;
     }
 
     static void icon(GuiGraphics g, int i, int x, int y, int color) {
@@ -49,7 +48,7 @@ public final class PlaceScreen extends UiScreen {
 
     @Override
     protected void init() {
-        box = new EditBox(font, 16, 41, W - 32, 12, Component.translatable("gui.marshrut.stop.name"));
+        box = new EditBox(font, 16, 44, W - 32, 12, Component.translatable("gui.marshrut.stop.name"));
         box.setMaxLength(Network.NAME_MAX);
         box.setBordered(false);
         box.setTextColor(Ui.INK & 0xFFFFFF);
@@ -76,15 +75,17 @@ public final class PlaceScreen extends UiScreen {
 
     @Override
     protected void body(GuiGraphics g, float pt) {
-        Ui.squeeze(g, Ui.tr("gui.marshrut.place"), 10, 9, Ui.INK, 0, W - 20);
-        Ui.squeeze(g, Ui.tr("gui.marshrut.place.how"), 10, 21, Ui.SUB, 0, W - 20);
-        Ui.rr(g, 10, 34, W - 20, 20, 4, accent);
-        Ui.rr(g, 11, 35, W - 22, 18, 3, Ui.WHITE);
+        Ui.squeeze(g, Ui.tr("gui.marshrut.place.how"), 10, 25, Ui.SUB, 0, W - 20);
+        Ui.rr(g, 10, 37, W - 20, 20, 6, Ui.BLUE);
+        Ui.rr(g, 11, 38, W - 22, 18, 5, Ui.WHITE);
         box.render(g, mx, my, pt);
         for (int i = 0; i < ICON.length; i++) {
-            int x = 11 + i * 31, y = 64, n = i;
-            if (i == icon) Ui.rr(g, x - 2, y - 2, 30, 30, 6, Ui.INK);
-            Ui.rr(g, x, y, 26, 26, 5, over(x, y, 26, 26) ? Ui.shade(TINT[i], 0.1F) : TINT[i]);
+            int x = 13 + i * 31, y = 66, n = i;
+            if (i == icon) {
+                Ui.rr(g, x - 3, y - 3, 32, 32, 8, Ui.BLUE);
+                Ui.rr(g, x - 1, y - 1, 28, 28, 7, Ui.BG);
+            }
+            Ui.rr(g, x, y, 26, 26, 6, over(x, y, 26, 26) ? Ui.shade(TINT[i], 0.1F) : TINT[i]);
             icon(g, i, x + 8, y + 8, Ui.WHITE);
             hit(x - 2, y - 2, 30, 30, () -> { tap(1.1F + n * 0.05F); icon = n; dirty = true; });
         }

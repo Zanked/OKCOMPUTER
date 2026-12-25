@@ -1,17 +1,22 @@
 package com.marshrut.client;
 
+import com.marshrut.Marshrut;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 
-/** Общие кусочки интерфейса: скруглённые плашки, текст, который всегда влезает, значок автобуса. */
+/** Общие кусочки интерфейса — в том же виде, что компьютер и телефон: белые окна, скруглённые плашки, жирные заголовки; текст всегда влезает. */
 final class Ui {
-    static final int BG = 0xFFFAF6EC, INK = 0xFF3A3448, SUB = 0xFF8C8496, LINE = 0xFFDDD5C6, KEY = 0xFFEFE9DB, KEY_HV = 0xFFE4DCC9, WHITE = 0xFFFFFDF7,
-            GOOD = 0xFF4E9A5E, BAD = 0xFFD2493F, AMBER = 0xFFF6B23C, BLUE = 0xFF5EA0D6, TEAL = 0xFF3E9C98, DARK = 0xFF423E4C;
+    static final int BG = 0xFFFBFBFD, BAR = 0xFFF2F2F6, INK = 0xFF1D1D1F, SUB = 0xFF6E6E73, LINE = 0xFFE2E2E7, KEY = 0xFFF2F2F6, KEY_HV = 0xFFE4E4E9, WHITE = 0xFFFFFFFF,
+            GOOD = 0xFF10A35F, BAD = 0xFFFF3B30, AMBER = 0xFFFF9F0A, BLUE = 0xFF007AFF, DARK = 0xFF2C2C2E, POPOVER = 0xF5F6F6F9;
 
     private static final String[] BUS = {
             ".####################.",
@@ -114,6 +119,37 @@ final class Ui {
         int w = Math.max(14, font().width(s) + 7);
         rr(g, x, y, w, 12, 3, 0xFF000000 | color);
         g.drawString(font(), s, x + (w - font().width(s) + 1) / 2, y + 2, INK, false);
+        return w;
+    }
+
+    /** Буквы, у которых обычная «жирность» игры закрашивает просветы: для них свой шрифт. */
+    private static final String WIDE = "жшщфмюыЖШЩФМЮЫmwMW";
+    private static final Style FAT = Style.EMPTY.withBold(true), WIDE_FONT = Style.EMPTY.withFont(Marshrut.id("bold"));
+    private static final Map<String, Component> BOLD = new HashMap<>();
+
+    static Component bold(String s) {
+        Component c = BOLD.get(s);
+        if (c != null) return c;
+        if (BOLD.size() > 300) BOLD.clear();
+        MutableComponent out = Component.empty();
+        for (int i = 0, n; i < s.length(); i = n) {
+            boolean wide = WIDE.indexOf(s.charAt(i)) >= 0;
+            n = i + 1;
+            while (n < s.length() && WIDE.indexOf(s.charAt(n)) >= 0 == wide) n++;
+            out.append(Component.literal(s.substring(i, n)).withStyle(wide ? WIDE_FONT : FAT));
+        }
+        BOLD.put(s, out);
+        return out;
+    }
+
+    /** Жирная строка, которая точно влезает; возвращает ширину. align: 0 — слева, 1 — по центру, 2 — справа. */
+    static int head(GuiGraphics g, String s, int x, int y, int color, int align, int maxW) {
+        if (s == null || s.isEmpty() || maxW <= 0) return 0;
+        int n = s.length();
+        String t = s;
+        while (n > 0 && font().width(bold(t)) > maxW) t = s.substring(0, --n).stripTrailing() + "...";
+        int w = font().width(bold(t));
+        g.drawString(font(), bold(t), align == 0 ? x : align == 1 ? x - w / 2 : x - w, y, color, false);
         return w;
     }
 

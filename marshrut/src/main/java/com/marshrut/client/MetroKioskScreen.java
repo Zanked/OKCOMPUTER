@@ -15,7 +15,6 @@ public final class MetroKioskScreen extends KioskScreen {
 
     public MetroKioskScreen(Net.KioskState st) { super(st, "gui.marshrut.metro"); }
 
-    @Override protected int theme() { return Ui.TEAL; }
     @Override protected String key(String k) { return "gui.marshrut.metro." + k; }
     @Override protected void icon(GuiGraphics g, int x, int y, int color) { Ui.train(g, x, y, color, 1); }
 
@@ -32,8 +31,7 @@ public final class MetroKioskScreen extends KioskScreen {
 
     @Override
     protected void map(GuiGraphics g, int x, int y, int w, int h) {
-        Ui.rr(g, x, y, w, h, 5, 0xFF26304A);
-        Ui.rr(g, x + 2, y + 2, w - 4, h - 4, 4, 0xFF2D3956);
+        Ui.rr(g, x, y, w, h, 7, Ui.KEY);
         if (sel < 0 || sel >= st.dests().size()) return;
         Kiosks.Dest d = st.dests().get(sel);
         List<Integer> path = d.path(), show = new ArrayList<>();             // длинный путь: начало, «ещё столько-то», конец
@@ -51,19 +49,19 @@ public final class MetroKioskScreen extends KioskScreen {
         for (int i = 0; i < n; i++) {
             int py = Math.round(y0 + step * i), k = show.get(i);
             if (k < 0) {
-                Ui.squeeze(g, Ui.tr("gui.marshrut.metro.skip", gap), lx + 14, py - 4, 0xFF9DACC8, 0, w - 38);
+                Ui.squeeze(g, Ui.tr("gui.marshrut.metro.skip", gap), lx + 14, py - 4, Ui.SUB, 0, w - 38);
                 continue;
             }
             boolean end = i == 0 || i == n - 1;
             int r = end ? 5 : 4;
-            Ui.rr(g, lx - r, py - r, r * 2, r * 2, r - 1, 0xFF1B2338);
-            Ui.rr(g, lx - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2, r - 2, i == 0 ? Ui.AMBER : Ui.WHITE);
-            Ui.squeeze(g, name(path.get(k)), lx + 14, py - 4, end ? 0xFFFFFAEE : 0xFFC9D3E6, 0, w - 38);
+            Ui.rr(g, lx - r, py - r, r * 2, r * 2, r, Ui.DARK);
+            Ui.rr(g, lx - r + 1, py - r + 1, r * 2 - 2, r * 2 - 2, r - 1, i == 0 ? Ui.AMBER : Ui.WHITE);
+            Ui.squeeze(g, name(path.get(k)), lx + 14, py - 4, end ? Ui.INK : Ui.SUB, 0, w - 38);
         }
         float t = Util.getMillis() % 100000 / 1000F * 16 % (step * (n - 1) + 22);      // поезд едет вниз по линии, на конечной ждёт
         int ty = Math.round(y0 + Math.min(t, step * (n - 1)));
-        Ui.rr(g, lx - 5, ty - 6, 10, 13, 3, 0xFF1B2338);
-        Ui.rr(g, lx - 4, ty - 5, 8, 11, 2, 0xFFFFF6E0);
+        Ui.rr(g, lx - 5, ty - 6, 10, 13, 3, Ui.DARK);
+        Ui.rr(g, lx - 4, ty - 5, 8, 11, 2, 0xFFFFFFFF);
         g.fill(lx - 4, ty - 2, lx + 4, ty + 3, base);
         g.fill(lx - 3, ty + 3, lx - 1, ty + 5, 0xFFFFC24A);
         g.fill(lx + 1, ty + 3, lx + 3, ty + 5, 0xFFFFC24A);

@@ -58,14 +58,14 @@ public final class StopScreen extends UiScreen {
         dirty = false;
     }
 
+    @Override protected boolean hasEmblem() { return true; }
+    @Override protected void emblem(GuiGraphics g, int x, int y) { Ui.bus(g, x, y, Marshrut.color(color), 1); }
+
     @Override
     protected void body(GuiGraphics g, float pt) {
-        accent = 0xFF000000 | Marshrut.color(color);
-        Ui.bus(g, 10, 10, Marshrut.color(color), 1);
-        Ui.txt(g, Ui.tr("gui.marshrut.stop"), 40, 11, Ui.INK, 0, W - 50);
         Ui.txt(g, Ui.tr("gui.marshrut.stop.name"), 10, 31, Ui.SUB, 0, W - 20);
-        Ui.rr(g, 10, 42, W - 20, 20, 4, accent);
-        Ui.rr(g, 11, 43, W - 22, 18, 3, Ui.WHITE);
+        Ui.rr(g, 10, 42, W - 20, 20, 6, Ui.BLUE);
+        Ui.rr(g, 11, 43, W - 22, 18, 5, Ui.WHITE);
         box.render(g, mx, my, pt);
         swatches(g, 14, 70, color, i -> { color = i; dirty = true; });
         g.fill(10, 95, W - 10, 96, Ui.LINE);
@@ -76,7 +76,7 @@ public final class StopScreen extends UiScreen {
         for (int i = top; i < Math.min(n, top + ROWS); i++) {
             Net.Line l = st.lines().get(i);
             int y = 112 + (i - top) * 17;
-            Ui.rr(g, 10, y, W - 20, 15, 3, Ui.KEY);
+            Ui.rr(g, 10, y, W - 20, 15, 5, Ui.KEY);
             int cw = Ui.chip(g, 12, y + 1, l.number(), Marshrut.color(l.color()));
             boolean sure = ask == l.id();
             String far = sure ? "" : Ui.tr("gui.marshrut.blocks", l.blocks()), del = sure ? Ui.tr("gui.marshrut.stop.sure") : "\u00d7";
@@ -84,7 +84,7 @@ public final class StopScreen extends UiScreen {
             Ui.squeeze(g, l.to(), 16 + cw, y + 4, Ui.INK, 0, W - 44 - cw - dw - fw);
             Ui.txt(g, far, W - 16 - dw, y + 4, Ui.SUB, 2, 60);
             boolean hv = over(W - 12 - dw, y + 1, dw, 13);
-            Ui.rr(g, W - 12 - dw, y + 1, dw, 13, 3, sure ? Ui.BAD : hv ? 0xFFF0B6A8 : 0xFFF5D3C8);
+            Ui.rr(g, W - 12 - dw, y + 1, dw, 13, 5, sure ? Ui.BAD : hv ? 0xFFFFC9C6 : 0xFFFFE3E1);
             Ui.txt(g, del, W - 12 - dw / 2, y + 4, sure ? Ui.WHITE : Ui.BAD, 1, dw - 2);
             hit(W - 12 - dw, y, dw, 15, () -> {
                 tap(0.9F);

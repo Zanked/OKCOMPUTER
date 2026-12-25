@@ -25,8 +25,7 @@ public class KioskScreen extends UiScreen {
 
     public KioskScreen(Net.KioskState st) { this(st, "gui.marshrut.kiosk"); }
 
-    /** Чем автомат метро отличается от автобусного: цвет, значок и свои слова. */
-    protected int theme() { return Ui.BLUE; }
+    /** Чем автомат метро отличается от автобусного: значок и свои слова. */
     protected String key(String k) { return "gui.marshrut." + k; }
     protected void icon(GuiGraphics g, int x, int y, int color) { Ui.bus(g, x, y, color, 1); }
 
@@ -87,25 +86,21 @@ public class KioskScreen extends UiScreen {
 
     @Override
     protected void body(GuiGraphics g, float pt) {
-        accent = theme();
-        Ui.rr(g, 0, 0, W, 26, 4, accent);
-        g.fill(0, 20, W, 26, accent);
-        g.fill(0, 26, W, 27, Ui.shade(accent, 0.22F));
-        icon(g, 9, 8, Marshrut.COLORS[4]);
         String purse = st.free() ? Ui.tr("gui.marshrut.creative") : st.cash() ? Ui.tr("gui.marshrut.cash", price(st.wallet(), true)) : "";
         String card = !st.free() && st.cash() ? st.card() >= 0 ? Ui.tr("gui.marshrut.card", price(st.card(), true)) : Ui.tr("gui.marshrut.nocard") : "";
         int pw = Math.min(130, Math.max(font.width(purse), font.width(card)));
         if (!st.free() && !st.cash()) {
             String n = String.valueOf(st.wallet());
-            Ui.txt(g, n, W - 18, 9, Ui.WHITE, 2, 60);
+            Ui.head(g, n, W - 18, 9, Ui.INK, 2, 60);
             gem(g, W - 15, 9);
             pw = font.width(n) + 12;
-        } else if (card.isEmpty()) Ui.txt(g, purse, W - 9, 9, Ui.WHITE, 2, 130);
+        } else if (card.isEmpty()) Ui.txt(g, purse, W - 10, 9, Ui.SUB, 2, 130);
         else {
-            Ui.txt(g, purse, W - 9, 4, Ui.WHITE, 2, 130);
-            Ui.txt(g, card, W - 9, 14, 0xFFDCEBF7, 2, 130);
+            Ui.txt(g, purse, W - 10, 4, Ui.INK, 2, 130);
+            Ui.txt(g, card, W - 10, 14, Ui.SUB, 2, 130);
         }
-        Ui.txt(g, title.getString(), 38, 9, Ui.WHITE, 0, W - 56 - pw);
+        icon(g, 48, 8, Marshrut.COLORS[0]);
+        Ui.head(g, title.getString(), 76, 9, Ui.INK, 0, W - 94 - pw);
         if (st.from() == 0) {
             empty(g, key("nostop"));
             return;
@@ -119,6 +114,8 @@ public class KioskScreen extends UiScreen {
         foot(g);
     }
 
+    @Override protected int bar() { return 26; }
+    @Override protected void heading(GuiGraphics g) {}                  // название — слева, рядом с кошельком
     @Override protected int toastY() { return 129; }
 
     private void empty(GuiGraphics g, String key) {
@@ -126,8 +123,8 @@ public class KioskScreen extends UiScreen {
         Ui.wrap(g, Ui.tr(key), W / 2, 74, W - 60, Ui.INK, 1, 2);
         for (int i = 1; i <= 3; i++) {
             int y = 102 + (i - 1) * 24;
-            Ui.rr(g, 34, y, W - 68, 21, 4, Ui.KEY);
-            Ui.rr(g, 38, y + 4, 13, 13, 6, accent);
+            Ui.rr(g, 34, y, W - 68, 21, 6, Ui.KEY);
+            Ui.rr(g, 38, y + 4, 13, 13, 6, Ui.BLUE);
             Ui.txt(g, String.valueOf(i), 45, y + 7, Ui.WHITE, 1, 12);
             Ui.squeeze(g, Ui.tr(key + "." + i), 57, y + 7, Ui.INK, 0, W - 98);
         }
@@ -144,9 +141,9 @@ public class KioskScreen extends UiScreen {
 
     /** Схема: остановки там, где они стоят в мире, путь до выбранной — ярко, по нему едет автобус. */
     protected void map(GuiGraphics g, int x, int y, int w, int h) {
-        Ui.rr(g, x, y, w, h, 5, 0xFFE3ECE6);
-        for (int i = 1; i < 6; i++) g.fill(x + 4, y + i * h / 6, x + w - 4, y + i * h / 6 + 1, 0xFFD8E4DD);
-        for (int i = 1; i < 8; i++) g.fill(x + i * w / 8, y + 4, x + i * w / 8 + 1, y + h - 4, 0xFFD8E4DD);
+        Ui.rr(g, x, y, w, h, 7, Ui.KEY);
+        for (int i = 1; i < 6; i++) g.fill(x + 4, y + i * h / 6, x + w - 4, y + i * h / 6 + 1, 0xFFE8E8EE);
+        for (int i = 1; i < 8; i++) g.fill(x + i * w / 8, y + 4, x + i * w / 8 + 1, y + h - 4, 0xFFE8E8EE);
         float x0 = Float.MAX_VALUE, x1 = -Float.MAX_VALUE, z0 = x0, z1 = x1;
         for (Net.Dot d : st.dots()) {
             x0 = Math.min(x0, d.x());
@@ -159,7 +156,7 @@ public class KioskScreen extends UiScreen {
         for (Net.Dot d : st.dots()) at.put(d.id(), new float[]{x + w / 2F + (d.x() - (x0 + x1) / 2) * s, y + h / 2F + (d.z() - (z0 + z1) / 2) * s});
         for (Net.Wire v : st.wires()) {
             float[] a = at.get(v.a()), b = at.get(v.b());
-            if (a != null && b != null) dash(g, a[0], a[1], b[0], b[1], 1, Ui.mix(0xFFE3ECE6, Marshrut.color(v.color()), 0.55F));
+            if (a != null && b != null) dash(g, a[0], a[1], b[0], b[1], 1, Ui.mix(Ui.KEY, Marshrut.color(v.color()), 0.55F));
         }
         Kiosks.Dest d = sel >= 0 ? st.dests().get(sel) : null;
         if (d != null) {
@@ -221,7 +218,7 @@ public class KioskScreen extends UiScreen {
         busy.add(best);
         g.pose().pushPose();
         g.pose().translate(0, 0, 10);
-        Ui.rr(g, best[0], best[1], tw, 11, 3, 0xF0FFFDF7);
+        Ui.rr(g, best[0], best[1], tw, 11, 3, 0xF2FFFFFF);
         g.drawString(font, s, best[0] + 3, best[1] + 2, Ui.INK, false);
         g.pose().popPose();
     }
@@ -233,8 +230,8 @@ public class KioskScreen extends UiScreen {
             Kiosks.Dest d = st.dests().get(i);
             int ry = y + (i - top) * ROW, k = i;
             boolean on = i == sel, hv = over(x, ry, w, ROW - 2);
-            if (on) Ui.rr(g, x - 1, ry - 1, w + 2, ROW, 4, 0xFF000000 | Marshrut.color(d.color()));
-            Ui.rr(g, x, ry, w, ROW - 2, 4, on ? Ui.WHITE : hv ? Ui.KEY_HV : Ui.KEY);
+            if (on) Ui.rr(g, x - 1, ry - 1, w + 2, ROW, 7, Ui.BLUE);
+            Ui.rr(g, x, ry, w, ROW - 2, 6, on ? Ui.WHITE : hv ? Ui.KEY_HV : Ui.KEY);
             int cw = Ui.chip(g, x + 4, ry + 3, d.number(), Marshrut.color(d.color())), pw = cost(g, d.price(), x + w - 6, ry + 15, Ui.INK);
             Ui.squeeze(g, d.name(), x + 8 + cw, ry + 5, Ui.INK, 0, w - cw - 14);
             Ui.txt(g, Ui.tr("gui.marshrut.blocks", d.blocks()), x + 8 + cw, ry + 15, Ui.SUB, 0, w - cw - pw - 20);
@@ -251,12 +248,12 @@ public class KioskScreen extends UiScreen {
     private void foot(GuiGraphics g) {
         g.fill(8, 151, W - 8, 152, Ui.LINE);
         Kiosks.Dest d = st.dests().get(Math.max(0, sel));
-        Ui.squeeze(g, d.name(), 10, 158, Ui.INK, 0, 142);
+        Ui.head(g, d.name(), 10, 158, Ui.INK, 0, 142);
         Ui.squeeze(g, Ui.tr("gui.marshrut.trip", d.blocks(), Ui.time(d.seconds())), 10, 169, Ui.SUB, 0, 142);
         int y = 180;                                                         // сколько билетов
         Ui.txt(g, Ui.tr("gui.marshrut.count"), 10, y + 4, Ui.SUB, 0, 62);
         step(g, 78, y, "-", qty > 1, () -> qty--);
-        Ui.rr(g, 95, y, 22, 16, 3, Ui.WHITE);
+        Ui.rr(g, 95, y, 22, 15, 5, Ui.KEY);
         Ui.txt(g, String.valueOf(qty), 106, y + 4, Ui.INK, 1, 20);
         step(g, 119, y, "+", qty < Kiosks.MAX_QTY, () -> qty++);
         long sum = d.price() * qty;

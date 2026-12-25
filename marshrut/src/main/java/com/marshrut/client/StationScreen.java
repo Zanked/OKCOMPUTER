@@ -61,20 +61,20 @@ public final class StationScreen extends UiScreen {
         tap(1.4F);
     }
 
+    @Override protected boolean hasEmblem() { return true; }
+    @Override protected void emblem(GuiGraphics g, int x, int y) { Ui.train(g, x, y, Marshrut.color(color), 1); }
+
     @Override
     protected void body(GuiGraphics g, float pt) {
-        accent = 0xFF000000 | Marshrut.color(color);
-        Ui.train(g, 10, 10, Marshrut.color(color), 1);
-        Ui.txt(g, title.getString(), 40, 11, Ui.INK, 0, W - 50);
         Ui.txt(g, Ui.tr("gui.marshrut.stop.name"), 10, 31, Ui.SUB, 0, W - 20);
-        Ui.rr(g, 10, 42, W - 20, 20, 4, accent);
-        Ui.rr(g, 11, 43, W - 22, 18, 3, Ui.WHITE);
+        Ui.rr(g, 10, 42, W - 20, 20, 6, Ui.BLUE);
+        Ui.rr(g, 11, 43, W - 22, 18, 5, Ui.WHITE);
         box.render(g, mx, my, pt);
         swatches(g, 12, 74, color, i -> { color = i; dirty = true; });
         int nx = W - 66;                                                     // номер линии
         Ui.squeeze(g, Ui.tr("gui.marshrut.station.line"), nx + 28, 64, Ui.SUB, 1, 60);
         button(g, nx, 74, 15, 15, "-", number > 1, false, () -> number(-1));
-        Ui.rr(g, nx + 17, 74, 22, 16, 3, accent);
+        Ui.rr(g, nx + 17, 74, 22, 15, 5, 0xFF000000 | Marshrut.color(color));
         Ui.txt(g, String.valueOf(number), nx + 28, 78, Ui.INK, 1, 20);
         button(g, nx + 41, 74, 15, 15, "+", number < 99, false, () -> number(1));
         g.fill(10, 96, W - 10, 97, Ui.LINE);
@@ -91,7 +91,7 @@ public final class StationScreen extends UiScreen {
         for (int i = top; i < Math.min(n, top + ROWS); i++) {
             Net.Line l = st.lines().get(i);
             int y = 113 + (i - top) * 17;
-            Ui.rr(g, 10, y, W - 20, 15, 3, Ui.KEY);
+            Ui.rr(g, 10, y, W - 20, 15, 5, Ui.KEY);
             int cw = Ui.chip(g, 12, y + 1, number, Marshrut.color(color));
             String far = Ui.tr("gui.marshrut.blocks", l.blocks());
             Ui.squeeze(g, l.to(), 16 + cw, y + 4, Ui.INK, 0, W - 38 - cw - font.width(far));

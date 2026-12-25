@@ -54,7 +54,7 @@ public final class RideHud {
     }
 
     private static void bars(GuiGraphics g, int w, int h, float t) {
-        int bh = Math.max(22, Math.round(h * 0.105F)), top = Math.round(bh * t), c = 0xFF100E16;
+        int bh = Math.max(22, Math.round(h * 0.105F)), top = Math.round(bh * t), c = 0xFF0C0C0E;
         g.fill(0, 0, w, top, c);
         g.fill(0, h - top, w, h, c);
         if (t < 0.98F || !RideCam.active()) return;
@@ -62,23 +62,23 @@ public final class RideHud {
         BusEntity b = RideCam.bus();
         x += Ui.chip(g, x, y - 2, RideCam.number, Marshrut.color(RideCam.color)) + 6;
         int third = w / 3 - 24;
-        Ui.squeeze(g, RideCam.title, x, y, 0xFFFFF6E0, 0, third);
+        Ui.squeeze(g, RideCam.title, x, y, 0xFFFFFFFF, 0, third);
         // подсказки справа
         String skip = RideCam.of > 1 && RideCam.skip > 0 ? Ui.tr("hud.marshrut.skip.many", RideCam.skip, RideCam.of) : Ui.tr("hud.marshrut.skip");
         String view = Ui.tr(RideCam.outside() ? "hud.marshrut.film" : RideCam.seat ? "hud.marshrut.outside" : "hud.marshrut.seat");
-        if (Ui.font().width(skip + "   " + view) <= third) Ui.txt(g, skip + "   " + view, w - 12, y, 0xFF9A93A6, 2, third);
+        if (Ui.font().width(skip + "   " + view) <= third) Ui.txt(g, skip + "   " + view, w - 12, y, 0xFF98989F, 2, third);
         else {                                                               // крупный интерфейс: в две строки, а не с многоточием
-            Ui.squeeze(g, skip, w - 12, y - 5, 0xFF9A93A6, 2, third);
-            Ui.squeeze(g, view, w - 12, y + 5, 0xFF9A93A6, 2, third);
+            Ui.squeeze(g, skip, w - 12, y - 5, 0xFF98989F, 2, third);
+            Ui.squeeze(g, view, w - 12, y + 5, 0xFF98989F, 2, third);
         }
         // полоска пути с автобусом
         float at = progress(b);
         int lx = w / 3 + 12, lw = w / 3 - 24;
         if (lw < 40) return;
-        g.fill(lx, y + 5, lx + lw, y + 7, 0xFF3A3644);
+        g.fill(lx, y + 5, lx + lw, y + 7, 0xFF3A3A3D);
         g.fill(lx, y + 5, lx + Math.round(lw * at), y + 7, 0xFF000000 | Marshrut.color(RideCam.color));
-        g.fill(lx - 1, y + 3, lx + 2, y + 9, 0xFFFFF6E0);
-        g.fill(lx + lw - 2, y + 3, lx + lw + 1, y + 9, 0xFFFFF6E0);
+        g.fill(lx - 1, y + 3, lx + 2, y + 9, 0xFFFFFFFF);
+        g.fill(lx + lw - 2, y + 3, lx + lw + 1, y + 9, 0xFFFFFFFF);
         Ui.car(g, lx + Math.round((lw - Ui.BUS_W) * at), y - 5, Marshrut.color(RideCam.color), 1);
     }
 
@@ -107,12 +107,11 @@ public final class RideHud {
 
     private static void board(GuiGraphics g, int w, int h) {
         String a = Ui.tr("hud.marshrut.leaving", RideCam.boardLeft), b = Ui.tr(RideCam.of > 1 && RideCam.skip > 0 ? "hud.marshrut.go.many" : "hud.marshrut.go", RideCam.skip, RideCam.of);
-        int pw = Math.min(w - 16, Math.max(170, Math.max(Ui.font().width(b) + 24, Ui.font().width(a) + 60))), x = (w - pw) / 2, y = h - 96;
-        Ui.rr(g, x, y + 1, pw, 38, 6, 0x50000000);
-        Ui.rr(g, x, y, pw, 38, 6, 0xF0FAF6EC);
-        g.fill(x + 6, y, x + pw - 6, y + 2, 0xFF000000 | Marshrut.color(RideCam.color));
+        int pw = Math.min(w - 16, Math.max(170, Math.max(Ui.font().width(b) + 24, Ui.font().width(Ui.bold(a)) + 46))), x = (w - pw) / 2, y = h - 96;
+        Ui.rr(g, x, y + 1, pw, 38, 8, 0x40000000);
+        Ui.rr(g, x, y, pw, 38, 8, Ui.POPOVER);
         int cw = Ui.chip(g, x + 10, y + 7, RideCam.number, Marshrut.color(RideCam.color));
-        Ui.squeeze(g, a, x + 16 + cw, y + 9, Ui.INK, 0, pw - 26 - cw);
+        Ui.head(g, a, x + 16 + cw, y + 9, Ui.INK, 0, pw - 26 - cw);
         Ui.squeeze(g, b, x + pw / 2, y + 24, Ui.SUB, 1, pw - 16);
     }
 
@@ -120,9 +119,8 @@ public final class RideHud {
     private static void choose(GuiGraphics g, int w, int h) {
         String a = Ui.tr(RideCam.aim >= 0 ? "hud.marshrut.sit" : "hud.marshrut.choose");
         int pw = Math.min(w - 16, Ui.font().width(a) + 24), x = (w - pw) / 2, y = h - 90;
-        Ui.rr(g, x, y + 1, pw, 20, 6, 0x50000000);
-        Ui.rr(g, x, y, pw, 20, 6, 0xF0FAF6EC);
-        g.fill(x + 6, y, x + pw - 6, y + 2, 0xFF000000 | Marshrut.color(RideCam.aboard.color()));
+        Ui.rr(g, x, y + 1, pw, 20, 8, 0x40000000);
+        Ui.rr(g, x, y, pw, 20, 8, Ui.POPOVER);
         Ui.squeeze(g, a, x + pw / 2, y + 7, Ui.INK, 1, pw - 14);
     }
 
@@ -149,31 +147,30 @@ public final class RideHud {
         for (var s : l) tw = Math.max(tw, Ui.font().width(s));
         int pw = tw + 20, ph = l.size() * 10 + 10, x = (w - pw) / 2, y = h - Math.max(22, Math.round(h * 0.105F)) - ph - 12 - (RideCam.active() ? 0 : 40) + Math.round((1 - a) * 5);
         if (RideCam.boardLeft >= 0) y = 14 - Math.round((1 - a) * 5);         // на посадке — сверху: внизу отсчёт, а посередине сама машина
-        Ui.rr(g, x, y + 1, pw, ph, 6, Ui.alpha(0x50000000, a));
-        Ui.rr(g, x, y, pw, ph, 6, Ui.alpha(0xF6FFFDF7, a));
-        for (int i = 0; i < 4; i++) g.fill(x + 22 + i, y + ph + i, x + 30 - i, y + ph + i + 1, Ui.alpha(0xF6FFFDF7, a));
-        g.fill(x + 4, y + 4, x + 6, y + ph - 4, Ui.alpha(0xFFF6B23C, a));
-        for (int i = 0; i < l.size(); i++) g.drawString(Ui.font(), l.get(i), x + 11, y + 6 + i * 10, Ui.alpha(Ui.INK, a), false);
+        Ui.rr(g, x, y + 1, pw, ph, 8, Ui.alpha(0x40000000, a));
+        Ui.rr(g, x, y, pw, ph, 8, Ui.alpha(Ui.POPOVER, a));
+        for (int i = 0; i < 4; i++) g.fill(x + 22 + i, y + ph + i, x + 30 - i, y + ph + i + 1, Ui.alpha(Ui.POPOVER, a));
+        for (int i = 0; i < l.size(); i++) g.drawString(Ui.font(), l.get(i), x + 10, y + 6 + i * 10, Ui.alpha(Ui.INK, a), false);
     }
 
     private static void recording(GuiGraphics g, int w) {
         String a = Ui.tr("hud.marshrut.rec", SheetClient.from, (int) SheetClient.length), b = Ui.tr("hud.marshrut.rec.how");
         int pw = Math.min(w - 16, Math.max(Ui.font().width(a) + 34, Ui.font().width(b) + 20)), x = (w - pw) / 2, y = 8;
-        Ui.rr(g, x, y + 1, pw, 32, 6, 0x50000000);
-        Ui.rr(g, x, y, pw, 32, 6, 0xF0FAF6EC);
+        Ui.rr(g, x, y + 1, pw, 32, 8, 0x40000000);
+        Ui.rr(g, x, y, pw, 32, 8, Ui.POPOVER);
         if (Util.getMillis() / 500 % 2 == 0) Ui.rr(g, x + 9, y + 7, 7, 7, 3, Ui.BAD);
         Ui.squeeze(g, a, x + 21, y + 7, Ui.INK, 0, pw - 30);
         Ui.squeeze(g, b, x + pw / 2, y + 19, Ui.SUB, 1, pw - 14);
     }
 
     private static void black(GuiGraphics g, int w, int h, float a) {
-        g.fill(0, 0, w, h, (int) (a * 255) << 24 | 0x100E16);
+        g.fill(0, 0, w, h, (int) (a * 255) << 24 | 0x0C0C0E);
         if (a < 0.35F || !RideCam.active()) return;
         float t = (a - 0.35F) / 0.65F;
         int cy = h / 2, c = Marshrut.color(RideCam.color);
         // автобус едет по ниточке дороги, под ним название
         int lw = Math.min(180, w - 40), lx = (w - lw) / 2, bx = lx + Math.round((lw - Ui.BUS_W * 2) * (Util.getMillis() % 2600 / 2600F));
-        for (int x = lx; x < lx + lw; x += 10) g.fill(x, cy - 2, Math.min(lx + lw, x + 6), cy - 1, Ui.alpha(0xFF5A5466, t));
+        for (int x = lx; x < lx + lw; x += 10) g.fill(x, cy - 2, Math.min(lx + lw, x + 6), cy - 1, Ui.alpha(0xFF66666C, t));
         g.pose().pushPose();
         g.pose().translate(bx, cy - 22, 0);
         g.pose().scale(2, 2, 1);
@@ -185,7 +182,7 @@ public final class RideHud {
         g.pose().pushPose();
         g.pose().translate(w / 2F, cy + 10, 0);
         g.pose().scale(k, k, 1);
-        g.drawString(Ui.font(), s, -Ui.font().width(s) / 2, 0, Ui.alpha(0xFFFFF6E0, t), false);
+        g.drawString(Ui.font(), s, -Ui.font().width(s) / 2, 0, Ui.alpha(0xFFFFFFFF, t), false);
         g.pose().popPose();
     }
 

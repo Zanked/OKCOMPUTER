@@ -262,8 +262,8 @@ public class KioskScreen extends UiScreen {
         if (st.free()) button(g, 162, 172, 150, 22, Ui.tr("gui.marshrut.take"), true, true, () -> buy(d, Money.FREE));
         else if (!st.cash()) button(g, 162, 172, 150, 22, Ui.tr("gui.marshrut.buy"), st.wallet() >= sum, true, () -> buy(d, Money.EMERALD));
         else {
-            button(g, 162, 172, 73, 22, Ui.tr("gui.marshrut.pay.card"), st.card() >= sum, true, () -> buy(d, Money.CARD));
-            button(g, 239, 172, 73, 22, Ui.tr("gui.marshrut.pay.cash"), st.wallet() >= sum, st.card() < sum, () -> buy(d, Money.CASH));
+            button(g, 162, 172, 62, 22, Ui.tr("gui.marshrut.pay.card"), st.card() >= sum, true, () -> buy(d, Money.CARD));
+            button(g, 228, 172, 84, 22, Ui.tr("gui.marshrut.pay.cash"), st.wallet() >= sum, st.card() < sum, () -> buy(d, Money.CASH));
         }
     }
 

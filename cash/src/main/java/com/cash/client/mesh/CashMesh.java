@@ -21,10 +21,11 @@ import org.joml.Matrix4f;
  */
 public final class CashMesh {
     public static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(Cash.MODID, "block/machines");
-    /** Светится; стекло; грань верхнего блока; экран со своей текстурой. */
-    public static final int GLOW = 1, GLASS = 2, UPPER = 8, SCREEN = 16, FULL_LIGHT = 0xF000F0;
+    /** Светится; стекло; грань верхнего блока; экран со своей текстурой; нарисованный товар в автомате. */
+    public static final int GLOW = 1, GLASS = 2, UPPER = 8, SCREEN = 16, GOODS = 32, FULL_LIGHT = 0xF000F0;
 
     public final int variants, count;
+    private final int width, height;
     /** Координаты в блоках: середина низа модели — начало, лицо — к +z. */
     final float[] pos, normal;
     final byte[] flags;
@@ -38,7 +39,9 @@ public final class CashMesh {
         if (in.readInt() != 0x43415332) throw new IOException("not a CAS2 mesh");
         variants = in.readInt();
         count = in.readInt();
-        float texW = in.readInt(), texH = in.readInt();
+        width = in.readInt();
+        height = in.readInt();
+        float texW = width, texH = height;
         pos = floats(in, count * 12);
         normal = floats(in, count * 3);
         byte[] shade = in.readNBytes(count * 4);
@@ -76,6 +79,11 @@ public final class CashMesh {
             }
         });
     }
+
+    /** Размер общей текстуры и начало её последней полосы — со знаками. */
+    static float texW() { return get("vending").width; }
+    static float texH() { return get("vending").height; }
+    static int stripY() { return get("vending").height - 16; }
 
     private static float[] floats(DataInputStream in, int n) throws IOException {
         float[] a = new float[n];

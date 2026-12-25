@@ -21,5 +21,11 @@ public final class AtmClientSetup {
         event.register(CashModel.ID, new CashModel.Loader());
     }
 
+    /** Краски предметов нужны, чтобы зелья и броня на полках автомата были своего цвета. */
+    @SubscribeEvent
+    public static void colors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
+        com.cash.client.mesh.Goods.colors = event.getItemColors();
+    }
+
     private AtmClientSetup() {}
 }

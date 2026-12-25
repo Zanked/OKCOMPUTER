@@ -42,7 +42,7 @@ public class AtmBlock extends TallBlock implements EntityBlock {
     }
 
     /** Игрок стоит перед экраном, а не сбоку и не за банкоматом. */
-    private static boolean inFront(Player p, BlockPos pos, net.minecraft.core.Direction f) {
+    static boolean inFront(Player p, BlockPos pos, net.minecraft.core.Direction f) {
         double dx = p.getX() - pos.getX() - 0.5, dz = p.getZ() - pos.getZ() - 0.5;
         double ahead = dx * f.getStepX() + dz * f.getStepZ(), side = Math.abs(dx * f.getStepZ()) + Math.abs(dz * f.getStepX());
         return ahead > 0.4 && side < ahead * 2.5;

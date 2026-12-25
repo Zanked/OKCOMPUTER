@@ -24,9 +24,9 @@ public class ShotsServer {
             var lv = p.serverLevel();
             lv.setDayTime(5000);
             BlockPos o = new BlockPos(8, lv.getMinBuildHeight() + 4, 8);
-            BlockPos[] at = {o.offset(-2, 0, -3), o.offset(2, 0, -3)};
-            for (int i = 0; i < 2; i++) {
-                var st = (i == 0 ? Cash.VENDING.get(3).get() : Cash.ATMS.get(3).get()).defaultBlockState().setValue(TallBlock.FACING, Direction.SOUTH);
+            BlockPos[] at = {o.offset(-2, 0, -3), o.offset(2, 0, -3), o.offset(-5, 0, -3)};
+            for (int i = 0; i < 3; i++) {
+                var st = (i != 1 ? Cash.VENDING.get(3).get() : Cash.ATMS.get(3).get()).defaultBlockState().setValue(TallBlock.FACING, Direction.SOUTH);
                 lv.setBlock(at[i], st, 2);
                 lv.setBlock(at[i].above(), st.setValue(TallBlock.HALF, DoubleBlockHalf.UPPER), 2);
             }

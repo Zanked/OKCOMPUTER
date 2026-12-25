@@ -52,6 +52,10 @@ public class VendingBlock extends TallBlock implements net.minecraft.world.level
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && player instanceof ServerPlayer sp) {
             BlockPos lower = state.getValue(HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER ? pos.below() : pos;
+            if (!AtmBlock.inFront(player, lower, state.getValue(FACING))) {
+                sp.displayClientMessage(net.minecraft.network.chat.Component.translatable("chat.cash.vend_front"), true);
+                return InteractionResult.CONSUME;
+            }
             level.getBlockEntity(lower);                                          // у старых автоматов создаётся при первом использовании
             VendServer.open(sp, lower);
         }

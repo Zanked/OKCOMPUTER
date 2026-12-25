@@ -45,8 +45,8 @@ public final class Dollars {
         }
     }
 
-    /** Билет — около 25 центов: 120 билетов — $29.99. */
-    public static long price(int tickets) { return tickets * 25L - 1; }
+    /** Билет — около 20 центов: 120 билетов — $23.99. */
+    public static long price(int tickets) { return tickets * 20L - 1; }
 
     public static String text(long cents) { return String.format(Locale.US, "$%,d.%02d", cents / 100, cents % 100); }
 

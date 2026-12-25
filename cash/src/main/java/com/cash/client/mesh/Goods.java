@@ -42,9 +42,9 @@ public final class Goods {
 
     /**
      * Товар на месте: его грани и ценник. special — предмет рисуется своим кодом (щит, сундук), в мир его не запечь;
-     * wait — такой предмет ещё не пробовали снять в готовые грани (см. {@link #capture}).
+     * fresh — такой предмет ещё не пробовали снять в готовые грани (см. {@link #capture}).
      */
-    public record Piece(List<Face> item, List<Face> tag, boolean special, boolean wait) {}
+    public record Piece(List<Face> item, List<Face> tag, boolean special, boolean fresh) {}
 
     private record Cache(TextureAtlasSprite tex, Piece[] at) {}
 
@@ -82,7 +82,7 @@ public final class Goods {
 
     /** Есть ли предметы со своим кодом рисования, которые ещё не пробовали снять. */
     public static boolean waits(Shelf shelf, TextureAtlasSprite tex) {
-        for (Piece p : of(shelf, tex)) if (p != null && p.wait) return true;
+        for (Piece p : of(shelf, tex)) if (p != null && p.fresh) return true;
         return false;
     }
 
@@ -95,7 +95,7 @@ public final class Goods {
         boolean baked = false;
         for (int i = 0; i < at.length; i++) {
             Offer o = shelf.at(i);
-            if (at[i] == null || !at[i].wait || o == null) continue;
+            if (at[i] == null || !at[i].fresh || o == null) continue;
             List<Face> item = new ArrayList<>();
             boolean ok = false;
             try {

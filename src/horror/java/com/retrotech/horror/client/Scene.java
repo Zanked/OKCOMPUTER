@@ -160,9 +160,10 @@ final class Scene {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         proj.setPerspective((float) Math.toRadians(fov), (float) w / h, 0.04F, 60F);
+        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view.identity(), proj, Minecraft.getInstance().getWindow());
+        // после setDefaultUniforms: она подставляет свои картинки
         shader.setSampler("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(COLOR));
         shader.setSampler("Sampler1", Minecraft.getInstance().getTextureManager().getTexture(LIGHT));
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view.identity(), proj, Minecraft.getInstance().getWindow());
         if (shader.PROJECTION_MATRIX != null) shader.PROJECTION_MATRIX.set(proj);
         shader.safeGetUniform("Fog").set(fog[0], fog[1], fog[2], fog[3]);
         shader.apply();

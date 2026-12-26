@@ -402,8 +402,11 @@ final class Game implements OsProgram {
 
     // ================================================================== дом
     private void build() {
-        for (String n : new String[] {"d_kit", "d_bed", "d_hide"}) doors.put(n, new Door(house.part(n), -1.62F, true));
-        for (String n : new String[] {"d_study", "d_his"}) doors.put(n, new Door(house.part(n), 1.62F, true));
+        // в комнатах створка ложится почти на стену, чтобы не перегораживать проход
+        for (String n : new String[] {"d_kit", "d_bed"}) doors.put(n, new Door(house.part(n), -2.65F, true));
+        doors.put("d_study", new Door(house.part("d_study"), 2.65F, true));
+        doors.put("d_hide", new Door(house.part("d_hide"), -1.62F, true));
+        doors.put("d_his", new Door(house.part("d_his"), 1.62F, true));
         doors.put("d_end", new Door(house.part("d_end"), -1.35F, false));
         doors.put("l_end", new Door(house.part("l_end"), -1.35F, false));
         doors.put("d_fridge", new Door(house.part("d_fridge"), -1.9F, false));

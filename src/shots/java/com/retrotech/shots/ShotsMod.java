@@ -3589,13 +3589,13 @@ public class ShotsMod {
         lookAt(-5, 1.2, -1);
         wait(2.5, () -> lookAtNow(-2.35, 1.5, -4.6));
         wait(0.4, () -> shot("h4_empty"));
-        walk(-1.6, -2.4);
         lookAt(-2.68, 0.8, -2.5);
         wait(0.4, () -> shot("h4_key"));
         touch("key");
         reach(2, 4);
-        walk(-1.5, -3.6);
-        walk(-3.0, -3.65);
+        walk(-1.75, -2.2);
+        walk(-1.75, -3.55);
+        walk(-3.0, -3.45);
         lookAt(-4.5, 1.0, -3.9);
         wait(0.3, () -> shot("h4_fridge"));
         touch("fridge");
@@ -3603,8 +3603,8 @@ public class ShotsMod {
         until("he is here", () -> hstep() >= 4, 10, () -> {});
         wait(0.12, () -> shot("h4_jump"));
         reach(5, 10);
-        walk(-1.5, -3.6);
-        walk(-1.5, -1.9);
+        walk(-1.75, -3.55);
+        walk(-1.75, -1.9);
         walk(0, -1.9);
         walk(0, -0.95);
         touch("front");

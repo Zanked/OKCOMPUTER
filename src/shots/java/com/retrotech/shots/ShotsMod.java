@@ -3814,6 +3814,20 @@ public class ShotsMod {
                 throw new IllegalStateException(e);
             }
         });
+        // ---- письмо с диском на третью ночь
+        server("third night", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 2.5, 0, 10);
+            lv.setDayTime(2 * 24000L + 17000);
+        });
+        wait(12, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(1.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1, () -> os().openId("mail"));
+        wait(1.5, () -> window(200, 70));
+        wait(1, () -> shot("h_disc_letter"));
+        step("away", () -> mc.setScreen(null));
         step("tale", () -> LOG.info("SHOTS chat lines {} letters {} calls {}", ((List<?>) field(tale(), "chat")).size(), ((List<?>) field(tale(), "mail")).size(), field(tale(), "calls")));
     }
 

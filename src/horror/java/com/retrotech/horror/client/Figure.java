@@ -94,7 +94,7 @@ final class Figure implements OsGuests.Photo {
                 if (!level.isLoaded(b)) break;
                 if (level.getBlockState(b).getCollisionShape(level, b).isEmpty() || !level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty() || !level.getBlockState(b.above(2)).getCollisionShape(level, b.above(2)).isEmpty()) continue;
                 Vec3 p = new Vec3(bx + 0.5, y + level.getBlockState(b).getCollisionShape(level, b).max(net.minecraft.core.Direction.Axis.Y), bz + 0.5);
-                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.1, 0))) return p;
+                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.0, 0)) && clear(p.add(0, 0.25, 0))) return p;
                 break;
             }
         }
@@ -108,7 +108,7 @@ final class Figure implements OsGuests.Photo {
 
     // ------------------------------------------------------------------ рисунок
     /** Прямоугольники тела в долях роста: середина x, середина y (от ног вверх), полуширина, полувысота. */
-    private static final float[][] BODY = {{-0.062F, 0.19F, 0.058F, 0.19F}, {0.062F, 0.19F, 0.058F, 0.19F}, {0, 0.56F, 0.125F, 0.19F}, {-0.185F, 0.52F, 0.05F, 0.225F}, {0.185F, 0.52F, 0.05F, 0.225F}};
+    private static final float[][] BODY = {{-0.060F, 0.22F, 0.060F, 0.22F}, {0.060F, 0.22F, 0.060F, 0.22F}, {0, 0.56F, 0.135F, 0.225F}, {-0.180F, 0.53F, 0.055F, 0.225F}, {0.180F, 0.53F, 0.055F, 0.225F}};
 
     /** Насколько точка внутри тела: 0..1, края мягкие. */
     private static float inside(float u, float v, float soft, float tilt) {
@@ -136,9 +136,9 @@ final class Figure implements OsGuests.Photo {
             int c = img.getPixelRGBA(x, y);
             sum += (c & 255) + (c >> 8 & 255) + (c >> 16 & 255);
         }
-        float around = seen == 0 ? 0 : sum / (seen * 3F), mist = Math.max(0, 1 - around / 70) * 30;
-        if (mist > 1) for (int y = Math.max(0, (int) (fy - h * 1.6F)); y < Math.min(img.getHeight(), (int) (fy + h * 0.35F)); y++) for (int x = Math.max(0, (int) (fx - h * 1.1F)); x < Math.min(img.getWidth(), (int) (fx + h * 1.1F)); x++) {
-            float dx = (x - fx) / (h * 1.05F), dy = (y - fy + h * 0.62F) / (h * 0.95F), k = 1 - dx * dx - dy * dy;
+        float around = seen == 0 ? 0 : sum / (seen * 3F), mist = Math.max(0, 1 - around / 70) * 15;
+        if (mist > 1) for (int y = Math.max(0, (int) (fy - h * 2.6F)); y < Math.min(img.getHeight(), (int) (fy + h * 1.5F)); y++) for (int x = Math.max(0, (int) (fx - h * 3.6F)); x < Math.min(img.getWidth(), (int) (fx + h * 3.6F)); x++) {
+            float dx = (x - fx) / (h * 3.6F), dy = (y - fy + h * 0.55F) / (h * 2.05F), k = 1 - dx * dx - dy * dy;
             if (k <= 0) continue;
             k = k * k * mist + (hash(x / grain, y / grain, (int) seed + 7) & 7) * 0.9F * k;
             int c = img.getPixelRGBA(x, y);

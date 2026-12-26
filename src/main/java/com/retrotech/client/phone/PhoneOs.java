@@ -149,7 +149,7 @@ final class PhoneOs {
 
     /** Идёт вызов — сразу экран звонка (как в iOS: поверх блокировки и любого приложения). */
     private void callTakeover() {
-        if (!ClientCalls.busy() || app == calls) return;
+        if (!ClientCalls.busy() || app == calls && !locked) return;
         locked = false;
         unlockAt = System.nanoTime() - 1_000_000_000L;
         cc = false;

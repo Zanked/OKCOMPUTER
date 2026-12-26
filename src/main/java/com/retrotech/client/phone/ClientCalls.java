@@ -97,7 +97,7 @@ public final class ClientCalls {
                 else if (prev == CallNet.INCOMING) {
                     boolean missed = p.reason() == CallNet.R_MISSED;
                     add(n, p.other(), missed ? 2 : 1, 0);
-                    if (missed) Notifs.add(OsAtlas.APP_PHONE, OsDraw.tr("os.retrotech.phone.app.phone"),
+                    if (missed) Notifs.PHONE.add(OsAtlas.APP_PHONE, OsDraw.tr("os.retrotech.phone.app.phone"),
                             OsDraw.tr("os.retrotech.call.r.missed"), n, null);
                 }
             }

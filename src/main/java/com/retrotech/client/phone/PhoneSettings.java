@@ -137,8 +137,8 @@ final class PhoneSettings implements PhoneApp {
             p.wifi = !p.wifi;
             PhonePrefs.save();
         }, true);
-        y = toggle(g, y, OsAtlas.G_MOON, 0xFF5E5CE6, tr("os.retrotech.phone.s.dnd"), Notifs.dnd(), mx, my,
-                () -> Notifs.setDnd(Notifs.dnd() ? 0 : 3), false);
+        y = toggle(g, y, OsAtlas.G_MOON, 0xFF5E5CE6, tr("os.retrotech.phone.s.dnd"), Notifs.PHONE.dnd(), mx, my,
+                () -> Notifs.PHONE.setDnd(Notifs.PHONE.dnd() ? 0 : 3), false);
         y += 6;
         rect(g, 6, y, W - 12, 4 * 16, 6, Theme.CARD);
         y = row(g, y, OsAtlas.G_SUN, BLUE, tr("os.retrotech.phone.s.display"), mx, my, () -> go(Page.DISPLAY), true);

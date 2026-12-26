@@ -131,7 +131,7 @@ public final class PhoneMesh {
             default -> 2;
         };
         mail = com.retrotech.client.chat.ClientChat.unreadTotal() > 0;
-        notes = com.retrotech.client.os.Notifs.unread() > 0;
+        notes = com.retrotech.client.os.Notifs.PHONE.unread() > 0;
     }
 
     private static void outside(VertexConsumer vc, PoseStack.Pose p, int light, int overlay) {

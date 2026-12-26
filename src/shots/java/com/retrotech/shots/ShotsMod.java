@@ -688,8 +688,8 @@ public class ShotsMod {
     }
 
     private static com.retrotech.client.os.Notifs.Notif note(com.retrotech.client.os.Sprite icon, String app, String title, String body, long ago) {
-        com.retrotech.client.os.Notifs.add(icon, app, title, body, null);
-        var n = com.retrotech.client.os.Notifs.all().get(0);
+        com.retrotech.client.os.Notifs.PC.add(icon, app, title, body, null);
+        var n = com.retrotech.client.os.Notifs.PC.all().get(0);
         put(n, "at", System.currentTimeMillis() - ago);
         return n;
     }
@@ -759,7 +759,7 @@ public class ShotsMod {
         look("disc_card", 0.8);
         step("close the card", () -> click(8, 200));
         step("notifications", () -> {
-            com.retrotech.client.os.Notifs.clear();
+            com.retrotech.client.os.Notifs.PC.clear();
             var shop = OsScreen.ICONS[java.util.Arrays.asList(OsScreen.IDS).indexOf("games")];
             note(OsAtlas.APP_CALENDAR, "Календарь", "Собрание совета деревни", "Завтра в 12:30, не опаздывать, взять с собой карту", 26 * 3600_000L);
             note(OsAtlas.APP_MAIL, "Почта", "Мастер Степан", "Кирка готова, забирай", 3 * 3600_000L);
@@ -808,17 +808,24 @@ public class ShotsMod {
             l.add(new com.retrotech.client.phone.ClientCalls.Recent("Barsik", "", 1, now - 59 * 60_000L, 754));
             l.add(new com.retrotech.client.phone.ClientCalls.Recent("WWWWWWWWWWWWWWWW", "", 0, now - 23 * 3600_000L, 3599));
         });
+        step("own notifications", () -> {                              // у телефона свои уведомления, компьютерных на нём быть не должно
+            var pc = com.retrotech.client.os.Notifs.PC.all();
+            var phone = com.retrotech.client.os.Notifs.PHONE.all();
+            LOG.info("SHOTS notifications: computer {}, phone {}", pc.size(), phone.size());
+            if (pc.size() < 4 || !phone.isEmpty()) LOG.error("SHOTS FAILED notifications are shared");
+            phone.addAll(pc);
+        });
         wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         look("phone_lock", 1.6);
         step("two long ones", () -> {
-            var all = com.retrotech.client.os.Notifs.all();
+            var all = com.retrotech.client.os.Notifs.PHONE.all();
             var a = all.get(3);
             all.remove(a);
             all.add(0, a);
             put(all.get(1), "at", System.currentTimeMillis() - 12 * 86400_000L);
         });
         look("phone_lock_long", 0.4);
-        step("fresh ones", () -> com.retrotech.client.os.Notifs.all().forEach(n -> put(n, "at", System.currentTimeMillis())));
+        step("fresh ones", () -> com.retrotech.client.os.Notifs.PHONE.all().forEach(n -> put(n, "at", System.currentTimeMillis())));
         look("phone_lock_fresh", 0.4);
         step("unlock", () -> quiet(phone(), "unlock"));
         step("install everything", () -> {
@@ -1582,7 +1589,7 @@ public class ShotsMod {
             com.retrotech.config.OsConfig.GLASS_TINT.set(5);
             window(12, 10);
         });
-        step("note", () -> com.retrotech.client.os.Notifs.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Значок на белой карточке", null));
+        step("note", () -> com.retrotech.client.os.Notifs.PC.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Значок на белой карточке", null));
         wait(1.5, () -> shot("ic_glass_dock"));
         step("launchpad", () -> key(GLFW.GLFW_KEY_F4));
         wait(1.2, () -> shot("ic_glass"));
@@ -1925,7 +1932,7 @@ public class ShotsMod {
         wait(1.0, () -> shot("ph_third"));
         step("back", () -> mc.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
         server("night", (lv, p) -> lv.setDayTime(18000));
-        step("note", () -> com.retrotech.client.os.Notifs.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Лампочка на крышке", null));
+        step("note", () -> com.retrotech.client.os.Notifs.PHONE.add(OsAtlas.APP_CALENDAR, "Календарь", "Проверка", "Лампочка на крышке", null));
         wait(2.0, () -> shot("ph_night"));
         step("open", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(2.0, () -> shot("ph_night_open"));
@@ -3509,6 +3516,12 @@ public class ShotsMod {
         walk(-1.7, -1.9);
         lookAt(-3.6, 1.0, -3.0);
         wait(0.3, () -> shot("h1_kitchen"));
+        walk(-1.75, -3.55);
+        lookAt(-2.45, 0.95, -4.6);
+        wait(0.3, () -> shot("h1_window"));
+        walk(-1.75, -1.9);
+        lookAt(-0.95, 0, -2.1);
+        wait(0.3, () -> shot("h1_threshold"));
         step("speed", () -> speed("horror_kitchen"));
         until("measured", () -> measured, 60, () -> {});
         touch("sw_kit");
@@ -3518,12 +3531,18 @@ public class ShotsMod {
         walk(2.0, -4.9);
         lookAt(3.1, 1.0, -6.0);
         wait(0.3, () -> shot("h1_study"));
+        walk(1.5, -5.7);
+        lookAt(1.5, 1.4, -6.5);
+        wait(0.3, () -> shot("h1_blinds"));
+        walk(2.0, -4.9);
         touch("sw_study");
         reach(1, 5);
         walk(0, -4.9);
         walk(0, -1.1);
         touch("sw_hall");
         reach(2, 5);
+        lookAt(-0.85, 1.3, -0.6);
+        wait(0.3, () -> shot("h1_coat"));
         lookAt(0, 1.4, -8);
         wait(0.4, () -> shot("h1_dark"));
         walk(0, -3.7);
@@ -3535,6 +3554,8 @@ public class ShotsMod {
         wait(1, () -> shot("h1_chair"));
         walk(0, -1.9);
         walk(0, -6.3);
+        lookAt(-0.95, 2.1, -6.3);
+        wait(0.3, () -> shot("h1_doortop"));
         touch("d_bed");
         wait(1, () -> {});
         walk(-1.9, -6.3);
@@ -3611,6 +3632,10 @@ public class ShotsMod {
         walk(-3.0, -3.45);
         lookAt(-4.5, 1.0, -3.9);
         wait(0.3, () -> shot("h4_fridge"));
+        lookAt(-5.05, 1.1, -3.3);
+        wait(0.3, () -> shot("h4_note"));
+        lookAt(-2.45, 1.4, -4.6);
+        wait(0.3, () -> shot("h4_yard"));
         touch("fridge");
         wait(2.6, () -> lookAtNow(-1, 1.4, -2.2));
         until("he is here", () -> hstep() >= 4, 10, () -> {});
@@ -3666,6 +3691,9 @@ public class ShotsMod {
         wait(1.6, () -> shot("h6_there"));
         step("speed", () -> speed("horror_long"));
         until("measured", () -> measured, 60, () -> {});
+        walk(20, -8);
+        lookAt(20.9, 0.7, -9);
+        wait(0.3, () -> shot("h6_wall"));
         walk(20.2, -6);
         wait(0.3, () -> shot("h6_same"));
         double[] back = {0};
@@ -3816,12 +3844,25 @@ public class ShotsMod {
                 mc.options.keyUse.setDown(false);
             });
         }
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            wait(1, () -> {
+                mc.player.setYRot(k * 90 + 30);
+                mc.options.keyUse.setDown(true);
+            });
+            wait(1, com.retrotech.client.camera.PhotoCam::middle);
+            wait(1.6, com.retrotech.client.camera.PhotoCam::click);
+            wait(1.6, () -> {
+                if (k == 0) shot("h_selfie");
+                mc.options.keyUse.setDown(false);
+            });
+        }
         wait(2, () -> LOG.info("SHOTS photos with him: {}", field(tale(), "photos")));
         step("photos on disk", () -> {
             File dir = new File(mc.gameDirectory, "photos");
             try (var st = java.nio.file.Files.walk(dir.toPath())) {
                 int n = 0;
-                for (var f : (Iterable<java.nio.file.Path>) st.filter(x -> x.toString().endsWith(".png")).sorted()::iterator) if (n < 6) java.nio.file.Files.copy(f, new File(mc.gameDirectory, "shots/hp_" + n++ + ".png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                for (var f : (Iterable<java.nio.file.Path>) st.filter(x -> x.toString().endsWith(".png")).sorted()::iterator) if (n < 9) java.nio.file.Files.copy(f, new File(mc.gameDirectory, "shots/hp_" + n++ + ".png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
                 LOG.info("SHOTS photo files {}", n);
             } catch (java.io.IOException e) {
                 throw new IllegalStateException(e);

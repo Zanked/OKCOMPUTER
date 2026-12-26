@@ -423,6 +423,7 @@ public final class ClientChat {
             os.notifyChat(r.conv.id(), title, body);
         } else if (!global && mc.player != null) {
             mc.getToasts().addToast(new ChatToast(m.from(), title, body));
+            com.retrotech.client.os.Notifs.PHONE.add(com.retrotech.client.os.gen.OsAtlas.APP_MSGS, OsDraw.tr("os.retrotech.phone.app.msgs"), title, body, null);
         } else return;
         if (r.conv.id() == OsGuests.ROOM && OsGuests.chatter() != null) {
             OsGuests.chatter().chime();

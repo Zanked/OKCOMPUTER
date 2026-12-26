@@ -51,10 +51,12 @@ final class Scene {
         float x, z, yaw, tilt, nod, walk, light, fade = 1, sit;
         ResourceLocation skin;
         boolean slim, face;
+        /** Стоит во дворе за кухонным окном. */
+        boolean window;
     }
 
     final Man man = new Man(), second = new Man();
-    private final Matrix4f view = new Matrix4f(), proj = new Matrix4f(), mv = new Matrix4f(), base = new Matrix4f();
+    private final Matrix4f proj = new Matrix4f(), mv = new Matrix4f(), base = new Matrix4f();
     private int bound;
     private float time;
     private boolean depthWas, cullWas;
@@ -66,10 +68,10 @@ final class Scene {
         var tm = Minecraft.getInstance().getTextureManager();
         AbstractTexture color = tm.getTexture(COLOR), light = tm.getTexture(LIGHT);
         color.bind();                                            // вдали берём уменьшенный рисунок, иначе плитка рябит
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 1);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 1);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 2);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 2);
         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_LINEAR);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         light.bind();
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
@@ -133,23 +135,16 @@ final class Scene {
     private void shoot(GlLayer layer, int w, int h, float x, float y, float z, float yaw, float pitch, float roll, float fov, float now) {
         if (shader == null || vao == 0) return;
         time = now;
+        cx = x;
+        cy = y;
+        cz = z;
         room = x > 10 ? House.LONG : x < -0.97F ? z > -4.55F ? House.KITCHEN : House.BEDROOM : House.HALL;
         in = layer.begin();
         open = layer;
         try {
             begin(w, h, fov);
-            // отражение в плитке: тот же дом вверх ногами, поверх него — полупрозрачный пол
-            view.identity().rotateZ(roll).rotateX(-pitch).rotateY(-yaw).translate(-x, -y, -z);
-            base.set(view).scale(1, -1, 1);
-            boolean tiles = y > 0.1F;
-            if (tiles) {
-                front(true);
-                all(true);
-                front(false);
-                RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-            }
-            base.set(view);
-            all(false);
+            base.identity().rotateZ(roll).rotateX(-pitch).rotateY(-yaw).translate(-x, -y, -z);
+            all();
         } finally {
             end();
         }
@@ -164,9 +159,9 @@ final class Scene {
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
-        proj.setPerspective((float) Math.toRadians(fov), (float) w / h, 0.04F, 60F);
+        proj.setPerspective((float) Math.toRadians(fov), (float) w / h, 0.06F, 60F);
         if (flip) proj.scaleLocal(1, -1, 1);
-        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view.identity(), proj, Minecraft.getInstance().getWindow());
+        shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, base.identity(), proj, Minecraft.getInstance().getWindow());
         // после setDefaultUniforms: она подставляет свои картинки
         shader.setSampler("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(COLOR));
         shader.setSampler("Sampler1", Minecraft.getInstance().getTextureManager().getTexture(LIGHT));
@@ -175,17 +170,12 @@ final class Scene {
         shader.apply();
         BufferUploader.invalidate();
         GlStateManager._glBindVertexArray(vao);
-        front(false);
+        GL11.glFrontFace(flip ? GL11.GL_CW : GL11.GL_CCW);
         bound = 0;
         group = -1;
     }
 
     private boolean flip;
-
-    /** Какая сторона граней лицевая: в отражении и в перевёрнутом кадре всё наоборот. */
-    private void front(boolean mirrored) {
-        GL11.glFrontFace(mirrored != flip ? GL11.GL_CW : GL11.GL_CCW);
-    }
 
     private void end() {
         if (shader != null) shader.clear();
@@ -264,44 +254,29 @@ final class Scene {
         GL11.glDrawArrays(GL11.GL_TRIANGLES, p.first, p.count);
     }
 
-    /** Весь дом; below — отражение (без пола и мелочей на нём). */
-    private void all(boolean below) {
+    private void all() {
         texture(id(COLOR));
-        set("Film", bright, below ? 0 : grain, time, 1);
+        set("Film", bright, grain, time, 1);
         group = -1;
-        for (int pass = 0; pass < 2; pass++) {
-            // сперва полупрозрачный пол поверх отражения, потом всё остальное
-            if (below && pass == 0) continue;
-            if (pass == 0) {
-                RenderSystem.enableBlend();
-                RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                set("Film", bright, grain, time, 0.86F);
+        for (House.Part p : house.parts) {
+            if (!p.on || p.count == 0 || p.group == House.SKIN || hidden(p)) continue;
+            if (p.group == House.SCREEN) {
+                monitor(p);
+                continue;
             }
-            for (House.Part p : house.parts) {
-                boolean floor = p.name.endsWith("_floor");
-                if (!p.on || p.count == 0 || p.group == House.SKIN || floor != (pass == 0) || hidden(p)) continue;
-                if (p.group == House.SCREEN) {
-                    monitor(p);
-                    continue;
-                }
-                if (p.group >= House.GLOW) glow(p);
-                else {
-                    int g = p.name.equals("d_study") ? 100 : p.name.equals("d_bed") ? 101 : p.group;
-                    if (p.name.equals("key2")) {                      // его видно только на экране, и там он блестит
-                        set("Glow", 2.4F, 1.7F, 0.5F, 1);
-                        g = -1;
-                    } else if (g != group) lights(p.group, g == 100 ? study : g == 101 ? bed : kitchen);
-                    group = g;
-                }
-                mv.set(base).translate(p.x, p.y, p.z);
-                if (p.turn != 0) mv.rotateY(p.turn);
-                if (p.scale != 1) mv.scale(p.scale);
-                put(p, mv);
+            if (p.group >= House.GLOW) glow(p);
+            else {
+                int g = p.name.equals("d_study") ? 100 : p.name.equals("d_bed") ? 101 : p.group;
+                if (p.name.equals("key2")) {                      // его видно только на экране, и там он блестит
+                    set("Glow", 2.4F, 1.7F, 0.5F, 1);
+                    g = -1;
+                } else if (g != group) lights(p.group, g == 100 ? study : g == 101 ? bed : kitchen);
+                group = g;
             }
-            if (pass == 0) {
-                RenderSystem.disableBlend();
-                set("Film", bright, grain, time, 1);
-            }
+            mv.set(base).translate(p.x, p.y, p.z);
+            if (p.turn != 0) mv.rotateY(p.turn);
+            if (p.scale != 1) mv.scale(p.scale);
+            put(p, mv);
         }
         person(man);
         person(second);
@@ -341,12 +316,24 @@ final class Scene {
         texture(id(COLOR));
     }
 
+    private static final float WINDOW = -4.588F;
+    private final Matrix4f base2 = new Matrix4f();
+    private float cx, cy, cz;
     private static final String[] LIMBS = {"m_head", "m_hat", "m_body", "m_legr", "m_legl", "m_armr", "m_arml"};
 
     private void person(Man m) {
         if (!m.on) return;
         boolean lit = m.light > 0.01F && m.skin != null;
         if (m.skin != null) texture(id(m.skin));
+        base2.set(base);
+        if (m.window) {                                           // он за стеклом: тот же вид, но уменьшен к глазу так, чтобы поместиться между рамой и картинкой двора
+            if (cz < WINDOW + 0.25F || room != House.KITCHEN && room != House.HALL) {
+                texture(id(COLOR));
+                return;
+            }
+            float k = (cz - WINDOW) / (cz - (m.z - 0.35F));
+            base2.translate(cx, cy, cz).scale(k).translate(-cx, -cy, -cz);
+        }
         float l = lit ? m.light : 0.0005F;
         set("Glow", l, l * 0.93F, l * 0.84F, lit ? 2 : m.skin != null ? 2 : 1);
         float swing = (float) Math.sin(m.walk * 4.2F) * 0.55F * Math.min(1, m.walk == 0 ? 0 : 1);
@@ -354,7 +341,7 @@ final class Scene {
             boolean arm = n.startsWith("m_arm");
             if (n.equals("m_hat") && !lit) continue;
             House.Part p = house.part(arm ? n + (m.slim ? "s" : "w") : n);
-            mv.set(base).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z);
+            mv.set(base2).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z);
             switch (n) {
                 case "m_head", "m_hat" -> mv.rotateX(m.nod).rotateZ(-m.tilt);
                 case "m_legr" -> mv.rotateX(swing - 1.5F * m.sit);
@@ -366,7 +353,7 @@ final class Scene {
         }
         if (lit && !m.face) {
             House.Part p = house.part("m_blank");
-            put(p, mv.set(base).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z).rotateX(m.nod).rotateZ(-m.tilt));
+            put(p, mv.set(base2).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z).rotateX(m.nod).rotateZ(-m.tilt));
         }
         texture(id(COLOR));
         group = -1;

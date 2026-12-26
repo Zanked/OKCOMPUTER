@@ -65,16 +65,16 @@ def portrait(k,face=1):
 # ---- сцена
 B=[];PART={}
 def part(name,grp,pivot=(0,0,0),dyn=False,solid=False):PART.setdefault(name,dict(i=len(PART)+1,grp=grp,pivot=pivot,dyn=dyn,solid=solid,q=[]));return name
-def box(p,c,h,tex,yaw=0,pit=0,rol=0,f='xXyYzZ',e=0,set=0,solid=None,cast=True,alb=None,glow=0):
+def box(p,c,h,tex,yaw=0,pit=0,rol=0,f='xXyYzZ',e=0,set=0,solid=None,cast=True,alb=None,glow=0,keep=False):
     """f — какие грани нужны: x — та, что смотрит в -x, X — в +x и так далее; e/set — яркость и набор ламп"""
     if isinstance(tex,tuple):tex=flat(tex)
-    B.append(dict(p=p,c=np.array(c,float),h=np.array(h,float),tex=tex,r=rot(yaw,pit,rol),f=f,e=e,set=set,solid=PART[p]['solid'] if solid is None else solid,cast=cast,alb=alb,glow=glow))
+    B.append(dict(p=p,c=np.array(c,float),h=np.array(h,float),tex=tex,r=rot(yaw,pit,rol),f=f,e=e,set=set,solid=PART[p]['solid'] if solid is None else solid,cast=cast,alb=alb,glow=glow,keep=keep))
 def lo(p,x0,y0,z0,x1,y1,z1,tex,**k):box(p,((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),(abs(x1-x0)/2,abs(y1-y0)/2,abs(z1-z0)/2),tex,**k)
 def rot(ya,pi,ro):
     c,s=math.cos,math.sin;Z=np.array([[c(ro),-s(ro),0],[s(ro),c(ro),0],[0,0,1]]);X=np.array([[1,0,0],[0,c(pi),-s(pi)],[0,s(pi),c(pi)]]);Y=np.array([[c(ya),0,s(ya)],[0,1,0],[-s(ya),0,c(ya)]]);return Y@X@Z
 DW,DH=.45,2.06
 SETS=dict(moon=1,near=2,far=3,kit=4,fridge=5,study=6,crt=7,bed=8,night=9,l1=10,l2=11,l3=12,clos=13)
-def wallz(p,x,side,z0,z1,h,tex,holes=(),dado=True,t=.05):
+def wallz(p,x,side,z0,z1,h,tex,holes=(),dado=True,t=.05,fake=(),stop=False):
     """стена вдоль z; side=+1 — комната справа от неё (смотрит в +x); holes — середины дверных проёмов"""
     f='X' if side>0 else 'x';a,b=sorted((x,x-side*t));xs=(a,b);cuts=sorted(holes);z=z0;segs=[]
     for c in cuts:segs.append((z,c-DW));z=c+DW
@@ -83,19 +83,30 @@ def wallz(p,x,side,z0,z1,h,tex,holes=(),dado=True,t=.05):
     for q0,q1 in segs:
         if q1-q0<.01:continue
         lo(p,a,0,q0,b,h,q1,tex,f=f,solid=True)
-        if dado:tr(q0,q1,0,.86,.015,plaster(P['DA']),f);tr(q0,q1,.86,.92,.03,P['TR'],f)
-        tr(q0,q1,0,.11,.028,P['TR'],f);tr(q0,q1,h-.08,h,.03,P['TR'],f)
+        tr(q0,q1,h-.08,h,.03,P['TR'],f);w0=q0;cut=[]                      # панели и плинтус прерываются у ложных дверей
+        for c in sorted(fake):
+            if q0<c<q1:cut.append((w0,c-.5));w0=c+.5
+        for r0,r1 in cut+[(w0,q1)]:
+            if r1-r0<.01:continue
+            if dado:tr(r0,r1,0,.86,.015,plaster(P['DA']),f);tr(r0,r1,.86,.92,.03,P['TR'],f)
+            tr(r0,r1,0,.11,.028,P['TR'],f)
     for c in cuts:
-        lo(p,a,DH,c-DW,b,h,c+DW,tex,f=f+'y');tr(c-DW,c+DW,h-.08,h,.03,P['TR'],f)
+        lo(p,a,DH+.05,c-DW,b,h,c+DW,tex,f=f);tr(c-DW,c+DW,h-.08,h,.03,P['TR'],f)
         for k in(-1,1):lo(p,x-side*t,0,c+k*DW,x+side*.035,DH+.08,c+k*(DW+.09),P['TR'],f=f+('z' if k>0 else 'Z')+('Z' if k>0 else 'z'),solid=False)
-        lo(p,x-side*t,DH,c-DW,x+side*.035,DH+.09,c+DW,P['TR'],f=f+'yY',solid=False)
+        lo(p,x-side*t,DH,c-DW,x+side*.035,DH+.09,c+DW,P['TR'],f=f+'yY',solid=False,keep=True)
+        lo(p,x-side*t,-.1,c-DW,x+side*.01,.006,c+DW,P['ME'],f='YxX',solid=False,keep=True)                    # порог: между полами двух комнат нет щели
+        if stop:                                                          # упоры: сквозь зазор у закрытой двери ничего не видно
+            s0,s1=x-side*t+side*.0215,x-side*t+side*.040
+            for k in(-1,1):lo(p,s0,.006,c+k*(DW-.018),s1,DH,c+k*DW,P['TR'],f='xX'+('z' if k>0 else 'Z'),solid=False)
+            lo(p,s0,DH-.018,c-DW,s1,DH,c+DW,P['TR'],f='xXy',solid=False)
 def wallx(p,z,side,x0,x1,h,tex,dado=False,win=None,t=.1):
     f='Z' if side>0 else 'z';a,b=sorted((z,z-side*t))
     def tr(x0,x1,y0,y1,d,tx):lo(p,x0,y0,z,x1,y1,z+side*d,tx,f=f+'yYxX',solid=False)
     if win:
-        q0,q1,c,d=win;lo(p,x0,0,a,q0,h,b,tex,f=f,solid=True);lo(p,q1,0,a,x1,h,b,tex,f=f,solid=True);lo(p,q0,0,a,q1,c,b,tex,f=f+'Y',solid=True);lo(p,q0,d,a,q1,h,b,tex,f=f+'y')
+        q0,q1,c,d=win;lo(p,x0,0,a,q0,h,b,tex,f=f,solid=True);lo(p,q1,0,a,x1,h,b,tex,f=f,solid=True);lo(p,q0,0,a,q1,c,b,tex,f=f,solid=True);lo(p,q0,d,a,q1,h,b,tex,f=f)
+        T=P['TR'];[lo(p,*A,T,f=g,solid=False,cast=False,keep=True) for A,g in(((q0-.01,c,a,q0,d,b),'X'),((q1,c,a,q1+.01,d,b),'x'),((q0,c-.01,a,q1,c,b),'Y'),((q0,d,a,q1,d+.01,b),'y'))]      # откосы
         tr(q0-.06,q1+.06,c-.05,c,.08,P['TR']);tr(q0-.06,q1+.06,d,d+.06,.03,P['TR']);tr(q0-.06,q0,c,d,.03,P['TR']);tr(q1,q1+.06,c,d,.03,P['TR'])
-        m=(q0+q1)/2;lo(p,m-.02,c,z-side*.05,m+.02,d,z-side*.02,P['TR'],solid=False);lo(p,q0,(c+d)/2-.02,z-side*.05,q1,(c+d)/2+.02,z-side*.02,P['TR'],solid=False)
+        m=(q0+q1)/2;lo(p,m-.02,c,z-side*.05,m+.02,d,z-side*.02,P['TR'],solid=False);lo(p,q0,(c+d)/2-.02,z-side*.047,q1,(c+d)/2+.02,z-side*.023,P['TR'],solid=False)
     else:lo(p,x0,0,a,x1,h,b,tex,f=f,solid=True)
     if dado:tr(x0,x1,0,.86,.015,plaster(P['DA']));tr(x0,x1,.86,.92,.03,P['TR'])
     tr(x0,x1,0,.11,.028,P['TR']);tr(x0,x1,h-.08,h,.03,P['TR'])
@@ -137,11 +148,11 @@ def build():
     # ================================================================== коридор
     h=part('hall','hall');shell(h,-.9,.9,-8,0,H,tiles((.16,.20,.19),(.62,.60,.54)),shine=True);W=paper(P['W'])
     KZ,SZ,BZ=-1.9,-4.9,-6.3
-    wallz(h,-.9,1,-8,0,H,W,(KZ,BZ));wallz(h,.9,-1,-8,0,H,W,(SZ,));wallx(h,-8,1,-.9,.9,H,W,True);wallx(h,0,-1,-.9,.9,H,W,True)
+    wallz(h,-.9,1,-8,0,H,W,(KZ,BZ),stop=True);wallz(h,.9,-1,-8,0,H,W,(SZ,),stop=True);wallx(h,-8,1,-.9,.9,H,W,True);wallx(h,0,-1,-.9,.9,H,W,True)
     lamp(h,'lamp_near',0,-2,H,'near',9);lamp(h,'lamp_far',0,-6,H,'far',9)
     for n,x,s,z in(('d_kit',-.95,1,KZ),('d_study',.95,-1,SZ),('d_bed',-.95,1,BZ)):door(n,x,s,z)
     # входная дверь за спиной
-    lo(h,-.5,0,-.03,.5,2.12,0,P['TR'],f='zxXY');lo(h,-.42,.008,-.05,.42,2.04,-.03,doorface((.30,.11,.10),.22),f='z');box(h,(.33,1.0,-.08),(.05,.02,.03),(.5,.4,.18));lo(h,.27,1.25,-.07,.37,1.33,-.05,(.5,.42,.2))
+    lo(h,-.5,0,-.036,.5,2.12,0,P['TR'],f='zxXY');lo(h,-.42,.008,-.05,.42,2.04,-.03,doorface((.30,.11,.10),.22),f='z');box(h,(.33,1.0,-.08),(.05,.02,.03),(.5,.4,.18));lo(h,.27,1.25,-.07,.37,1.33,-.05,(.5,.42,.2))
     part('chain','hall',(.3,1.45,-.06),dyn=True);lo('chain',.16,1.47,-.080,.52,1.505,-.056,(.50,.50,.52));lo('chain',.30,1.475,-.105,.33,1.50,-.080,(.40,.40,.42));[lo('chain',a,1.445,-.070,a+.05,1.53,-.05,(.34,.34,.36)) for a in(.20,.36)]
     q=part('rug','hall',(0,0,-3.6),dyn=True);lo(q,-.42,.001,-6.6,.42,.012,-.8,fabric((.42,.08,.08),(.58,.34,.18)),f='YzZxX')
     table(h,.60,-1.95,.88,-1.25,.78,(.62,.62,.60),.012,solid=True);lo(h,.64,.78,-1.78,.80,.85,-1.44,(.46,.07,.06),solid=False)
@@ -155,25 +166,25 @@ def build():
     q=part('plant','hall',(.62,0,-7.55),dyn=True,solid=False);lo(q,.47,0,-7.70,.77,.42,-7.40,(.56,.53,.47),f='xXzZY')
     for i in range(7):a=i*.9;box(q,(.62+.09*math.cos(a),.62+.05*(i%3),-7.55+.09*math.sin(a)),(.035,.22,.006),(.10+.03*(i%2),.27,.12),yaw=-a+1.57,pit=.45)
     q=part('coat','hall',(-.85,1.5,-.55),dyn=True);lo(h,-.9,1.66,-.92,-.87,1.72,-.2,P['ME'],solid=False);[box(h,(-.85,1.66,z),(.03,.008,.008),P['ME'],solid=False) for z in(-.8,-.55,-.32)]
-    box(q,(-.80,1.20,-.57),(.065,.44,.15),fabric((.17,.19,.24)));box(q,(-.79,1.58,-.57),(.045,.07,.09),fabric((.14,.16,.20)));[box(q,(-.79,1.18,-.57+k*.185),(.05,.36,.035),fabric((.15,.17,.21)),pit=k*.05) for k in(-1,1)]
+    box(q,(-.80,1.19,-.57),(.065,.43,.15),fabric((.17,.19,.24)));box(q,(-.803,1.61,-.57),(.050,.03,.115),fabric((.17,.19,.24)));box(q,(-.795,1.655,-.57),(.030,.02,.05),fabric((.12,.13,.17)));[box(q,(-.805,1.19,-.57+k*.178),(.050,.40,.040),fabric((.14,.16,.20))) for k in(-1,1)];box(q,(-.7345,1.19,-.57),(.002,.42,.004),(.09,.10,.13),f='X')
     # новая дверь в конце
     q=part('endframe','hall',(0,0,-8),dyn=True);[lo(q,k*.45,0,-8,k*.54,DH+.08,-7.940,P['TR']) for k in(-1,1)];lo(q,-.45,DH,-8,.45,DH+.09,-7.940,P['TR'])
     q=part('endblack','void',(0,0,-8),dyn=True);lo(q,-.45,0,-8,.45,DH,-7.966,P['BK'],f='Z')
     q=part('d_end','hall',(-.45,0,-7.95),dyn=True);lo(q,-.448,.008,-7.964,.448,DH-.002,-7.932,doorface((.50,.50,.46)));[box(q,(.36,1.0,-7.945+k*.045),(.05,.02,.025),(.5,.4,.18)) for k in(1,)]
     q=part('steps','hall',(0,0,0),dyn=True)
-    for i in range(11):k=-1 if i&1 else 1;[box(q,(.13*k+.06*k*math.sin(.06)*d,.0135,-.9-i*.62-d),(w,.0008,h),(.085,.028,.03),yaw=.06*k,f='Y') for d,w,h in((.055,.046,.075),(-.075,.036,.036),(.135,.032,.012))]
+    for i in range(11):k=-1 if i&1 else 1;[box(q,(.13*k+.06*k*math.sin(.06)*d,.0135,-.9-i*.62-d),(w,.0008,h),(.085,.028,.03),yaw=.06*k,f='Y') for d,w,h in((.055,.046,.075),(-.075,.036,.036),(.146,.032,.012))]
     q=part('sw_hall','hall',(.9,1.3,-.75),dyn=True);lo(q,.882,1.24,-.79,.9,1.36,-.71,P['EN']);lo(q,.874,1.28,-.765,.884,1.32,-.735,(.5,.5,.48))
     # ================================================================== кухня
     k=part('kitchen','kitchen');x0,x1,z0,z1=-5.1,-1.0,-4.5,-.9;W=paper(P['KW']);shell(k,x0,x1,z0,z1,H,tiles((.20,.17,.15),(.58,.55,.48)),shine=True)
     wallz(k,x1,-1,z0,z1,H,W,(KZ,),False);lo(k,x0-.1,0,z0,x0,H,z1,W,f='X',solid=True);wallx(k,z1,-1,x0,x1,H,W);wallx(k,z0,1,x0,x1,H,W,win=(-3.05,-1.85,1.08,2.05))
     lamp(k,'lamp_kit',-3.0,-2.6,H,'kit',10)
-    q=part('win_kit','void',(-2.45,1.5,-4.6),dyn=True);lo(q,-3.05,1.08,-4.62,-1.85,2.05,-4.60,night(3),f='Z',e=.55,set=SETS['moon'],glow=1)
+    q=part('win_kit','void',(-2.45,1.5,-4.6),dyn=True);lo(q,-3.09,1.04,-4.62,-1.81,2.09,-4.60,night(3),f='Z',e=.55,set=SETS['moon'],glow=1)
     q=part('cur_kit','kitchen',(-2.45,2.1,-4.45),dyn=True)
     for i in range(16):
-        s=-1 if i<8 else 1;j=i%8;box(q,(-2.45+s*(.36+j*.052),1.56,-4.455+.012*(j%2)),(.026,.56,.008),fabric((.52,.50,.40)))
+        s=-1 if i<8 else 1;j=i%8;box(q,(-2.45+s*(.36+j*.052),1.56,-4.455+.012*(j%2)),(.0275,.56,.008),fabric((.52,.50,.40)))
     lo(k,-3.25,2.12,-4.47,-1.65,2.14,-4.45,P['ME'],solid=False)
     # холодильник
-    X0,X1,Z0,Z1=-4.95,-4.25,-4.48,-3.85;F=(.72,.74,.74);lo(k,X0,0,Z0,X1,.1,Z1,F,solid=True);lo(k,X0,1.75,Z0,X1,1.82,Z1,F);lo(k,X0,.1,Z0,X1,1.75,Z0+.015,F);lo(k,X0,.1,Z0,X0+.05,1.75,Z1,F);lo(k,X1-.05,.1,Z0,X1,1.75,Z1,F)
+    X0,X1,Z0,Z1=-4.95,-4.25,-4.48,-3.85;F=(.72,.74,.74);lo(k,X0,0,Z0,X1,.1,Z1,F,solid=True);lo(k,X0,1.75,Z0,X1,1.82,Z1,F);lo(k,X0+.05,.1,Z0,X1-.05,1.75,Z0+.015,F);lo(k,X0,.1,Z0,X0+.05,1.75,Z1,F);lo(k,X1-.05,.1,Z0,X1,1.75,Z1,F)
     q=part('fridge_back','glow',(-4.6,.9,-4.4),dyn=True);lo(q,X0+.05,.1,Z0+.02,X1-.05,1.75,Z0+.03,(.85,.90,.92),f='Z',e=1.5,set=SETS['fridge'],glow=1)
     [lo(k,X0+.05,y,Z0+.03,X1-.05,y+.015,Z1-.07,F,solid=False) for y in(.55,.95,1.32)]
     for a,y,d,c in((-4.85,.565,.10,(.55,.10,.08)),(-4.62,.565,.08,(.20,.36,.18)),(-4.48,.965,.13,(.70,.62,.30)),(-4.82,.965,.07,(.62,.62,.66)),(-4.68,1.335,.09,(.30,.22,.40))):lo(k,a,y,-4.25,a+d,y+d*1.5,-4.25+d,c,solid=False)
@@ -197,7 +208,7 @@ def build():
     s=part('study','study');x0,x1,z0,z1=1.0,4.8,-6.4,-2.7;W=paper(P['SW']);shell(s,x0,x1,z0,z1,H,plaster((.24,.24,.30)));lo(s,1.7,.001,-5.4,4.1,.012,-3.4,fabric((.20,.22,.34),(.44,.40,.34)),f='YxXzZ',solid=False)
     wallz(s,x0,1,z0,z1,H,W,(SZ,),False);lo(s,x1,0,z0,x1+.1,H,z1,W,f='x',solid=True);wallx(s,z1,-1,x0,x1,H,W);wallx(s,z0,1,x0,x1,H,W,win=(1.35,2.05,1.25,2.0))
     lamp(s,'lamp_study',2.9,-4.5,H,'study',9)
-    q=part('win_study','void',(1.7,1.6,-6.5),dyn=True);lo(q,1.35,1.25,-6.52,2.05,2.0,-6.50,night(5),f='Z',e=.6,set=SETS['moon'],glow=1);[lo(s,1.34,1.28+i*.082,-6.42,2.06,1.31+i*.082,-6.40,(.50,.50,.52),solid=False) for i in range(9)]
+    q=part('win_study','void',(1.7,1.6,-6.5),dyn=True);lo(q,1.31,1.21,-6.52,2.09,2.04,-6.50,night(5),f='Z',e=.6,set=SETS['moon'],glow=1);[lo(s,1.352,1.28+i*.082,-6.418,2.048,1.31+i*.082,-6.404,(.50,.50,.52),solid=False) for i in range(9)]
     G=(.60,.58,.50);X,Z=3.1,-6.0;table(s,X-1.0,Z-.38,X+1.0,Z+.36,.74,(.56,.56,.54));lo(s,X-.28,.74,Z-.30,X+.28,.86,Z+.18,G,solid=False);lo(s,X-.21,.79,Z+.18,X+.02,.81,Z+.186,(.03,.03,.03),f='Z',solid=False);lo(s,X+.12,.78,Z+.18,X+.24,.82,Z+.186,(.4,.39,.34),f='Z',solid=False)
     lo(s,X-.27,.87,Z-.28,X+.27,1.37,Z+.10,G,solid=False);lo(s,X-.245,.905,Z+.10,X+.245,1.335,Z+.108,(.02,.02,.022),f='ZxXyY',solid=False)
     keys=lambda u,v,w,h,s_:np.where((((u*TX).astype(int)%2)|((v*TX).astype(int)%2)>0)[...,None],np.array((.68,.66,.58)),np.array((.40,.39,.34)));lo(s,X-.27,.742,Z+.20,X+.21,.766,Z+.34,G,f='xXzZ',solid=False);lo(s,X-.27,.766,Z+.20,X+.21,.767,Z+.34,keys,f='Y',solid=False);lo(s,X+.33,.742,Z+.24,X+.39,.767,Z+.33,G,solid=False)
@@ -210,7 +221,7 @@ def build():
             w=.03+.035*rng.random();hh=.20+.10*rng.random();c=[(.34,.12,.11),(.13,.20,.30),(.16,.27,.18),(.44,.36,.20),(.28,.20,.33),(.50,.48,.43)][rng.integers(6)]
             if rng.random()>.12:lo(s,4.405+.01*rng.random(),y,z,4.43,y+hh,z+w-.004,c,f='xYzZ',solid=False)
             z+=w
-    lo(s,3.9,0,-4.7,4.8,.42,-3.0,fabric((.30,.33,.42)),solid=True);lo(s,4.55,.42,-4.7,4.8,.86,-3.0,fabric((.28,.31,.40)),solid=False);[lo(s,3.9,.42,a,4.8,.62,a+.18,fabric((.28,.31,.40)),solid=False) for a in(-4.7,-3.18)]
+    lo(s,3.9,0,-4.7,4.8,.42,-3.0,fabric((.30,.33,.42)),solid=True);lo(s,4.55,.42,-4.69,4.8,.86,-3.01,fabric((.28,.31,.40)),solid=False);[lo(s,3.9,.42,a,4.8,.62,a+.18,fabric((.28,.31,.40)),solid=False) for a in(-4.7,-3.18)]
     box(s,(4.62,2.28,-2.88),(.05,.05,.10),(.18,.18,.19),yaw=2.5,pit=.4,solid=False);box(s,(4.72,2.38,-2.78),(.02,.08,.02),P['ME'],solid=False);q=part('cam_led','glow',(4.57,2.30,-2.95),dyn=True);box(q,(4.555,2.29,-2.955),(.012,.012,.012),(1,.15,.1),glow=1)
     q=part('sw_study','study',(1.0,1.3,-4.25),dyn=True);lo(q,1.0,1.24,-4.29,1.018,1.36,-4.21,P['EN']);lo(q,1.016,1.28,-4.265,1.026,1.32,-4.235,(.5,.5,.48))
     q=part('key2','study',(2.0,.02,-3.1),dyn=True);box(q,(2.0,.020,-3.06),(.022,.006,.022),(.80,.62,.22));box(q,(2.0,.020,-3.12),(.006,.005,.05),(.80,.62,.22))
@@ -218,16 +229,16 @@ def build():
     b=part('bedroom','bedroom');x0,x1,z0,z1=-4.9,-1.0,-8.0,-4.6;W=paper(P['BW']);shell(b,x0,x1,z0,z1,H,plaster((.34,.28,.26)));lo(b,-3.4,.001,-7.2,-1.5,.012,-5.6,fabric((.40,.26,.26),(.55,.46,.38)),f='YxXzZ',solid=False)
     wallz(b,x1,-1,z0,z1,H,W,(BZ,),False);lo(b,x0-.1,0,z0,x0,H,z1,W,f='X',solid=True);wallx(b,z1,-1,x0,x1,H,W);wallx(b,z0,1,x0,x1,H,W,win=(-3.2,-2.1,1.0,2.0))
     lamp(b,'lamp_bed',-2.9,-6.3,H,'bed',9)
-    q=part('win_bed','void',(-2.65,1.5,-8.1),dyn=True);lo(q,-3.2,1.0,-8.12,-2.1,2.0,-8.10,night(8),f='Z',e=.6,set=SETS['moon'],glow=1)
+    q=part('win_bed','void',(-2.65,1.5,-8.1),dyn=True);lo(q,-3.24,.96,-8.12,-2.06,2.04,-8.10,night(8),f='Z',e=.6,set=SETS['moon'],glow=1)
     lo(b,-4.88,0,-7.5,-3.0,.30,-6.2,(.30,.30,.33),solid=True);lo(b,-4.85,.30,-7.47,-3.02,.50,-6.23,fabric((.60,.58,.54)),solid=False);lo(b,-4.40,.50,-7.50,-3.0,.55,-6.20,fabric((.24,.28,.40),(.42,.42,.46)),solid=False);lo(b,-4.80,.50,-7.22,-4.42,.60,-6.48,fabric((.68,.66,.62)),solid=False);lo(b,-4.9,.0,-7.55,-4.84,1.0,-6.15,(.26,.26,.29),solid=False)
     lo(b,-4.88,0,-6.02,-4.45,.50,-5.60,(.50,.50,.48),solid=True);lo(b,-4.72,.50,-5.86,-4.62,.62,-5.76,P['ME'],solid=False);q=part('nightlamp','glow',(-4.67,.7,-5.81),dyn=True);lo(q,-4.76,.62,-5.90,-4.58,.80,-5.72,(1,.85,.6),e=3.2,set=SETS['night'],glow=1)
     lo(b,-2.2,0,-5.2,-1.2,2.0,-4.62,(.44,.45,.47),solid=True);lo(b,-1.705,.1,-5.215,-1.695,1.95,-5.2,(.10,.10,.11),f='z',solid=False);[lo(b,a,.95,-5.23,a+.03,1.2,-5.2,P['ME'],solid=False) for a in(-1.80,-1.63)]
     q=part('sw_bed','bedroom',(-1.0,1.3,-5.65),dyn=True);lo(q,-1.018,1.24,-5.69,-1.0,1.36,-5.61,P['EN']);lo(q,-1.026,1.28,-5.665,-1.016,1.32,-5.635,(.5,.5,.48))
     # ================================================================== длинный коридор: далеко в стороне, x=20
     l=part('long','long');O=20;shell(l,O-.9,O+.9,-20,0,H,tiles((.16,.20,.19),(.62,.60,.54)),shine=True);W=paper(P['W'])
-    wallz(l,O-.9,1,-20,0,H,W,(-5,));wallz(l,O+.9,-1,-20,0,H,W,(-15,));wallx(l,-20,1,O-.9,O+.9,H,W,True);wallx(l,0,-1,O-.9,O+.9,H,W,True)
+    FD=((1,-2.4),(-1,-7.4),(1,-9.0),(-1,-11.0),(1,-12.6),(-1,-17.6));wallz(l,O-.9,1,-20,0,H,W,(-5,),stop=True,fake=[z for s_,z in FD if s_<0]);wallz(l,O+.9,-1,-20,0,H,W,(-15,),stop=True,fake=[z for s_,z in FD if s_>0]);wallx(l,-20,1,O-.9,O+.9,H,W,True);wallx(l,0,-1,O-.9,O+.9,H,W,True)
     for gl,st,z in(('ll1','l1',-2.5),('ll2','l1',-7.5),('ll3','l2',-12.5),('ll4','l3',-17.5)):lamp(l,gl,O,z,H,st,9)
-    for sd,z in((1,-2.4),(-1,-7.4),(1,-9.0),(-1,-11.0),(1,-12.6),(-1,-17.6)):
+    for sd,z in FD:
         a=O+sd*.9
         for kk in(-1,1):lo(l,a,0,z+kk*.45,a-sd*.035,DH+.08,z+kk*.54,P['TR'],solid=False)
         lo(l,a,DH,z-.45,a-sd*.035,DH+.09,z+.45,P['TR'],solid=False);lo(l,a,.008,z-.45,a-sd*.012,DH,z+.45,doorface((.50,.50,.46)),f='x' if sd>0 else 'X',solid=False);box(l,(a-sd*.04,1.0,z+.35),(.03,.02,.05),(.5,.4,.18),solid=False)
@@ -256,13 +267,16 @@ def faces():
             c=n*q['h'];F.append(dict(q=q,n=q['r']@n,o=q['c']+q['r']@(c-U*hu-V*hv),U=q['r']@U,V=q['r']@V,w=2*hu,h=2*hv))
     return F
 def inside(p,q):d=q['r'].T@(p-q['c']);return np.all(abs(d)<=q['h']+1e-5)
+GRID=(.5,.004,.996,.03,.97,.15,.85,.25,.75,.35,.65)
 def main():
     build();spp=int(sys.argv[1]) if len(sys.argv)>1 else 64;F=faces();keep=[]
     st=[q for q in B if not PART[q['p']]['dyn']]
     for f in F:                                                      # грани, целиком спрятанные в других коробках, не нужны
+        if f['q']['keep']:keep.append(f);continue
         me=f['q'];own=st if not PART[me['p']]['dyn'] else [q for q in B if q['p']==me['p']];hid=True
-        for a in(.03,.5,.97):
-            for b in(.03,.5,.97):
+        for a in GRID:
+            for b in GRID:
+                if not hid:break
                 p=f['o']+f['U']*f['w']*a+f['V']*f['h']*b+f['n']*.002
                 if hid and not any(q is not me and inside(p,q) for q in own):hid=False
         if not hid:keep.append(f)
@@ -270,8 +284,8 @@ def main():
     for f in keep:
         g=f['q']['glow'] or PART[f['q']['p']]['grp'] in('void','glow','screen');big=max(f['w'],f['h'])
         f['tw'],f['th']=(1,1) if g and PART[f['q']['p']]['grp']=='glow' else (max(1,math.ceil(f['w']*RL-1e-6)),max(1,math.ceil(f['h']*RL-1e-6)));f['g']=g
-    pad=1;keep.sort(key=lambda f:(-f['th'],-f['tw']));
-    for size in((512,512),(768,512),(640,640),(768,640),(784,640),(768,768),(896,768),(896,896),(1024,1024)):
+    pad=2;keep.sort(key=lambda f:(-f['th'],-f['tw']));
+    for size in((512,512),(768,512),(640,640),(768,640),(784,640),(768,768),(832,768),(896,768),(896,896),(1024,1024)):
         x=y=row=0;ok=True
         for f in keep:
             w,h=f['tw']+2*pad,f['th']+2*pad
@@ -305,8 +319,8 @@ def main():
     np.save('/tmp/light.npy',L)
     # мягко убрать зерно: медиана внутри грани
     for f in keep:
-        if f['g'] or min(f['tw'],f['th'])<3:continue
-        a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);t=L[a];p=np.pad(t,((1,1),(1,1),(0,0)),'edge');w=np.lib.stride_tricks.sliding_window_view(p,(3,3),(0,1)).reshape(*t.shape,9);L[a]=.5*np.median(w,-1)+.5*w.mean(-1)
+        if f['g']:continue
+        a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);t=L[a];p=np.pad(t,((1,1),(1,1),(0,0)),'edge');w=np.lib.stride_tricks.sliding_window_view(p,(3,3),(0,1)).reshape(*t.shape,9);med=np.median(w,-1);t=np.where(t.sum(-1,keepdims=True)>med.sum(-1,keepdims=True)*1.35+.002,med,t);p=np.pad(t,((1,1),(1,1),(0,0)),'edge');w=np.lib.stride_tricks.sliding_window_view(p,(3,3),(0,1)).reshape(*t.shape,9);L[a]=.5*med+.5*w.mean(-1)
     # точки внутри других коробок берут свет соседей, а торцы (их при выпечке закрывал косяк) — свет большой грани
     off=pts[:,6]==0;bad=np.zeros(len(pts),bool)
     for q in B:
@@ -333,7 +347,7 @@ def main():
         door=f['q']['p'].startswith('d_') or f['q']['p']=='l_end'
         if f.get('dead') or min(f['w'],f['h'])<(.06 if door else .03):a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);L[a]=np.maximum(L[a],.55*best[id(f['q'])])
     print('ярче 4:',(L>4).mean((0,1)));A=np.sqrt(np.clip(L/4,0,1));os.makedirs(OUT+'textures/house',exist_ok=True);os.makedirs(OUT+'house',exist_ok=True)
-    Image.fromarray((np.clip(A,0,1)*255+.5).astype(np.uint8),'RGBA').save(OUT+'textures/house/light.png');Image.fromarray((col**(1/2.2)*255+.5).astype(np.uint8)).quantize(256,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).save(OUT+'textures/house/color.png',optimize=True)
+    Image.fromarray((np.clip(A,0,1)*255+.5).astype(np.uint8),'RGBA').save(OUT+'textures/house/light.png');Image.fromarray((col**(1/2.2)*255+.5).astype(np.uint8)).save(OUT+'textures/house/color.png')
     # сетка
     for f in keep:
         o,U,V=f['o'],f['U']*f['w'],f['V']*f['h'];u0,u1=f['x']/LW,(f['x']+f['tw'])/LW;v0,v1=(f['y']+f['th'])/LH,f['y']/LH;PART[f['q']['p']]['q'].append((np.array((o,o+U,o+U+V,o+V)),(u0,v0,u1,v1) ))

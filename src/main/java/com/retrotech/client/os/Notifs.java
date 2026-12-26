@@ -5,10 +5,18 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 
 /**
- * Все уведомления ОС за игровую сессию (для центра уведомлений и экрана блокировки) и режим «Не беспокоить»:
- * выключен, на час, до утра в мире или пока не выключат. В «Не беспокоить» баннеры не всплывают, но всё копится здесь.
+ * Уведомления за игровую сессию (для центра уведомлений и экрана блокировки) и режим «Не беспокоить»: выключен, на час,
+ * до утра в мире или пока не выключат. В «Не беспокоить» баннеры не всплывают, но всё копится здесь. Компьютер и телефон —
+ * разные устройства: у каждого свой список и свой режим.
  */
 public final class Notifs {
+    public static final Notifs PC = new Notifs(), PHONE = new Notifs();
+
+    /** Куда прийти уведомлению, которое не привязано к устройству: за компьютером — на компьютер, иначе — на телефон. */
+    public static Notifs here() {
+        return Minecraft.getInstance().screen instanceof OsScreen ? PC : PHONE;
+    }
+
     public static final class Notif {
         public final Sprite icon;
         public final String app, title, body;
@@ -26,50 +34,50 @@ public final class Notifs {
         }
     }
 
-    private static final List<Notif> LIST = new ArrayList<>();
-    public static int version;
+    private final List<Notif> list = new ArrayList<>();
+    public int version;
 
     /** 0 — выключено, 1 — на час, 2 — до утра в мире, 3 — пока не выключат. */
-    private static int dnd;
-    private static long dndUntil;
+    private int dnd;
+    private long dndUntil;
 
-    public static void add(Sprite icon, String app, String title, String body, Runnable action) {
-        LIST.add(0, new Notif(icon, app, title, body, action));
-        while (LIST.size() > 60) LIST.remove(LIST.size() - 1);
+    public void add(Sprite icon, String app, String title, String body, Runnable action) {
+        list.add(0, new Notif(icon, app, title, body, action));
+        while (list.size() > 60) list.remove(list.size() - 1);
         version++;
     }
 
-    public static List<Notif> all() {
-        return LIST;
+    public List<Notif> all() {
+        return list;
     }
 
-    public static int unread() {
+    public int unread() {
         int n = 0;
-        for (Notif x : LIST) if (!x.read) n++;
+        for (Notif x : list) if (!x.read) n++;
         return n;
     }
 
-    public static void readAll() {
-        for (Notif x : LIST) x.read = true;
+    public void readAll() {
+        for (Notif x : list) x.read = true;
     }
 
-    public static void remove(Notif n) {
-        LIST.remove(n);
+    public void remove(Notif n) {
+        list.remove(n);
         version++;
     }
 
-    public static void removeGroup(Sprite icon) {
-        LIST.removeIf(n -> n.icon == icon);
+    public void removeGroup(Sprite icon) {
+        list.removeIf(n -> n.icon == icon);
         version++;
     }
 
-    public static void clear() {
-        LIST.clear();
+    public void clear() {
+        list.clear();
         version++;
     }
 
     // ------------------------------------------------------------------ не беспокоить
-    public static int dndMode() {
+    public int dndMode() {
         if (dnd == 1 && System.currentTimeMillis() >= dndUntil) dnd = 0;
         if (dnd == 2) {
             var level = Minecraft.getInstance().level;
@@ -82,16 +90,16 @@ public final class Notifs {
         return dnd;
     }
 
-    public static boolean dnd() {
+    public boolean dnd() {
         return dndMode() != 0;
     }
 
     /** По кругу: выкл → на час → до утра → всегда → выкл. */
-    public static void cycleDnd() {
+    public void cycleDnd() {
         setDnd((dndMode() + 1) % 4);
     }
 
-    public static void setDnd(int mode) {
+    public void setDnd(int mode) {
         dnd = mode;
         if (mode == 1) dndUntil = System.currentTimeMillis() + 3600_000L;
         if (mode == 2) {
@@ -103,7 +111,7 @@ public final class Notifs {
     }
 
     /** Подпись состояния: «Выкл», «До 15:30», «До утра», «Вкл». */
-    public static String dndLabel() {
+    public String dndLabel() {
         return switch (dndMode()) {
             case 1 -> OsDraw.tr("os.retrotech.dnd.until", Math.max(1, (dndUntil - System.currentTimeMillis() + 59_999) / 60_000));
             case 2 -> OsDraw.tr("os.retrotech.dnd.morning");

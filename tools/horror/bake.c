@@ -33,6 +33,6 @@ int main(int ac,char**A){FILE*F=fopen(A[1],"rb");int hd[4];if(fread(hd,4,4,F)!=4
    for(int k=0;k<S;k++){V p=p0,Nn=N0;float T=1;
     if(amb){V d=cosd(Nn,&s);int id,f;float t=trace(p,d,dyn,&id,&f,1.6f);E+=.30f*(id<0?1:t/1.6f*.6f);}
     if(set==0)continue;
-    for(int e=0;e<5;e++){E+=T*direct(p,Nn,dyn,set,&s);V d=cosd(Nn,&s);int id,f;float t=trace(p,d,dyn,&id,&f,60);if(id<0)break;B*g=b+id;if(g->e>0)break;T*=g->alb;if(e>1){if(R(&s)>.7f)break;T/=.7f;}Nn=nrm(g,f);p=add(add(p,mul(d,t)),mul(Nn,2e-4f));}}
+    for(int e=0;e<5;e++){float q_=direct(p,Nn,dyn,set,&s);E+=T*(e&&q_>4?4:q_);V d=cosd(Nn,&s);int id,f;float t=trace(p,d,dyn,&id,&f,60);if(id<0)break;B*g=b+id;if(g->e>0)break;T*=g->alb;if(e>1){if(R(&s)>.7f)break;T/=.7f;}Nn=nrm(g,f);p=add(add(p,mul(d,t)),mul(Nn,2e-4f));}}
    O[i*4+c]=E/S;}}
  F=fopen(A[2],"wb");fwrite(O,16,N,F);fclose(F);return 0;}

@@ -319,7 +319,7 @@ final class PhoneStore implements PhoneApp {
             it.remove();
             PhonePrefs.install(prefs(), e.getKey());
             String name = PhoneHome.name(e.getKey());
-            Notifs.add(PhoneHome.appIcon(e.getKey()), tr("os.retrotech.app.store"), name, tr("os.retrotech.store.installed"), null);
+            Notifs.PHONE.add(PhoneHome.appIcon(e.getKey()), tr("os.retrotech.app.store"), name, tr("os.retrotech.store.installed"), null);
         }
     }
 

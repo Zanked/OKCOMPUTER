@@ -109,8 +109,8 @@ final class Shell {
     }
 
     void notify(Sprite icon, String title, String body, Runnable action) {
-        Notifs.add(icon, os.appNameFor(icon), title, body, action);
-        if (Notifs.dnd() || os.lock.locked()) return;            // тихо: только в центр уведомлений
+        Notifs.PC.add(icon, os.appNameFor(icon), title, body, action);
+        if (Notifs.PC.dnd() || os.lock.locked()) return;            // тихо: только в центр уведомлений
         noteAction = action;
         noteIcon = icon;
         noteTitle = title;
@@ -271,12 +271,12 @@ final class Shell {
             if (oc || os.nc.open()) rect(g, clockX, 1, clockW, MENU_H - 2, 2, Theme.dark ? 0x33FFFFFF : 0x1F000000);
             textRight(g, clock, x, 2, fg, false, 160);
             x -= cw + 10;
-            if (Notifs.unread() > 0 && !os.nc.open()) {
+            if (Notifs.PC.unread() > 0 && !os.nc.open()) {
                 disc(g, x + 2, 4, 5, 0xFFFF3B30);
                 x -= 6;
             }
         } else clockW = 0;
-        if (Notifs.dnd()) {
+        if (Notifs.PC.dnd()) {
             glyph(g, OsAtlas.G_MOON, x - 7, 2, fg);
             x -= 12;
         }
@@ -711,13 +711,13 @@ final class Shell {
         panel(g, x, y, CC_W, CC_H);
         int tile = Theme.dark ? 0x14FFFFFF : 0x0F000000;
         // «Не беспокоить»: щелчок — по кругу (на час → до утра → всегда → выкл)
-        boolean dnd = Notifs.dnd();
+        boolean dnd = Notifs.PC.dnd();
         boolean od = OsDraw.in(x + 6, y + 6, CC_W - 12, 26, mx, my);
         rect(g, x + 6, y + 6, CC_W - 12, 26, 3, od ? (Theme.dark ? 0x22FFFFFF : 0x18000000) : tile);
         disc(g, x + 11, y + 10, 18, dnd ? 0xFF5E5CE6 : Theme.dark ? 0x26FFFFFF : 0x1A000000);
         glyph(g, OsAtlas.G_MOON, x + 16, y + 14, dnd ? Theme.WHITE : Theme.TEXT2);
         text(g, tr("os.retrotech.dnd.title"), x + 34, y + 10, Theme.TEXT, true, CC_W - 46);
-        text(g, Notifs.dndLabel(), x + 34, y + 20, dnd ? 0xFF7D7AFF : Theme.TEXT2, false, CC_W - 46);
+        text(g, Notifs.PC.dndLabel(), x + 34, y + 20, dnd ? 0xFF7D7AFF : Theme.TEXT2, false, CC_W - 46);
         y += 32;
         // плитки: тема и эффект ЭЛТ
         int mode = OsConfig.APPEARANCE.get();
@@ -764,7 +764,7 @@ final class Shell {
         int x = CC_X, y = CC_Y;
         if (OsDraw.in(x + 6, y + 6, CC_W - 12, 26, mx, my)) {
             os.click();
-            Notifs.cycleDnd();
+            Notifs.PC.cycleDnd();
             return true;
         }
         y += 32;

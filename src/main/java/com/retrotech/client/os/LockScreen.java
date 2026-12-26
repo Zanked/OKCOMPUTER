@@ -159,7 +159,7 @@ final class LockScreen {
         image(g, Glass.blurTexture(), 0, 0, W, H);
         fill(g, 0, 0, W, H, 0x38000000);
         for (int y = 0; y < 60; y++) fill(g, 0, y, W, 1, Theme.alpha(0xFF000000, (int) (40 * (1 - y / 60F))));
-        if (Notifs.dnd()) glyph(g, OsAtlas.G_MOON, W - 15, 5, 0xE6FFFFFF);
+        if (Notifs.PC.dnd()) glyph(g, OsAtlas.G_MOON, W - 15, 5, 0xE6FFFFFF);
         // день и время мира — те же, что в строке меню и на телефоне
         var level = Minecraft.getInstance().level;
         long[] now = level != null ? WorldInfo.time(level) : new long[] {0, 0, 1};
@@ -211,7 +211,7 @@ final class LockScreen {
     }
 
     private int notes(GuiGraphics g, int y, int mx, int my) {
-        List<Notif> all = Notifs.all();
+        List<Notif> all = Notifs.PC.all();
         if (all.isEmpty()) return y;
         int w = 220, x = (W - w) / 2;
         int room = H - 92 - y;                                           // до аватара
@@ -233,7 +233,7 @@ final class LockScreen {
                 afterUnlock = () -> {
                     if (n.action != null) n.action.run();
                     else os.openByIcon(n.icon);
-                    Notifs.remove(n);
+                    Notifs.PC.remove(n);
                 };
                 if (!hasPin()) unlock();
                 else message = "os.retrotech.lock.enter";

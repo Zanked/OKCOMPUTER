@@ -2,10 +2,14 @@ package com.retrotech.horror.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.retrotech.api.OsGuests;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -49,7 +53,7 @@ final class Figure implements OsGuests.Photo {
         t.plain++;
         float chance = dark ? t.plain > 3 ? 1 : 0.4F : t.run >= 4 ? 0.08F : 0;
         if (!always && rnd.nextFloat() > chance) return null;
-        Vec3 spot = place(t, selfie);
+        Vec3 spot = place(t, selfie, fw, fh, x0);
         if (spot == null) return null;
         float[] feet = project(spot, fw, fh), head = project(spot.add(0, 1.86, 0), fw, fh);
         if (feet == null || head == null) return null;
@@ -72,9 +76,10 @@ final class Figure implements OsGuests.Photo {
     }
 
     /** Место на земле в кадре: видно хотя бы голову и грудь. */
-    private Vec3 place(Tale t, boolean selfie) {
+    private Vec3 place(Tale t, boolean selfie, int fw, int fh, int edge) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
+        List<float[]> taken = others(selfie, fw, fh);
         double near = Math.max(5.5, 21 - t.photos * 3.5 - t.run), farthest = near * 1.6 + 6;
         // куда смотрит камера: направление через середину кадра
         Matrix4f back = new Matrix4f(seen).invert();
@@ -94,11 +99,42 @@ final class Figure implements OsGuests.Photo {
                 if (!level.isLoaded(b)) break;
                 if (level.getBlockState(b).getCollisionShape(level, b).isEmpty() || !level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty() || !level.getBlockState(b.above(2)).getCollisionShape(level, b.above(2)).isEmpty()) continue;
                 Vec3 p = new Vec3(bx + 0.5, y + level.getBlockState(b).getCollisionShape(level, b).max(net.minecraft.core.Direction.Axis.Y), bz + 0.5);
-                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.0, 0)) && clear(p.add(0, 0.25, 0))) return p;
+                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.0, 0)) && clear(p.add(0, 0.25, 0)) && alone(p, taken, fw, fh, edge)) return p;
                 break;
             }
         }
         return null;
+    }
+
+    /** Где в кадре сам игрок, другие игроки и мобы: x0, y0, x1, y1 и расстояние. Фигура рисуется поверх снимка и не должна на них лечь. */
+    private List<float[]> others(boolean selfie, int fw, int fh) {
+        var mc = Minecraft.getInstance();
+        List<float[]> out = new ArrayList<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (e == mc.player && !selfie || e.isInvisible() || e.distanceToSqr(eye) > 48 * 48) continue;
+            var b = e.getBoundingBox().inflate(e instanceof Player ? 0.45 : 0.15, 0.1, e instanceof Player ? 0.45 : 0.15);      // руки с фотоаппаратом шире самого игрока
+            float[] r = {Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, (float) e.position().distanceTo(eye)};
+            for (int i = 0; i < 8; i++) {
+                float[] c = project(new Vec3((i & 1) == 0 ? b.minX : b.maxX, (i & 2) == 0 ? b.minY : b.maxY, (i & 4) == 0 ? b.minZ : b.maxZ), fw, fh);
+                if (c == null) continue;
+                r[0] = Math.min(r[0], c[0]);
+                r[1] = Math.min(r[1], c[1]);
+                r[2] = Math.max(r[2], c[0]);
+                r[3] = Math.max(r[3], c[1]);
+            }
+            if (r[2] > r[0]) out.add(r);
+        }
+        return out;
+    }
+
+    /** Фигура целиком в кадре и ни на кого не накладывается. */
+    private boolean alone(Vec3 p, List<float[]> taken, int fw, int fh, int edge) {
+        float[] feet = project(p, fw, fh), head = project(p.add(0, 1.86, 0), fw, fh);
+        if (feet == null || head == null) return false;
+        float h = feet[1] - head[1], w = h * 0.42F, x0 = feet[0] - w, x1 = feet[0] + w, y0 = head[1] - h * 0.08F, y1 = feet[1] + h * 0.05F;
+        if (x0 < edge || x1 > fw - edge) return false;
+        for (float[] r : taken) if (x1 > r[0] && x0 < r[2] && y1 > r[1] && y0 < r[3]) return false;
+        return true;
     }
 
     private boolean clear(Vec3 p) {

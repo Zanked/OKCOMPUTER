@@ -410,7 +410,7 @@ final class Game implements OsProgram {
         doors.put("d_his", new Door(house.part("d_his"), 1.62F, true));
         doors.put("d_end", new Door(house.part("d_end"), -1.35F, false));
         doors.put("l_end", new Door(house.part("l_end"), -1.35F, false));
-        doors.put("d_fridge", new Door(house.part("d_fridge"), -1.9F, false));
+        doors.put("d_fridge", new Door(house.part("d_fridge"), -1.66F, false));
         near = new Lamp(scene.near);
         far = new Lamp(scene.far);
         kitchen = new Lamp(scene.kitchen);
@@ -468,8 +468,6 @@ final class Game implements OsProgram {
             p.scale = 1;
         }
         house.part("key2").z = -4.2F;                             // на экране — ровно между игроком и тем, кто сзади
-        house.part("win_kit").x = -2.45F;
-        house.part("win_kit").z = -4.6F;
         house.part("chair2").x = -2.05F;
         house.show(false, "p1b", "p2b", "p3b", "handset_down", "steps", "endframe", "endblack", "d_end", "l_black", "key", "key2", "chain", "plate2");
         for (Door d : doors.values()) {
@@ -489,7 +487,7 @@ final class Game implements OsProgram {
         scene.screenGlow = 1;
         scene.man.on = scene.second.on = false;
         scene.man.light = scene.man.tilt = scene.man.nod = scene.man.walk = 0;
-        scene.man.face = false;
+        scene.man.face = scene.man.window = false;
         scene.man.fade = scene.second.fade = 1;
         scene.second.sit = 0;
         spots.clear();
@@ -616,6 +614,7 @@ final class Game implements OsProgram {
             d.at += Math.signum(d.want - d.at) * Math.min(Math.abs(d.want - d.at), v);
             d.part.turn = d.at * d.at * (3 - 2 * d.at) * d.open + (d.jam ? (float) Math.sin(total * 70) * 0.012F : 0);
         }
+        house.part("fridge_note").turn = door("d_fridge").part.turn;             // записка висит на дверце
         for (Lamp l : lamps) {
             l.now += (l.want - l.now) * Math.min(1, dt * 14);
             l.flick = Math.max(0, l.flick - dt);
@@ -856,13 +855,11 @@ final class Game implements OsProgram {
                 open("d_fridge");
                 house.show(true, "key", "plate2");
                 house.show(false, "coat");
-                house.part("win_kit").x = -2.8F;
-                house.part("win_kit").z = -6.3F;
-                house.part("win_kit").scale = 2.7F;
                 scene.man.x = -2.35F;
                 scene.man.z = -5.15F;
                 scene.man.yaw = 0;
                 scene.man.tilt = 0.22F;
+                scene.man.window = true;
                 scene.man.skin = null;
                 scene.man.on = true;
                 drop("sw_kit");
@@ -1152,6 +1149,9 @@ final class Game implements OsProgram {
                 hint = "r4.h2";
                 if (once("fridge")) spot("fridge", "close", -4.55F, 1.1F, -3.8F, 0.6F, () -> {
                     swing("d_fridge", false, null, 0);
+                    lines.clear();
+                    line = null;
+                    m.window = false;
                     drop("fridge");
                     turnFrom = yaw;
                     go(3);

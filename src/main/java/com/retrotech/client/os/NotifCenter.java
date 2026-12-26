@@ -49,7 +49,7 @@ final class NotifCenter {
             at = System.nanoTime();
             scroll = scrollTarget = 0;
             expanded = null;
-            Notifs.readAll();
+            Notifs.PC.readAll();
         }
     }
 
@@ -92,23 +92,23 @@ final class NotifCenter {
         int x = PX + 8, y = PY + 8;
         // заголовок
         text(g, tr("os.retrotech.nc.title"), x, y, Theme.TEXT, true, CW - 50);
-        boolean dnd = Notifs.dnd();
+        boolean dnd = Notifs.PC.dnd();
         int bx = PX + PW - 22;
         boolean ob = in(bx, y - 3, 15, 13, mx, my);
         if (dnd || ob) rect(g, bx, y - 3, 15, 13, 3, dnd ? 0xFF5E5CE6 : Theme.HOVER);
         glyph(g, OsAtlas.G_MOON, bx + 4, y - 1, dnd ? Theme.WHITE : Theme.TEXT2);
         hits.add(new Hit(bx, y - 3, 15, 13, () -> {
             os.click();
-            Notifs.setDnd(Notifs.dnd() ? 0 : 3);
+            Notifs.PC.setDnd(Notifs.PC.dnd() ? 0 : 3);
         }));
-        if (!Notifs.all().isEmpty()) {
+        if (!Notifs.PC.all().isEmpty()) {
             String clr = tr("os.retrotech.nc.clear");
             int cw = width(clr, false);
             boolean oc = in(bx - cw - 8, y - 2, cw + 4, 11, mx, my);
             text(g, clr, bx - cw - 6, y, oc ? Theme.TEXT : Theme.TEXT2, false, cw + 2);
             hits.add(new Hit(bx - cw - 8, y - 2, cw + 4, 11, () -> {
                 os.click();
-                Notifs.clear();
+                Notifs.PC.clear();
                 expanded = null;
             }));
         }
@@ -117,18 +117,18 @@ final class NotifCenter {
             rect(g, x, y, CW, 18, 9, Theme.alpha(0xFF5E5CE6, Theme.dark ? 0x55 : 0x2A));
             disc(g, x + 3, y + 3, 12, 0xFF5E5CE6);
             glyph(g, OsAtlas.G_MOON, x + 6, y + 5, Theme.WHITE);
-            String s = tr("os.retrotech.dnd.title") + " · " + Notifs.dndLabel();
+            String s = tr("os.retrotech.dnd.title") + " · " + Notifs.PC.dndLabel();
             text(g, s, x + 19, y + 5, Theme.TEXT, false, CW - 34);
             boolean ox = in(x + CW - 14, y + 3, 12, 12, mx, my);
             glyph(g, OsAtlas.G_X, x + CW - 11, y + 6, ox ? Theme.TEXT : Theme.TEXT3);
             hits.add(new Hit(x + CW - 14, y + 3, 12, 12, () -> {
                 os.click();
-                Notifs.setDnd(0);
+                Notifs.PC.setDnd(0);
             }));
             y += 24;
         }
         int top = y, bottom = PY + PH - 6;
-        List<Notif> all = Notifs.all();
+        List<Notif> all = Notifs.PC.all();
         if (all.isEmpty()) {
             glyph(g, OsAtlas.G_BELL, PX + PW / 2 - 7, top + 40, Theme.TEXT3, 2);
             textCentered(g, tr("os.retrotech.nc.empty"), PX + PW / 2, top + 62, Theme.TEXT3, false, CW);
@@ -163,7 +163,7 @@ final class NotifCenter {
                     glyph(g, OsAtlas.G_X, x + CW - 9, cy + 3, Theme.TEXT2);
                     hits.add(new Hit(x + CW - 12, cy, 11, 11, () -> {
                         os.click();
-                        Notifs.removeGroup(icon);
+                        Notifs.PC.removeGroup(icon);
                         expanded = null;
                     }));
                 }
@@ -230,12 +230,12 @@ final class NotifCenter {
             close();
             if (n.action != null) n.action.run();
             else os.openByIcon(n.icon);
-            Notifs.remove(n);
+            Notifs.PC.remove(n);
         }));
         if (over) hits.add(new Hit(x - 4, y - 4, 11, 11, () -> {
             os.click();
-            if (extraF > 0) Notifs.removeGroup(n.icon);
-            else Notifs.remove(n);
+            if (extraF > 0) Notifs.PC.removeGroup(n.icon);
+            else Notifs.PC.remove(n);
         }));
         return h;
     }

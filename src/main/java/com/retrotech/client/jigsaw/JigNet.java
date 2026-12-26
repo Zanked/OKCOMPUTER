@@ -180,7 +180,7 @@ public final class JigNet {
             }
         } else if (q instanceof JigNetwork.InviteP p) {
             Shelf.Pic s = Shelf.get(p.pic());
-            Notifs.add(com.retrotech.client.os.gen.OsAtlas.APP_JIGSAW, OsDraw.tr("os.retrotech.app.jigsaw"), p.name(),
+            Notifs.here().add(com.retrotech.client.os.gen.OsAtlas.APP_JIGSAW, OsDraw.tr("os.retrotech.app.jigsaw"), p.name(),
                     Kit.tr("зовёт собирать: ", "invites you: ") + (s != null ? s.name() : p.title()), null);
         } else if (q instanceof JigNetwork.DownP p) {
             Want w = WANTS.get(p.hash());

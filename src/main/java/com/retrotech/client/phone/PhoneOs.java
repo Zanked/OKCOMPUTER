@@ -208,6 +208,7 @@ final class PhoneOs {
         PhoneApp shown = app != null ? app : closingApp;
         if (shown != null && a > 0 && (!locked || u > 0)) appFrame(g, shown, a, appFull && c <= 0 ? mx : -999, my);
         if (locked || u < 1) lock(g, u, locked ? mx : -999, my);
+        else if (Notifs.PHONE.unread() > 0) Notifs.PHONE.readAll();            // телефон разблокирован — увидели
         if (c > 0) controlCenter(g, mx, my, c);
         boolean dark = shown != null && a > 0.5F && shown.lightStatus() && c < 0.5F && !locked;
         if (!(homeScreen.editing && shown == null && !locked)) statusBar(g, mx, my, c, dark);
@@ -393,7 +394,7 @@ final class PhoneOs {
             textBig(g, time, W / 2 - tw / 2 + 1, dy + 38, 0x33000000, scale, true, W);
             textBig(g, time, W / 2 - tw / 2, dy + 37, WHITE, scale, true, W);
             // уведомления: до двух последних. Время — под значком: рядом с заголовком ему не хватает места
-            List<Notifs.Notif> list = prefs().lockNotes ? Notifs.all() : List.of();
+            List<Notifs.Notif> list = prefs().lockNotes ? Notifs.PHONE.all().stream().filter(n -> !n.read).toList() : List.of();
             int ny = dy + 67;
             for (int i = 0; i < Math.min(2, list.size()); i++) {
                 Notifs.Notif n = list.get(i);
@@ -493,7 +494,7 @@ final class PhoneOs {
                 p.wifi = !p.wifi;
                 PhonePrefs.save();
             });
-            toggle(g, x + 29, y + 5, OsAtlas.G_MOON, Notifs.dnd(), PURPLE, mx, imy, () -> Notifs.setDnd(Notifs.dnd() ? 0 : 3));
+            toggle(g, x + 29, y + 5, OsAtlas.G_MOON, Notifs.PHONE.dnd(), PURPLE, mx, imy, () -> Notifs.PHONE.setDnd(Notifs.PHONE.dnd() ? 0 : 3));
             boolean dk = Theme.dark;
             toggle(g, x + 5, y + 29, OsAtlas.G_APPEARANCE, dk, 0xFF3A3A44, mx, imy, () -> {
                 p.appearance = dk ? 0 : 1;

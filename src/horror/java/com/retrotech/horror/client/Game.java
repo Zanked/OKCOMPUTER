@@ -495,7 +495,7 @@ final class Game implements OsProgram {
         spot("sw_bed", "light", -1.02F, 1.3F, -5.65F, 0.2F, () -> flip(bed));
         spot("phone", "phone", 0.72F, 0.9F, -1.6F, 0.28F, () -> say("busy", 2));
         spot("front", "door", 0.25F, 1.1F, -0.04F, 0.4F, () -> locked("front"));
-        spot("bed", "bed", -3.7F, 0.6F, -6.85F, 0.7F, () -> say("not_yet", 2.5F));
+        spot("bed", "bed", -3.0F, 0.6F, -6.7F, 0.75F, () -> say("not_yet", 2.5F));
         go(0);
         begin();
         for (Lamp l : lamps) l.now = l.want;
@@ -977,7 +977,7 @@ final class Game implements OsProgram {
     }
 
     private void bedReady() {
-        spot("bed", "bed", -3.7F, 0.6F, -6.85F, 0.7F, () -> {
+        spot("bed", "bed", -3.0F, 0.6F, -6.7F, 0.75F, () -> {
             snd.one("bed", 0.8F, 1);
             if (run == 0) snd.one("line_steps", 0.35F, 0.8F);
             finish();

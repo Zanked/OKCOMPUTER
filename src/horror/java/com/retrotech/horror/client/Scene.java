@@ -66,9 +66,9 @@ final class Scene {
         var tm = Minecraft.getInstance().getTextureManager();
         AbstractTexture color = tm.getTexture(COLOR), light = tm.getTexture(LIGHT);
         color.bind();                                            // вдали берём уменьшенный рисунок, иначе плитка рябит
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 1);
+        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 1);
         GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 2);
-        GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 2);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_NEAREST_MIPMAP_LINEAR);
         GlStateManager._texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_NEAREST);
         light.bind();

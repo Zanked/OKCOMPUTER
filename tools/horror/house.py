@@ -47,11 +47,11 @@ def night(seed):
             k=np.clip(((u-x)*(X-x)+(v-y)*(Y-y))/((X-x)**2+(Y-y)**2),0,1);d=np.minimum(d,np.hypot(u-x-k*(X-x),v-y-k*(Y-y))-t*(1-.4*k))
         fence=(v<.16)&((np.floor(u/.09)%2==0)|(abs(v-.10)<.012));return np.where(((d<0)|fence)[...,None],np.array((.012,.016,.026)),c)*(.92+.1*hs(np.floor(u*TX),np.floor(v*TX),s))[...,None]
     return f
-def doorface(c):
+def doorface(c,soft=0):
     def f(u,v,w,h,s):
         k=.95+.07*hs(np.floor(u*TX),np.floor(v*TX),s);k*=.88+.18*sn(u*2,v*1.4,s+3)
         for a,b in((.16,.95),(1.12,1.86)):
-            i=(u>.13)&(u<w-.13)&(v>a)&(v<b);e=np.minimum(np.minimum(u-.13,w-.13-u),np.minimum(v-a,b-v));k*=np.where(i&(e<.024),np.where(v>b-.024,.62,.78),1.);k*=np.where(i&(e>=.024),.9,1.)
+            i=(u>.13)&(u<w-.13)&(v>a)&(v<b);e=np.minimum(np.minimum(u-.13,w-.13-u),np.minimum(v-a,b-v));k*=np.where(i&(e<.024),np.where(v>b-.024,.62+soft,.78+soft*.6),1.);k*=np.where(i&(e>=.024),.9,1.)
         k*=np.where(sn(u*6,v*2,31)*.12>v,.78,1.);return np.array(c)*k[...,None]
     return f
 P=dict(W=(.62,.56,.40),KW=(.42,.50,.46),SW=(.40,.41,.53),BW=(.56,.42,.42),TR=(.72,.70,.64),CE=(.66,.64,.58),DA=(.30,.38,.36),ME=(.22,.22,.23),EN=(.72,.73,.72),BK=(.012,.012,.014))
@@ -79,7 +79,7 @@ def wallz(p,x,side,z0,z1,h,tex,holes=(),dado=True,t=.05):
     f='X' if side>0 else 'x';a,b=sorted((x,x-side*t));xs=(a,b);cuts=sorted(holes);z=z0;segs=[]
     for c in cuts:segs.append((z,c-DW));z=c+DW
     segs.append((z,z1))
-    def tr(z0,z1,y0,y1,d,tx,ff):lo(p,x,y0,z0,x+side*d,y1,z1,tx,f=ff+'yYzZ',solid=False)
+    def tr(z0,z1,y0,y1,d,tx,ff):lo(p,x,y0,z0,x+side*d,y1,z1,tx,f=ff+'yY',solid=False)
     for q0,q1 in segs:
         if q1-q0<.01:continue
         lo(p,a,0,q0,b,h,q1,tex,f=f,solid=True)
@@ -141,8 +141,8 @@ def build():
     lamp(h,'lamp_near',0,-2,H,'near',9);lamp(h,'lamp_far',0,-6,H,'far',9)
     for n,x,s,z in(('d_kit',-.95,1,KZ),('d_study',.95,-1,SZ),('d_bed',-.95,1,BZ)):door(n,x,s,z)
     # входная дверь за спиной
-    lo(h,-.5,0,-.03,.5,2.12,0,P['TR'],f='zxXY');lo(h,-.42,.008,-.05,.42,2.04,-.03,doorface((.30,.11,.10)),f='z');box(h,(.33,1.0,-.08),(.05,.02,.03),(.5,.4,.18));lo(h,.27,1.25,-.07,.37,1.33,-.05,(.5,.42,.2))
-    part('chain','hall',(.3,1.45,-.06),dyn=True);[box('chain',(.40-.05*i,1.47-.012*math.sin(i*.7)*4,-.065),(.02,.008,.004),(.55,.52,.45),rol=.5*(-1)**i) for i in range(9)]
+    lo(h,-.5,0,-.03,.5,2.12,0,P['TR'],f='zxXY');lo(h,-.42,.008,-.05,.42,2.04,-.03,doorface((.30,.11,.10),.22),f='z');box(h,(.33,1.0,-.08),(.05,.02,.03),(.5,.4,.18));lo(h,.27,1.25,-.07,.37,1.33,-.05,(.5,.42,.2))
+    part('chain','hall',(.3,1.45,-.06),dyn=True);lo('chain',.16,1.47,-.080,.52,1.505,-.056,(.50,.50,.52));lo('chain',.30,1.475,-.105,.33,1.50,-.080,(.40,.40,.42));[lo('chain',a,1.445,-.070,a+.05,1.53,-.05,(.34,.34,.36)) for a in(.20,.36)]
     q=part('rug','hall',(0,0,-3.6),dyn=True);lo(q,-.42,.001,-6.6,.42,.012,-.8,fabric((.42,.08,.08),(.58,.34,.18)),f='YzZxX')
     table(h,.60,-1.95,.88,-1.25,.78,(.62,.62,.60),.012,solid=True);lo(h,.64,.78,-1.78,.80,.85,-1.44,(.46,.07,.06),solid=False)
     dial=art(["..www..",".w...w.","w..k..w","w.kkk.w","w..k..w",".w...w.","..www.."],{'.':(.46,.07,.06),'w':(.75,.73,.68),'k':(.1,.1,.1)});lo(h,.655,.85,-1.60,.785,.856,-1.47,dial,f='Y',solid=False)
@@ -157,11 +157,11 @@ def build():
     q=part('coat','hall',(-.85,1.5,-.55),dyn=True);lo(h,-.9,1.66,-.92,-.87,1.72,-.2,P['ME'],solid=False);[box(h,(-.85,1.66,z),(.03,.008,.008),P['ME'],solid=False) for z in(-.8,-.55,-.32)]
     box(q,(-.80,1.20,-.57),(.065,.44,.15),fabric((.17,.19,.24)));box(q,(-.79,1.58,-.57),(.045,.07,.09),fabric((.14,.16,.20)));[box(q,(-.79,1.18,-.57+k*.185),(.05,.36,.035),fabric((.15,.17,.21)),pit=k*.05) for k in(-1,1)]
     # новая дверь в конце
-    q=part('endframe','hall',(0,0,-8),dyn=True);[lo(q,k*.45,0,-8,k*.54,DH+.08,-7.955,P['TR']) for k in(-1,1)];lo(q,-.45,DH,-8,.45,DH+.09,-7.955,P['TR'])
-    q=part('endblack','void',(0,0,-8),dyn=True);lo(q,-.45,0,-8,.45,DH,-7.985,P['BK'],f='Z')
-    q=part('d_end','hall',(-.45,0,-7.965),dyn=True);lo(q,-.445,.008,-7.98,.445,DH-.005,-7.945,doorface((.50,.50,.46)));[box(q,(.36,1.0,-7.96+k*.045),(.05,.02,.025),(.5,.4,.18)) for k in(1,)]
+    q=part('endframe','hall',(0,0,-8),dyn=True);[lo(q,k*.45,0,-8,k*.54,DH+.08,-7.940,P['TR']) for k in(-1,1)];lo(q,-.45,DH,-8,.45,DH+.09,-7.940,P['TR'])
+    q=part('endblack','void',(0,0,-8),dyn=True);lo(q,-.45,0,-8,.45,DH,-7.966,P['BK'],f='Z')
+    q=part('d_end','hall',(-.45,0,-7.95),dyn=True);lo(q,-.448,.008,-7.964,.448,DH-.002,-7.932,doorface((.50,.50,.46)));[box(q,(.36,1.0,-7.945+k*.045),(.05,.02,.025),(.5,.4,.18)) for k in(1,)]
     q=part('steps','hall',(0,0,0),dyn=True)
-    for i in range(11):k=-1 if i&1 else 1;box(q,(.13*k,.0135,-.9-i*.62),(.048,.0008,.12),(.035,.02,.02),yaw=.06*k,f='Y')
+    for i in range(11):k=-1 if i&1 else 1;[box(q,(.13*k+.06*k*math.sin(.06)*d,.0135,-.9-i*.62-d),(w,.0008,h),(.085,.028,.03),yaw=.06*k,f='Y') for d,w,h in((.055,.046,.075),(-.075,.036,.036),(.135,.032,.012))]
     q=part('sw_hall','hall',(.9,1.3,-.75),dyn=True);lo(q,.882,1.24,-.79,.9,1.36,-.71,P['EN']);lo(q,.874,1.28,-.765,.884,1.32,-.735,(.5,.5,.48))
     # ================================================================== кухня
     k=part('kitchen','kitchen');x0,x1,z0,z1=-5.1,-1.0,-4.5,-.9;W=paper(P['KW']);shell(k,x0,x1,z0,z1,H,tiles((.20,.17,.15),(.58,.55,.48)),shine=True)
@@ -173,7 +173,7 @@ def build():
         s=-1 if i<8 else 1;j=i%8;box(q,(-2.45+s*(.36+j*.052),1.56,-4.455+.012*(j%2)),(.026,.56,.008),fabric((.52,.50,.40)))
     lo(k,-3.25,2.12,-4.47,-1.65,2.14,-4.45,P['ME'],solid=False)
     # холодильник
-    X0,X1,Z0,Z1=-4.95,-4.25,-4.48,-3.85;F=(.72,.74,.74);lo(k,X0,0,Z0,X1,.1,Z1,F,solid=True);lo(k,X0,1.75,Z0,X1,1.82,Z1,F);lo(k,X0,.1,Z0,X0+.05,1.75,Z1,F);lo(k,X1-.05,.1,Z0,X1,1.75,Z1,F)
+    X0,X1,Z0,Z1=-4.95,-4.25,-4.48,-3.85;F=(.72,.74,.74);lo(k,X0,0,Z0,X1,.1,Z1,F,solid=True);lo(k,X0,1.75,Z0,X1,1.82,Z1,F);lo(k,X0,.1,Z0,X1,1.75,Z0+.015,F);lo(k,X0,.1,Z0,X0+.05,1.75,Z1,F);lo(k,X1-.05,.1,Z0,X1,1.75,Z1,F)
     q=part('fridge_back','glow',(-4.6,.9,-4.4),dyn=True);lo(q,X0+.05,.1,Z0+.02,X1-.05,1.75,Z0+.03,(.85,.90,.92),f='Z',e=1.5,set=SETS['fridge'],glow=1)
     [lo(k,X0+.05,y,Z0+.03,X1-.05,y+.015,Z1-.07,F,solid=False) for y in(.55,.95,1.32)]
     for a,y,d,c in((-4.85,.565,.10,(.55,.10,.08)),(-4.62,.565,.08,(.20,.36,.18)),(-4.48,.965,.13,(.70,.62,.30)),(-4.82,.965,.07,(.62,.62,.66)),(-4.68,1.335,.09,(.30,.22,.40))):lo(k,a,y,-4.25,a+d,y+d*1.5,-4.25+d,c,solid=False)
@@ -239,8 +239,8 @@ def build():
         [lo(c,xa,0,z+kk*DW,xa+.05 if sd>0 else xb-.0,H,z+kk*.75,T,f=('X' if sd>0 else 'x'),solid=True) if sd>0 else lo(c,xb-.05,0,z+kk*DW,xb,H,z+kk*.75,T,f='x',solid=True) for kk in(-1,1)]
         lo(c,(d-sd*.35),1.1,z-.7,d,1.13,z+.7,P['ME'],solid=False);[lo(c,min(d-sd*.32,d-sd*.05),1.13,z+a_,max(d-sd*.32,d-sd*.05),1.13+hh,z+a_+.22,cc,solid=False) for a_,hh,cc in((-.6,.22,(.40,.36,.26)),(-.25,.16,(.26,.30,.36)),(.2,.26,(.36,.24,.20)))]
         lo(c,O+sd*2.02,2.2,z-.04,O+sd*2.08,2.26,z+.04,P['ME'],solid=False);door(nm,O+sd*.95,-sd,z,(.50,.50,.46),'long')
-    q=part('l_end','long',(O-.45,0,-19.965),dyn=True);[lo(l,O+kk*.45,0,-20,O+kk*.54,DH+.08,-19.955,P['TR'],solid=False) for kk in(-1,1)];lo(l,O-.45,DH,-20,O+.45,DH+.09,-19.955,P['TR'],solid=False);lo(q,O-.445,.008,-19.98,O+.445,DH-.005,-19.945,doorface((.30,.11,.10)));box(q,(O+.36,1.0,-19.915),(.05,.02,.025),(.5,.4,.18))
-    q=part('l_black','void',(O,0,-20),dyn=True);lo(q,O-.45,0,-20,O+.45,DH,-19.985,P['BK'],f='Z')
+    q=part('l_end','long',(O-.45,0,-19.95),dyn=True);[lo(l,O+kk*.45,0,-20,O+kk*.54,DH+.08,-19.940,P['TR'],solid=False) for kk in(-1,1)];lo(l,O-.45,DH,-20,O+.45,DH+.09,-19.940,P['TR'],solid=False);lo(q,O-.448,.008,-19.964,O+.448,DH-.002,-19.932,doorface((.30,.11,.10),.22));box(q,(O+.36,1.0,-19.90),(.05,.02,.025),(.5,.4,.18))
+    q=part('l_black','void',(O,0,-20),dyn=True);lo(q,O-.45,0,-20,O+.45,DH,-19.966,P['BK'],f='Z')
     person()
 CH=dict(hall=('moon','near','far','kit'),kitchen=('moon','kit','fridge','near'),study=('moon','study','crt','far'),bedroom=('moon','bed','night','far'),long=('moon','l1','l2','l3'),closet=('moon','l1','l2','l3'))
 BACK=dict(d_study='study',d_bed='bed')
@@ -307,6 +307,31 @@ def main():
     for f in keep:
         if f['g'] or min(f['tw'],f['th'])<3:continue
         a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);t=L[a];p=np.pad(t,((1,1),(1,1),(0,0)),'edge');w=np.lib.stride_tricks.sliding_window_view(p,(3,3),(0,1)).reshape(*t.shape,9);L[a]=.5*np.median(w,-1)+.5*w.mean(-1)
+    # точки внутри других коробок берут свет соседей, а торцы (их при выпечке закрывал косяк) — свет большой грани
+    off=pts[:,6]==0;bad=np.zeros(len(pts),bool)
+    for q in B:
+        if PART[q['p']]['dyn'] or not q['cast']:continue
+        d=(pts[:,:3]-q['c'])@q['r'];bad|=off&np.all(abs(d)<q['h']-2e-4,1)
+    M=np.zeros((LH,LW),bool);i=0
+    for (ys,xs) in at:M[ys,xs]=bad[i:i+len(ys)];i+=len(ys)
+    best={};print('спрятано точек',bad.sum())
+    for f in keep:
+        if f['g']:continue
+        a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);t,m=L[a],M[a].copy()
+        if m.all():f['dead']=1;continue
+        while m.any():
+            s=np.zeros_like(t);n=np.zeros(m.shape)
+            for dy,dx in((0,1),(0,-1),(1,0),(-1,0)):
+                r=np.roll(~m,(dy,dx),(0,1));v=np.roll(t,(dy,dx),(0,1))
+                if dy:r[0 if dy>0 else -1]=False
+                else:r[:,0 if dx>0 else -1]=False
+                s+=v*r[...,None];n+=r
+            g=m&(n>0);t[g]=s[g]/n[g][:,None];m&=~g
+        k=id(f['q']);v=t.mean((0,1));best[k]=max(best.get(k,v),v,key=lambda x:x.sum()) if min(f['w'],f['h'])>=.03 else best.get(k,v*0)
+    for f in keep:
+        if f['g'] or id(f['q']) not in best:continue
+        door=f['q']['p'].startswith('d_') or f['q']['p']=='l_end'
+        if f.get('dead') or min(f['w'],f['h'])<(.06 if door else .03):a=slice(f['y']-pad,f['y']+f['th']+pad),slice(f['x']-pad,f['x']+f['tw']+pad);L[a]=np.maximum(L[a],.55*best[id(f['q'])])
     print('ярче 4:',(L>4).mean((0,1)));A=np.sqrt(np.clip(L/4,0,1));os.makedirs(OUT+'textures/house',exist_ok=True);os.makedirs(OUT+'house',exist_ok=True)
     Image.fromarray((np.clip(A,0,1)*255+.5).astype(np.uint8),'RGBA').save(OUT+'textures/house/light.png');Image.fromarray((col**(1/2.2)*255+.5).astype(np.uint8)).quantize(256,Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).save(OUT+'textures/house/color.png',optimize=True)
     # сетка

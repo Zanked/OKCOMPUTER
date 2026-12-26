@@ -243,7 +243,7 @@ final class Scene {
 
     private boolean hidden(House.Part p) {
         if (p.away != (room == House.LONG)) return true;
-        return room == House.KITCHEN && p.group == House.BEDROOM || room == House.BEDROOM && p.group == House.KITCHEN;
+        return room == House.KITCHEN && p.bedroom || room == House.BEDROOM && p.group == House.KITCHEN;
     }
 
     private void put(House.Part p, Matrix4f m) {
@@ -277,7 +277,10 @@ final class Scene {
                 if (p.group >= House.GLOW) glow(p);
                 else {
                     int g = p.name.equals("d_study") ? 100 : p.name.equals("d_bed") ? 101 : p.group;
-                    if (g != group) lights(p.group, g == 100 ? study : g == 101 ? bed : kitchen);
+                    if (p.name.equals("key2")) {                      // его видно только на экране, и там он блестит
+                        set("Glow", 2.4F, 1.7F, 0.5F, 1);
+                        g = -1;
+                    } else if (g != group) lights(p.group, g == 100 ? study : g == 101 ? bed : kitchen);
                     group = g;
                 }
                 mv.set(base).translate(p.x, p.y, p.z);

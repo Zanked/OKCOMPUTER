@@ -133,7 +133,7 @@ final class Game implements OsProgram {
     private Lamp near, far, kitchen, fridge, study, crt, bed, night, l1, l2, l3;
     private Lamp[] lamps;
     private float moon;
-    private static final float[] WARM = {2.3F, 1.62F, 0.95F}, COLD = {0.95F, 1.5F, 1.4F}, ICE = {1.5F, 1.9F, 2.1F}, EMBER = {3.4F, 1.25F, 0.55F}, TUBE = {0.35F, 0.75F, 0.6F};
+    private static final float[] WARM = {2.3F, 1.62F, 0.95F}, COLD = {0.95F, 1.5F, 1.4F}, ICE = {0.75F, 0.98F, 1.08F}, EMBER = {3.4F, 1.25F, 0.55F}, TUBE = {0.35F, 0.75F, 0.6F};
 
     Game(OsScreen os) {
         this.os = os;
@@ -466,6 +466,7 @@ final class Game implements OsProgram {
             p.turn = 0;
             p.scale = 1;
         }
+        house.part("win_kit").x = -2.45F;
         house.part("win_kit").z = -4.6F;
         house.part("chair2").x = -2.05F;
         house.show(false, "p1b", "p2b", "p3b", "handset_down", "steps", "endframe", "endblack", "d_end", "l_black", "key", "key2", "chain", "plate2");
@@ -675,6 +676,7 @@ final class Game implements OsProgram {
         for (Map.Entry<String, Door> e : doors.entrySet()) {
             Door d = e.getValue();
             if (!d.part.on || e.getKey().equals("d_fridge")) continue;
+            if (d.at > 0.5F && e.getKey().endsWith("_end")) continue;         // последние двери не мешают войти
             if (d.at > 0.12F && d.at < 0.95F) continue;                       // пока створка едет, она не толкается
             float ex = 2 * (d.mx() - d.part.x), ez = 2 * (d.mz() - d.part.z), x0 = d.part.x + Math.min(0, ex), x1 = d.part.x + Math.max(0, ex), z0 = d.part.z + Math.min(0, ez), z1 = d.part.z + Math.max(0, ez);
             // уже внутри створки (она закрылась на игроке) — не держим
@@ -851,6 +853,7 @@ final class Game implements OsProgram {
                 open("d_fridge");
                 house.show(true, "key", "plate2");
                 house.show(false, "coat");
+                house.part("win_kit").x = -2.8F;
                 house.part("win_kit").z = -6.3F;
                 house.part("win_kit").scale = 2.7F;
                 scene.man.x = -2.35F;
@@ -1522,7 +1525,7 @@ final class Game implements OsProgram {
         self(me);
         me.on = true;
         me.face = true;
-        me.light = 0.35F;
+        me.light = 0.10F;
         me.x = x;
         me.z = z;
         me.yaw = yaw + (float) Math.PI;
@@ -1530,10 +1533,12 @@ final class Game implements OsProgram {
         house.show(true, "key2");
         ResourceLocation was = scene.screen;
         scene.screen = null;
-        float moonWas = scene.moon[1];
-        for (int i = 0; i < 3; i++) scene.moon[i] *= 6;
-        scene.film(4.5F, 2.22F, -3.0F, 0.80F, -0.50F, 78, total);
-        for (int i = 0; i < 3; i++) scene.moon[i] /= 6;
+        float r = scene.moon[0], b = scene.moon[1], c = scene.moon[2];
+        set(scene.moon, 0.13F, 0.20F, 0.14F);                      // ночной режим: всё зеленоватое
+        house.part("key2").scale = 3.2F;
+        scene.film(4.5F, 2.22F, -3.0F, 1.0F, -0.50F, 78, total);
+        house.part("key2").scale = 1;
+        set(scene.moon, r, b, c);
         scene.screen = was;
         house.show(false, "key2");
         m.on = me.on = false;

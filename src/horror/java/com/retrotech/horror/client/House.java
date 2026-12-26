@@ -22,6 +22,7 @@ final class House {
         float turn;
         /** Длинный коридор стоит отдельно от дома. */
         boolean away;
+        final boolean bedroom;
 
         Part(String name, int group, int first, int count, float x, float y, float z) {
             this.name = name;
@@ -31,6 +32,7 @@ final class House {
             this.x = x;
             this.y = y;
             this.z = z;
+            bedroom = group == BEDROOM || name.endsWith("_bed") || name.equals("nightlamp");
         }
     }
 

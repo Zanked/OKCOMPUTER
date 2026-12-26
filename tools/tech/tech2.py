@@ -67,7 +67,7 @@ def trace(im,eps=.8):
 def spread(im,n=4):
     """Прозрачные точки у края берут цвет ближайшей: ровный контур не показывает пустоту."""
     a=np.asarray(im.convert('RGBA')).copy();h=a[:,:,3]==0;ix=nd.distance_transform_edt(h,return_distances=False,return_indices=True);a=a[tuple(ix)];a[:,:,3]=255;return Image.fromarray(a,'RGBA')
-def relief(m,im,x,y,z0,z1,s=.5,eps=.8,em=0,back=1,o=None,sk=.95,cut0=None,bc=None):
+def relief(m,im,x,y,z0,z1,s=.5,eps=.8,em=0,back=1,o=None,sk=.95,cut0=None,bc=None,side=None):
     """Рисунок целым куском: лицо, спинка и бока по контуру. x — середина, y — низ, s — размер точки.
     cut0=(высота, z): всё, что выше этой высоты, тянется назад до z."""
     w,h=im.width*s,im.height*s;o=o or trace(im,eps);f=spread(im);X0=x-w/2;P=[(X0+u*s,y+h-v*s) for u,v in o];n=len(P)
@@ -83,7 +83,7 @@ def relief(m,im,x,y,z0,z1,s=.5,eps=.8,em=0,back=1,o=None,sk=.95,cut0=None,bc=Non
         a,b=P[i],P[(i+1)%n];l=math.hypot(b[0]-a[0],b[1]-a[1]);nx,ny=(b[1]-a[1])/l,(a[0]-b[0])/l;C_=[]
         for k in range(1,8):
             u=(a[0]+(b[0]-a[0])*k/8-nx*s*.6-X0)/s;v=(y+h-(a[1]+(b[1]-a[1])*k/8-ny*s*.6))/s;C_.append(A[min(f.height-1,max(0,int(v))),min(f.width-1,max(0,int(u))),:3])
-        c=np.median(np.array(C_,float),0);zb=cut0[1] if cut0 and a[1]>=cut0[0]-1e-6 and b[1]>=cut0[0]-1e-6 and (a[1]+b[1])/2>cut0[0]+1e-6 else z0
+        c=np.median(np.array(C_,float),0) if side is None else side;zb=cut0[1] if cut0 and a[1]>=cut0[0]-1e-6 and b[1]>=cut0[0]-1e-6 and (a[1]+b[1])/2>cut0[0]+1e-6 else z0
         m.quad((*a,zb),(*b,zb),(*b,z1),(*a,z1),solid(tone(c,sk+.12*ny)),UV)
     if back:
         if cut0:

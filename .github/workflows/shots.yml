@@ -8,7 +8,7 @@ on:
 
 env:
   # race — короткая проверка: «Кото-ралли» и магазин; puzzles — «Сапёр» и «Судоку»; koty — «2048», «Сладкий ряд», «Котынка», «Башня», «Мурбол»; пусто — весь сценарий
-  SHOTS_ONLY: ''
+  SHOTS_ONLY: 'tech'
   OPTIONS: |
     onboardAccessibility:false
     tutorialStep:none
@@ -56,7 +56,7 @@ jobs:
         name: What happened
         if: always()
         run: |
-          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.retrotech|/ERROR\]|Unable to play|missing model|Missing" shots.log | cut -c1-400 | head -300 || true
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|\tat com.retrotech|/ERROR\]|Unable to play|missing model|Missing" shots.log | cut -c1-400 | head -900 || true
           tail -30 shots.log | cut -c1-300
       - &pictures
         name: Pictures
@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        game: [bombers, race, tower, jigsaw]
+        game: [jigsaw]
     env:
       SHOTS_GAME: ${{ matrix.game }}
     runs-on: ubuntu-latest

@@ -236,7 +236,7 @@ def build():
     for sd,z,nm in((-1,-5,'d_hide'),(1,-15,'d_his')):
         c=part('closet_'+nm[2:],'closet');a,d=O+sd*.95,O+sd*2.3;xa,xb=min(a,d),max(a,d);T=plaster((.34,.34,.32));shell(c,xa,xb,z-.75,z+.75,H,plaster((.24,.24,.23)));lo(c,d,0,z-.75,d+sd*.1,H,z+.75,T,f='X' if sd<0 else 'x',solid=True)
         for kk in(-1,1):lo(c,xa,0,z+kk*.75,xb,H,z+kk*.85,T,f='z' if kk>0 else 'Z',solid=True)
-        [lo(c,xa,0,z+kk*DW,xa+.05 if sd>0 else xb-.0,H,z+kk*.75,T,f=('X' if sd>0 else 'x'),solid=True) if sd>0 else lo(c,xb-.05,0,z+kk*DW,xb,H,z+kk*.75,T,f='x',solid=True) for kk in(-1,1)]
+        [lo(c,xa,0,z+kk*DW,xa+.05 if sd>0 else xb-.0,H,z+kk*.75,T,f='X'+('z' if kk>0 else 'Z'),solid=True) if sd>0 else lo(c,xb-.05,0,z+kk*DW,xb,H,z+kk*.75,T,f='x'+('z' if kk>0 else 'Z'),solid=True) for kk in(-1,1)];lo(c,xa if sd>0 else xb-.05,DH,z-DW,xa+.05 if sd>0 else xb,H,z+DW,T,f='yX' if sd>0 else 'yx',solid=False)
         lo(c,(d-sd*.35),1.1,z-.7,d,1.13,z+.7,P['ME'],solid=False);[lo(c,min(d-sd*.32,d-sd*.05),1.13,z+a_,max(d-sd*.32,d-sd*.05),1.13+hh,z+a_+.22,cc,solid=False) for a_,hh,cc in((-.6,.22,(.40,.36,.26)),(-.25,.16,(.26,.30,.36)),(.2,.26,(.36,.24,.20)))]
         lo(c,O+sd*2.02,2.2,z-.04,O+sd*2.08,2.26,z+.04,P['ME'],solid=False);door(nm,O+sd*.95,-sd,z,(.50,.50,.46),'long')
     q=part('l_end','long',(O-.45,0,-19.95),dyn=True);[lo(l,O+kk*.45,0,-20,O+kk*.54,DH+.08,-19.940,P['TR'],solid=False) for kk in(-1,1)];lo(l,O-.45,DH,-20,O+.45,DH+.09,-19.940,P['TR'],solid=False);lo(q,O-.448,.008,-19.964,O+.448,DH-.002,-19.932,doorface((.30,.11,.10),.22));box(q,(O+.36,1.0,-19.90),(.05,.02,.025),(.5,.4,.18))

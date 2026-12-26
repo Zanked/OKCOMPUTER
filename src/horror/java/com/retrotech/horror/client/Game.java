@@ -1424,7 +1424,7 @@ final class Game implements OsProgram {
                 m.light = k * k * 1.1F;
                 m.tilt = 0.32F * (1 - k);
                 l3.want = 1 + k * 0.4F;
-                if (d < 1.75F) {
+                if (d < 2.0F) {
                     lock = true;
                     heart = 0;
                     hint = null;

@@ -120,9 +120,11 @@ final class Scene {
         float was = bright, grainWas = grain;
         bright *= 2.4F;
         grain = 0.16F;
+        flip = true;                                             // у картинки из видеопамяти строки идут снизу вверх
         try {
             shoot(CAMERA, CW, CH, x, y, z, yaw, pitch, 0, fov, time);
         } finally {
+            flip = false;
             bright = was;
             grain = grainWas;
         }
@@ -141,9 +143,9 @@ final class Scene {
             base.set(view).scale(1, -1, 1);
             boolean tiles = y > 0.1F;
             if (tiles) {
-                GL11.glFrontFace(GL11.GL_CW);
+                front(true);
                 all(true);
-                GL11.glFrontFace(GL11.GL_CCW);
+                front(false);
                 RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             }
             base.set(view);
@@ -163,6 +165,7 @@ final class Scene {
         RenderSystem.depthMask(true);
         RenderSystem.disableBlend();
         proj.setPerspective((float) Math.toRadians(fov), (float) w / h, 0.04F, 60F);
+        if (flip) proj.scaleLocal(1, -1, 1);
         shader.setDefaultUniforms(VertexFormat.Mode.TRIANGLES, view.identity(), proj, Minecraft.getInstance().getWindow());
         // после setDefaultUniforms: она подставляет свои картинки
         shader.setSampler("Sampler0", Minecraft.getInstance().getTextureManager().getTexture(COLOR));
@@ -172,9 +175,16 @@ final class Scene {
         shader.apply();
         BufferUploader.invalidate();
         GlStateManager._glBindVertexArray(vao);
-        GL11.glFrontFace(GL11.GL_CCW);
+        front(false);
         bound = 0;
         group = -1;
+    }
+
+    private boolean flip;
+
+    /** Какая сторона граней лицевая: в отражении и в перевёрнутом кадре всё наоборот. */
+    private void front(boolean mirrored) {
+        GL11.glFrontFace(mirrored != flip ? GL11.GL_CW : GL11.GL_CCW);
     }
 
     private void end() {

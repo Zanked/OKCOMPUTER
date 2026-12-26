@@ -3770,6 +3770,7 @@ public class ShotsMod {
             wait(k == 1 ? 7.5 : 6.5, () -> shot("h_call" + k));
             until("hangs up", () -> !com.retrotech.client.phone.ClientCalls.busy(), 30, () -> {});
             step("away", () -> mc.setScreen(null));
+            wait(4, () -> {});
         }
         openPhone();
         step("phone static", () -> quiet(haunt(), "hiss", 1500));

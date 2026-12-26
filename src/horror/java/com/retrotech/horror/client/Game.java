@@ -491,6 +491,7 @@ final class Game implements OsProgram {
         scene.man.light = scene.man.tilt = scene.man.nod = scene.man.walk = 0;
         scene.man.face = false;
         scene.man.fade = scene.second.fade = 1;
+        scene.second.sit = 0;
         spots.clear();
         spot("sw_kit", "light", -1.02F, 1.3F, -1.25F, 0.2F, () -> flip(kitchen));
         house.part("sw_kit").z = -1.25F;
@@ -1452,11 +1453,10 @@ final class Game implements OsProgram {
                     scene.second.on = true;
                     scene.second.face = true;
                     scene.second.light = 0.05F;
-                    scene.second.x = 3.05F;
+                    scene.second.x = 3.0F;
                     scene.second.z = -5.05F;
                     scene.second.yaw = (float) Math.PI;
-                    scene.second.fade = 0.93F;
-                    house.show(false, "chair_pc");
+                    scene.second.sit = 1;
                     view = 2;
                     dread = 0.6F;
                     go(2);
@@ -1498,7 +1498,7 @@ final class Game implements OsProgram {
         if (run == 4 && step <= 2 && total - filmed > 0.12F && mode == Mode.PLAY) film();
         if (view == 3) OsDraw.rawFill(g, 0, 0, W, H, 0xFF000000);
         else if (view == 2) {
-            float k = Math.min(1, t / 11), e = k * k * (3 - 2 * k), cx = 4.1F + (3.15F - 4.1F) * e, cz = -3.0F + (-4.35F + 3.0F) * e, cy = 1.72F + (float) Math.sin(t * 1.7F) * 0.012F;
+            float k = Math.min(1, t / 11), e = k * k * (3 - 2 * k), cx = 3.9F + (3.1F - 3.9F) * e, cz = -3.0F + (-4.2F + 3.0F) * e, cy = 1.72F - 0.12F * e + (float) Math.sin(t * 1.7F) * 0.012F;
             scene.draw(g, cx, cy, cz, (float) Math.atan2(cx - 3.08F, cz + 5.9F), -0.16F - 0.05F * e, 0, 52 - 8 * e, total);
         } else if (view == 1) {
             scene.draw(g, 0, 1.55F, -0.62F, 0, -0.02F, 0, 74, total);

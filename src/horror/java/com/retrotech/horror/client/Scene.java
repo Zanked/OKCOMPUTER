@@ -48,7 +48,7 @@ final class Scene {
     /** Он: где стоит, куда смотрит, наклон головы, шаг; light — насколько виден скин (0 — чёрный силуэт). */
     static final class Man {
         boolean on;
-        float x, z, yaw, tilt, nod, walk, light, fade = 1;
+        float x, z, yaw, tilt, nod, walk, light, fade = 1, sit;
         ResourceLocation skin;
         boolean slim, face;
     }
@@ -354,18 +354,19 @@ final class Scene {
             boolean arm = n.startsWith("m_arm");
             if (n.equals("m_hat") && !lit) continue;
             House.Part p = house.part(arm ? n + (m.slim ? "s" : "w") : n);
-            mv.set(base).translate(m.x, 0, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z);
+            mv.set(base).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z);
             switch (n) {
                 case "m_head", "m_hat" -> mv.rotateX(m.nod).rotateZ(-m.tilt);
-                case "m_legr", "m_arml" -> mv.rotateX(swing);
-                case "m_legl", "m_armr" -> mv.rotateX(-swing);
-                default -> {}
+                case "m_legr" -> mv.rotateX(swing - 1.5F * m.sit);
+                case "m_legl" -> mv.rotateX(-swing - 1.5F * m.sit);
+                case "m_body" -> {}
+                default -> mv.rotateX((n.equals("m_arml") ? swing : -swing) - 0.95F * m.sit);
             }
             put(p, mv);
         }
         if (lit && !m.face) {
             House.Part p = house.part("m_blank");
-            put(p, mv.set(base).translate(m.x, 0, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z).rotateX(m.nod).rotateZ(-m.tilt));
+            put(p, mv.set(base).translate(m.x, -0.23F * m.sit, m.z).rotateY(m.yaw).scale(m.fade).translate(p.x, p.y, p.z).rotateX(m.nod).rotateZ(-m.tilt));
         }
         texture(id(COLOR));
         group = -1;

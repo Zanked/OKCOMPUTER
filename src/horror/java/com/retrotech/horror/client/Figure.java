@@ -75,7 +75,7 @@ final class Figure implements OsGuests.Photo {
     private Vec3 place(Tale t, boolean selfie) {
         var mc = Minecraft.getInstance();
         var level = mc.level;
-        double near = Math.max(6.5, 30 - t.photos * 4.5 - t.run * 1.5), farthest = near * 1.6 + 6;
+        double near = Math.max(5.5, 21 - t.photos * 3.5 - t.run), farthest = near * 1.6 + 6;
         // куда смотрит камера: направление через середину кадра
         Matrix4f back = new Matrix4f(seen).invert();
         for (int i = 0; i < 60; i++) {
@@ -129,6 +129,21 @@ final class Figure implements OsGuests.Photo {
         float soft = Math.max(0.045F, 2.2F / h), tilt = (0.18F + r.nextFloat() * 0.2F) * (r.nextBoolean() ? 1 : -1), smear = 0.10F + r.nextFloat() * 0.08F;
         int x0 = Math.max(0, (int) (fx - h * 0.55F)), x1 = Math.min(img.getWidth(), (int) (fx + h * 0.55F) + 1), y0 = Math.max(0, (int) (fy - h * 1.12F)), y1 = Math.min(img.getHeight(), (int) (fy + h * 0.06F) + 1);
         int grain = Math.max(1, Math.round(h / 190));
+        // ночью чёрное на чёрном не видно: вокруг него воздух чуть светлее, как туман от вспышки
+        long sum = 0;
+        int seen = 0;
+        for (int y = y0; y < y1; y += 5) for (int x = x0; x < x1; x += 5, seen++) {
+            int c = img.getPixelRGBA(x, y);
+            sum += (c & 255) + (c >> 8 & 255) + (c >> 16 & 255);
+        }
+        float around = seen == 0 ? 0 : sum / (seen * 3F), mist = Math.max(0, 1 - around / 70) * 30;
+        if (mist > 1) for (int y = Math.max(0, (int) (fy - h * 1.6F)); y < Math.min(img.getHeight(), (int) (fy + h * 0.35F)); y++) for (int x = Math.max(0, (int) (fx - h * 1.1F)); x < Math.min(img.getWidth(), (int) (fx + h * 1.1F)); x++) {
+            float dx = (x - fx) / (h * 1.05F), dy = (y - fy + h * 0.62F) / (h * 0.95F), k = 1 - dx * dx - dy * dy;
+            if (k <= 0) continue;
+            k = k * k * mist + (hash(x / grain, y / grain, (int) seed + 7) & 7) * 0.9F * k;
+            int c = img.getPixelRGBA(x, y);
+            img.setPixelRGBA(x, y, 0xFF000000 | Math.min(255, (c >> 16 & 255) + (int) (k * 1.05F)) << 16 | Math.min(255, (c >> 8 & 255) + (int) k) << 8 | Math.min(255, (c & 255) + (int) (k * 0.9F)));
+        }
         for (int y = y0; y < y1; y++) {
             float v = (fy - y - 0.5F) / h, wave = (float) Math.sin(v * 31 + seed % 7) * 0.008F + (float) Math.sin(v * 11 + seed % 5) * 0.010F;
             for (int x = x0; x < x1; x++) {

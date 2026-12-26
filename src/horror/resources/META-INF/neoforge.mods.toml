@@ -1,0 +1,26 @@
+# Хоррор-аддон для RetroTech: диск без подписи и всё, что начинается после него.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="retrotech_horror"
+version="@VERSION@"
+displayName="RetroTech: Don't Turn It Off"
+description='''
+An unlabelled disc for the in-game computer. After it, something starts to notice you.
+'''
+
+[[dependencies.retrotech_horror]]
+    modId="retrotech"
+    type="required"
+    versionRange="[@NEED@,)"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.retrotech_horror]]
+    modId="minecraft"
+    type="required"
+    versionRange="@MC_RANGE@"
+    ordering="NONE"
+    side="BOTH"

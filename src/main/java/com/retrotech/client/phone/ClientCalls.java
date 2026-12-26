@@ -37,8 +37,47 @@ public final class ClientCalls {
     public static int version;
     private static int tick;
 
+    /** Звонит гость аддона: разговор идёт без сервера. */
+    private static com.retrotech.api.OsGuests.Caller guest;
+
+    /** Входящий от гостя; false — линия занята. */
+    public static boolean ring(com.retrotech.api.OsGuests.Caller who) {
+        if (showing()) return false;
+        guest = who;
+        tick = -1;
+        apply(new CallNet.CallStateP(CallNet.INCOMING, who.face(), who.name(), CallNet.R_NONE, false));
+        return true;
+    }
+
+    /** Гость положил трубку сам (или не дождался ответа). */
+    public static void guestEnds() {
+        if (guest != null) endGuest(state == CallNet.INCOMING ? CallNet.R_MISSED : CallNet.R_HUNG_UP);
+    }
+
+    /** Слова гостя в разговоре. */
+    public static void guestSays(String text) {
+        if (guest != null) say(false, text);
+    }
+
+    private static void endGuest(int why) {
+        var who = guest;
+        boolean talked = state == CallNet.ACTIVE;
+        apply(new CallNet.CallStateP(CallNet.ENDED, who.face(), who.name(), why, false));
+        guest = null;
+        who.ended(talked);
+    }
+
     // ------------------------------------------------------------------ из сети
     public static void state(CallNet.CallStateP p) {
+        if (guest != null) {                                               // настоящий звонок важнее
+            var who = guest;
+            guest = null;
+            who.ended(state == CallNet.ACTIVE);
+        }
+        apply(p);
+    }
+
+    private static void apply(CallNet.CallStateP p) {
         int prev = state;
         long now = System.currentTimeMillis();
         switch (p.state()) {
@@ -74,10 +113,14 @@ public final class ClientCalls {
     }
 
     public static void text(CallNet.CallTextP p) {
-        MSGS.add(new Msg(p.mine(), p.text()));
+        say(p.mine(), p.text());
+        if (!p.mine()) play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.35F);
+    }
+
+    private static void say(boolean mine, String text) {
+        MSGS.add(new Msg(mine, text));
         while (MSGS.size() > 30) MSGS.remove(0);
         version++;
-        if (!p.mine()) play(SoundEvents.NOTE_BLOCK_PLING.value(), 1.6F, 0.35F);
     }
 
     // ------------------------------------------------------------------ действия
@@ -88,14 +131,30 @@ public final class ClientCalls {
     }
 
     public static void answer() {
+        if (guest != null) {
+            if (state != CallNet.INCOMING) return;
+            apply(new CallNet.CallStateP(CallNet.ACTIVE, guest.face(), guest.name(), CallNet.R_NONE, false));
+            guest.answered();
+            return;
+        }
         PacketDistributor.sendToServer(new CallNet.CallOpP(CallNet.OP_ANSWER, ""));
     }
 
     public static void hangUp() {
+        if (guest != null) {
+            endGuest(state == CallNet.INCOMING ? CallNet.R_DECLINED : CallNet.R_HUNG_UP);
+            return;
+        }
         PacketDistributor.sendToServer(new CallNet.CallOpP(CallNet.OP_END, ""));
     }
 
     public static void send(String text) {
+        if (guest != null) {
+            if (state != CallNet.ACTIVE || text.isBlank()) return;
+            say(true, text.strip());
+            guest.said(text.strip());
+            return;
+        }
         if (state == CallNet.ACTIVE && !text.isBlank()) PacketDistributor.sendToServer(new CallNet.CallOpP(CallNet.OP_TEXT, text));
     }
 
@@ -124,7 +183,8 @@ public final class ClientCalls {
             return;
         }
         tick++;
-        if (state == CallNet.INCOMING) {
+        if (state == CallNet.INCOMING && guest != null) guest.ring(tick);
+        else if (state == CallNet.INCOMING) {
             int t = tick % 34;                                             // мелодия: три ноты, пауза
             if (t == 0) play(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0F, 0.7F);
             else if (t == 4) play(SoundEvents.NOTE_BLOCK_BELL.value(), 1.26F, 0.7F);
@@ -144,6 +204,7 @@ public final class ClientCalls {
 
     public static void reset() {
         state = CallNet.IDLE;
+        guest = null;
         MSGS.clear();
         version++;
     }

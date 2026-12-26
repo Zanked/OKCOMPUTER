@@ -35,6 +35,17 @@ public interface OsProgram {
         return false;
     }
 
+    /**
+     * true — мышь нужна программе для осмотра: курсор спрятан и не упирается в край окна, движение приходит в
+     * {@link #look}, щелчки — в {@link #press} с координатами середины экрана.
+     */
+    default boolean grabs() {
+        return false;
+    }
+
+    /** Мышь сдвинулась (пиксели окна), пока {@link #grabs}. */
+    default void look(double dx, double dy) {}
+
     /** Программа закончила сама (выбрали «Выход»). */
     default boolean finished() {
         return false;

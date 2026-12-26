@@ -187,6 +187,14 @@ public final class PhotoCam {
         int fw = full.getWidth(), fh = full.getHeight();
         int x0 = Math.round((B + 1) * fw / (float) gw), y0 = Math.round((B + 1) * fh / (float) gh);
         int cw = Math.max(1, fw - 2 * x0), ch = Math.max(1, fh - 2 * y0);
+        var guest = com.retrotech.api.OsGuests.photo();
+        java.util.function.Consumer<NativeImage> extra = null;
+        try {
+            if (guest != null) extra = guest.paint(x0, y0, fw, fh, selfie);
+        } catch (RuntimeException e) {                                    // без поправки снимок всё равно сохранится
+            System.err.println("[RetroTech] camera guest failed: " + e);
+        }
+        final java.util.function.Consumer<NativeImage> paint = extra;
         File dir = Photos.photosDir();
         Photos.Meta meta = Photos.here(selfie);
         busy = true;
@@ -196,6 +204,7 @@ public final class PhotoCam {
             try {
                 photo = new NativeImage(NativeImage.Format.RGBA, cw, ch, false);
                 for (int y = 0; y < ch; y++) for (int x = 0; x < cw; x++) photo.setPixelRGBA(x, y, full.getPixelRGBA(x0 + x, y0 + y));
+                if (paint != null) paint.accept(photo);
                 dir.mkdirs();
                 file = freeName(dir);
                 photo.writeToFile(file);

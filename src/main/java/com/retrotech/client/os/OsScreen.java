@@ -121,6 +121,9 @@ public class OsScreen extends Screen {
     private double mouseFX, mouseFY;
     private boolean leaving;
     private boolean cursorHidden;
+    /** Мышь отдана программе с диска (см. {@link OsProgram#grabs}); где она была в прошлом кадре. */
+    private boolean grabbed;
+    private double grabX, grabY;
 
     public OsScreen(BlockPos pos, boolean boot) {
         super(Component.translatable("os.retrotech.name"));
@@ -476,14 +479,14 @@ public class OsScreen extends Screen {
                 shell.notify(ICONS[java.util.Arrays.asList(IDS).indexOf(done)], a.title(), OsDraw.tr("os.retrotech.store.installed"));
             }
         }
-        double[] m = MonitorView.mapF(gx, gy);
+        double[] m = grab() ? null : MonitorView.mapF(gx, gy);
         mouseX = m != null ? (int) Math.floor(m[0]) : -999;
         mouseY = m != null ? (int) Math.floor(m[1]) : -999;
         if (m != null) {
             mouseFX = m[0];
             mouseFY = m[1];
         }
-        setCursorHidden(m != null);
+        if (!grabbed) setCursorHidden(m != null);
 
         Theme.update();
         Glass.update(wallpaper());
@@ -633,6 +636,7 @@ public class OsScreen extends Screen {
     private void overlays(GuiGraphics g, int mx, int my, float t) {
         g.pose().pushPose();
         g.pose().translate(0, 0, 500);
+        com.retrotech.api.OsGuests.draw(g, OsDraw.W, OsDraw.H, false);
         if (OsConfig.CRT.get()) OsDraw.image(g, SCAN, 0, 0, OsDraw.W, OsDraw.H);
         int dim = (int) ((100 - OsConfig.BRIGHTNESS.get()) * 0.0055F * 255);
         if (dim > 0) OsDraw.rawFill(g, 0, 0, OsDraw.W, OsDraw.H, dim << 24);
@@ -657,6 +661,32 @@ public class OsScreen extends Screen {
         if (kind == Windows.CUR_ARROW) OsDraw.sprite(g, s, x - 1, y - 1);
         else OsDraw.sprite(g, s, x - s.w() / 2, y - s.h() / 2);
         g.pose().popPose();
+    }
+
+    /** Отдать мышь программе или забрать назад; пока отдана — передаём ей движение. */
+    private boolean grab() {
+        boolean want = program != null && !lock.locked() && !busy() && program.grabs() && Minecraft.getInstance().isWindowActive();
+        if (want != grabbed) grabbed(want);
+        else if (grabbed) {
+            var mouse = Minecraft.getInstance().mouseHandler;
+            double x = mouse.xpos(), y = mouse.ypos();
+            if (x != grabX || y != grabY) program.look(x - grabX, y - grabY);
+            grabX = x;
+            grabY = y;
+        }
+        return grabbed;
+    }
+
+    private void grabbed(boolean on) {
+        if (grabbed == on) return;
+        grabbed = on;
+        var mc = Minecraft.getInstance();
+        long handle = mc.getWindow().getWindow();
+        GLFW.glfwSetInputMode(handle, GLFW.GLFW_CURSOR, on ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
+        if (!on) GLFW.glfwSetCursorPos(handle, mc.getWindow().getScreenWidth() / 2.0, mc.getWindow().getScreenHeight() / 2.0);
+        cursorHidden = false;
+        grabX = mc.mouseHandler.xpos();
+        grabY = mc.mouseHandler.ypos();
     }
 
     private void setCursorHidden(boolean hide) {
@@ -727,6 +757,11 @@ public class OsScreen extends Screen {
     @Override
     public boolean mouseClicked(double gx, double gy, int button) {
         if (busy()) return true;
+        if (grabbed && program != null) {
+            lock.lastInput = System.nanoTime();
+            program.press(OsDraw.W / 2.0, OsDraw.H / 2.0, button);
+            return true;
+        }
         int[] p = at(gx, gy);
         if (p == null) {
             shell.closePopover();
@@ -961,6 +996,7 @@ public class OsScreen extends Screen {
         jigsaw.closed();
         CameraAnim.close();
         MonitorView.hide();
+        grabbed(false);
         setCursorHidden(false);
         windows.releaseAll();
     }

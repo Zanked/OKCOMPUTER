@@ -1,0 +1,401 @@
+{
+ "hum": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:hum",
+    "stream": true
+   }
+  ]
+ },
+ "dark": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:dark",
+    "stream": true
+   }
+  ]
+ },
+ "wind": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:wind",
+    "stream": true
+   }
+  ]
+ },
+ "static": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:static"
+   }
+  ]
+ },
+ "crt": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:crt"
+   }
+  ]
+ },
+ "fridge": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:fridge"
+   }
+  ]
+ },
+ "radio": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:radio",
+    "stream": true
+   }
+  ]
+ },
+ "voice_allo": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_allo"
+   }
+  ]
+ },
+ "voice_who": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_who"
+   }
+  ]
+ },
+ "voice_you": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_you"
+   }
+  ]
+ },
+ "voice_no": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_no"
+   }
+  ]
+ },
+ "voice_long": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_long"
+   }
+  ]
+ },
+ "voice_back": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:voice_back"
+   }
+  ]
+ },
+ "whisper": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:whisper",
+    "stream": true
+   }
+  ]
+ },
+ "breath": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:breath"
+   }
+  ]
+ },
+ "line_breath": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:line_breath",
+    "stream": true
+   }
+  ]
+ },
+ "step1": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:step1"
+   }
+  ]
+ },
+ "step2": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:step2"
+   }
+  ]
+ },
+ "step3": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:step3"
+   }
+  ]
+ },
+ "step4": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:step4"
+   }
+  ]
+ },
+ "rug1": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:rug1"
+   }
+  ]
+ },
+ "rug2": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:rug2"
+   }
+  ]
+ },
+ "rug3": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:rug3"
+   }
+  ]
+ },
+ "line_steps": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:line_steps",
+    "stream": true
+   }
+  ]
+ },
+ "door_open": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:door_open"
+   }
+  ]
+ },
+ "door_close": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:door_close"
+   }
+  ]
+ },
+ "slam": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:slam"
+   }
+  ]
+ },
+ "locked": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:locked"
+   }
+  ]
+ },
+ "switch": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:switch"
+   }
+  ]
+ },
+ "creak1": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:creak1"
+   }
+  ]
+ },
+ "creak2": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:creak2"
+   }
+  ]
+ },
+ "creak3": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:creak3"
+   }
+  ]
+ },
+ "bed": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:bed"
+   }
+  ]
+ },
+ "knock": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:knock"
+   }
+  ]
+ },
+ "tap": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:tap"
+   }
+  ]
+ },
+ "key": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:key"
+   }
+  ]
+ },
+ "fridge_open": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:fridge_open"
+   }
+  ]
+ },
+ "fridge_close": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:fridge_close"
+   }
+  ]
+ },
+ "ring": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:ring"
+   }
+  ]
+ },
+ "ring_low": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:ring_low"
+   }
+  ]
+ },
+ "pickup": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:pickup"
+   }
+  ]
+ },
+ "hangup": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:hangup"
+   }
+  ]
+ },
+ "beep": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:beep"
+   }
+  ]
+ },
+ "dial": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:dial"
+   }
+  ]
+ },
+ "sting": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:sting"
+   }
+  ]
+ },
+ "boom": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:boom"
+   }
+  ]
+ },
+ "swell": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:swell"
+   }
+  ]
+ },
+ "burst": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:burst"
+   }
+  ]
+ },
+ "flick": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:flick"
+   }
+  ]
+ },
+ "heart": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:heart"
+   }
+  ]
+ },
+ "text": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:text"
+   }
+  ]
+ },
+ "close": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:close"
+   }
+  ]
+ },
+ "ring_you": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:ring_you"
+   }
+  ]
+ },
+ "mail": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:mail"
+   }
+  ]
+ },
+ "msg": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:msg"
+   }
+  ]
+ },
+ "shutter_near": {
+  "sounds": [
+   {
+    "name": "retrotech_horror:shutter_near"
+   }
+  ]
+ }
+}

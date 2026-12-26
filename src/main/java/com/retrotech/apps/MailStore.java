@@ -207,6 +207,27 @@ public final class MailStore extends SavedData {
         setDirty();
     }
 
+    /** Письмо игроку от системы или аддона: from — номер с нулевой старшей половиной, subject и body — ключи перевода. */
+    public void deliver(ServerPlayer p, UUID from, String fromName, String subject, String body, List<ItemStack> items) {
+        Entry e = new Entry();
+        e.id = nextId++;
+        e.time = System.currentTimeMillis();
+        e.day = day(p.server);
+        e.tod = (int) Math.floorMod(p.server.overworld().getDayTime(), 24000L);
+        e.from = from;
+        e.fromName = fromName;
+        e.subject = subject;
+        e.body = body;
+        e.to.add(p.getUUID());
+        e.toNames.add(p.getGameProfile().getName());
+        for (ItemStack s : items) if (!s.isEmpty() && e.items.size() < AppData.MAX_ITEMS) e.items.add(s.copy());
+        e.state.put(p.getUUID(), new int[] {AppData.INBOX, 0, 0, 0});
+        letters.put(e.id, e);
+        trim();
+        setDirty();
+        AppsNet.mailSync(p, -1, "");
+    }
+
     // ------------------------------------------------------------------ отправка
     /** Результат отправки: код и (для «нет такого игрока») его имя. */
     public record Sent(int code, String arg) {}

@@ -56,6 +56,8 @@ sourceSets {
     }
     // Аддон «Игры» (src/games): отдельный мод retrotech_games, собирается в свой jar
     games
+    // Хоррор-аддон (src/horror): отдельный мод retrotech_horror
+    horror
 }
 configurations {
     tubeSmokeImplementation.extendsFrom shade
@@ -142,8 +144,12 @@ neoForge {
         retrotech_games {
             sourceSet(sourceSets.games)
         }
+        retrotech_horror {
+            sourceSet(sourceSets.horror)
+        }
     }
     addModdingDependenciesTo(sourceSets.games)
+    addModdingDependenciesTo(sourceSets.horror)
 }
 
 // Проверка в настоящей игре (CI, ./gradlew -Pshots runShots): мод из src/shots сам создаёт мир, садится за компьютер,
@@ -176,6 +182,7 @@ if (project.hasProperty('shots')) {
     dependencies {
         shotsImplementation sourceSets.main.output
         shotsImplementation sourceSets.games.output
+        shotsImplementation sourceSets.horror.output
     }
     // тот же мод файлом — чтобы проверять и готовые jar, положив всё в папку mods
     tasks.register('shotsJar', Jar) {
@@ -195,6 +202,7 @@ configurations {
 
 dependencies {
     gamesImplementation sourceSets.main.output
+    horrorImplementation sourceSets.main.output
     compileOnly 'de.maxhenkel.voicechat:voicechat-api:2.5.0'
     // Видео: YouTube через NewPipe Extractor, декодирование через FFmpeg (JavaCV / JavaCPP)
     shade('com.github.TeamNewPipe:NewPipeExtractor:v0.27.1') {
@@ -351,7 +359,26 @@ def gamesJar = tasks.register('gamesJar', Jar) {
         attributes('Implementation-Title': 'RetroTech Games', 'Implementation-Version': games_version)
     }
 }
-tasks.named('assemble') { dependsOn 'shadowJar', videoJar, gamesJar, 'checkSlimMod' }
+tasks.named('processHorrorResources') {
+    def v = horror_version.toString(), need = mod_version.toString(), mc = minecraft_version_range.toString()
+    inputs.property('v', v)
+    inputs.property('need', need)
+    filesMatching('META-INF/neoforge.mods.toml') {
+        filter { String line -> line.replace('@VERSION@', v).replace('@NEED@', need).replace('@MC_RANGE@', mc) }
+    }
+}
+def horrorJar = tasks.register('horrorJar', Jar) {
+    group = 'build'
+    description = 'Хоррор-аддон для ParanoidOS'
+    archiveBaseName = "${mod_id}-horror"
+    archiveVersion = horror_version
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    from sourceSets.horror.output
+    manifest {
+        attributes('Implementation-Title': 'RetroTech Horror', 'Implementation-Version': horror_version)
+    }
+}
+tasks.named('assemble') { dependsOn 'shadowJar', videoJar, gamesJar, horrorJar, 'checkSlimMod' }
 
 // Проверка конвейера видео на CI: поиск, ссылки на потоки, декодирование кадров и звука
 tasks.register('tubeSmoke', JavaExec) {

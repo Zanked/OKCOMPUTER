@@ -1,5 +1,6 @@
 package com.retrotech.client.chat;
 
+import com.retrotech.api.OsGuests;
 import com.retrotech.chat.ChatData;
 import com.retrotech.chat.ChatData.Conv;
 import com.retrotech.chat.ChatData.Msg;
@@ -70,7 +71,49 @@ public final class ClientChat {
         people.clear();
         for (Person x : p.people()) people.put(x.id(), x);
         synced = true;
+        guest(keep.get(OsGuests.ROOM));
         reorder();
+    }
+
+    /** Беседа с гостем аддона: её нет на сервере, поэтому кладём в список сами. */
+    private static void guest(Room old) {
+        var who = OsGuests.chatter();
+        List<Msg> all = who == null ? List.of() : who.history();
+        if (all.isEmpty()) {
+            rooms.remove(OsGuests.ROOM);
+            return;
+        }
+        Msg last = all.get(all.size() - 1);
+        Room r = old != null ? old : new Room(new Conv(OsGuests.ROOM, ChatData.K_DM, "", 0, List.of(me(), who.id()), 0, last, 0));
+        r.conv = withLast(r.conv, last);
+        r.msgs.clear();
+        r.msgs.addAll(all);
+        r.loaded = true;
+        r.readByOthers = Long.MAX_VALUE;
+        r.lastAt = last.time();
+        r.version++;
+        rooms.put(OsGuests.ROOM, r);
+    }
+
+    /** Гость аддона вошёл, вышел или его переписка поменялась целиком; unread — сколько в ней новых. */
+    public static void guestChanged(int unread) {
+        guest(rooms.get(OsGuests.ROOM));
+        Room r = rooms.get(OsGuests.ROOM);
+        if (r != null) r.unread = unread;
+        reorder();
+    }
+
+    /** Новое сообщение в беседе с гостем (от него или от игрока): счётчик, уведомление и звук — как у всех. */
+    public static void guestSays(Msg m) {
+        Room r = rooms.get(OsGuests.ROOM);
+        if (r == null) {
+            guest(null);
+            r = rooms.get(OsGuests.ROOM);
+            if (r == null) return;
+            r.msgs.removeIf(x -> x.id() >= m.id());
+            r.conv = new Conv(OsGuests.ROOM, ChatData.K_DM, "", 0, r.conv.members(), 0, r.msgs.isEmpty() ? null : r.msgs.get(r.msgs.size() - 1), 0);
+        }
+        push(new ChatNet.PushP(OsGuests.ROOM, m));
     }
 
     public static void page(ChatNet.PageP p) {
@@ -171,6 +214,8 @@ public final class ClientChat {
     }
 
     public static Person person(UUID id) {
+        var who = OsGuests.chatter();
+        if (who != null && who.id().equals(id)) return new Person(id, who.name(), who.online(), -1, 0);
         return people.get(id);
     }
 
@@ -184,7 +229,7 @@ public final class ClientChat {
     }
 
     public static String name(UUID id) {
-        Person p = people.get(id);
+        Person p = person(id);
         if (p != null) return p.name();
         if (id.equals(me()) && Minecraft.getInstance().player != null) return Minecraft.getInstance().player.getGameProfile().getName();
         return "?";
@@ -216,6 +261,7 @@ public final class ClientChat {
         List<UUID> out = new ArrayList<>();
         r.typing.entrySet().removeIf(e -> now - e.getValue() > 4000);
         out.addAll(r.typing.keySet());
+        if (r.conv.id() == OsGuests.ROOM && OsGuests.chatter() != null && OsGuests.chatter().typing()) out.add(OsGuests.chatter().id());
         return out;
     }
 
@@ -305,7 +351,27 @@ public final class ClientChat {
         send(new ChatNet.ParcelP(conv, to, slots));
     }
 
+    /** Всё, что относится к беседе с гостем аддона, до сервера не доходит. */
+    private static boolean guestOp(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        var who = OsGuests.chatter();
+        switch (p) {
+            case ChatNet.OpP o when o.conv() == OsGuests.ROOM && o.op() != ChatNet.OpP.SYNC -> {
+                if (who != null && o.op() == ChatNet.OpP.READ) who.read();
+                else if (who != null && o.op() == ChatNet.OpP.REACT) who.react(o.a(), o.b());
+            }
+            case ChatNet.SendP s when s.conv() == OsGuests.ROOM || who != null && who.id().equals(s.to()) -> {
+                if (who != null) who.said(s.kind(), s.text(), s.ints().stream().mapToInt(Integer::intValue).toArray(), s.strs().toArray(new String[0]));
+            }
+            case ChatNet.ParcelP c when c.conv() == OsGuests.ROOM || who != null && who.id().equals(c.to()) -> {}      // посылку везти некуда: вещи остаются у игрока
+            default -> {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private static void send(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        if (guestOp(p)) return;
         if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(p);
     }
 
@@ -358,6 +424,10 @@ public final class ClientChat {
         } else if (!global && mc.player != null) {
             mc.getToasts().addToast(new ChatToast(m.from(), title, body));
         } else return;
+        if (r.conv.id() == OsGuests.ROOM && OsGuests.chatter() != null) {
+            OsGuests.chatter().chime();
+            return;
+        }
         if (!global || mc.screen instanceof OsScreen) {
             mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), global ? 1.5F : 1.9F, global ? 0.25F : 0.45F));
         }

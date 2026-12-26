@@ -53,6 +53,11 @@ public final class AppData {
         public boolean system() {
             return SYSTEM.equals(from);
         }
+
+        /** Тема и текст — ключи перевода: письма системы и аддонов (у них старшая половина номера отправителя — ноль). */
+        public boolean keyed() {
+            return from.getMostSignificantBits() == 0;
+        }
     }
 
     // ================================================================== погода

@@ -117,7 +117,8 @@ public final class ClientApps {
         }
         for (AppData.Letter l : list) max = Math.max(max, l.id());
         mailSeen = max;
-        letters = List.copyOf(list);
+        fromServer = List.copyOf(list);
+        merge();
         mailSynced = true;
         if (result >= 0) {
             mailResult = result;
@@ -127,13 +128,36 @@ public final class ClientApps {
         mailVersion++;
     }
 
+    private static List<AppData.Letter> fromServer = List.of();
+
+    /** Письма с сервера и письма гостя аддона одним списком, новые — первые. */
+    private static void merge() {
+        var guest = com.retrotech.api.OsGuests.mail();
+        List<AppData.Letter> extra = guest == null ? List.of() : guest.letters();
+        if (extra.isEmpty()) {
+            letters = fromServer;
+            return;
+        }
+        List<AppData.Letter> all = new java.util.ArrayList<>(fromServer);
+        all.addAll(extra);
+        all.sort((a, b) -> Long.compare(b.time(), a.time()));
+        letters = List.copyOf(all);
+    }
+
+    /** Письма гостя поменялись; fresh — только что пришедшее (или null). */
+    public static void guestMail(AppData.Letter fresh) {
+        merge();
+        mailVersion++;
+        if (fresh != null) notifyApp("mail", fresh.fromName(), subject(fresh));
+    }
+
     public static String subject(AppData.Letter l) {
-        String s = l.system() ? OsDraw.tr(l.subject()) : l.subject();
+        String s = l.keyed() ? OsDraw.tr(l.subject()) : l.subject();
         return s.isEmpty() ? OsDraw.tr("os.retrotech.mail.no_subject") : s;
     }
 
     public static String body(AppData.Letter l) {
-        return l.system() ? OsDraw.tr(l.body()) : l.body();
+        return l.keyed() ? OsDraw.tr(l.body()) : l.body();
     }
 
     public static List<AppData.Letter> letters() {
@@ -169,6 +193,9 @@ public final class ClientApps {
     }
 
     public static void mailOp(long id, int op, int arg, boolean sent) {
+        var guest = com.retrotech.api.OsGuests.mail();
+        if (guest != null && (id < 0 || op == AppData.M_EMPTY_TRASH)) guest.op(id, op, arg);
+        if (id < 0) return;
         if (Minecraft.getInstance().getConnection() == null) return;
         PacketDistributor.sendToServer(new AppsNet.MailOpP(id, op, arg, sent));
     }
@@ -207,7 +234,7 @@ public final class ClientApps {
         bank = AppData.Bank.EMPTY;
         bankSynced = false;
         bankSeen = -1;
-        letters = List.of();
+        letters = fromServer = List.of();
         mailSynced = false;
         mailSeen = -1;
         sky = null;

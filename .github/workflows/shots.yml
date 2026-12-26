@@ -39,7 +39,7 @@ jobs:
         run: ./gradlew -Pshots build shotsJar -q --no-configuration-cache
       - name: Jars into the mods folder
         run: |
-          mkdir -p cash/run/mods && cp build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar build/tmp/shots/retrotech-shots.jar cash/run/mods/
+          mkdir -p cash/run/mods && cp build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar build/libs/retrotech-horror-*.jar build/tmp/shots/retrotech-shots.jar cash/run/mods/
           ls -la cash/run/mods; { echo "$OPTIONS"; echo 'lang:ru_ru'; } > cash/run/options.txt
           mkdir -p cash/run/config && printf 'earlyWindowWidth = 1280\nearlyWindowHeight = 720\n' > cash/run/config/fml.toml      # широкий экран, как у большинства
       - &screen
@@ -69,7 +69,7 @@ jobs:
           done
       - name: Print the jars
         run: |
-          for f in build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar; do
+          for f in build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar build/libs/retrotech-horror-*.jar; do
             echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"
             base64 -w 8000 "$f" | sed 's/^/JARDATA /'
           done
@@ -124,7 +124,7 @@ jobs:
           mkdir -p run run-friend1 run-friend2 && echo "eula=true" > run/eula.txt
           printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\ngenerate-structures=false\nspawn-monsters=false\nview-distance=4\n' > run/server.properties
           for i in 1 2; do { echo "$OPTIONS" | sed 's/maxFps:260/maxFps:40/'; echo 'lang:ru_ru'; } > run-friend$i/options.txt; done
-          ./gradlew -Pshots classes gamesClasses shotsClasses -q --no-configuration-cache
+          ./gradlew -Pshots classes gamesClasses horrorClasses shotsClasses -q --no-configuration-cache
           ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
           for i in $(seq 1 90); do sleep 4; grep -qE "Done \(|BUILD FAILED" server.log && break; done
           (timeout 1500 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runFriend1 --no-configuration-cache > friend1.log 2>&1 || echo "exit code $?") &

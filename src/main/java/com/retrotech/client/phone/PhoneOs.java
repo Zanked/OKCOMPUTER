@@ -181,6 +181,10 @@ final class PhoneOs {
         clicksOn = p.clicks;
         try {
             frame(g, mx, my, fx, fy, p);
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 900);
+            com.retrotech.api.OsGuests.draw(g, PhoneView.W, PhoneView.H, true);
+            g.pose().popPose();
         } finally {
             Glass.restore(glassWas);
             Theme.update();

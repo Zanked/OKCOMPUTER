@@ -813,7 +813,7 @@ public class ShotsMod {
             var phone = com.retrotech.client.os.Notifs.PHONE.all();
             LOG.info("SHOTS notifications: computer {}, phone {}", pc.size(), phone.size());
             if (pc.size() < 4 || !phone.isEmpty()) LOG.error("SHOTS FAILED notifications are shared");
-            phone.addAll(pc);
+            for (var n : pc) com.retrotech.client.os.Notifs.PHONE.add(n.icon, n.app, n.title, n.body, null);
         });
         wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         look("phone_lock", 1.6);

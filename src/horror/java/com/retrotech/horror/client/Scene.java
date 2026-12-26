@@ -317,7 +317,7 @@ final class Scene {
     }
 
     private static final float WINDOW = -4.588F;
-    private final Matrix4f base2 = new Matrix4f();
+    private final Matrix4f base2 = new Matrix4f(), flat = new Matrix4f();
     private float cx, cy, cz;
     private static final String[] LIMBS = {"m_head", "m_hat", "m_body", "m_legr", "m_legl", "m_armr", "m_arml"};
 
@@ -326,13 +326,12 @@ final class Scene {
         boolean lit = m.light > 0.01F && m.skin != null;
         if (m.skin != null) texture(id(m.skin));
         base2.set(base);
-        if (m.window) {                                           // он за стеклом: тот же вид, но уменьшен к глазу так, чтобы поместиться между рамой и картинкой двора
+        if (m.window) {                                           // он за стеклом: виден так же, но лежит в плоскости окна — между рамой и картинкой двора
             if (cz < WINDOW + 0.25F || room != House.KITCHEN && room != House.HALL) {
                 texture(id(COLOR));
                 return;
             }
-            float k = (cz - WINDOW) / (cz - (m.z - 0.35F));
-            base2.translate(cx, cy, cz).scale(k).translate(-cx, -cy, -cz);
+            base2.translate(cx, cy, cz).mul(flat.identity().m23(1 / (WINDOW - cz)).m33(0)).translate(-cx, -cy, -cz);
         }
         float l = lit ? m.light : 0.0005F;
         set("Glow", l, l * 0.93F, l * 0.84F, lit ? 2 : m.skin != null ? 2 : 1);

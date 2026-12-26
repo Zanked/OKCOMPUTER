@@ -99,7 +99,7 @@ final class Figure implements OsGuests.Photo {
                 if (!level.isLoaded(b)) break;
                 if (level.getBlockState(b).getCollisionShape(level, b).isEmpty() || !level.getBlockState(b.above()).getCollisionShape(level, b.above()).isEmpty() || !level.getBlockState(b.above(2)).getCollisionShape(level, b.above(2)).isEmpty()) continue;
                 Vec3 p = new Vec3(bx + 0.5, y + level.getBlockState(b).getCollisionShape(level, b).max(net.minecraft.core.Direction.Axis.Y), bz + 0.5);
-                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.0, 0)) && clear(p.add(0, 0.25, 0)) && alone(p, taken, fw, fh, edge)) return p;
+                if (clear(p.add(0, 1.7, 0)) && clear(p.add(0, 1.0, 0)) && clear(p.add(0, 0.25, 0)) && sides(p) && alone(p, taken, fw, fh, edge)) return p;
                 break;
             }
         }
@@ -125,6 +125,13 @@ final class Figure implements OsGuests.Photo {
             if (r[2] > r[0]) out.add(r);
         }
         return out;
+    }
+
+    /** Плечи и ноги с боков тоже ничем не закрыты: фигура рисуется поверх снимка целиком. */
+    private boolean sides(Vec3 p) {
+        Vec3 to = p.subtract(eye), side = new Vec3(-to.z, 0, to.x).normalize().scale(0.6);
+        for (int s = -1; s <= 1; s += 2) for (double y : new double[] {0.3, 1.0, 1.6}) if (!clear(p.add(side.x * s, y, side.z * s))) return false;
+        return true;
     }
 
     /** Фигура целиком в кадре и ни на кого не накладывается. */

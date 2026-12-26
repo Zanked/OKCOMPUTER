@@ -194,6 +194,8 @@ public final class ClientEvents {
         com.retrotech.client.chat.ClientChat.reset();
         com.retrotech.client.apps.ClientApps.reset();
         com.retrotech.client.phone.ClientCalls.reset();
+        com.retrotech.client.os.Notifs.PC.clear();                    // в другом мире — другие компьютер и телефон
+        com.retrotech.client.os.Notifs.PHONE.clear();
         com.retrotech.client.chat.Waypoint.clear();
         com.retrotech.client.jigsaw.JigNet.reset();
     }

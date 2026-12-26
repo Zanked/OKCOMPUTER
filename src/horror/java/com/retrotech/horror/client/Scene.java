@@ -131,6 +131,7 @@ final class Scene {
     private void shoot(GlLayer layer, int w, int h, float x, float y, float z, float yaw, float pitch, float roll, float fov, float now) {
         if (shader == null || vao == 0) return;
         time = now;
+        room = x > 10 ? House.LONG : x < -0.97F ? z > -4.55F ? House.KITCHEN : House.BEDROOM : House.HALL;
         in = layer.begin();
         open = layer;
         try {
@@ -140,7 +141,9 @@ final class Scene {
             base.set(view).scale(1, -1, 1);
             boolean tiles = y > 0.1F;
             if (tiles) {
+                GL11.glFrontFace(GL11.GL_CW);
                 all(true);
+                GL11.glFrontFace(GL11.GL_CCW);
                 RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
             }
             base.set(view);
@@ -154,7 +157,7 @@ final class Scene {
         depthWas = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         cullWas = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         RenderSystem.viewport(0, 0, w, h);
-        RenderSystem.disableCull();
+        RenderSystem.enableCull();                                // изнанку стен не рисуем: сквозь неё смотрят окна
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.depthMask(true);
@@ -169,6 +172,7 @@ final class Scene {
         shader.apply();
         BufferUploader.invalidate();
         GlStateManager._glBindVertexArray(vao);
+        GL11.glFrontFace(GL11.GL_CCW);
         bound = 0;
         group = -1;
     }
@@ -179,7 +183,8 @@ final class Scene {
         BufferUploader.invalidate();
         RenderSystem.depthMask(true);
         if (!depthWas) RenderSystem.disableDepthTest();
-        if (cullWas) RenderSystem.enableCull();
+        GL11.glFrontFace(GL11.GL_CCW);
+        if (!cullWas) RenderSystem.disableCull();
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         if (open != null) {                                       // картинка непрозрачная целиком
@@ -233,6 +238,14 @@ final class Scene {
         return Minecraft.getInstance().getTextureManager().getTexture(t).getId();
     }
 
+    /** Где камера: чего оттуда не видно, то и не рисуем. */
+    private int room;
+
+    private boolean hidden(House.Part p) {
+        if (p.away != (room == House.LONG)) return true;
+        return room == House.KITCHEN && p.group == House.BEDROOM || room == House.BEDROOM && p.group == House.KITCHEN;
+    }
+
     private void put(House.Part p, Matrix4f m) {
         if (shader.MODEL_VIEW_MATRIX != null) {
             shader.MODEL_VIEW_MATRIX.set(m);
@@ -256,7 +269,7 @@ final class Scene {
             }
             for (House.Part p : house.parts) {
                 boolean floor = p.name.endsWith("_floor");
-                if (!p.on || p.count == 0 || p.group == House.SKIN || floor != (pass == 0)) continue;
+                if (!p.on || p.count == 0 || p.group == House.SKIN || floor != (pass == 0) || hidden(p)) continue;
                 if (p.group == House.SCREEN) {
                     monitor(p);
                     continue;
@@ -299,7 +312,7 @@ final class Scene {
             case "ll4" -> l3;
             default -> OFF;
         };
-        if (p.name.startsWith("win_")) set("Glow", moon[0] * 0.55F * k + 0.02F, moon[1] * 0.55F * k + 0.02F, moon[2] * 0.55F * k + 0.02F, 1);
+        if (p.name.startsWith("win_")) set("Glow", moon[0] * 2.4F * k + 0.02F, moon[1] * 2.4F * k + 0.02F, moon[2] * 2.4F * k + 0.02F, 1);
         else if (p.name.equals("cam_led")) set("Glow", (time % 1.6F) < 0.8F ? k : 0.05F, 0, 0, 1);
         else if (p.group == House.VOID) set("Glow", 0, 0, 0, 1);
         else set("Glow", 0.02F + c[0] * 0.9F * k, 0.02F + c[1] * 0.9F * k, 0.02F + c[2] * 0.9F * k, 1);
@@ -321,7 +334,7 @@ final class Scene {
         if (!m.on) return;
         boolean lit = m.light > 0.01F && m.skin != null;
         if (m.skin != null) texture(id(m.skin));
-        float l = lit ? m.light : 0.012F;
+        float l = lit ? m.light : 0.0005F;
         set("Glow", l, l * 0.93F, l * 0.84F, lit ? 2 : m.skin != null ? 2 : 1);
         float swing = (float) Math.sin(m.walk * 4.2F) * 0.55F * Math.min(1, m.walk == 0 ? 0 : 1);
         for (String n : LIMBS) {

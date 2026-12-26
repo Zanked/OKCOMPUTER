@@ -455,6 +455,7 @@ final class Game implements OsProgram {
         key = false;
         seenAt.clear();
         found = 0;
+        stepsAt = 0;
         filmed = -1;
         x = 0;
         z = -0.75F;
@@ -619,7 +620,7 @@ final class Game implements OsProgram {
             else if (l == crt) k *= 0.88F + 0.12F * rnd.nextFloat();
             set(l.out, l.r * k, l.g * k, l.b * k);
         }
-        set(scene.moon, 0.42F * moon, 0.58F * moon, 0.95F * moon);
+        set(scene.moon, 0.085F * moon, 0.125F * moon, 0.215F * moon);
         if (!lock && view == 0 && !ending) move(dt);
         play();
         talk(dt);
@@ -1019,12 +1020,12 @@ final class Game implements OsProgram {
                 m.on = true;
                 m.skin = null;
                 m.x = 0;
-                m.z = -7.62F;
-                m.tilt = 0.12F;
-                m.yaw = t < 5 ? (float) Math.PI : (float) Math.PI * Math.max(0, 1 - (t - 5) / 0.16F);
+                m.z = t < 5 ? -7.62F : -1.42F;                     // стоял спиной в конце — и сразу у самой двери
+                m.tilt = t < 5 ? 0.12F : 0.42F;
+                m.yaw = t < 5 ? (float) Math.PI : 0;
                 if (at(1)) say("r2.eye", 3);
                 if (at(4.4F)) snd.one("swell", 0.4F, 1.4F);
-                if (at(5)) snd.one(tale.jumps ? "sting" : "creak1", tale.jumps ? 0.5F : 0.6F, 0.9F);
+                if (at(5)) snd.one(tale.jumps ? "sting" : "creak1", tale.jumps ? 0.7F : 0.6F, 0.9F);
                 if (t > 5.6F) {
                     burst = 0.5F;
                     snd.one("burst", 0.6F, 1);
@@ -1076,12 +1077,15 @@ final class Game implements OsProgram {
     /** 3. Найти, что изменилось. */
     private static final String[] ODD = {"face", "phone", "steps", "coat", "door"};
     private int found;
+    private float stepsAt;
 
     private void differences() {
         if (step == 0) {
             notice(0, stares("f1", -0.88F, 1.58F, -4.0F, 2.2F, 0.96F, 0.7F) || stares("f2", 0.88F, 1.58F, -3.1F, 2.2F, 0.96F, 0.7F) || stares("f3", 0.88F, 1.58F, -6.7F, 2.2F, 0.96F, 0.7F));
             notice(1, stares("ph", 0.62F, 0.6F, -1.4F, 2.2F, 0.94F, 0.7F));
-            notice(2, pitch < -0.45F && z < -1.2F && stares("st", x, 0, z - 0.9F, 2.6F, 0.80F, 0.7F));
+            float down = pitch < -0.35F ? 1.5F / (float) Math.tan(-pitch) : 99, hx = x - (float) Math.sin(yaw) * down, hz = z - (float) Math.cos(yaw) * down;      // куда на полу он смотрит
+            if (down > 4 || Math.abs(hx) > 0.45F || hz > -0.8F || hz < -7.2F) stepsAt = total;
+            notice(2, total - stepsAt > 0.8F);
             notice(3, stares("co", -0.85F, 1.45F, -0.55F, 2.2F, 0.94F, 0.7F));
             notice(4, stares("dr", 0, 1.2F, -7.95F, 4.5F, 0.97F, 0.8F));
             if (Integer.bitCount(found) == ODD.length && line == null && lines.isEmpty()) {
@@ -1527,9 +1531,9 @@ final class Game implements OsProgram {
         ResourceLocation was = scene.screen;
         scene.screen = null;
         float moonWas = scene.moon[1];
-        for (int i = 0; i < 3; i++) scene.moon[i] *= 2.4F;
+        for (int i = 0; i < 3; i++) scene.moon[i] *= 6;
         scene.film(4.5F, 2.22F, -3.0F, 0.80F, -0.50F, 78, total);
-        for (int i = 0; i < 3; i++) scene.moon[i] /= 2.4F;
+        for (int i = 0; i < 3; i++) scene.moon[i] /= 6;
         scene.screen = was;
         house.show(false, "key2");
         m.on = me.on = false;

@@ -20,6 +20,8 @@ final class House {
         /** Рисуется ли сейчас; поворот вокруг вертикали. */
         boolean on = true;
         float turn;
+        /** Длинный коридор стоит отдельно от дома. */
+        boolean away;
 
         Part(String name, int group, int first, int count, float x, float y, float z) {
             this.name = name;
@@ -54,6 +56,7 @@ final class House {
                 for (int k = 0; k < count * 5; k++) d[at + k] = in.readFloat();
                 Part p = new Part(new String(name, java.nio.charset.StandardCharsets.UTF_8), group, at / 5, count, x, y, z);
                 if (group == SCREEN) whole(d, at, count);
+                p.away = count > 0 && x + d[at] > 10;
                 at += count * 5;
                 parts.add(p);
                 byName.put(p.name, p);

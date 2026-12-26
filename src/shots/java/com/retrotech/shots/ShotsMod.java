@@ -3302,7 +3302,7 @@ public class ShotsMod {
         try {
             if (!(mc.screen instanceof OsScreen s)) return null;
             Object p = get(s, "program");
-            return p == null ? null : get(p, "game");
+            return p == null || p.getClass().getName().startsWith(HP) ? null : get(p, "game");
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }

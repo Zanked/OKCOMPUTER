@@ -3359,7 +3359,7 @@ public class ShotsMod {
         double[] was = {0, 0, 0};
         until("walk to " + x + " " + z, () -> {
             double d = Math.hypot(x - num("x"), z - num("z"));
-            if (d < 0.18 || d > 10 || hmenu()) return true;               // дальше десяти метров — игра уже перенесла в другой коридор
+            if (d < 0.18 || d > 10 || hmenu() || (boolean) field(dark(), "lock")) return true;               // дальше десяти метров — игра уже перенесла в другой коридор
             face(x, 1.4, z);
             if (was[0] == 0) {
                 was[0] = 1;
@@ -3744,6 +3744,10 @@ public class ShotsMod {
                 p.setItemInHand(InteractionHand.MAIN_HAND, e.getItem().copy());
                 e.discard();
             }
+            if (p.getInventory().getItem(1).is(stack("retrotech_horror:disc").getItem())) {     // в творческом первый диск остаётся в руке, вынутый — рядом
+                p.setItemInHand(InteractionHand.MAIN_HAND, p.getInventory().getItem(1).copy());
+                p.getInventory().setItem(1, ItemStack.EMPTY);
+            }
             LOG.info("SHOTS disc after the game: {} {}", p.getMainHandItem(), p.getMainHandItem().getComponents().stream().map(String::valueOf).filter(x -> x.contains("horror")).toList());
         });
         wait(1, () -> shot("h_signed"));
@@ -3752,6 +3756,7 @@ public class ShotsMod {
             p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech:phone"));
             lv.setDayTime(15500);
         });
+        step("no surprises", () -> put(tale(), "wait", 1000000));
         for (int c = 0; c < 4; c++) {
             int k = c;
             wait(1.5, () -> {
@@ -3769,6 +3774,8 @@ public class ShotsMod {
         openPhone();
         step("phone static", () -> quiet(haunt(), "hiss", 1500));
         wait(0.2, () -> shot("h_phone_hiss"));
+        step("home", () -> quiet(phone(), "goHome"));
+        wait(1, () -> {});
         step("install", () -> put(quiet(phone(), "prefs"), "installed", new java.util.ArrayList<>(List.of("a:msgs"))));
         step("phone chat", () -> quiet(phone(), "openById", "a:msgs", 52, 70, 20, 20));
         wait(1.5, () -> shot("h_phone_list"));
@@ -3776,7 +3783,11 @@ public class ShotsMod {
         wait(1.5, () -> shot("h_phone_chat"));
         step("away", () -> mc.setScreen(null));
         // ---- фото
-        server("camera", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech:camera_sakura")));
+        server("camera", (lv, p) -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech:camera_sakura"));
+            p.teleportTo(lv, p.getX() + 0.5, lv.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ() + 60), p.getZ() + 60, 0, 4);
+            for (int i = 0; i < 9; i++) lv.setBlock(p.blockPosition().offset(-4 + i, i % 3, -9), Blocks.CHERRY_LEAVES.defaultBlockState(), 2);
+        });
         step("he will be there", () -> flag("Figure", "always", true));
         for (int i = 0; i < 4; i++) {
             int k = i;

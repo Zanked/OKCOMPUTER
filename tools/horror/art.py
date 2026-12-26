@@ -37,16 +37,16 @@ for n in('disc','disc_signed'):
 import sc
 subprocess.run(['gcc','-O3','-march=native','-ffast-math','-fopenmp',HERE+'/pt.c','-o',sc.PT,'-lm'],check=True)
 q=int(sys.argv[1]) if len(sys.argv)>1 else 200
-def night(who):
-    s=sc.house();u=[i for i,l in enumerate(s.L) if l.split()[3]=='2.0420']
+def night(who,off=0):
+    s=sc.house();s.L=[l.replace('5.2000 3.3000 1.3000','0.0000 0.0000 0.0000') for l in s.L] if off else s.L;u=[i for i,l in enumerate(s.L) if l.split()[3]=='2.0420']
     assert len(u)==4,len(u)
     if not who:s.L=[l for i,l in enumerate(s.L) if i not in u]
     # чуть дальше от дома и выше небо: слева сверху место под меню
     s.cam=(1.9,1.35,12.6,.14,.125,1.06);return sc.post(s.go(q,480,320),1.6,(.035,7,(.012,.018,.032)))
-a=night(0);b=night(1);a.save(GUI+'/menu.png')
+a=night(0);b=night(1);n=night(0,1);a.save(GUI+'/menu.png')
 pa,pb=np.asarray(a).astype(int),np.asarray(b).astype(int);df=np.abs(pa-pb).max(2)
 lum=pa.max(2);ys,xs=np.where(lum>200);x0,x1,y0,y1=xs.min()-1,xs.max()+2,ys.min()-1,ys.max()+2;print('окно',x0,y0,x1,y1)
-o=np.zeros((320,480,4),np.uint8);o[y0:y1,x0:x1,:3]=pb[y0:y1,x0:x1];o[y0:y1,x0:x1,3]=255;Image.fromarray(o).save(GUI+'/menu_who.png')
+o=np.zeros((320,480,4),np.uint8);o[y0:y1,x0:x1,:3]=pb[y0:y1,x0:x1];o[y0:y1,x0:x1,3]=255;Image.fromarray(o).save(GUI+'/menu_who.png');o[y0-14:y1+14,x0-14:x1+14,:3]=np.asarray(n)[y0-14:y1+14,x0-14:x1+14];o[y0-14:y1+14,x0-14:x1+14,3]=255;Image.fromarray(o).save(GUI+'/menu_off.png')
 # ---------------------------------------------------------------- лист: обложка, значок, белый символ
 sh=Image.new('RGBA',(256,256));cx,cy=(x0+x1)//2,(y0+y1)//2
 cov=b.crop((cx-99,cy-46,cx+99,cy+86)).resize((132,88),Image.LANCZOS);sh.paste(cov,(0,0))
@@ -74,5 +74,5 @@ o=np.stack([sm,sm*.98,sm*.92,np.clip(sm*4,0,255)],2);Image.fromarray(o.clip(0,25
 s=Image.new('RGBA',(64,64));p=s.load()
 for y in range(8,16):
     for x in range(8,16):
-        k=.62+.05*((x*7+y*13)%5)-.02*(y-8);p[x,y]=tuple(int(c*k) for c in(196,160,136))+(255,) if y>8 and not(y==9 and x in(8,15)) else (30,24,22,255)
+        k=.86-.025*(y-10)+.015*((x*7+y*13)%3);p[x,y]=tuple(int(c*k) for c in(196,160,136))+(255,) if y>9 and not(y==10 and x in(8,15)) else (30,24,22,255)
 s.save(GUI+'/noface.png')

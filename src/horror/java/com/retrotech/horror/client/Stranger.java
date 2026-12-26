@@ -119,7 +119,8 @@ final class Stranger implements OsGuests.Chatter {
         queue.add(new Next(26 + Math.min(80, text.length() * 2) + rnd.nextInt(20), ChatData.TEXT, text, new int[0], new String[0]));
     }
 
-    private void type(String key, Object... args) {
+    /** Реплика из файла переводов. */
+    private void line(String key, Object... args) {
         type(Game.tr(key, args));
     }
 
@@ -149,25 +150,25 @@ final class Stranger implements OsGuests.Chatter {
         pauseLeft = 10;
         switch (n) {
             case 2 -> {
-                type("chat.2.0");
+                line("chat.2.0");
                 queue.add(new Next(50, ChatData.COORDS, Game.tr("chat.2.here"), new int[] {p.getBlockX(), p.getBlockY(), p.getBlockZ()}, new String[] {p.level().dimension().location().toString()}));
-                type("chat.2.1");
+                line("chat.2.1");
             }
             case 3 -> {
                 String h = held();
-                if (h.isEmpty()) type("chat.3.empty");
-                else type("chat.3.0", h);
-                type("chat.3.1");
+                if (h.isEmpty()) line("chat.3.empty");
+                else line("chat.3.0", h);
+                line("chat.3.1");
             }
             case 5 -> {
                 Say mine = null;
                 for (Say s : t.chat) if (s.mine && s.kind == ChatData.TEXT) mine = s;
-                type("chat.5.0");
+                line("chat.5.0");
                 if (mine != null) type(mine.text);
-                type("chat.5.1");
+                line("chat.5.1");
             }
             default -> {
-                for (int i = 0; has("chat." + n + "." + i); i++) type("chat." + n + "." + i, clock());
+                for (int i = 0; has("chat." + n + "." + i); i++) line("chat." + n + "." + i, clock());
             }
         }
         return true;
@@ -178,7 +179,7 @@ final class Stranger implements OsGuests.Chatter {
         if (busy()) return;
         pauseLeft = 160 + rnd.nextInt(300);
         int n = Math.min(2, Tale.get().photos - 1);
-        type("chat.photo." + Math.max(0, n));
+        line("chat.photo." + Math.max(0, n));
     }
 
     @Override
@@ -189,11 +190,11 @@ final class Stranger implements OsGuests.Chatter {
         pauseLeft = 24 + rnd.nextInt(40);
         String s = text.toLowerCase(Locale.ROOT);
         if (kind != ChatData.TEXT) {
-            type("re.other");
+            line("re.other");
             return;
         }
         if (any(s, "отстань", "хватит", "уйди", "уходи", "прекрати", "перестань", "не пиши", "отвали", "stop", "leave me", "go away", "enough")) {
-            type("re.stop");                                          // просили — значит, просили
+            line("re.stop");                                          // просили — значит, просили
             t.wait = Math.max(t.wait, 48000);
         } else if (any(s, "кто ты", "ты кто", "кто это", "who are", "who is", "who r")) pick("re.who", 3);
         else if (any(s, "где ты", "ты где", "where are", "where r")) pick("re.where", 3);
@@ -201,7 +202,7 @@ final class Stranger implements OsGuests.Chatter {
         else if (any(s, "привет", "здрав", "хай", "hello", "hi ", "hey") || s.equals("hi") || s.equals("ку")) pick("re.hi", 2);
         else if (any(s, "страш", "боюсь", "жутк", "scar", "afraid", "creepy")) pick("re.fear", 2);
         else if (any(s, "хах", "ахах", "лол", "lol", "haha", "xd", "ахп")) pick("re.laugh", 2);
-        else if (any(s, "выключ", "turn it off", "turn off", "удал", "delete")) type("re.off");
+        else if (any(s, "выключ", "turn it off", "turn off", "удал", "delete")) line("re.off");
         else if (s.endsWith("?")) pick("re.ask", 3);
         else {
             int r = rnd.nextInt(5);
@@ -213,7 +214,7 @@ final class Stranger implements OsGuests.Chatter {
     }
 
     private void pick(String key, int n) {
-        type(key + "." + rnd.nextInt(n), clock());
+        line(key + "." + rnd.nextInt(n), clock());
     }
 
     private static boolean any(String s, String... keys) {

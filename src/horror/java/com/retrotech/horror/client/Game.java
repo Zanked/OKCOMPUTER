@@ -35,7 +35,7 @@ final class Game implements OsProgram {
 
     static final int RUNS = 7;
     private static final int W = OsDraw.W, H = OsDraw.H;
-    private static final ResourceLocation MENU = HorrorMod.id("textures/gui/menu.png"), WHO = HorrorMod.id("textures/gui/menu_who.png"), EYE = HorrorMod.id("textures/gui/eye.png"), NOISE = HorrorMod.id("textures/gui/noise.png");
+    private static final ResourceLocation MENU = HorrorMod.id("textures/gui/menu.png"), WHO = HorrorMod.id("textures/gui/menu_who.png"), OFF = HorrorMod.id("textures/gui/menu_off.png"), EYE = HorrorMod.id("textures/gui/eye.png"), NOISE = HorrorMod.id("textures/gui/noise.png");
     private static final float EYES = 1.5F, BODY = 0.22F, FOV = 62;
 
     private final Minecraft mc = Minecraft.getInstance();
@@ -141,7 +141,7 @@ final class Game implements OsProgram {
         snd.master = tale.volume;
         var tm = mc.getTextureManager();
         var pool = Util.backgroundExecutor();
-        pictures = CompletableFuture.allOf(tm.preload(Scene.COLOR, pool), tm.preload(Scene.LIGHT, pool), tm.preload(MENU, pool), tm.preload(WHO, pool));
+        pictures = CompletableFuture.allOf(tm.preload(Scene.COLOR, pool), tm.preload(Scene.LIGHT, pool), tm.preload(MENU, pool), tm.preload(WHO, pool), tm.preload(OFF, pool));
         reading = CompletableFuture.supplyAsync(() -> {
             try (InputStream in = mc.getResourceManager().open(HorrorMod.id("house/house.bin"))) {
                 return new House(in);
@@ -283,6 +283,7 @@ final class Game implements OsProgram {
         OsDraw.image(g, MENU, 0, 0, W, H);
         // в окне кто-то есть — с третьего запуска и не всё время
         float who = tale.done ? 0 : tale.run >= 2 ? 1 : 0;
+        if (tale.done) OsDraw.image(g, OFF, 0, 0, W, H);
         if (who > 0 && menuT % 23 > 4 + tale.run % 3) OsDraw.image(g, WHO, 0, 0, W, H);
         if (rnd.nextFloat() < 0.012F) burst = Math.max(burst, 0.10F);
         noise(g, 0.05F + burst);

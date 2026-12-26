@@ -271,7 +271,7 @@ def main():
         g=f['q']['glow'] or PART[f['q']['p']]['grp'] in('void','glow','screen');big=max(f['w'],f['h'])
         f['tw'],f['th']=(1,1) if g and PART[f['q']['p']]['grp']=='glow' else (max(1,math.ceil(f['w']*RL-1e-6)),max(1,math.ceil(f['h']*RL-1e-6)));f['g']=g
     pad=1;keep.sort(key=lambda f:(-f['th'],-f['tw']));
-    for size in((512,512),(768,512),(640,640),(768,640),(768,768),(896,768),(896,896),(1024,1024)):
+    for size in((512,512),(768,512),(640,640),(768,640),(784,640),(768,768),(896,768),(896,896),(1024,1024)):
         x=y=row=0;ok=True
         for f in keep:
             w,h=f['tw']+2*pad,f['th']+2*pad
@@ -299,7 +299,7 @@ def main():
         smp=q['alb'] if q['alb'] is not None else float(np.mean(q['tex'](np.full((3,3),.21),np.linspace(.1,.4,9).reshape(3,3),.5,.5,1)))
         dyn=0 if not pr['dyn'] or q['e']>0 else pr['i'];bx.append([*q['c'],*q['h'],*q['r'][:,0],*q['r'][:,1],*q['r'][:,2],min(.8,smp),q['e'],dyn,q['set'],0])
     with open('/tmp/bake.in','wb') as o:o.write(struct.pack('<4i',len(bx),len(pts),spp,0));o.write(np.array(bx,'<f4').tobytes());o.write(pts.astype('<f4').tobytes())
-    subprocess.run(['gcc','-O3','-march=native','-ffast-math','-fopenmp',HERE+'/bake.c','-o','/tmp/bake','-lm'],check=True);subprocess.run(['/tmp/bake','/tmp/bake.in','/tmp/bake.out'],check=True)
+    subprocess.run(['gcc','-O3','-march=native','-ffast-math','-fopenmp',HERE+'/bake.c','-o','/tmp/bake','-lm'],check=True);'reuse' in sys.argv or subprocess.run(['/tmp/bake','/tmp/bake.in','/tmp/bake.out'],check=True)
     E=np.fromfile('/tmp/bake.out','<f4').reshape(-1,4);L=np.zeros((LH,LW,4));i=0
     for (ys,xs) in at:L[ys,xs]=E[i:i+len(ys)];i+=len(ys)
     np.save('/tmp/light.npy',L)

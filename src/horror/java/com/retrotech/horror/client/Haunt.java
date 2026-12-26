@@ -170,12 +170,12 @@ final class Haunt implements OsGuests.Overlay {
         java.util.Map<Integer, Integer> n = new java.util.HashMap<>();
         for (int y = 11; y < 16; y++) for (int x = 8; x < 16; x++) if ((img.getPixelRGBA(x, y) >>> 24) > 200) n.merge(img.getPixelRGBA(x, y), 1, Integer::sum);
         int skin = n.entrySet().stream().max(java.util.Map.Entry.comparingByValue()).map(java.util.Map.Entry::getKey).orElse(0xFF7A92B8);
-        for (int y = 8; y < 16; y++) for (int x = 8; x < 16; x++) {
-            float k = 0.62F + 0.05F * ((x * 7 + y * 13) % 5) - 0.02F * (y - 8);
+        for (int y = 10; y < 16; y++) for (int x = 8; x < 16; x++) {       // волосы сверху остаются — видно, чьё это лицо
+            if (y == 10 && (x == 8 || x == 15)) continue;
+            float k = 0.86F - 0.025F * (y - 10) + (x == 8 || x == 15 ? -0.06F : 0) + (x * 7 + y * 13) % 3 * 0.015F;
             int r = (int) ((skin & 255) * k), gr = (int) ((skin >> 8 & 255) * k), b = (int) ((skin >> 16 & 255) * k);
-            boolean hair = y == 8 || y == 9 && (x == 8 || x == 15);
-            if (!hair) img.setPixelRGBA(x, y, 0xFF000000 | b << 16 | gr << 8 | r);
-            img.setPixelRGBA(x + 32, y, y < 9 ? img.getPixelRGBA(x + 32, y) : 0);
+            img.setPixelRGBA(x, y, 0xFF000000 | b << 16 | gr << 8 | r);
+            img.setPixelRGBA(x + 32, y, 0);
         }
     }
 }

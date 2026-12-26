@@ -466,6 +466,7 @@ final class Game implements OsProgram {
             p.turn = 0;
             p.scale = 1;
         }
+        house.part("key2").z = -4.2F;                             // на экране — ровно между игроком и тем, кто сзади
         house.part("win_kit").x = -2.45F;
         house.part("win_kit").z = -4.6F;
         house.part("chair2").x = -2.05F;
@@ -1260,7 +1261,7 @@ final class Game implements OsProgram {
                     snd.one("swell", 0.4F, 0.8F);
                 }
                 hint = "r5.h2";
-                if (t > 2 && once("key")) spot("key2", "feel", 2.0F, 0.1F, -3.1F, 0.55F, () -> {
+                if (t > 2 && once("key")) spot("key2", "feel", 2.0F, 0.1F, -4.2F, 0.5F, () -> {
                     snd.one("key", 0.9F, 1);
                     drop("key2");
                     burst = 0.5F;

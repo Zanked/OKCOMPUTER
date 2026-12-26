@@ -3359,7 +3359,7 @@ public class ShotsMod {
         double[] was = {0, 0, 0};
         until("walk to " + x + " " + z, () -> {
             double d = Math.hypot(x - num("x"), z - num("z"));
-            if (d < 0.18 || hmenu()) return true;
+            if (d < 0.18 || d > 10 || hmenu()) return true;               // дальше десяти метров — игра уже перенесла в другой коридор
             face(x, 1.4, z);
             if (was[0] == 0) {
                 was[0] = 1;
@@ -3626,8 +3626,8 @@ public class ShotsMod {
         step("speed", () -> speed("horror_monitor"));
         until("measured", () -> measured, 60, () -> {});
         wait(1.4, () -> shot("h5_monitor2"));
-        walk(2.3, -4.0);
-        lookAt(2.0, 0.0, -3.1);
+        walk(2.6, -4.5);
+        lookAt(2.0, 0.0, -4.2);
         wait(0.4, () -> shot("h5_floor"));
         touch("key2");
         reach(3, 4);

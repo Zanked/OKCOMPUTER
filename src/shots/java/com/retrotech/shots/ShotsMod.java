@@ -115,6 +115,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("horror".equals(only)) {                                  // короткая проверка: хоррор-аддон — игра от начала до конца и всё, что вокруг неё
+            horror();
+            finish();
+            return;
+        }
         if ("texts".equals(only)) {                                   // короткая проверка: стол, значок диска, уведомления, подписи
             tidy();
             finish();
@@ -3333,6 +3338,484 @@ public class ShotsMod {
         if (k < 0) return;
         pressedAt = System.nanoTime();
         key(new int[] {GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_X, GLFW.GLFW_KEY_C}[k]);
+    }
+
+    // ------------------------------------------------------------------ хоррор-аддон: бот ходит по дому, как игрок
+    private static final String HP = "com.retrotech.horror.client.";
+    /** Ось z, до которой надо дойти, и поворот к ней — всё через те же клавиши и мышь. */
+    private Object dark() { return field(os(), "program"); }
+
+    private int hstep() { return (int) field(dark(), "step"); }
+
+    private float num(String n) { return ((Number) field(dark(), n)).floatValue(); }
+
+    private void face(double x, double y, double z) {
+        double dx = x - num("x"), dy = y - 1.5, dz = z - num("z");
+        put(dark(), "yaw", (float) Math.atan2(-dx, -dz));
+        put(dark(), "pitch", (float) Math.atan2(dy, Math.hypot(dx, dz)));
+    }
+
+    private void walk(double x, double z) {
+        double[] was = {0, 0, 0};
+        until("walk to " + x + " " + z, () -> {
+            double d = Math.hypot(x - num("x"), z - num("z"));
+            if (d < 0.18 || hmenu()) return true;
+            face(x, 1.4, z);
+            if (was[0] == 0) {
+                was[0] = 1;
+                os().keyPressed(GLFW.GLFW_KEY_W, 0, 0);
+            }
+            return false;
+        }, 40, () -> os().keyReleased(GLFW.GLFW_KEY_W, 0, 0));
+    }
+
+    private boolean hmenu() { return String.valueOf(field(dark(), "mode")).equals("MENU"); }
+
+    private void lookAt(double x, double y, double z) { step("look", () -> face(x, y, z)); }
+
+    /** Повернуться к предмету или двери и нажать E; подпись должна появиться сама. */
+    private void touch(String id) {
+        double[] at = new double[3];
+        step("turn to " + id, () -> {
+            for (Object sp : (List<?>) field(dark(), "spots")) if (field(sp, "id").equals(id)) {
+                for (int i = 0; i < 3; i++) at[i] = ((Number) field(sp, new String[] {"x", "y", "z"}[i])).doubleValue();
+                return;
+            }
+            Object d = ((java.util.Map<?, ?>) field(dark(), "doors")).get(id);
+            if (d == null) throw new IllegalStateException("nothing called " + id + " here");
+            at[0] = ((Number) quiet(d, "mx")).doubleValue();
+            at[1] = 1.15;
+            at[2] = ((Number) quiet(d, "mz")).doubleValue();
+        });
+        step("face " + id, () -> face(at[0], at[1], at[2]));
+        wait(0.25, () -> {
+            Object aim = field(dark(), "aim");
+            String got = aim == null ? "nothing" : (String) field(aim, "id");
+            if (!got.equals(id)) LOG.error("SHOTS FAILED aimed at {} instead of {} from {} {}", got, id, num("x"), num("z"));
+            os().keyPressed(GLFW.GLFW_KEY_E, 0, 0);
+            os().keyReleased(GLFW.GLFW_KEY_E, 0, 0);
+        });
+        wait(0.2, () -> {});
+    }
+
+    private void reach(int n, double max) { until("horror step " + n, () -> hmenu() || hstep() >= n, max, () -> LOG.info("SHOTS horror run {} step {}", field(dark(), "run"), hstep())); }
+
+    private void night(int n) {
+        step("night " + (n + 1), () -> {
+            if (!hmenu()) throw new IllegalStateException("not in the menu");
+            put(dark(), "menuAt", 0);
+            os().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            os().keyReleased(GLFW.GLFW_KEY_ENTER, 0, 0);
+            LOG.info("SHOTS horror night {} starts, saved run {}", field(dark(), "run"), field(field(dark(), "tale"), "run"));
+            if ((int) field(dark(), "run") != n) LOG.error("SHOTS FAILED wrong night {}", field(dark(), "run"));
+        });
+    }
+
+    private void slept(int n) { until("night " + (n + 1) + " is over", this::hmenu, 60, () -> LOG.info("SHOTS horror night {} is over", n)); }
+
+    private Object haunt() {
+        try {
+            Field f = Class.forName(HP + "HorrorClient").getDeclaredField("HAUNT");
+            f.setAccessible(true);
+            return f.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private Object tale() {
+        try {
+            Method m = Class.forName(HP + "Tale").getDeclaredMethod("get");
+            m.setAccessible(true);
+            return m.invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void flag(String cls, String name, boolean v) {
+        try {
+            Field f = Class.forName(HP + cls).getDeclaredField(name);
+            f.setAccessible(true);
+            f.setBoolean(null, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static ItemStack stack(String id) { return new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(id))); }
+
+    private void horror() {
+        step("test mode", () -> flag("Game", "testing", true));
+        server("disc", (lv, p) -> {
+            com.retrotech.block.ComputerBlock.ejectDisc(lv, pos, p);
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech_horror:disc"));
+            // сундуки: диск должен попадаться, но не в каждом
+            var table = lv.getServer().reloadableRegistries().getLootTable(net.minecraft.world.level.storage.loot.BuiltInLootTables.ABANDONED_MINESHAFT);
+            int found = 0;
+            for (int i = 0; i < 400; i++) {
+                var par = new net.minecraft.world.level.storage.loot.LootParams.Builder(lv).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, p.position()).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+                for (ItemStack st : table.getRandomItems(par)) if (st.is(stack("retrotech_horror:disc").getItem())) found++;
+            }
+            LOG.info("SHOTS discs in 400 mineshaft chests: {}", found);
+            if (found < 60 || found > 200) LOG.error("SHOTS FAILED disc is too rare or too common");
+        });
+        wait(1.2, () -> shot("h_hand"));
+        step("insert", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(1.5, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> shot("h_card"));
+        step("start", () -> {
+            jerks();
+            if (dark() == null) key(GLFW.GLFW_KEY_ENTER);
+        });
+        until("house is loaded", () -> dark() != null && field(dark(), "scene") != null, 20, () -> {});
+        wait(2, () -> shot("h_menu"));
+        step("jerks", () -> jerks("start horror"));
+        step("exit once", () -> {
+            put(dark(), "menuAt", 2);
+            os().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            os().keyReleased(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        wait(0.6, () -> shot("h_exit"));
+        step("settings", () -> {
+            put(dark(), "menuAt", 1);
+            os().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+            os().keyReleased(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        wait(0.6, () -> shot("h_settings"));
+        step("back", () -> key(GLFW.GLFW_KEY_ESCAPE));
+        // ---- 1
+        night(0);
+        wait(3, () -> shot("h1_start"));
+        step("speed", () -> speed("horror_hall"));
+        until("measured", () -> measured, 60, () -> {});
+        walk(0, -1.9);
+        walk(-1.7, -1.9);
+        lookAt(-3.6, 1.0, -3.0);
+        wait(0.3, () -> shot("h1_kitchen"));
+        step("speed", () -> speed("horror_kitchen"));
+        until("measured", () -> measured, 60, () -> {});
+        touch("sw_kit");
+        wait(0.3, () -> shot("h1_kitchen_dark"));
+        walk(0, -1.9);
+        walk(0, -4.9);
+        walk(2.0, -4.9);
+        lookAt(3.1, 1.0, -6.0);
+        wait(0.3, () -> shot("h1_study"));
+        touch("sw_study");
+        reach(1, 5);
+        walk(0, -4.9);
+        walk(0, -1.1);
+        touch("sw_hall");
+        reach(2, 5);
+        lookAt(0, 1.4, -8);
+        wait(0.4, () -> shot("h1_dark"));
+        walk(0, -3.7);
+        reach(3, 20);
+        lookAt(-1, 1.2, -1.9);
+        wait(0.7, () -> shot("h1_again"));
+        walk(0, -1.9);
+        walk(-1.5, -1.9);
+        wait(1, () -> shot("h1_chair"));
+        walk(0, -1.9);
+        walk(0, -6.3);
+        touch("d_bed");
+        wait(1, () -> {});
+        walk(-1.9, -6.3);
+        lookAt(-3.9, 0.7, -7);
+        wait(0.4, () -> shot("h1_bed"));
+        touch("bed");
+        slept(0);
+        // ---- 2
+        night(1);
+        wait(4.2, () -> shot("h2_ring"));
+        walk(0.1, -1.7);
+        lookAt(0.7, 0.8, -1.6);
+        wait(0.4, () -> shot("h2_phone"));
+        touch("phone");
+        wait(7.2, () -> shot("h2_voice"));
+        reach(2, 20);
+        wait(3.2, () -> {});
+        walk(0.05, -0.9);
+        touch("front");
+        reach(3, 5);
+        wait(3, () -> shot("h2_eye"));
+        until("he turned", () -> num("t") > 5.3 || hstep() > 3, 20, () -> shot("h2_eye_turned"));
+        reach(4, 10);
+        wait(1, () -> shot("h2_dark"));
+        walk(0.1, -1.7);
+        touch("phone");
+        reach(6, 20);
+        lookAt(-0.9, 1.2, -6.3);
+        wait(0.6, () -> shot("h2_bedroom"));
+        walk(0, -6.3);
+        walk(-1.9, -6.3);
+        touch("bed");
+        slept(1);
+        // ---- 3
+        night(2);
+        wait(3.4, () -> shot("h3_start"));
+        walk(0, -1.1);
+        lookAt(-0.85, 1.45, -0.55);
+        wait(4.5, () -> shot("h3_coat"));
+        lookAt(0.62, 0.6, -1.4);
+        wait(4.5, () -> shot("h3_phone"));
+        lookAt(0.05, 0, -2.0);
+        wait(4.5, () -> shot("h3_steps"));
+        walk(0, -3.4);
+        lookAt(-0.88, 1.58, -4.0);
+        wait(3.5, () -> shot("h3_face"));
+        lookAt(0, 1.2, -7.95);
+        wait(2, () -> shot("h3_door"));
+        walk(0, -4.6);
+        lookAt(0, 1.2, -7.95);
+        reach(1, 20);
+        wait(4.5, () -> shot("h3_open"));
+        walk(0, -7.55);
+        slept(2);
+        // ---- 4
+        night(3);
+        wait(3, () -> shot("h4_start"));
+        walk(0, -1.9);
+        walk(-1.6, -1.9);
+        lookAt(-2.6, 1.0, -4.6);
+        wait(0.6, () -> shot("h4_man"));
+        lookAt(-2.35, 1.5, -4.6);
+        reach(1, 6);
+        wait(0.5, () -> shot("h4_man2"));
+        lookAt(-5, 1.2, -1);
+        wait(2.5, () -> lookAtNow(-2.35, 1.5, -4.6));
+        wait(0.4, () -> shot("h4_empty"));
+        walk(-1.6, -2.4);
+        lookAt(-2.68, 0.8, -2.5);
+        wait(0.4, () -> shot("h4_key"));
+        touch("key");
+        reach(2, 4);
+        walk(-1.5, -3.6);
+        walk(-3.0, -3.65);
+        lookAt(-4.5, 1.0, -3.9);
+        wait(0.3, () -> shot("h4_fridge"));
+        touch("fridge");
+        wait(2.6, () -> lookAtNow(-1, 1.4, -2.2));
+        until("he is here", () -> hstep() >= 4, 10, () -> {});
+        wait(0.12, () -> shot("h4_jump"));
+        reach(5, 10);
+        walk(-1.5, -3.6);
+        walk(-1.5, -1.9);
+        walk(0, -1.9);
+        walk(0, -0.95);
+        touch("front");
+        reach(6, 5);
+        wait(1.5, () -> shot("h4_locked"));
+        until("in the dark", () -> hmenu() || num("t") > 13, 20, () -> shot("h4_inside"));
+        slept(3);
+        // ---- 5
+        night(4);
+        walk(0, -4.9);
+        lookAt(2, 1.3, -5.5);
+        wait(0.4, () -> shot("h5_door"));
+        walk(2.2, -4.9);
+        reach(1, 5);
+        walk(2.9, -4.75);
+        lookAt(3.1, 1.12, -5.9);
+        reach(2, 10);
+        wait(3.4, () -> shot("h5_monitor"));
+        step("speed", () -> speed("horror_monitor"));
+        until("measured", () -> measured, 60, () -> {});
+        wait(1.4, () -> shot("h5_monitor2"));
+        walk(2.3, -4.0);
+        lookAt(2.0, 0.0, -3.1);
+        wait(0.4, () -> shot("h5_floor"));
+        touch("key2");
+        reach(3, 4);
+        wait(0.6, () -> shot("h5_static"));
+        walk(1.6, -4.6);
+        touch("d_study");
+        wait(1, () -> {});
+        walk(0.45, -4.9);
+        reach(4, 6);
+        wait(0.1, () -> lookAtNow(field4("x"), 1.5, field4("z")));
+        wait(0.3, () -> shot("h5_hall"));
+        slept(4);
+        // ---- 6
+        night(5);
+        wait(2, () -> {});
+        walk(0.1, -1.7);
+        touch("phone");
+        reach(2, 30);
+        lookAt(0, 1.4, -8);
+        wait(1.6, () -> shot("h6_open"));
+        walk(0, -7.55);
+        reach(3, 10);
+        wait(1.6, () -> shot("h6_there"));
+        step("speed", () -> speed("horror_long"));
+        until("measured", () -> measured, 60, () -> {});
+        walk(20.2, -6);
+        wait(0.3, () -> shot("h6_same"));
+        double[] back = {0};
+        until("touch him", () -> {
+            if (back[0]++ == 0) os().keyPressed(GLFW.GLFW_KEY_W, 0, 0);
+            face(20, 1.4, -19);
+            return num("z") > -2 && back[0] > 5;
+        }, 30, () -> {
+            os().keyReleased(GLFW.GLFW_KEY_W, 0, 0);
+            LOG.info("SHOTS horror back at the start: step {}", hstep());
+        });
+        wait(0.3, () -> shot("h6_caught"));
+        walk(20, -5);
+        touch("d_hide");
+        wait(1, () -> shot("h6_closet"));
+        walk(18.3, -5);
+        step("turn round", () -> lookAtNow(20, 1.3, -5));
+        touch("d_hide");
+        reach(4, 6);
+        wait(0.4, () -> shot("h6_inside"));
+        touch("d_hide");
+        wait(1, () -> {});
+        walk(20, -5);
+        walk(20, -13);
+        lookAt(20.9, 1.2, -15);
+        wait(3, () -> shot("h6_shut"));
+        walk(20, -19.5);
+        slept(5);
+        // ---- 7
+        night(6);
+        wait(3, () -> shot("h7_start"));
+        walk(20, -11);
+        wait(0.4, () -> shot("h7_near"));
+        walk(20, -13.6);
+        wait(0.2, () -> shot("h7_light"));
+        walk(20, -15.0);
+        reach(1, 6);
+        wait(3, () -> shot("h7_face"));
+        reach(2, 15);
+        wait(3, () -> shot("h7_back"));
+        wait(6, () -> shot("h7_back2"));
+        reach(3, 15);
+        wait(4, () -> shot("h7_end"));
+        slept(6);
+        wait(1, () -> {
+            shot("h_menu_done");
+            LOG.info("SHOTS horror done {} run {}", field(tale(), "done"), field(tale(), "run"));
+            if (!(boolean) field(tale(), "done")) LOG.error("SHOTS FAILED the story is not finished");
+        });
+        step("exit", () -> {
+            put(dark(), "menuAt", 2);
+            os().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        until("desktop", () -> dark() == null, 10, () -> {});
+        // ---- помехи, чат и письма на компьютере
+        wait(1.5, () -> {});
+        step("static", () -> quiet(haunt(), "hiss", 1500));
+        wait(0.25, () -> shot("h_hiss"));
+        wait(0.5, () -> shot("h_hiss2"));
+        for (int i = 0; i < 7; i++) {
+            step("he writes", () -> LOG.info("SHOTS he writes: {}", quiet(haunt(), "happen", "chat")));
+            until("written", () -> !(boolean) quiet(field(haunt(), "stranger"), "busy"), 60, () -> {});
+        }
+        for (int i = 0; i < 8; i++) step("letter", () -> LOG.info("SHOTS letter: {}", quiet(haunt(), "happen", "mail")));
+        wait(1, () -> shot("h_notes"));
+        step("chat", () -> {
+            for (String id : new String[] {"chat", "mail"}) com.retrotech.client.os.Installed.restore(id);
+            os().openId("chat");
+        });
+        wait(1.5, () -> shot("h_chat_list"));
+        step("room", () -> openHim(app("chat")));
+        wait(1.2, () -> shot("h_chat"));
+        step("say", () -> com.retrotech.client.chat.ClientChat.sendMsg(com.retrotech.api.OsGuests.ROOM, null, 0, "кто ты?", List.of(), List.of()));
+        wait(1.5, () -> shot("h_chat_typing"));
+        until("answered", () -> !(boolean) quiet(field(haunt(), "stranger"), "busy"), 30, () -> {});
+        wait(0.6, () -> shot("h_chat_reply"));
+        step("mail", () -> os().openId("mail"));
+        wait(1.5, () -> shot("h_mail"));
+        step("letter", () -> window(200, 70));
+        wait(1.0, () -> shot("h_letter"));
+        step("away", () -> mc.setScreen(null));
+        wait(1, () -> {});
+        server("signed disc", (lv, p) -> {
+            com.retrotech.block.ComputerBlock.ejectDisc(lv, pos, p);
+        });
+        wait(0.5, () -> {});
+        server("disc in hand", (lv, p) -> {
+            for (var e : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, p.getBoundingBox().inflate(12))) if (net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath().equals("disc")) {
+                p.setItemInHand(InteractionHand.MAIN_HAND, e.getItem().copy());
+                e.discard();
+            }
+            LOG.info("SHOTS disc after the game: {} {}", p.getMainHandItem(), p.getMainHandItem().getComponents().stream().map(String::valueOf).filter(x -> x.contains("horror")).toList());
+        });
+        wait(1, () -> shot("h_signed"));
+        // ---- телефон
+        server("phone in hand", (lv, p) -> {
+            p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech:phone"));
+            lv.setDayTime(15500);
+        });
+        for (int c = 0; c < 4; c++) {
+            int k = c;
+            wait(1.5, () -> {
+                boolean ok = (boolean) quiet(haunt(), "happen", "call");
+                LOG.info("SHOTS call {}: {}", k, ok);
+                if (!ok) LOG.error("SHOTS FAILED he does not call");
+            });
+            wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+            if (k == 0) wait(1.5, () -> shot("h_ringing"));
+            wait(1.5, () -> com.retrotech.client.phone.ClientCalls.answer());
+            wait(k == 1 ? 7.5 : 6.5, () -> shot("h_call" + k));
+            until("hangs up", () -> !com.retrotech.client.phone.ClientCalls.busy(), 30, () -> {});
+            step("away", () -> mc.setScreen(null));
+        }
+        openPhone();
+        step("phone static", () -> quiet(haunt(), "hiss", 1500));
+        wait(0.2, () -> shot("h_phone_hiss"));
+        step("install", () -> put(quiet(phone(), "prefs"), "installed", new java.util.ArrayList<>(List.of("a:msgs"))));
+        step("phone chat", () -> quiet(phone(), "openById", "a:msgs", 52, 70, 20, 20));
+        wait(1.5, () -> shot("h_phone_list"));
+        step("room", () -> quiet(field(phone(), "msgs"), "openRoom", com.retrotech.api.OsGuests.ROOM));
+        wait(1.5, () -> shot("h_phone_chat"));
+        step("away", () -> mc.setScreen(null));
+        // ---- фото
+        server("camera", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, stack("retrotech:camera_sakura")));
+        step("he will be there", () -> flag("Figure", "always", true));
+        for (int i = 0; i < 4; i++) {
+            int k = i;
+            wait(1, () -> {
+                mc.player.setYRot(k * 90);
+                mc.player.setXRot(4);
+                mc.options.keyUse.setDown(true);
+            });
+            wait(1.6, com.retrotech.client.camera.PhotoCam::click);
+            wait(1.6, () -> {
+                shot("h_photo" + k);
+                mc.options.keyUse.setDown(false);
+            });
+        }
+        wait(2, () -> LOG.info("SHOTS photos with him: {}", field(tale(), "photos")));
+        step("photos on disk", () -> {
+            File dir = new File(mc.gameDirectory, "photos");
+            try (var st = java.nio.file.Files.walk(dir.toPath())) {
+                int n = 0;
+                for (var f : (Iterable<java.nio.file.Path>) st.filter(x -> x.toString().endsWith(".png")).sorted()::iterator) if (n < 6) java.nio.file.Files.copy(f, new File(mc.gameDirectory, "shots/hp_" + n++ + ".png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                LOG.info("SHOTS photo files {}", n);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        step("tale", () -> LOG.info("SHOTS chat lines {} letters {} calls {}", ((List<?>) field(tale(), "chat")).size(), ((List<?>) field(tale(), "mail")).size(), field(tale(), "calls")));
+    }
+
+    private double field4(String n) { return ((Number) field(field(field(dark(), "scene"), "man"), n)).doubleValue(); }
+
+    private void lookAtNow(double x, double y, double z) { face(x, y, z); }
+
+    /** Открыть его переписку, как по щелчку в списке. */
+    private void openHim(Object app) {
+        try {
+            quiet(app, "openRoom", com.retrotech.api.OsGuests.ROOM);
+        } catch (IllegalStateException e) {
+            LOG.error("SHOTS FAILED cannot open the room {}", e.toString());
+        }
     }
 
     // ------------------------------------------------------------------ скорость: сколько занимает кадр ОС

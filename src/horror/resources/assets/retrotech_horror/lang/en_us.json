@@ -18,7 +18,7 @@
  "retrotech_horror.menu.jumps": "sudden scares: %s",
  "retrotech_horror.menu.yes": "on",
  "retrotech_horror.menu.no": "off",
- "retrotech_horror.menu.haunt": "creepiness outside the game: %s",
+ "retrotech_horror.menu.haunt": "scares outside the game: %s",
  "retrotech_horror.menu.haunt.0": "never",
  "retrotech_horror.menu.haunt.1": "rarely",
  "retrotech_horror.menu.haunt.2": "normal",

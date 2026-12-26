@@ -21,7 +21,7 @@ menu.sense|мышь: %s%%|mouse: %s%%
 menu.jumps|резкие испуги: %s|sudden scares: %s
 menu.yes|да|on
 menu.no|нет|off
-menu.haunt|жуть вне игры: %s|creepiness outside the game: %s
+menu.haunt|жуть вне игры: %s|scares outside the game: %s
 menu.haunt.0|никогда|never
 menu.haunt.1|редко|rarely
 menu.haunt.2|обычно|normal

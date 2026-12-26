@@ -3490,6 +3490,19 @@ public class ShotsMod {
         // ---- 1
         night(0);
         wait(3, () -> shot("h1_start"));
+        double[] turned = {0, 0};
+        step("mouse", () -> {
+            LOG.info("SHOTS mouse: grabbed {}, window active {}", field(os(), "grabbed"), mc.isWindowActive());
+            turned[0] = num("yaw");
+            turned[1] = num("pitch");
+            quiet(mc.mouseHandler, "onMove", mc.getWindow().getWindow(), mc.mouseHandler.xpos() + 120, mc.mouseHandler.ypos() + 40);
+        });
+        wait(0.4, () -> {
+            LOG.info("SHOTS mouse turned the head by {} {}", num("yaw") - turned[0], num("pitch") - turned[1]);
+            if (!(boolean) field(os(), "grabbed")) LOG.warn("SHOTS mouse is not grabbed here");
+            else if (num("yaw") >= turned[0] - 0.1 || num("pitch") >= turned[1] - 0.02) LOG.error("SHOTS FAILED the mouse does not turn the head");
+            face(0, 1.4, -8);
+        });
         step("speed", () -> speed("horror_hall"));
         until("measured", () -> measured, 60, () -> {});
         walk(0, -1.9);

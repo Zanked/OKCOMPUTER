@@ -28,14 +28,14 @@ def comp3(p='sky',on=1):
         with m.at(side(12*s,s)):
             im=Image.new('RGBA',(26,9),(0,0,0,0));d=ImageDraw.Draw(im)
             for i in range(4):d.line((0,i*2,25,i*2),fill=FL(tn(b,.62)));d.line((0,i*2+1,25,i*2+1),fill=FL(lit(b,.45)))
-            img(m,-9,2.4,13,4.5,.06,im)
+            img(m,-9 if s<0 else -4,2.4,13,4.5,.06,im)
     q=Pt(48,13,b,4);q.plate(4,3,16,9,lo,0);[q.R(6+i*3,5,7+i*3,7,K) for i in range(3)];q.plate(22,4,28,9,lo,0);q.R(24,6,26,7,K);[q.R(33+i*2,4,33+i*2,9,tn(b,.6)) for i in range(5)];paint(m,((12,1.05,-11.66),(-12,1.05,-11.66),(-12,7.75,-11.66),(12,7.75,-11.66)),q.im)
     box(m,-6.5,7.8,-7,6.5,9,3.4,E_(lo));y0,X,Hh=9,12,20.5;o=[(-X,y0),(X,y0),(X,y0+Hh),(-X,y0+Hh)];oi=inset(o,.75);zf=6.2;bk=[(x*.66,(y-y0-Hh/2)*.66+y0+Hh/2-.6) for x,y in o];n=len(o)
     for i in range(n):j=(i+1)%n;m.quad((*bk[i],-10.6),(*bk[j],-10.6),(*o[j],-1.2),(*o[i],-1.2),B)
     lofts(m,[(o,-1.2),(o,5.2)],[B]);ring(m,o,5.2,oi,zf,lit(b,.42))
     q=Pt(32,27,b,5);q.groove(5,5,26,20)
     for i in range(6):q.R(9,8+i*2,23,8+i*2,tn(b,.58));q.R(9,9+i*2,23,9+i*2,lit(b,.45))
-    face(m,bk,-10.62,q.im,1)
+    face(m,bk,-10.6,q.im,1)
     x_,y_,w_,h_=bb(oi);W_,H_=45,38;u,v=w_/W_,h_/H_;q=Pt(W_,H_,mid,6);sx,sy,sw,sh=3,3,39,26;q.R(sx-1,sy-1,sx+sw,sy+sh,tn(mid,.88));q.d.line((sx-1,sy+sh,sx+sw,sy+sh),fill=FL(lit(mid,.7)));q.d.line((sx+sw,sy,sx+sw,sy+sh),fill=FL(lit(mid,.45)));q.d.rectangle((sx,sy,sx+sw-1,sy+sh-1),fill=(0,0,0,0))
     for i in range(7):q.R(15+i*2,32,15+i*2,34,tn(mid,.60))
     q.R(41,33,42,34,tn(mid,.62));face(m,oi,zf,q.im)
@@ -61,6 +61,7 @@ def comp3(p='sky',on=1):
             X0=1.25;W1=19.5;yy0=L-1.75-r*1.62;h=1.38;zt=.75;bv=.18
             m.quad((X0,yy0,0),(X0+W1,yy0,0),(X0+W1,yy0+bv,zt),(X0,yy0+bv,zt),tx(fr),UV);m.quad((X0,yy0+bv,zt),(X0+W1,yy0+bv,zt),(X0+W1,yy0+h,zt),(X0,yy0+h,zt),tx(im),UV)
             m.quad((X0+W1,yy0,0),(X0+W1,yy0+h,0),(X0+W1,yy0+h,zt),(X0+W1,yy0+bv,zt),solid(tone(ks[-1][0],.75)),UV);m.quad((X0,yy0+h,0),(X0,yy0,0),(X0,yy0+bv,zt),(X0,yy0+h,zt),solid(tone(ks[0][0],.8)),UV)
+            m.quad((X0+W1,yy0+h,0),(X0,yy0+h,0),(X0,yy0+h,zt),(X0+W1,yy0+h,zt),solid(tone(KYc,.72)),UV)
     pad=tn(b,.86);q=Pt(13,14,pad,8);q.edge(0,0,12,13,pad);q.d.rectangle((2,2,10,11),outline=FL(lit(pad,.3)));paint(m,((8.7,.25,15.7),(15.2,.25,15.7),(15.2,.25,8.7),(8.7,.25,8.7)),q.im);mc=lit(b,.36)
     with m.at(T(11.95,.25,12.2)@rot(-90,'x')):
         r0=[(-1.6,-2.3),(1.6,-2.3),(1.6,2.3),(-1.6,2.3)];r1=[(-1.35,-1.95),(1.35,-1.95),(1.35,2.05),(-1.35,2.05)]
@@ -101,12 +102,12 @@ def phone3(p='rose',part='base',v='B'):
         for i in range(8):j=(i+1)%8;m.quad((*o1[i],TH_),(*o1[j],TH_),(*o2[j],Zt),(*o2[i],Zt),fl(tone(st,(.70,.78,.90,1.02,1.08,1.04,.92,.78)[i])),UV)
         im=Image.new('RGBA',(24,24),FL(lit(st,.25)));d=ImageDraw.Draw(im);d.line((6,0,17,0),fill=FL(lit(st,.8)));d.line((6,23,17,23),fill=FL(tone(st,.84)))
         for a in((11,2,12,3),(11,20,12,21),(2,11,3,12),(20,11,21,12)):d.rectangle(a,fill=FL(tone(st,.62)))
-        img(m,-5.9,cy-5.9,11.8,11.8,Zt,cut(im,6.8));c=B1[p] if v=='A' else tn(b,.78);key3(m,-2.7,cy-2.7,5.4,5.4,Zt,Zt+1,c,bevim(6,6,c),.5)
+        face(m,o2,Zt,im,em=0);c=B1[p] if v=='A' else tn(b,.78);key3(m,-2.7,cy-2.7,5.4,5.4,Zt,Zt+1,c,bevim(6,6,c),.5)
     o6=[(math.cos(math.radians(30+60*i))*3.3,math.sin(math.radians(30+60*i))*3.3) for i in range(6)]
     with m.at(T(0,PB,hz)@rot(90,'y')):
         for z0,z1,c in(((-19,-11,st),(11,19,st)) if part=='base' else ((-11,11,ld),)):
             for i in range(6):a,c_=o6[i],o6[(i+1)%6];am=math.radians(60*i+60);m.quad((*a,z0),(*c_,z0),(*c_,z1),(*a,z1),fl(tn(c,min(1.06,.90+.18*math.sin(am)))),UV)
-        for z,s in((-19,-1),(19,1)) if part=='base' else ():P=((-3.3,-3.3,z),(3.3,-3.3,z),(3.3,3.3,z),(-3.3,3.3,z)) if s>0 else ((3.3,-3.3,z),(-3.3,-3.3,z),(-3.3,3.3,z),(3.3,3.3,z));m.quad(*P,tx(maskp(Image.new('RGBA',(8,8),FL(tn(st,.84))),o6,-3.3,-3.3,6.6,6.6,.5)),UV)
+        for z in(-19,19) if part=='base' else(-11,11):poly(m,o6,[(a,b,z) for a,b in o6],[(.25+.5*(i%3>0),.25+.5*(i>2)) for i in range(6)],tx(Image.new('RGBA',(2,2),FL(tn(st,.84)))))
     if part=='base':return m
     with m.at(T(0,PB,0)):
         o=rr12(x0,1,PW,PL,5);oi=shell(o,ld)
@@ -131,6 +132,7 @@ def phone3(p='rose',part='base',v='B'):
     return m
 # ================================================================ фотоаппарат: рисунок лисички прежний, корпус одного цвета
 CSX,CSY=-25,8.5
+FOX=[(27,11),(28,2),(32,2),(36.5,8.5),(41.5,8.5),(46,2),(50,2),(51,11),(54,16.5),(57,23),(57,35),(54,42),(46,48.5),(33,48.5),(25,42),(23,36.5),(16,30),(16,20),(19,19),(22,22.5),(24,16.5)]
 def cam3(p='sky',v='B'):
     """v=A — ручка с буквами и квадратиками, лисичка нарисована; v=B — ручка с рёбрами, лисичка выпуклая, как аппликация."""
     b=PC[p];gr=lit(b,.24);m=M2();B=E_(b);Z0,Z1=-8,8;fl=solid;lo=tn(b,.72)
@@ -169,14 +171,19 @@ def cam3(p='sky',v='B'):
                     if not blue(c) and 0<=u-1+dx-1<14 and 0<=vv-213+dy+1<42:im.putpixel((u-2+dx if u>1 else 0,vv-213+dy+1),FL(tn(gr,.72) if shd else c))
     else:
         for i in range(9):g.R(3,8+i*3,10,8+i*3,tn(b,.70));g.R(3,9+i*3,10,9+i*3,lit(b,.7))
-    og=oct8(-31,1,14,42,3);ogi=inset(og,.7)
-    for i in range(8):j=(i+1)%8;ny=(og[i][0]-og[j][0])/math.hypot(og[j][1]-og[i][1],og[i][0]-og[j][0]);m.quad((*og[i],Z1),(*og[j],Z1),(*ogi[j],Z1+3),(*ogi[i],Z1+3),fl(tn(gr,.90+.16*ny)),UV)
+    og=[(-26,1),(-20,1),(-17,4),(-17,40),(-20,43),(-26,43),(-31,38),(-31,6)];ogi=inset(og,.7)
+    for i in range(8):j=(i+1)%8;ny=(og[i][0]-og[j][0])/math.hypot(og[j][1]-og[i][1],og[i][0]-og[j][0]);m.quad((*og[i],Z1-.35),(*og[j],Z1-.35),(*ogi[j],Z1+3),(*ogi[i],Z1+3),fl(tn(gr,.90+.16*ny)),UV)
     face(m,ogi,Z1+3,g.im)
     if v=='A':
         for i in range(3):key3(m,-28,3.4+i*5,8,4,Z1+3,Z1+4.4,(230,158,44),bevim(8,4,(255,246,230),lambda im,d:d.rectangle((0,0,7,3),outline=FL((236,164,48)))),.2)
     else:
-        lay=Image.new('RGBA',(64,44),(0,0,0,0));[lay.putpixel((x,y),FL((178,104,24))) for y in range(44) for x in range(64) if fx.getpixel((x,y))[3]]
-        for z,i_ in((.5,lay),(1.0,lay),(1.5,fx)):img(m,-32,0,64,44,Z1+z,i_)
+        im=Image.new('RGBA',(64,52),(0,0,0,0));im.alpha_composite(fx,(0,8))                 # лисичка с ушками — один цельный кусок
+        for u0,u1 in((27,36),(42,51)):
+            for vv in range(8):
+                for u in range(u0,u1):
+                    c=ART.getpixel((u,204+vv))
+                    if not blue(c):im.putpixel((u,vv),FL(c))
+        relief(m,im,0,0,Z1,Z1+1.5,1,o=FOX,cut0=(42.6,.5),bc=(214,136,40))
     # объектив: светлый восьмигранник с рёбрами и белое кольцо
     LX,LY=7,20;O=lambda r:oct8(LX-r,LY-r,2*r,2*r,r*.586);zp=Z1;rib=Image.new('RGBA',(12,7))
     for i in range(12):
@@ -193,19 +200,9 @@ def cam3(p='sky',v='B'):
         for i in range(22):
             cc=ART.getpixel((28+i,225+j));rr=(i-10.5)**2+(j-10.5)**2
             if rr<84:li.putpixel((i,j),FL(cc if not blue(cc) or rr<40 else (52,48,58)))
-    img(m,LX-10.8,LY-10.8,21.6,21.6,zp+10,cut(li,6.4))
-    # ушки — те же, что на рисунке, объёмные; спуск, кнопка, лапки
-    for u0,u1 in((27,36),(42,51)):
-        w=u1-u0;H=11;im=Image.new('RGBA',(w,H),(0,0,0,0));bk=im.copy()
-        for vv in range(H):
-            for u in range(w):
-                c=ART.getpixel((u0+u,204+vv))
-                if not blue(c):im.putpixel((u,vv),FL(c));bk.putpixel((w-1-u,vv),FL((214,136,40)))
-        c_=[[u for u in range(w) if im.getpixel((u,vv))[3]] for vv in range(H)];X0=u0-32;yb=44-(H-8);ze=Z1+(.15 if v=='A' else 1.65);t0=[i for i in range(8) if c_[i]][0];hh=lambda i:yb+H-i
-        po=[(X0+min(c_[7]),43.6),(X0+max(c_[7])+1,43.6),(X0+max(c_[4])+1,hh(4)),(X0+max(c_[t0])+1,hh(t0)),(X0+min(c_[t0]),hh(t0)),(X0+min(c_[4]),hh(4))]
-        for i in(1,2,3,4,5):a_,d_=po[i],po[(i+1)%6];m.quad((*a_,0),(*d_,0),(*d_,ze),(*a_,ze),fl(tone((232,154,50),(.8,.9,.98,1.1,.9,.8)[i])),UV)
-        img(m,X0,yb,w,H,ze,im);bk=bk.crop((0,0,w,8));m.quad((X0+w,44,0),(X0,44,0),(X0,52,0),(X0+w,52,0),tx(bk),UV)
+    face(m,e,zp+10,li,em=0)
+    # спуск, кнопка, лапки
     with m.at(T(0,44,0)@rot(-90,'x')):
         c=B1[p];key3(m,-27,-4,9,8,0,2.2,c,bevim(9,8,c,lambda im,d:d.rectangle((3,3,5,4),fill=FL(lit(c,.6)))),.5);key3(m,-14,-2,3.4,3.4,0,1.2,(244,140,60),bevim(3,3,(244,140,60)),.3)
-    for x in(-5,14):key3(m,x,-.4,6,4.4,Z1,Z1+3,(48,44,52),bevim(6,4,(48,44,52)),.3)
+    for x in(-5,14):key3(m,x,.1,6,4,Z1-1.5,Z1+3,(48,44,52),bevim(6,4,(48,44,52)),.3)
     return m

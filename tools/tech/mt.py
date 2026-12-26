@@ -2,7 +2,7 @@
 import sys;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from pix import *
 import pix
-KIND={};PAINT={}                                             # рисованные плоскости: материал -> картинка, на неё тоже ложится тень
+KIND={};PMASK={};PAINT={}                                             # рисованные плоскости: материал -> картинка, на неё тоже ложится тень
 def K_(c,k='e'):
     m=lm.mat(tuple(c),{'e':.31,'w':.32,'c':.33,'b':.34,'p':.35}[k],0,.3,0);KIND[m]=k;return m
 def dirs2(n):
@@ -19,8 +19,8 @@ def bake2(qs,floor=-1e6,den=1.,rays=128,rad=11.,ao_w=.78):
         p,n,sh,m,u=q;k=RK[m]
         if m in PAINT:
             im=np.asarray(PAINT[m]).astype(float);h,w=im.shape[:2];q4=[np.array(x,float) for x in p];uv=np.array(u).reshape(4,2)
-            o_=min(range(4),key=lambda i:uv[i][0]+uv[i][1]);O=q4[o_];ru=max(range(4),key=lambda i:uv[i][0]-uv[i][1]);dv=max(range(4),key=lambda i:uv[i][1]-uv[i][0]);A_,B_=q4[ru]-O,q4[dv]-O
-            pts=[O+A_*((x+.5)/w)+B_*((y+.5)/h)+n*.03 for y in range(h) for x in range(w)];a=ao(pts,[n]*len(pts),640).reshape(h,w);a=np.where(a<.03,.35,a);a=nd.gaussian_filter(a,1.1,mode='nearest')
+            G_=np.linalg.lstsq(np.column_stack([uv,np.ones(4)]),np.array(q4),rcond=None)[0];A_,B_,O=G_
+            pts=[O+A_*((x+.5)/w)+B_*((y+.5)/h)+n*.03 for y in range(h) for x in range(w)];a=ao(pts,[n]*len(pts),640).reshape(h,w);a=np.where(a<.03,.35,a);a=a if m not in PMASK or not PMASK[m].any() else a[tuple(nd.distance_transform_edt(~PMASK[m],return_distances=False,return_indices=True))];a=nd.gaussian_filter(a,1.1,mode='nearest')
             oc=(1-ao_w*.85*(1-np.clip(a*1.06,0,1)))[:,:,None];im=im.copy();im[:,:,:3]*=dirs2(n)*oc**np.array([.86,1.,1.14]);T_=lm.mat(WH,.4,0,.3,0,texture(Image.fromarray(np.clip(im,0,255).astype(np.uint8),'RGBA')));res.append((p,n,np.ones(4),T_,u));continue
         if u is not None or k[4]!=0:
             if u is not None and k[4]==0:old=.845+.155*n[1]+(.075*n[2] if n[2]>0 else .1*n[2])-.045*abs(n[0]);sh=np.clip(np.array(sh)/old*dirs2(n),0,1)

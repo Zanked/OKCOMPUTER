@@ -1,5 +1,7 @@
 """Концепт техники 2: наряднее, кнопки и детали объёмные, но моделей всё так же немного (200–300 треугольников)."""
 from tech import *
+import shop,scipy.ndimage as nd
+from mt import PMASK
 KY=(252,246,230);DKP=(62,52,50)
 def arch(x0,y0,w,h,rb,rt):
     """Контур: снизу срезанные углы, сверху скругление в два среза."""
@@ -10,9 +12,92 @@ def maskp(im,o,x0,y0,w,h,th=.04):
     """Обрезает картинку по контуру o (картинка лежит на прямоугольнике x0,y0,w,h)."""
     k=8;a=Image.new('L',(im.width*k,im.height*k),0);ImageDraw.Draw(a).polygon([((x-x0)/w*im.width*k,(1-(y-y0)/h)*im.height*k) for x,y in o],fill=255);c=np.asarray(a).reshape(im.height,k,im.width,k).mean((1,3))/255;q=np.asarray(im).copy();q[c<th]=0;return Image.fromarray(q,'RGBA')
 def bb(o):xs=[p[0] for p in o];ys=[p[1] for p in o];return min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys)
-def face(m,o,z,im,back=0):
-    x,y,w,h=bb(o);im=maskp(im,o if not back else [(2*x+w-a,b) for a,b in o],x,y,w,h)
-    p=((x,y,z),(x+w,y,z),(x+w,y+h,z),(x,y+h,z)) if not back else ((x+w,y,z),(x,y,z),(x,y+h,z),(x+w,y+h,z));paint(m,p,im)
+def pieces(o):
+    """Режет простой многоугольник на выпуклые четырёхугольники и треугольники: [номера вершин]."""
+    n=len(o);A=sum(o[i][0]*o[(i+1)%n][1]-o[(i+1)%n][0]*o[i][1] for i in range(n));q=[list(t if A>0 else t) for t in ears_(o)]
+    cr=lambda a,b,c:(o[b][0]-o[a][0])*(o[c][1]-o[a][1])-(o[b][1]-o[a][1])*(o[c][0]-o[a][0]);out=[]
+    while q:
+        t=q.pop(0);best=None
+        for k,u in enumerate(q):
+            s=[v for v in t if v in u]
+            if len(s)!=2:continue
+            a=next(v for v in t if v not in s);d=next(v for v in u if v not in s);i=t.index(a);r=[a,t[(i+1)%3],d,t[(i+2)%3]]
+            if all(cr(r[j],r[(j+1)%4],r[(j+2)%4])>1e-6 for j in range(4)):best=(k,r);break
+        if best:q.pop(best[0]);out.append(best[1])
+        else:out.append(t)
+    return out
+def poly(m,o,P,uv,mt):
+    """Многоугольник с картинкой: o — контур на плоскости, P — его точки в модели, uv — места на картинке. Края ровные, а не ступеньками."""
+    for t in pieces(o):
+        t=t+t[-1:] if len(t)==3 else t;m.quad(*[P[i] for i in t],mt,tuple(c for i in t for c in uv[i]))
+def face(m,o,z,im,back=0,em=None):
+    """Лицо (или спинка) по контуру; картинка лежит на его прямоугольнике. em=None — с мягкой тенью, иначе просто картинка."""
+    x,y,w,h=bb(o);im=im.convert('RGBA')
+    if em is None:shop._pn[0]+=1;k=lm.mat(WH,.21,0,.3+shop._pn[0]*1e-6,0,texture(im));PAINT[k]=im
+    else:k=lm.mat(WH,.3,0,.3,em,texture(im))
+    uv=[((a-x)/w if not back else (x+w-a)/w,1-(b-y)/h) for a,b in o];O=[(x+u*w,y+h-v*h) for u,v in uv]
+    if em is None:PMASK[k]=np.asarray(maskp(Image.new('RGBA',im.size,(255,)*4),O,x,y,w,h,.5))[:,:,3]>0
+    poly(m,o,[(a,b,z) for a,b in o],uv,k)
+def trace(im,eps=.8):
+    """Контур рисунка (непрозрачное) в точках картинки, лесенка сглажена до прямых."""
+    a=np.pad(np.asarray(im.convert('RGBA'))[:,:,3]>0,1);E={}
+    for y,x in np.argwhere(a):
+        for dx,dy,p,q in((0,-1,(x,y),(x+1,y)),(1,0,(x+1,y),(x+1,y+1)),(0,1,(x+1,y+1),(x,y+1)),(-1,0,(x,y+1),(x,y))):
+            if not a[y+dy,x+dx]:E.setdefault(tuple(int(v) for v in p),[]).append(tuple(int(v) for v in q))
+    L_=[]
+    while E:
+        s=next(iter(E));c=[s];p=s;d=None
+        while 1:
+            n=E[p];k=0
+            if len(n)>1 and d:k=min(range(len(n)),key=lambda i:d[0]*(n[i][1]-p[1])-d[1]*(n[i][0]-p[0]))    # не перескакивать на соседнее пятно
+            q=n.pop(k)
+            if not n:del E[p]
+            d=(q[0]-p[0],q[1]-p[1]);p=q
+            if p==s:break
+            c.append(p)
+        L_.append(c)
+    ar=lambda c:abs(sum(c[i-1][0]*c[i][1]-c[i][0]*c[i-1][1] for i in range(len(c))))/2
+    c=max(L_,key=ar);c=[(x-1,y-1) for x,y in c];n=len(c);c=[c[i] for i in range(n) if (c[i][0]-c[i-1][0],c[i][1]-c[i-1][1])!=(c[(i+1)%n][0]-c[i][0],c[(i+1)%n][1]-c[i][1])]
+    def dp(p):
+        if len(p)<3:return p
+        (x0,y0),(x1,y1)=p[0],p[-1];l=math.hypot(x1-x0,y1-y0) or 1;D=[abs((x-x0)*(y1-y0)-(y-y0)*(x1-x0))/l for x,y in p];i=max(range(len(p)),key=lambda i:D[i])
+        return [p[0],p[-1]] if D[i]<=eps else dp(p[:i+1])[:-1]+dp(p[i:])
+    i=max(range(len(c)),key=lambda i:(c[i][0]-c[0][0])**2+(c[i][1]-c[0][1])**2);j=max(range(len(c)),key=lambda j:(c[j][0]-c[i][0])**2+(c[j][1]-c[i][1])**2);i,j=min(i,j),max(i,j)
+    return dp(c[i:j+1])[:-1]+dp(c[j:]+c[:i+1])[:-1]
+def spread(im,n=4):
+    """Прозрачные точки у края берут цвет ближайшей: ровный контур не показывает пустоту."""
+    a=np.asarray(im.convert('RGBA')).copy();h=a[:,:,3]==0;ix=nd.distance_transform_edt(h,return_distances=False,return_indices=True);a=a[tuple(ix)];a[:,:,3]=255;return Image.fromarray(a,'RGBA')
+def relief(m,im,x,y,z0,z1,s=.5,eps=.8,em=0,back=1,o=None,sk=.95,cut0=None,bc=None):
+    """Рисунок целым куском: лицо, спинка и бока по контуру. x — середина, y — низ, s — размер точки.
+    cut0=(высота, z): всё, что выше этой высоты, тянется назад до z."""
+    w,h=im.width*s,im.height*s;o=o or trace(im,eps);f=spread(im);X0=x-w/2;P=[(X0+u*s,y+h-v*s) for u,v in o];n=len(P)
+    if sum(P[i-1][0]*P[i][1]-P[i][0]*P[i-1][1] for i in range(n))<0:P=P[::-1]
+    if cut0:
+        Q=[]
+        for i in range(n):
+            a,b=P[i],P[(i+1)%n];Q.append(a)
+            if (a[1]-cut0[0])*(b[1]-cut0[0])<-1e-9:t=(cut0[0]-a[1])/(b[1]-a[1]);Q.append((a[0]+t*(b[0]-a[0]),cut0[0]))
+        P=Q;n=len(P)
+    uv=[((a-X0)/w,1-(b-y)/h) for a,b in P];poly(m,P,[(a,b,z1) for a,b in P],uv,lm.mat(WH,.3,0,.3,em,texture(f)));A=np.asarray(f)
+    for i in range(n):
+        a,b=P[i],P[(i+1)%n];l=math.hypot(b[0]-a[0],b[1]-a[1]);nx,ny=(b[1]-a[1])/l,(a[0]-b[0])/l;C_=[]
+        for k in range(1,8):
+            u=(a[0]+(b[0]-a[0])*k/8-nx*s*.6-X0)/s;v=(y+h-(a[1]+(b[1]-a[1])*k/8-ny*s*.6))/s;C_.append(A[min(f.height-1,max(0,int(v))),min(f.width-1,max(0,int(u))),:3])
+        c=np.median(np.array(C_,float),0);zb=cut0[1] if cut0 and a[1]>=cut0[0]-1e-6 and b[1]>=cut0[0]-1e-6 and (a[1]+b[1])/2>cut0[0]+1e-6 else z0
+        m.quad((*a,zb),(*b,zb),(*b,z1),(*a,z1),solid(tone(c,sk+.12*ny)),UV)
+    if back:
+        if cut0:
+            for R_ in clip_up(P,cut0[0]):poly(m,R_,[(a,b,cut0[1]) for a,b in R_],[((a-X0)/w,1-(b-y)/h) for a,b in R_],lm.mat(WH,.3,0,.3,0,texture(Image.new('RGBA',(2,2),FL(bc)) if bc else f)))
+        else:poly(m,P,[(a,b,z0) for a,b in P],uv,lm.mat(WH,.3,0,.3,0,texture(Image.new('RGBA',(2,2),FL(bc)) if bc else f)))
+def clip_up(P,y0):
+    """Куски контура выше прямой y0."""
+    n=len(P);on=[p[1]>y0+1e-6 for p in P];out=[]
+    for i in range(n):
+        if on[i] and not on[i-1]:
+            r=[P[i-1]];j=i
+            while on[j%n]:r.append(P[j%n]);j+=1
+            r.append(P[j%n]);out.append(r)
+    return out
 def solid(c,w=2,h=2):return tx(Image.new('RGBA',(w,h),FL(c)))
 def bevim(w,h,c,mark=None):
     im=Image.new('RGBA',(w,h),FL(c));d=ImageDraw.Draw(im);d.line((0,0,w-1,0),fill=FL(lit(c,.38)));d.line((0,0,0,h-1),fill=FL(lit(c,.18)));d.line((0,h-1,w-1,h-1),fill=FL(tone(c,.88)))

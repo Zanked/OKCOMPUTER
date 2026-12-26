@@ -83,12 +83,31 @@ def tris(qs):
     return a[:k].copy()
 def cent(p):
     c=(p[0]+p[2])/2;return c,[c,(p[0]+p[1]+p[2])/3,c,(p[0]+p[2]+p[3])/3]
-FLATM=set()        # материалы без затенения по углам: большие плоскости с вырезами
+TRUST=set();FLATM=set()        # материалы без затенения по углам: большие плоскости с вырезами
 ONE=False
+HC={}
+def holes(qs):
+    """Непрозрачные куски картинок с дырками: свет не проходит сквозь стенку только потому, что в ней есть окошко."""
+    o=[];mt=lm.mat((201,200,200));mats()
+    for p,m,uv in qs:
+        k=RK[m][5]
+        if uv is None or k<0 or IMGS[k].getextrema()[3][0]==255:continue
+        if k not in HC:
+            a=np.asarray(IMGS[k])[:,:,3]>0;a=a.copy();h,w=a.shape;L_=[]
+            while a.any():
+                y,x=np.argwhere(a)[0];x1=x
+                while x1<w and a[y,x1]:x1+=1
+                y1=y
+                while y1<h and a[y1,x:x1].all():y1+=1
+                a[y:y1,x:x1]=False;L_.append((x/w,y/h,x1/w,y1/h))
+            HC[k]=L_
+        A_,B_,O=np.linalg.lstsq(np.column_stack([np.array(uv).reshape(4,2),np.ones(4)]),np.array(p),rcond=None)[0]
+        for x0,y0,x1,y1 in HC[k]:o.append(([O+A_*u+B_*v for u,v in((x0,y1),(x1,y1),(x1,y0),(x0,y0))],mt,None))
+    return o
 def process(qs,floor=-1e6,ao_w=.62,rays=128):
     """-> [(p,normal,shade4,mat,uv)] с правильной стороной наружу и без спрятанных граней."""
     mats();qs=[q for q in qs if nrmq(q[0]) is not None and area(q[0])>.004]
-    t=tris(qs);cm=(CMat*len(lm.MATS))(*[CMat(*q) for q in lm.MATS]);P=[];N=[]
+    t=tris([q for q in qs if q[2] is None or RK[q[1]][5]<0 or IMGS[RK[q[1]][5]].getextrema()[3][0]==255]+holes(qs));cm=(CMat*len(lm.MATS))(*[CMat(*q) for q in lm.MATS]);P=[];N=[]
     for i in range(len(cm)):
         k=RK[i];cm[i].tex=-1
         if k[5]>=0 and IMGS[k[5]].getextrema()[3][0]<255:cm[i].emit=-1          # наклейка с прозрачными местами не прячет то, что под ней
@@ -105,7 +124,7 @@ def process(qs,floor=-1e6,ao_w=.62,rays=128):
                 d=g[i]-x;l=np.linalg.norm(d);P.append(x+d*min(.45,1.4/max(l,1e-6))+n*sg*.004);N.append(n*sg)
     P=np.array(P,np.float32);N=np.array(N,np.float32);ao=np.zeros(len(P),np.float32);es=np.zeros(len(P),np.int32);f=C.POINTER(C.c_float)
     k=len(qs)
-    def go(t,a,b):A.probe(t.ctypes.data_as(C.c_void_p),len(t),cm,P[a:b].ctypes.data_as(f),N[a:b].ctypes.data_as(f),b-a,rays,C.c_float(9),C.c_float(floor),ao[a:b].ctypes.data_as(f),es[a:b].ctypes.data_as(C.POINTER(C.c_int)))
+    def go(t,a,b):A.probe(t.ctypes.data_as(C.c_void_p),len(t),cm,P[a:b].ctypes.data_as(f),N[a:b].ctypes.data_as(f),b-a,rays,C.c_float(9),C.c_float(floor if floor>-1e5 else 1e9),ao[a:b].ctypes.data_as(f),es[a:b].ctypes.data_as(C.POINTER(C.c_int)))
     go(t,0,k*26);t2=tris([q for q in qs if q[2] is None]);go(t2 if len(t2) else t,k*26,len(P))        # наклейки не отбрасывают тень на то, к чему приклеены
     es=es[:k*26].reshape(k,2,13).sum(2);mid=ao[:k*26].reshape(k,2,13)[:,:,0];ao=ao[k*26:].reshape(k,2,4);out=[]
     for i in range(k):                                       # вершины, утонувшие в соседней детали, не темнят всю грань
@@ -114,12 +133,13 @@ def process(qs,floor=-1e6,ao_w=.62,rays=128):
     for i,(p,m,uv) in enumerate(qs):
         n=nrmq(p);key=RK[m];glass=key[4]<0;glow=key[4]>0
         sides=[int(es[i,0]*1.5+4<es[i,1])] if glass or (uv is not None) else [s for s in(0,1) if es[i,s]>=4]
+        if m in TRUST and sides:sides=[0]                          # сторона известна заранее
         if uv is not None and max(es[i])<4:sides=[]
         if ONE and len(sides)==2 and uv is None and not glass:sides=[0 if es[i,0]>=es[i,1] else 1]   # оболочка с рисованным лицом: изнанку не видно
         for s in sides:
             if s==0:q,nn,u,a=p,n,uv,ao[i,0]
             else:q,nn,a=[p[0],p[3],p[2],p[1]],-n,ao[i,1][[0,3,2,1]];u=uv and (uv[0],uv[1],uv[6],uv[7],uv[4],uv[5],uv[2],uv[3])
-            if len(p)==4 and np.allclose(p[2],p[3]) and s==1:q=[p[0],p[2],p[1],p[1]];a=ao[i,1][[0,2,1,1]]
+            if len(p)==4 and np.allclose(p[2],p[3]) and s==1:q=[p[0],p[2],p[1],p[1]];a=ao[i,1][[0,2,1,1]];u=uv and (*uv[0:2],*uv[4:6],*uv[2:4],*uv[2:4])
             d=.845+.155*nn[1]+(.075*nn[2] if nn[2]>0 else .10*nn[2])-.045*abs(nn[0]) if nn[1]>=0 else .845+.24*nn[1]+.05*nn[2]-.045*abs(nn[0])
             if key[2]>0:d+=.10*nn[1]-.03
             if m in FLATM:a=np.ones(4)
@@ -181,6 +201,25 @@ def glass():
             k=x+y*.8
             if 15<=k<21 or 24<=k<26:im.putpixel((x,y),(255,255,255,70))
     return im
+def tiny(q0):
+    """Мелкие детали, которые издалека не рисуются: деталь мелкая, только если мелкая целиком, иначе в ней видны дырки."""
+    par=list(range(len(q0)));see={}
+    def f(i):
+        while par[i]!=i:par[i]=par[par[i]];i=par[i]
+        return i
+    for i,q in enumerate(q0):
+        for x in q[0]:
+            k=tuple(np.round(np.array(x),2)+0.)
+            if k in see:par[f(i)]=f(see[k])
+            else:see[k]=i
+    G={}
+    for i in range(len(q0)):G.setdefault(f(i),[]).append(i)
+    o=[False]*len(q0)
+    for g in G.values():
+        p=np.concatenate([np.array(q0[i][0]) for i in g]);e=np.sort(p.max(0)-p.min(0))[::-1]
+        if e[0]<2.6 or e[1]<.75 and e[0]<14:
+            for i in g:o[i]=True
+    return o
 def write(path,machines_parts,scale,atl):
     """machines_parts: {часть: (piv, [квады по цветам])}"""
     V=len(next(iter(machines_parts.values()))[1]);b=bytearray(b'ARC1');b+=struct.pack('>ii',V,len(machines_parts))
@@ -190,9 +229,9 @@ def write(path,machines_parts,scale,atl):
         s=n.encode();b+=struct.pack('>H',len(s))+s+struct.pack('>3f',*[c*scale for c in piv])+struct.pack('>i',nq)
         P=np.array([[x for x in q[0]] for q in q0],float).reshape(-1)*scale if nq else np.zeros(0);b+=P.astype('>f4').tobytes();b+=np.array([q[1] for q in q0],float).reshape(-1).astype('>f4').tobytes()
         b+=bytes([int(round(x*255)) for q in q0 for x in q[2]])
-        fl=[]
+        fl=[];sm=tiny(q0)
         for q in q0:
-            e=RK[q[3]][4];p=np.array(q[0]);ext=np.sort(p.max(0)-p.min(0))[::-1];fl.append((1 if e>0 else 0)|(2 if e<0 else 0)|(4 if ext[0]<2.6 or ext[1]<.75 and ext[0]<14 else 0))
+            e=RK[q[3]][4];p=np.array(q[0]);ext=np.sort(p.max(0)-p.min(0))[::-1];fl.append((1 if e>0 else 0)|(2 if e<0 else 0)|(4 if sm[len(fl)] else 0))
         b+=bytes(fl)
         for v in vs:
             col=[];uv=[]

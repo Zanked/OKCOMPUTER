@@ -306,8 +306,8 @@ final class PhoneMessages implements PhoneApp {
                     disc(g, 17, yy + 12, 6, Theme.BG);
                     disc(g, 18, yy + 13, 4, 0xFF34C759);
                 }
-                text(g, p.name(), 27, yy + 3, Theme.TEXT, false, W - 33);
-                text(g, tr(p.online() ? "os.retrotech.phone.msg.online" : "os.retrotech.phone.msg.offline"), 27, yy + 11, Theme.TEXT3, false, W - 33);
+                text(g, p.name(), 27, yy + 2, Theme.TEXT, false, W - 33);
+                text(g, tr(p.online() ? "os.retrotech.phone.msg.online" : "os.retrotech.phone.msg.offline"), 27, yy + 12, Theme.TEXT3, false, W - 33);
                 if (i < all.size() - 1) fill(g, 27, yy + rh - 1, W - 27, 1, Theme.SEP);
                 UUID id = p.id();
                 hits.add(new Hit(0, Math.max(yy, y + 14), W, rh, () -> openPending(id)));

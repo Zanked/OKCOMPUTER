@@ -26,7 +26,7 @@ import net.minecraft.client.gui.GuiGraphics;
  * кончается — дальше идут похожие песни.
  */
 final class WebMusic {
-    private static final int ROW = 19;
+    private static final int ROW = 23;
     private static final String[] GENRE_QUERY = {"поп хиты", "rock hits", "хип-хоп хиты", "lofi hip hop", "electronic music",
             "phonk", "C418 minecraft", "jazz"};
     private static final int HEART = 0xFFFF4F8B;
@@ -303,27 +303,27 @@ final class WebMusic {
             if (isCur) rect(g, x0 - 4, y, cw + 8, ROW, 3, Theme.ACCENT);
             else if (over) rect(g, x0 - 4, y, cw + 8, ROW, 3, Theme.HOVER);
             String cover = v.thumb() != null ? "web:" + v.thumb() : null;
-            MusicApp.cover(g, cover, x0, y + 1, 16);
-            roundCorners(g, x0, y + 1, 16, 16, isCur ? Theme.ACCENT : over ? Theme.mix(Theme.BG, Theme.dark ? 0xFFFFFFFF : 0xFF000000, Theme.dark ? 0.07F : 0.063F) : Theme.BG);
+            MusicApp.cover(g, cover, x0, y + 2, 19);
+            roundCorners(g, x0, y + 2, 19, 19, isCur ? Theme.ACCENT : over ? Theme.mix(Theme.BG, Theme.dark ? 0xFFFFFFFF : 0xFF000000, Theme.dark ? 0.07F : 0.063F) : Theme.BG);
             if (isCur) {
-                fill(g, x0, y + 1, 16, 16, 0x66000000);
-                if (MusicPlayer.buffering()) TubeApp.spinnerSmall(g, x0 + 8, y + 9, Theme.WHITE);
-                else if (MusicPlayer.playing()) MusicApp.eq(g, x0 + 4, y + 5, Theme.WHITE);
-                else glyph(g, OsAtlas.G_PAUSE, x0 + 5, y + 6, Theme.WHITE);
+                fill(g, x0, y + 2, 19, 19, 0x66000000);
+                if (MusicPlayer.buffering()) TubeApp.spinnerSmall(g, x0 + 9, y + 11, Theme.WHITE);
+                else if (MusicPlayer.playing()) MusicApp.eq(g, x0 + 5, y + 7, Theme.WHITE);
+                else glyph(g, OsAtlas.G_PAUSE, x0 + 6, y + 8, Theme.WHITE);
             }
             int fg = isCur ? Theme.WHITE : Theme.TEXT, fg2 = isCur ? 0xD9FFFFFF : Theme.TEXT2;
-            int tw = cw - 22 - 56;
-            text(g, v.title(), x0 + 21, y + 2, fg, true, tw);
-            text(g, v.channel() != null ? Tube.artist(v.channel()) : "", x0 + 21, y + 10, fg2, false, tw);
-            if (v.seconds() > 0) textRight(g, Library.time((int) v.seconds()), x0 + cw, y + 6, fg2, false, 40);
+            int tw = cw - 25 - 56;
+            text(g, v.title(), x0 + 24, y + 2, fg, true, tw);
+            text(g, v.channel() != null ? Tube.artist(v.channel()) : "", x0 + 24, y + 13, fg2, false, tw);
+            if (v.seconds() > 0) textRight(g, Library.time((int) v.seconds()), x0 + cw, y + 8, fg2, false, 40);
             boolean liked = TubeStore.songLiked(v.id());
             int hx = x0 + cw - 44;
-            boolean overHeart = in(hx - 3, y + 3, 13, 13, mx, my);
+            boolean overHeart = in(hx - 3, y + 5, 13, 13, mx, my);
             if (liked || over || overHeart) {
                 int hc = isCur ? Theme.WHITE : liked ? HEART : overHeart ? Theme.TEXT : Theme.TEXT3;
-                glyph(g, OsAtlas.G_HEART, hx, y + 6, hc);
+                glyph(g, OsAtlas.G_HEART, hx, y + 8, hc);
             }
-            hit(hx - 3, y + 3, 13, 13, () -> {
+            hit(hx - 3, y + 5, 13, 13, () -> {
                 os.click();
                 TubeStore.toggleSong(v);
             });

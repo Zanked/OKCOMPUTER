@@ -41,6 +41,11 @@ final class Tunes {
         MusicPlayer.toggle();
     }
 
+    /** Телефон убрали — его музыка встаёт на паузу; достали снова — продолжается кнопкой с того же места. */
+    static void putAway() {
+        if (playing()) MusicPlayer.pause();
+    }
+
     static void next() {
         if (mine()) MusicPlayer.next();
     }

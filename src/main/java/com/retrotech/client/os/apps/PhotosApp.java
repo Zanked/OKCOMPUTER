@@ -408,7 +408,7 @@ public final class PhotosApp implements OsApp {
         if (r != null) {
             float s = slideAt == 0 ? 1 : Anim.easeOut(Math.min(1, (System.nanoTime() - slideAt) / 2.2e8F));
             r[0] += Math.round(slideDir * 24 * (1 - s));
-            PhotoDraw.draw(g, pic, r, s);
+            PhotoDraw.draw(g, pic, r, s, ax, ay, aw, ah);              // листание — внутри рамки, не поверх панели
         }
         // стрелки по краям при наведении
         boolean overL = index > 0 && in(cx, TB, 36, h - TB, mx, my), overR = index < items.size() - 1 && in(cx + iw - 36, TB, 36, h - TB, mx, my);
@@ -512,7 +512,7 @@ public final class PhotosApp implements OsApp {
         int lx = x + 20, avail = right - lx - 6;
         if (avail > 30) {
             String d = PhotoInfo.day(it.time());
-            textCentered(g, d, lx + avail / 2, 3, Theme.WHITE, true, avail);
+            textCentered(g, d, lx + avail / 2, 2, Theme.WHITE, true, avail);
             textCentered(g, PhotoInfo.time(it.time()), lx + avail / 2, 12, 0xFF98989F, false, avail);
         }
     }

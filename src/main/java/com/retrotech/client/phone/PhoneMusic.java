@@ -449,7 +449,7 @@ final class PhoneMusic implements PhoneApp {
     /** Сетка обложек (3 или 2 в ряд) с названием и исполнителем; нажатие — страница альбома. */
     private int coverGrid(GuiGraphics g, List<Album> list, int y, int mx, int my, int bottom, int cols) {
         int gap = cols == 3 ? 4 : 6, cw = (W - 12 - gap * (cols - 1)) / cols;
-        int rowH = cw + (cols == 3 ? 12 : 21);
+        int rowH = cw + (cols == 3 ? 12 : 23);
         for (int i = 0; i < list.size(); i++) {
             Album a = list.get(i);
             int x = 6 + (i % cols) * (cw + gap), yy = y + (i / cols) * rowH;
@@ -457,7 +457,7 @@ final class PhoneMusic implements PhoneApp {
             boolean over = in(x, yy, cw, rowH - 2, mx, my);
             MusicApp.cover(g, a.cover(), x, yy - (over ? 1 : 0), cw);
             text(g, albumName(a.title()), x, yy + cw + 2, Theme.TEXT, cols == 2, cw);
-            if (cols == 2) text(g, artistName(a.artist()), x, yy + cw + 11, Theme.TEXT2, false, cw);
+            if (cols == 2) text(g, artistName(a.artist()), x, yy + cw + 13, Theme.TEXT2, false, cw);
             hits.add(new Hit(x, yy, cw, rowH - 2, () -> go(Kind.ALBUM, a)));
         }
         return y + (list.size() + cols - 1) / cols * rowH;
@@ -478,15 +478,15 @@ final class PhoneMusic implements PhoneApp {
     }
 
     private int songRow(GuiGraphics g, int y, List<Track> list, int i, int mx, int my, int bottom) {
-        int rh = 20;
+        int rh = 23;
         if (visible(y, rh, bottom)) {
             Track t = list.get(i);
             boolean cur = t.equals(Tunes.current());
             boolean over = in(0, y, W, rh, mx, my);
             if (over) fill(g, 0, y, W, rh, Theme.HOVER);
-            MusicApp.cover(g, t.cover(), 7, y + 2, 16);
+            MusicApp.cover(g, t.cover(), 6, y + 2, 18);
             text(g, t.title(), 27, y + 2, cur ? RED : Theme.TEXT, false, W - 34);
-            text(g, artistName(t.artist()), 27, y + 11, Theme.TEXT2, false, W - 34);
+            text(g, artistName(t.artist()), 27, y + 13, Theme.TEXT2, false, W - 34);
             fill(g, 27, y + rh - 1, W - 27, 1, Theme.SEP);
             hits.add(new Hit(0, y, W, rh, () -> play(list, i)));
         }
@@ -512,14 +512,14 @@ final class PhoneMusic implements PhoneApp {
     }
 
     private int playlistRow(GuiGraphics g, int y, Playlist pl, int mx, int my, int bottom) {
-        int rh = 20;
+        int rh = 23;
         if (visible(y, rh, bottom)) {
             boolean over = in(0, y, W, rh, mx, my);
             if (over) fill(g, 0, y, W, rh, Theme.HOVER);
-            MusicApp.cover(g, pl.cover(), 7, y + 2, 16);
+            MusicApp.cover(g, pl.cover(), 6, y + 2, 18);
             text(g, pl.name(), 27, y + 2, Theme.TEXT, false, W - 42);
-            text(g, tr("os.retrotech.pm.count", pl.tracks().size()), 27, y + 11, Theme.TEXT2, false, W - 42);
-            glyph(g, OsAtlas.G_CHEV_R, W - 12, y + 7, Theme.TEXT3);
+            text(g, tr("os.retrotech.pm.count", pl.tracks().size()), 27, y + 13, Theme.TEXT2, false, W - 42);
+            glyph(g, OsAtlas.G_CHEV_R, W - 12, y + 8, Theme.TEXT3);
             fill(g, 27, y + rh - 1, W - 27, 1, Theme.SEP);
             hits.add(new Hit(0, y, W, rh, () -> go(Kind.PLAYLIST, pl)));
         }
@@ -660,16 +660,16 @@ final class PhoneMusic implements PhoneApp {
         int ix = live ? mx : -999, iy = live ? imy : -999;
         pill(g, W / 2 - 9, 15, 18, 3, 0x80FFFFFF);
         if (live) hits.add(new Hit(W / 2 - 24, 11, 48, 10, () -> setNp(false)));
-        int cs = 72, cx = W / 2 - cs / 2, cy = 21;
+        int cs = 70, cx = W / 2 - cs / 2, cy = 21;
         boolean playing = Tunes.playing();
         int shrink = playing ? 0 : 6;                                    // на паузе обложка чуть уменьшается (как в iOS)
         shadow(g, cx + shrink, cy + shrink, cs - 2 * shrink, cs - 2 * shrink, 4, 60);
         MusicApp.cover(g, cur.cover(), cx + shrink, cy + shrink, cs - 2 * shrink);
         int y = cy + cs + 4;
         text(g, cur.title(), 8, y, 0xFFFFFFFF, true, W - 16);
-        text(g, artistName(cur.artist()), 8, y + 9, 0xB3FFFFFF, false, W - 16);
+        text(g, artistName(cur.artist()), 8, y + 11, 0xB3FFFFFF, false, W - 16);
         // перемотка
-        int py = y + 22, bx = 8, bw = W - 16;
+        int py = y + 24, bx = 8, bw = W - 16;
         float frac = cur.seconds() > 0 ? Math.min(1, Tunes.positionMs(0) / (cur.seconds() * 1000F)) : 0;
         if (seeking) frac = seekFrac;
         int th = seeking ? 3 : 2;

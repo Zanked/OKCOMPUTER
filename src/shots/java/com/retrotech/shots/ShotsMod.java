@@ -130,6 +130,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("fixes".equals(only)) {                                   // короткая проверка: музыка, обложки, листание фото, календарь, все окна маленькими
+            fixes();
+            finish();
+            return;
+        }
         if ("icons".equals(only)) {                                   // короткая проверка: значки и диски
             icons();
             finish();
@@ -677,6 +682,8 @@ public class ShotsMod {
         for (int i = 0; i < full.size(); i++) for (int j = i + 1; j < full.size(); j++) {
             Label a = full.get(i), b = full.get(j);
             float w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+            if (w >= 6 * unit && h > -1.5F * unit && h < 1.5F * unit && !a.s.isBlank() && !b.s.isBlank() && told.add(where + "~" + a.s + "~" + b.s))
+                LOG.info("SHOTS tight {}: «{}» и «{}», между ними {}", where, a.s, b.s, String.format("%.1f", -h / unit));
             if (w < 1.5F * unit || h < 1.5F * unit || a.s.isBlank() || b.s.isBlank()) continue;
             if (a.s.equals(b.s) && Math.abs(a.x0 - b.x0) < 2.5F * unit && Math.abs(a.y0 - b.y0) < 2.5F * unit) continue;
             if (told.add(where + "|" + a.s + "|" + b.s)) LOG.info("SHOTS overlap {}: «{}» и «{}» на {}x{} у {},{}", where, a.s, b.s, Math.round(w), Math.round(h), Math.round(b.x0), Math.round(b.y0));
@@ -723,6 +730,246 @@ public class ShotsMod {
     private void drop(double x, double y) {
         double[] b = gui(x, y);
         os().mouseReleased(b[0], b[1], 0);
+    }
+
+    /** Обложка ролика с тёмной каймой по краям — как их отдаёт YouTube. */
+    private void cover(String url, int hue) {
+        try {
+            NativeImage im = new NativeImage(320, 180, false);
+            for (int y = 0; y < 180; y++) for (int x = 0; x < 320; x++) {
+                boolean in = x >= 111 && x < 209, edge = !in && x >= 108 && x < 212;
+                int c = java.awt.Color.HSBtoRGB(hue / 7F, 0.45F, edge ? 0.05F : in ? (x / 14 + y / 14) % 2 == 0 ? 0.95F : 0.8F : 0.35F);
+                im.setPixelRGBA(x, y, 0xFF000000 | (c & 0xFF) << 16 | c & 0xFF00 | c >> 16 & 0xFF);
+            }
+            var id = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "shots_cover" + hue);
+            mc.getTextureManager().register(id, new net.minecraft.client.renderer.texture.DynamicTexture(im));
+            Class<?> t = Class.forName("com.retrotech.client.tube.Thumbs"), c = Class.forName("com.retrotech.client.tube.Thumbs$Entry");
+            var k = c.getDeclaredConstructor();
+            k.setAccessible(true);
+            Object e = k.newInstance();
+            put(e, "id", id);
+            @SuppressWarnings("unchecked") var cache = (java.util.Map<String, Object>) get(t, null, "CACHE");
+            synchronized (cache) {
+                cache.put(url, e);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Окно приложения нужного размера, без анимации. */
+    private void size(String id, int w, int h) {
+        Object ws = field(os(), "windows");
+        quiet(ws, "set", quiet(ws, "find", app(id)), new int[] {8, 18, w, h});
+    }
+
+    private void closeAll() {
+        Object ws = field(os(), "windows");
+        for (Object w : new java.util.ArrayList<>((java.util.Collection<?>) field(ws, "stack"))) quiet(ws, "close", w);
+    }
+
+    private static Object event(java.time.LocalDate d, int start, int dur, String title, int cal) {
+        try {
+            var k = Class.forName("com.retrotech.client.os.apps.Events$Ev").getDeclaredConstructor();
+            k.setAccessible(true);
+            Object e = k.newInstance();
+            put(e, "id", System.nanoTime());
+            put(e, "date", d.toString());
+            put(e, "start", start);
+            put(e, "dur", dur);
+            put(e, "title", title);
+            put(e, "cal", cal);
+            put(e, "remind", start < 0 ? -1 : 15);
+            return e;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void song(boolean phone) {
+        try {
+            java.nio.file.Path f = mc.gameDirectory.toPath().resolve("paranoid/music/cat.ogg");
+            java.nio.file.Files.createDirectories(f.getParent());
+            try (var in = mc.getResourceManager().open(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sounds/records/cat.ogg"))) {
+                java.nio.file.Files.copy(in, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+            List<com.retrotech.client.music.Library.Track> l = new java.util.ArrayList<>();
+            for (int i = 0; i < 6; i++) l.add(new com.retrotech.client.music.Library.Track(i == 0 ? f : f.resolveSibling("x" + i + ".ogg"), i == 0 ? "Щурёнок и йогурт" : "Ёлка в цирке " + i, "Йод и Щука", null, null, i + 1, 185, null, null));
+            com.retrotech.client.music.MusicPlayer.play(l, 0);
+            com.retrotech.client.music.MusicPlayer.phone = phone;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final int[][] SIZES = {{0, 0}, {330, 210}, {504, 330}};
+
+    @SuppressWarnings("unchecked")
+    private void fixes() {
+        step("photos on the disk", () -> {
+            File d = new File(mc.gameDirectory, "photos");
+            d.mkdirs();
+            for (int i = 0; i < 3; i++) try (NativeImage im = new NativeImage(1280, 800, false)) {
+                for (int y = 0; y < 800; y++) for (int x = 0; x < 1280; x++) {
+                    int c = java.awt.Color.HSBtoRGB(i / 3F, 0.5F, (x / 80 + y / 80) % 2 == 0 ? 0.9F : 0.7F);
+                    im.setPixelRGBA(x, y, 0xFF000000 | (c & 0xFF) << 16 | c & 0xFF00 | c >> 16 & 0xFF);
+                }
+                im.writeToFile(new File(d, "photo" + i + ".png"));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        wait(1.2, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> {
+            com.retrotech.client.os.Desk.widgets().clear();
+            com.retrotech.client.os.Desk.changed();
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+            com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
+            try {
+                Field f = Class.forName("com.retrotech.tube.VideoLib").getDeclaredField("ok");
+                f.setAccessible(true);
+                f.set(null, true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            for (int i = 0; i < 7; i++) cover("test:" + i, i);
+        });
+        List<com.retrotech.tube.Tube.Vid> vids = new java.util.ArrayList<>();
+        String[] names = {"Щурёнок и йогурт", "Я тебя обидел", "Ёжик в тумане — очень длинное название песни, которое никуда не помещается", "Цунами", "Модный йод", "PRIME", "Ау"};
+        for (int i = 0; i < 28; i++) vids.add(new com.retrotech.tube.Tube.Vid("v" + i, "https://www.youtube.com/watch?v=aaaaaaaaa" + (10 + i), names[i % 7], i % 2 == 0 ? "Йод и Щука" : "Ёлки", "c", 185 + i, 1234567, "2 дня назад", "test:" + i % 7, false, null, true));
+        // музыка: строки песен, табло, пробел
+        step("music", () -> {
+            song(false);
+            os().openId("music");
+        });
+        wait(1.2, () -> {
+            Object web = field(app("music"), "web");
+            put(web, "query", "поп хиты");
+            ((StringBuilder) field(web, "input")).append("поп хиты");
+            put(web, "loaded", true);
+            ((List<Object>) field(web, "vids")).addAll(vids);
+            Object view = field(app("music"), "view");
+            for (Object v : view.getClass().getEnumConstants()) if (v.toString().equals("WEB")) put(app("music"), "view", v);
+        });
+        look("fix_music", 1.0);
+        step("space", () -> {
+            key(GLFW.GLFW_KEY_SPACE);
+            if (!com.retrotech.client.music.MusicPlayer.playing()) LOG.error("SHOTS FAILED the space bar stops the music");
+            else LOG.info("SHOTS the space bar leaves the music alone");
+        });
+        step("now playing", () -> quiet(app("music"), "showNow"));
+        look("fix_now", 1.0);
+        step("bigger", () -> size("music", 504, 330));
+        look("fix_now_big", 0.6);
+        step("close", this::closeAll);
+        // видео: короткие ролики
+        wait(0.8, () -> os().openId("tube"));
+        wait(0.2, () -> {
+            for (String q : new String[] {"shortsFeed"}) {
+                Object f = quiet(app("tube"), q);
+                put(f, "loaded", true);
+                ((List<Object>) field(f, "vids")).addAll(vids);
+            }
+            Object f = quiet(app("tube"), "feed", quiet(app("tube"), "homeQuery"));
+            put(f, "loaded", true);
+            ((List<Object>) field(f, "vids")).addAll(vids);
+        });
+        look("fix_shorts", 1.6);
+        step("close", this::closeAll);
+        // фото: листаем и ловим кадр посреди движения
+        wait(0.8, () -> os().openId("photos"));
+        wait(1.5, () -> {
+            Object m = field(app("photos"), "mode");
+            put(app("photos"), "index", 0);
+            put(app("photos"), "mode", m.getClass().getEnumConstants()[1]);
+        });
+        wait(2, () -> quiet(app("photos"), "step", 1));
+        look("fix_photo", 0.5);
+        for (int d : new int[] {1, -1}) {
+            step("swipe", () -> quiet(app("photos"), "step", d));
+            for (int i = 0; i < 2; i++) wait(0.03, () -> shot("t_fix_photo_move"));
+            wait(0.6, () -> {});
+        }
+        step("close", this::closeAll);
+        // календарь: много событий, три вида, три размера
+        step("events", () -> {
+            var d = java.time.LocalDate.now();
+            try {
+                Method add = null;
+                for (Method m : Class.forName("com.retrotech.client.os.apps.Events").getDeclaredMethods()) if (m.getName().equals("add")) add = m;
+                add.setAccessible(true);
+                for (int i = -9; i < 10; i += 3) {
+                    add.invoke(null, event(d.plusDays(i), -1, 60, "День рождения Йорика", 1));
+                    add.invoke(null, event(d.plusDays(i), 9 * 60, 60, "Собрание совета деревни", 0));
+                    add.invoke(null, event(d.plusDays(i), 9 * 60 + 30, 45, "Йога", 2));
+                    add.invoke(null, event(d.plusDays(i), 10 * 60 + 15, 15, "Щётка", 1));
+                    add.invoke(null, event(d.plusDays(i), 12 * 60, 180, "Поход в шахту за алмазами с друзьями", 0));
+                    add.invoke(null, event(d.plusDays(i), 23 * 60 + 30, 60, "Спать", 2));
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            os().openId("calendar");
+        });
+        wait(1.2, () -> {});
+        for (int[] s : SIZES) for (int v = 0; v < 3; v++) {
+            int view = v;
+            step("calendar", () -> {
+                if (s[0] > 0) size("calendar", s[0], s[1]);
+                put(app("calendar"), "view", view);
+                put(app("calendar"), "hourScroll", -1F);
+            });
+            look("fix_cal" + s[0] + "_" + v, 0.5);
+        }
+        step("event card", () -> quiet(app("calendar"), "newEvent", java.time.LocalDate.now(), 600));
+        look("fix_cal_new", 0.6);
+        step("close", this::closeAll);
+        wait(0.6, () -> {});
+        // все окна: совсем маленькие и во весь экран
+        step("ids", () -> {
+            java.util.List<Step> after = new java.util.ArrayList<>(steps);
+            steps.clear();
+            for (String id : OsScreen.IDS) {
+                step("open " + id, () -> os().openId(id));
+                wait(1.2, () -> size(id, 1, 1));
+                look("small_" + id, 0.5);
+                step("big", () -> size(id, 2000, 2000));
+                look("big_" + id, 0.5);
+                step("close", this::closeAll);
+                wait(0.5, () -> {});
+            }
+            steps.addAll(after);
+        });
+        step("away", () -> mc.setScreen(null));
+        server("phone in hand", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(
+                net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone")))));
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(1.5, () -> quiet(phone(), "unlock"));
+        step("a song on the phone", () -> {
+            song(true);
+            put(quiet(phone(), "prefs"), "installed", new java.util.ArrayList<>(List.of("a:music", "a:photos")));
+            quiet(phone(), "openById", "a:music", 52, 70, 20, 20);
+        });
+        look("fix_phone_music", 1.4);
+        step("player", () -> quiet(field(phone(), "music"), "setNp", true));
+        look("fix_phone_now", 1.0);
+        step("put the phone away", com.retrotech.client.phone.Phone::close);
+        wait(1.5, () -> {
+            if (com.retrotech.client.music.MusicPlayer.playing()) LOG.error("SHOTS FAILED the phone plays in the pocket");
+            else LOG.info("SHOTS the phone is silent in the pocket, at {} ms", com.retrotech.client.music.MusicPlayer.positionMs(0));
+        });
+        step("again", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(1.5, () -> {
+            com.retrotech.client.music.MusicPlayer.toggle();
+            LOG.info("SHOTS goes on from {} ms, playing {}", com.retrotech.client.music.MusicPlayer.positionMs(0), com.retrotech.client.music.MusicPlayer.playing());
+            mc.setScreen(null);
+        });
+        wait(0.5, () -> {
+            if (com.retrotech.client.music.MusicPlayer.playing()) LOG.error("SHOTS FAILED the phone plays after its screen is replaced");
+            com.retrotech.client.os.OsDraw.probe = null;
+        });
     }
 
     private static final String[] PHONE_APPS = {"phone", "msgs", "music", "bank", "notes", "store", "photos", "settings", "cat", "blocks", "bird", "snake", "mines", "sudoku"};

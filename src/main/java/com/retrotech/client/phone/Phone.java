@@ -39,11 +39,13 @@ public final class Phone {
         if (!opened || closing) return;
         closing = true;
         clacked = false;
+        Tunes.putAway();
         closeAt = System.nanoTime();
     }
 
     /** Сбросить без анимации (экран закрыли чем-то другим). */
     static void reset() {
+        Tunes.putAway();
         opened = closing = false;
     }
 

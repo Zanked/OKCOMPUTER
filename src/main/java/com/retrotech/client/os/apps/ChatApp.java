@@ -1631,7 +1631,7 @@ public final class ChatApp implements OsApp {
             return search.key(key, mods);
         }
         if (!chatVisible() || (room() == null && pendingTo == null)) return false;
-        if (key == InputConstants.KEY_SPACE && !input.focused) {     // пробел — в поле, а не пауза музыки
+        if (key == InputConstants.KEY_SPACE && !input.focused) {     // пробел — сразу в поле
             input.focused = true;
             return true;
         }

@@ -145,10 +145,10 @@ final class NowPlaying {
                 text(g, tr("os.retrotech.music.upnext"), rx, ny, 0xCCFFFFFF, true, rw);
                 for (int i = 0; i < next.size(); i++) {
                     Track t = next.get(i);
-                    int ry = ny + 12 + i * 20;
-                    MusicApp.cover(g, t.cover(), rx, ry, 16);
-                    text(g, t.title(), rx + 22, ry + 1, 0xE6FFFFFF, false, rw - 60);
-                    text(g, t.artist() != null ? t.artist() : tr("os.retrotech.music.unknown"), rx + 22, ry + 10, 0x80FFFFFF, false, rw - 60);
+                    int ry = ny + 13 + i * 22;
+                    MusicApp.cover(g, t.cover(), rx, ry, 18);
+                    text(g, t.title(), rx + 24, ry, 0xE6FFFFFF, false, rw - 60);
+                    text(g, t.artist() != null ? t.artist() : tr("os.retrotech.music.unknown"), rx + 24, ry + 11, 0x80FFFFFF, false, rw - 60);
                     textRight(g, Library.time(t.seconds()), rx + rw, ry + 5, 0x80FFFFFF, false, 40);
                 }
             }

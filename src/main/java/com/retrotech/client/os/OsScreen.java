@@ -936,10 +936,6 @@ public class OsScreen extends Screen {
             OsApp f = front();
             if (f != null && f.key(keyCode, modifiers)) return true;
         }
-        if (keyCode == InputConstants.KEY_SPACE && !busy()) {
-            MusicPlayer.toggle();
-            return true;
-        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 

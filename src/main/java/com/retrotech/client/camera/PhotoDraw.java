@@ -35,6 +35,20 @@ public final class PhotoDraw {
         if (tinted) OsDraw.untint();
     }
 
+    /** То же, но не выходя за рамку cx, cy, cw, ch: что снаружи — отрезается. */
+    public static void draw(GuiGraphics g, Photos.Tex t, int[] r, float alpha, int cx, int cy, int cw, int ch) {
+        if (r == null || r[2] <= 0 || r[3] <= 0) return;
+        int x0 = Math.max(r[0], cx), y0 = Math.max(r[1], cy), x1 = Math.min(r[0] + r[2], cx + cw), y1 = Math.min(r[1] + r[3], cy + ch);
+        if (x1 <= x0 || y1 <= y0) return;
+        float kx = t.w / (float) r[2], ky = t.h / (float) r[3];
+        int u = Math.round((x0 - r[0]) * kx), v = Math.round((y0 - r[1]) * ky);
+        int uw = Math.max(1, Math.min(t.w - u, Math.round((x1 - x0) * kx))), vh = Math.max(1, Math.min(t.h - v, Math.round((y1 - y0) * ky)));
+        boolean tinted = alpha < 0.999F;
+        if (tinted) OsDraw.tint(1, 1, 1, alpha);
+        OsDraw.blit(g, t.id, x0, y0, x1 - x0, y1 - y0, u, v, uw, vh, t.w, t.h);
+        if (tinted) OsDraw.untint();
+    }
+
     /** Проявление после загрузки: 0..1 за 0,25 с. */
     public static float appear(Photos.Tex t) {
         if (t == null || t.id == null) return 0;

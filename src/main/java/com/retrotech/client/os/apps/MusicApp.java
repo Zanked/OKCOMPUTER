@@ -31,7 +31,7 @@ public class MusicApp implements OsApp {
     private enum View { HOME, ALBUMS, ARTISTS, SONGS, WEB, ALBUM, ARTIST, PLAYLIST, NOW }
 
     private static final int SIDE = 104, X0 = 116;
-    private static final int LCD_Y = 5, LCD_W = 170, LCD_H = 21;
+    private static final int LCD_Y = 3, LCD_W = 170, LCD_H = 25;
     private static final int VOL_W = 48;
     private static final int NAV = 5, PL_HEAD = 34 + NAV * 15 + 3, PL_Y = PL_HEAD + 10, PL_STEP = 15;
     private static final int GRID_Y = 60, CELL = 76, ROW = 92;
@@ -271,24 +271,24 @@ public class MusicApp implements OsApp {
         outline(g, lcdX(), LCD_Y, LCD_W, LCD_H, 2, Theme.dark ? 0x14FFFFFF : 0x14000000);
         int tx = lcdX() + 22, tw = LCD_W - 26, cx = tx + tw / 2;
         if (cur == null) {
-            glyph(g, OsAtlas.G_LOGO, lcdX() + LCD_W / 2 - 5, LCD_Y + 7, Theme.TEXT3);
+            glyph(g, OsAtlas.G_LOGO, lcdX() + LCD_W / 2 - 5, LCD_Y + 9, Theme.TEXT3);
         } else {
-            cover(g, cur.cover(), lcdX() + 2, LCD_Y + 2, 16);
+            cover(g, cur.cover(), lcdX() + 2, LCD_Y + 3, 18);
             boolean hover = in(lcdX(), LCD_Y, LCD_W, LCD_H, mx, my) || dragging == 1;
-            textCentered(g, cur.title(), cx, LCD_Y + 2, Theme.TEXT, true, tw);
+            textCentered(g, cur.title(), cx, LCD_Y + 3, Theme.TEXT, true, tw);
             float f = dragging == 1 ? (float) seekFrac : fraction(pt);
             if (hover) {
                 long ms = dragging == 1 ? (long) (seekFrac * cur.seconds() * 1000) : MusicPlayer.positionMs(pt);
-                text(g, Library.time((int) (ms / 1000)), tx, LCD_Y + 11, Theme.TEXT2, false, 40);
-                textRight(g, "-" + Library.time(Math.max(0, cur.seconds() - (int) (ms / 1000))), tx + tw, LCD_Y + 11, Theme.TEXT2, false, 40);
-                textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw - 70);
+                text(g, Library.time((int) (ms / 1000)), tx, LCD_Y + 13, Theme.TEXT2, false, 40);
+                textRight(g, "-" + Library.time(Math.max(0, cur.seconds() - (int) (ms / 1000))), tx + tw, LCD_Y + 13, Theme.TEXT2, false, 40);
+                textCentered(g, artistName(cur.artist()), cx, LCD_Y + 13, Theme.TEXT2, false, tw - 70);
             } else if (MusicPlayer.buffering()) {
-                textCentered(g, tr("os.retrotech.music.loading"), cx, LCD_Y + 11, Theme.TEXT3, false, tw);
+                textCentered(g, tr("os.retrotech.music.loading"), cx, LCD_Y + 13, Theme.TEXT3, false, tw);
             } else if (MusicPlayer.error() != null && !MusicPlayer.playing()) {
-                textCentered(g, tr("os.retrotech.tube.err." + MusicPlayer.error()), cx, LCD_Y + 11, 0xFFE5283A, false, tw);
-            } else textCentered(g, artistName(cur.artist()), cx, LCD_Y + 11, Theme.TEXT2, false, tw);
-            fill(g, tx, LCD_Y + 19, tw, 1, Theme.CONTROL2);
-            fill(g, tx, LCD_Y + 19, Math.round(tw * f), 1, Theme.ACCENT);
+                textCentered(g, tr("os.retrotech.tube.err." + MusicPlayer.error()), cx, LCD_Y + 13, 0xFFE5283A, false, tw);
+            } else textCentered(g, artistName(cur.artist()), cx, LCD_Y + 13, Theme.TEXT2, false, tw);
+            fill(g, tx, LCD_Y + 23, tw, 1, Theme.CONTROL2);
+            fill(g, tx, LCD_Y + 23, Math.round(tw * f), 1, Theme.ACCENT);
         }
         glyph(g, OsAtlas.G_SPEAKER_S, volX() - 9, 12, Theme.TEXT2);
         Ui.slider(g, volX(), 11, VOL_W, OsConfig.VOLUME.get() / 100F);
@@ -567,7 +567,7 @@ public class MusicApp implements OsApp {
         if (in(114, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.prev(); return true; }
         if (in(130, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.toggle(); return true; }
         if (in(146, 9, 13, 13, mx, my)) { os.click(); MusicPlayer.next(); return true; }
-        if (MusicPlayer.current() != null && in(lcdX() + 20, LCD_Y + 14, LCD_W - 22, 10, mx, my)) {
+        if (MusicPlayer.current() != null && in(lcdX() + 20, LCD_Y + 18, LCD_W - 22, 8, mx, my)) {
             dragging = 1;
             drag(mx, my);
             return true;

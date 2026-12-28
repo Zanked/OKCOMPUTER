@@ -2079,19 +2079,22 @@ public final class TubeApp implements OsApp {
             int fw = session.frameW(), fh = session.frameH();
             float k = Math.min(pw / (float) fw, ph / (float) fh);
             int dw = Math.round(fw * k), dh = Math.round(fh * k);
-            blit(g, tex, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh, 0, 0, fw, fh, fw, fh);
+            if (pw - dw + ph - dh <= 8) {                         // почти 9:16 — на весь кадр, без тонких чёрных полосок
+                float z = Math.max(pw / (float) fw, ph / (float) fh);
+                int cw = Math.min(fw, Math.round(pw / z)), ch = Math.min(fh, Math.round(ph / z));
+                blit(g, tex, px, py, pw, ph, (fw - cw) / 2, (fh - ch) / 2, cw, ch, fw, fh);
+            } else blit(g, tex, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh, 0, 0, fw, fh, fw, fh);
         } else {
             ResourceLocation t = Thumbs.get(v.thumb(), false);   // обложка 16:9 — берём середину
             if (t != null) {
                 tint(0.55F, 0.55F, 0.55F, 1);
-                int cropW = 180 * 9 / 16;
-                blit(g, t, px, py, pw, ph, (320 - cropW) / 2, 0, cropW, 180, 320, 180);
+                shortCover(g, t, px, py, pw, ph);
                 untint();
             }
         }
-        roundCorners(g, px, py, pw, ph, Theme.BG);
         // низ: затемнение, канал, название, тонкая полоса прогресса
         for (int i = 0; i < 40; i++) fill(g, px, py + ph - 40 + i, pw, 1, (int) (i * 4.5F) << 24);
+        roundCorners(g, px, py, pw, ph, Theme.BG);
         int ty = py + ph - 30;
         avatar(g, chanAvatar(v.channelUrl(), v.avatar()), v.channel(), px + 6, ty - 2, 12);
         text(g, v.channel() != null ? v.channel() : "", px + 22, ty, Theme.WHITE, true, pw - 28);
@@ -2143,17 +2146,21 @@ public final class TubeApp implements OsApp {
         return y + sh + 12;
     }
 
+    /** Середина обложки 16:9; по краям ролика на ней тёмная кайма — берём чуть уже. */
+    private static void shortCover(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h) {
+        blit(g, t, x, y, w, h, 113, 6, 94, 168, 320, 180);
+    }
+
     private void shortCard(GuiGraphics g, Tube.Vid v, int x, int y, int sw, int sh, int mx, int my, List<Tube.Vid> list, int idx) {
         boolean over = in(x, y, sw, sh, mx, my) && my >= TOP;
         float hv = Anim.hover(x, y, 75, over);
         ResourceLocation t = Thumbs.get(v.thumb(), false);
         if (t == null) skeleton(g, x, y, sw, sh, 4);
         else {
-            int cropW = 180 * 9 / 16;
-            blit(g, t, x, y, sw, sh, (320 - cropW) / 2, 0, cropW, 180, 320, 180);
-            roundCorners(g, x, y, sw, sh, Theme.BG);
+            shortCover(g, t, x, y, sw, sh);
         }
         for (int i = 0; i < 30; i++) fill(g, x, y + sh - 30 + i, sw, 1, (int) (i * 6F) << 24);
+        roundCorners(g, x, y, sw, sh, Theme.BG);                 // после затемнения, иначе углы внизу серые
         List<String> lines = wrap(title(v), sw - 8, 2, false);
         for (int i = 0; i < lines.size(); i++) text(g, lines.get(i), x + 4, y + sh - 24 + i * 10, Theme.WHITE, false, sw - 8);
         if (hv > 0.02F) outline(g, x, y, sw, sh, 4, Theme.alpha(RED, (int) (0xC0 * hv)));
@@ -3010,7 +3017,7 @@ public final class TubeApp implements OsApp {
             toggleMute();
             return true;
         }
-        if (key == InputConstants.KEY_SPACE && miniVisible()) {          // мини-плеер: пробел — его пауза, а не музыки
+        if (key == InputConstants.KEY_SPACE && miniVisible()) {          // мини-плеер: пробел — его пауза
             session.toggle();
             return true;
         }

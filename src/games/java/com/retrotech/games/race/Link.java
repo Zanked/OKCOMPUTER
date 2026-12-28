@@ -12,8 +12,9 @@ import java.util.function.Supplier;
 
 /**
  * Связь с сервером: список комнат, своя комната и гонка по сети. Гонка считается здесь же из кадров сервера; чтобы карт
- * слушался сразу, все карты рисуются с опережением: свой — по уже нажатому, но ещё не вернувшемуся с сервера, чужие — по
- * последнему, что о них известно. Поправки размазываются на доли секунды.
+ * слушался сразу, все карты рисуются с опережением. Свой — по уже нажатому, но ещё не вернувшемуся с сервера. Чужие едут
+ * туда же вдоль дороги со своей скоростью: угадывать их руль нельзя, он дёргается каждый миг, и карты тряслись бы. Время
+ * на картинке идёт ровно, как бы неровно ни приходили кадры; поправки размазываются на доли секунды.
  */
 final class Link extends Session {
     record Entry(int id, String host, Mode mode, int map, int people, int free, boolean playing) {}
@@ -61,12 +62,17 @@ final class Link extends Session {
     /** Перемотка: кадры игры с начала. */
     private Pack tape;
     private int tapeLeft, tapeAll;
-    /** Картинка с опережением: карты на шаг ahead и на следующий, сдвиги-поправки. */
+    /** Картинка с опережением: свой карт на шаг ahead и на следующий, остальные — сразу на месте; сдвиги-поправки. */
     private final Kart[] ahead = new Kart[SEATS], after = new Kart[SEATS];
     private final float[] ex = new float[SEATS], ey = new float[SEATS], ez = new float[SEATS], eh = new float[SEATS], lx = new float[SEATS], ly = new float[SEATS], lz = new float[SEATS], lh = new float[SEATS];
     private final byte[] keys = new byte[FAR + 4];
-    private int lead;
     private float more;
+    /** Шаг, который сейчас на картинке: идёт по часам игрока и лишь понемногу подтягивается к серверу. */
+    private double seen;
+    /** Сглаженная скорость чужих вдоль дороги; линия, по которой ехали; поправка высоты. */
+    private final float[] pace = new float[SEATS], rise = new float[SEATS];
+    private final int[] road = new int[SEATS];
+    private final Pose at = new Pose();
     private boolean shown, asked;
     private Race last;
     int desyncs;
@@ -323,7 +329,7 @@ final class Link extends Session {
         return true;
     }
 
-    /** Прокатить все карты вперёд: на кадры из очереди и на нажатия, которые ещё в пути. */
+    /** Показать всё с опережением: свой карт прокатить по нажатиям, которые ещё в пути, остальных — вдоль дороги. */
     private void foresee(float dt) {
         Race r = match.race;
         if (match.phase != Match.Phase.RACE || r.tick < 1 || r.over) {
@@ -338,44 +344,120 @@ final class Link extends Session {
         for (int i = 0; i < left && n < FAR; i++) keys[n++] = now.keys[seat];
         for (Frame f : queue) for (int i = 0; i < STEPS && n < FAR; i++) keys[n++] = f.keys[seat];
         for (int[] m : mineSent) for (int i = 0; i < STEPS && n < FAR; i++) keys[n++] = (byte) m[1];
-        float t = Math.min(FAR - n, send * Race.HZ);
-        for (int i = 0; i < (int) t; i++) keys[n++] = (byte) held(seat);
-        keys[n] = (byte) held(seat);
-        more = t - (int) t;
-        lead = n;
+        double real = r.tick + Math.min(FAR, n + send * Race.HZ), before = seen;
+        if (!shown || Math.abs(real - seen - dt * Race.HZ) > 24) seen = before = real;
+        else {
+            float pull = 0.15F * dt * Race.HZ;
+            seen += dt * Race.HZ;
+            seen += Math.max(-pull, Math.min(pull, (real - seen) * (1 - Math.exp(-dt * 2.5))));
+        }
+        float go = (float) Math.max(0, Math.min(FAR, seen - r.tick)), step = (float) (seen - before);
+        int lead = (int) go;
+        more = go - lead;
+        while (n <= lead) keys[n++] = (byte) held(seat);
         float k = (float) Math.exp(-dt * 9);
         for (int s = 0; s < SEATS; s++) {
-            Kart c = r.karts[s], a = ahead[s], b = after[s];
-            a.copy(c);
-            if (c.out) continue;
+            Kart c = r.karts[s], b = after[s];
+            if (c.out) {
+                b.copy(c);
+                continue;
+            }
             boolean me = s == seat && r.bots[s] == null && !c.done;
-            for (int i = 0; i < n; i++) r.drive(a, me ? keys[i] & Race.HELD : c.last & Race.HELD, false);
-            b.copy(a);
-            b.remember();
-            r.drive(b, me ? keys[n] & Race.HELD : c.last & Race.HELD, false);
-            float x = b.x0 + (b.x - b.x0) * more, y = b.y0 + (b.y - b.y0) * more, z = b.z0 + (b.z - b.z0) * more, h = b.h0 + Trig.turn(b.h0, b.h) * more;
-            if (shown) {                                         // насколько картинка прыгнула бы — столько и размазать
-                float jx = lx[s] - x, jy = ly[s] - y, jz = lz[s] - z, d = Math.abs(jx) + Math.abs(jy) + Math.abs(jz), free = Math.max(6, Math.abs(b.v)) * dt * 1.8F + 0.03F;
-                if (d > 4.5F) ex[s] = ey[s] = ez[s] = eh[s] = 0;
-                else if (d > free) {
-                    float q = 1 - free / d;
-                    ex[s] += jx * q;
-                    ey[s] += jy * q;
-                    ez[s] += jz * q;
+            float vx, vy, vz, vh;                                // куда карт едет за один шаг
+            boolean trust = true;
+            if (me) {
+                Kart a = ahead[s];
+                a.copy(c);
+                for (int i = 0; i < lead; i++) r.drive(a, keys[i] & Race.HELD, false);
+                b.copy(a);
+                b.remember();
+                r.drive(b, keys[lead] & Race.HELD, false);
+                blend(b, more, at);
+                vx = b.x - b.x0;
+                vy = b.y - b.y0;
+                vz = b.z - b.z0;
+                vh = Trig.turn(b.h0, b.h);
+                road[s] = -1;
+            } else {
+                trust = along(r.course, c, b, s, (float) (seen - r.tick + 1 - part) / Race.HZ, dt);
+                vx = vy = vz = vh = 0;
+            }
+            if (!shown) ex[s] = ey[s] = ez[s] = eh[s] = 0;
+            else if (me || !trust) {                             // насколько картинка прыгнула бы — столько и размазать
+                float jx = lx[s] + vx * step - at.x, jy = ly[s] + vy * step - at.y, jz = lz[s] + vz * step - at.z, jh = Trig.turn(at.h, lh[s] + vh * step);
+                if (Math.abs(jx) + Math.abs(jy) + Math.abs(jz) > (me ? 6 : 14)) ex[s] = ey[s] = ez[s] = eh[s] = 0;
+                else {
+                    ex[s] += jx;
+                    ey[s] += jy;
+                    ez[s] += jz;
+                    if (Math.abs(jh) < 1.6F) eh[s] += jh;
                 }
-                float jh = Trig.turn(h, lh[s]);
-                if (Math.abs(jh) > 4 * dt + 0.01F && Math.abs(jh) < 1.6F) eh[s] += jh * 0.9F;
-            } else ex[s] = ey[s] = ez[s] = eh[s] = 0;
-            lx[s] = x;
-            ly[s] = y;
-            lz[s] = z;
-            lh[s] = h;
+            }
+            lx[s] = at.x;
+            ly[s] = at.y;
+            lz[s] = at.z;
+            lh[s] = at.h;
             ex[s] *= k;
             ey[s] *= k;
             ez[s] *= k;
             eh[s] *= k;
         }
         shown = true;
+    }
+
+    /**
+     * Чужой карт на time секунд впереди того, что известно: сдвинуть его вдоль дороги, не трогая отступ и руль. Место — в at,
+     * остальное — в b. false — он сменил дорогу или упал: место могло прыгнуть.
+     */
+    private boolean along(Course course, Kart c, Kart b, int s, float time, float dt) {
+        blend(c, part, at);
+        b.copy(c);
+        Course.Way w = course.ways[c.way];
+        float t = w.find(at.x, at.z, c.t, 3), lat = w.lat(at.x, at.z, t), yaw = w.yaw(t);
+        boolean free = c.hurt == Kart.FALL;                      // пузырь несёт его сам, не по дороге
+        float v = free ? 0 : Math.max(0, c.v * Trig.cos(Trig.turn(yaw, c.m)));
+        int id = free ? -2 : c.way;
+        boolean same = shown && road[s] == id;
+        pace[s] = same ? pace[s] + (v - pace[s]) * (1 - (float) Math.exp(-dt * 6)) : v;
+        road[s] = id;
+        float d = pace[s] * Math.max(0, time);
+        if (d < 0.01F) {
+            rise[s] = 0;
+        } else {
+            float t1 = t + d / w.ds, y0 = w.mix(w.y, t) + w.mix(w.bank, t) * lat, up = c.air ? 0 : lift(course, c.way, t * w.ds, t1 * w.ds, lat) - course.ramp(c.way, t * w.ds, lat);
+            float x0 = w.px(t, lat), z0 = w.pz(t, lat);
+            if (!w.closed && t1 > w.n - 1.001F && c.way != 0) {  // срезка кончается раньше: дальше по главной дороге
+                float end = w.n - 1.001F, rest = (t1 - end) * w.ds, px = w.px(end, lat), pz = w.pz(end, lat);
+                Course.Way m = course.main;
+                float q = m.find(px, pz, m.wrap(w.b / m.ds), 10);
+                lat = m.lat(px, pz, q);
+                t1 = m.wrap(q + rest / m.ds);
+                w = m;
+                b.way = 0;
+            } else t1 = w.wrap(t1);
+            float want = w.mix(w.y, t1) + w.mix(w.bank, t1) * lat - y0 + up;
+            rise[s] = same ? rise[s] + (want - rise[s]) * (1 - (float) Math.exp(-dt * 22)) : want;
+            at.x += w.px(t1, lat) - x0;
+            at.z += w.pz(t1, lat) - z0;
+            at.y += rise[s];
+            float turn = Trig.turn(yaw, w.yaw(t1));
+            at.h += turn;
+            b.m += turn;
+            b.t = t1;
+            b.lat = lat;
+        }
+        b.x = at.x + ex[s];
+        b.y = at.y + ey[s];
+        b.z = at.z + ez[s];
+        b.h = at.h + eh[s];
+        b.remember();
+        return same;
+    }
+
+    /** Высота трамплина в конце пути: пролетел его край — остаётся на высоте края, пока не станет известно, как летит. */
+    private static float lift(Course c, int way, float s0, float s1, float lat) {
+        for (Course.Ramp r : c.ramps) if (r.way() == way && s0 < r.s() + r.len() && s1 >= r.s() + r.len() && Math.abs(lat - r.lat()) < r.w() / 2 + 0.15F) return r.h();
+        return c.ramp(way, s1, lat);
     }
 
     @Override
@@ -385,20 +467,19 @@ final class Link extends Session {
 
     @Override
     void pose(int s, Pose o) {
-        if (!shown) {
+        if (!shown || match.race.karts[s].out) {
             super.pose(s, o);
             return;
         }
-        blend(after[s], more, o);
-        o.x += ex[s];
-        o.y += ey[s];
-        o.z += ez[s];
-        o.h += eh[s];
+        o.x = lx[s] + ex[s];
+        o.y = ly[s] + ey[s];
+        o.z = lz[s] + ez[s];
+        o.h = lh[s] + eh[s];
     }
 
     /** Шаг, который сейчас на картинке: на него же смотрят лапы, поезда и ворота. */
     @Override
     float now() {
-        return shown ? match.race.tick + lead + more : super.now();
+        return shown ? (float) seen : super.now();
     }
 }

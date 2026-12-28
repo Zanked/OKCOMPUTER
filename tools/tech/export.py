@@ -3,6 +3,10 @@ from models import *
 import json,struct,os
 from collections import OrderedDict
 RC=dict(cream='cream',honey='honey',sky='sky',sakura='rose',mint='mint')              # имя в моде -> палитра
+def under(p):
+    """Откосы экрана чуть заходят под рамку: иначе вдоль края мелькают тёмные точки."""
+    f=[abs(v[2]-6.2)<1e-3 and abs(abs(v[0])-9.75)<1e-3 and min(abs(v[1]-14.25),abs(v[1]-27.25))<1e-3 for v in p];d=[abs(v[2]-5.7)<1e-3 for v in p]
+    return [(v[0]+(.12 if v[0]>0 else -.12),v[1]+(.12 if v[1]>20 else -.12),v[2]-.04) if a else tuple(v) for v,a in zip(p,f)] if sum(f)==2 and sum(d)==2 else p
 def baked(f,*a):return bake2(f(*a).P['body']['q'],floor=-1e6 if f is not comp3 else -1e-3)
 def slots(vs):
     """Место в атласе — одно на все расцветки: ключ — набор картинок одной грани во всех цветах."""
@@ -97,7 +101,7 @@ def main(OUT):
     for i in ids:put(at,ex.IMGS[i],*P_[i])
     at.save(A+'textures/block/computers.png',optimize=True);nq=len(vs[0]);b=bytearray(b'RTM1')+struct.pack('>iiii',len(vs),nq,512,AH)
     for q in vs[0]:
-        for p in q[0]:b+=struct.pack('>3f',.5-p[0]/32,p[1]/32,.5-p[2]/32)
+        for p in under(q[0]):b+=struct.pack('>3f',.5-p[0]/32,p[1]/32,.5-p[2]/32)
     for q in vs[0]:b+=struct.pack('>3f',-q[1][0],q[1][1],-q[1][2])
     b+=bytes([int(round(max(0,min(1,s_))*255)) for q in vs[0] for s_ in q[2]])
     for v in vs:

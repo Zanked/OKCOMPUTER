@@ -413,6 +413,10 @@ public final class CalendarApp implements OsApp {
                 fill(g, x, y + cellH - 1, cellW, 1, Theme.SEP);
                 String num = d.getDayOfMonth() == 1 ? d.getDayOfMonth() + " " + shortMonth(d.getMonthValue()) : String.valueOf(d.getDayOfMonth());
                 int nw = OsDraw.width(num, true);
+                if (nw > cellW - 9) {                                 // узкая клетка: «1 Дек» заехал бы на соседнее число
+                    num = String.valueOf(d.getDayOfMonth());
+                    nw = OsDraw.width(num, true);
+                }
                 if (d.equals(today)) {
                     float pulse = 0.5F + 0.5F * (float) Math.sin(System.nanoTime() / 4e8);
                     int pw = Math.max(11, nw + 6);

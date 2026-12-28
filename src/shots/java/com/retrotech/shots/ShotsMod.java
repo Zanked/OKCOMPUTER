@@ -990,14 +990,14 @@ public class ShotsMod {
         look("d_home", 1.6);
         step("catalog", () -> nav("tools", 1));
         look("d_catalog", 0.8);
-        step("max", () -> os().toggleMaximize(app("tools")));
+        step("max", () -> os().toggleMaximize((com.retrotech.client.os.OsApp) app("tools")));
         look("d_catalog_max", 1.0);
         for (String id : new String[] {"food", "games", "settings", "bank", "chat", "music", "notes"}) {
-            step("open " + id, () -> { os().openId(id); if (!os().maximized(app(id))) os().toggleMaximize(app(id)); });
+            step("open " + id, () -> { os().openId(id); if (!os().maximized((com.retrotech.client.os.OsApp) app(id))) os().toggleMaximize((com.retrotech.client.os.OsApp) app(id)); });
             look("d_max_" + id, 1.3);
-            step("close " + id, () -> os().toggleMaximize(app(id)));
+            step("close " + id, () -> os().toggleMaximize((com.retrotech.client.os.OsApp) app(id)));
         }
-        step("tools", () -> { os().openId("tools"); if (os().maximized(app("tools"))) os().toggleMaximize(app("tools")); });
+        step("tools", () -> { os().openId("tools"); if (os().maximized((com.retrotech.client.os.OsApp) app("tools"))) os().toggleMaximize((com.retrotech.client.os.OsApp) app("tools")); });
         step("cart", () -> order("tools", id("stone_pickaxe"), 1, id("iron_axe"), 1, id("arrow"), 2));
         look("d_cart", 0.8);
         purse("before");

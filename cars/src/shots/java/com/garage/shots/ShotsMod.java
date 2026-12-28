@@ -160,7 +160,7 @@ public class ShotsMod {
         // мышь снаружи крутит камеру, на ходу она возвращается
         step("orbit", () -> { view(1); xdo("mousemove", "640", "360"); });
         wait(0.6, () -> { mc.mouseHandler.grabMouse(); LOG.info("SHOTS grabbed {} active {}", mc.mouseHandler.isMouseGrabbed(), mc.isWindowActive()); });
-        wait(0.6, () -> xdo("mousemove_relative", "--", "260", "0"));
+        wait(0.6, () -> { for (int i = 0; i < 6; i++) xdo("mousemove_relative", "--", "60", "8"); });
         wait(0.6, () -> { float d = net.minecraft.util.Mth.wrapDegrees(mc.gameRenderer.getMainCamera().getYRot() - mine().getYRot()); LOG.info("SHOTS orbit {} head {}", d, mc.player.getYRot() - mine().getYRot()); shot("orbit"); if (Math.abs(d) < 10) LOG.error("SHOTS FAILED the mouse does not turn the camera"); mc.options.keyUp.setDown(true); });
         wait(4.2, () -> { float d = net.minecraft.util.Mth.wrapDegrees(mc.gameRenderer.getMainCamera().getYRot() - mine().getYRot()); LOG.info("SHOTS orbit after driving {}", d); if (Math.abs(d) > 5) LOG.error("SHOTS FAILED the camera did not return"); mc.options.keyUp.setDown(false); });
         put("home", -5, 0, 10, 0);

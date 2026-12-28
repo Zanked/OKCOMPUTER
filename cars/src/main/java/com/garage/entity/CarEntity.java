@@ -290,8 +290,7 @@ public final class CarEntity extends Entity {
         if (at == null) return InteractionResult.PASS;
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye) {          // краситель перекрашивает машину
-            if (dye.getDyeColor().getId() == paint()) return InteractionResult.CONSUME;
+        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye && dye.getDyeColor().getId() != paint()) {      // краситель перекрашивает машину
             paint(dye.getDyeColor().getId());
             p.getItemInHand(hand).consume(1, p);
             play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);

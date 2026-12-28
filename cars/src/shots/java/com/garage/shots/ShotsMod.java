@@ -129,6 +129,8 @@ public class ShotsMod {
         step("bag", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true)));
         step("tab", () -> { try { var m = mc.screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class); m.setAccessible(true); m.invoke(mc.screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(Garage.id("main"))); } catch (Exception e) { LOG.error("SHOTS tab", e); } });
         wait(0.5, () -> { shot("creative"); mc.setScreen(null); });
+        server("empty hand", (lv, p) -> { car.paint(4); p.getInventory().clearContent(); p.containerMenu.broadcastFullState(); });
+        wait(0.5, () -> {});
         // рука: багажник, двери, посадка
         aim("trunk gui", 0.2, 0.2, -4.3, 0, 1.0, -2.6);
         use();

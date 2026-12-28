@@ -1,0 +1,135 @@
+package com.garage.client;
+
+import com.garage.Garage;
+import com.garage.entity.CarEntity;
+import com.garage.entity.CarSolid;
+import com.garage.net.Net;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.Vec3;
+
+/** Приёмник одной машины на этом компьютере: держит место в песне и включает звук, когда машина рядом. */
+final class Deck {
+    private static final Map<Integer, Deck> ALL = new HashMap<>();
+    private static final double NEAR = 56;
+
+    Net.RadioState state;
+    long changed;
+    private double at;
+    private long stamp, retry;
+    private int seq = -1;
+    private RadioSound sound;
+    private int seen;
+
+    static Deck of(CarEntity c) { return ALL.get(c.getId()); }
+
+    static void state(Net.RadioState s) {
+        Deck d = ALL.computeIfAbsent(s.car(), k -> new Deck());
+        boolean fresh = d.state == null || d.seq != s.seq();
+        d.state = s;
+        if (fresh || Math.abs(d.at - s.at()) > 1500) d.at = s.at();
+        d.stamp = Util.getMillis();
+        if (fresh) {
+            d.seq = s.seq();
+            d.changed = d.stamp;
+            d.retry = 0;
+            d.hush();
+        }
+        if (s.on() && s.dj().equals(Minecraft.getInstance().getUser().getName())) Songs.load();
+    }
+
+    static void clear() {
+        for (Deck d : ALL.values()) d.hush();
+        ALL.clear();
+    }
+
+    /** Раз в такт: машины, которых больше нет, замолкают. */
+    static void sweep() {
+        if (Minecraft.getInstance().isPaused()) return;
+        for (Iterator<Deck> i = ALL.values().iterator(); i.hasNext(); ) {
+            Deck d = i.next();
+            if (++d.seen > 5) d.hush();
+            if (d.seen > 600) i.remove();
+        }
+    }
+
+    private void hush() {
+        if (sound != null) sound.cancel();
+        sound = null;
+    }
+
+    int at() { return (int) at; }
+    boolean playing() { return state != null && state.on() && state.now().kind() != 0; }
+    boolean loading() { return playing() && sound == null && state.now().kind() == 2; }
+
+    void tick(CarEntity c) {
+        seen = 0;
+        long t = Util.getMillis(), dt = t - stamp;
+        stamp = t;
+        at += dt > 2000 ? 50 : dt;
+        Minecraft mc = Minecraft.getInstance();
+        if (!playing() || mc.player == null) {
+            hush();
+            return;
+        }
+        Net.Item now = state.now();
+        double dist = c.distanceToSqr(mc.gameRenderer.getMainCamera().getPosition());
+        if (dist > NEAR * NEAR) {
+            hush();
+            return;
+        }
+        if (dist < 20 * 20 && c.tickCount % 20 == 0) mc.getMusicManager().stopPlaying();
+        if (sound != null && sound.dead(mc)) {
+            sound = null;
+            retry = t + 700;
+        }
+        if (sound == null && t >= retry && at < now.ms() - 400) {
+            Source s = source(now);
+            if (s != null) {
+                sound = new RadioSound(c, this, s, now.kind() == 2 ? 1F : 1.12F);
+                mc.getSoundManager().play(sound);
+            }
+        }
+        if (now.kind() == 2 && Songs.get(now.key()) == null) Songs.need(now);
+        Net.Item n = state.next();
+        if (n.kind() == 2 && Songs.get(n.key()) == null && (now.kind() != 2 || Songs.get(now.key()) != null || Songs.blob(now.key()) != null && Songs.blob(now.key()).full())) Songs.need(n);
+    }
+
+    /** Откуда читать звук. partial — файл ещё идёт от друга. */
+    record Source(Loader load, Songs.Blob partial) {}
+    interface Loader { byte[] get() throws IOException; }
+
+    private Source source(Net.Item i) {
+        if (i.kind() == 1) return new Source(() -> {
+            try (InputStream in = Deck.class.getResourceAsStream("/assets/" + Garage.ID + "/radio/" + i.key().replaceAll("[^a-z0-9_]", "") + ".ogg")) {
+                if (in == null) throw new IOException("no clip " + i.key());
+                return in.readAllBytes();
+            }
+        }, null);
+        Songs.Track t = Songs.get(i.key());
+        if (t != null) return new Source(() -> Files.readAllBytes(t.path()), null);
+        Songs.Blob b = Songs.blob(i.key());
+        if (b == null) return null;
+        if (b.full()) return new Source(() -> b.data, null);
+        return at < 20_000 && b.have > 160_000 + (long) i.size() * at / i.ms() ? new Source(() -> b.data, b) : null;      // начало уже есть: играем, пока остальное едет
+    }
+
+    /** Где стоит звук: внутри машины — прямо у слушателя, снаружи — у приборной доски. */
+    static Vec3 place(CarEntity c) {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getVehicle() == c ? mc.gameRenderer.getMainCamera().getPosition() : CarSolid.world(c, 0, 1.0, 0.45);
+    }
+
+    /** Насколько звук глухой: 0 — в салоне, 1 — снаружи при закрытых дверях. */
+    static float muffle(CarEntity c) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.player.getVehicle() == c) return 0;
+        return 1 - 0.75F * Math.max(c.doorL, c.doorR);
+    }
+}

@@ -1,0 +1,48 @@
+package com.garage.item;
+
+import com.garage.Garage;
+import com.garage.entity.CarEntity;
+import com.garage.entity.CarSolid;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.Vec3;
+
+/** Машина в руке: ставится на землю носом туда же, куда смотрит игрок. */
+public final class CarItem extends Item {
+    public CarItem(Properties p) { super(p); }
+
+    @Override
+    public InteractionResult useOn(UseOnContext c) {
+        Level level = c.getLevel();
+        Player p = c.getPlayer();
+        Vec3 at = c.getClickedFace() == net.minecraft.core.Direction.UP ? c.getClickLocation() : Vec3.atBottomCenterOf(c.getClickedPos().relative(c.getClickedFace()));
+        float yaw = p == null ? 0 : p.getYRot();
+        CarEntity car = new CarEntity(Garage.SHMEL.get(), level);
+        car.place(at.x, at.y + 0.02, at.z, yaw);
+        if (CarSolid.blocked(car, at.x, at.y + 0.02, at.z, yaw) || CarSolid.touches(car) != null) {
+            if (p != null && level.isClientSide) p.displayClientMessage(Component.translatable("msg.garage.no_room"), true);
+            return InteractionResult.FAIL;
+        }
+        if (!level.isClientSide) {
+            level.addFreshEntity(car);
+            level.gameEvent(p, GameEvent.ENTITY_PLACE, at);
+            level.playSound(null, at.x, at.y, at.z, Garage.DOOR_CLOSE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1F);
+            c.getItemInHand().consume(1, p);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
+        for (int i = 1; i <= 3; i++) out.add(Component.translatable("item.garage.shmel.tip" + i).withStyle(ChatFormatting.GRAY));
+    }
+}

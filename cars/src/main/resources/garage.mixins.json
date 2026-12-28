@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "com.garage.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EntityMixin", "FloatAccessor"],
+  "client": ["RainMixin"],
+  "injectors": {"defaultRequire": 1}
+}

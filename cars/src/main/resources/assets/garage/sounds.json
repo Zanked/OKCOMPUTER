@@ -1,0 +1,115 @@
+{
+ "engine": {
+  "subtitle": "subtitle.garage.engine",
+  "sounds": [
+   {
+    "name": "garage:engine",
+    "attenuation_distance": 44
+   }
+  ]
+ },
+ "engine_high": {
+  "sounds": [
+   {
+    "name": "garage:engine_high",
+    "attenuation_distance": 56
+   }
+  ]
+ },
+ "door_open": {
+  "subtitle": "subtitle.garage.door_open",
+  "sounds": [
+   {
+    "name": "garage:door_open",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "door_close": {
+  "subtitle": "subtitle.garage.door_close",
+  "sounds": [
+   {
+    "name": "garage:door_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "trunk_open": {
+  "subtitle": "subtitle.garage.trunk_open",
+  "sounds": [
+   {
+    "name": "garage:trunk_open",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "trunk_close": {
+  "subtitle": "subtitle.garage.trunk_close",
+  "sounds": [
+   {
+    "name": "garage:trunk_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "horn": {
+  "subtitle": "subtitle.garage.horn",
+  "sounds": [
+   {
+    "name": "garage:horn",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "start": {
+  "subtitle": "subtitle.garage.start",
+  "sounds": [
+   {
+    "name": "garage:start",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "skid": {
+  "subtitle": "subtitle.garage.skid",
+  "sounds": [
+   {
+    "name": "garage:skid",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "crash": {
+  "subtitle": "subtitle.garage.crash",
+  "sounds": [
+   {
+    "name": "garage:crash",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "radio_on": {
+  "subtitle": "subtitle.garage.radio_on",
+  "sounds": [
+   {
+    "name": "garage:radio_on",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "tap": {
+  "sounds": [
+   "garage:tap"
+  ]
+ },
+ "radio": {
+  "subtitle": "subtitle.garage.radio",
+  "sounds": [
+   {
+    "name": "garage:silence",
+    "stream": true,
+    "attenuation_distance": 44
+   }
+  ]
+ }
+}

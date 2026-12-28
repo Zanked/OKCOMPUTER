@@ -125,7 +125,7 @@ final class Drive {
         }
         double pitch = c.getXRot(), roll = 0;
         if (hf == hf || hr == hr) {
-            double f = hf == hf ? hf : hr - 0.7, r = hr == hr ? hr : hf - 0.7, gap = (f * 1.60 + r * 1.66) / BASE - y;
+            double f = hf == hf ? hf : hr - 0.7, r = hr == hr ? hr : hf - 0.7, gap = r + (f - r) * (1.60 / 3.26) - y;
             if (gap > -0.5) {
                 if (c.fall < -0.5) thump(c, 0.3F);
                 c.fall = 0;

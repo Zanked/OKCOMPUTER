@@ -333,17 +333,16 @@ public class ShotsMod {
         wait(0.4, () -> shot(name));
     }
 
-    /** Переставить машину вместе с водителем: двигает её клиент водителя. */
+    /** Новая машина в другом месте, игрок уже за рулём. */
     private void put(String name, double x, double y, double z, float yaw) {
-        step(name, () -> {
-            CarEntity c = mine();
-            c.run = c.slip = c.fall = 0;
-            c.setYRot(yaw);
-            c.setXRot(0);
-            c.setPos(s.o.getX() + x, s.o.getY() + y, s.o.getZ() + z);
+        server("away " + name, (lv, p) -> {
+            p.stopRiding();
+            if (car != null) car.discard();
+            p.teleportTo(lv, s.o.getX() + x + 3, s.o.getY() + y, s.o.getZ() + z, yaw, 5);
         });
-        server("put", (lv, p) -> car.setPos(s.o.getX() + x, s.o.getY() + y, s.o.getZ() + z));
-        wait(1.2, () -> log(name));
+        wait(2.5, () -> {});
+        server(name, (lv, p) -> { car = s.car(x, y, z, yaw); p.startRiding(car, true); });
+        wait(1.5, () -> { mc.player.setYRot(yaw); log(name); });
     }
 
     private double since() { return (System.nanoTime() - stepAt) / 1e9; }

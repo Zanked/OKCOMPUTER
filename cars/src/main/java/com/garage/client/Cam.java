@@ -71,6 +71,7 @@ public final class Cam {
     /** Мышь снаружи крутит камеру, а не голову водителя. */
     public static boolean turn(double dx, double dy) {
         if (inside() || ClientSetup.car() == null) return false;
+        if (dx == 0 && dy == 0) return true;                                 // игра зовёт сюда каждый кадр, даже когда мышь стоит
         orbitYaw = Mth.wrapDegrees(orbitYaw + (float) dx * 0.15F);
         orbitPitch = Mth.clamp(orbitPitch + (float) dy * 0.15F, -60, 70);
         moved = Util.getMillis();

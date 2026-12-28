@@ -362,6 +362,7 @@ public final class RadioView extends Screen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double dx, double dy) {
+        Dash.mouse(x, y, width, height);
         int d = (int) Math.signum(dy);
         if (knob(true)) Dash.turnVolume(car, d * 5);
         else if (knob(false)) Dash.turnStation(car, d);

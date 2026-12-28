@@ -11,13 +11,16 @@ import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexSorting;
 import net.minecraft.Util;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -121,11 +124,16 @@ final class Reflection {
             Net.Wear v = ClientOutfits.mine();
             int count = Cloth.SETS.length + 1;
             Vec3 side = WideBlock.world(state, m.getBlockPos(), 1, 0, 0).subtract(o);
+            Vec3 deep = WideBlock.world(state, m.getBlockPos(), 0, 0, 1).subtract(o);
+            floor(buf, side, deep);
+            glow = Math.round(13 * m.wake);
             for (int k = shop ? -2 : 0; k <= (shop ? 2 : 0); k++) {
                 float x = k + slide;
                 if (Math.abs(x) > 1.7F) continue;
                 float far = Math.min(1, Math.abs(x)), g = 1 - 0.20F * far;
                 if (k != 0) ClientOutfits.force = set(Math.floorMod(pick + k, count), v);
+                shade(buf, me, o, side.scale(x * 1.32), side, deep, pt);
+                buf.endBatch();
                 RenderSystem.setShaderColor(g * 0.95F, g * 0.98F, g, 1);
                 draw(dis, me, o, side.scale(x * 1.32), pt, buf);
                 buf.endBatch();
@@ -138,6 +146,7 @@ final class Reflection {
                 Vec3 q = WideBlock.local(state, m.getBlockPos(), p.position());
                 if (q.z < 0 || q.z > 6 || Math.abs(q.x) > 4) continue;
                 others++;
+                shade(buf, p, o, Vec3.ZERO, side, deep, pt);
                 draw(dis, p, o, Vec3.ZERO, pt, buf);
             }
             buf.endBatch();
@@ -154,8 +163,38 @@ final class Reflection {
 
     private static void draw(EntityRenderDispatcher dis, AbstractClientPlayer p, Vec3 o, Vec3 off, float pt, MultiBufferSource buf) {
         double x = Mth.lerp(pt, p.xOld, p.getX()) - o.x + off.x, y = Mth.lerp(pt, p.yOld, p.getY()) - o.y, z = Mth.lerp(pt, p.zOld, p.getZ()) - o.z + off.z;
-        dis.render(p, x, y, z, Mth.lerp(pt, p.yRotO, p.getYRot()), pt, new PoseStack(), buf, dis.getPackedLightCoords(p, pt));
+        dis.render(p, x, y, z, Mth.lerp(pt, p.yRotO, p.getYRot()), pt, new PoseStack(), buf, light(dis.getPackedLightCoords(p, pt)));
     }
+
+    /** Лампочки зеркала освещают того, кто перед ним. */
+    private static int glow;
+    private static int light(int l) { return LightTexture.pack(Math.max(glow, LightTexture.block(l)), LightTexture.sky(l)); }
+
+    /** Пол за стеклом: светлее у зеркала и растворяется вдали, чтобы отражения не висели в пустоте. */
+    private static void floor(MultiBufferSource buf, Vec3 side, Vec3 deep) {
+        VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
+        float[] z = {-0.5F, 1.5F, 3.5F, 7F}, a = {0.85F, 0.75F, 0.45F, 0};
+        for (int i = 0; i < 3; i++) {
+            point(vc, side, deep, -7, z[i], 0, a[i], 0.50F);
+            point(vc, side, deep, -7, z[i + 1], 0, a[i + 1], 0.50F);
+            point(vc, side, deep, 7, z[i + 1], 0, a[i + 1], 0.50F);
+            point(vc, side, deep, 7, z[i], 0, a[i], 0.50F);
+        }
+    }
+
+    /** Мягкая тень под ногами. */
+    private static void shade(MultiBufferSource buf, AbstractClientPlayer p, Vec3 o, Vec3 off, Vec3 side, Vec3 deep, float pt) {
+        Vec3 c = p.getPosition(pt).subtract(o).add(off);
+        if (c.y > 1.5) return;
+        VertexConsumer vc = buf.getBuffer(RenderType.debugQuads());
+        for (int i = 0; i < 8; i += 2) for (int k = 0; k < 4; k++) {         // восьмиугольник веером, к краю прозрачный
+            float an = (i + k - 1) * Mth.PI / 4, r = k == 0 ? 0 : 0.46F;
+            Vec3 v = new Vec3(c.x, 0.01, c.z).add(side.scale(Mth.cos(an) * r)).add(deep.scale(Mth.sin(an) * r));
+            vc.addVertex((float) v.x, (float) v.y, (float) v.z).setColor(0.12F, 0.14F, 0.16F, k == 0 ? 0.55F : 0.02F);
+        }
+    }
+
+    private static void point(VertexConsumer vc, Vec3 side, Vec3 deep, float x, float z, float y, float a, float g) { vc.addVertex((float) (side.x * x + deep.x * z), y, (float) (side.z * x + deep.z * z)).setColor(g, g * 1.06F, g * 1.05F, a); }
 
     private static final class Texture extends AbstractTexture {
         @Override public void load(ResourceManager manager) {}

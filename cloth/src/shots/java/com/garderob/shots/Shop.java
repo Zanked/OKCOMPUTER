@@ -31,7 +31,7 @@ final class Shop {
         fill(-7, 0, -7, 7, 5, 7, Blocks.WHITE_TERRACOTTA);
         fill(-6, 0, -6, 6, 4, 6, Blocks.AIR);
         for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) lv.setBlock(o.offset(x, -1, z), ((x + z & 1) == 0 ? Blocks.POLISHED_DIORITE : Blocks.POLISHED_GRANITE).defaultBlockState(), 2);
-        for (int x = -4; x <= 4; x += 4) for (int z = -4; z <= 4; z += 4) lv.setBlock(o.offset(x, 5, z), Blocks.SEA_LANTERN.defaultBlockState(), 3);
+        for (int x = -4; x <= 4; x += 2) for (int z = -4; z <= 4; z += 2) lv.setBlock(o.offset(x, 5, z), Blocks.SEA_LANTERN.defaultBlockState(), 3);
         fill(-1, 0, 7, 1, 2, 7, Blocks.AIR);
         put(Garderob.COUNTER.get(), counter, Direction.SOUTH);
         put(Garderob.RACK.get(), rack, Direction.EAST);

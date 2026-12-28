@@ -53,7 +53,7 @@ public final class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEnti
         pose.popPose();
     }
 
-    /** Бирка в углу рамы: что сейчас надето. */
+    /** Бирка на нижней лампочке: что сейчас надето. */
     private static void tag(PoseStack pose, MultiBufferSource buf, int light) {
         var v = ClientOutfits.mine();
         if (v == null) return;
@@ -65,7 +65,7 @@ public final class MirrorRenderer implements BlockEntityRenderer<MirrorBlockEnti
         }
         long sum = ClientHooks.total();
         pose.pushPose();
-        pose.translate(10.4F * Dress.U, 30.6F * Dress.U, -4.3F * Dress.U);
+        pose.translate(12.4F * Dress.U, 9.2F * Dress.U, -4.2F * Dress.U);
         pose.mulPose(Axis.ZP.rotationDegrees(Paper.swing(Util.getMillis() % 1_000_000 / 50F, 2.5F)));
         Paper.tag(pose, buf, light, n == 0 ? List.of(new Paper.Line("", 0), new Paper.Line(Ui.tr("tag.garderob.mine"), Paper.INK)) :
                 List.of(new Paper.Line(set == -2 ? Ui.tr("tag.garderob.mix") : Cloth.setName(set).getString(), Paper.INK), new Paper.Line(Ui.tr("tag.garderob.count", n), Paper.FADED), new Paper.Line(Money.text(sum).getString(), Paper.RED)));

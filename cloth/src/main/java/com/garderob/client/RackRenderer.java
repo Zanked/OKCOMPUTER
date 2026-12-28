@@ -96,10 +96,10 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
         Net.Wear v = ClientOutfits.mine();
         boolean on = v != null && v.trial()[c.kind()] == c.index();
         pose.pushPose();
-        if (hat) pose.translate(Dress.hatX(slot - RackBlockEntity.HANGERS), Dress.SHELF_Y + 0.86F, dir * 0.74F);
+        if (hat) pose.translate(Dress.hatX(slot - RackBlockEntity.HANGERS), Dress.SHELF_Y + 0.52F, dir * 0.80F);
         else pose.translate(Dress.hangerX(slot) * 0.93F, Dress.HANGER_Y - 0.42F, dir * 0.80F);
         if (dir < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
-        if (!hat) pose.translate(4.4F * U, 0, 0);
+        pose.translate(5.2F * U, 0, 0);
         pose.scale(o, o, o);
         pose.mulPose(Axis.ZP.rotationDegrees(Paper.swing(time + 20, 4)));
         Paper.tag(pose, buf, light, List.of(new Paper.Line(c.setName().getString(), Paper.FADED), new Paper.Line(c.partName().getString(), Paper.INK),

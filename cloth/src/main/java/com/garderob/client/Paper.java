@@ -12,7 +12,7 @@ import net.minecraft.util.Mth;
 
 /** Бирки и чек. Весь текст мода — на бумаге, одним шрифтом и двумя красками, и строка всегда ужимается до ширины листа. */
 final class Paper {
-    static final int INK = 0xFF4A3B40, FADED = 0xFF93807A, RED = 0xFFB04A44;
+    static final int INK = 0xFF4A3B40, FADED = 0xFF7C6A68, RED = 0xFFB04A44;
     private static final float U = 1 / 16F;
 
     record Line(String text, int color, String right) {

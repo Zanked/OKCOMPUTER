@@ -103,7 +103,7 @@ public class ShotsMod {
             double x = i < 6 ? (-11.5 + i * 4.6) / 16 : (-9.2 + (i - 6) * 9.2) / 16;
             look(0, 1.62, 1.75, x, i < 6 ? 1.35 : 0.55, 0.2, s -> s.rack);
             wait(0.6, this::use);
-            wait(0.6, () -> { LOG.info("SHOTS trial {}", wear()); });
+            wait(0.6, () -> { LOG.info("SHOTS trial {}", wearing()); });
         }
         step("trying", () -> { if (wear() == null || Arrays.stream(wear().trial()).filter(t -> t >= 0).count() != 3) LOG.error("SHOTS FAILED trial"); shot("rack_taken"); });
         // зеркало
@@ -116,11 +116,11 @@ public class ShotsMod {
             wait(0.5, this::use);
             int k = i;
             if (i == 0) wait(0.08, () -> shot("mirror_slide"));
-            wait(0.8, () -> { shot("mirror_right" + k); LOG.info("SHOTS mirror trial {}", wear()); });
+            wait(0.8, () -> { shot("mirror_right" + k); LOG.info("SHOTS mirror trial {}", wearing()); });
         }
         look(0, 1.62, 2.2, 0.0, 1.62, -0.42, s -> s.mirror);
         wait(0.6, () -> { aim("mirror head", 2, 0); use(); });
-        wait(0.8, () -> { shot("mirror_no_hood"); LOG.info("SHOTS without the hood {}", wear()); });
+        wait(0.8, () -> { shot("mirror_no_hood"); LOG.info("SHOTS without the hood {}", wearing()); });
         look(1.6, 1.62, 2.4, 0.4, 1.2, -0.42, s -> s.mirror);
         wait(0.6, () -> shot("mirror_angle"));
         // продавщица
@@ -130,7 +130,7 @@ public class ShotsMod {
         wait(2.5, () -> shot("receipt"));
         look(0.2, 1.62, 1.5, 0.33, 1.25, -0.3, s -> s.counter);
         wait(0.5, () -> { aim("day", 3, 0); use(); });
-        wait(3, () -> { shot("day"); LOG.info("SHOTS outfit of the day {}", wear()); });
+        wait(3, () -> { shot("day"); LOG.info("SHOTS outfit of the day {}", wearing()); });
         cam("seller_side", 2.3, 1.7, 0.1, 0, 1.2, -0.7, s -> s.counter);
         cam("seller_back", -0.6, 1.9, -2.6, 0, 1.1, -0.8, s -> s.counter);
         // денег нет — отказ, есть — куплено
@@ -144,7 +144,7 @@ public class ShotsMod {
         });
         wait(0.5, this::use);
         wait(0.35, () -> shot("paid"));
-        wait(1, () -> { LOG.info("SHOTS bought {}", wear()); if (wear().worn()[0] < 0 || wear().worn()[1] < 0 || wear().worn()[2] < 0 || wear().trial()[1] != -1) LOG.error("SHOTS FAILED not bought"); });
+        wait(1, () -> { LOG.info("SHOTS bought {}", wearing()); if (wear().worn()[0] < 0 || wear().worn()[1] < 0 || wear().worn()[2] < 0 || wear().trial()[1] != -1) LOG.error("SHOTS FAILED not bought"); });
         server("wallet", (lv, p) -> LOG.info("SHOTS wallet {}", Money.wallet(p)));
         // вид со стороны и от первого лица
         server("creative", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent(); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS)); });
@@ -172,16 +172,16 @@ public class ShotsMod {
         look(0, 1.62, 1.75, 0, 0.55, 0.2, s -> s.rack);
         wait(0.6, this::use);
         look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
-        wait(0.9, () -> { shot("home_hung"); LOG.info("SHOTS after hanging {}", wear()); if (wear().worn()[1] >= 0 || wear().worn()[0] >= 0) LOG.error("SHOTS FAILED hanging at home"); use(); });
-        wait(0.6, () -> { LOG.info("SHOTS taken back {}", wear()); if (wear().worn()[1] < 0) LOG.error("SHOTS FAILED taking at home"); });
-        look(0, 1.62, 2.2, 0, 1.1, -0.4, s -> s.mirror);
+        wait(0.9, () -> { shot("home_hung"); LOG.info("SHOTS after hanging {}", wearing()); if (wear().worn()[1] >= 0 || wear().worn()[0] >= 0) LOG.error("SHOTS FAILED hanging at home"); use(); });
+        wait(0.6, () -> { LOG.info("SHOTS taken back {}", wearing()); if (wear().worn()[1] < 0) LOG.error("SHOTS FAILED taking at home"); });
+        look(0, 1.62, 2.2, 0, 1.32, -0.4, s -> s.mirror);
         wait(2, () -> { shot("home_mirror"); use(); });
-        wait(0.6, () -> { LOG.info("SHOTS undressed at the mirror {}", wear()); if (wear().worn()[1] >= 0) LOG.error("SHOTS FAILED undressing"); });
+        wait(0.6, () -> { LOG.info("SHOTS undressed at the mirror {}", wearing()); if (wear().worn()[1] >= 0) LOG.error("SHOTS FAILED undressing"); });
         // уход из магазина с примеркой
         server("back to the shop", (lv, p) -> s.put(Garderob.COUNTER.get(), s.counter, net.minecraft.core.Direction.SOUTH));
-        look(0, 1.62, 1.75, 6.9 / 16, 1.35, 0.2, s -> s.rack);
+        look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
         wait(1.2, this::use);
-        wait(0.5, () -> { LOG.info("SHOTS trying again {}", wear()); if (wear().trial()[1] < 0) LOG.error("SHOTS FAILED second trial"); });
+        wait(0.5, () -> { LOG.info("SHOTS trying again {}", wearing()); if (wear().trial()[1] < 0) LOG.error("SHOTS FAILED second trial"); });
         server("away", (lv, p) -> p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 34, 180, 5));
         wait(1.5, () -> { shot("left"); if (wear().trial()[1] >= 0) LOG.error("SHOTS FAILED stole it"); });
         // все стороны света, ломается целиком, выпадает одно
@@ -243,7 +243,7 @@ public class ShotsMod {
         wait(3, () -> shot("start"));
         if (m) {
             step("look", () -> { mc.player.setYRot(90); mc.player.setXRot(22); });
-            wait(1.5, () -> { LOG.info("SHOTS Murzik {}", wear()); if (wear() == null || wear().worn()[1] < 0) LOG.error("SHOTS FAILED no clothes on Murzik"); });
+            wait(1.5, () -> { LOG.info("SHOTS Murzik {}", wearing()); if (wear() == null || wear().worn()[1] < 0) LOG.error("SHOTS FAILED no clothes on Murzik"); });
             wait(8, () -> key(79));
             wait(20, () -> {});
         } else {
@@ -263,7 +263,8 @@ public class ShotsMod {
     private Object get(String cls, String field) { try { Field f = Class.forName("com.garderob.client." + cls).getDeclaredField(field); f.setAccessible(true); return f.get(null); } catch (Exception e) { throw new IllegalStateException(e); } }
     private Net.Wear wearOf(int id) { return (Net.Wear) ((java.util.Map<?, ?>) get("ClientOutfits", "ALL")).get(id); }
     private Net.Wear wear() { return mc.player == null ? null : show(wearOf(mc.player.getId())); }
-    private Net.Wear show(Net.Wear v) { return v; }
+    private static Net.Wear show(Net.Wear v) { return v; }
+    private String wearing() { Net.Wear v = wear(); return v == null ? "nothing" : Arrays.toString(v.worn()) + " trying " + Arrays.toString(v.trial()) + (v.hood() ? "" : " no hood"); }
     private boolean rackAwake() { return mc.level.getBlockEntity(s.rack) instanceof RackBlockEntity r && r.awake; }
     private void use() { KeyMapping.click(mc.options.keyUse.getKey()); }
     private void key(int code) { KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(code, 0)); }

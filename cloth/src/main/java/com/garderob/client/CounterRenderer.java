@@ -43,7 +43,7 @@ public final class CounterRenderer implements BlockEntityRenderer<CounterBlockEn
         if (l.isEmpty()) return l;
         l.add(0, new Paper.Line(Ui.tr("itemGroup.garderob"), Paper.FADED));
         long n = ClientHooks.total();
-        if (n < sum) l.add(new Paper.Line(Ui.tr("tag.garderob.day"), Paper.RED, "-" + Money.text(sum - n).getString()));
+        if (n < sum) l.add(new Paper.Line(Ui.tr("tag.garderob.sale"), Paper.RED, "-" + Money.text(sum - n).getString()));
         l.add(new Paper.Line(Ui.tr("tag.garderob.total"), Paper.INK, Money.text(n).getString()));
         l.add(new Paper.Line(Ui.tr(Money.cash() ? "tag.garderob.pay" : "tag.garderob.pay_emerald"), Paper.RED));
         return l;
@@ -89,9 +89,9 @@ public final class CounterRenderer implements BlockEntityRenderer<CounterBlockEn
         float h = Mth.lerp(pt, be.paperO, be.paper);
         if (h > 0.05F) {                                                     // чек растёт из прорези и чуть отклоняется назад
             pose.pushPose();
-            pose.translate(0, 17.1F * U, 0.1F * U);
+            pose.translate(-5.2F * U, 17.1F * U, 0.1F * U);
             pose.mulPose(Axis.XP.rotationDegrees(-9 + Paper.swing(time, 0.7F)));
-            pose.scale(1.25F, 1.25F, 1.25F);
+            pose.scale(1.08F, 1.08F, 1.08F);
             Paper.receipt(pose, buf, light, lines(), h);
             pose.popPose();
         }
@@ -108,7 +108,7 @@ public final class CounterRenderer implements BlockEntityRenderer<CounterBlockEn
         pose.scale(0.86F, 0.86F, 0.86F);
         Dress.hang(c, pose, 0.72F, (p, at) -> Mesh.draw(p, at, vc, light, OverlayTexture.NO_OVERLAY));
         if (near) {
-            pose.translate(5.6F * U, -3.0F * U, 3.4F * U);
+            pose.translate(5.8F * U, -0.6F * U, 3.4F * U);
             pose.mulPose(Axis.ZP.rotationDegrees(Paper.swing(time + 15, 3)));
             pose.scale(0.92F, 0.92F, 0.92F);
             long n = 0;

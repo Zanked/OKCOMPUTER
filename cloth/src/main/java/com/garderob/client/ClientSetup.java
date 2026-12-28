@@ -1,6 +1,7 @@
 package com.garderob.client;
 
 import com.garderob.Garderob;
+import com.garderob.block.WideBlock;
 import com.garderob.client.mesh.Mesh;
 import com.garderob.client.mesh.RackModel;
 import com.garderob.net.Net;
@@ -20,6 +21,7 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -60,6 +62,9 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Reflection.frame(e.getPartialTick().getGameTimeDeltaPartialTick(true)); }
+
+        /** Чёрная рамка блока поверх вешалки и зеркала ни к чему: и так видно, на что смотришь. */
+        @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) { if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockState(e.getTarget().getBlockPos()).getBlock() instanceof WideBlock) e.setCanceled(true); }
 
         /** Нажатие по нашим вещам не отдаём игре: ни блок не поставится, ни еда не съестся. */
         @SubscribeEvent(priority = EventPriority.HIGH)

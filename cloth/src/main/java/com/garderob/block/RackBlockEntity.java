@@ -38,6 +38,7 @@ public final class RackBlockEntity extends BlockEntity {
     public final float[] out = new float[SLOTS], swing = new float[SLOTS];
     public long drawn;
     private int[] baked = new int[0];
+    private boolean fresh = true;
 
     public RackBlockEntity(BlockPos pos, BlockState s) { super(Garderob.RACK_BE.get(), pos, s); }
 
@@ -72,6 +73,10 @@ public final class RackBlockEntity extends BlockEntity {
         if (linger > 0) linger--;
         boolean was = awake;
         if (awake ? d > 8 * 8 : d < 6 * 6) awake = !awake;
+        if (fresh) {                                                         // блок мог запечься раньше, чем появились данные о вещах
+            fresh = false;
+            rebake();
+        }
         if (was != awake) {
             if (!awake) {
                 linger = 8;

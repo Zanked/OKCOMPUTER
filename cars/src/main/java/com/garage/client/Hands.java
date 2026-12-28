@@ -28,7 +28,7 @@ public final class Hands {
         // точка в осях фигурки: вниз — y, вперёд — минус z, шестнадцатые блока
         float px = right ? -5 : 5, py = 2, pz = 0;
         if (low > 0 && right == left) {
-            to.y -= 0.02F * low;
+            to.y += 0.02F * low;
             px = Mth.lerp(low, px, (to.x + (right ? 0.05F : -0.05F) - seat) / SCALE * 16);
             py = Mth.lerp(low, py, (1.501F - (to.y - 0.46F - (float) CarEntity.SEAT_Y) / SCALE) * 16);
             pz = Mth.lerp(low, pz, -(to.z - 0.20F - (float) CarEntity.SEAT_Z) / SCALE * 16);

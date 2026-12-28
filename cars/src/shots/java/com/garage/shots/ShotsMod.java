@@ -157,6 +157,13 @@ public class ShotsMod {
             step("F5", () -> KeyMapping.click(mc.options.keyTogglePerspective.getKey()));
             wait(1.0, () -> { shot("cam" + k); if (camMode() != k) LOG.error("SHOTS FAILED camera {} instead of {}", camMode(), k); });
         }
+        // мышь снаружи крутит камеру, на ходу она возвращается
+        step("orbit", () -> { view(1); });
+        wait(0.6, () -> xdo("mousemove_relative", "--", "260", "0"));
+        wait(0.6, () -> { float d = net.minecraft.util.Mth.wrapDegrees(mc.gameRenderer.getMainCamera().getYRot() - mine().getYRot()); LOG.info("SHOTS orbit {} head {}", d, mc.player.getYRot() - mine().getYRot()); shot("orbit"); if (Math.abs(d) < 10) LOG.error("SHOTS FAILED the mouse does not turn the camera"); mc.options.keyUp.setDown(true); });
+        wait(4.2, () -> { float d = net.minecraft.util.Mth.wrapDegrees(mc.gameRenderer.getMainCamera().getYRot() - mine().getYRot()); LOG.info("SHOTS orbit after driving {}", d); if (Math.abs(d) > 5) LOG.error("SHOTS FAILED the camera did not return"); mc.options.keyUp.setDown(false); });
+        put("home", -5, 0, 10, 0);
+        step("inside", () -> view(0));
         // радио: наклон к приборке
         step("radio", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)));
         wait(1.2, () -> { LOG.info("SHOTS screen {}", mc.screen); shot("radio_off"); });
@@ -165,6 +172,11 @@ public class ShotsMod {
         wait(2.5, () -> { shot("radio_songs"); deck("song"); if (deckKind() != 2) LOG.error("SHOTS FAILED the first thing is not a song"); });
         step("sort", () -> ui(300, 12));
         wait(0.4, () -> shot("radio_sorted"));
+        step("real mouse", () -> xdo("mousemove", "--window", "WIN", "542", "597"));
+        wait(0.5, () -> { shot("mouse_over"); xdo("click", "1"); });
+        wait(0.6, () -> { try { Field t = cls("RadioView").getDeclaredField("tab"); t.setAccessible(true); LOG.info("SHOTS mouse click opened tab {}", t.getInt(null)); if (t.getInt(null) != 1) LOG.error("SHOTS FAILED the mouse misses the buttons"); } catch (ReflectiveOperationException e) { LOG.error("SHOTS FAILED", e); } });
+        step("wheel over the left knob", () -> xdo("mousemove", "--window", "WIN", "372", "612", "click", "5"));
+        wait(0.6, () -> { LOG.info("SHOTS wheel volume {}", state().volume()); if (state().volume() != 65) LOG.error("SHOTS FAILED wheel over the knob"); xdo("click", "4"); });
         step("albums", () -> ui(120, 160));
         wait(0.6, () -> { shot("radio_albums"); ui(100, 42); });
         wait(0.5, () -> { shot("radio_album"); ui(290, 42); });
@@ -380,8 +392,8 @@ public class ShotsMod {
     private void xdo(String... a) {
         try {
             var l = new java.util.ArrayList<String>(List.of("xdotool"));
-            l.addAll(List.of(a));
             String win = new String(new ProcessBuilder("xdotool", "search", "--name", "Minecraft").start().getInputStream().readAllBytes()).strip().split("\\s+")[0];
+            for (String q : a) l.add(q.equals("WIN") ? win : q);
             new ProcessBuilder("xdotool", "windowfocus", win).start().waitFor();
             LOG.info("SHOTS keys {} to {}: {}", l, win, new ProcessBuilder(l).start().waitFor());
         } catch (Exception e) { LOG.error("SHOTS FAILED keys", e); }

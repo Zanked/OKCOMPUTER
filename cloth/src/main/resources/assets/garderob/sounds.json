@@ -1,0 +1,44 @@
+{
+  "rustle": {
+    "subtitle": "subtitle.garderob.rustle",
+    "sounds": [
+      "garderob:rustle"
+    ]
+  },
+  "hanger": {
+    "subtitle": "subtitle.garderob.hanger",
+    "sounds": [
+      "garderob:hanger"
+    ]
+  },
+  "lamp": {
+    "subtitle": "subtitle.garderob.lamp",
+    "sounds": [
+      "garderob:lamp"
+    ]
+  },
+  "print": {
+    "subtitle": "subtitle.garderob.print",
+    "sounds": [
+      "garderob:print"
+    ]
+  },
+  "tear": {
+    "subtitle": "subtitle.garderob.tear",
+    "sounds": [
+      "garderob:tear"
+    ]
+  },
+  "ding": {
+    "subtitle": "subtitle.garderob.ding",
+    "sounds": [
+      "garderob:ding"
+    ]
+  },
+  "no": {
+    "subtitle": "subtitle.garderob.no",
+    "sounds": [
+      "garderob:no"
+    ]
+  }
+}

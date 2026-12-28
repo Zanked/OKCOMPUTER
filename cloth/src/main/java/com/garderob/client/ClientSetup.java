@@ -1,0 +1,81 @@
+package com.garderob.client;
+
+import com.garderob.Garderob;
+import com.garderob.client.mesh.Mesh;
+import com.garderob.client.mesh.RackModel;
+import com.garderob.net.Net;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.core.BlockPos;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.lwjgl.glfw.GLFW;
+
+public final class ClientSetup {
+    /** Капюшон накинуть или снять; с Shift — снять всю одежду. */
+    static final KeyMapping HOOD = new KeyMapping("key.garderob.hood", GLFW.GLFW_KEY_O, "itemGroup.garderob");
+
+    @SuppressWarnings("removal")                                             // старым версиям NeoForge нужно явное указание
+    @EventBusSubscriber(modid = Garderob.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    public static final class Mod {
+        @SubscribeEvent public static void models(ModelEvent.RegisterGeometryLoaders e) { e.register(RackModel.ID, new RackModel.Loader()); }
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(HOOD); }
+        @SubscribeEvent public static void atlas(TextureAtlasStitchedEvent e) { Mesh.forget(); }
+
+        @SubscribeEvent
+        public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
+            e.registerBlockEntityRenderer(Garderob.RACK_BE.get(), RackRenderer::new);
+            e.registerBlockEntityRenderer(Garderob.MIRROR_BE.get(), MirrorRenderer::new);
+            e.registerBlockEntityRenderer(Garderob.COUNTER_BE.get(), CounterRenderer::new);
+        }
+
+        @SubscribeEvent
+        public static void layers(EntityRenderersEvent.AddLayers e) {
+            for (PlayerSkin.Model k : e.getSkins()) if (e.getSkin(k) instanceof PlayerRenderer r) r.addLayer(new OutfitLayer(r, k == PlayerSkin.Model.SLIM));
+        }
+    }
+
+    @SuppressWarnings("removal")
+    @EventBusSubscriber(modid = Garderob.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.GAME)
+    public static final class Game {
+        @SubscribeEvent
+        public static void tick(ClientTickEvent.Post e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level == null) return;
+            Aim.tick();
+            while (HOOD.consumeClick()) if (mc.player != null) PacketDistributor.sendToServer(new Net.Act(mc.player.isShiftKeyDown() ? Net.STRIP : Net.HOOD, BlockPos.ZERO, 0));
+        }
+
+        @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Reflection.frame(e.getPartialTick().getGameTimeDeltaPartialTick(true)); }
+
+        /** Нажатие по нашим вещам не отдаём игре: ни блок не поставится, ни еда не съестся. */
+        @SubscribeEvent(priority = EventPriority.HIGH)
+        public static void use(InputEvent.InteractionKeyMappingTriggered e) {
+            if (!e.isUseItem() || !Aim.use()) return;
+            e.setCanceled(true);
+            e.setSwingHand(true);
+        }
+
+        @SubscribeEvent
+        public static void out(ClientPlayerNetworkEvent.LoggingOut e) {
+            ClientOutfits.clear();
+            Reflection.active = null;
+            Reflection.pick = 0;
+        }
+    }
+
+    private ClientSetup() {}
+}

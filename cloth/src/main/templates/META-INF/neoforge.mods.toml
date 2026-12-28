@@ -1,0 +1,37 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Zanked"
+description='''
+Одежда поверх брони и магазин без единого окна: вещи сами выезжают с вешалки, в зеркале рядом с тобой стоят другие наряды, а продавщица печатает чек.
+Clothes over armor and a shop without a single menu: outfits slide off the rack, the mirror shows you in other sets, and the seller prints your receipt.
+'''
+
+[[mixins]]
+config="garderob.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="cash"
+type="optional"
+versionRange="[3.0,)"
+ordering="AFTER"
+side="BOTH"

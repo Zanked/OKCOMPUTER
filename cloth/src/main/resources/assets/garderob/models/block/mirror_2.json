@@ -1,0 +1,8 @@
+{
+  "loader": "garderob:mesh",
+  "mesh": "mirror",
+  "part": 2,
+  "textures": {
+    "particle": "minecraft:block/white_terracotta"
+  }
+}

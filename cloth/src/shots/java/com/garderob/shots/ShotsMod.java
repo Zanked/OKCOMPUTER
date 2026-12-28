@@ -1,0 +1,359 @@
+package com.garderob.shots;
+
+import com.garderob.Garderob;
+import com.garderob.block.RackBlockEntity;
+import com.garderob.block.WideBlock;
+import com.garderob.money.Money;
+import com.garderob.wear.Cloth;
+import com.garderob.wear.Outfit;
+import com.garderob.net.Net;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import java.io.File;
+import java.lang.management.ManagementFactory;
+import java.lang.reflect.Field;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Arrays;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
+import org.slf4j.Logger;
+
+/** Проверка в настоящей игре: строит магазин, примеряет, покупает, смотрится в зеркало. */
+@Mod(value = "garderob_shots", dist = Dist.CLIENT)
+public class ShotsMod {
+    private static final Logger LOG = LogUtils.getLogger();
+    private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
+    private interface OnServer { void run(ServerLevel lv, ServerPlayer p) throws Exception; }
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private long stepAt = System.nanoTime(), cpu0, cpuSum;
+    private int shots, frames, fails;
+    private boolean measure, failed;
+    private Shop s;
+
+    public ShotsMod(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
+        NeoForge.EVENT_BUS.addListener(this::frame);
+        if (Boolean.getBoolean("shots.net")) net();
+        else script();
+    }
+
+    // ---------------------------------------------------------------- один игрок
+    private void script() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
+        server("shop", (lv, p) -> {
+            lv.setDayTime(6000);
+            s = new Shop(lv, new BlockPos(8, lv.getMinBuildHeight() + 4, 8));
+            s.build();
+            p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 5.5, 180, 8);
+            int own = 0;
+            for (var r : lv.getServer().getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garderob")) own++;
+            LOG.info("SHOTS recipes {} of 18, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
+            if (own != 18) LOG.error("SHOTS FAILED recipes");
+        });
+        wait(4, () -> shot("shop"));
+        // вешалка: издалека, рядом, каждое место
+        cam("rack_far", 0, 1.62, 8.5, 0, 1.1, 0, s -> s.rack);
+        wait(0.5, () -> { if (rackAwake()) LOG.error("SHOTS FAILED the rack is awake far away"); });
+        cam("rack_side", 1.9, 1.4, 1.5, 0, 1.2, 0, s -> s.rack);
+        for (int i = 0; i < 9; i++) {
+            int k = i;
+            double x = i < 6 ? (-11.5 + i * 4.6) / 16 : (-9.2 + (i - 6) * 9.2) / 16;
+            look(0, 1.62, 1.75, x, i < 6 ? 1.35 : 0.55, 0.2, s -> s.rack);
+            wait(0.9, () -> { aim("rack", 0, k); if (k == 0 || k == 3 || k == 4 || k > 6) shot("rack_" + k); });
+        }
+        look(-0.3, 1.62, -1.7, 0.2, 1.35, -0.2, s -> s.rack);
+        wait(0.8, () -> shot("rack_back"));
+        // примерка: верх, низ, капюшон
+        for (int i : new int[]{4, 5, 7}) {
+            double x = i < 6 ? (-11.5 + i * 4.6) / 16 : (-9.2 + (i - 6) * 9.2) / 16;
+            look(0, 1.62, 1.75, x, i < 6 ? 1.35 : 0.55, 0.2, s -> s.rack);
+            wait(0.6, this::use);
+            wait(0.6, () -> { LOG.info("SHOTS trial {}", wear()); });
+        }
+        step("trying", () -> { if (wear() == null || Arrays.stream(wear().trial()).filter(t -> t >= 0).count() != 3) LOG.error("SHOTS FAILED trial"); shot("rack_taken"); });
+        // зеркало
+        look(0, 1.62, 2.4, 0, 1.2, -0.4, s -> s.mirror);
+        wait(2.6, () -> shot("mirror"));
+        look(0.2, 1.62, 1.6, 0.0, 1.0, -0.4, s -> s.mirror);
+        wait(0.6, () -> shot("mirror_close"));
+        for (int i = 0; i < 3; i++) {
+            look(0, 1.62, 2.2, 0.62, 1.2, -0.42, s -> s.mirror);
+            wait(0.5, this::use);
+            int k = i;
+            if (i == 0) wait(0.08, () -> shot("mirror_slide"));
+            wait(0.8, () -> { shot("mirror_right" + k); LOG.info("SHOTS mirror trial {}", wear()); });
+        }
+        look(0, 1.62, 2.2, 0.0, 1.62, -0.42, s -> s.mirror);
+        wait(0.6, () -> { aim("mirror head", 2, 0); use(); });
+        wait(0.8, () -> { shot("mirror_no_hood"); LOG.info("SHOTS without the hood {}", wear()); });
+        look(1.6, 1.62, 2.4, 0.4, 1.2, -0.42, s -> s.mirror);
+        wait(0.6, () -> shot("mirror_angle"));
+        // продавщица
+        cam("seller", 0.1, 1.62, 1.9, 0.1, 1.25, -0.8, s -> s.counter);
+        cam("seller_wave", -1.4, 1.62, 1.6, 0, 1.2, -0.8, s -> s.counter);
+        look(0.2, 1.62, 1.6, 0.0, 1.38, 0.1, s -> s.counter);
+        wait(2.5, () -> shot("receipt"));
+        look(0.2, 1.62, 1.5, 0.33, 1.25, -0.3, s -> s.counter);
+        wait(0.5, () -> { aim("day", 3, 0); use(); });
+        wait(3, () -> { shot("day"); LOG.info("SHOTS outfit of the day {}", wear()); });
+        cam("seller_side", 2.3, 1.7, 0.1, 0, 1.2, -0.7, s -> s.counter);
+        cam("seller_back", -0.6, 1.9, -2.6, 0, 1.1, -0.8, s -> s.counter);
+        // денег нет — отказ, есть — куплено
+        server("survival", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent(); });
+        look(0, 1.62, 1.7, -0.3, 0.9, 0.4, s -> s.counter);
+        wait(0.6, () -> { aim("pay", 4, 0); use(); });
+        wait(0.6, () -> { shot("poor"); if (wear().worn()[1] >= 0) LOG.error("SHOTS FAILED got it for free"); });
+        server("money", (lv, p) -> {
+            if (Money.cash()) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("cash", "bill_50")), 2));
+            else p.getInventory().add(new ItemStack(Items.EMERALD, 20));
+        });
+        wait(0.5, this::use);
+        wait(0.35, () -> shot("paid"));
+        wait(1, () -> { LOG.info("SHOTS bought {}", wear()); if (wear().worn()[0] < 0 || wear().worn()[1] < 0 || wear().worn()[2] < 0 || wear().trial()[1] != -1) LOG.error("SHOTS FAILED not bought"); });
+        server("wallet", (lv, p) -> LOG.info("SHOTS wallet {}", Money.wallet(p)));
+        // вид со стороны и от первого лица
+        server("creative", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent(); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS)); });
+        look(3, 1.62, 4, 3, 1.4, 0, s -> s.counter);
+        wait(0.6, () -> shot("sleeve"));
+        for (int set = 0; set < 5; set++) {
+            int k = set;
+            server("wear " + set, (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(k, i).stack(); com.garderob.wear.Wardrobe.send(p); });
+            wait(0.4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            wait(0.4, () -> shot("front" + k));
+            step("back", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+            wait(0.3, () -> shot("back" + k));
+        }
+        step("run", () -> { mc.player.setYRot(180); mc.options.keyUp.setDown(true); });
+        wait(0.5, () -> shot("walk"));
+        step("sneak", () -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(true); });
+        wait(0.6, () -> { shot("sneak"); mc.options.keyShift.setDown(false); });
+        wait(0.4, () -> key(79));
+        wait(0.6, () -> { shot("hood_off"); if (wear().hood()) LOG.error("SHOTS FAILED hood key"); key(79); });
+        wait(0.4, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        // дома: прилавок убрали, вешалка пустая
+        server("home", (lv, p) -> { lv.destroyBlock(s.counter, false); });
+        look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
+        wait(1.4, () -> { shot("home_empty"); use(); });
+        look(0, 1.62, 1.75, 0, 0.55, 0.2, s -> s.rack);
+        wait(0.6, this::use);
+        look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
+        wait(0.9, () -> { shot("home_hung"); LOG.info("SHOTS after hanging {}", wear()); if (wear().worn()[1] >= 0 || wear().worn()[0] >= 0) LOG.error("SHOTS FAILED hanging at home"); use(); });
+        wait(0.6, () -> { LOG.info("SHOTS taken back {}", wear()); if (wear().worn()[1] < 0) LOG.error("SHOTS FAILED taking at home"); });
+        look(0, 1.62, 2.2, 0, 1.1, -0.4, s -> s.mirror);
+        wait(2, () -> { shot("home_mirror"); use(); });
+        wait(0.6, () -> { LOG.info("SHOTS undressed at the mirror {}", wear()); if (wear().worn()[1] >= 0) LOG.error("SHOTS FAILED undressing"); });
+        // уход из магазина с примеркой
+        server("back to the shop", (lv, p) -> s.put(Garderob.COUNTER.get(), s.counter, net.minecraft.core.Direction.SOUTH));
+        look(0, 1.62, 1.75, 6.9 / 16, 1.35, 0.2, s -> s.rack);
+        wait(1.2, this::use);
+        wait(0.5, () -> { LOG.info("SHOTS trying again {}", wear()); if (wear().trial()[1] < 0) LOG.error("SHOTS FAILED second trial"); });
+        server("away", (lv, p) -> p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 34, 180, 5));
+        wait(1.5, () -> { shot("left"); if (wear().trial()[1] >= 0) LOG.error("SHOTS FAILED stole it"); });
+        // все стороны света, ломается целиком, выпадает одно
+        server("four sides", (lv, p) -> {
+            s.fill(12, 0, 12, 40, 3, 40, Blocks.AIR);
+            int i = 0;
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                s.put(Garderob.RACK.get(), s.o.offset(22 + d.getStepX() * 4, 0, 24 + d.getStepZ() * 4), d);
+                s.put(Garderob.MIRROR.get(), s.o.offset(33 + d.getStepX() * 3, 0, 24 + d.getStepZ() * 3), d);
+                s.put(Garderob.COUNTER.get(), s.o.offset(22 + d.getStepX() * 9, 0, 24 + d.getStepZ() * 9), d);
+            }
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, s.o.getX() + 27, s.o.getY() + 7, s.o.getZ() + 41, 180, 32);
+        });
+        wait(3, () -> shot("four_sides"));
+        server("closer", (lv, p) -> p.teleportTo(lv, s.o.getX() + 22.5, s.o.getY() + 3, s.o.getZ() + 34, 180, 20));
+        wait(1, () -> shot("four_sides2"));
+        server("break", (lv, p) -> {
+            BlockPos r = s.o.offset(22 + 4, 0, 24);
+            for (int part = 0; part < 4; part++) {
+                s.put(Garderob.RACK.get(), r, net.minecraft.core.Direction.EAST);
+                BlockPos hit = part == 0 ? r : part == 1 ? r.north() : part == 2 ? r.above() : r.north().above();
+                p.setGameMode(GameType.SURVIVAL);
+                p.gameMode.destroyBlock(hit);
+                int left = 0, drops = 0;
+                for (BlockPos q : new BlockPos[]{r, r.north(), r.above(), r.north().above()}) if (!lv.getBlockState(q).isAir()) left++;
+                for (var e : lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(r).inflate(5))) { drops += e.getItem().getCount(); e.discard(); }
+                LOG.info("SHOTS broke part {}: left {} drops {}", part, left, drops);
+                if (left != 0 || drops != 1) LOG.error("SHOTS FAILED breaking part {}", part);
+            }
+            p.setGameMode(GameType.CREATIVE);
+        });
+        // ночь
+        server("night", (lv, p) -> { lv.setDayTime(18000); p.teleportTo(lv, s.o.getX() + 23.0, s.o.getY(), s.o.getZ() + 36, 180, 5); });
+        wait(1.5, () -> shot("night"));
+        // скорость: сорок вешалок издалека и одна живая рядом, десять продавщиц
+        server("many", (lv, p) -> { lv.setDayTime(6000); s.fill(12, 0, 12, 40, 3, 40, Blocks.AIR); p.teleportTo(lv, s.o.getX() + 26, s.o.getY() + 1, s.o.getZ() + 40, 180, 12); });
+        bench("empty");
+        server("forty racks", (lv, p) -> { for (int i = 0; i < 40; i++) s.put(Garderob.RACK.get(), s.o.offset(14 + i % 8 * 3, 0, 12 + i / 8 * 4), net.minecraft.core.Direction.SOUTH); s.put(Garderob.COUNTER.get(), s.o.offset(26, 0, 9), net.minecraft.core.Direction.SOUTH); });
+        bench("forty racks");
+        server("ten sellers", (lv, p) -> { s.fill(12, 0, 8, 40, 3, 40, Blocks.AIR); for (int i = 0; i < 10; i++) s.put(Garderob.COUNTER.get(), s.o.offset(16 + i % 5 * 4, 0, 22 + i / 5 * 5), net.minecraft.core.Direction.SOUTH); });
+        bench("ten sellers");
+        server("mirror", (lv, p) -> { s.fill(12, 0, 8, 40, 3, 40, Blocks.AIR); s.put(Garderob.MIRROR.get(), s.o.offset(25, 0, 30), net.minecraft.core.Direction.SOUTH); s.put(Garderob.COUNTER.get(), s.o.offset(30, 0, 24), net.minecraft.core.Direction.SOUTH); p.teleportTo(lv, s.o.getX() + 26, s.o.getY(), s.o.getZ() + 32.6, 180, 10); });
+        bench("mirror");
+        step("end", () -> { LOG.info("SHOTS finished, {} pictures, {} failures", shots, fails); mc.stop(); });
+    }
+
+    private void bench(String name) {
+        wait(3, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(4, () -> { measure = false; LOG.info(String.format("SHOTS bench %s: %.3f ms per frame, %d frames", name, cpuSum / 1e6 / Math.max(1, frames), frames)); shot("bench_" + name.replace(' ', '_')); });
+    }
+
+    // ---------------------------------------------------------------- сервер на двоих
+    private void net() {
+        boolean m = mc.getUser().getName().equals("Murzik");
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null, 300, () -> {});
+        until("friend", () -> mc.level.players().size() > 1, 300, () -> {});
+        wait(3, () -> shot("start"));
+        if (m) {
+            step("look", () -> { mc.player.setYRot(90); mc.player.setXRot(22); });
+            wait(1.5, () -> { LOG.info("SHOTS Murzik {}", wear()); if (wear() == null || wear().worn()[1] < 0) LOG.error("SHOTS FAILED no clothes on Murzik"); });
+            wait(8, () -> key(79));
+            wait(20, () -> {});
+        } else {
+            wait(1, () -> { shot("friend_dressed"); LOG.info("SHOTS Barsik sees {}", friend()); if (friend() == null || friend().worn()[1] < 0) LOG.error("SHOTS FAILED the friend is naked"); });
+            wait(9, () -> { shot("friend_no_hood"); LOG.info("SHOTS hood of the friend {}", friend().hood()); if (friend().hood()) LOG.error("SHOTS FAILED the hood did not sync"); });
+            wait(2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+            wait(1, () -> shot("slim"));
+        }
+        wait(3, () -> { LOG.info("SHOTS finished, {} pictures, {} failures", shots, fails); mc.stop(); });
+    }
+
+    private Net.Wear friend() { for (var p : mc.level.players()) if (p != mc.player) return wearOf(p.getId()); return null; }
+
+    // ---------------------------------------------------------------- помощники
+    private interface Where { BlockPos at(Shop s); }
+
+    private Object get(String cls, String field) { try { Field f = Class.forName("com.garderob.client." + cls).getDeclaredField(field); f.setAccessible(true); return f.get(null); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private Net.Wear wearOf(int id) { return (Net.Wear) ((java.util.Map<?, ?>) get("ClientOutfits", "ALL")).get(id); }
+    private Net.Wear wear() { return mc.player == null ? null : show(wearOf(mc.player.getId())); }
+    private Net.Wear show(Net.Wear v) { return v; }
+    private boolean rackAwake() { return mc.level.getBlockEntity(s.rack) instanceof RackBlockEntity r && r.awake; }
+    private void use() { KeyMapping.click(mc.options.keyUse.getKey()); }
+    private void key(int code) { KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(code, 0)); }
+
+    private void aim(String name, int what, int arg) {
+        int w = (int) get("Aim", "what"), a = (int) get("Aim", "arg");
+        LOG.info("SHOTS aim {}: {} {} hit {}", name, w, a, mc.hitResult == null ? null : mc.hitResult.getType());
+        if (w != what || a != arg) LOG.error("SHOTS FAILED aim {}: {} {} instead of {} {}", name, w, a, what, arg);
+    }
+
+    /** Встать у мебели (в её осях) глазами в точку и посмотреть в другую. */
+    private void look(double x, double y, double z, double tx, double ty, double tz, Where w) {
+        server("look", (lv, p) -> {
+            BlockPos m = w.at(s);
+            var st = lv.getBlockState(m);
+            Vec3 a = WideBlock.world(st, m, x, y, z), d = WideBlock.world(st, m, tx, ty, tz).subtract(a);
+            boolean fly = y > 1.63 || y < 1.6;
+            p.getAbilities().flying = fly;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, a.x, a.y - 1.62, a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, d.horizontalDistance())));
+        });
+    }
+
+    private void cam(String name, double x, double y, double z, double tx, double ty, double tz, Where w) {
+        look(x, y, z, tx, ty, tz, w);
+        wait(0.9, () -> shot(name));
+    }
+
+    private double since() { return (System.nanoTime() - stepAt) / 1e9; }
+    private void until(String name, BooleanSupplier when, double max, Runnable run) { steps.add(new Step(name, when, max, run)); }
+    private void step(String name, Runnable run) { until(name, () -> true, 10, run); }
+
+    private void wait(double sec, Runnable run) {
+        long[] at = {0};
+        until("wait", () -> {
+            if (at[0] == 0) at[0] = System.nanoTime();
+            return System.nanoTime() - at[0] > sec * 1e9;
+        }, sec + 60, run);
+    }
+
+    private void server(String name, OnServer job) {
+        boolean[] done = {false};
+        step(name, () -> {
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> {
+                try {
+                    job.run(srv.getPlayerList().getPlayers().get(0).serverLevel(), srv.getPlayerList().getPlayers().get(0));
+                } catch (Throwable t) {
+                    LOG.error("SHOTS FAILED on server: " + name, t);
+                }
+                done[0] = true;
+            });
+        });
+        until("after " + name, () -> done[0], 60, () -> {});
+    }
+
+    private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
+
+    private void frame(RenderFrameEvent.Post e) {
+        if (measure) {
+            cpuSum += cpu() - cpu0;
+            frames++;
+        }
+        if (failed || steps.isEmpty()) return;
+        Step s = steps.peek();
+        try {
+            if (s.when.getAsBoolean()) {
+                steps.poll();
+                s.run.run();
+                stepAt = System.nanoTime();
+            } else if (since() > s.max) throw new IllegalStateException("too long: " + s.name);
+        } catch (Throwable t) {
+            LOG.error("SHOTS FAILED at " + s.name, t);
+            shot("failed");
+            steps.remove(s);
+            stepAt = System.nanoTime();
+            if (++fails < 6) return;                                         // одна неудача не мешает посмотреть остальное
+            failed = true;
+            mc.stop();
+        }
+    }
+
+    private void shot(String name) {
+        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        f.getParentFile().mkdirs();
+        try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            im.writeToFile(f);
+            LOG.info("SHOTS saved {}", f.getName());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+}

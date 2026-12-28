@@ -254,7 +254,6 @@ public class ShotsMod {
         wait(1, () -> { shot("closet_worn"); LOG.info("SHOTS closet put on {}", wearing()); if (wear().worn()[1] != 16) LOG.error("SHOTS FAILED closet put on"); if (items() != 8) LOG.error("SHOTS FAILED lost clothes {}", items()); point(0.5, 0.62); });
         wait(0.5, () -> { LOG.info("SHOTS closet part {}", get("Closet", "hoverPart")); shot("closet_body"); click(); });
         wait(1, () -> { shot("closet_undressed"); LOG.info("SHOTS closet took off {}", wearing()); if (wear().worn()[1] >= 0 || items() != 9) LOG.error("SHOTS FAILED closet take off {}", items()); });
-        wait(0.1, () -> key(79));                                             // экран открыт: клавишу слышит он
         step("same key", () -> mc.screen.keyPressed(79, 0, 0));
         wait(1, () -> { shot("closet_closed"); if (mc.screen != null || mc.options.getCameraType() != CameraType.FIRST_PERSON || Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - 140)) > 1) LOG.error("SHOTS FAILED closet did not close: {} {} {}", mc.screen, mc.options.getCameraType(), mc.player.getYRot()); });
         // много вещей, тесный угол, ночь

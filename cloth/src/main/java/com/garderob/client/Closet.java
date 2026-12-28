@@ -281,7 +281,7 @@ final class Closet {
                 Cloth c = Cloth.of(seen[hoverPart]);
                 tag(0.56F, PART_Y[hoverPart] + 0.22F, 0.55F, tagSize, time, pose, buf, light, c.setName().getString(), c.partName().getString(), Ui.tr(hoverPart == Cloth.HEAD && !mine.hood() ? "tag.garderob.wear" : "tag.garderob.off"));
             }
-            if (ENTRIES.isEmpty()) tag(1.2F, 1.75F, 0.3F, show, time, pose, buf, light, Ui.tr("tag.garderob.bag"), Ui.tr("tag.garderob.empty"), null);
+            if (ENTRIES.isEmpty()) tag(-1.2F, 1.75F, 0.3F, show, time, pose, buf, light, Ui.tr("tag.garderob.bag"), Ui.tr("tag.garderob.empty"), null);
             if (pages() > 1) tag(-0.62F, 0.32F, 0.75F, show * 0.8F, time, pose, buf, light, Ui.tr("tag.garderob.wheel"), page + 1 + " / " + pages(), null);
             buf.endBatch();
         } finally {

@@ -40,6 +40,7 @@ jobs:
       - name: Jars into the mods folder
         run: |
           mkdir -p cash/run/mods && cp build/libs/retrotech-[0-9]*.jar build/libs/retrotech-games-*.jar build/libs/retrotech-horror-*.jar build/tmp/shots/retrotech-shots.jar cash/run/mods/
+          if [ "$SHOTS_ONLY" = fixes ]; then cp build/libs/retrotech-video-*.jar cash/run/mods/; fi      # с библиотекой видео: PearTube и песни из сети
           ls -la cash/run/mods; { echo "$OPTIONS"; echo 'lang:ru_ru'; } > cash/run/options.txt
           mkdir -p cash/run/config && printf 'earlyWindowWidth = 1280\nearlyWindowHeight = 720\n' > cash/run/config/fml.toml      # широкий экран, как у большинства
       - &screen

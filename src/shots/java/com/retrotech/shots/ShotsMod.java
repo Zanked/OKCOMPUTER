@@ -827,13 +827,6 @@ public class ShotsMod {
             com.retrotech.client.os.Desk.changed();
             for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
             com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
-            try {
-                Field f = Class.forName("com.retrotech.tube.VideoLib").getDeclaredField("ok");
-                f.setAccessible(true);
-                f.set(null, true);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException(e);
-            }
             for (int i = 0; i < 7; i++) cover("test:" + i, i);
         });
         List<com.retrotech.tube.Tube.Vid> vids = new java.util.ArrayList<>();
@@ -845,6 +838,7 @@ public class ShotsMod {
             os().openId("music");
         });
         wait(1.2, () -> {
+            LOG.info("SHOTS video library: {}", com.retrotech.tube.VideoLib.ok());
             Object web = field(app("music"), "web");
             put(web, "query", "поп хиты");
             ((StringBuilder) field(web, "input")).append("поп хиты");
@@ -867,6 +861,7 @@ public class ShotsMod {
         // видео: короткие ролики
         wait(0.8, () -> os().openId("tube"));
         wait(0.2, () -> {
+            if (!com.retrotech.tube.VideoLib.ok()) return;
             for (String q : new String[] {"shortsFeed"}) {
                 Object f = quiet(app("tube"), q);
                 put(f, "loaded", true);

@@ -73,7 +73,7 @@ S("os.retrotech.shop.checkout", "Оформить", "Checkout", 78, True)
 S("os.retrotech.shop.ok", "Готово!", "Done!", 78, True)
 S("os.retrotech.shop.fail", "Не хватает", "Not enough", 78, True)
 S("os.retrotech.shop.note1", "Оплата из рюкзака", "Paid from inventory", 106)
-S("os.retrotech.shop.note2", "Товар сразу в руки", "Delivered instantly", 106)
+S("os.retrotech.shop.note2", "Котик всё привезёт", "A cat brings it all", 106)
 for k, ru, en in (("lunch", "Обед", "Lunch"), ("meat", "Мясо", "Meat"), ("fish", "Рыба", "Fish"), ("cakes", "Сладкое", "Sweets"),
                   ("pickaxes", "Кирки", "Picks"), ("combat", "Бой", "Combat"), ("axes", "Топоры", "Axes"), ("gear", "Разное", "Gear")):
     S(f"os.retrotech.cat.{k}", ru, en, 56)      # segmented control cell: 312 / 5 - 4

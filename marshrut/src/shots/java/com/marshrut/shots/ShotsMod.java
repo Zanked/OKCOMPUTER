@@ -537,7 +537,7 @@ public class ShotsMod {
         until("stands " + name, () -> made[0].arrived(), 20, () -> LOG.info("SHOTS gate {} stands at {}, shown {}", name, made[0].s(), !made[0].ghostly()));
         server("gate cam", (lv, p) -> {
             Track.Pose q = made[0].track().pose(kind == 1 ? Math.min(made[0].track().length() - 2.2, stop + 20) : Math.min(made[0].track().length() - made[0].back() - 0.8, stop + made[0].front() + 16));
-            look(lv, p, bend ? q.local(-3, 8, 11) : q.local(kind == 1 ? -5.2 : -6.0, 2.9, kind == 1 ? 6.2 : 8.2), q.local(0.4, 1.3, kind == 1 ? -1 : -1.5));
+            look(lv, p, bend ? q.local(-4, 12.5, 6) : q.local(kind == 1 ? -5.2 : -6.0, 2.9, kind == 1 ? 6.2 : 8.2), q.local(0.4, 1.3, kind == 1 ? -1 : -1.5));
         });
         wait(1.0, () -> {});
         server("gate leave", (lv, p) -> { made[0].leave(); LOG.info("SHOTS gate {} out {}", name, made[0].gateOut()); });
@@ -555,6 +555,7 @@ public class ShotsMod {
         gate("bus_night", 0, 2.6, 0.45, 34, false, 18000);
         gate("taxi_night", 1, 8, 0, 30, false, 18000);
         gate("bus_bend", 0, 2.6, 0.45, 24, true, 5000);
+        gate("train_bend", 2, 18, 0.5, 40, true, 5000);
         gate("bus_still", 0, 80, 0, 80, false, 5000);
         gate("train_still", 2, 70, 0, 70, false, 5000);
         step("finish", () -> { LOG.info("SHOTS finished: {} shots, {} fails", shots, fails); mc.stop(); });

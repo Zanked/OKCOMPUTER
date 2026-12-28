@@ -13,6 +13,9 @@ public final class Gate {
     /** Машина целиком видна или целиком спрятана: дальше ничего резать не нужно. */
     public static final int ALL = 0, PART = 1, NONE = 2;
 
+    /** На повороте угол машины проходит рамку раньше середины носа. */
+    private static final double SIDE = 0.7;
+
     /** Место рамки по пути; для такси — высота среза над дорогой, в блоках. */
     public double at;
     /** Насколько рамка выросла и насколько ещё не погасла: 0..1. */
@@ -71,7 +74,7 @@ public final class Gate {
             g.out = true;
             g.grow = soft((b.outNear - 1 + pt) / GROW);
             g.light = b.outDone == 0 ? 1 : 1 - soft((b.outDone - 1 + pt) / FADE);
-            g.shown = nose < go ? ALL : tail > go ? NONE : PART;
+            g.shown = nose + SIDE < go ? ALL : tail - SIDE > go ? NONE : PART;
             return g;
         }
         if (!Float.isNaN(gi) && b.inDone <= FADE + 1) {
@@ -79,7 +82,7 @@ public final class Gate {
             g.ahead = true;
             g.grow = soft((b.inC - 1 + pt) / GROW);
             g.light = b.inDone == 0 ? 1 : 1 - soft((b.inDone - 1 + pt) / FADE);
-            g.shown = nose < gi ? NONE : tail > gi ? ALL : PART;
+            g.shown = nose + SIDE < gi ? NONE : tail - SIDE > gi ? ALL : PART;
             return g;
         }
         return null;

@@ -92,34 +92,43 @@ public final class GateFx extends RenderStateShard {
         double nx = f.x - o.x, nz = f.z - o.z;
         if (Math.abs(nz) < 0.3) return;
         float slope = (float) (-nx / nz), z0 = (float) (o.z - o.x * slope), half = (float) e.length() + (e.metro() ? 0.35F : 0);
-        if (Math.abs(z0) > half) return;
+        float xa = -1.4F, xb = 1.4F;                                        // на повороте срез косой: берём только ту часть, где есть кузов
+        if (Math.abs(slope) < 0.02F) {
+            if (Math.abs(z0) > half) return;
+        } else {
+            float u = (-half - z0) / slope, v = (half - z0) / slope;
+            xa = Math.max(xa, Math.min(u, v));
+            xb = Math.min(xb, Math.max(u, v));
+            if (xb - xa < 0.03F) return;
+        }
         float[][] p = e.metro() ? TRAIN : BUS;
-        float narrow = nose(e, z0 / U), t = g.time + e.tickCount + pt, shift = g.ahead ? -0.012F : 0.012F;   // чуть в сторону спрятанной половины
+        float narrow = nose(e, Mth.clamp(z0, -half, half) / U), t = g.time + e.tickCount + pt, shift = g.ahead ? -0.012F : 0.012F;   // чуть в сторону спрятанной половины
         VertexConsumer vc = buf.getBuffer(FLAT);
         int base = dark(c, 0.78F), net = dark(c, 0.93F), rim = light(c, 0.7F, 1);
         for (int i = 0; i < p.length - 1; i++) {
             float x0 = Math.min(p[i][0], narrow) * U, y0 = p[i][1] * U, x1 = Math.min(p[i + 1][0], narrow) * U, y1 = p[i + 1][1] * U;
-            face(vc, m, slope, z0 + shift, -x0, y0, x0, y0, x1, y1, -x1, y1, base);
+            face(vc, m, slope, z0 + shift, Mth.clamp(-x0, xa, xb), y0, Mth.clamp(x0, xa, xb), y0, Mth.clamp(x1, xa, xb), y1, Mth.clamp(-x1, xa, xb), y1, base);
         }
         float top = p[p.length - 1][1] * U, low = p[0][1] * U;                 // сетка лежит на плёнке с обеих сторон
         for (int side = 0; side < 2; side++) {
             float z = z0 + shift + (side == 0 ? 0.014F : -0.014F);
             for (float y = low + (t * 0.012F) % 0.25F; y < top; y += 0.25F) {
-                float w = width(p, y / U, narrow) * U;
-                face(vc, m, slope, z, -w, y, w, y, w, y + 0.028F, -w, y + 0.028F, net);
+                float w = width(p, y / U, narrow) * U, l = Mth.clamp(-w, xa, xb), r = Mth.clamp(w, xa, xb);
+                face(vc, m, slope, z, l, y, r, y, r, y + 0.028F, l, y + 0.028F, net);
             }
             for (float x = -1.25F; x <= 1.3F; x += 0.25F) {
                 float h = height(p, Math.abs(x) / U) * U;
-                if (h > low) face(vc, m, slope, z, x - 0.014F, low, x + 0.014F, low, x + 0.014F, h, x - 0.014F, h, net);
+                if (h > low && x > xa && x < xb && Math.abs(x) < narrow * U) face(vc, m, slope, z, x - 0.014F, low, x + 0.014F, low, x + 0.014F, h, x - 0.014F, h, net);
             }
         }
         for (int s = -1; s <= 1; s += 2) for (int i = 0; i < p.length - 1; i++) {
-            float x0 = Math.min(p[i][0], narrow) * U * s, y0 = p[i][1] * U, x1 = Math.min(p[i + 1][0], narrow) * U * s, y1 = p[i + 1][1] * U;
+            float x0 = Mth.clamp(Math.min(p[i][0], narrow) * U * s, xa, xb), y0 = p[i][1] * U, x1 = Mth.clamp(Math.min(p[i + 1][0], narrow) * U * s, xa, xb), y1 = p[i + 1][1] * U;
             bar(vc, m, x0, y0, z0 + shift + x0 * slope, x1, y1, z0 + shift + x1 * slope, 0.022F, rim);
         }
-        float w = Math.min(p[0][0], narrow) * U, v = Math.min(p[p.length - 1][0], narrow) * U;
-        bar(vc, m, -w, low, z0 + shift - w * slope, w, low, z0 + shift + w * slope, 0.022F, rim);
-        bar(vc, m, -v, top, z0 + shift - v * slope, v, top, z0 + shift + v * slope, 0.022F, rim);
+        for (int i = 0; i < p.length; i += p.length - 1) {
+            float w = Math.min(p[i][0], narrow) * U, l = Mth.clamp(-w, xa, xb), r = Mth.clamp(w, xa, xb), y = p[i][1] * U;
+            bar(vc, m, l, y, z0 + shift + l * slope, r, y, z0 + shift + r * slope, 0.022F, rim);
+        }
     }
 
     /** К носу и корме кузов уже. */

@@ -11,8 +11,10 @@ public final class Hands {
     static final float SCALE = 0.9375F * 0.92F;
     private static final float U = 1 / 32F, RIM = 6.2F * U;
 
-    /** Поставить руку. pt — доля такта. */
-    public static void pose(CarEntity c, boolean left, boolean right, ModelPart arm, float pt) {
+    public static void pose(CarEntity c, boolean left, boolean right, ModelPart arm, float pt) { pose(c, left, right, arm, pt, 0); }
+
+    /** Поставить руку. pt — доля такта, low — камера у магнитолы: рука поднимается к кнопке снизу и не закрывает экран. */
+    static void pose(CarEntity c, boolean left, boolean right, ModelPart arm, float pt, float low) {
         float seat = (float) (left ? CarEntity.SEAT_X : -CarEntity.SEAT_X);
         Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.2F : 0.2F), 0.47F, 0.10F);
         int i = left ? 0 : 1;
@@ -25,6 +27,12 @@ public final class Hands {
         }
         // точка в осях фигурки: вниз — y, вперёд — минус z, шестнадцатые блока
         float px = right ? -5 : 5, py = 2, pz = 0;
+        if (low > 0 && right == left) {
+            to.y -= 0.02F * low;
+            px = Mth.lerp(low, px, (to.x + (right ? 0.05F : -0.05F) - seat) / SCALE * 16);
+            py = Mth.lerp(low, py, (1.501F - (to.y - 0.46F - (float) CarEntity.SEAT_Y) / SCALE) * 16);
+            pz = Mth.lerp(low, pz, -(to.z - 0.20F - (float) CarEntity.SEAT_Z) / SCALE * 16);
+        }
         float x = (to.x - seat) / SCALE * 16 - px, y = (1.501F - (to.y - (float) CarEntity.SEAT_Y) / SCALE) * 16 - py, z = -(to.z - (float) CarEntity.SEAT_Z) / SCALE * 16 - pz;
         x += right ? 0.8F : -0.8F;                                           // середина кисти чуть в стороне от плеча
         float len = Math.max(1, Mth.sqrt(x * x + y * y + z * z)), k = len / 10;

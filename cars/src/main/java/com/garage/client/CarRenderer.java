@@ -134,13 +134,19 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.clamp(Mth.lerp(pt, e.steerO, e.steer) * e.speed() * 0.16F, -2.2F, 2.2F)));
     }
 
-    /** Живой экран магнитолы и подсветка её кнопок. */
+    /** Живой экран магнитолы и огоньки на её кнопках. */
     private static void face(PoseStack pose, MultiBufferSource buf) {
         VertexConsumer vc = buf.getBuffer(RenderType.text(Panel.ID));
-        float[][] c = {{26.85F, 1.25F, 0, 0}, {43.75F, 1.25F, 1, 0}, {43.75F, 10.75F, 1, 1}, {26.85F, 10.75F, 0, 1}};
-        for (float[] q : c) {
-            Vector3f p = Dash.at(q[0], q[1], 0.05F);
-            vc.addVertex(pose.last().pose(), p.x, p.y, p.z).setColor(-1).setUv(q[2], q[3]).setLight(LightTexture.FULL_BRIGHT);
+        piece(pose, vc, Panel.SX, Panel.SY, Panel.SW, Panel.SH);
+        if (Cam.leaning()) for (int i = 0; i < 6; i++) if ((Dash.lit >> i & 1) != 0) piece(pose, vc, Dash.barX(i), Dash.BAR, 20, 3);
+    }
+
+    /** Непрозрачный кусок кадра магнитолы на своём месте приборки. */
+    private static void piece(PoseStack pose, VertexConsumer vc, float x, float y, float w, float h) {
+        for (int k = 0; k < 4; k++) {
+            float cx = k == 1 || k == 2 ? x + w : x, cy = k < 2 ? y + h : y;
+            Vector3f p = Dash.at(cx / 20 + 26.85F, 10.75F - cy / 20, 0.05F);
+            vc.addVertex(pose.last().pose(), p.x, p.y, p.z).setColor(-1).setUv(cx / Panel.W, 1 - cy / Panel.H).setLight(LightTexture.FULL_BRIGHT);
         }
     }
 
@@ -170,7 +176,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         for (int i = 0; i < 2; i++) {
             ModelPart arm = i == 0 ? m.rightArm : m.leftArm, sleeve = i == 0 ? m.rightSleeve : m.leftSleeve;
             boolean was = arm.visible, had = sleeve.visible;
-            Hands.pose(e, left, i == 0, arm, pt);
+            Hands.pose(e, left, i == 0, arm, pt, Cam.near());
             sleeve.copyFrom(arm);
             arm.visible = true;
             sleeve.visible = p.isModelPartShown(i == 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);

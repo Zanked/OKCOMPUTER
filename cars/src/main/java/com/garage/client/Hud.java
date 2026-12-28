@@ -39,7 +39,7 @@ final class Hud {
         int w = g.guiWidth(), h = g.guiHeight();
         boolean drives = c.driver() == mc.player, plate = drives && !Cam.inside();
         if (plate) speed(g, c, pt, w - 74, h - 34);
-        if (mc.screen == null) keys(g, mc, drives, t - sat, w, h - (plate ? 40 : 6));
+        if (mc.screen == null) keys(g, mc, drives, t - sat, h - 6);
         if (mc.screen != null) return;
         if (t - Cam.shown < 1600) {
             String s = Ui.tr("hud.garage.cam" + Cam.mode);
@@ -51,8 +51,8 @@ final class Hud {
         song(g, c, t, w);
     }
 
-    /** Кнопки столбиком у правого края: выезжают, когда сел, и через несколько секунд уезжают. */
-    private static void keys(GuiGraphics g, Minecraft mc, boolean drives, long age, int w, int bottom) {
+    /** Кнопки столбиком у левого края (справа — магнитола и скорость): выезжают, когда сел, и через несколько секунд уезжают. */
+    private static void keys(GuiGraphics g, Minecraft mc, boolean drives, long age, int bottom) {
         int life = 7000;
         if (age < 0 || age > life + 900) return;
         List<String> k = new ArrayList<>();
@@ -74,7 +74,7 @@ final class Hud {
             String key = k.get(i * 2), what = k.get(i * 2 + 1);
             int kw = Math.max(13, Ui.font().width(key) + 6), tw = Ui.font().width(what), full = kw + tw + 11;
             g.pose().pushPose();
-            g.pose().translate(w - 4 - (full * a - full * (1 - a) * 0.2F) * s, bottom - (n - i) * 13 * s, 0);
+            g.pose().translate(4 - (full + 8) * (1 - a) * s, bottom - (n - i) * 13 * s, 0);
             g.pose().scale(s, s, 1);
             g.fill(0, 0, full, 12, Ui.alpha(PLATE, a));
             g.fill(0, 0, kw, 12, Ui.alpha(0xFFFFB648, a));

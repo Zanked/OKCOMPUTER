@@ -102,7 +102,14 @@ public final class ClientSetup {
         @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Dash.frame(); }
         @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (e.usedConfiguredFov()) e.setFOV(Cam.fov(e.getFOV())); }
         /** Прицел в машине ни к чему. */
-        @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre e) { if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) && car() != null) e.setCanceled(true); }
+        @SubscribeEvent
+        public static void layer(RenderGuiLayerEvent.Pre e) {
+            if (car() == null || !e.getName().getNamespace().equals("minecraft")) return;
+            if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) || Cam.leaning() && LOW.contains(e.getName().getPath())) e.setCanceled(true);
+        }
+
+        /** Полоска предметов и сердечки закрывали бы магнитолу, пока камера у неё. */
+        private static final java.util.Set<String> LOW = java.util.Set.of("hotbar", "player_health", "armor_level", "food_level", "vehicle_health", "air_level", "selected_item_name", "jump_meter", "experience_bar", "experience_level");
 
         /** В салоне видны руки самой фигурки, а не рука с предметом поверх экрана. */
         @SubscribeEvent

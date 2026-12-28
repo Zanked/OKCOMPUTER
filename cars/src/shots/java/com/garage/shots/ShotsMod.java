@@ -180,9 +180,9 @@ public class ShotsMod {
         wait(0.3, () -> shot("radio_station"));
         wait(3, () -> { deck("station " + state().station()); });
         // едем, не отрываясь от магнитолы
-        step("drive leaning", () -> mc.options.keyUp.setDown(true));
-        wait(1.2, () -> { shot("radio_driving"); log("leaning"); if (mine().speed() < 0.1) LOG.error("SHOTS FAILED cannot drive at the radio"); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); });
-        wait(0.9, () -> mc.options.keyDown.setDown(false));
+        step("drive leaning", () -> xdo("mousemove", "640", "360", "keydown", "w"));
+        wait(1.2, () -> { shot("radio_driving"); log("leaning"); if (mine().speed() < 0.1) LOG.error("SHOTS FAILED cannot drive at the radio"); xdo("keyup", "w", "keydown", "s"); });
+        wait(0.9, () -> xdo("keyup", "s"));
         step("close", () -> mc.screen.keyPressed(256, 0, 0));
         wait(0.6, () -> { if (mc.screen != null) LOG.error("SHOTS FAILED the radio did not close"); shot("ahead2"); });
         look("dash_idle", -34, 20);
@@ -192,16 +192,16 @@ public class ShotsMod {
         step("louder", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(265, 0)));
         wait(0.3, () -> shot("hud_volume"));
         // реклама: случайно, и своя папка
+        step("to the radio", () -> look0(-34, 20));
         java.nio.file.Path ads = mc.gameDirectory.toPath().resolve("paranoid").resolve("radio-ads");
         int[] n = new int[3];
         for (int i = 0; i < 18; i++) {
             step("skip", () -> key(Net.NEXT, 0, ""));
-            wait(1.1, () -> { if (deckKind() == 1 || deckKind() == 3) { n[0]++; if (n[0] == 1) { deck("ad"); } } n[1]++; });
+            wait(1.1, () -> { if (deckKind() == 1 || deckKind() == 3) { n[0]++; if (n[0] == 1) { deck("ad"); shot("dash_ad"); mc.setScreen(null); KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)); n[2] = 1; } } n[1]++; });
+            wait(0.1, () -> {});
+            until("lean", () -> n[2] != 1 || since() > 0.9, 5, () -> { if (n[2] == 1) { n[2] = 2; shot("radio_ad"); mc.screen.keyPressed(256, 0, 0); } });
         }
         step("ads", () -> { String[] l = ads.toFile().list(); LOG.info("SHOTS ads {} of {} skips, files {} {}", n[0], n[1], l == null ? -1 : l.length, l == null ? "" : String.join("; ", l)); if (n[0] == 0 || n[0] > 13) LOG.error("SHOTS FAILED ads are not random"); });
-        for (int i = 0; i < 25; i++) wait(1, () -> { if (deckKind() == 1) n[2]++; else if (n[2] == 0) key(Net.NEXT, 0, ""); });
-        step("ad", () -> { look0(-34, 20); deck("ad for a while"); });
-        wait(0.3, () -> shot("dash_ad"));
         step("own ads", () -> {
             try {
                 for (java.io.File f : ads.toFile().listFiles()) f.delete();
@@ -375,6 +375,17 @@ public class ShotsMod {
     private int camMode() { try { Field f = cls("Cam").getDeclaredField("mode"); f.setAccessible(true); return f.getInt(null); } catch (Exception e) { throw new IllegalStateException(e); } }
     private Net.RadioState state() { return (Net.RadioState) f(deckOf(), "state"); }
     private void look0(float yaw, float pitch) { mc.player.setYRot(mine().getYRot() - yaw); mc.player.setXRot(pitch); mc.player.yRotO = mc.player.getYRot(); mc.player.xRotO = pitch; }
+
+    /** Настоящие клавиши: через X-сервер, как с клавиатуры. */
+    private void xdo(String... a) {
+        try {
+            var l = new java.util.ArrayList<String>(List.of("xdotool"));
+            l.addAll(List.of(a));
+            String win = new String(new ProcessBuilder("xdotool", "search", "--name", "Minecraft").start().getInputStream().readAllBytes()).strip().split("\\s+")[0];
+            new ProcessBuilder("xdotool", "windowfocus", win).start().waitFor();
+            LOG.info("SHOTS keys {} to {}: {}", l, win, new ProcessBuilder(l).start().waitFor());
+        } catch (Exception e) { LOG.error("SHOTS FAILED keys", e); }
+    }
 
     /** Нажать в точку магнитолы. */
     private void ui(int x, int y) {

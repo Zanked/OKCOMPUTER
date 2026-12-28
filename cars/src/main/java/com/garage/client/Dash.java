@@ -23,6 +23,10 @@ final class Dash {
     private static int sent = -1;
     private static long sentAt, drawn;
     private static CarEntity last;
+    /** Огоньки на кнопках: какие горят, и где они. */
+    static int lit;
+    static final int BAR = 172;
+    static int barX(int i) { return Math.round(canvasX(30.4F + i * 1.64F)) + 5; }
     /** Точка под мышкой на лице магнитолы. */
     static float cx = -1, cy = -1;
 
@@ -30,7 +34,7 @@ final class Dash {
     static Vector3f at(float u, float v, float out) { return new Vector3f((27 - u) * U, (25.6F + v * 11.9F / 12) * U, (17.55F + 0.075F * v - out) * U); }
 
     /** Куда тянется рука: 0 и 1 — ручки, 2..7 — кнопки, 8 — экран. */
-    static Vector3f spot(int i) { return i == 0 ? at(28.6F, 2.7F, 1.2F) : i == 1 ? at(42F, 2.7F, 1.2F) : i < 8 ? at(31.15F + (i - 2) * 1.64F, 2.4F, 0.2F) : at(38F, 5F, 0.2F); }
+    static Vector3f spot(int i) { return i == 0 ? at(28.6F, 2.7F, 1.2F) : i == 1 ? at(42F, 2.7F, 1.2F) : i < 8 ? at(31.15F + (i - 2) * 1.64F, 2.4F, 0.2F) : at(38F, 2.6F, 0.2F); }
 
     static float canvasX(float u) { return (u - 26.85F) * 20; }
     static float canvasY(float v) { return (10.75F - v) * 20; }
@@ -146,7 +150,7 @@ final class Dash {
         if (v == null && t - drawn < (s != null && s.on() ? 50 : 250)) return;
         drawn = t;
         GuiGraphics g = Panel.begin();
-        g.fill(Panel.SX, Panel.SY, Panel.SX + Panel.SW, Panel.SY + Panel.SH, BACK);
+        g.fill(Panel.SX - 5, Panel.SY - 5, Panel.SX + Panel.SW + 5, Panel.SY + Panel.SH + 5, BACK);
         try {
             if (v != null) v.paint(g, d, s);
             else idle(g, d, s);

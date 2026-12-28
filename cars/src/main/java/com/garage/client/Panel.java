@@ -54,7 +54,7 @@ final class Panel {
         g.flush();
         RenderSystem.colorMask(false, false, false, true);                   // стекло экрана непрозрачное
         g.pose().translate(0, 0, 200);
-        g.fill(SX, SY, SX + SW, SY + SH, 0xFF000000);
+        g.fill(0, 0, W, H, 0xFF000000);
         g.flush();
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.getModelViewStack().popMatrix();

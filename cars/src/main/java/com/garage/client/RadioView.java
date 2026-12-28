@@ -144,13 +144,16 @@ public final class RadioView extends Screen {
 
     /** Кнопки под экраном: подсветка открытого раздела и той, что под мышкой. */
     private int buttons(GuiGraphics g) {
+        Dash.lit = 0;
         int hover = -1, by = Math.round(Dash.canvasY(3.5F)), h = 32;
         for (int i = 0; i < BUTTONS; i++) {
             int k = i, x = buttonX(i);
             if (over(x, by, 30, h)) hover = i;
             boolean lit = i == 4 ? typing : i == tab && query.isEmpty();
-            if (hover == i) g.fill(x + 2, by, x + 28, by + h, 0x38FFE0A8);
-            if (lit) g.fill(x + 6, by + h - 4, x + 24, by + h - 1, 0xFFFFB648);
+            if (hover == i || lit) {
+                Dash.lit |= 1 << i;
+                g.fill(Dash.barX(i) - 3, Dash.BAR - 3, Dash.barX(i) + 23, Dash.BAR + 6, hover == i ? 0xFFFFE9C4 : 0xFFFFB648);
+            }
             hit(x, by, 30, h, () -> button(k));
         }
         return hover;

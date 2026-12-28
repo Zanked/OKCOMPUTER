@@ -53,7 +53,7 @@ jobs:
         with: { java-version: '21', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
 
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xdotool xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
       - name: Music in the folder
         run: |
           M=run-shots/paranoid/music; R=src/main/resources/assets/garage/radio; mkdir -p "$M/Ночь"

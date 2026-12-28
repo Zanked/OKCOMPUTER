@@ -204,6 +204,11 @@ public class ShotsMod {
                 e.setNeverPickUp();
                 lv.addFreshEntity(e);
             }
+            for (int i = 0; i < 3; i++) {                                    // рядом обычные предметы, чтобы сравнить размер
+                ItemEntity e = new ItemEntity(lv, o.getX() - 0.6 + i, o.getY() + 0.1, o.getZ() + 20.2 + (n + 2) / 8 + 0.9, new ItemStack(i == 0 ? net.minecraft.world.item.Items.GOLD_INGOT : i == 1 ? net.minecraft.world.item.Items.PAPER : net.minecraft.world.item.Items.STONE), 0, 0, 0);
+                e.setNeverPickUp();
+                lv.addFreshEntity(e);
+            }
             for (int i = 0; i < n; i++) {
                 BlockPos w = o.offset(-3 + i % 7, i / 7, 23);
                 lv.setBlock(w, Blocks.STRIPPED_CHERRY_LOG.defaultBlockState(), 3);
@@ -213,6 +218,7 @@ public class ShotsMod {
             }
         });
         view("ground", 0, 18.6, 0, 22, 1.5);
+        view("ground_near", 0, 19.4, 0, 48, 1);
         view("frames", 0, 20.6, 0, 4, 1);
         server("no items", (lv, p) -> { for (var e : lv.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(60))) e.discard(); });
     }

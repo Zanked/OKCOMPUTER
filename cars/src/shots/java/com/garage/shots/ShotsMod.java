@@ -268,7 +268,7 @@ public class ShotsMod {
             wait(1.5, () -> { mc.options.keyDown.setDown(false); log("Murzik"); });
             step("next", () -> key(Net.NEXT, 0, ""));
             wait(10, () -> deck("Murzik second song"));
-            wait(8, () -> {});
+            wait(16, () -> {});
         } else {
             until("driver", () -> any().driver() != null, 60, () -> {});
             wait(1.5, () -> shot("driver"));
@@ -281,6 +281,10 @@ public class ShotsMod {
             wait(0.5, () -> { shot("barsik_sees_murzik"); deck("Barsik inside"); });
             for (int i = 0; i < 24; i++) wait(0.5, () -> log("Barsik rides"));
             wait(6, () -> deck("Barsik second song"));
+            step("radio", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)));
+            wait(1, () -> key(Net.STATION, 0, ""));                         // папка Барсика пустая: играют мелодии мода
+            wait(5, () -> { shot("empty_folder"); deck("Barsik, empty folder"); if (!sounding() || deckKind() != 1) LOG.error("SHOTS FAILED silence with an empty folder"); mc.setScreen(null); });
+            wait(0.5, () -> {});
             step("out", () -> mc.options.keyShift.setDown(true));
             wait(0.6, () -> { mc.options.keyShift.setDown(false); LOG.info("SHOTS Barsik out {} driver still {}", mc.player.getVehicle(), any().driver()); shot("barsik_out"); });
         }

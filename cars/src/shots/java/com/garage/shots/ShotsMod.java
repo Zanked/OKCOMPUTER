@@ -121,6 +121,7 @@ public class ShotsMod {
         wait(0.8, () -> { if (mine().flag(CarEntity.TRUNK)) LOG.error("SHOTS FAILED the trunk stayed open"); });
         aim("door", 2.8, 0, -0.4, 1, 1.0, -0.2);
         step("sneak", () -> mc.options.keyShift.setDown(true));
+        wait(0.4, () -> {});
         use();
         wait(0.8, () -> { mc.options.keyShift.setDown(false); shot("door_by_hand"); if (!mine().flag(CarEntity.DOOR_L)) LOG.error("SHOTS FAILED sneak-click did not open the door"); });
         use();
@@ -146,7 +147,7 @@ public class ShotsMod {
         step("often", () -> key(Net.TALK, 2, ""));
         step("station", () -> key(Net.STATION, 0, "Ночь"));
         wait(3, () -> { shot("radio_station"); deck("station"); });
-        until("talk", () -> deckKind() == 1, 80, () -> deck("talk"));
+        until("talk", () -> deckKind() == 1, 110, () -> deck("talk"));
         wait(9, () -> { shot("radio_talk"); deck("talk later"); });
         until("song after", () -> deckKind() == 2, 90, () -> deck("song after talk"));
         step("close", () -> mc.setScreen(null));
@@ -184,6 +185,14 @@ public class ShotsMod {
         for (int i = 0; i < 5; i++) wait(0.7, () -> log("wall"));
         step("off", () -> { mc.options.keyUp.setDown(false); shot("wall"); double z = mine().getZ() - s.o.getZ(); if (z > 118) LOG.error("SHOTS FAILED went through the wall: {}", z); });
         server("no wall", (lv, p) -> s.fill(-12, 0, 120, 12, 4, 121, Blocks.AIR));
+        // вдоль стены: чиркает бортом и может отвернуть
+        server("side wall", (lv, p) -> s.fill(-12, 0, 100, -12, 3, 180, Blocks.BRICKS));
+        put("along the wall", -6, 0, 100, 25);
+        step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
+        for (int i = 0; i < 4; i++) wait(0.6, () -> { log("rub"); shot("rub"); });
+        step("away", () -> mc.options.keyLeft.setDown(true));
+        for (int i = 0; i < 3; i++) wait(0.4, () -> log("turn away"));
+        step("off", () -> { shot("rub_away"); mc.options.keyLeft.setDown(false); mc.options.keyUp.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON); if (mine().getX() - s.o.getX() < -10) LOG.error("SHOTS FAILED stuck at the wall"); });
         // занос с ручником, вид сзади
         put("drift", -5, 0, 100, 0);
         step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });

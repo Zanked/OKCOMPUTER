@@ -98,20 +98,31 @@ final class Drive {
             x += mx;
             z += mz;
         } else {
-            boolean sx = !CarSolid.blocked(c, x + mx, y, z, yaw), sz = !CarSolid.blocked(c, x, y, z + mz, yaw);
-            double hit = Math.abs(u);
-            if (sx && Math.abs(mx) > Math.abs(mz)) x += mx * 0.8;              // чиркнул бортом — едет вдоль стены
-            else if (sz && Math.abs(mz) >= Math.abs(mx)) z += mz * 0.8;
-            else if (!CarSolid.blocked(c, x, y, z, ny) && hit < 0.1) yaw = ny;
-            boolean free = sx || sz;
-            if (!free) for (double q = 0.5; q > 0.1; q /= 2) if (!CarSolid.blocked(c, x + mx * q, y, z + mz * q, yaw)) {      // подъехать вплотную
-                x += mx * q;
-                z += mz * q;
+            boolean alongX = Math.abs(mx) > Math.abs(mz), slid = !CarSolid.blocked(c, alongX ? x + mx : x, y, alongX ? z : z + mz, yaw);
+            double hit = Math.hypot(mx, mz), rub = Math.min(Math.abs(mx), Math.abs(mz)) / Math.max(1e-6, hit);
+            if (slid) {                                                      // чиркнул бортом — едет вдоль стены
+                if (alongX) x += mx;
+                else z += mz;
+                u *= 1 - 0.35 * rub;
+                hit *= rub;
+            } else {
+                for (double q = 0.5; q > 0.1; q /= 2) if (!CarSolid.blocked(c, x + mx * q, y, z + mz * q, yaw)) {      // подъехать вплотную
+                    x += mx * q;
+                    z += mz * q;
+                    break;
+                }
+                u = hit > 0.3 ? -0.28 * u : 0;
+            }
+            w = 0;
+            if (ny != yaw) for (double side : new double[]{0, 0.1, -0.1}) {   // от стены можно отвернуть, даже прижавшись бортом
+                double qx = x + side * Math.cos(b), qz = z + side * Math.sin(b);
+                if (CarSolid.blocked(c, qx, y, qz, ny)) continue;
+                x = qx;
+                z = qz;
+                yaw = ny;
                 break;
             }
-            u *= free ? 0.82 : hit > 0.3 ? -0.28 : 0;
-            w = 0;
-            if (hit > 0.18 && crash == 0) thump(c, (float) Math.min(1, 0.25 + hit * (free ? 0.4 : 0.9)));
+            if (hit > 0.18 && crash == 0) thump(c, (float) Math.min(1, 0.25 + hit * (slid ? 0.5 : 0.9)));
         }
 
         // ---- земля под колёсами

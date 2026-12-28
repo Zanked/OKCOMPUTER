@@ -371,7 +371,7 @@ public final class CarEntity extends Entity {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         double[] sides = getPassengers().contains(e) && !left(e) ? new double[]{-1, 1} : new double[]{1, -1};
-        for (double s : sides) for (double z : new double[]{-0.2, -1.4, 1.2}) {
+        for (double s : sides) for (double z : new double[]{-1.3, -0.2, 1.2}) {
             Vec3 p = CarSolid.world(this, s * 1.62, 0, z);
             double h = Ground.height(level(), p.x, p.z, getY() + 1.1, getY() - 1.6);
             if (h != h) continue;

@@ -22,6 +22,7 @@ final class Hud {
                 mc.player.yRotO = mc.player.getYRot();
                 mc.player.setXRot(8);
                 mc.player.xRotO = 8;
+                mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);      // подсказка про Shift уже есть в нашей строке
             }
         }
         last = c;

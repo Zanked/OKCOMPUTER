@@ -99,7 +99,7 @@ public class ShotsMod {
         look(-0.3, 1.62, -1.7, 0.2, 1.35, -0.2, s -> s.rack);
         wait(0.8, () -> shot("rack_back"));
         // примерка: верх, низ, капюшон
-        for (int i : new int[]{4, 5, 7}) {
+        for (int i : new int[]{2, 3, 7}) {
             double x = i < 6 ? (-11.5 + i * 4.6) / 16 : (-9.2 + (i - 6) * 9.2) / 16;
             look(0, 1.62, 1.75, x, i < 6 ? 1.35 : 0.55, 0.2, s -> s.rack);
             wait(0.6, this::use);
@@ -288,7 +288,7 @@ public class ShotsMod {
     }
 
     private void slot(int i) {
-        double x = i < 18 ? 1.22 + (i % 6 - 2.5) * 0.235 : -1.38 + ((i - 18) % 9 - 4) * 0.235, y = i < 18 ? 0.98 - i / 6 * 0.235 : i - 18 < 9 ? -0.36 : 0.60 - (i - 18) / 9 * 0.235, a = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getScreenHeight(), s = Math.min(1, 1.4 * a / 2.5);
+        double x = i < 18 ? 1.22 + (i % 6 - 2.5) * 0.235 : -1.38 + ((i - 18) % 9 - 4) * 0.235, y = i < 18 ? 0.92 - i / 6 * 0.235 : i - 18 < 9 ? -0.36 : 0.60 - (i - 18) / 9 * 0.235, a = (double) mc.getWindow().getScreenWidth() / mc.getWindow().getScreenHeight(), s = Math.min(1, 1.4 * a / 2.5);
         point(0.5 + x * s / (2.8 * a), 0.5 - y * s / 2.8);
     }
 

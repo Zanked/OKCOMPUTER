@@ -52,9 +52,9 @@ final class Paper {
     private static void row(PoseStack pose, MultiBufferSource buf, int light, String s, int c, float x, float y, float w, float k, int al) {
         Font f = font();
         float full = f.width(s) * k, q = full > w ? w / full : 1;
-        if (q < 0.6F) {                                                      // совсем длинное — с многоточием
-            s = f.plainSubstrByWidth(s, (int) (w / 0.6F / k) - f.width("...")) + "...";
-            q = 0.6F;
+        if (q < 0.5F) {                                                      // совсем длинное — с многоточием
+            s = f.plainSubstrByWidth(s, (int) (w / 0.5F / k) - f.width("...")) + "...";
+            q = 0.5F;
         }
         float tw = f.width(s) * k * q;
         pose.pushPose();

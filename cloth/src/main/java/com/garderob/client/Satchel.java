@@ -118,7 +118,7 @@ final class Satchel {
     private static float x(int i) { return i < BAG ? BAG_X + (i % 6 - 2.5F) * CELL : -1.38F + ((i - BAG) % 9 - 4) * CELL; }
 
     private static float y(int i) {
-        if (i < BAG) return 0.98F - i / 6 * CELL;
+        if (i < BAG) return 0.92F - i / 6 * CELL;
         int s = i - BAG;
         return s < 9 ? -0.36F : 0.60F - s / 9 * CELL;                         // быстрые места — отдельным рядом снизу, как привык
     }
@@ -171,24 +171,28 @@ final class Satchel {
             pose.scale(s, s, s);
 
             // сам рюкзак
-            VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
+            VertexConsumer bags = buf.getBuffer(Sheets.cutoutBlockSheet());
             pose.pushPose();
             pose.translate(BAG_X, BAG_Y - (1 - e) * 1.6F + Mth.sin(time * 0.05F) * 0.006F, -0.12F);
             pose.mulPose(Axis.XP.rotationDegrees(12));
             pose.mulPose(Axis.YP.rotationDegrees(-10 + (hover == SELF ? 5 : 0) + Mth.sin(time * 0.04F) * 1.5F));
             pose.scale(1.02F, 1.02F, 1.02F);
-            Dress.bag(c, pose, lid, Mth.sin(time * 0.12F) * 9, (part, m) -> Mesh.draw(part, m, vc, light, OverlayTexture.NO_OVERLAY));
+            Dress.bag(c, pose, lid, Mth.sin(time * 0.12F) * 9, (part, m) -> Mesh.draw(part, m, bags, light, OverlayTexture.NO_OVERLAY));
             pose.popPose();
+            buf.endBatch();
+            // дальше без перспективы: у края экрана цифры не должны съезжать с вещей
+            RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-HALF * aspect(), HALF * aspect(), -HALF, HALF, 0.05F, 10), VertexSorting.ORTHOGRAPHIC_Z);
 
             // ячейки: бумажные — твои, тёмные кармашки — рюкзак; вылетают по очереди
             Mesh paper = Mesh.get("paper");
+            VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
             for (int i = 0; i < ALL; i++) {
                 float g = grow(i, lid, e);
                 if (g < 0.02F) continue;
                 pose.pushPose();
                 pose.translate(px(i, g, e), py(i, g), -0.06F);
                 float w = CELL * 0.95F * (i < BAG ? g : 1) * (i == hover ? 1.08F : 1);
-                pose.scale(w, w, w);
+                pose.scale(w * 16, w * 16, w);
                 Mesh.draw(paper.part(i < BAG ? "pocket" : "cell"), pose.last(), vc, light, OverlayTexture.NO_OVERLAY);
                 pose.popPose();
             }
@@ -235,19 +239,19 @@ final class Satchel {
         pose.pushPose();
         pose.translate(x, y, z);
         pose.pushPose();
-        pose.scale(size, size, size * 0.4F);
+        pose.scale(size, size, size * 0.5F);
         mc.getItemRenderer().renderStatic(t, ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, pose, buf, mc.level, 0);
         pose.popPose();
         if (marks && t.isBarVisible()) {
             VertexConsumer q = buf.getBuffer(RenderType.debugQuads());
             float u = size / 16;
-            bar(q, pose, -6 * u, -7 * u, 13 * u, 2 * u, 0.07F, 0xFF2A2428);
-            bar(q, pose, -6 * u, -6 * u, t.getBarWidth() * u, u, 0.072F, 0xFF000000 | t.getBarColor());
+            bar(q, pose, -6 * u, -7 * u, 13 * u, 2 * u, 0.10F, 0xFF2A2428);
+            bar(q, pose, -6 * u, -6 * u, t.getBarWidth() * u, u, 0.102F, 0xFF000000 | t.getBarColor());
         }
         if (marks && t.getCount() != 1) {
             Font f = mc.font;
             String n = String.valueOf(t.getCount());
-            pose.translate(size * 0.56F, -size * 0.56F, 0.075F);
+            pose.translate(size * 0.56F, -size * 0.56F, 0.11F);
             pose.scale(size / 15, -size / 15, size / 15);
             f.drawInBatch(n, -f.width(n), -8, 0xFF4A3B40, false, pose.last().pose(), buf, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
             pose.translate(-0.7F, -0.7F, 0.05F);

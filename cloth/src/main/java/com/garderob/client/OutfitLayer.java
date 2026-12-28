@@ -43,7 +43,7 @@ public final class OutfitLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             on(m.rightArm, c, "rarm", slim ? -1 : 0, pose, vc, light, ov);
             on(m.leftArm, c, "larm", slim ? 1 : 0, pose, vc, light, ov);
             Mesh mesh = mesh(c);
-            if (mesh.has("tail")) tail(mesh.part("tail"), m.body, pose, vc, light, ov, walk, Math.min(1, speed), age);
+            if (mesh.has("tail") && s[Cloth.BACK] < 0) tail(mesh.part("tail"), m.body, pose, vc, light, ov, walk, Math.min(1, speed), age);
         }
         c = Cloth.of(s[Cloth.BOTTOM]);
         if (c != null) {

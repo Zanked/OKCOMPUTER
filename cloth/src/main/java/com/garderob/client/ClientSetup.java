@@ -14,6 +14,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -21,13 +22,15 @@ import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
 public final class ClientSetup {
-    /** Капюшон накинуть или снять; с Shift — снять всю одежду. */
+    /** Переодеться; с Shift — только накинуть или снять капюшон. */
     static final KeyMapping HOOD = new KeyMapping("key.garderob.hood", GLFW.GLFW_KEY_O, "itemGroup.garderob");
 
     @SuppressWarnings("removal")                                             // старым версиям NeoForge нужно явное указание
@@ -58,10 +61,23 @@ public final class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             Aim.tick();
-            while (HOOD.consumeClick()) if (mc.player != null) PacketDistributor.sendToServer(new Net.Act(mc.player.isShiftKeyDown() ? Net.STRIP : Net.HOOD, BlockPos.ZERO, 0));
+            Closet.tick();
+            while (HOOD.consumeClick()) if (mc.player != null) {
+                if (mc.player.isShiftKeyDown()) PacketDistributor.sendToServer(new Net.Act(Net.HOOD, BlockPos.ZERO, 0));
+                else Closet.toggle();
+            }
         }
 
-        @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Reflection.frame(e.getPartialTick().getGameTimeDeltaPartialTick(true)); }
+        @SubscribeEvent
+        public static void frame(RenderFrameEvent.Pre e) {
+            if (Minecraft.getInstance().level == null) return;
+            Closet.frame();
+            Reflection.frame(e.getPartialTick().getGameTimeDeltaPartialTick(true));
+        }
+
+        @SubscribeEvent public static void distance(CalculateDetachedCameraDistanceEvent e) { if (Closet.open > 0) e.setDistance(Closet.distance()); }
+        @SubscribeEvent public static void hud(RenderGuiEvent.Pre e) { if (Closet.open > 0) e.setCanceled(true); }
+        @SubscribeEvent public static void closet(RenderLevelStageEvent e) { if (Closet.open > 0 && e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) Closet.render(e.getModelViewMatrix(), e.getProjectionMatrix(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(true)); }
 
         /** Чёрная рамка блока поверх вешалки и зеркала ни к чему: и так видно, на что смотришь. */
         @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) { if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockState(e.getTarget().getBlockPos()).getBlock() instanceof WideBlock) e.setCanceled(true); }
@@ -77,6 +93,7 @@ public final class ClientSetup {
         @SubscribeEvent
         public static void out(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientOutfits.clear();
+            Closet.forget();
             Reflection.active = null;
             Reflection.pick = 0;
         }

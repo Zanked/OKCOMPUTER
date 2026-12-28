@@ -103,6 +103,24 @@ public final class Wardrobe {
             strip(p, -1);
             return;
         }
+        if (a.what() == Net.WEAR) {                                          // вещь из сумки, прямо с её места
+            var inv = p.getInventory();
+            if (a.arg() < 0 || a.arg() >= inv.getContainerSize() || !(inv.getItem(a.arg()).getItem() instanceof ClothItem)) return;
+            inv.setItem(a.arg(), put(p, inv.getItem(a.arg())));
+            return;
+        }
+        if (a.what() == Net.TAKE) {
+            int k = a.arg();
+            if (k < 0 || k >= Cloth.KINDS) return;
+            if (o.trial[k] < 0) {
+                strip(p, k);
+                return;
+            }
+            o.trial[k] = Outfit.NONE;
+            send(p);
+            play(p, Garderob.RUSTLE.get(), 0.85F);
+            return;
+        }
         BlockPos pos = a.pos();
         if (!p.level().isLoaded(pos) || !pos.closerToCenterThan(p.position(), 9)) return;
         BlockPos shop = Shops.near(p.level(), pos);

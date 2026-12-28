@@ -82,8 +82,8 @@ public class ShotsMod {
             p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 5.5, 180, 8);
             int own = 0;
             for (var r : lv.getServer().getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garderob")) own++;
-            LOG.info("SHOTS recipes {} of 18, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
-            if (own != 18) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 27, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
+            if (own != 27) LOG.error("SHOTS FAILED recipes");
         });
         wait(4, () -> shot("shop"));
         // вешалка: издалека, рядом, каждое место
@@ -150,7 +150,7 @@ public class ShotsMod {
         server("creative", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent(); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS)); });
         look(3, 1.62, 4, 3, 1.4, 0, s -> s.counter);
         wait(0.6, () -> shot("sleeve"));
-        for (int set = 0; set < 5; set++) {
+        for (int set = 0; set < 8; set++) {
             int k = set;
             server("wear " + set, (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(k, i).stack(); com.garderob.wear.Wardrobe.send(p); });
             wait(0.4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -162,9 +162,12 @@ public class ShotsMod {
         wait(0.5, () -> shot("walk"));
         step("sneak", () -> { mc.options.keyUp.setDown(false); mc.options.keyShift.setDown(true); });
         wait(0.6, () -> { shot("sneak"); mc.options.keyShift.setDown(false); });
+        wait(0.4, () -> mc.options.keyShift.setDown(true));
         wait(0.4, () -> key(79));
         wait(0.6, () -> { shot("hood_off"); if (wear().hood()) LOG.error("SHOTS FAILED hood key"); key(79); });
+        wait(0.4, () -> mc.options.keyShift.setDown(false));
         wait(0.4, () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        closet();
         // дома: прилавок убрали, вешалка пустая
         server("home", (lv, p) -> { lv.destroyBlock(s.counter, false); });
         look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
@@ -230,6 +233,60 @@ public class ShotsMod {
         step("end", () -> { LOG.info("SHOTS finished, {} pictures, {} failures", shots, fails); mc.stop(); });
     }
 
+    // ---------------------------------------------------------------- переодевание на клавишу
+    private void closet() {
+        server("bag", (lv, p) -> {
+            p.getInventory().clearContent();
+            for (int i : new int[]{16, 17, 15, 19, 20, 18, 22, 1}) p.getInventory().add(Cloth.of(i).stack());
+            Outfit o = p.getData(Garderob.OUTFIT);
+            for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(7, i).stack();
+            o.hood = true;
+            com.garderob.wear.Wardrobe.send(p);
+            p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 2.5, 140, 20);
+        });
+        wait(0.6, () -> key(79));
+        wait(0.2, () -> shot("closet_opening"));
+        wait(1.4, () -> { point(0.02, 0.97); });
+        wait(0.4, () -> shot("closet"));
+        step("over the hat", () -> pointAt(0));
+        wait(0.5, () -> { shot("closet_garment"); LOG.info("SHOTS closet hover {}", get("Closet", "hover") != null); click(); });
+        wait(0.12, () -> shot("closet_fly"));
+        wait(1, () -> { shot("closet_worn"); LOG.info("SHOTS closet put on {}", wearing()); if (wear().worn()[1] != 16) LOG.error("SHOTS FAILED closet put on"); if (items() != 8) LOG.error("SHOTS FAILED lost clothes {}", items()); point(0.5, 0.62); });
+        wait(0.5, () -> { LOG.info("SHOTS closet part {}", get("Closet", "hoverPart")); shot("closet_body"); click(); });
+        wait(1, () -> { shot("closet_undressed"); LOG.info("SHOTS closet took off {}", wearing()); if (wear().worn()[1] >= 0 || items() != 9) LOG.error("SHOTS FAILED closet take off {}", items()); });
+        wait(0.1, () -> key(79));                                             // экран открыт: клавишу слышит он
+        step("same key", () -> mc.screen.keyPressed(79, 0, 0));
+        wait(1, () -> { shot("closet_closed"); if (mc.screen != null || mc.options.getCameraType() != CameraType.FIRST_PERSON || Math.abs(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - 140)) > 1) LOG.error("SHOTS FAILED closet did not close: {} {} {}", mc.screen, mc.options.getCameraType(), mc.player.getYRot()); });
+        // много вещей, тесный угол, ночь
+        server("full bag", (lv, p) -> { p.getInventory().clearContent(); for (int i = 0; i < 24; i++) p.getInventory().add(Cloth.of(i).stack()); p.teleportTo(lv, s.o.getX() - 5.4, s.o.getY(), s.o.getZ() + 6.4, 60, -10); });
+        wait(0.8, () -> key(79));
+        wait(1.8, () -> { point(0.02, 0.97); shot("closet_full"); mc.screen.mouseScrolled(0, 0, 0, -1); });
+        wait(1.2, () -> { shot("closet_page2"); cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info(String.format("SHOTS bench closet: %.3f ms per frame, %d frames", cpuSum / 1e6 / Math.max(1, frames), frames)); mc.screen.onClose(); });
+        server("empty bag", (lv, p) -> p.getInventory().clearContent());
+        wait(0.8, () -> key(79));
+        wait(1.5, () -> { shot("closet_empty"); mc.screen.onClose(); });
+        server("as before", (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(4, i).stack(); com.garderob.wear.Wardrobe.send(p); });
+        wait(0.8, () -> {});
+    }
+
+    private int items() { int n = 0; for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) if (Cloth.index(mc.player.getInventory().getItem(i)) >= 0) n++; return n; }
+
+    /** Мышка в доле экрана. */
+    private void point(double x, double y) {
+        try {
+            for (String n : new String[]{"xpos", "ypos"}) {
+                Field f = net.minecraft.client.MouseHandler.class.getDeclaredField(n);
+                f.setAccessible(true);
+                f.setDouble(mc.mouseHandler, n.equals("xpos") ? x * mc.getWindow().getScreenWidth() : y * mc.getWindow().getScreenHeight());
+            }
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+
+    /** Навести на вещь по счёту: первая висит справа сверху. */
+    private void pointAt(int i) { point(0.5 + 1.14 / 2 / (Math.tan(Math.toRadians(35)) * 3.05) * mc.getWindow().getScreenHeight() / mc.getWindow().getScreenWidth(), 0.5); }
+    private void click() { mc.screen.mouseClicked(0, 0, 0); }
+
     private void bench(String name) {
         wait(3, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info(String.format("SHOTS bench %s: %.3f ms per frame, %d frames", name, cpuSum / 1e6 / Math.max(1, frames), frames)); shot("bench_" + name.replace(' ', '_')); });
@@ -244,7 +301,9 @@ public class ShotsMod {
         if (m) {
             step("look", () -> { mc.player.setYRot(90); mc.player.setXRot(22); });
             wait(1.5, () -> { LOG.info("SHOTS Murzik {}", wearing()); if (wear() == null || wear().worn()[1] < 0) LOG.error("SHOTS FAILED no clothes on Murzik"); });
-            wait(8, () -> key(79));
+            wait(8, () -> mc.options.keyShift.setDown(true));
+            wait(0.5, () -> key(79));
+            wait(0.5, () -> mc.options.keyShift.setDown(false));
             wait(20, () -> {});
         } else {
             wait(1, () -> { shot("friend_dressed"); LOG.info("SHOTS Barsik sees {}", friend()); if (friend() == null || friend().worn()[1] < 0) LOG.error("SHOTS FAILED the friend is naked"); });

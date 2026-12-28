@@ -16,7 +16,7 @@ public final class Dress {
         switch (c.kind()) {
             case Cloth.HEAD -> {
                 out.part(m.part("head"), pose.last());
-                out.part(m.part("in"), pose.last());
+                if (m.has("in")) out.part(m.part("in"), pose.last());
             }
             case Cloth.TOP -> {
                 out.part(m.part("body"), pose.last());
@@ -53,10 +53,15 @@ public final class Dress {
     }
 
     public static float hangerX(int slot) { return (-11.5F + slot * 4.6F) * U; }
-    public static final float HANGER_Y = 29.9F * U, HANG = 0.78F, SHELF_Y = 3.82F * U, HAT = 0.92F;
+    public static final float HANGER_Y = 29.9F * U, HANG = 0.78F, SHELF_Y = 3.82F * U;
     public static float hatX(int i) { return (-9.2F + i * 9.2F) * U; }
     /** Вязаная шапка без головы лежит ниже капюшона. */
-    public static float sink(Cloth c) { return c.set() == 0 ? -4.1F * U * HAT : 0.36F * U * HAT; }
+    public static float sink(Cloth c) { return -low(c) * U * hat(c); }
+    /** Во сколько раз уменьшена шапка на полке: шляпы с полями шире, а место одно. */
+    public static float hat(Cloth c) { return c.style() == 2 ? 0.78F : 0.92F; }
+    private static float low(Cloth c) { return c.style() == 0 ? 4.1F : c.style() == 1 ? -0.36F : Cloth.SETS[c.set()].equals("retro") ? 4.78F : 5.33F; }
+    /** Середина шапки по высоте. */
+    public static float middle(Cloth c) { return (low(c) + (c.style() == 1 ? 4.6F : 3)) * U; }
 
     private Dress() {}
 }

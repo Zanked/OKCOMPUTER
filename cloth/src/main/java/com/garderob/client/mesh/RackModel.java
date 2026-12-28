@@ -101,7 +101,7 @@ public record RackModel(String mesh, int part) implements IUnbakedGeometry<RackM
         private final Matrix4f turn;
         private final TextureAtlasSprite tex, dust;
         private final boolean rack;
-        /** Вещь на своём месте (место*16 + номер): у всех вешалок, повёрнутых одинаково, грани общие. */
+        /** Вещь на своём месте (место*64 + номер): у всех вешалок, повёрнутых одинаково, грани общие. */
         private final Map<Integer, List<BakedQuad>> hung = new ConcurrentHashMap<>();
 
         Baked(List<BakedQuad> body, Matrix4f turn, TextureAtlasSprite tex, TextureAtlasSprite dust, boolean rack) {
@@ -113,8 +113,8 @@ public record RackModel(String mesh, int part) implements IUnbakedGeometry<RackM
         }
 
         private List<BakedQuad> hang(int key) {
-            int slot = key / 16;
-            Cloth c = Cloth.of(key % 16 - 1);
+            int slot = key / 64;
+            Cloth c = Cloth.of(key % 64 - 1);
             List<BakedQuad> out = new ArrayList<>();
             PoseStack pose = new PoseStack();
             Dress.Out to = (p, at) -> add(out, p, at.pose(), turn, tex, -1, true);
@@ -124,7 +124,7 @@ public record RackModel(String mesh, int part) implements IUnbakedGeometry<RackM
                 Dress.hang(c, pose, Dress.HANG, to);
             } else if (c != null) {
                 pose.translate(Dress.hatX(slot - RackBlockEntity.HANGERS), Dress.SHELF_Y + Dress.sink(c), 0);
-                pose.scale(Dress.HAT, Dress.HAT, Dress.HAT);
+                pose.scale(Dress.hat(c), Dress.hat(c), Dress.hat(c));
                 Dress.draw(c, pose, to);
             }
             return List.copyOf(out);
@@ -138,7 +138,7 @@ public record RackModel(String mesh, int part) implements IUnbakedGeometry<RackM
             int[] view = rack ? data.get(RackBlockEntity.VIEW) : null;
             if (view == null || view.length == 0) return body;
             List<BakedQuad> all = new ArrayList<>(body);
-            for (int i = 0; i < view.length; i++) all.addAll(hung.computeIfAbsent(i * 16 + view[i] + 1, this::hang));
+            for (int i = 0; i < view.length; i++) all.addAll(hung.computeIfAbsent(i * 64 + view[i] + 1, this::hang));
             return all;
         }
 

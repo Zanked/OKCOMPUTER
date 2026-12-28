@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Net {
-    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6;
+    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6, WEAR = 7, TAKE = 8;
 
     /** Нажатие: на что, где стоит и что именно (место на вешалке, номер наряда, часть одежды). */
     public record Act(int what, BlockPos pos, int arg) implements CustomPacketPayload {

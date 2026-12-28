@@ -73,7 +73,7 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
             pose.pushPose();
             pose.translate(Dress.hatX(i), Dress.SHELF_Y + Dress.sink(c) + o * 0.16F, dir * o * 0.42F);
             if (o > 0) pose.mulPose(Axis.YP.rotationDegrees((dir < 0 ? 180 : 0) * o + Paper.swing(time, 4 * o)));
-            float s = Mth.lerp(o, Dress.HAT, 1);
+            float s = Mth.lerp(o, Dress.hat(c), 1);
             pose.scale(s, s, s);
             Dress.draw(c, pose, out);
             pose.popPose();

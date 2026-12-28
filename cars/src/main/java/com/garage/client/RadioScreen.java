@@ -278,11 +278,11 @@ public final class RadioScreen extends UiScreen {
         int top = LY, n = ROWS;
         if (open != null) {
             String group = open;
-            boolean hv = over(LX, LY, LW - 72, 16);
+            boolean hv = over(LX, LY, LW - 92, 16);
             for (int i = 0; i < 4; i++) g.fill(LX + 4 + i, LY + 8 - i, LX + 5 + i, LY + 9 + i, hv ? tint : Ui.SUB);
-            Ui.head(g, Songs.label(group), LX + 13, LY + 4, hv ? tint : Ui.INK, 0, LW - 92);
-            hit(LX, LY, LW - 72, 16, () -> { tap(0.9F); open = null; });
-            button(g, LX + LW - 68, LY, 68, 15, Ui.tr("gui.garage.play_all"), true, true, () -> tune(group, on));
+            Ui.head(g, Songs.label(group), LX + 13, LY + 4, hv ? tint : Ui.INK, 0, LW - 112);
+            hit(LX, LY, LW - 92, 16, () -> { tap(0.9F); open = null; });
+            button(g, LX + LW - 88, LY, 88, 15, Ui.tr("gui.garage.play_all"), true, true, () -> tune(group, on));
             top += 17;
             n--;
         }

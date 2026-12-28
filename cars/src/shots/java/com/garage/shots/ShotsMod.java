@@ -168,7 +168,7 @@ public class ShotsMod {
         wait(0.5, () -> { shot("radio_album"); ui(375, 159); });
         wait(3, () -> { deck("album"); ui(170, 120); });
         step("search", () -> { ui(200, 140); for (char c : "\u043b\u0430\u043c\u043f".toCharArray()) mc.screen.charTyped(c, 0); });
-        wait(0.5, () -> { shot("radio_search"); mc.screen.keyPressed(256, 0, 0); ui(240, 141); });
+        wait(0.5, () -> { shot("radio_search"); mc.screen.keyPressed(256, 0, 0); ui(370, 141); });
         wait(0.4, () -> shot("radio_sorted"));
         step("often", () -> key(Net.TALK, 2, ""));
         step("station", () -> key(Net.STATION, 0, "Ночь"));

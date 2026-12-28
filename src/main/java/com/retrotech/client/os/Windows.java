@@ -205,6 +205,7 @@ final class Windows {
         // окно целиком на экране: за рамку монитора не уезжает
         w.x = Mth.clamp(w.x, 0, OsDraw.W - w.w);
         w.y = Mth.clamp(w.y, MAX_Y, OsDraw.H - w.h);
+        if (w.y <= MAX_Y + 2) w.y = MAX_Y;                             // почти под строкой меню — вплотную, без полоски обоев
         w.app.setSize(w.w, w.h);
     }
 

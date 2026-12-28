@@ -268,7 +268,7 @@ public class ShotsMod {
         wait(0.8, () -> shot("shop_catalog"));
         wait(0.2, () -> window(30, 104));
         wait(0.8, () -> shot("shop_cart"));
-        step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 15));
+        step("checkout", () -> window(74 + 312 - 50, 24 + 142 - 12));
         wait(2, () -> shot("shop_order"));
         step("leave computer", () -> mc.setScreen(null));
         wait(1.5, () -> shot("drive"));
@@ -984,27 +984,26 @@ public class ShotsMod {
         wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
         wait(2, () -> {
             for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
-            com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
             os().openId("tools");
         });
-        look("d_home", 1.6);
+        wait(1.6, () -> shot("d_home"));
         step("catalog", () -> nav("tools", 1));
-        look("d_catalog", 0.8);
+        wait(0.8, () -> shot("d_catalog"));
         step("max", () -> os().toggleMaximize((com.retrotech.client.os.OsApp) app("tools")));
-        look("d_catalog_max", 1.0);
+        wait(1.0, () -> shot("d_catalog_max"));
         for (String id : new String[] {"food", "games", "settings", "bank", "chat", "music", "notes"}) {
             step("open " + id, () -> { os().openId(id); if (!os().maximized((com.retrotech.client.os.OsApp) app(id))) os().toggleMaximize((com.retrotech.client.os.OsApp) app(id)); });
-            look("d_max_" + id, 1.3);
+            wait(1.3, () -> shot("d_max_" + id));
             step("close " + id, () -> os().toggleMaximize((com.retrotech.client.os.OsApp) app(id)));
         }
         step("tools", () -> { os().openId("tools"); if (os().maximized((com.retrotech.client.os.OsApp) app("tools"))) os().toggleMaximize((com.retrotech.client.os.OsApp) app("tools")); });
         step("cart", () -> order("tools", id("stone_pickaxe"), 1, id("iron_axe"), 1, id("arrow"), 2));
-        look("d_cart", 0.8);
+        wait(0.8, () -> shot("d_cart"));
         purse("before");
         step("express", () -> express("tools", 1));
-        look("d_cart_express", 0.5);
+        wait(0.5, () -> shot("d_cart_express"));
         step("checkout", () -> { ordered = System.currentTimeMillis(); checkout("tools"); });
-        look("d_order_express", 1.2);
+        wait(1.2, () -> shot("d_order_express"));
         purse("express paid");
         step("cancel", () -> {
             int[] r = (int[]) statics("com.retrotech.client.os.apps.OrdersView", "cancelRect");
@@ -1013,9 +1012,9 @@ public class ShotsMod {
         wait(0.8, () -> {});
         purse("express cancelled, everything is back");
         step("many", () -> order("tools", id("stone_pickaxe"), 1, id("iron_pickaxe"), 1, id("diamond_pickaxe"), 1, id("golden_sword"), 1, id("bow"), 1, id("arrow"), 9, id("shield"), 1, id("bucket"), 1));
-        look("d_cart_full", 0.6);
+        wait(0.6, () -> shot("d_cart_full"));
         step("does not fit", () -> quiet(app("tools"), "add", id("shears")));
-        look("d_cart_nofit", 0.6);
+        wait(0.6, () -> shot("d_cart_nofit"));
         step("one", () -> order("tools", id("stone_axe"), 1));
         step("the choice was reset", () -> { if ((boolean) field(app("tools"), "express")) LOG.error("SHOTS FAILED express is still on after an order"); express("tools", 1); });
         step("checkout", () -> { ordered = System.currentTimeMillis(); checkout("tools"); });
@@ -1030,7 +1029,7 @@ public class ShotsMod {
             int k = i;
             server("around", (lv, p) -> {
                 var c = lv.getEntitiesOfClass(com.retrotech.entity.CourierCat.class, p.getBoundingBox().inflate(16)).get(0);
-                double a = Math.toRadians(c.yBodyRot + new int[] {0, 60, 130, 200, 300}[k]), r = k == 0 ? 1.7 : 2;
+                double a = Math.toRadians(c.yBodyRot + new int[] {0, 60, 130, 200, 300}[k]), r = k == 0 ? 1.2 : 1.4;
                 p.getAbilities().flying = p.getAbilities().mayfly = true;
                 p.onUpdateAbilities();
                 p.teleportTo(lv, c.getX() - Math.sin(a) * r, c.getY() + (k % 2 == 0 ? -0.6 : 0.2), c.getZ() + Math.cos(a) * r, 0, 0);

@@ -288,7 +288,7 @@
   "os.retrotech.about.world": "Мир",
   "os.retrotech.shop.nav.orders": "Заказы",
   "os.retrotech.shop.busy": "3 заказа!",
-  "os.retrotech.order.placed": "Заказ оформлен",
+  "os.retrotech.order.placed": "Заказано!",
   "os.retrotech.order.placed2": "Котик скоро выедет",
   "os.retrotech.order.none": "Заказов пока нет",
   "os.retrotech.order.none2": "Котик-курьер привезёт всё прямо к тебе",
@@ -1666,5 +1666,5 @@
   "os.retrotech.shop.regular": "Обычная",
   "os.retrotech.shop.express": "Экспресс",
   "os.retrotech.shop.full": "Больше не влезет",
-  "os.retrotech.order.placed3": "Экспресс: котик уже собирается"
+  "os.retrotech.order.placed3": "Котик спешит!"
 }

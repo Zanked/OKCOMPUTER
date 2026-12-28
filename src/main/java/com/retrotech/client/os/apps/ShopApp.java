@@ -40,7 +40,7 @@ public class ShopApp implements OsApp {
     protected static final int SIDE = 60, CX = 74, NAV_Y = 50, NAV_STEP = 27;
     private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
     private static final int TILE_Y = 46, TILE_W = 58, TILE_GAP = 3, TILE_H = 64;
-    private static final int ROW_H = 27, SUM_W = 100, DLV_H = 20;
+    private static final int ROW_H = 27, SUM_W = 100, DLV_H = 22;
 
     protected final OsScreen os;
     private final Catalog.Shop shop;
@@ -420,7 +420,7 @@ public class ShopApp implements OsApp {
     }
 
     private int sumH() {
-        return dlvY() + 78 - 24;
+        return dlvY() + 82 - 24;
     }
 
     private int[] deliveryRect(int k) {
@@ -428,7 +428,7 @@ public class ShopApp implements OsApp {
     }
 
     private int[] checkoutRect() {
-        return new int[] {sumX() + 8, dlvY() + 57, SUM_W - 16, 13};
+        return new int[] {sumX() + 8, dlvY() + 61, SUM_W - 16, 13};
     }
 
     /** Обычная доставка или экспресс: через сколько выедет котик и какая надбавка. */
@@ -438,19 +438,19 @@ public class ShopApp implements OsApp {
             boolean sel = express == (k == 1), over = in(r[0], r[1], r[2], r[3], mx, my);
             rect(g, r[0], r[1], r[2], r[3], 2, sel ? Theme.alpha(brand.color, 0x1C) : over ? Theme.CONTROL2 : Theme.CONTROL);
             if (sel) outline(g, r[0], r[1], r[2], r[3], 2, brand.color);
-            disc(g, r[0] + 5, r[1] + 6, 7, sel ? brand.color : Theme.TEXT3);
-            disc(g, r[0] + (sel ? 7 : 6), r[1] + (sel ? 8 : 7), sel ? 3 : 5, sel ? Theme.WHITE : Theme.CARD);
-            text(g, tr(k == 1 ? "os.retrotech.shop.express" : "os.retrotech.shop.regular"), r[0] + 16, r[1] + 2, Theme.TEXT, true, r[2] - 18);
+            disc(g, r[0] + 5, r[1] + 7, 7, sel ? brand.color : Theme.TEXT3);
+            disc(g, r[0] + (sel ? 7 : 6), r[1] + (sel ? 9 : 8), sel ? 3 : 5, sel ? Theme.WHITE : Theme.CARD);
+            text(g, tr(k == 1 ? "os.retrotech.shop.express" : "os.retrotech.shop.regular"), r[0] + 16, r[1] + 3, Theme.TEXT, true, r[2] - 18);
             int s = Order.seconds(shopIndex, cart.size(), k == 1);
-            int x = r[0] + 16 + text(g, String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60), r[0] + 16, r[1] + 11, Theme.TEXT2, false, 30);
+            int x = r[0] + 16 + text(g, String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60), r[0] + 16, r[1] + 12, Theme.TEXT2, false, 30);
             if (k == 0) continue;
-            x += 5 + text(g, "+", x + 5, r[1] + 11, Theme.TEXT2, false, 8);
+            x += 5 + text(g, "+", x + 5, r[1] + 12, Theme.TEXT2, false, 8);
             Ui.price(g, Order.expressPrice(), Order.expressCurrency(), x, r[1] + 11, Theme.TEXT2, false);
         }
     }
 
     private void summary(GuiGraphics g, int mx, int my) {
-        int msgY = dlvY() + 45, noteY = 24 + sumH() + 10;
+        int msgY = dlvY() + 49, noteY = 24 + sumH() + 10;
         Ui.group(g, sumX(), 24, SUM_W, sumH());
         text(g, tr("os.retrotech.shop.total"), sumX() + 8, 32, Theme.TEXT, true, SUM_W - 16);
         var player = Minecraft.getInstance().player;

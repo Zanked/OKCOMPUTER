@@ -91,7 +91,7 @@ public final class CounterRenderer implements BlockEntityRenderer<CounterBlockEn
             pose.pushPose();
             pose.translate(-5.2F * U, 17.1F * U, 0.1F * U);
             pose.mulPose(Axis.XP.rotationDegrees(-9 + Paper.swing(time, 0.7F)));
-            pose.scale(1.08F, 1.08F, 1.08F);
+            pose.scale(1.16F, 1.16F, 1.16F);
             Paper.receipt(pose, buf, light, lines(), h);
             pose.popPose();
         }

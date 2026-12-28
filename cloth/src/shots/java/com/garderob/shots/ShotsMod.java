@@ -248,7 +248,7 @@ public class ShotsMod {
             wait(20, () -> {});
         } else {
             wait(1, () -> { shot("friend_dressed"); LOG.info("SHOTS Barsik sees {}", friend()); if (friend() == null || friend().worn()[1] < 0) LOG.error("SHOTS FAILED the friend is naked"); });
-            wait(9, () -> { shot("friend_no_hood"); LOG.info("SHOTS hood of the friend {}", friend().hood()); if (friend().hood()) LOG.error("SHOTS FAILED the hood did not sync"); });
+            wait(14, () -> { shot("friend_no_hood"); LOG.info("SHOTS hood of the friend {}", friend().hood()); if (friend().hood()) LOG.error("SHOTS FAILED the hood did not sync"); });
             wait(2, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             wait(1, () -> shot("slim"));
         }

@@ -52,7 +52,7 @@ final class Closet {
     private record Fly(int cloth, float x, float y, long at) {}
 
     private static final int ROWS = 2, FLY = 260;
-    private static final float[] PART_Y = {1.62F, 1.1F, 0.4F}, PART_H = {0.24F, 0.36F, 0.38F}, PART_W = {0.30F, 0.52F, 0.30F};
+    private static final float[] PART_Y = {1.62F, 1.1F, 0.4F, 1.1F}, PART_H = {0.24F, 0.36F, 0.38F}, PART_W = {0.30F, 0.52F, 0.30F};
 
     static boolean on;
     /** 0 — обычная игра, 1 — камера встала на место. */
@@ -73,7 +73,7 @@ final class Closet {
             close();
             return;
         }
-        if (p == null || mc.screen != null || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping()) return;
+        if (p == null || mc.screen != null || !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping() || Satchel.open > 0) return;
         if (open <= 0) {
             was = mc.options.getCameraType();
             yaw0 = p.getYRot();

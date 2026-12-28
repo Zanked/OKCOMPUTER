@@ -23,6 +23,7 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
@@ -32,12 +33,14 @@ import org.lwjgl.glfw.GLFW;
 public final class ClientSetup {
     /** Переодеться; с Shift — только накинуть или снять капюшон. */
     static final KeyMapping HOOD = new KeyMapping("key.garderob.hood", GLFW.GLFW_KEY_O, "itemGroup.garderob");
+    /** Открыть рюкзак на спине. */
+    static final KeyMapping BAG = new KeyMapping("key.garderob.bag", GLFW.GLFW_KEY_B, "itemGroup.garderob");
 
     @SuppressWarnings("removal")                                             // старым версиям NeoForge нужно явное указание
     @EventBusSubscriber(modid = Garderob.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class Mod {
         @SubscribeEvent public static void models(ModelEvent.RegisterGeometryLoaders e) { e.register(RackModel.ID, new RackModel.Loader()); }
-        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(HOOD); }
+        @SubscribeEvent public static void keys(RegisterKeyMappingsEvent e) { e.register(HOOD); e.register(BAG); }
         @SubscribeEvent public static void atlas(TextureAtlasStitchedEvent e) { Mesh.forget(); }
 
         @SubscribeEvent
@@ -62,6 +65,8 @@ public final class ClientSetup {
             if (mc.level == null) return;
             Aim.tick();
             Closet.tick();
+            Satchel.tick();
+            while (BAG.consumeClick()) Satchel.toggle();
             while (HOOD.consumeClick()) if (mc.player != null) {
                 if (mc.player.isShiftKeyDown()) PacketDistributor.sendToServer(new Net.Act(Net.HOOD, BlockPos.ZERO, 0));
                 else Closet.toggle();
@@ -76,8 +81,13 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent public static void distance(CalculateDetachedCameraDistanceEvent e) { if (Closet.open > 0) e.setDistance(Closet.distance()); }
-        @SubscribeEvent public static void hud(RenderGuiEvent.Pre e) { if (Closet.open > 0) e.setCanceled(true); }
-        @SubscribeEvent public static void closet(RenderLevelStageEvent e) { if (Closet.open > 0 && e.getStage() == RenderLevelStageEvent.Stage.AFTER_LEVEL) Closet.render(e.getModelViewMatrix(), e.getProjectionMatrix(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(true)); }
+        @SubscribeEvent public static void hud(RenderGuiEvent.Pre e) { if (Closet.open > 0 || Satchel.open > 0) e.setCanceled(true); }
+        @SubscribeEvent public static void hand(RenderHandEvent e) { if (Satchel.open > 0) e.setCanceled(true); }
+        @SubscribeEvent public static void closet(RenderLevelStageEvent e) {
+            if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+            if (Satchel.open > 0) Satchel.render();
+            if (Closet.open > 0) Closet.render(e.getModelViewMatrix(), e.getProjectionMatrix(), e.getCamera().getPosition(), e.getPartialTick().getGameTimeDeltaPartialTick(true));
+        }
 
         /** Чёрная рамка блока поверх вешалки и зеркала ни к чему: и так видно, на что смотришь. */
         @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) { if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockState(e.getTarget().getBlockPos()).getBlock() instanceof WideBlock) e.setCanceled(true); }
@@ -94,6 +104,7 @@ public final class ClientSetup {
         public static void out(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientOutfits.clear();
             Closet.forget();
+            Satchel.forget();
             Reflection.active = null;
             Reflection.pick = 0;
         }

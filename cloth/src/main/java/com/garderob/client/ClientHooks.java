@@ -22,6 +22,8 @@ public final class ClientHooks {
         if (p != null && p.getId() == v.entity()) Reflection.changed(v);
     }
 
+    public static void bag(java.util.List<net.minecraft.world.item.ItemStack> items) { Satchel.items = items; }
+
     public static Vec3 eye() { return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(); }
 
     /** Сколько стоит то, что на примерке. */

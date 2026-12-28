@@ -59,6 +59,7 @@ public final class RackBlockEntity extends BlockEntity {
         int i = Cloth.index(items.get(slot));
         if (i >= 0 || !shop()) return i;
         int from = Math.floorMod(worldPosition.getX() / 2 + worldPosition.getZ() * 3, Cloth.SETS.length);
+        if (slot == 4 || slot == 5) return Cloth.bag(Math.floorMod(worldPosition.getX() / 2 + worldPosition.getZ() * 3, 9) + (slot - 4) * 4).index();     // два наряда и два рюкзака
         return slot < HANGERS ? new Cloth((from + slot / 2) % Cloth.SETS.length, slot % 2 == 0 ? Cloth.TOP : Cloth.BOTTOM).index() : new Cloth((from + slot - HANGERS) % Cloth.SETS.length, Cloth.HEAD).index();
     }
 

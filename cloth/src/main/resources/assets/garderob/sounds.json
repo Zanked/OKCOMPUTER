@@ -1,4 +1,10 @@
 {
+  "zip": {
+    "subtitle": "subtitle.garderob.zip",
+    "sounds": [
+      "garderob:zip"
+    ]
+  },
   "rustle": {
     "subtitle": "subtitle.garderob.rustle",
     "sounds": [

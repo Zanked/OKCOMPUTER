@@ -72,8 +72,9 @@ final class Reflection {
     }
 
     private static int[] set(int i, Net.Wear v) {
-        if (i > 0) return new int[]{(i - 1) * 3, (i - 1) * 3 + 1, (i - 1) * 3 + 2};
-        return v == null ? new int[]{-1, -1, -1} : new int[]{v.hood() ? v.worn()[0] : -1, v.worn()[1], v.worn()[2]};
+        int back = v == null ? -1 : Outfit.seen(v.worn(), v.trial(), Cloth.BACK);
+        if (i > 0) return new int[]{(i - 1) * 3, (i - 1) * 3 + 1, (i - 1) * 3 + 2, back};
+        return v == null ? new int[]{-1, -1, -1, back} : new int[]{v.hood() ? v.worn()[0] : -1, v.worn()[1], v.worn()[2], back};
     }
 
     static void frame(float pt) {

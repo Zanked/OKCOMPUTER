@@ -74,7 +74,7 @@ public final class Garderob {
                 }).build());
     }
 
-    public static final DeferredHolder<SoundEvent, SoundEvent> RUSTLE = sound("rustle"), HANGER = sound("hanger"), LAMP = sound("lamp"), PRINT = sound("print"), TEAR = sound("tear"), DING = sound("ding"), NO = sound("no");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RUSTLE = sound("rustle"), HANGER = sound("hanger"), LAMP = sound("lamp"), PRINT = sound("print"), TEAR = sound("tear"), DING = sound("ding"), NO = sound("no"), ZIP = sound("zip");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) { return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name))); }
 

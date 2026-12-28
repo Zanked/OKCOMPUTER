@@ -15,8 +15,8 @@ public final class Outfit {
             ItemStack.OPTIONAL_CODEC.listOf().fieldOf("worn").forGetter(o -> List.of(o.worn)),
             Codec.BOOL.optionalFieldOf("hood", true).forGetter(o -> o.hood)).apply(i, Outfit::new));
 
-    public final ItemStack[] worn = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
-    public final int[] trial = {NONE, NONE, NONE};
+    public final ItemStack[] worn = {ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY};
+    public final int[] trial = {NONE, NONE, NONE, NONE};
     /** Надет ли капюшон или шапка: их можно снять клавишей, не убирая в сумку. */
     public boolean hood = true;
     /** Прилавок магазина, из которого взята примерка. */
@@ -30,10 +30,14 @@ public final class Outfit {
     }
 
     public int wornIndex(int kind) { return Cloth.index(worn[kind]); }
-    public boolean trying() { return trial[0] != NONE || trial[1] != NONE || trial[2] != NONE; }
+    public boolean trying() { return trial[0] != NONE || trial[1] != NONE || trial[2] != NONE || trial[Cloth.BACK] != NONE; }
+
+    /** Снять с примерки наряд, а рюкзак оставить. */
+    public void clearSuit() { trial[0] = trial[1] = trial[2] = NONE; }
 
     public void clearTrial() {
-        trial[0] = trial[1] = trial[2] = NONE;
+        clearSuit();
+        trial[Cloth.BACK] = NONE;
         shop = null;
     }
 
@@ -49,7 +53,8 @@ public final class Outfit {
             if (c != null) n += c.price();
             day &= c != null && c.set() == today;
         }
-        return day ? sale(n) : n;
+        Cloth bag = Cloth.of(trial[Cloth.BACK]);
+        return (day ? sale(n) : n) + (bag == null ? 0 : bag.price());
     }
 
     public static long sale(long n) { return Math.max(1, n * 4 / 5); }

@@ -26,7 +26,7 @@ public final class Wardrobe {
     // ---------------------------------------------------------------- рассылка
     private static Net.Wear packet(ServerPlayer p) {
         Outfit o = of(p);
-        return new Net.Wear(p.getId(), new int[]{o.wornIndex(0), o.wornIndex(1), o.wornIndex(2)}, o.trial.clone(), o.hood);
+        return new Net.Wear(p.getId(), new int[]{o.wornIndex(0), o.wornIndex(1), o.wornIndex(2), o.wornIndex(Cloth.BACK)}, o.trial.clone(), o.hood);
     }
 
     public static void send(ServerPlayer p) { PacketDistributor.sendToPlayersTrackingEntityAndSelf(p, packet(p)); }
@@ -77,7 +77,7 @@ public final class Wardrobe {
     private static void strip(ServerPlayer p, int kind) {
         Outfit o = of(p);
         boolean any = false;
-        for (int k = 0; k < Cloth.KINDS; k++) if ((kind < 0 || kind == k) && !o.worn[k].isEmpty()) {
+        for (int k = 0; k < Cloth.PLACES; k++) if ((kind < 0 || kind == k) && !o.worn[k].isEmpty()) {
             ItemStack s = o.worn[k];
             o.worn[k] = ItemStack.EMPTY;
             give(p, s);
@@ -109,9 +109,17 @@ public final class Wardrobe {
             inv.setItem(a.arg(), put(p, inv.getItem(a.arg())));
             return;
         }
+        if (a.what() == Net.OPEN) {
+            Satchels.send(p);
+            return;
+        }
+        if (a.what() == Net.MOVE) {
+            Satchels.move(p, a.arg(), a.pos().getX() == 1);
+            return;
+        }
         if (a.what() == Net.TAKE) {
             int k = a.arg();
-            if (k < 0 || k >= Cloth.KINDS) return;
+            if (k < 0 || k >= Cloth.PLACES) return;
             if (o.trial[k] < 0) {
                 strip(p, k);
                 return;
@@ -128,7 +136,7 @@ public final class Wardrobe {
             case Net.RACK -> { if (p.level().getBlockEntity(pos) instanceof RackBlockEntity r && a.arg() >= 0 && a.arg() < RackBlockEntity.SLOTS) rack(p, o, r, a.arg(), shop); }
             case Net.MIRROR_SET -> {
                 if (!(p.level().getBlockEntity(pos) instanceof MirrorBlockEntity) || shop == null || a.arg() < 0 || a.arg() > Cloth.SETS.length) return;
-                o.clearTrial();
+                o.clearSuit();
                 if (a.arg() > 0) for (int k = 0; k < Cloth.KINDS; k++) attempt(o, new Cloth(a.arg() - 1, k), shop);
                 send(p);
                 play(p, Garderob.RUSTLE.get(), 1.05F);
@@ -147,7 +155,7 @@ public final class Wardrobe {
             }
             case Net.DAY -> {
                 if (!(p.level().getBlockEntity(pos) instanceof CounterBlockEntity)) return;
-                o.clearTrial();
+                o.clearSuit();
                 for (int k = 0; k < Cloth.KINDS; k++) attempt(o, new Cloth(Cloth.today(p.level().getDayTime()), k), pos);
                 send(p);
                 play(p, Garderob.RUSTLE.get(), 1.05F);
@@ -227,7 +235,7 @@ public final class Wardrobe {
         long n = Outfit.total(o.trial, Cloth.today(p.level().getDayTime()));
         if (n <= 0) return;
         if (!buy(p, n, Component.translatable("itemGroup.garderob").getString())) return;
-        for (int k = 0; k < Cloth.KINDS; k++) {
+        for (int k = 0; k < Cloth.PLACES; k++) {
             Cloth c = Cloth.of(o.trial[k]);
             if (c == null) continue;
             give(p, o.worn[k]);

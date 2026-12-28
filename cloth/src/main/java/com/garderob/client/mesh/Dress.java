@@ -12,7 +12,7 @@ public final class Dress {
 
     /** Вещь от плеч вниз (шапка — от низа головы вверх). */
     public static void draw(Cloth c, PoseStack pose, Out out) {
-        Mesh m = Mesh.get(Cloth.SETS[c.set()]);
+        Mesh m = Mesh.get(c.mesh());
         switch (c.kind()) {
             case Cloth.HEAD -> {
                 out.part(m.part("head"), pose.last());
@@ -23,6 +23,13 @@ public final class Dress {
                 if (m.has("tail")) at(m.part("tail"), pose, 0, 0, 0, 0, out);
                 at(m.part("larm"), pose, 5 * U, -2 * U, 0, 3, out);
                 at(m.part("rarm"), pose, -5 * U, -2 * U, 0, -3, out);
+            }
+            case Cloth.BACK -> {                                                // на плечиках висит за ручку, серединой под крючком
+                pose.pushPose();
+                pose.translate(0, 0.4F * U, -2.2F * U);
+                pose.scale(0.94F, 0.94F, 0.94F);
+                bag(c, pose, 0, 0, out);
+                pose.popPose();
             }
             default -> {
                 at(m.part("hips"), pose, 0, 9.8F * U, 0, 0, out);
@@ -38,6 +45,27 @@ public final class Dress {
         if (roll != 0) pose.mulPose(Axis.ZP.rotationDegrees(roll));
         out.part(p, pose.last());
         pose.popPose();
+    }
+
+    /**
+     * Рюкзак в своих осях: спинка сзади, верх в нуле.
+     * @param lid 0 — застёгнут, 1 — крышка откинута; подкладка рисуется, только когда её видно
+     * @param wag поворот хвоста в градусах
+     */
+    public static void bag(Cloth c, PoseStack pose, float lid, float wag, Out out) {
+        Mesh m = Mesh.get(c.mesh());
+        out.part(m.part("body"), pose.last());
+        if (lid > 0) out.part(m.part("in"), pose.last());
+        Mesh.Part l = m.part("lid");
+        pose.pushPose();
+        pose.translate(l.px, l.py, l.pz);
+        if (lid > 0) {
+            pose.mulPose(Axis.XP.rotationDegrees(lid * (m.has("tail") || l.py > -0.68F ? 100 : 74)));
+            out.part(m.part("lidin"), pose.last());
+        }
+        out.part(l, pose.last());
+        pose.popPose();
+        if (m.has("tail")) at(m.part("tail"), pose, 0, 0, 0, wag, out);
     }
 
     // ---------------------------------------------------------------- места на вешалке (в осях мебели, блоки)

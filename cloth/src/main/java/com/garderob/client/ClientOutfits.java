@@ -11,7 +11,7 @@ import net.minecraft.world.entity.Entity;
 /** Кто во что одет, по номеру сущности. */
 public final class ClientOutfits {
     private static final Map<Integer, Net.Wear> ALL = new HashMap<>();
-    private static final int[] SEEN = new int[3];
+    private static final int[] SEEN = new int[Cloth.PLACES];
     /** Чужой наряд для отражения в зеркале; null — как есть. */
     static int[] force;
 
@@ -26,7 +26,7 @@ public final class ClientOutfits {
         Net.Wear v = ALL.get(e.getId());
         if (v == null) return null;
         boolean any = false;
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < Cloth.PLACES; k++) {
             SEEN[k] = k == Cloth.HEAD && !v.hood() ? -1 : Outfit.seen(v.worn(), v.trial(), k);
             any |= SEEN[k] >= 0;
         }

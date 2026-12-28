@@ -3,15 +3,17 @@ package com.garderob.net;
 import com.garderob.Garderob;
 import com.garderob.client.ClientHooks;
 import com.garderob.wear.Wardrobe;
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Net {
-    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6, WEAR = 7, TAKE = 8;
+    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6, WEAR = 7, TAKE = 8, OPEN = 9, MOVE = 10;
 
     /** Нажатие: на что, где стоит и что именно (место на вешалке, номер наряда, часть одежды). */
     public record Act(int what, BlockPos pos, int arg) implements CustomPacketPayload {
@@ -32,14 +34,22 @@ public final class Net {
             for (int i : v.worn) b.writeByte(i);
             for (int i : v.trial) b.writeByte(i);
             b.writeBoolean(v.hood);
-        }, b -> new Wear(b.readVarInt(), new int[]{b.readByte(), b.readByte(), b.readByte()}, new int[]{b.readByte(), b.readByte(), b.readByte()}, b.readBoolean()));
+        }, b -> new Wear(b.readVarInt(), new int[]{b.readByte(), b.readByte(), b.readByte(), b.readByte()}, new int[]{b.readByte(), b.readByte(), b.readByte(), b.readByte()}, b.readBoolean()));
         @Override public Type<Wear> type() { return TYPE; }
+    }
+
+    /** Что лежит в своём рюкзаке; получает только хозяин. */
+    public record Bag(List<ItemStack> items) implements CustomPacketPayload {
+        public static final Type<Bag> TYPE = new Type<>(Garderob.id("bag"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Bag> CODEC = ItemStack.OPTIONAL_LIST_STREAM_CODEC.map(Bag::new, Bag::items);
+        @Override public Type<Bag> type() { return TYPE; }
     }
 
     public static void register(RegisterPayloadHandlersEvent e) {
         var r = e.registrar("1");
         r.playToServer(Act.TYPE, Act.CODEC, (v, c) -> { if (c.player() instanceof ServerPlayer p) Wardrobe.act(p, v); });
         r.playToClient(Wear.TYPE, Wear.CODEC, (v, c) -> ClientHooks.wear(v));
+        r.playToClient(Bag.TYPE, Bag.CODEC, (v, c) -> ClientHooks.bag(v.items()));
     }
 
     private Net() {}

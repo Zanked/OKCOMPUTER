@@ -1,5 +1,6 @@
 package com.garderob.client;
 
+import com.garderob.client.mesh.Dress;
 import com.garderob.client.mesh.Mesh;
 import com.garderob.wear.Cloth;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -15,6 +16,8 @@ import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Items;
 
 /** Одежда на игроке: тонкие оболочки, привязанные к его рукам, ногам и голове, — повторяют любое движение. */
 public final class OutfitLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
@@ -48,9 +51,22 @@ public final class OutfitLayer extends RenderLayer<AbstractClientPlayer, PlayerM
             on(m.rightLeg, c, "rleg", 0, pose, vc, light, ov);
             on(m.leftLeg, c, "lleg", 0, pose, vc, light, ov);
         }
+        c = Cloth.of(s[Cloth.BACK]);
+        if (c != null && m.body.visible && !p.getItemBySlot(EquipmentSlot.CHEST).is(Items.ELYTRA)) {
+            on(m.body, c, "straps", 0, pose, vc, light, ov);
+            pose.pushPose();
+            m.body.translateAndRotate(pose);
+            pose.scale(1, -1, -1);
+            pose.translate(0, -0.2F / 16, -2.36F / 16);
+            pose.mulPose(Axis.YP.rotationDegrees(180));
+            float run = Math.min(1, speed);
+            pose.mulPose(Axis.XP.rotationDegrees(-Mth.abs(Mth.cos(walk * 0.6662F)) * 3 * run));      // подпрыгивает на бегу
+            Dress.bag(c, pose, 0, Mth.sin(age * 0.07F) * 6 + Mth.cos(walk * 0.6662F) * 18 * run, (part, at) -> Mesh.draw(part, at, vc, light, ov, true));
+            pose.popPose();
+        }
     }
 
-    static Mesh mesh(Cloth c) { return Mesh.get(Cloth.SETS[c.set()]); }
+    static Mesh mesh(Cloth c) { return Mesh.get(c.mesh()); }
 
     /** @param slim 0 — обычная рука, ±1 — тонкая левая или правая */
     static void on(ModelPart bone, Cloth c, String part, int slim, PoseStack pose, VertexConsumer vc, int light, int ov) {

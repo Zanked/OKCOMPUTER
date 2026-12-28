@@ -35,14 +35,14 @@ final class Paper {
         pose.scale(1, h, 1);
         Mesh.draw(Mesh.get("paper").part("receipt"), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY);
         pose.popPose();
-        float y = h - 0.45F, k = 0.088F;
+        float y = h - 0.45F, k = 0.068F;                                  // один размер на весь чек: самая длинная строка влезает целиком
         for (Line l : lines) {
             if (y - 9 * k < 0) break;                                        // эта строка ещё внутри
             if (l.right == null) row(pose, buf, light, l.text, l.color, 0, y, 5.5F, k, 0);
             else {
-                float w = Math.min(2.4F, font().width(l.right) * k);
-                row(pose, buf, light, l.right, l.color, 2.75F, y, 2.4F, k, 1);
-                row(pose, buf, light, l.text, l.color, -2.75F, y, 5.2F - w, k, -1);
+                float w = Math.min(2.9F, font().width(l.right) * k);
+                row(pose, buf, light, l.right, l.color, 2.75F, y, 2.9F, k, 1);
+                row(pose, buf, light, l.text, l.color, -2.75F, y, 5.3F - w, k, -1);
             }
             y -= 0.95F;
         }

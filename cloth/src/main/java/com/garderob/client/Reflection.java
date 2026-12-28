@@ -42,6 +42,7 @@ final class Reflection {
     static double dist = 99;
     /** Какой наряд посередине: 0 — своё, дальше комплекты по порядку. */
     static int pick;
+    private static boolean broken;
     private static float slide;
     private static long last;
     private static TextureTarget target;
@@ -83,6 +84,8 @@ final class Reflection {
             if (m != null && (m.isRemoved() || m.getLevel() != mc.level)) active = null;
             return;
         }
+        EntityRenderDispatcher dis = mc.getEntityRenderDispatcher();
+        if (broken || dis.camera == null || !mc.gameRenderer.getMainCamera().isInitialized()) return;   // самый первый кадр в мире: камеры ещё нет
         long t = Util.getMillis();
         float dt = Math.min(0.1F, (t - last) / 1000F);
         last = t;
@@ -116,7 +119,6 @@ final class Reflection {
         RenderSystem.applyModelViewMatrix();
         Lighting.setupLevel();
 
-        EntityRenderDispatcher dis = mc.getEntityRenderDispatcher();
         Vec3 o = WideBlock.world(state, m.getBlockPos(), 0, 0, 0);
         boolean shop = Shops.near(mc.level, m.getBlockPos()) != null, shadow = mc.options.entityShadows().get();
         dis.setRenderShadow(false);
@@ -126,6 +128,7 @@ final class Reflection {
             Vec3 side = WideBlock.world(state, m.getBlockPos(), 1, 0, 0).subtract(o);
             Vec3 deep = WideBlock.world(state, m.getBlockPos(), 0, 0, 1).subtract(o);
             floor(buf, side, deep);
+            buf.endBatch();
             glow = Math.round(13 * m.wake);
             for (int k = shop ? -2 : 0; k <= (shop ? 2 : 0); k++) {
                 float x = k + slide;
@@ -150,6 +153,9 @@ final class Reflection {
                 draw(dis, p, o, Vec3.ZERO, pt, buf);
             }
             buf.endBatch();
+        } catch (RuntimeException e) {                                       // чужой мод не смог нарисовать игрока вне мира: зеркало просто станет обычным стеклом
+            broken = true;
+            org.slf4j.LoggerFactory.getLogger("garderob").error("Mirror reflection turned off", e);
         } finally {
             ClientOutfits.force = null;
             RenderSystem.setShaderColor(1, 1, 1, 1);

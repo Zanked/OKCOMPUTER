@@ -166,7 +166,7 @@ public final class GateFx extends RenderStateShard {
         pose.mulPose(Axis.YP.rotationDegrees(-q.yaw()));
         Matrix4f m = pose.last().pose();
         float w = (float) e.wide() + 0.38F, h = (float) e.high() + 0.42F, cut = 0.34F;
-        int c = color(e), line = light(c, 0.62F, g.light), in = light(c, 0.3F, 0.55F * g.light), out = light(c, 0.3F, 0);
+        int c = color(e), line = light(c, 0.34F, g.light), in = light(c, 0, 0.5F * g.light), out = light(c, 0, 0);
         float[][] p = {{w, 0}, {w, h - cut}, {w - cut, h}, {0, h}};
         float left = g.grow * (h - cut + cut * Mth.SQRT_OF_TWO + w - cut);
         VertexConsumer vc = buf.getBuffer(FLAT);
@@ -184,7 +184,7 @@ public final class GateFx extends RenderStateShard {
             for (int s = -1; s <= 1; s += 2) {
                 float x0 = s * p[i][0], y0 = p[i][1], x1 = s * (p[i][0] + dx * k), y1 = p[i][1] + dy * k;
                 halo(gl, m, x0, y0, 0, x1, y1, 0, s * ox, oy, 0, in, out);
-                halo(gl, m, x0, y0, 0, x1, y1, 0, 0, 0, 0.26F, in, out);
+                if (i == 0) halo(gl, m, x0, y0, 0, x1, y1, 0, 0, 0, 0.26F, in, out);   // наверху такая полоса снизу слилась бы в пятно
             }
             left -= l;
         }

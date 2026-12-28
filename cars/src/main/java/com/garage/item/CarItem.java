@@ -20,6 +20,14 @@ import net.minecraft.world.phys.Vec3;
 public final class CarItem extends Item {
     public CarItem(Properties p) { super(p); }
 
+    public static ItemStack of(int paint) {
+        ItemStack s = new ItemStack(Garage.SHMEL_ITEM.get());
+        if (paint != Paint.DEFAULT) s.set(Garage.PAINT.get(), paint);
+        return s;
+    }
+
+    public static int paint(ItemStack s) { return Paint.clamp(s.getOrDefault(Garage.PAINT.get(), Paint.DEFAULT)); }
+
     @Override
     public InteractionResult useOn(UseOnContext c) {
         Level level = c.getLevel();
@@ -28,6 +36,7 @@ public final class CarItem extends Item {
         float yaw = p == null ? 0 : p.getYRot();
         CarEntity car = new CarEntity(Garage.SHMEL.get(), level);
         car.place(at.x, at.y + 0.02, at.z, yaw);
+        car.paint(paint(c.getItemInHand()));
         if (CarSolid.blocked(car, at.x, at.y + 0.02, at.z, yaw) || CarSolid.touches(car) != null) {
             if (p != null && level.isClientSide) p.displayClientMessage(Component.translatable("msg.garage.no_room"), true);
             return InteractionResult.FAIL;
@@ -43,6 +52,13 @@ public final class CarItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
-        for (int i = 1; i <= 3; i++) out.add(Component.translatable("item.garage.shmel.tip" + i).withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable("color.garage." + Paint.name(paint(stack))).withColor(0xFF000000 | mixed(Paint.body(paint(stack)))));
+        for (int i = 1; i <= 4; i++) out.add(Component.translatable("item.garage.shmel.tip" + i).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** Тёмная краска в подсказке не читается: чуть осветляем. */
+    private static int mixed(int c) {
+        int r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+        return Math.max(r, Math.max(g, b)) > 130 ? c : (r + 255) / 2 << 16 | (g + 255) / 2 << 8 | (b + 255) / 2;
     }
 }

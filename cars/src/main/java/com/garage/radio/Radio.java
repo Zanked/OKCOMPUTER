@@ -245,7 +245,7 @@ public final class Radio {
                 host(p);
                 empty = false;
                 next = Net.Item.NONE;
-                if (on) skip();
+                if (on && v.arg() == 0) skip();
                 else send();
             }
             case Net.NEXT -> {

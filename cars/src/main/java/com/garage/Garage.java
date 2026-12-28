@@ -5,8 +5,11 @@ import com.garage.entity.TrunkMenu;
 import com.garage.item.CarItem;
 import com.garage.net.Net;
 import com.garage.radio.Relay;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
@@ -35,6 +38,9 @@ public final class Garage {
 
     public static final DeferredHolder<EntityType<?>, EntityType<CarEntity>> SHMEL = ENTITIES.register("shmel", () -> EntityType.Builder.<CarEntity>of(CarEntity::new, MobCategory.MISC)
             .fireImmune().sized(2.3F, 1.7F).eyeHeight(1.3F).clientTrackingRange(10).updateInterval(2).setShouldReceiveVelocityUpdates(false).build(ID + ":shmel"));
+    public static final DeferredRegister.DataComponents DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ID);
+    /** Расцветка: номер красителя. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PAINT = DATA.registerComponentType("paint", b -> b.persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DeferredItem<Item> SHMEL_ITEM = ITEMS.register("shmel", () -> new CarItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS));
 
@@ -48,12 +54,15 @@ public final class Garage {
 
     static {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> SHMEL_ITEM.get().getDefaultInstance())
-                .displayItems((params, out) -> out.accept(SHMEL_ITEM.get())).build());
+                .displayItems((params, out) -> {
+                    for (int i : new int[]{4, 15, 0, 14, 11, 3, 1, 13, 5, 6, 2, 10, 9, 7, 8, 12}) out.accept(CarItem.of(i));
+                }).build());
     }
 
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     public Garage(IEventBus bus) {
+        DATA.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         SOUNDS.register(bus);

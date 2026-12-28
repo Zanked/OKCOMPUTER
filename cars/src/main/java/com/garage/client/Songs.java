@@ -24,7 +24,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Музыка игрока: та же папка paranoid/music, что у компьютеров и телефонов. Подпапка — отдельная станция. */
 final class Songs {
-    record Track(Path path, String station, String title, String artist, int ms, int size, String key) {
+    record Track(Path path, String station, String title, String artist, String album, int number, int ms, int size, String key) {
         Net.Item item() { return new Net.Item(2, key, cut(title), cut(artist), ms, size); }
         private static String cut(String s) { return s.length() > 90 ? s.substring(0, 90) : s; }
     }
@@ -33,6 +33,9 @@ final class Songs {
     /** Папки с музыкой; первая станция — «всё подряд». */
     static List<String> stations = List.of("");
     static boolean scanning;
+    /** Растёт, когда список обновился: окна пересобирают свои строки. */
+    static int version;
+    static final String ALBUM = "al:", ARTIST = "ar:", ROOT = "dir:";
     private static boolean scanned;
     private static Map<String, Track> byKey = Map.of();
     private static final Map<String, List<Track>> BAGS = new HashMap<>();
@@ -65,6 +68,7 @@ final class Songs {
             scanning = false;
             if (l != null) {
                 all = l;
+                version++;
                 Map<String, Track> m = new HashMap<>();
                 List<String> st = new ArrayList<>(List.of(""));
                 for (Track t : l) {
@@ -110,7 +114,7 @@ final class Songs {
                 try (InputStream in = Files.newInputStream(p)) {
                     crc.update(in.readNBytes(1 << 16));
                 }
-                out.add(new Track(p, rel.getNameCount() > 1 ? cut(rel.getName(0).toString()) : "", title, artist, (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, Long.toHexString(size) + "-" + Long.toHexString(crc.getValue())));
+                out.add(new Track(p, rel.getNameCount() > 1 ? cut(rel.getName(0).toString()) : "", cut(title), cut(artist), m.album == null ? "" : cut(m.album), m.disc * 1000 + m.number, (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, Long.toHexString(size) + "-" + Long.toHexString(crc.getValue())));
             } catch (Exception e) {
                 LogUtils.getLogger().warn("Garage: skipped {}: {}", p.getFileName(), e.toString());
             }
@@ -119,9 +123,28 @@ final class Songs {
         return out;
     }
 
-    private static String cut(String s) { return s.length() > 60 ? s.substring(0, 60) : s; }
+    private static String cut(String s) { return s.length() > 90 ? s.substring(0, 90) : s; }
 
-    static List<Track> of(String station) { return station.isEmpty() ? all : all.stream().filter(t -> t.station.equals(station)).toList(); }
+    /** Песни станции: всё подряд, папка, альбом (по порядку дорожек) или исполнитель. */
+    static List<Track> of(String station) {
+        if (station.isEmpty()) return all;
+        if (station.startsWith(ALBUM)) {
+            String a = station.substring(ALBUM.length());
+            return all.stream().filter(t -> t.album.equals(a)).sorted(Comparator.comparingInt(Track::number).thenComparing(t -> t.title.toLowerCase(Locale.ROOT))).toList();
+        }
+        if (station.startsWith(ARTIST)) {
+            String a = station.substring(ARTIST.length());
+            return all.stream().filter(t -> t.artist.equals(a)).toList();
+        }
+        String dir = station.equals(ROOT) ? "" : station;
+        return all.stream().filter(t -> t.station.equals(dir)).toList();
+    }
+
+    /** Как назвать станцию на шкале. */
+    static String label(String station) {
+        String s = station.startsWith(ALBUM) ? station.substring(ALBUM.length()) : station.startsWith(ARTIST) ? station.substring(ARTIST.length()) : station;
+        return station.isEmpty() ? Ui.tr("gui.garage.all") : station.equals(ROOT) ? Ui.tr("gui.garage.root") : !s.isEmpty() ? s : Ui.tr(station.startsWith(ALBUM) ? "gui.garage.no_album" : "gui.garage.no_artist");
+    }
     static Track get(String key) { return byKey.get(key); }
 
     /** Следующая песня станции: все по разу, потом заново. */
@@ -129,6 +152,10 @@ final class Songs {
         List<Track> pool = of(station).stream().filter(t -> t.size <= limit).toList();
         if (pool.isEmpty()) pool = all.stream().filter(t -> t.size <= limit).toList();
         if (pool.isEmpty()) return null;
+        if (station.startsWith(ALBUM)) {                                      // альбом играет по порядку
+            for (int i = 0; i < pool.size(); i++) if (pool.get(i).key.equals(last)) return pool.get((i + 1) % pool.size());
+            return pool.get(0);
+        }
         List<Track> bag = BAGS.computeIfAbsent(station, k -> new ArrayList<>());
         bag.retainAll(pool);
         if (bag.isEmpty()) {

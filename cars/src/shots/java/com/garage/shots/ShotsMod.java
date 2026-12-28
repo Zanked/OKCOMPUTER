@@ -96,6 +96,11 @@ public class ShotsMod {
             p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         });
         step("hud", () -> mc.options.hideGui = true);
+        cam("p_nose", 1.9, 1.7, 4.0, 0.9, 0.5, 2.2, 1.2);
+        cam("p_low", 1.7, 0.35, 3.6, 0.9, 0.45, 2.4, 0.5);
+        cam("p_window", 1.9, 1.5, -0.2, 0.7, 1.3, 0.2, 0.5);
+        cam("p_rear", 1.6, 2.1, -1.0, 0.3, 1.2, -2.0, 0.5);
+        cam("p_wheel", 2.0, 0.7, 2.4, 1.1, 0.45, 1.65, 0.5);
         cam("front", 3.4, 2.1, 5.2, 0, 0.7, 0.6, 1.5);
         cam("side", 5.2, 1.5, 0, 0, 0.8, 0, 0.6);
         cam("back", -3.2, 2.2, -5.0, 0, 0.7, -0.6, 0.6);
@@ -112,6 +117,18 @@ public class ShotsMod {
         cam("night_back", -3.0, 1.9, -5.2, 0, 0.7, -0.6, 0.5);
         server("day", (lv, p) -> { lv.setDayTime(4000); car.flag(CarEntity.LIGHTS, false); });
         step("hud", () -> mc.options.hideGui = false);
+        for (int i : new int[]{15, 0, 14, 11, 13, 7}) {
+            server("paint", (lv, p) -> car.paint(i));
+            cam("paint" + i, 3.4, 2.1, 5.2, 0, 0.7, 0.6, 0.4);
+        }
+        server("paint", (lv, p) -> { car.paint(4); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE, 3)); });
+        aim("dye", 2.8, 0, -0.4, 1, 1.0, -0.2);
+        use();
+        wait(0.8, () -> { LOG.info("SHOTS dyed: {}", mine().paint()); if (mine().paint() != 14) LOG.error("SHOTS FAILED the dye did not work"); });
+        server("back to yellow", (lv, p) -> { car.paint(4); p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); });
+        step("bag", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true)));
+        step("tab", () -> { try { var m = mc.screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class); m.setAccessible(true); m.invoke(mc.screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(Garage.id("main"))); } catch (Exception e) { LOG.error("SHOTS tab", e); } });
+        wait(0.5, () -> { shot("creative"); mc.setScreen(null); });
         // рука: багажник, двери, посадка
         aim("trunk gui", 0.2, 0.2, -4.3, 0, 1.0, -2.6);
         use();
@@ -144,6 +161,13 @@ public class ShotsMod {
         wait(2.5, () -> { shot("radio_jingle"); deck("jingle"); });
         until("song", () -> deckKind() == 2, 25, () -> {});
         wait(3, () -> { shot("radio_song"); deck("song"); });
+        step("albums", () -> { ui(152 + 64 + 20, 120); });
+        wait(0.5, () -> { shot("radio_albums"); ui(200, 160); });
+        wait(0.5, () -> { shot("radio_album"); ui(375, 159); });
+        wait(3, () -> { deck("album"); ui(170, 120); });
+        step("search", () -> { ui(200, 140); for (char c : "\u043b\u0430\u043c\u043f".toCharArray()) mc.screen.charTyped(c, 0); });
+        wait(0.5, () -> { shot("radio_search"); mc.screen.keyPressed(256, 0, 0); ui(240, 141); });
+        wait(0.4, () -> shot("radio_sorted"));
         step("often", () -> key(Net.TALK, 2, ""));
         step("station", () -> key(Net.STATION, 0, "Ночь"));
         wait(3, () -> { shot("radio_station"); deck("station"); });
@@ -238,7 +262,7 @@ public class ShotsMod {
         server("bench", (lv, p) -> { p.setGameMode(GameType.CREATIVE); for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard(); p.teleportTo(lv, s.o.getX(), s.o.getY(), s.o.getZ() + 140, 0, 8); });
         wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench empty: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
-        server("ten", (lv, p) -> { for (int i = 0; i < 10; i++) s.car(-9 + i % 5 * 4, 0, 152 + i / 5 * 9, 180); });
+        server("ten", (lv, p) -> { int[] c = {4, 15, 0, 14, 11, 3, 1, 13, 6, 10}; for (int i = 0; i < 10; i++) s.car(-9 + i % 5 * 4, 0, 152 + i / 5 * 9, 180).paint(c[i]); });
         wait(3, () -> { shot("ten_cars"); cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench 10 cars: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
         end();
@@ -296,6 +320,19 @@ public class ShotsMod {
         if (mc.level == null) return null;
         for (var e : mc.level.entitiesForRendering()) if (e instanceof CarEntity c) return c;
         return null;
+    }
+
+    /** Нажать в точку окна радио. */
+    private void ui(int x, int y) {
+        try {
+            Class<?> c = mc.screen.getClass().getSuperclass();
+            Method m = c.getDeclaredMethod("press", int.class, int.class);
+            m.setAccessible(true);
+            Object ok = m.invoke(mc.screen, x, y);
+            if (!Boolean.TRUE.equals(ok)) LOG.error("SHOTS FAILED nothing to press at {} {}", x, y);
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Наша машина на клиенте. */

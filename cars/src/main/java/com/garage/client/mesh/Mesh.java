@@ -1,6 +1,7 @@
 package com.garage.client.mesh;
 
 import com.garage.Garage;
+import com.garage.item.Paint;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.io.BufferedInputStream;
@@ -21,9 +22,9 @@ import org.joml.Matrix4f;
 /** Лоуполи-модель из meshes/*.bin: части с опорными точками, тень уже в рисунке, одна картинка block/car из общего атласа. */
 public final class Mesh {
     public static final ResourceLocation TEXTURE = Garage.id("block/car");
-    public static final int GLOW = 1, GLASS = 2, SMALL = 4, TINT = 32, PLATE = 64, INNER = 128, FULL_LIGHT = 0xF000F0;
-    /** Крашеные грани нарисованы серым 228 — на столько цвет ярче множителя. */
-    private static final float GREY = 255F / 228F;
+    public static final int GLOW = 1, GLASS = 2, SMALL = 4, ACCENT = 8, STRIPE = 16, TINT = 32, PLATE = 64, INNER = 128, FULL_LIGHT = 0xF000F0;
+    /** Крашеные грани нарисованы серым 232 — на столько цвет ярче множителя. */
+    private static final float GREY = 255F / 232F;
 
     public static final class Part {
         public final float px, py, pz;
@@ -31,6 +32,9 @@ public final class Mesh {
         final float[] pos, normal, uv;
         final byte[] flags;
         final int[] color;
+        /** Готовые цвета для каждой расцветки: красим один раз, а не каждый кадр. */
+        private final int[][] painted = new int[16][];
+        private final boolean colored;
 
         Part(DataInputStream in, float w, float h) throws IOException {
             px = in.readFloat();
@@ -49,12 +53,27 @@ public final class Mesh {
                     color[q * 4 + k] = 0xFF000000 | (rgb >> 16 & 255) * s / 255 << 16 | (rgb >> 8 & 255) * s / 255 << 8 | (rgb & 255) * s / 255;
                 }
             }
+            boolean any = false;
+            for (byte f : flags) any |= (f & (TINT | STRIPE | ACCENT)) != 0;
+            colored = any;
             uv = floats(in, count * 8);
             for (int i = 0; i < uv.length; i += 2) {
                 uv[i] /= w;
                 uv[i + 1] /= h;
             }
         }
+    }
+
+    private static int[] colors(Part p, int set) {
+        if (!p.colored) return p.color;
+        int[] a = p.painted[set];
+        if (a != null) return a;
+        a = p.color.clone();
+        for (int q = 0; q < p.count; q++) {
+            int f = p.flags[q], t = (f & TINT) != 0 ? Paint.body(set) : (f & STRIPE) != 0 ? Paint.stripes(set) : (f & ACCENT) != 0 ? Paint.accent(set) : -1;
+            if (t >= 0) for (int k = 0; k < 4; k++) a[q * 4 + k] = paint(a[q * 4 + k], t);
+        }
+        return p.painted[set] = a;
     }
 
     private static final Map<String, Mesh> CACHE = new ConcurrentHashMap<>();
@@ -118,19 +137,20 @@ public final class Mesh {
      * @param glass true — только стекло, false — остальное
      * @param small рисовать ли мелочь (издалека не видна)
      */
-    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint, boolean glass, boolean small) { draw(p, pose, vc, light, light, overlay, tint, glass, small, true); }
+    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int set, boolean glass, boolean small) { draw(p, pose, vc, light, light, overlay, set, glass, small, true); }
 
     /**
      * @param inner свет в салоне
      * @param room рисовать ли салон (совсем издалека его не видно)
      */
-    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int inner, int overlay, int tint, boolean glass, boolean small, boolean room) {
+    public static void draw(Part p, PoseStack.Pose pose, VertexConsumer vc, int light, int inner, int overlay, int set, boolean glass, boolean small, boolean room) {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
         TextureAtlasSprite s = sprite();
         float u0 = s.getU0(), du = s.getU1() - u0, v0 = s.getV0(), dv = s.getV1() - v0;
         float[] pos = p.pos, nor = p.normal, uv = p.uv;
+        int[] color = colors(p, set);
         EYE.set(m).invertAffine();
         float ex = EYE.m30(), ey = EYE.m31(), ez = EYE.m32();
         boolean mirror = m.determinant3x3() < 0;                            // зеркало: порядок углов обратный
@@ -144,8 +164,7 @@ public final class Mesh {
             for (int k = 0; k < 4; k++) {
                 int i = q * 4 + (mirror && !plate ? 3 - k : k), o = i * 3;
                 float x = plate ? -pos[o] : pos[o], y = pos[o + 1], z = pos[o + 2];
-                int c = p.color[i];
-                if ((f & TINT) != 0) c = paint(c, tint);
+                int c = color[i];
                 vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32, c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, 0F, 1F, 0F);
             }
         }

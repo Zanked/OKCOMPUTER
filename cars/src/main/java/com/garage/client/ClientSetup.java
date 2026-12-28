@@ -45,6 +45,7 @@ public final class ClientSetup {
     @EventBusSubscriber(modid = Garage.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class Mod {
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) { e.registerEntityRenderer(Garage.SHMEL.get(), CarRenderer::new); }
+        @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) { e.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(Garage.SHMEL_ITEM.get(), Garage.id("paint"), (s, l, p, i) -> com.garage.item.CarItem.paint(s) / 16F)); }
         @SubscribeEvent public static void atlas(TextureAtlasStitchedEvent e) { Mesh.forget(); }
         @SubscribeEvent public static void screens(RegisterMenuScreensEvent e) { e.register(Garage.TRUNK.get(), TrunkScreen::new); }
 

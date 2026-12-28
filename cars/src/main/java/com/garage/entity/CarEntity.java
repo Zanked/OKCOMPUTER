@@ -2,6 +2,8 @@ package com.garage.entity;
 
 import com.garage.Garage;
 import com.garage.client.ClientHooks;
+import com.garage.item.CarItem;
+import com.garage.item.Paint;
 import com.garage.mixin.FloatAccessor;
 import com.garage.net.Net;
 import com.garage.radio.Radio;
@@ -12,6 +14,7 @@ import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Container;
@@ -27,6 +30,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.DyeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -45,6 +49,7 @@ public final class CarEntity extends Entity {
             PITCH = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), ROLL = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), STEER = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT);
     /** Номер того, кто сидит справа; остальные места решает порядок посадки. */
     private static final EntityDataAccessor<Integer> RIGHT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Byte> PAINT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> FLAGS = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
 
     // движение (клиент водителя)
@@ -80,10 +85,12 @@ public final class CarEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1);
+        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1).define(PAINT, (byte) Paint.DEFAULT);
     }
 
     // ---------------------------------------------------------------- состояние
+    public int paint() { return Paint.clamp(entityData.get(PAINT)); }
+    public void paint(int id) { entityData.set(PAINT, (byte) Paint.clamp(id)); }
     public float speed() { return entityData.get(SPEED); }
     public float yaw() { return entityData.get(YAW); }
     public float steering() { return entityData.get(STEER); }
@@ -283,6 +290,13 @@ public final class CarEntity extends Entity {
         if (at == null) return InteractionResult.PASS;
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye) {          // краситель перекрашивает машину
+            if (dye.getDyeColor().getId() == paint()) return InteractionResult.CONSUME;
+            paint(dye.getDyeColor().getId());
+            p.getItemInHand(hand).consume(1, p);
+            play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);
+            return InteractionResult.CONSUME;
+        }
         if (at.z < -1.72) {                                                    // задняя часть — багажник
             openTrunk(p);
             return InteractionResult.CONSUME;
@@ -397,7 +411,7 @@ public final class CarEntity extends Entity {
     @Override public boolean isPushedByFluid() { return false; }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 160 * 160; }
-    @Override public ItemStack getPickResult() { return new ItemStack(Garage.SHMEL_ITEM.get()); }
+    @Override public ItemStack getPickResult() { return CarItem.of(paint()); }
 
     // ---------------------------------------------------------------- поломка
     @Override
@@ -412,7 +426,7 @@ public final class CarEntity extends Entity {
         if (creative || damage > 60) {
             ejectPassengers();
             Containers.dropContents(level(), blockPosition(), items);
-            if (!creative) spawnAtLocation(Garage.SHMEL_ITEM.get());
+            if (!creative) spawnAtLocation(CarItem.of(paint()));
             discard();
         }
         return true;
@@ -435,6 +449,7 @@ public final class CarEntity extends Entity {
         for (int i = 0; i < 27; i++) l.set(i, items.getItem(i));
         ContainerHelper.saveAllItems(t, l, registryAccess());
         t.putBoolean("Lights", flag(LIGHTS));
+        t.putByte("Paint", (byte) paint());
         if (radio != null) t.put("Radio", radio.save());
     }
 
@@ -444,6 +459,7 @@ public final class CarEntity extends Entity {
         ContainerHelper.loadAllItems(t, l, registryAccess());
         for (int i = 0; i < 27; i++) items.setItem(i, l.get(i));
         flag(LIGHTS, t.getBoolean("Lights"));
+        if (t.contains("Paint")) paint(t.getByte("Paint"));
         if (t.contains("Radio")) radio().load(t.getCompound("Radio"));
         float y = Mth.wrapDegrees(getYRot());
         entityData.set(YAW, y);

@@ -20,6 +20,8 @@ import net.minecraft.util.Mth;
 /** «Шмель»: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
 public final class CarRenderer extends EntityRenderer<CarEntity> {
     private static final float U = 1 / 32F, R = 13.5F * U;
+    /** Расцветка машины, которую сейчас рисуем (рисует один поток). */
+    private static int set = 4;
     private static final int OV = OverlayTexture.NO_OVERLAY;
 
     public CarRenderer(EntityRendererProvider.Context ctx) {
@@ -37,6 +39,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
     @Override
     public void render(CarEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         super.render(e, yaw, pt, pose, buf, light);
+        set = e.paint();
         double far = entityRenderDispatcher.distanceToSqr(e);
         boolean lights = e.flag(CarEntity.LIGHTS), brake = e.flag(CarEntity.BRAKE);
         pose.pushPose();
@@ -45,7 +48,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, e.rollO, e.roll)));
         VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         Mesh m = Mesh.get("car");
-        if (far > 44 * 44) {
+        if (far > 40 * 40) {
             draw(Mesh.get("far").part("body"), pose, vc, light, light, false, true, far < 64 * 64);
             lamps(m, pose, vc, lights, brake);
             pose.popPose();
@@ -109,7 +112,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         if (lights || brake) draw(m.part("tail"), pose, vc, 0, 0, false, true, true);
     }
 
-    private static void draw(Mesh.Part p, PoseStack pose, VertexConsumer vc, int light, int in, boolean glass, boolean small, boolean room) { Mesh.draw(p, pose.last(), vc, light, in, OV, -1, glass, small, room); }
+    private static void draw(Mesh.Part p, PoseStack pose, VertexConsumer vc, int light, int in, boolean glass, boolean small, boolean room) { Mesh.draw(p, pose.last(), vc, light, in, OV, set, glass, small, room); }
 
     private static void hinged(Mesh.Part p, Axis axis, float a, PoseStack pose, VertexConsumer vc, int light, int in, boolean glass) {
         pose.pushPose();

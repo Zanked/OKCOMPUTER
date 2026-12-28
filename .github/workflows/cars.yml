@@ -53,12 +53,13 @@ jobs:
         with: { java-version: '21', distribution: 'temurin' }
       - uses: gradle/actions/setup-gradle@v4
 
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
       - name: Music in the folder
         run: |
           M=run-shots/paranoid/music; R=src/main/resources/assets/garage/radio; mkdir -p "$M/Ночь"
           cp $R/m1.ogg "$M/Синий город - Дорога домой.ogg"; cp $R/m2.ogg "$M/Мурзик и друзья - Очень длинное название песни про ночной город и машину.ogg"; cp $R/m4.ogg "$M/Утро.ogg"
-          cp $R/m3.ogg "$M/Ночь/Лампа - Кафе.ogg"; cp $R/m5.ogg "$M/Ночь/Лампа - Крыши.ogg"
+          mk() { ffmpeg -y -loglevel error -i "$1" -c copy -metadata title="$3" -metadata artist="$4" -metadata album="$5" -metadata tracknumber="$6" "$2"; }
+          mk $R/m3.ogg "$M/Ночь/a.ogg" "Кафе" "Лампа" "Ночные огни" 2; mk $R/m5.ogg "$M/Ночь/b.ogg" "Крыши" "Лампа" "Ночные огни" 1; mk $R/m6.ogg "$M/c.ogg" "Набережная" "Синий город" "Лето" 1; mk $R/m7.ogg "$M/d.ogg" "Светофор" "Мурзик и друзья" "Лето" 2
       - name: Sodium, as many players have
         if: contains(matrix.with, 'sodium')
         run: |

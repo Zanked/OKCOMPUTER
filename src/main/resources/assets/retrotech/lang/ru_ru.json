@@ -179,8 +179,8 @@
   "os.retrotech.item.golden_pickaxe": "Зол. кирка",
   "os.retrotech.item.golden_sword": "Зол. меч",
   "os.retrotech.item.iron_helmet": "Жел. шлем",
-  "os.retrotech.item.iron_chestplate": "Жел. кираса",
-  "os.retrotech.item.diamond_chestplate": "Алм. кираса",
+  "os.retrotech.item.iron_chestplate": "Жел. латы",
+  "os.retrotech.item.diamond_chestplate": "Алм. латы",
   "os.retrotech.item.shield": "Щит",
   "os.retrotech.item.netherite_axe": "Нез. топор",
   "os.retrotech.item.golden_axe": "Зол. топор",
@@ -1662,5 +1662,9 @@
   "msg.retrotech.bank.old": "Банк теперь считает в долларах. %s изумрудов со старого счёта у вас в инвентаре.",
   "os.retrotech.bank.week": "Расходы",
   "os.retrotech.bank.atm": "Наличные — в банкомате",
-  "hud.retrotech.camera.done": "Фото сохранено"
+  "hud.retrotech.camera.done": "Фото сохранено",
+  "os.retrotech.shop.regular": "Обычная",
+  "os.retrotech.shop.express": "Экспресс",
+  "os.retrotech.shop.full": "Больше не влезет",
+  "os.retrotech.order.placed3": "Экспресс: котик уже собирается"
 }

@@ -82,7 +82,7 @@ ITEMS = [("bread", "Хлеб", "Bread"), ("cookie", "Печенье", "Cookies")
          ("cooked_salmon", "Лосось", "Salmon"), ("cooked_cod", "Треска", "Cod"), ("rabbit_stew", "Рагу", "Stew"), ("dried_kelp", "Нори", "Kelp"),
          ("cake", "Торт", "Cake"), ("pumpkin_pie", "Пирог", "Pie"),
          ("stone_pickaxe", "Кам. кирка", "Stone pick"), ("iron_pickaxe", "Жел. кирка", "Iron pick"), ("diamond_pickaxe", "Алм. кирка", "Dia. pick"),
-         ("stone_sword", "Кам. меч", "Stone sword"), ("iron_sword", "Жел. меч", "Iron sword"), ("diamond_sword", "Алм. меч", "Dia. sword"),
+         ("stone_sword", "Кам. меч", "St. sword"), ("iron_sword", "Жел. меч", "Iron sword"), ("diamond_sword", "Алм. меч", "Dia. sword"),
          ("stone_axe", "Кам. топор", "Stone axe"), ("iron_axe", "Жел. топор", "Iron axe"), ("diamond_axe", "Алм. топор", "Dia. axe"),
          ("bow", "Лук", "Bow"), ("crossbow", "Арбалет", "Crossbow"), ("arrow", "Стрелы", "Arrows"), ("netherite_sword", "Незер. меч", "Neth. sword"),
          ("baked_potato", "Картошка", "Potato"), ("mushroom_stew", "Гриб. суп", "Mush. stew"), ("beetroot_soup", "Борщ", "Beet soup"),
@@ -90,11 +90,11 @@ ITEMS = [("bread", "Хлеб", "Bread"), ("cookie", "Печенье", "Cookies")
          ("honey_bottle", "Мёд", "Honey"), ("apple", "Яблоки", "Apples"), ("sweet_berries", "Ягоды", "Berries"),
          ("golden_apple", "Зол. яблоко", "Gold apple"), ("golden_carrot", "Зол. морк.", "Gold carrot"),
          ("netherite_pickaxe", "Нез. кирка", "Neth. pick"), ("golden_pickaxe", "Зол. кирка", "Gold pick"), ("golden_sword", "Зол. меч", "Gold sword"),
-         ("iron_helmet", "Жел. шлем", "Iron helmet"), ("iron_chestplate", "Жел. кираса", "Iron chest"), ("diamond_chestplate", "Алм. кираса", "Dia. chest"),
+         ("iron_helmet", "Жел. шлем", "Iron helmet"), ("iron_chestplate", "Жел. латы", "Iron chest"), ("diamond_chestplate", "Алм. латы", "Dia. chest"),
          ("shield", "Щит", "Shield"), ("netherite_axe", "Нез. топор", "Neth. axe"), ("golden_axe", "Зол. топор", "Gold axe"),
          ("fishing_rod", "Удочка", "Rod"), ("shears", "Ножницы", "Shears"), ("flint_and_steel", "Огниво", "Lighter"), ("bucket", "Ведро", "Bucket")]
 for item, ru, en in ITEMS:
-    S(f"os.retrotech.item.{item}", ru, en, 62)   # card name (62 px); catalog tiles are 54 px and fit() trims there
+    S(f"os.retrotech.item.{item}", ru, en, 62)   # card name (62 px); catalog tiles take up to 59 px
 
 # ---- music
 S("os.retrotech.app.music", "Музыка", "Music", 200, True)

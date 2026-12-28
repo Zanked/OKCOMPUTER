@@ -65,7 +65,7 @@ final class OrdersView {
         chips(app, g, list, v, mx, my);
         track(app, g, v);
         courier(app, g, v, mx, my);
-        contents(g, v);
+        contents(app, g, v);
     }
 
     private static void empty(ShopApp app, GuiGraphics g, int mx, int my) {
@@ -243,12 +243,21 @@ final class OrdersView {
     }
 
     // ---- contents card
-    private static void contents(GuiGraphics g, OrderView v) {
+    private static void contents(ShopApp app, GuiGraphics g, OrderView v) {
         int x0 = CX + HALF + 8, w = CW - HALF - 8;
         Ui.group(g, x0, LOW_Y, w, LOW_H);
-        text(g, tr("os.retrotech.order.box"), x0 + 10, LOW_Y + 9, Theme.TEXT, true, w - 20);
+        int badge = 0;
+        if (v.express()) {
+            String s = tr("os.retrotech.shop.express");
+            badge = OsDraw.width(s, false) + 11;
+            pill(g, x0 + w - 7 - badge, LOW_Y + 6, badge, 13, app.brand().color());
+            text(g, s, x0 + w - 1 - badge, LOW_Y + 9, Theme.WHITE, false, badge);
+            badge += 4;
+        }
+        text(g, tr("os.retrotech.order.box"), x0 + 10, LOW_Y + 9, Theme.TEXT, true, w - 17 - badge);
         List<Integer> l = v.lines();
         int[] paid = new int[Catalog.CURRENCIES.size()];
+        if (v.express()) paid[Order.expressCurrency()] += Order.expressPrice();
         for (int i = 0; i + 1 < l.size(); i += 2) {
             Catalog.Entry e = Catalog.get(l.get(i));
             if (e == null) continue;

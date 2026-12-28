@@ -110,6 +110,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("delivery".equals(only)) {                                // короткая проверка: магазин, экспресс и котик-курьер со всех сторон
+            delivery();
+            finish();
+            return;
+        }
         if ("taxi".equals(only)) {                                    // короткая проверка: приложение «Такси» вместе с модом «Транспорт»
             taxi();
             finish();
@@ -957,6 +962,86 @@ public class ShotsMod {
     }
 
     private void bankPage(int k) { step("bank page", () -> quiet(app("bank"), "go", ((Object) field(app("bank"), "page")).getClass().getEnumConstants()[k])); }
+
+    /** Нажать на вид доставки в корзине: 0 — обычная, 1 — экспресс. */
+    private void express(String app, int k) {
+        int[] r = (int[]) quiet(app(app), "deliveryRect", k);
+        quiet(app(app), "click", r[0] + 20, r[1] + 6);
+    }
+
+    private long ordered;
+
+    private void delivery() {
+        server("money", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.server.overworld().setDayTime(5000);
+            p.getInventory().clearContent();
+            if (usd()) com.retrotech.money.Dollars.refund(p, 150055, "");
+            else for (int k = 0; k < 4; k++) p.getInventory().add(new ItemStack(com.retrotech.shop.Catalog.CURRENCIES.get(k), 40));
+        });
+        wait(1.2, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(2, () -> {
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+            com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d));
+            os().openId("tools");
+        });
+        look("d_home", 1.6);
+        step("catalog", () -> nav("tools", 1));
+        look("d_catalog", 0.8);
+        step("max", () -> os().toggleMaximize(app("tools")));
+        look("d_catalog_max", 1.0);
+        for (String id : new String[] {"food", "games", "settings", "bank", "chat", "music", "notes"}) {
+            step("open " + id, () -> { os().openId(id); if (!os().maximized(app(id))) os().toggleMaximize(app(id)); });
+            look("d_max_" + id, 1.3);
+            step("close " + id, () -> os().toggleMaximize(app(id)));
+        }
+        step("tools", () -> { os().openId("tools"); if (os().maximized(app("tools"))) os().toggleMaximize(app("tools")); });
+        step("cart", () -> order("tools", id("stone_pickaxe"), 1, id("iron_axe"), 1, id("arrow"), 2));
+        look("d_cart", 0.8);
+        purse("before");
+        step("express", () -> express("tools", 1));
+        look("d_cart_express", 0.5);
+        step("checkout", () -> { ordered = System.currentTimeMillis(); checkout("tools"); });
+        look("d_order_express", 1.2);
+        purse("express paid");
+        step("cancel", () -> {
+            int[] r = (int[]) statics("com.retrotech.client.os.apps.OrdersView", "cancelRect");
+            quiet(app("tools"), "click", r[0] + 4, r[1] + 4);
+        });
+        wait(0.8, () -> {});
+        purse("express cancelled, everything is back");
+        step("many", () -> order("tools", id("stone_pickaxe"), 1, id("iron_pickaxe"), 1, id("diamond_pickaxe"), 1, id("golden_sword"), 1, id("bow"), 1, id("arrow"), 9, id("shield"), 1, id("bucket"), 1));
+        look("d_cart_full", 0.6);
+        step("does not fit", () -> quiet(app("tools"), "add", id("shears")));
+        look("d_cart_nofit", 0.6);
+        step("one", () -> order("tools", id("stone_axe"), 1));
+        step("the choice was reset", () -> { if ((boolean) field(app("tools"), "express")) LOG.error("SHOTS FAILED express is still on after an order"); express("tools", 1); });
+        step("checkout", () -> { ordered = System.currentTimeMillis(); checkout("tools"); });
+        wait(1.5, () -> mc.setScreen(null));
+        server("open field", (lv, p) -> p.teleportTo(lv, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() - 9.5, 180, 8));
+        until("courier", () -> cat() != null, 40, () -> LOG.info("SHOTS express courier is out after {} s", (System.currentTimeMillis() - ordered) / 1000));
+        until("courier is close", () -> look() < 9, 60, () -> shot("d_ride1"));
+        until("courier is closer", () -> look() < 5.5, 60, () -> shot("d_ride2"));
+        until("courier holds the parcel", () -> look() < 6 && holding(), 60, () -> LOG.info("SHOTS express courier is here after {} s", (System.currentTimeMillis() - ordered) / 1000));
+        wait(1.4, () -> shot("d_hold"));
+        for (int i = 0; i < 5; i++) {
+            int k = i;
+            server("around", (lv, p) -> {
+                var c = lv.getEntitiesOfClass(com.retrotech.entity.CourierCat.class, p.getBoundingBox().inflate(16)).get(0);
+                double a = Math.toRadians(c.yBodyRot + new int[] {0, 60, 130, 200, 300}[k]), r = k == 0 ? 1.7 : 2;
+                p.getAbilities().flying = p.getAbilities().mayfly = true;
+                p.onUpdateAbilities();
+                p.teleportTo(lv, c.getX() - Math.sin(a) * r, c.getY() + (k % 2 == 0 ? -0.6 : 0.2), c.getZ() + Math.cos(a) * r, 0, 0);
+            });
+            wait(0.35, this::look);
+            wait(0.1, () -> { look(); shot("d_around" + k); });
+        }
+        step("take", () -> mc.gameMode.interact(mc.player, cat(), InteractionHand.MAIN_HAND));
+        wait(1.2, () -> { look(); shot("d_away"); });
+        wait(1.5, () -> LOG.info("SHOTS inventory after the parcel: {}", mc.player.getInventory().items.stream().filter(i -> !i.isEmpty()).toList()));
+    }
 
     private void dollars() {
         server("money", (lv, p) -> {

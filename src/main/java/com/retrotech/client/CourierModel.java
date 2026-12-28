@@ -1,26 +1,37 @@
 package com.retrotech.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.retrotech.RetroTech;
+import com.retrotech.client.gen.CourierMesh;
 import com.retrotech.entity.CourierCat;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Vector3f;
 
 /**
- * Котик на самокате (сетка — {@code gen.CourierMesh}, в единицах 1/32 блока). Анимации: колёса крутятся по пройденному
+ * Котик на самокате (сетка — {@code gen.CourierMesh}, в единицах 1/32 блока; колёса и ушки — не коробки, а отдельные грани). Анимации: колёса крутятся по пройденному
  * пути, котик отталкивается лапой и наклоняется на скорости, хвост и уши живут своей жизнью, моргает;
  * у получателя спрыгивает с самоката и протягивает коробку, уезжая — машет лапой.
  */
 public class CourierModel extends HierarchicalModel<CourierCat> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, "courier"), "main");
-    private final ModelPart top, wheelF, wheelB, rider, legL, legR, body, head, earL, earR, lids, armL, armR, tail, tailTip, parcel;
+    private static final float TEX = 128F;
+    private final ModelPart top, scooter, wheelF, wheelB, rider, legL, legR, body, head, earL, earR, lids, armL, armR, tail, tailTip, parcel;
+
+    /** Путь от корня к детали со своими гранями: повороты берутся по очереди. */
+    private final ModelPart[] toWheelF, toWheelB, toEarL, toEarR;
+    private final Vector3f normal = new Vector3f();
 
     public CourierModel(ModelPart top) {
+        super(RenderType::entityCutout);             // изнанку не рисуем: одинаковые грани спина к спине больше не мигают
         this.top = top;
         ModelPart root = top.getChild("root");
-        ModelPart scooter = root.getChild("scooter");
+        scooter = root.getChild("scooter");
         wheelF = scooter.getChild("wheel_f");
         wheelB = scooter.getChild("wheel_b");
         rider = root.getChild("rider");
@@ -36,6 +47,34 @@ public class CourierModel extends HierarchicalModel<CourierCat> {
         armR = body.getChild("arm_r");
         tail = body.getChild("tail");
         tailTip = tail.getChild("tail_tip");
+        toWheelF = new ModelPart[] {top, root, scooter, wheelF};
+        toWheelB = new ModelPart[] {top, root, scooter, wheelB};
+        toEarL = new ModelPart[] {top, root, rider, body, head, earL};
+        toEarR = new ModelPart[] {top, root, rider, body, head, earR};
+    }
+
+    @Override
+    public void renderToBuffer(PoseStack pose, VertexConsumer vc, int light, int overlay, int color) {
+        super.renderToBuffer(pose, vc, light, overlay, color);
+        quads(pose, vc, light, overlay, color, toWheelF, CourierMesh.WHEEL);
+        quads(pose, vc, light, overlay, color, toWheelB, CourierMesh.WHEEL);
+        quads(pose, vc, light, overlay, color, toEarL, CourierMesh.EAR_L);
+        quads(pose, vc, light, overlay, color, toEarR, CourierMesh.EAR_R);
+    }
+
+    private void quads(PoseStack pose, VertexConsumer vc, int light, int overlay, int color, ModelPart[] path, float[] v) {
+        pose.pushPose();
+        for (ModelPart p : path) p.translateAndRotate(pose);
+        PoseStack.Pose at = pose.last();
+        for (int q = 0; q < v.length; q += 20) {
+            float ax = v[q + 5] - v[q], ay = v[q + 6] - v[q + 1], az = v[q + 7] - v[q + 2], bx = v[q + 10] - v[q], by = v[q + 11] - v[q + 1], bz = v[q + 12] - v[q + 2];
+            normal.set(ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx).normalize();
+            at.transformNormal(normal.x, normal.y, normal.z, normal);
+            for (int i = q; i < q + 20; i += 5)
+                vc.addVertex(at, v[i] / 16F, v[i + 1] / 16F, v[i + 2] / 16F).setColor(color).setUv(v[i + 3] / TEX, v[i + 4] / TEX)
+                        .setOverlay(overlay).setLight(light).setNormal(normal.x, normal.y, normal.z);
+        }
+        pose.popPose();
     }
 
     @Override
@@ -51,17 +90,19 @@ public class CourierModel extends HierarchicalModel<CourierCat> {
         float ride = 1 - dm;
         float speed = Math.min(1, amount * 2.5F);
 
-        wheelF.xRot = wheelB.xRot = -limb * 1.6F;
+        wheelF.xRot = wheelB.xRot = limb * 1.6F;
         float kick = Math.max(0, Mth.sin(limb * 0.5F)) * speed;
         legR.xRot = kick * 0.95F * ride;
         rider.y -= Math.abs(Mth.sin(limb * 0.5F)) * 0.7F * speed * ride;
         body.xRot = 0.14F * speed * ride;
 
-        // спрыгнул: встаёт сбоку от самоката на землю
+        // спрыгнул: встаёт сбоку от самоката на землю, самокат — чуть в стороне и на подножке, чтобы руль не лез в мордочку
         float hop = Mth.sin(dm * Mth.PI) * 3F;
-        rider.x += 9F * dm;
-        rider.y += 7F * dm - hop;
-        rider.z -= 3F * dm;
+        rider.x += 8.5F * dm;
+        rider.y += 5F * dm - hop;
+        rider.z -= 2F * dm;
+        scooter.x -= 8.5F * dm;
+        scooter.zRot = -0.1F * dm;
 
         armL.xRot = armR.xRot = Mth.lerp(dm, -1.5F, -1.2F);
         armL.zRot = Mth.lerp(dm, -0.08F, -0.12F);

@@ -55,11 +55,11 @@ public final class ModNetwork {
         @Override public Type<DiscEject> type() { return TYPE; }
     }
 
-    /** lines = [id, qty, id, qty, ...] */
-    public record Checkout(BlockPos pos, List<Integer> lines) implements CustomPacketPayload {
+    /** lines = [id, qty, id, qty, ...]; express — быстрая доставка с надбавкой. */
+    public record Checkout(BlockPos pos, List<Integer> lines, boolean express) implements CustomPacketPayload {
         public static final Type<Checkout> TYPE = id("checkout");
         public static final StreamCodec<ByteBuf, Checkout> CODEC = StreamCodec.composite(
-                BlockPos.STREAM_CODEC, Checkout::pos, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Catalog.MAX_LINES * 2)), Checkout::lines, Checkout::new);
+                BlockPos.STREAM_CODEC, Checkout::pos, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(Catalog.MAX_LINES * 2)), Checkout::lines, ByteBufCodecs.BOOL, Checkout::express, Checkout::new);
         @Override public Type<Checkout> type() { return TYPE; }
     }
 
@@ -83,10 +83,10 @@ public final class ModNetwork {
 
     /** Состояние заказа для приложения. lines = [id, qty, ...]. */
     public record OrderView(int id, int shop, int status, int secondsLeft, int totalSeconds, float progress,
-                            int fur, int name, int tip, int rating, List<Integer> lines) {
+                            int fur, int name, int tip, int rating, boolean express, List<Integer> lines) {
         void write(FriendlyByteBuf b) {
             b.writeVarInt(id); b.writeVarInt(shop); b.writeVarInt(status); b.writeVarInt(secondsLeft); b.writeVarInt(totalSeconds);
-            b.writeFloat(progress); b.writeVarInt(fur); b.writeVarInt(name); b.writeVarInt(tip); b.writeVarInt(rating);
+            b.writeFloat(progress); b.writeVarInt(fur); b.writeVarInt(name); b.writeVarInt(tip); b.writeVarInt(rating); b.writeBoolean(express);
             b.writeVarInt(lines.size());
             for (int v : lines) b.writeVarInt(v);
         }
@@ -95,10 +95,11 @@ public final class ModNetwork {
             int id = b.readVarInt(), shop = b.readVarInt(), status = b.readVarInt(), left = b.readVarInt(), total = b.readVarInt();
             float progress = b.readFloat();
             int fur = b.readVarInt(), name = b.readVarInt(), tip = b.readVarInt(), rating = b.readVarInt();
+            boolean express = b.readBoolean();
             int n = Math.min(b.readVarInt(), Catalog.MAX_LINES * 2);
             List<Integer> lines = new ArrayList<>(n);
             for (int i = 0; i < n; i++) lines.add(b.readVarInt());
-            return new OrderView(id, shop, status, left, total, progress, fur, name, tip, rating, lines);
+            return new OrderView(id, shop, status, left, total, progress, fur, name, tip, rating, express, lines);
         }
     }
 
@@ -119,7 +120,7 @@ public final class ModNetwork {
     }
 
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        PayloadRegistrar r = event.registrar("2");
         r.playToServer(Wallpaper.TYPE, Wallpaper.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onWallpaper(p, ctx)));
         r.playToServer(Power.TYPE, Power.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onPower(p, ctx)));
         r.playToServer(DiscEject.TYPE, DiscEject.CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
@@ -166,6 +167,7 @@ public final class ModNetwork {
             if (e == null || qty < 1 || qty > Catalog.MAX_QTY) return;
             cost[e.currency()] += e.price() * qty;
         }
+        if (p.express()) cost[com.retrotech.delivery.Order.expressCurrency()] += com.retrotech.delivery.Order.expressPrice();
         Deliveries deliveries = Deliveries.get(player.server);
         if (deliveries.activeCount(player.getUUID()) >= Deliveries.MAX_ACTIVE) {
             PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.BUSY));
@@ -208,7 +210,7 @@ public final class ModNetwork {
         }
         List<int[]> lines = new ArrayList<>();
         for (int i = 0; i < l.size(); i += 2) lines.add(new int[] {l.get(i), l.get(i + 1)});
-        deliveries.place(player, lines, free ? new int[cost.length] : cost, p.pos());
+        deliveries.place(player, lines, free ? new int[cost.length] : cost, p.pos(), p.express());
         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.5F, 1.2F);
         PacketDistributor.sendToPlayer(player, new CheckoutResult(CheckoutResult.OK));
     }

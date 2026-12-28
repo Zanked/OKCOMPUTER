@@ -11,10 +11,12 @@ import com.retrotech.client.os.Theme;
 import com.retrotech.client.os.Ui;
 import com.retrotech.client.os.gen.OsAtlas;
 import com.retrotech.net.ModNetwork;
+import com.retrotech.delivery.Order;
 import com.retrotech.money.Dollars;
 import com.retrotech.shop.Catalog;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
@@ -37,8 +39,8 @@ public class ShopApp implements OsApp {
 
     protected static final int SIDE = 60, CX = 74, NAV_Y = 50, NAV_STEP = 27;
     private static final int BANNER_Y = 24, CHIP_Y = 108, CARD_Y = 146, CARD_W = 72, CARD_H = 102;
-    private static final int TILE_Y = 46, TILE_W = 58, TILE_H = 64;
-    private static final int ROW_H = 27, SUM_W = 100, SUM_H = 142;
+    private static final int TILE_Y = 46, TILE_W = 58, TILE_GAP = 3, TILE_H = 64;
+    private static final int ROW_H = 27, SUM_W = 100, DLV_H = 20;
 
     protected final OsScreen os;
     private final Catalog.Shop shop;
@@ -49,6 +51,8 @@ public class ShopApp implements OsApp {
     private final List<int[]> cart = new ArrayList<>();
     private long resultUntil, waitingUntil;
     private int resultCode;
+    /** Выбрана быстрая доставка с надбавкой. После заказа сбрасывается, чтобы никто не платил за неё случайно. */
+    private boolean express;
     /** Выбранный заказ на экране «Заказы» (id) и номер магазина для заказов: 0 — еда, 1 — инструменты. */
     private int selectedOrder = -1;
     private final int shopIndex;
@@ -101,7 +105,7 @@ public class ShopApp implements OsApp {
 
     @Override
     public int minHeight() {
-        return 200;
+        return 252;                    // ниже обрезаются карточки, заказы и длинная корзина
     }
 
     /** Ширина области содержимого (справа от боковой панели). */
@@ -147,7 +151,13 @@ public class ShopApp implements OsApp {
     }
 
     private int cols() {
-        return Math.max(1, (cw() + 5) / (TILE_W + 5));
+        return Math.max(1, (cw() + TILE_GAP) / (TILE_W + TILE_GAP));
+    }
+
+    /** Плитки делят всю ширину между собой: названиям остаётся больше места. */
+    private int tileW() {
+        int c = cols();
+        return (cw() - (c - 1) * TILE_GAP) / c;
     }
 
     private int rows() {
@@ -158,8 +168,7 @@ public class ShopApp implements OsApp {
     private int[] tilePos(int i) {
         int c = cols(), row = i / c - catScroll;
         if (row < 0 || row >= rows()) return null;
-        int gap = c > 1 ? (cw() - c * TILE_W) / (c - 1) : 0;
-        return new int[] {CX + (i % c) * (TILE_W + gap), TILE_Y + row * (TILE_H + 4)};
+        return new int[] {CX + (i % c) * (cw() + TILE_GAP) / c, TILE_Y + row * (TILE_H + 4)};
     }
 
     private static ItemStack stack(Catalog.Entry e) {
@@ -340,19 +349,20 @@ public class ShopApp implements OsApp {
         Ui.segmented(g, CX, 24, cw(), 14, filterLabels(), filter + 1, mx, my);
         int[] ids = shown();
         catScroll = Math.max(0, Math.min(catScroll, (ids.length + cols() - 1) / cols() - rows()));
+        int tw = tileW();
         for (int i = 0; i < ids.length; i++) {
             int[] tp = tilePos(i);
             if (tp == null) continue;
             int x = tp[0], y = tp[1];
             Catalog.Entry e = Catalog.get(ids[i]);
-            boolean over = in(x, y, TILE_W, TILE_H, mx, my);
+            boolean over = in(x, y, tw, TILE_H, mx, my);
             float hv = Anim.hover(x, y, 21, over);
-            rect(g, x, y, TILE_W, TILE_H, 3, Theme.mix(Theme.CARD, brand.color, 0.06F * hv));
-            outline(g, x, y, TILE_W, TILE_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
-            item(g, stack(e), x + TILE_W / 2 - 16, y + 5, 32);
-            textCentered(g, name(e), x + TILE_W / 2, y + 41, Theme.TEXT, false, TILE_W - 4);
+            rect(g, x, y, tw, TILE_H, 3, Theme.mix(Theme.CARD, brand.color, 0.06F * hv));
+            outline(g, x, y, tw, TILE_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
+            item(g, stack(e), x + tw / 2 - 16, y + 5, 32);
+            textCentered(g, name(e), x + tw / 2, y + 41, Theme.TEXT, false, tw - 1);
             int pw = Ui.priceWidth(e.price(), false);
-            Ui.price(g, e.price(), e.currency(), x + TILE_W / 2 - pw / 2, y + 52, Theme.TEXT2, false);
+            Ui.price(g, e.price(), e.currency(), x + tw / 2 - pw / 2, y + 52, Theme.TEXT2, false);
         }
     }
 
@@ -363,6 +373,7 @@ public class ShopApp implements OsApp {
             Catalog.Entry e = Catalog.get(line[0]);
             c[e.currency()] += e.price() * line[1];
         }
+        if (express && !cart.isEmpty()) c[Order.expressCurrency()] += Order.expressPrice();
         return c;
     }
 
@@ -401,12 +412,46 @@ public class ShopApp implements OsApp {
         return new int[] {CX + listW() / 2 - w / 2, 146, w, Ui.BTN_H};
     }
 
+    /** Где начинается выбор доставки: под суммой, сколько бы валют в ней ни было. */
+    private int dlvY() {
+        int rows = 0;
+        for (int v : cost()) if (v != 0) rows++;
+        return Dollars.on() ? 84 : Math.max(84, 48 + rows * 14);
+    }
+
+    private int sumH() {
+        return dlvY() + 78 - 24;
+    }
+
+    private int[] deliveryRect(int k) {
+        return new int[] {sumX() + 6, dlvY() + k * (DLV_H + 2), SUM_W - 12, DLV_H};
+    }
+
     private int[] checkoutRect() {
-        return new int[] {sumX() + 8, 24 + SUM_H - 21, SUM_W - 16, 13};
+        return new int[] {sumX() + 8, dlvY() + 57, SUM_W - 16, 13};
+    }
+
+    /** Обычная доставка или экспресс: через сколько выедет котик и какая надбавка. */
+    private void deliveryChoice(GuiGraphics g, int mx, int my) {
+        for (int k = 0; k < 2; k++) {
+            int[] r = deliveryRect(k);
+            boolean sel = express == (k == 1), over = in(r[0], r[1], r[2], r[3], mx, my);
+            rect(g, r[0], r[1], r[2], r[3], 2, sel ? Theme.alpha(brand.color, 0x1C) : over ? Theme.CONTROL2 : Theme.CONTROL);
+            if (sel) outline(g, r[0], r[1], r[2], r[3], 2, brand.color);
+            disc(g, r[0] + 5, r[1] + 6, 7, sel ? brand.color : Theme.TEXT3);
+            disc(g, r[0] + (sel ? 7 : 6), r[1] + (sel ? 8 : 7), sel ? 3 : 5, sel ? Theme.WHITE : Theme.CARD);
+            text(g, tr(k == 1 ? "os.retrotech.shop.express" : "os.retrotech.shop.regular"), r[0] + 16, r[1] + 2, Theme.TEXT, true, r[2] - 18);
+            int s = Order.seconds(shopIndex, cart.size(), k == 1);
+            int x = r[0] + 16 + text(g, String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60), r[0] + 16, r[1] + 11, Theme.TEXT2, false, 30);
+            if (k == 0) continue;
+            x += 5 + text(g, "+", x + 5, r[1] + 11, Theme.TEXT2, false, 8);
+            Ui.price(g, Order.expressPrice(), Order.expressCurrency(), x, r[1] + 11, Theme.TEXT2, false);
+        }
     }
 
     private void summary(GuiGraphics g, int mx, int my) {
-        Ui.group(g, sumX(), 24, SUM_W, SUM_H);
+        int msgY = dlvY() + 45, noteY = 24 + sumH() + 10;
+        Ui.group(g, sumX(), 24, SUM_W, sumH());
         text(g, tr("os.retrotech.shop.total"), sumX() + 8, 32, Theme.TEXT, true, SUM_W - 16);
         var player = Minecraft.getInstance().player;
         boolean creative = player != null && player.isCreative();
@@ -434,8 +479,9 @@ public class ShopApp implements OsApp {
             textRight(g, tr("os.retrotech.shop.have", have > 999 ? "999+" : have), sumX() + SUM_W - 8, y + 1, ok ? Theme.TEXT2 : Theme.BAD, false, 50);
         }
         if (cart.isEmpty()) text(g, "—", sumX() + 8, 46, Theme.TEXT3, false, 20);
-        if (creative) text(g, tr("os.retrotech.shop.free"), sumX() + 8, 24 + SUM_H - 34, Theme.OK, false, SUM_W - 16);
-        else if (!enough) text(g, tr("os.retrotech.shop.poor"), sumX() + 8, 24 + SUM_H - 34, Theme.BAD, false, SUM_W - 16);
+        else deliveryChoice(g, mx, my);
+        if (creative) text(g, tr("os.retrotech.shop.free"), sumX() + 8, msgY, Theme.OK, false, SUM_W - 16);
+        else if (!enough) text(g, tr("os.retrotech.shop.poor"), sumX() + 8, msgY, Theme.BAD, false, SUM_W - 16);
 
         int[] b = checkoutRect();
         boolean result = System.currentTimeMillis() < resultUntil;
@@ -446,22 +492,20 @@ public class ShopApp implements OsApp {
         String label = result ? tr(resultCode == 2 ? "os.retrotech.shop.busy" : "os.retrotech.shop.fail") : tr("os.retrotech.shop.checkout");
         textCentered(g, label, b[0] + b[2] / 2, b[1] + 3, result || live ? Theme.WHITE : Theme.TEXT3, true, b[2] - 6);
 
-        text(g, tr("os.retrotech.shop.note1"), sumX() + 2, 24 + SUM_H + 10, Theme.TEXT3, false, SUM_W + 8);
-        text(g, tr("os.retrotech.shop.note2"), sumX() + 2, 24 + SUM_H + 20, Theme.TEXT3, false, SUM_W + 8);
+        text(g, tr("os.retrotech.shop.note1"), sumX() + 2, noteY, Theme.TEXT3, false, SUM_W + 8);
+        text(g, tr("os.retrotech.shop.note2"), sumX() + 2, noteY + 10, Theme.TEXT3, false, SUM_W + 8);
     }
 
     // ------------------------------------------------------------------ input
     protected void add(int id) {
         os.click();
         Catalog.Entry e = Catalog.get(id);
-        os.notify(this, title(), tr("os.retrotech.shop.added", name(e) + (e.count() > 1 ? " ×" + e.count() : "")));
-        for (int[] line : cart) {
-            if (line[0] == id) {
-                line[1] = Math.min(Catalog.MAX_QTY, line[1] + 1);
-                return;
-            }
-        }
-        if (cart.size() < Catalog.MAX_LINES) cart.add(new int[] {id, 1});
+        int[] line = null;
+        for (int[] l : cart) if (l[0] == id) line = l;
+        boolean full = line != null ? line[1] >= Catalog.MAX_QTY : cart.size() >= Catalog.MAX_LINES;
+        if (!full && line != null) line[1]++;
+        else if (!full) cart.add(new int[] {id, 1});
+        os.notify(this, title(), full ? tr("os.retrotech.shop.full") : tr("os.retrotech.shop.added", name(e) + (e.count() > 1 ? " ×" + e.count() : "")));
     }
 
     protected void go(View v) {
@@ -500,11 +544,12 @@ public class ShopApp implements OsApp {
         int seg = Ui.segmentAt(CX, 24, cw(), 14, 5, mx, my);
         if (seg >= 0) { os.click(); filter = seg - 1; return true; }
         int[] ids = shown();
+        int tw = tileW();
         for (int i = 0; i < ids.length; i++) {
             int[] tp = tilePos(i);
             if (tp == null) continue;
             int x = tp[0], y = tp[1];
-            if (in(x, y, TILE_W, TILE_H, mx, my)) { add(ids[i]); return true; }
+            if (in(x, y, tw, TILE_H, mx, my)) { add(ids[i]); return true; }
         }
         return false;
     }
@@ -549,6 +594,14 @@ public class ShopApp implements OsApp {
                         return true;
                     }
                 }
+                for (int k = 0; k < 2 && !cart.isEmpty(); k++) {
+                    int[] r = deliveryRect(k);
+                    if (in(r[0], r[1], r[2], r[3], mx, my)) {
+                        os.click();
+                        if (System.currentTimeMillis() > waitingUntil) express = k == 1;    // пока заказ оформляется, выбор не меняется
+                        return true;
+                    }
+                }
                 int[] b = checkoutRect();
                 if (in(b[0], b[1], b[2], b[3], mx, my) && !cart.isEmpty() && System.currentTimeMillis() > waitingUntil) {
                     os.click();
@@ -558,7 +611,7 @@ public class ShopApp implements OsApp {
                         flat.add(line[1]);
                     }
                     waitingUntil = System.currentTimeMillis() + 3000;   // без ответа сервера кнопка оживёт сама
-                    PacketDistributor.sendToServer(new ModNetwork.Checkout(os.pos, flat));
+                    PacketDistributor.sendToServer(new ModNetwork.Checkout(os.pos, flat, express));
                     return true;
                 }
             }
@@ -580,7 +633,8 @@ public class ShopApp implements OsApp {
             cart.clear();
             selectedOrder = -1;        // покажем самый новый заказ
             view = View.ORDERS;
-            os.notify(this, tr("os.retrotech.order.placed"), tr("os.retrotech.order.placed2"));
+            os.notify(this, tr("os.retrotech.order.placed"), tr(express ? "os.retrotech.order.placed3" : "os.retrotech.order.placed2"));
+            express = false;
         } else {
             resultCode = code;
             resultUntil = System.currentTimeMillis() + 2500;

@@ -154,7 +154,7 @@
   "os.retrotech.item.stone_pickaxe": "Stone pick",
   "os.retrotech.item.iron_pickaxe": "Iron pick",
   "os.retrotech.item.diamond_pickaxe": "Dia. pick",
-  "os.retrotech.item.stone_sword": "Stone sword",
+  "os.retrotech.item.stone_sword": "St. sword",
   "os.retrotech.item.iron_sword": "Iron sword",
   "os.retrotech.item.diamond_sword": "Dia. sword",
   "os.retrotech.item.stone_axe": "Stone axe",
@@ -1662,5 +1662,9 @@
   "msg.retrotech.bank.old": "The bank now uses dollars. %s emeralds from your old account are in your inventory.",
   "os.retrotech.bank.week": "Spent",
   "os.retrotech.bank.atm": "Cash is at the ATM",
-  "hud.retrotech.camera.done": "Photo saved"
+  "hud.retrotech.camera.done": "Photo saved",
+  "os.retrotech.shop.regular": "Standard",
+  "os.retrotech.shop.express": "Express",
+  "os.retrotech.shop.full": "No more room in the cart",
+  "os.retrotech.order.placed3": "Express: the cat is getting ready"
 }

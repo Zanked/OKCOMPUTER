@@ -70,29 +70,35 @@ def soft(t, x, y, w, h, c, top=0.06, bot=-0.06, rim=True):
 # =====================================================================================================
 # part: (name, parent, (px, py, pz), (xr, yr, zr), [(net, x, y, z, w, h, d), ...])
 PARTS = [
-    ("scooter", "root", (0, 0, 0), (0, 0, 0), [("deck", -4, -7, -12, 8, 2, 24), ("fender", -3, -8, 8, 6, 1, 5)]),
-    ("wheel_f", "scooter", (0, -3.5, -10), (0, 0, 0), [("wheel", -1, -3.5, -3.5, 2, 7, 7)]),
-    ("wheel_b", "scooter", (0, -3.5, 10), (0, 0, 0), [("wheel", -1, -3.5, -3.5, 2, 7, 7)]),
-    ("stem", "scooter", (0, -7, -11), (-0.2, 0, 0), [("stem", -1, -15, -1, 2, 15, 2)]),
-    ("bar", "stem", (0, -15, 0), (0.2, 0, 0), [("bar", -7, -1, -1, 14, 2, 2), ("grip", -10, -1.5, -1.5, 3, 3, 3), ("grip", 7, -1.5, -1.5, 3, 3, 3)]),
-    ("rider", "root", (0, -7, 2), (0, 0, 0), []),
+    ("scooter", "root", (0, 0, 0), (0, 0, 0), [
+        ("deck", -3.5, -5, -7, 7, 2, 14), ("neck", -1.5, -7.5, -7.9, 3, 3, 2), ("crown", -2, -9.5, -13, 4, 2, 7),
+        ("fork", 1.25, -7.5, -12.5, 1, 5, 2), ("fork", -2.25, -7.5, -12.5, 1, 5, 2),
+        ("stay", 1.25, -4.6, 6, 1, 2, 7), ("stay", -2.25, -4.6, 6, 1, 2, 7),
+        ("bracket", -1.5, -8.4, 6.2, 3, 4, 1), ("fender", -1.5, -8.4, 7, 3, 1, 6)]),
+    ("wheel_f", "scooter", (0, -3.5, -11.5), (0, 0, 0), []),
+    ("wheel_b", "scooter", (0, -3.5, 11.5), (0, 0, 0), []),
+    ("stem", "scooter", (0, -9.4, -10), (-0.2, 0, 0), [("stem", -1, -11, -1, 2, 11, 2)]),
+    ("bar", "stem", (0, -11, 0), (0.2, 0, 0), [("bar", -5, -1, -1, 10, 2, 2), ("grip", -8, -1.5, -1.5, 3, 3, 3), ("grip", 5, -1.5, -1.5, 3, 3, 3)]),
+    ("rider", "root", (0, -5, 2), (0, 0, 0), []),
     ("leg_l", "rider", (2, -6, 0), (0, 0, 0), [("leg", -1.5, 0, -1.5, 3, 6, 3)]),
     ("leg_r", "rider", (-2, -6, 0), (0, 0, 0), [("leg", -1.5, 0, -1.5, 3, 6, 3)]),
     ("body", "rider", (0, -6, 0), (0, 0, 0), [("body", -4.5, -10, -3, 9, 10, 7)]),
     ("head", "body", (0, -10, -0.5), (0, 0, 0), [("head", -6, -10, -5.5, 12, 10, 10), ("snout", -3, -4, -6.5, 6, 3, 1)]),
-    ("ear_l", "head", (4, -10, -1), (0, 0, 0.22), [("ear", -2.5, -4, -1, 5, 4, 2)]),
-    ("ear_r", "head", (-4, -10, -1), (0, 0, -0.22), [("ear", -2.5, -4, -1, 5, 4, 2)]),
-    ("cap", "head", (0, -10, 0), (0, 0, 0), [("cap", -3.5, -2, -4.5, 7, 2, 8), ("brim", -3.5, -1, -7.5, 7, 1, 3)]),
+    ("ear_l", "head", (4.1, -10, -1), (0, 0, 0.2), []),
+    ("ear_r", "head", (-4.1, -10, -1), (0, 0, -0.2), []),
+    ("cap", "head", (0, -10, 0), (0, 0, 0), [("cap", -3, -2, -4.5, 6, 2, 8), ("brim", -3, -1, -7.5, 6, 1, 3)]),
     ("lids", "head", (0, 0, 0), (0, 0, 0), [("lid", -4, -7, -6.5, 2, 3, 1), ("lid", 2, -7, -6.5, 2, 3, 1)]),
     ("arm_l", "body", (4.5, -9, -1), (0, 0, 0), [("arm", -1, 0, -1.5, 3, 8, 3)]),
     ("arm_r", "body", (-4.5, -9, -1), (0, 0, 0), [("arm", -2, 0, -1.5, 3, 8, 3)]),
     ("bag", "body", (0, -9, 3), (0, 0, 0), [("bag", -4, -1, 0, 8, 7, 5)]),
-    ("tail", "body", (0, -1, 3.5), (-0.35, 0, 0), [("tail", -1, -1, 0, 2, 2, 7)]),
-    ("tail_tip", "tail", (0, 0, 7), (-1.0, 0, 0), [("tail_tip", -1, -1, 0, 2, 2, 5)]),
+    ("tail", "body", (0, -1, 3.5), (0.18, 0, 0), [("tail", -1, -1, 0, 2, 2, 7)]),
+    ("tail_tip", "tail", (0, 0, 7), (1.1, 0, 0), [("tail_tip", -1, -1, 0, 2, 2, 5)]),
     ("parcel", "rider", (0, -11, -8), (0, 0, 0), [("parcel", -4, -4, -4, 8, 7, 8)]),
 ]
 
-nets = {}
+# Колёса и ушки — не коробки, а настоящие восьмигранники и клинья: место на листе своё, грани считает CourierMesh.
+SHAPES = {"wheel": (2, 7, 7), "ear": (5, 5, 2)}
+nets = dict(SHAPES)
 for _, _, _, _, cubes in PARTS:
     for (n, x, y, z, w, h, d) in cubes: nets[n] = (w, h, d)
 
@@ -158,17 +164,9 @@ def paint_courier(shop, fur):
     # ---- ears: triangles with pink inside (transparent corners)
     for f, (x, y, w, h) in faces("ear").items():
         soft(t, x, y, w, h, F, 0.08, -0.02, rim=False)
-        if f in ("front", "back"):
-            for i in (0, 1, 3, 4): t.clear(x + i, y)
-            for i in (0, 4): t.clear(x + i, y + 1)
-            if f == "front":
-                t.p(x + 2, y + 1, PINK); t.p(x + 1, y + 2, PINK); t.p(x + 2, y + 2, PINK); t.p(x + 3, y + 2, PINK)
-                t.p(x + 2, y + 3, mix(PINK, F, 0.3))
-        if f in ("left", "right"):
-            for i in range(w): t.clear(x + i, y); t.clear(x + i, y + 1)
-        if f == "top":
-            for j in range(h):
-                for i in (0, 1, 3, 4): t.clear(x + i, y + j)
+        if f == "front":
+            for (i, j) in ((2, 1), (3, 1), (2, 2), (3, 2), (1, 3), (2, 3), (3, 3)): t.p(x + i, y + j, PINK)
+            for i in (1, 2, 3): t.p(x + i, y + 4, mix(PINK, F, 0.35))
     # ---- eyelids (only shown while blinking): fur with a closed-eye line
     for f, (x, y, w, h) in faces("lid").items():
         soft(t, x, y, w, h, F, 0.04, -0.04, rim=False)
@@ -177,9 +175,8 @@ def paint_courier(shop, fur):
     # ---- cap: shop colour, white button, darker brim
     paint_all(t, "cap", S, top=0.1, bot=-0.08)
     x, y, w, h = faces("cap")["top"]
-    t.p(x + 3, y + 3, (255, 255, 255)); t.p(x + 3, y + 4, (255, 255, 255))
+    t.p(x + 2, y + 3, (255, 255, 255)); t.p(x + 3, y + 3, (255, 255, 255))
     x, y, w, h = faces("cap")["front"]
-    t.p(x + 3, y + 1, (255, 255, 255))
     paint_all(t, "brim", tone(S, 0.86), rim=False)
     # ---- body: fur, cream belly, shop-coloured neckerchief
     for f, (x, y, w, h) in faces("body").items():
@@ -232,24 +229,24 @@ def paint_courier(shop, fur):
         if f == "top":
             for j in range(1, h - 1):
                 for i in range(1, w - 1): t.p(x + i, y + j, (70, 70, 80) if (i * 7 + j * 3) % 11 else (98, 98, 110))
-        if f == "front": t.p(x + 3, y, (255, 236, 150)); t.p(x + 4, y, (255, 236, 150))               # headlight
-    paint_all(t, "fender", tone(S, 0.92), rim=False)
-    for n in ("stem", "bar"): paint_all(t, n, (206, 210, 220), top=0.08, bot=-0.12, rim=False)
+    for n in ("fender", "bracket"): paint_all(t, n, tone(S, 0.92), rim=False)
+    paint_all(t, "neck", S, top=0.04, bot=-0.1, rim=False); paint_all(t, "crown", S, top=0.1, bot=-0.06, rim=False)
+    x, y, w, h = faces("crown")["front"]                                                            # headlight
+    for j in range(h):
+        for i in (1, 2): t.p(x + i, y + j, (255, 240, 170) if j == 0 else (246, 206, 110))
+    for n in ("stem", "bar", "fork", "stay"): paint_all(t, n, (206, 210, 220), top=0.08, bot=-0.12, rim=False)
     paint_all(t, "grip", (64, 64, 74), top=0.1, bot=-0.1, rim=False)
     for f, (x, y, w, h) in faces("wheel").items():
-        if f in ("left", "right"):
-            m = [[True] * 7 for _ in range(7)]
-            for j, cut in enumerate((2, 1, 0, 0)):
-                for i in range(cut):
-                    for (yy, xx) in ((j, i), (j, 6 - i), (6 - j, i), (6 - j, 6 - i)): m[yy][xx] = False
+        if f in ("left", "right"):                                                                 # tyre, rim, spokes, hub
             for j in range(7):
                 for i in range(7):
-                    if not m[j][i]: t.clear(x + i, y + j); continue
-                    r = math.hypot(i - 3, j - 3)
-                    t.p(x + i, y + j, (58, 58, 66) if r > 1.6 else (222, 224, 232))
-            t.p(x + 3, y + 3, S); t.p(x + 2, y + 1, (88, 88, 98))
+                    a, b = abs(i - 3), abs(j - 3)
+                    c = (60, 60, 68) if max(a, b) == 3 or a + b >= 4 else (226, 228, 236) if a == 0 or b == 0 else (168, 172, 184)
+                    t.p(x + i, y + j, c)
+            t.p(x + 3, y + 3, S); t.p(x + 2, y, (92, 92, 104)); t.p(x + 3, y, (92, 92, 104))
         else:
-            soft(t, x, y, w, h, (58, 58, 66), 0.1, -0.1, rim=False)
+            for j in range(h):
+                for i in range(w): t.p(x + i, y + j, (70, 70, 80) if (i + j) % 3 == 0 else (56, 56, 64))
     # ---- held parcel (same kraft box as the block, shop-coloured tape)
     for f, (x, y, w, h) in faces("parcel").items():
         soft(t, x, y, w, h, KRAFT, 0.08, -0.08)
@@ -277,7 +274,42 @@ for (name, parent, (px, py, pz), (xr, yr, zr), cubes) in PARTS:
         f".texOffs({UV[n][0]}, {UV[n][1]}).addBox({jf(x)}, {jf(y)}, {jf(z)}, {jf(w)}, {jf(h)}, {jf(d)})" for (n, x, y, z, w, h, d) in cubes)
     pose = f"PartPose.offsetAndRotation({jf(px)}, {jf(py)}, {jf(pz)}, {jf(xr)}, {jf(yr)}, {jf(zr)})"
     lines.append(f"        PartDefinition {name} = {parent}.addOrReplaceChild(\"{name}\", {cb}, {pose});")
-lines += ["        return LayerDefinition.create(mesh, 128, 128);", "    }", "}", ""]
+lines += ["        return LayerDefinition.create(mesh, 128, 128);", "    }"]
+
+# ---- wheels and ears: quads of 4 x (x, y, z, u, v) in units / texels, counter-clockwise from outside
+def wheel_quads():
+    k = 3.5 * math.tan(math.pi / 8); o = [(-k, -3.5), (k, -3.5), (3.5, -k), (3.5, k), (k, 3.5), (-k, 3.5), (-3.5, k), (-3.5, -k)]   # (z, y)
+    q = []
+    for face_, X, s_ in (("left", 1, 1), ("right", -1, -1)):
+        u, v, w, h = faces("wheel")[face_]
+        P = [(X, y, z, u + 3.5 + z * s_, v + 3.5 + y) for (z, y) in o]
+        for (a, b, c, d) in ((0, 1, 2, 3), (0, 3, 4, 7), (4, 5, 6, 7)): q.append([P[a], P[b], P[c], P[d]])
+    u, v, w, h = faces("wheel")["front"]
+    for i in range(8):
+        (z0, y0), (z1, y1) = o[i], o[(i + 1) % 8]; a, b = v + (i % 2) * 3, v + (i % 2) * 3 + 3
+        q.append([(-1, y0, z0, u, a), (1, y0, z0, u + 2, a), (1, y1, z1, u + 2, b), (-1, y1, z1, u, b)])
+    return q, (0, 0, 0)
+def ear_quads(m):
+    o = [(-2.2, 0.4), (2.3, 0.4), (1.5, -4.6), (0.4, -4.6)]; o = [(x * m, y) for x, y in o]
+    fu, fv, fw, fh = faces("ear")["front"]; bu, bv, _, _ = faces("ear")["back"]; su, sv, _, _ = faces("ear")["left"]; tu, tv, _, _ = faces("ear")["top"]
+    U = lambda x: 2.5 + x * m; V_ = lambda y: max(0.0, min(5.0, 4.8 + y))
+    q = [[(x, y, -1, fu + U(x), fv + V_(y)) for x, y in o], [(x, y, 1, bu + U(x), bv + V_(y)) for x, y in o]]
+    for i in (1, 2, 3):
+        (x0, y0), (x1, y1) = o[i], o[(i + 1) % 4]; top = i == 2; a, b = (tu, tv) if top else (su, sv)
+        q.append([(x0, y0, -1, a, b + (0 if top else V_(y0))), (x0, y0, 1, a + 2, b + (0 if top else V_(y0))), (x1, y1, 1, a + 2, b + (1 if top else V_(y1))), (x1, y1, -1, a, b + (1 if top else V_(y1)))])
+    return q, (0.6 * m, -2, 0)
+def outward(q, c):
+    """порядок вершин — против часовой, если смотреть снаружи"""
+    for p in q:
+        e1 = [p[1][k] - p[0][k] for k in range(3)]; e2 = [p[2][k] - p[0][k] for k in range(3)]
+        n = (e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0])
+        m = [sum(v[k] for v in p) / 4 - c[k] for k in range(3)]
+        yield p if sum(a * b for a, b in zip(n, m)) > 0 else p[::-1]
+POLY = {"WHEEL": list(outward(*wheel_quads())), "EAR_L": list(outward(*ear_quads(1))), "EAR_R": list(outward(*ear_quads(-1)))}
+lines += ["", "    /** Колесо и ушки: по 4 вершины на грань, вершина — x, y, z и место на листе в точках. */"]
+for n, q in POLY.items():
+    lines.append(f"    public static final float[] {n} = {{" + ", ".join(f"{round(c, 3):g}F" for p in q for v in p for c in v) + "};")
+lines += ["}", ""]
 open(f"{JAVA}/CourierMesh.java", "w").write("\n".join(lines))
 
 
@@ -391,6 +423,6 @@ for lang, idx in (("ru_ru", 0), ("en_us", 1)):
     p = f"{A}/lang/{lang}.json"
     d = json.load(open(p, encoding="utf-8"))
     for k, v in LANG.items(): d[k] = v[idx]
-    json.dump(d, open(p, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    open(p, "w", encoding="utf-8").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 
 print("courier textures", len(SHOPS) * len(FURS), "| nets", len(nets), "| parcel boxes", len(SHOPS))

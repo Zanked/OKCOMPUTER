@@ -49,6 +49,7 @@ public class CourierCat extends PathfinderMob {
 
     private int orderId = -1;
     private UUID owner;
+    private boolean express;
     private int life, hold, leave, stuck;
     private double lastDist = Double.MAX_VALUE, startDist = 1;
     private Vec3 away;
@@ -117,6 +118,7 @@ public class CourierCat extends PathfinderMob {
         if (cat == null) return null;
         cat.orderId = order.id;
         cat.owner = order.owner;
+        cat.express = order.express;
         cat.entityData.set(LOOK, order.shop | order.fur << 2);
         cat.entityData.set(TIPPED, order.tip >= 0);
         cat.setCustomName(Deliveries.courierName(order).copy().withStyle(order.shop == Order.TOOLS ? ChatFormatting.DARK_AQUA : order.shop == Order.GAMES ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.RED));
@@ -193,7 +195,7 @@ public class CourierCat extends PathfinderMob {
                 deliveries.onArrived(level.getServer(), orderId);
                 return;
             }
-            if (tickCount % 10 == 0) getNavigation().moveTo(player, 1.35);
+            if (tickCount % 10 == 0) getNavigation().moveTo(player, express ? 1.8 : 1.35);
             if (tickCount % 40 == 0) {   // застрял: за 8 секунд не стал ближе
                 stuck = d > lastDist - 0.75 ? stuck + 1 : 0;
                 lastDist = d;

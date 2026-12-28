@@ -117,7 +117,7 @@ public final class Deliveries extends SavedData {
 
     // ------------------------------------------------------------------ actions from the player
     /** Новый заказ (оплата уже списана). */
-    public Order place(ServerPlayer p, List<int[]> lines, int[] paid, BlockPos computer) {
+    public Order place(ServerPlayer p, List<int[]> lines, int[] paid, BlockPos computer, boolean express) {
         Order o = new Order();
         o.id = nextId++;
         o.owner = p.getUUID();
@@ -129,8 +129,8 @@ public final class Deliveries extends SavedData {
         o.computer = computer.immutable();
         long now = p.server.overworld().getGameTime();
         o.createdAt = now;
-        int seconds = o.shop == Order.FOOD ? 25 + 4 * lines.size() : o.shop == Order.GAMES ? 15 + 3 * lines.size() : 40 + 5 * lines.size();
-        o.readyAt = now + 20L * Math.min(90, seconds);
+        o.express = express;
+        o.readyAt = now + 20L * Order.seconds(o.shop, lines.size(), express);
         o.fur = p.getRandom().nextInt(Order.FURS);
         o.name = p.getRandom().nextInt(Order.NAMES);
         orders.put(o.id, o);
@@ -364,7 +364,7 @@ public final class Deliveries extends SavedData {
             }
             int left = o.status == Order.PREPARING ? (int) Math.max(0, (o.readyAt - now + 19) / 20) : 0;
             int total = (int) Math.max(1, (o.readyAt - o.createdAt) / 20);
-            views.add(new ModNetwork.OrderView(o.id, o.shop, o.status, left, total, o.progress, o.fur, o.name, o.tip, o.rating, flat));
+            views.add(new ModNetwork.OrderView(o.id, o.shop, o.status, left, total, o.progress, o.fur, o.name, o.tip, o.rating, o.express, flat));
         }
         PacketDistributor.sendToPlayer(p, new ModNetwork.OrdersSync(views));
     }

@@ -1,5 +1,6 @@
 package com.retrotech.delivery;
 
+import com.retrotech.money.Dollars;
 import com.retrotech.shop.Catalog;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,6 +19,9 @@ public final class Order {
     public static final int FOOD = 0, TOOLS = 1, GAMES = 2, SHOPS = 3;
     public static final int FURS = 4, NAMES = 8;
 
+    /** Надбавка за экспресс: в центах, а без мода на деньги — один изумруд. */
+    private static final int EXPRESS_CENTS = 499, EXPRESS_EMERALDS = 1;
+
     public int id;
     public UUID owner;
     public String ownerName = "";
@@ -33,6 +37,8 @@ public final class Order {
     /** Чаевые: индекс валюты или -1. */
     public int tip = -1;
     public int rating;
+    /** Экспресс: заказ собирают вне очереди, и котик едет быстрее. */
+    public boolean express;
     public UUID courier;
     public float progress;
     /** Посылка от игрока («Чирик»): предметы, отправитель и сообщение в беседе. Пусто — обычный заказ из магазина. */
@@ -41,6 +47,21 @@ public final class Order {
     public String senderName = "";
     public int chatConv = -1;
     public long chatMsg;
+
+    /** Сколько стоит экспресс в валюте {@link #expressCurrency()}. */
+    public static int expressPrice() {
+        return Dollars.on() ? EXPRESS_CENTS : EXPRESS_EMERALDS;
+    }
+
+    public static int expressCurrency() {
+        return Dollars.on() ? Catalog.DOLLARS : Catalog.EMERALD;
+    }
+
+    /** Сколько секунд собирают заказ из lines разных товаров. */
+    public static int seconds(int shop, int lines, boolean express) {
+        if (express) return Math.min(12, 7 + lines);
+        return Math.min(90, shop == FOOD ? 25 + 4 * lines : shop == GAMES ? 15 + 3 * lines : 40 + 5 * lines);
+    }
 
     public boolean isGift() {
         return sender != null;
@@ -83,6 +104,7 @@ public final class Order {
         t.putInt("Name", name);
         t.putInt("Tip", tip);
         t.putInt("Rating", rating);
+        if (express) t.putBoolean("Express", true);
         return t;
     }
 
@@ -118,6 +140,7 @@ public final class Order {
         o.name = t.getInt("Name");
         o.tip = t.contains("Tip") ? t.getInt("Tip") : -1;
         o.rating = t.getInt("Rating");
+        o.express = t.getBoolean("Express");
         return o;
     }
 }

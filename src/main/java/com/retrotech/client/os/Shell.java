@@ -249,8 +249,9 @@ final class Shell {
     }
 
     private void menuBar(GuiGraphics g, int mx, int my) {
-        if (Glass.ON) Glass.frost(g, 0, 0, W, MENU_H, new int[0], ALL);
-        else fill(g, 0, 0, W, MENU_H, Theme.MENUBAR);
+        // вместе с линией под строкой: иначе под развёрнутым окном сквозь неё светится полоска обоев
+        if (Glass.ON) Glass.frost(g, 0, 0, W, MENU_H + 1, new int[0], ALL);
+        else fill(g, 0, 0, W, MENU_H + 1, Theme.MENUBAR);
         fill(g, 0, MENU_H, W, 1, Theme.dark ? 0x66000000 : 0x14000000);
         int fg = Theme.MENUTEXT;
         boolean overLogo = in(2, 0, 19, MENU_H, mx, my);

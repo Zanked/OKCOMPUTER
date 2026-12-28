@@ -126,6 +126,7 @@ final class Windows {
             w = new Win(app, index);
             int[] r = defaultRect(app, index);
             set(w, r);
+            r = w.rect();
             stack.add(w);
             start(w, OPEN, scaled(r, 0.9F), r);
             app.opened();
@@ -465,6 +466,7 @@ final class Windows {
                 }
                 w.x = Mth.clamp(x - grabX, 0, OsDraw.W - w.w);
                 w.y = Mth.clamp(y - grabY, MAX_Y, OsDraw.H - w.h);
+                if (w.y <= MAX_Y + 2) w.y = MAX_Y;
                 // как в Windows: к левому/правому краю — половина экрана, к строке меню — весь экран
                 int was = snap;
                 snap = x <= 2 ? 1 : x >= OsDraw.W - 3 ? 2 : y <= Shell.MENU_H ? 3 : 0;

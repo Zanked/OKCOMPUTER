@@ -76,6 +76,8 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         hinged(m.part("trunk"), Axis.XP, 56 * t, pose, vc, light, in, false);
         // ---- руль и приборы
         if (room) {
+            pose.pushPose();
+            pose.translate(0, -2.4F * U, 0);                                 // руль чуть ниже: приборы видно целиком
             draw(m.part("column"), pose, vc, light, in, false, true, true);
             Mesh.Part w = m.part("wheel_s");
             pose.pushPose();
@@ -83,6 +85,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             pose.mulPose(Axis.XP.rotationDegrees(22));
             pose.mulPose(Axis.ZP.rotationDegrees(-turn * 3.2F));
             draw(w, pose, vc, in, in, false, true, true);
+            pose.popPose();
             pose.popPose();
             if (near) {
                 needle(m.part("needle"), Mth.lerp(pt, e.needleO, e.needle), pose, vc, in);

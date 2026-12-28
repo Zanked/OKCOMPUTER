@@ -34,7 +34,7 @@
   "gui.garage.talk0": "Нет",
   "gui.garage.talk1": "Иногда",
   "gui.garage.talk2": "Часто",
-  "gui.garage.everyone": "Радио слышат все рядом с машиной",
+  "gui.garage.everyone": "Слышно всем рядом с машиной",
   "gui.garage.songs": "Песни: %s",
   "gui.garage.scan": "Смотрим папку...",
   "gui.garage.empty": "Тут пока пусто",

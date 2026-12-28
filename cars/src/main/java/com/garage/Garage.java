@@ -34,7 +34,7 @@ public final class Garage {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
 
     public static final DeferredHolder<EntityType<?>, EntityType<CarEntity>> SHMEL = ENTITIES.register("shmel", () -> EntityType.Builder.<CarEntity>of(CarEntity::new, MobCategory.MISC)
-            .sized(2.3F, 1.7F).eyeHeight(1.3F).clientTrackingRange(10).updateInterval(2).setShouldReceiveVelocityUpdates(false).build(ID + ":shmel"));
+            .fireImmune().sized(2.3F, 1.7F).eyeHeight(1.3F).clientTrackingRange(10).updateInterval(2).setShouldReceiveVelocityUpdates(false).build(ID + ":shmel"));
     public static final DeferredItem<Item> SHMEL_ITEM = ITEMS.register("shmel", () -> new CarItem(new Item.Properties().stacksTo(1)));
     public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS));
 

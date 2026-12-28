@@ -167,6 +167,16 @@ public class ShotsMod {
         for (int i = 0; i < 6; i++) wait(0.6, () -> { log("steps"); shot("steps"); });
         step("stop", () -> { mc.options.keyUp.setDown(false); mc.options.keyJump.setDown(true); });
         wait(1.5, () -> { mc.options.keyJump.setDown(false); log("stopped"); });
+        // одиночный блок посередине дороги и поле с травой
+        server("lone", (lv, p) -> { lv.setBlock(s.o.offset(-5, 0, 60), Blocks.CHEST.defaultBlockState(), 2); s.fill(-11, -1, 70, -2, -1, 78, Blocks.SAND); lv.setBlock(s.o.offset(-5, 0, 72), Blocks.SHORT_GRASS.defaultBlockState(), 2); });
+        put("lone block", -4.5, 0, 50, 0);
+        step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
+        for (int i = 0; i < 7; i++) wait(0.35, () -> { log("lone"); shot("lone"); });
+        step("off", () -> { mc.options.keyUp.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        // правая дверь — место рядом с водителем
+        server("right", (lv, p) -> { p.stopRiding(); at(p, -2.8, 0, -0.4, -1, 1.0, -0.2); });
+        wait(1.2, () -> KeyMapping.click(mc.options.keyUse.getKey()));
+        wait(1.2, () -> { shot("passenger"); LOG.info("SHOTS passenger: left {} driver {}", mine().left(mc.player), mine().driver()); if (mc.player.getVehicle() != mine() || mine().left(mc.player)) LOG.error("SHOTS FAILED right door did not give the right seat"); });
         // стена
         server("wall", (lv, p) -> s.fill(-12, 0, 120, 12, 4, 121, Blocks.BRICKS));
         put("to the wall", -5, 0, 95, 0);
@@ -194,10 +204,14 @@ public class ShotsMod {
         step("gas", () -> mc.options.keyUp.setDown(true));
         for (int i = 0; i < 6; i++) wait(0.6, () -> { log("pig"); shot("pig"); });
         step("off", () -> { mc.options.keyUp.setDown(false); double z = mine().getZ() - s.o.getZ(); LOG.info("SHOTS pig health {} at {}", pig[0].getHealth(), pig[0].position()); if (z > 58) LOG.error("SHOTS FAILED went through the car {}", z); });
+        step("radio on", () -> key(Net.POWER, 1, ""));
+        until("song", () -> deckKind() == 2 && sounding(), 25, () -> {});
         // выход
         server("exit", (lv, p) -> p.stopRiding());
         wait(0.5, () -> { shot("got_out"); LOG.info("SHOTS out: {} car {}", mc.player.position(), mine().position()); if (CarSolid.local(mine(), mc.player.position()).horizontalDistance() < 1.3) LOG.error("SHOTS FAILED got out inside the car"); });
         wait(1.2, () -> { if (mine().flag(CarEntity.DOOR_L)) LOG.error("SHOTS FAILED the door stayed open"); deck("outside"); });
+        server("block", (lv, p) -> { car.door(CarEntity.DOOR_L, true); });
+        wait(2, () -> { deck("door open"); shot("left_open"); });
         // насквозь не пройти, на крыше стоять можно
         for (double z : new double[]{1.6, 0, -2}) {
             server("push", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, 3.0, 0, z, 0, 1, z); });
@@ -232,23 +246,34 @@ public class ShotsMod {
         until("in", () -> mc.level != null && mc.player != null && mc.screen == null, 400, () -> {});
         until("car", () -> any() != null && mc.level.players().size() == 2, 300, () -> {});
         wait(4, () -> { mc.options.hideGui = false; LOG.info("SHOTS {} sees the car", mc.getUser().getName()); });
+        Runnable sit = () -> mc.player.connection.send(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(any(), false, InteractionHand.MAIN_HAND));
         if (murzik) {
-            step("sit", () -> mc.player.connection.send(net.minecraft.network.protocol.game.ServerboundInteractPacket.createInteractionPacket(any(), false, InteractionHand.MAIN_HAND)));
+            step("sit", sit);
             until("riding", () -> mc.player.getVehicle() != null, 20, () -> LOG.info("SHOTS Murzik sits"));
-            wait(1, () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Key(any().getId(), Net.POWER, 1, "")));
+            wait(3, () -> key(Net.POWER, 1, ""));
             until("song", () -> deckKind() == 2, 40, () -> deck("Murzik song"));
-            wait(12, () -> { deck("Murzik song"); shot("murzik"); });
-            step("drive", () -> mc.options.keyUp.setDown(true));
+            until("Barsik in", () -> any().getPassengers().size() == 2, 90, () -> LOG.info("SHOTS Barsik got in, driver {}", any().driver()));
+            wait(1.5, () -> { mc.player.setYRot(mc.player.getYRot() + 75); shot("murzik_sees_barsik"); });
+            wait(6, () -> mc.options.keyUp.setDown(true));
             wait(3, () -> { log("Murzik"); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); });
             wait(1.5, () -> { mc.options.keyDown.setDown(false); log("Murzik"); });
-            step("next", () -> net.neoforged.neoforge.network.PacketDistributor.sendToServer(new Net.Key(any().getId(), Net.NEXT, 0, "")));
+            step("next", () -> key(Net.NEXT, 0, ""));
             wait(10, () -> deck("Murzik second song"));
+            wait(8, () -> {});
         } else {
+            until("driver", () -> any().driver() != null, 60, () -> {});
+            wait(1.5, () -> shot("driver"));
             until("song", () -> deckKind() == 2, 80, () -> deck("Barsik song starts"));
             until("sound", () -> sounding(), 30, () -> deck("Barsik HEARS the song he does not have"));
-            wait(3, () -> { deck("Barsik song"); shot("barsik"); });
-            for (int i = 0; i < 24; i++) wait(0.5, () -> log("Barsik sees"));
-            wait(6, () -> { deck("Barsik second song"); shot("barsik2"); });
+            wait(4, () -> deck("Barsik song"));
+            step("sit", sit);
+            until("riding", () -> mc.player.getVehicle() != null, 20, () -> LOG.info("SHOTS Barsik sits, left {}", any().left(mc.player)));
+            wait(1.5, () -> { mc.player.setYRot(mc.player.getYRot() - 70); });
+            wait(0.5, () -> { shot("barsik_sees_murzik"); deck("Barsik inside"); });
+            for (int i = 0; i < 24; i++) wait(0.5, () -> log("Barsik rides"));
+            wait(6, () -> deck("Barsik second song"));
+            step("out", () -> mc.options.keyShift.setDown(true));
+            wait(0.6, () -> { mc.options.keyShift.setDown(false); LOG.info("SHOTS Barsik out {} driver still {}", mc.player.getVehicle(), any().driver()); shot("barsik_out"); });
         }
         end();
     }

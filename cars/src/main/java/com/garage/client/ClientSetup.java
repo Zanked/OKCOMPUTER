@@ -17,6 +17,7 @@ import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -75,6 +76,13 @@ public final class ClientSetup {
         @SubscribeEvent
         public static void distance(CalculateDetachedCameraDistanceEvent e) {
             if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof CarEntity) e.setDistance(Math.max(e.getDistance(), 6.5F));
+        }
+
+        /** За рулём рука не закрывает приборы. */
+        @SubscribeEvent
+        public static void hand(RenderHandEvent e) {
+            CarEntity c = car();
+            if (c != null && (c.driver() == Minecraft.getInstance().player || e.getItemStack().isEmpty())) e.setCanceled(true);
         }
 
         @SubscribeEvent

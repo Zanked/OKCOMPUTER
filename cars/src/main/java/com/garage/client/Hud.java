@@ -14,7 +14,16 @@ final class Hud {
     private static long sat;
 
     static void tick(CarEntity c) {
-        if (c != last) sat = Util.getMillis();
+        if (c != last) {
+            sat = Util.getMillis();
+            Minecraft mc = Minecraft.getInstance();
+            if (c != null && mc.player != null) {                            // сел — смотрит вперёд
+                mc.player.setYRot(c.getYRot());
+                mc.player.yRotO = mc.player.getYRot();
+                mc.player.setXRot(8);
+                mc.player.xRotO = 8;
+            }
+        }
         last = c;
     }
 
@@ -27,16 +36,18 @@ final class Hud {
         if (c.driver() == mc.player) speed(g, c, pt, w - 74, h - 34);
         float a = fade(t - sat, 9000);
         if (a > 0.03F && mc.screen == null) {
-            String[] k = {name(ClientSetup.RADIO), Ui.tr("hud.garage.radio"), name(ClientSetup.HORN), Ui.tr("hud.garage.horn"), name(ClientSetup.LIGHTS), Ui.tr("hud.garage.lights"),
-                    name(mc.options.keyJump), Ui.tr("hud.garage.hand"), name(mc.options.keyShift), Ui.tr("hud.garage.exit")};
-            int sum = 6, from = c.driver() == mc.player ? 0 : 0;
-            for (int i = from; i < k.length; i += 2) sum += Ui.font().width(k[i]) + 7 + 4 + Ui.font().width(k[i + 1]) + 10;
+            String radio = name(ClientSetup.RADIO), exit = name(mc.options.keyShift), horn = name(ClientSetup.HORN);
+            String[] k = c.driver() == mc.player
+                    ? new String[]{radio, Ui.tr("hud.garage.radio"), horn, Ui.tr("hud.garage.horn"), name(ClientSetup.LIGHTS), Ui.tr("hud.garage.lights"), name(mc.options.keyJump), Ui.tr("hud.garage.hand"), exit, Ui.tr("hud.garage.exit")}
+                    : new String[]{radio, Ui.tr("hud.garage.radio"), horn, Ui.tr("hud.garage.horn"), exit, Ui.tr("hud.garage.exit")};
+            int sum = 6;
+            for (int i = 0; i < k.length; i += 2) sum += Ui.font().width(k[i]) + 7 + 4 + Ui.font().width(k[i + 1]) + 10;
             float s = Math.min(1, (w - 8) / (float) sum);
             g.pose().pushPose();
-            g.pose().translate((w - sum * s) / 2, h - 76, 0);
+            g.pose().translate((w - sum * s) / 2, h - 98, 0);
             g.pose().scale(s, s, 1);
             Ui.rr(g, 0, 0, sum - 4, 18, 5, Ui.alpha(Ui.POPOVER, a));
-            for (int i = from, x = 6; i < k.length; i += 2) {
+            for (int i = 0, x = 6; i < k.length; i += 2) {
                 int kw = Ui.font().width(k[i]) + 7;
                 Ui.rr(g, x, 3, kw, 12, 3, Ui.alpha(Ui.DARK, a));
                 g.drawString(Ui.font(), k[i], x + 4, 5, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), false);

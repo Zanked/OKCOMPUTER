@@ -43,6 +43,8 @@ public final class CarEntity extends Entity {
     public static final double SEAT_X = 0.484, SEAT_Y = -0.24, SEAT_Z = -0.19;
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), YAW = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT),
             PITCH = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), ROLL = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), STEER = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT);
+    /** Номер того, кто сидит справа; остальные места решает порядок посадки. */
+    private static final EntityDataAccessor<Integer> RIGHT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> FLAGS = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
 
     // движение (клиент водителя)
@@ -62,7 +64,7 @@ public final class CarEntity extends Entity {
     public CarEntity(EntityType<?> type, Level level) {
         super(type, level);
         noPhysics = true;
-        blocksBuilding = true;
+        blocksBuilding = false;                                             // рамка больше самой машины и мешала бы строить рядом
     }
 
     public void place(double x, double y, double z, float yaw) {
@@ -78,7 +80,7 @@ public final class CarEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0);
+        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1);
     }
 
     // ---------------------------------------------------------------- состояние
@@ -92,11 +94,14 @@ public final class CarEntity extends Entity {
         if (n != b) entityData.set(FLAGS, n);
     }
 
-    @Nullable public Entity driver() { return getPassengers().isEmpty() ? null : getPassengers().get(0) instanceof Player p ? p : null; }
+    @Nullable public Entity driver() {
+        for (Entity e : getPassengers()) if (left(e) && e instanceof Player) return e;
+        return null;
+    }
     /** Игрой управляем сами, поэтому обычного «управляющего пассажира» нет. */
     @Nullable @Override public LivingEntity getControllingPassenger() { return null; }
-    /** Слева сидит первый. */
-    public boolean left(Entity p) { return getPassengers().indexOf(p) <= 0; }
+    /** Слева — за рулём. */
+    public boolean left(Entity p) { return p.getId() != entityData.get(RIGHT); }
 
     public Radio radio() {
         if (radio == null) radio = new Radio(this);
@@ -217,7 +222,6 @@ public final class CarEntity extends Entity {
         flag(HAND, (d.flags() & HAND) != 0);
         flag(GAS, (d.flags() & GAS) != 0);
         setPos(d.x(), d.y(), d.z());
-        checkInsideBlocks();
     }
 
     @Override
@@ -295,7 +299,13 @@ public final class CarEntity extends Entity {
             p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.garage.full"), true);
             return InteractionResult.CONSUME;
         }
-        if (p.startRiding(this)) swing(left(p) ? DOOR_L : DOOR_R);
+        boolean right = which == DOOR_R;                                       // в какую дверь зашёл, там и сел; занято — рядом
+        for (Entity e : getPassengers()) right = left(e);
+        entityData.set(RIGHT, right ? p.getId() : getPassengers().isEmpty() ? -1 : entityData.get(RIGHT));
+        if (p.startRiding(this)) {
+            swing(right ? DOOR_R : DOOR_L);
+            if (!right) play(Garage.START.get(), 0, 2, 0.9F, 1F);
+        }
         return InteractionResult.CONSUME;
     }
 
@@ -329,16 +339,12 @@ public final class CarEntity extends Entity {
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < 2; }
 
     @Override
-    protected void addPassenger(Entity e) {
-        super.addPassenger(e);
-        if (!level().isClientSide && getPassengers().size() == 1) play(Garage.START.get(), 0, 2, 0.9F, 1F);
-    }
-
-    @Override
     protected void removePassenger(Entity e) {
         boolean was = left(e);
         super.removePassenger(e);
-        if (!level().isClientSide && !isRemoved()) swing(was ? DOOR_L : DOOR_R);
+        if (level().isClientSide || isRemoved()) return;
+        if (!was) entityData.set(RIGHT, -1);
+        swing(was ? DOOR_L : DOOR_R);
     }
 
     @Override
@@ -387,6 +393,7 @@ public final class CarEntity extends Entity {
     @Override public boolean isPickable() { return !isRemoved() && (!level().isClientSide || ClientHooks.aimed(this)); }
     @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(0.8, 0.6, 0.8); }
     @Override public boolean isPushable() { return false; }
+    @Override public boolean canUsePortal(boolean passengers) { return false; }
     @Override public boolean isPushedByFluid() { return false; }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 160 * 160; }

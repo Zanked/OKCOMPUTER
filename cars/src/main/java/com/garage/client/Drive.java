@@ -31,6 +31,10 @@ final class Drive {
         boolean gas = in.up, back = in.down, hand = in.jumping;
         float turn = (in.left ? 1 : 0) - (in.right ? 1 : 0);
         double u = c.run, w = c.slip, v = Math.abs(u);
+        if (!l.hasChunk((int) Math.floor(c.getX() + c.getLookAngle().x * 6) >> 4, (int) Math.floor(c.getZ() + c.getLookAngle().z * 6) >> 4)) {
+            c.run = c.slip = c.fall = 0;                                     // мир впереди ещё не загрузился: ждём, а не падаем
+            return;
+        }
         if (crash > 0) crash--;
 
         // ---- покрытие
@@ -100,7 +104,12 @@ final class Drive {
             else if (sz && Math.abs(mz) >= Math.abs(mx)) z += mz * 0.8;
             else if (!CarSolid.blocked(c, x, y, z, ny) && hit < 0.1) yaw = ny;
             boolean free = sx || sz;
-            u *= free ? 0.82 : hit > 0.12 ? -0.28 : 0;
+            if (!free) for (double q = 0.5; q > 0.1; q /= 2) if (!CarSolid.blocked(c, x + mx * q, y, z + mz * q, yaw)) {      // подъехать вплотную
+                x += mx * q;
+                z += mz * q;
+                break;
+            }
+            u *= free ? 0.82 : hit > 0.3 ? -0.28 : 0;
             w = 0;
             if (hit > 0.18 && crash == 0) thump(c, (float) Math.min(1, 0.25 + hit * (free ? 0.4 : 0.9)));
         }
@@ -111,7 +120,11 @@ final class Drive {
         int nl = 0, nr = 0;
         double sa = Math.sin(Math.toRadians(yaw)), ca = Math.cos(Math.toRadians(yaw));
         for (int k = 1; k >= -1; k -= 2) for (int s = 1; s >= -1; s -= 2) {
-            double lz = k > 0 ? 1.66 : -1.60, lx = s * 0.95, base = y + Mth.clamp(lz * up, -1.1, 1.1), h = Ground.height(l, x + lx * ca - lz * sa, z + lx * sa + lz * ca, base + 1.05, base - 1.4);
+            double h = ground(l, x, y, z, sa, ca, up, s * 0.95, k > 0 ? 1.66 : -1.60);
+            if (k * u > 0.05) {                                              // нос приподнимается ещё до ступеньки
+                double n = ground(l, x, y, z, sa, ca, up, s * 0.95, k > 0 ? 2.4 : -2.4);
+                if (n == n && !(n <= h)) h = n;
+            }
             if (h != h) continue;
             if (k > 0) hf = hf == hf ? Math.max(hf, h) * 0.5 + Math.min(hf, h) * 0.5 : h;
             else hr = hr == hr ? (hr + h) * 0.5 : h;
@@ -122,6 +135,14 @@ final class Drive {
                 hR += h;
                 nr++;
             }
+        }
+        double mf = ground(l, x, y, z, sa, ca, up, 0, 1.66), mr = ground(l, x, y, z, sa, ca, up, 0, -1.60), mm = ground(l, x, y, z, sa, ca, up, 0, 0);
+        if (hf == hf && mf - 0.2 > hf) hf = mf - 0.2;                        // одиночный блок посередине: днище проходит над ним
+        if (hr == hr && mr - 0.2 > hr) hr = mr - 0.2;
+        if (hf == hf && hr == hr && mm - 0.2 > (hf + hr) / 2) {
+            double a2 = mm - 0.2 - (hf + hr) / 2;
+            hf += a2;
+            hr += a2;
         }
         double pitch = c.getXRot(), roll = 0;
         if (hf == hf || hr == hr) {
@@ -166,6 +187,11 @@ final class Drive {
         }
         int flags = (brake ? CarEntity.BRAKE : 0) | (skid ? CarEntity.HAND : 0) | (gas ? CarEntity.GAS : 0);
         PacketDistributor.sendToServer(new Net.Drive(c.getId(), c.getX(), c.getY(), c.getZ(), c.getYRot(), c.getXRot(), c.roll, (float) u, c.steer, (byte) flags));
+    }
+
+    private static double ground(Level l, double x, double y, double z, double sa, double ca, double up, double lx, double lz) {
+        double base = y + Mth.clamp(lz * up, -1.3, 1.3);
+        return Ground.height(l, x + lx * ca - lz * sa, z + lx * sa + lz * ca, base + 1.05, base - 1.4);
     }
 
     /** Удар: слышат все (сервер разошлёт). */

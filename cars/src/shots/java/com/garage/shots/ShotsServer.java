@@ -26,7 +26,7 @@ public class ShotsServer {
                 s.car(-5, 0, 10, 0);
             }
             boolean m = p.getGameProfile().getName().equals("Murzik");
-            p.teleportTo(lv, s.o.getX() + (m ? -2.4 : 3), s.o.getY(), s.o.getZ() + (m ? 9.8 : 17), m ? 90 : 135, m ? 20 : 8);
+            p.teleportTo(lv, s.o.getX() + (m ? -2.4 : -2.6), s.o.getY(), s.o.getZ() + (m ? 9.8 : 12.0), m ? 90 : 137, m ? 20 : 12);
         });
     }
 }

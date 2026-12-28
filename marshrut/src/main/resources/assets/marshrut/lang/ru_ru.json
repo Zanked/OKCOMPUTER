@@ -226,5 +226,11 @@
  "subtitle.marshrut.train": "Гудит поезд метро",
  "subtitle.marshrut.slide_open": "Двери поезда открываются",
  "subtitle.marshrut.slide_close": "Двери поезда закрываются",
+ "subtitle.marshrut.gate_on": "Загорается рамка",
+ "subtitle.marshrut.gate_pass": "Машина проезжает сквозь рамку",
+ "subtitle.marshrut.gate_off": "Рамка гаснет",
+ "subtitle.marshrut.pin_on": "Метка на дороге",
+ "subtitle.marshrut.pin_up": "Такси появляется",
+ "subtitle.marshrut.pin_down": "Такси пропадает",
  "subtitle.marshrut.chime": "Сигнал на станции"
 }

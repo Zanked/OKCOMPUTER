@@ -24,7 +24,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -80,6 +79,11 @@ public final class Rides {
             if (b.isRemoved()) return true;
             boolean seen = b.level().players().stream().anyMatch(p -> p.distanceToSqr(b) < 128 * 128);
             if (seen && b.level().getGameTime() < g.getValue()) return false;
+            if (seen && !b.vanishing()) {                                    // застрял по дороге: пропадает, где стоит
+                b.vanish();
+                g.setValue(b.level().getGameTime() + 80);
+                return false;
+            }
             b.discard();
             return true;
         });
@@ -505,7 +509,7 @@ public final class Rides {
             in = Paths.ahead(r.lv, p0, dir.scale(-1), 34);
             Collections.reverse(in);
         }
-        boolean drive = in.size() >= 12;
+        boolean drive = in.size() >= 12 && BusEntity.fits(Track.REAR + 0.5, Paths.length(joint(concat(in, r.road), in.size()).subList(0, in.size() + 1)) - Track.DOOR, 3.74, 3.74);
         List<Vec3> pts = drive ? concat(in, r.road) : new ArrayList<>(r.road);
         if (r.length > WHOLE) pts = pts.subList(0, Math.min(pts.size(), (drive ? in.size() : 0) + (int) CUT + 30));
         if (drive) pts = joint(pts, in.size());
@@ -516,9 +520,9 @@ public final class Rides {
         r.bus = BusEntity.create(r.lv, t, s, drive ? BusEntity.CRUISE * 0.9 : 0, r.number, r.color, r.to.name);
         r.bus.mirror(left(t.pose(r.stop), r.from));
         r.bus.stopAt(r.stop);
+        r.bus.appear();
         r.lv.addFreshEntity(r.bus);
-        if (!drive) r.lv.sendParticles(ParticleTypes.CLOUD, r.bus.getX(), r.bus.getY() + 1.4, r.bus.getZ(), 50, 1.5, 1, 1.5, 0.02);
-        eta(r, r.lv.getGameTime() + BusEntity.estimate(t, s, BusEntity.CRUISE * 0.9, r.stop));
+        eta(r, r.lv.getGameTime() + r.bus.hold() + BusEntity.estimate(t, s, BusEntity.CRUISE * 0.9, r.stop));
         next(r, State.COMING);
         return true;
     }
@@ -546,14 +550,14 @@ public final class Rides {
         r.stop = behind;
         TrainEntity bus;
         s = Math.max(tail, behind - Math.min(seen, 62) + tail);
-        if (behind - s < 5) s = behind;
+        if (!BusEntity.fits(s, behind, 4.95, TrainEntity.GAP + 4.95)) s = behind;      // выехать негде: поезд проступит у платформы
         bus = TrainEntity.create(r.lv, t, s, Math.min(TrainEntity.CRUISE * 0.9, Math.sqrt(2 * BusEntity.DEC * (behind - s)) * 0.8), r.number, r.color, r.to.name);
         r.bus = bus;
         bus.mirror(left(t.pose(r.stop), r.from));
         bus.stopAt(r.stop);
-        bus.soft();
+        bus.appear();
         bus.spawn(r.lv);
-        eta(r, r.lv.getGameTime() + BusEntity.estimate(t, s, bus.speed(), r.stop, TrainEntity.CRUISE));
+        eta(r, r.lv.getGameTime() + bus.hold() + BusEntity.estimate(t, s, bus.speed(), r.stop, TrainEntity.CRUISE));
         next(r, State.COMING);
         return true;
     }

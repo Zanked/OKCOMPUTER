@@ -6,7 +6,6 @@ import com.marshrut.ride.Rides;
 import com.marshrut.world.Paths;
 import com.marshrut.world.Track;
 import java.util.List;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.protocol.Packet;
@@ -38,6 +37,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     private static final EntityDataAccessor<Float> S = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), V = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> TITLE = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.STRING);
+    /** Рамки на дороге, из которой машина выезжает и в которую уезжает: расстояние по пути; NaN — рамки нет. */
+    private static final EntityDataAccessor<Float> IN = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT), OUT = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.FLOAT);
     /** Кто где сидит: номера игроков по местам. */
     private static final EntityDataAccessor<CompoundTag> SIT = SynchedEntityData.defineId(BusEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final int DOOR = 1 << 16, BOARD = 1 << 17, MIRROR = 1 << 18, SOFT = 1 << 19, GONE = 1 << 20;
@@ -57,6 +58,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
     protected double s, v, stopAt = Double.NaN;
     protected boolean ghost;
     protected int leaveIn = -1;
+    /** Сколько ещё стоять, пока проступает; сколько осталось до пропадания; когда забыть о появлении. */
+    private int hold, gone = -1, born = -1;
     private int waited, ignore, queue;
     // клиент
     protected double cs, cso;
@@ -78,6 +81,8 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         b.define(LOOK, 1);
         b.define(TITLE, "");
         b.define(SIT, new CompoundTag());
+        b.define(IN, Float.NaN);
+        b.define(OUT, Float.NaN);
     }
 
     // ================================================================ сервер
@@ -152,7 +157,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         go();
         v = speed;
     }
-    public boolean arrived() { return !Double.isNaN(stopAt) && s >= stopAt - 1e-6 && v == 0; }
+    public boolean arrived() { return !Double.isNaN(stopAt) && s >= stopAt - 1e-6 && v == 0 && hold <= 0; }
     public void doors(boolean open) { flag(DOOR, open); }
     /** Посадка кончилась — кто остался стоять в салоне, выходит на остановку. */
     public void boarding(boolean on) {
@@ -185,13 +190,88 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return this;
     }
 
-    /** Пассажиров больше нет: доезжает по дороге и пропадает. */
+    /** Пассажиров больше нет: отъезжает и пропадает — в рамке на дороге, а такси в круге-метке. */
     public void leave() {
+        if (ghost) return;
         ghost = true;
         Rides.ghost(this);
         go();
         doors(false);
         boarding(false);
+        if (taxi()) {
+            double to = Math.min(track.length() - 2.2, s + 20);
+            if (to < s + 2) vanish();
+            else stopAt(to);
+            return;
+        }
+        double at = Math.min(track.length() - back() - 0.8, s + front() + 16);
+        if (at < s + front() + 0.6 + v * Gate.GROW) vanish();                // дороги дальше нет: рамка сама проходит по машине
+        else entityData.set(OUT, (float) at);
+    }
+
+    // ================================================================ появление и пропадание
+    /** От середины до носа и до хвоста (у поезда — до хвоста последнего вагона). */
+    public double front() { return length() + 0.12; }
+    public double back() { return length() + 0.12; }
+    /** Хватит ли дороги, чтобы выехать из рамки целиком и остановиться. */
+    public static boolean fits(double s, double stop, double front, double back) { return stop - s > front + back + 0.9; }
+
+    /** Вызывается до появления в мире: машина выезжает из рамки, а если стоит на месте или это такси — проступает. */
+    public void appear() {
+        if (!taxi() && v > 0 && fits(s, stopAt, front(), back())) {
+            entityData.set(IN, (float) Math.min(s + front() + 0.3 + v * Gate.GROW, stopAt - back() - 0.6));
+            return;
+        }
+        flag(SOFT, true);
+        v = 0;
+        share();
+        hold = Gate.moves(this);
+        born = Gate.whole(this) + 4;
+    }
+
+    /** Пропасть прямо здесь. */
+    public void vanish() {
+        if (gone >= 0) return;
+        flag(GONE, true);
+        gone = Gate.whole(this);
+    }
+
+    public boolean vanishing() { return gone >= 0; }
+    /** Сколько тиков машина ещё проступает, прежде чем поехать. */
+    public int hold() { return hold; }
+    public float gateIn() { return entityData.get(IN); }
+    public float gateOut() { return entityData.get(OUT); }
+    public boolean comes() { return (entityData.get(LOOK) & SOFT) != 0; }
+    public boolean goes() { return (entityData.get(LOOK) & GONE) != 0; }
+
+    /** Машина видна не вся: сквозь неё можно пройти. */
+    public boolean ghostly() {
+        BusEntity b = lead();
+        double at = b.level().isClientSide ? b.cs : b.s;
+        if (b.goes() || b.comes() && (b.level().isClientSide ? b.inC < Gate.moves(b) : b.hold > 0)) return true;
+        float in = b.gateIn(), out = b.gateOut();
+        return !Float.isNaN(in) && at - b.back() < in || !Float.isNaN(out) && at + b.front() > out;
+    }
+
+    /** Счётчики анимации у игрока: сколько тиков появляется, сколько пропадает, сколько прошло после проезда рамки. */
+    public int inC, inDone, outNear, outC, outDone;
+
+    private void gateTick() {
+        if (lead() != this) return;
+        if (comes() || !Float.isNaN(gateIn())) {
+            float in = gateIn();
+            if (inC++ == 0 && !Float.isNaN(in)) {                            // подошли, когда машина уже выезжает или выехала
+                if (cs + front() > in) inC = Gate.GROW;
+                if (cs - back() > in + 0.8) inDone = 1000;
+            }
+            if (!Float.isNaN(in) && cs - back() > in) inDone++;
+        }
+        if (!Float.isNaN(gateOut())) {
+            if (cs + front() > gateOut() - 4.4) outNear++;
+            if (cs - back() > gateOut()) outDone++;
+        }
+        if (goes()) outC++;
+        com.marshrut.client.GateFx.tick(this);
     }
 
     /** Уехать через столько тиков: сначала пассажиры отойдут от двери. */
@@ -200,12 +280,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         Rides.ghost(this);
     }
 
-    /** Появляется плавно, а не выскакивает из воздуха. */
-    public void soft() { flag(SOFT, true); }
-    protected boolean isSoft() { return (entityData.get(LOOK) & SOFT) != 0; }
-    protected void fadeOut() { flag(GONE, true); }
-    protected boolean fading() { return (entityData.get(LOOK) & GONE) != 0; }
-    /** Насколько виден: 1 — полностью. */
+    /** Насколько виден: 1 — полностью. Меньше — только у поезда, который пришлось поставить на место рывком. */
     public float alpha = 1, alphaO = 1;
 
     private void flag(int f, boolean on) { entityData.set(LOOK, on ? entityData.get(LOOK) | f : entityData.get(LOOK) & ~f); }
@@ -251,7 +326,16 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             leave();
             if (open) level().playSound(null, getX(), getY() + 1, getZ(), metro() ? Marshrut.SLIDE_CLOSE.get() : Marshrut.DOOR_CLOSE.get(), SoundSource.NEUTRAL, 1F, 1F);
         }
-        if (Double.isNaN(stopAt) || s < stopAt) {
+        if (born >= 0 && born-- == 0) {                                     // появление позади: кто подойдёт позже, увидит обычную машину
+            flag(SOFT, false);
+            entityData.set(IN, Float.NaN);
+        }
+        if (born < 0 && !Float.isNaN(gateIn()) && s - back() > gateIn()) born = 30;
+        if (hold > 0) hold--;
+        else if (gone >= 0) {
+            v = Math.max(0, v - 0.05);
+            s = Math.min(s + v, track.length());
+        } else if (Double.isNaN(stopAt) || s < stopAt) {
             boolean brake = obstacle() || busAhead() || !ghost && Double.isNaN(stopAt) && s > track.length() - 2;
             v = step(track, s, v, stopAt, brake, cruise());
             s += v;
@@ -264,10 +348,13 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         place(s);
         share();
         for (Player p : level().players()) if (p instanceof ServerPlayer sp && p.distanceToSqr(this) < 40 && BusSolid.onRoof(this, p)) ((com.marshrut.mixin.FloatAccessor) sp.connection).marshrut$floating(0);
-        if (ghost && (s > track.length() - (metro() ? 5 : 2) || tickCount > 1200)) {
-            if (!metro()) ((ServerLevel) level()).sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.5, getZ(), 40, 1.4, 0.9, 1.4, 0.02);
-            discard();
+        if (ghost && gone < 0) {
+            float out = gateOut();
+            if (!Float.isNaN(out)) {
+                if (s - back() > out + 0.1) gone = Gate.FADE + 4;            // проехал весь: рамка гаснет
+            } else if (taxi() && arrived() || s > track.length() - 0.5) vanish();
         }
+        if (gone >= 0 && gone-- == 0) discard();
     }
 
     @Override
@@ -290,7 +377,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         }
         Vec3 f = track.pose(s).forward();
         for (BusEntity b : level().getEntitiesOfClass(BusEntity.class, getBoundingBox().inflate(7))) {
-            if (b == this || b.isRemoved()) continue;
+            if (b == this || b.isRemoved() || b.vanishing()) continue;
             Vec3 d = b.position().subtract(position());
             double along = d.x * f.x + d.z * f.z, side = Math.abs(d.x * f.z - d.z * f.x);
             if (along < 2 || along > length() + b.length() + 2.3 + v * 12 || side > 2 || b.speed() > v || track.pose(s).forward().dot(b.track.pose(b.s).forward()) < 0.3) continue;
@@ -343,13 +430,13 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             cs = clientS(entityData.get(S));
             placed = true;
             door = doorO = doorsOpen() ? 1 : 0;
-            alpha = alphaO = (entityData.get(LOOK) & SOFT) != 0 && tickCount < 40 ? 0 : 1;
+            alpha = alphaO = 1;
             place(cs);
             setOldPosAndRot();
             if (lead() == this) com.marshrut.client.BusSound.start(this);
         }
         alphaO = alpha;
-        alpha = Mth.clamp(alpha + (fading() ? -0.06F : 0.05F), 0, 1);
+        alpha = Mth.clamp(alpha + 0.05F, 0, 1);
         cso = cs;
         double real = entityData.get(S), sp = entityData.get(V), miss = real - cs;
         cs = Math.abs(miss) > 6 ? real : cs + Mth.clamp(sp + (miss - sp) * 0.25, 0, 0.8);
@@ -361,6 +448,7 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
             setOldPosAndRot();
             if (getPassengers().isEmpty()) alpha = alphaO = 0;
         }
+        gateTick();
         sameAlpha();
         door = Mth.clamp(door + (doorsOpen() ? 0.075F : -0.075F), 0, 1);
         Vec3 a = track.at(cs + 2.5).subtract(track.at(cs)), f = track.pose(cs).forward();
@@ -547,7 +635,12 @@ public class BusEntity extends Entity implements IEntityWithComplexSpawn {
         return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + high() + 0.03, getZ() + hz);
     }
 
-    @Override public AABB getBoundingBoxForCulling() { return getBoundingBox().inflate(0.6, 0.4, 0.6); }
+    /** Пока видна рамка, она может стоять в стороне от самой машины. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        boolean fx = comes() || goes() || !Float.isNaN(gateIn()) || !Float.isNaN(gateOut()) && outNear > 0;
+        return fx ? getBoundingBox().inflate(back() + 3, 1, back() + 3) : getBoundingBox().inflate(0.6, 0.4, 0.6);
+    }
 
     @Override
     public boolean shouldRenderAtSqrDistance(double d) { return d < 200 * 200; }

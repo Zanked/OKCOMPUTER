@@ -3,6 +3,7 @@ package com.marshrut.client;
 import com.marshrut.Marshrut;
 import com.marshrut.client.mesh.Mesh;
 import com.marshrut.entity.BusEntity;
+import com.marshrut.entity.Gate;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -47,7 +48,12 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
 
     @Override
     public void render(BusEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        Gate gate = Gate.of(e, pt);
+        shadowStrength = gate == null ? 0.75F : 0.75F * gate.part(e, pt);
         super.render(e, yaw, pt, pose, buf, light);
+        GateFx.frame(gate, e, pt, pose, buf);
+        if (gate != null && gate.shown == Gate.NONE) return;
+        GateFx.cut(gate, e, pt, pose);
         Mesh m = Mesh.get("bus");
         int tint = Marshrut.color(e.color()), ov = OverlayTexture.NO_OVERLAY;
         double far = entityRenderDispatcher.distanceToSqr(e);
@@ -74,6 +80,7 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
         pose.translate(0, v > 0.02F ? Mth.sin((float) s * 1.9F) * 0.010F : Mth.sin(time * 2.4F) * 0.0025F, 0);
         pose.mulPose(Axis.ZP.rotationDegrees(turn * v * 0.10F));
         if (far < 64 * 64) BusCrew.driver(e, pose, vc, lamps(light), time, turn, far < 24 * 24);
+        GateFx.film(gate, e, pt, pose, buf);
         if (e.mirror()) pose.scale(-1, 1, 1);                                // дверь с другой стороны
         Mesh.draw(m.part("body"), pose.last(), vc, light, lamps(light), ov, tint, false, small, far < 96 * 96);
         float open = Mth.lerp(pt, e.doorO, e.door);
@@ -99,10 +106,11 @@ public final class BusRenderer extends EntityRenderer<BusEntity> {
             }
         }
         if (e.mirror()) pose.scale(-1, 1, 1);
-        if (far < 64 * 64) text(e, pose, buf);
+        if (far < 64 * 64 && GateFx.seen(pose, 0, 88 * U, 113.7F * U)) text(e, pose, buf);
         if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), e.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
         pose.popPose();
         pose.popPose();
+        Mesh.whole();
     }
 
     /** В салоне горят лампы: ночью окна светятся тёплым светом. */

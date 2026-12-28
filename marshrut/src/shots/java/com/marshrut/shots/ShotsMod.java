@@ -80,6 +80,7 @@ public class ShotsMod {
         if (Boolean.getBoolean("shots.net")) net();
         else if ("taxi".equals(System.getenv("SHOTS_SCRIPT"))) taxi();
         else if ("metro".equals(System.getenv("SHOTS_SCRIPT"))) metro();
+        else if (String.valueOf(System.getenv("SHOTS_SCRIPT")).startsWith("gates")) gates();
         else script();
     }
 
@@ -482,6 +483,81 @@ public class ShotsMod {
             p.teleportTo(lv, a.x, a.y - p.getEyeHeight(), a.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
         });
         wait(0.7, () -> shot("close_" + name));
+    }
+
+    // ================================================================ появление и пропадание
+    private BusEntity seenBus;
+
+    private static Track road(Scene s, boolean bend) {
+        List<Vec3> p = new ArrayList<>();
+        double y = s.o.getY(), x = s.o.getX() - 34, z = s.o.getZ() + 10.5;
+        if (!bend) for (int i = 0; i <= 96; i++) p.add(new Vec3(x + i, y, z));
+        else {                                                               // дуга радиуса 11, потом прямо
+            for (int i = 0; i <= 14; i++) p.add(new Vec3(x + 40 + 11 * Math.cos(Math.PI - i * 0.09), y, z - 1.5 + 11 * Math.sin(i * 0.09) - 11));
+            Vec3 a = p.get(p.size() - 1), d = a.subtract(p.get(p.size() - 2)).normalize();
+            for (int i = 1; i < 60; i++) p.add(a.add(d.scale(i)));
+        }
+        return new Track(p);
+    }
+
+    private BusEntity rider() {
+        for (var e : mc.level.entitiesForRendering()) if (e instanceof BusEntity b && b.lead() == b) return b;
+        return null;
+    }
+
+    private void look(ServerLevel lv, ServerPlayer p, Vec3 from, Vec3 to) {
+        Vec3 d = to.subtract(from);
+        p.setGameMode(GameType.SPECTATOR);
+        p.teleportTo(lv, from.x, from.y - p.getEyeHeight(), from.z, (float) Math.toDegrees(Math.atan2(-d.x, d.z)), (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))));
+    }
+
+    /** kind: 0 автобус, 1 такси, 2 поезд. at — где на дороге начать, v — с какой скоростью, stop — где остановка. */
+    private void gate(String name, int kind, double at, double v, double stop, boolean bend, int time) {
+        BusEntity[] made = {null};
+        double[] in = {0};
+        server("gate " + name, (lv, p) -> {
+            lv.setDayTime(time);
+            Track t = road(s, bend);
+            BusEntity b = kind == 1 ? com.marshrut.entity.TaxiEntity.create(lv, t, at, v, "Аркады") : kind == 2 ? com.marshrut.entity.TrainEntity.create(lv, t, at, v, 3, 1, "Аркады") : BusEntity.create(lv, t, at, v, 7, 0, "Аркады");
+            b.stopAt(stop);
+            b.appear();
+            made[0] = b;
+            in[0] = Float.isNaN(b.gateIn()) ? at + 2 : b.gateIn();
+            Track.Pose q = b.track().pose(in[0]);
+            look(lv, p, q.local(kind == 1 ? -5.2 : -6.4, 2.9, kind == 1 ? 6.2 : 8.6), q.local(0.4, 1.3, kind == 1 ? -1 : 0.5));
+            LOG.info("SHOTS gate {} in {} hold {} from {} to {}", name, b.gateIn(), b.hold(), at, stop);
+        });
+        server("gate go", (lv, p) -> { });
+        wait(1.0, () -> {});
+        server("gate add", (lv, p) -> {
+            if (made[0] instanceof com.marshrut.entity.TrainEntity t) t.spawn(lv);
+            else lv.addFreshEntity(made[0]);
+        });
+        for (int k : new int[]{4, 12, 20, 27, 34, 41}) until("in " + k, () -> rider() != null && rider().inC >= k, 20, () -> shot("gate_" + name + "_in" + rider().inC));
+        until("stands " + name, () -> made[0].arrived(), 20, () -> LOG.info("SHOTS gate {} stands at {}, shown {}", name, made[0].s(), !made[0].ghostly()));
+        server("gate cam", (lv, p) -> {
+            Track.Pose q = made[0].track().pose(kind == 1 ? Math.min(made[0].track().length() - 2.2, stop + 20) : Math.min(made[0].track().length() - made[0].back() - 0.8, stop + made[0].front() + 16));
+            look(lv, p, q.local(kind == 1 ? -5.2 : -6.0, 2.9, kind == 1 ? 6.2 : 8.2), q.local(0.4, 1.3, kind == 1 ? -1 : -1.5));
+        });
+        wait(1.0, () -> {});
+        server("gate leave", (lv, p) -> { made[0].leave(); LOG.info("SHOTS gate {} out {}", name, made[0].gateOut()); });
+        for (int k : new int[]{4, 12, 20, 28, 36, 44}) until("out " + k, () -> rider() == null || Math.max(rider().outNear, rider().outC) >= k, 20, () -> { if (rider() != null) shot("gate_" + name + "_out" + Math.max(rider().outNear, rider().outC)); });
+        until("gone " + name, () -> made[0].isRemoved() && rider() == null, 12, () -> LOG.info("SHOTS gate {} gone after {} ticks", name, made[0].tickCount));
+        wait(0.3, () -> shot("gate_" + name + "_empty"));
+    }
+
+    private void gates() {
+        world();
+        wait(3, () -> mc.options.hideGui = true);
+        gate("bus", 0, 2.6, 0.45, 34, false, 5000);
+        gate("taxi", 1, 8, 0, 30, false, 5000);
+        gate("train", 2, 18, 0.5, 52, false, 5000);
+        gate("bus_night", 0, 2.6, 0.45, 34, false, 18000);
+        gate("taxi_night", 1, 8, 0, 30, false, 18000);
+        gate("bus_bend", 0, 2.6, 0.45, 24, true, 5000);
+        gate("bus_still", 0, 80, 0, 80, false, 5000);
+        gate("train_still", 2, 70, 0, 70, false, 5000);
+        step("finish", () -> { LOG.info("SHOTS finished: {} shots, {} fails", shots, fails); mc.stop(); });
     }
 
     // ================================================================ метро

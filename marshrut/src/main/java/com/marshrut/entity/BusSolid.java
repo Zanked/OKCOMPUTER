@@ -41,7 +41,7 @@ public final class BusSolid {
     public static Vec3 clip(Entity e, Vec3 v) {
         List<BusEntity> all = list(e.level());
         if (all.isEmpty() || !ours(e)) return v;
-        for (BusEntity b : all) if (b.level() == e.level() && !b.isRemoved() && !b.hidden && b.distanceToSqr(e) < 100 && !e.hasPassenger(b)) v = clip(b, e, v);
+        for (BusEntity b : all) if (b.level() == e.level() && !b.isRemoved() && !b.hidden && b.distanceToSqr(e) < 100 && !b.ghostly() && !e.hasPassenger(b)) v = clip(b, e, v);
         return v;
     }
 
@@ -125,7 +125,7 @@ public final class BusSolid {
         List<BusEntity> all = list(l);
         if (all.isEmpty()) return ground;
         for (BusEntity b : all) {
-            if (b.isRemoved() || b.hidden || Math.abs(b.getX() - x) > 5 || Math.abs(b.getZ() - z) > 5) continue;
+            if (b.isRemoved() || b.hidden || b.ghostly() || Math.abs(b.getX() - x) > 5 || Math.abs(b.getZ() - z) > 5) continue;
             Vec3 p = local(b, new Vec3(x, b.getY(), z));
             if (Math.abs(p.x) < b.wide() + 0.35 && Math.abs(p.z) < b.length() + 0.35) return Math.max(ground, Mth.ceil(b.getY() + b.high()));
         }

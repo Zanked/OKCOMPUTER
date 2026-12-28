@@ -39,7 +39,6 @@ public final class TrainEntity extends BusEntity {
         tail = t;
         setup(t, track.copy().axles(REAR, FRONT), s - GAP, v, number(), color(), title());
         t.mirror(!mirror());
-        if (isSoft()) t.soft();
         lv.addFreshEntity(t);
     }
 
@@ -66,6 +65,8 @@ public final class TrainEntity extends BusEntity {
 
     @Override public double wide() { return 1.39; }
     @Override public double length() { return 4.6; }
+    @Override public double front() { return 4.95; }
+    @Override public double back() { return GAP + 4.95; }
     @Override public double high() { return 3.55; }
     @Override public boolean metro() { return true; }
     @Override public int lamps() { return 14; }
@@ -140,19 +141,14 @@ public final class TrainEntity extends BusEntity {
             return;
         }
         if (!level().isClientSide) {
-            if (last && leaveIn == 0) {                                      // конечная: дальше рельсов нет, поэтому не едет, а плавно исчезает на месте
+            if (last && leaveIn == 0) {                                      // конечная: дальше рельсов нет, поэтому не едет, а пропадает на месте
                 leaveIn = -1;
                 doors(false);
                 boarding(false);
                 level().playSound(null, getX(), getY() + 1, getZ(), Marshrut.SLIDE_CLOSE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 1F, 1F);
-                off = 34;
+                off = 18;
             }
-            if (off > 0 && --off == 18) fade();
-            if (off == 0 && last && fading()) {
-                discard();
-                return;
-            }
-            if (ghost && !fading() && s > track.length() - 5 - v * 18) fade();
+            if (off > 0 && --off == 0) vanish();
         }
         super.tick();
         if (!level().isClientSide && tail != null && !tail.isRemoved()) {
@@ -164,18 +160,13 @@ public final class TrainEntity extends BusEntity {
     private boolean last;
     private int off;
 
-    private void fade() {
-        fadeOut();
-        if (tail != null) tail.fadeOut();
-    }
-
     /** Конечная: дальше ехать некуда. */
     public void last() { last = true; }
 
 
     @Override public boolean ready() { return super.ready() && (!isTail() || lead() instanceof TrainEntity t && t != this && t.ready()); }
 
-    /** Вагоны проявляются и исчезают вместе. */
+    /** Вагоны проявляются вместе. */
     @Override
     protected void sameAlpha() {
         if (isTail() && lead() instanceof TrainEntity t && t != this && t.ready()) {

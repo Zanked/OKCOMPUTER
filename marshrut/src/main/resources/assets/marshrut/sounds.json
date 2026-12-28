@@ -122,5 +122,59 @@
     "attenuation_distance": 32
    }
   ]
+ },
+ "gate_on": {
+  "subtitle": "subtitle.marshrut.gate_on",
+  "sounds": [
+   {
+    "name": "marshrut:gate_on",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_pass": {
+  "subtitle": "subtitle.marshrut.gate_pass",
+  "sounds": [
+   {
+    "name": "marshrut:gate_pass",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_off": {
+  "subtitle": "subtitle.marshrut.gate_off",
+  "sounds": [
+   {
+    "name": "marshrut:gate_off",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "pin_on": {
+  "subtitle": "subtitle.marshrut.pin_on",
+  "sounds": [
+   {
+    "name": "marshrut:pin_on",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "pin_up": {
+  "subtitle": "subtitle.marshrut.pin_up",
+  "sounds": [
+   {
+    "name": "marshrut:pin_up",
+    "attenuation_distance": 32
+   }
+  ]
+ },
+ "pin_down": {
+  "subtitle": "subtitle.marshrut.pin_down",
+  "sounds": [
+   {
+    "name": "marshrut:pin_down",
+    "attenuation_distance": 32
+   }
+  ]
  }
 }

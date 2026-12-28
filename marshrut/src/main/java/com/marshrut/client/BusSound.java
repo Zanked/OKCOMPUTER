@@ -2,6 +2,7 @@ package com.marshrut.client;
 
 import com.marshrut.Marshrut;
 import com.marshrut.entity.BusEntity;
+import com.marshrut.entity.Gate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -37,6 +38,8 @@ public final class BusSound extends AbstractTickableSoundInstance {
         }
         place();
         float v = (float) bus.speed(), black = RideCam.black;
+        Gate g = Gate.of(bus, 1);
+        if (g != null) black = Math.max(black, (1 - g.part(bus, 1)) * 1.1F);      // за рамкой мотор почти не слышно
         if (bus.metro()) {                                                   // электричка: стоит почти молча, на ходу гудит выше
             volume += ((0.10F + v * 0.95F) * (1 - black * 0.8F) - volume) * 0.15F;
             pitch += (0.62F + v * 0.85F - pitch) * 0.12F;

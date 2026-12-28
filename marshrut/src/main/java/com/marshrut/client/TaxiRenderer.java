@@ -1,6 +1,7 @@
 package com.marshrut.client;
 
 import com.marshrut.client.mesh.Mesh;
+import com.marshrut.entity.Gate;
 import com.marshrut.entity.TaxiEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -35,7 +36,12 @@ public final class TaxiRenderer extends EntityRenderer<TaxiEntity> {
 
     @Override
     public void render(TaxiEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        Gate gate = Gate.of(e, pt);
+        shadowStrength = gate == null ? 0.75F : 0.75F * gate.part(e, pt);
         super.render(e, yaw, pt, pose, buf, light);
+        GateFx.frame(gate, e, pt, pose, buf);
+        if (gate != null && gate.shown == Gate.NONE) return;
+        GateFx.cut(gate, e, pt, pose);
         Mesh m = Mesh.get("taxi");
         double far = entityRenderDispatcher.distanceToSqr(e), s = e.s(pt);
         float time = e.tickCount + pt, v = (float) e.speed(), turn = Mth.lerp(pt, e.turnO, e.turn), spin = (float) (s / WHEEL_R), open = Mth.lerp(pt, e.doorO, e.door);
@@ -43,6 +49,7 @@ public final class TaxiRenderer extends EntityRenderer<TaxiEntity> {
         pose.pushPose();
         pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
         pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, e.xRotO, e.getXRot())));
+        GateFx.film(gate, e, pt, pose, buf);
         VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         Mesh.Part wheel = m.part("wheel");
         for (int side = -1; side <= 1; side += 2) for (int z = 0; z < 2; z++) {
@@ -66,6 +73,7 @@ public final class TaxiRenderer extends EntityRenderer<TaxiEntity> {
             doors(e, m, pose, glass, light, room, open, true);
         }
         pose.popPose();
+        Mesh.whole();
     }
 
     /** Открывается только дверь со стороны тротуара. */

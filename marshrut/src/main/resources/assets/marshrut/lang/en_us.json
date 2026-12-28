@@ -226,5 +226,11 @@
  "subtitle.marshrut.train": "Metro train hums",
  "subtitle.marshrut.slide_open": "Train doors open",
  "subtitle.marshrut.slide_close": "Train doors close",
+ "subtitle.marshrut.gate_on": "A light gate appears",
+ "subtitle.marshrut.gate_pass": "A vehicle passes the gate",
+ "subtitle.marshrut.gate_off": "The light gate fades",
+ "subtitle.marshrut.pin_on": "A marker appears on the road",
+ "subtitle.marshrut.pin_up": "A taxi appears",
+ "subtitle.marshrut.pin_down": "A taxi fades away",
  "subtitle.marshrut.chime": "Station chime"
 }

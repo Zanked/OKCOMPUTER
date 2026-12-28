@@ -2,6 +2,7 @@ package com.marshrut.client;
 
 import com.marshrut.Marshrut;
 import com.marshrut.client.mesh.Mesh;
+import com.marshrut.entity.Gate;
 import com.marshrut.entity.TrainEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -49,6 +50,10 @@ public final class TrainRenderer extends EntityRenderer<TrainEntity> {
     @Override
     public void render(TrainEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         super.render(e, yaw, pt, pose, buf, light);
+        Gate gate = Gate.of(e, pt);
+        GateFx.frame(gate, e, pt, pose, buf);
+        if (gate != null && gate.shown == Gate.NONE) return;
+        GateFx.cut(gate, e, pt, pose);
         Mesh m = Mesh.get("metro");
         int tint = Marshrut.color(e.color()), room = LightTexture.pack(Math.max(LightTexture.block(light), e.lamps()), LightTexture.sky(light));
         double far = entityRenderDispatcher.distanceToSqr(e), s = e.s(pt);
@@ -61,8 +66,10 @@ public final class TrainRenderer extends EntityRenderer<TrainEntity> {
         float see = Mth.lerp(pt, e.alphaO, e.alpha);
         if (see <= 0.01F) {
             pose.popPose();
+            Mesh.whole();
             return;
         }
+        GateFx.film(gate, e, pt, pose, buf);
         boolean solid = see > 0.99F;
         VertexConsumer vc = solid ? buf.getBuffer(Sheets.cutoutBlockSheet()) : new Pale(buf.getBuffer(Sheets.translucentCullBlockSheet()), see);
         if (!e.isTail() && far < 64 * 64) BusCrew.driver(e, pose, vc, room, time, 0, far < 24 * 24, 20, 43, 119, 0.92F);
@@ -74,12 +81,13 @@ public final class TrainRenderer extends EntityRenderer<TrainEntity> {
             Mesh.draw(m.part("body"), pose.last(), glass, light, OV, tint, true, true);
             leaves(e, m, pose, glass, light, room, tint, open, true);
         }
-        if (far < 64 * 64 && see > 0.5F) text(e, pose, buf);
+        if (far < 64 * 64 && see > 0.5F && GateFx.seen(pose, 0, 98 * U, 143 * U)) text(e, pose, buf);
         if (RideCam.aboard == e && RideCam.aim >= 0) LevelRenderer.renderLineBox(pose, buf.getBuffer(RenderType.lines()), e.seatBox(RideCam.aim).inflate(0.012), 1F, 0.98F, 0.9F, 0.9F);
         pose.popPose();
+        Mesh.whole();
     }
 
-    /** Полупрозрачный поезд: только пока появляется или исчезает. */
+    /** Полупрозрачный поезд: только если его пришлось переставить рывком. */
     private record Pale(VertexConsumer to, float a) implements VertexConsumer {
         @Override public VertexConsumer addVertex(float x, float y, float z) { to.addVertex(x, y, z); return this; }
         @Override public VertexConsumer setColor(int r, int g, int b, int al) { to.setColor(r, g, b, (int) (al * a)); return this; }

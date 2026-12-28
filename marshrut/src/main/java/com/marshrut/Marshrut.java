@@ -111,7 +111,8 @@ public final class Marshrut {
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"),
             DING = sound("ding"), PRINT = sound("print"), HORN = sound("horn"), TAP = sound("tap"),
             CAR_OPEN = sound("car_open"), CAR_CLOSE = sound("car_close"), HONK = sound("honk"),
-            TRAIN_RUN = sound("train"), SLIDE_OPEN = sound("slide_open"), SLIDE_CLOSE = sound("slide_close"), CHIME = sound("chime");
+            TRAIN_RUN = sound("train"), SLIDE_OPEN = sound("slide_open"), SLIDE_CLOSE = sound("slide_close"), CHIME = sound("chime"),
+            GATE_ON = sound("gate_on"), GATE_PASS = sound("gate_pass"), GATE_OFF = sound("gate_off"), PIN_ON = sound("pin_on"), PIN_UP = sound("pin_up"), PIN_DOWN = sound("pin_down");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));

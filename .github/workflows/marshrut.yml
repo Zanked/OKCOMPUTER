@@ -43,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        with: ${{ fromJSON(contains(github.event.head_commit.message, '[metro]') && '["metro"]' || '["plain", "sodium", "taxi", "metro"]') }}
+        with: ${{ fromJSON(contains(github.event.head_commit.message, '[metro]') && '["metro"]' || contains(github.event.head_commit.message, '[gates]') && '["gates", "gates-sodium"]' || '["plain", "sodium", "taxi", "metro", "gates-sodium"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     defaults: { run: { working-directory: marshrut } }
@@ -59,7 +59,7 @@ jobs:
           (cd ../cash && ./gradlew build -q 2>&1 | tail -5)
           mkdir -p run-shots/mods && cp ../cash/build/libs/cash-*.jar run-shots/mods/ && ls -la run-shots/mods
       - name: Sodium, as many players have
-        if: matrix.with == 'sodium'
+        if: contains(matrix.with, 'sodium')
         run: |
           mkdir -p run-shots/mods
           U=$(curl -sf -A okcomputer-ci 'https://api.modrinth.com/v2/project/sodium/version?loaders=%5B%22neoforge%22%5D&game_versions=%5B%221.21.1%22%5D' | jq -r '.[0].files[0].url'); echo "$U"

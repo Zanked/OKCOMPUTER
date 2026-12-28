@@ -21,7 +21,6 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -698,9 +697,9 @@ public final class Taxis {
         r.car = TaxiEntity.create(r.lv, t, drive ? s : w.stop(), drive ? Math.min(TaxiEntity.CRUISE * 0.8, Math.sqrt(2 * BusEntity.DEC * (w.stop() - s)) * 0.8) : 0, r.goal.kind.equals("home") ? "" : r.goal.name);
         r.car.mirror(w.left());
         r.car.stopAt(r.stop);
+        r.car.appear();
         r.lv.addFreshEntity(r.car);
-        if (!drive) r.lv.sendParticles(ParticleTypes.CLOUD, r.car.getX(), r.car.getY() + 1, r.car.getZ(), 40, 1, 0.7, 1, 0.02);
-        r.eta = r.lv.getGameTime() + BusEntity.estimate(t, r.car.s(), r.car.speed(), r.stop, TaxiEntity.CRUISE);
+        r.eta = r.lv.getGameTime() + r.car.hold() + BusEntity.estimate(t, r.car.s(), r.car.speed(), r.stop, TaxiEntity.CRUISE);
         next(r, State.COMING);
         return true;
     }

@@ -18,7 +18,8 @@ final class EngineSound extends AbstractTickableSoundInstance {
         this.car = car;
         this.high = high;
         looping = true;
-        delay = high ? 0 : 0;
+        relative = true;
+        delay = 0;
         volume = 0.001F;
         pitch = 0.8F;
         place();
@@ -40,9 +41,10 @@ final class EngineSound extends AbstractTickableSoundInstance {
     }
 
     private void place() {
-        x = car.getX();
-        y = car.getY() + 0.7;
-        z = car.getZ();
+        var p = Deck.place(car, 0.7, 1.2);
+        x = p.x;
+        y = p.y;
+        z = p.z;
     }
 
     @Override

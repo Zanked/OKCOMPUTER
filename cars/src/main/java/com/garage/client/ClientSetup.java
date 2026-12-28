@@ -10,15 +10,18 @@ import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.TextureAtlasStitchedEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.IKeyConflictContext;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -29,7 +32,8 @@ public final class ClientSetup {
         @Override public boolean isActive() { return Minecraft.getInstance().screen == null && car() != null; }
         @Override public boolean conflicts(IKeyConflictContext o) { return o == this; }
     };
-    static final KeyMapping RADIO = key("radio", GLFW.GLFW_KEY_R), HORN = key("horn", GLFW.GLFW_KEY_H), LIGHTS = key("lights", GLFW.GLFW_KEY_V);
+    static final KeyMapping RADIO = key("radio", GLFW.GLFW_KEY_R), HORN = key("horn", GLFW.GLFW_KEY_H), LIGHTS = key("lights", GLFW.GLFW_KEY_V),
+            NEXT = key("next", GLFW.GLFW_KEY_RIGHT), PREV = key("prev", GLFW.GLFW_KEY_LEFT), LOUDER = key("louder", GLFW.GLFW_KEY_UP), QUIETER = key("quieter", GLFW.GLFW_KEY_DOWN);
 
     private static KeyMapping key(String name, int k) { return new KeyMapping("key.garage." + name, IN_CAR, InputConstants.Type.KEYSYM, k, "key.categories.garage"); }
 
@@ -41,6 +45,18 @@ public final class ClientSetup {
 
     static void send(CarEntity c, int what, int arg, String s) { PacketDistributor.sendToServer(new Net.Key(c.getId(), what, arg, s)); }
 
+    static void tap(float pitch) { Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(Garage.TAP.get(), pitch, 0.5F)); }
+
+    /** Те же кнопки, пока камера у магнитолы. */
+    static void pressed(CarEntity c, int key, int scan) {
+        if (HORN.matches(key, scan)) send(c, Net.HORN, 0, "");
+        else if (LIGHTS.matches(key, scan)) send(c, Net.LIGHTS, 0, "");
+        else if (NEXT.matches(key, scan)) Dash.next(c, false);
+        else if (PREV.matches(key, scan)) Dash.next(c, true);
+        else if (LOUDER.matches(key, scan)) Dash.turnVolume(c, 5);
+        else if (QUIETER.matches(key, scan)) Dash.turnVolume(c, -5);
+    }
+
     @SuppressWarnings("removal")                                         // старым версиям NeoForge нужно явное указание
     @EventBusSubscriber(modid = Garage.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     public static final class Mod {
@@ -51,22 +67,31 @@ public final class ClientSetup {
 
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
-            e.register(RADIO);
-            e.register(HORN);
-            e.register(LIGHTS);
+            for (KeyMapping k : new KeyMapping[]{RADIO, HORN, LIGHTS, NEXT, PREV, LOUDER, QUIETER}) e.register(k);
         }
     }
 
     @EventBusSubscriber(modid = Garage.ID, value = Dist.CLIENT)
     public static final class Game {
         @SubscribeEvent
+        public static void before(ClientTickEvent.Pre e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != null) Cam.tick(mc, car());
+        }
+
+        @SubscribeEvent
         public static void tick(ClientTickEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             CarEntity c = car();
-            while (RADIO.consumeClick()) if (c != null && mc.screen == null) mc.setScreen(new RadioScreen(c));
+            while (RADIO.consumeClick()) if (c != null && mc.screen == null) mc.setScreen(new RadioView(c));
             while (HORN.consumeClick()) if (c != null) send(c, Net.HORN, 0, "");
             while (LIGHTS.consumeClick()) if (c != null) send(c, Net.LIGHTS, 0, "");
+            while (NEXT.consumeClick()) if (c != null) Dash.next(c, false);
+            while (PREV.consumeClick()) if (c != null) Dash.next(c, true);
+            while (LOUDER.consumeClick()) if (c != null) Dash.turnVolume(c, 5);
+            while (QUIETER.consumeClick()) if (c != null) Dash.turnVolume(c, -5);
+            Dash.tick(c);
             Deck.sweep();
             Songs.tick();
             Hud.tick(c);
@@ -74,16 +99,16 @@ public final class ClientSetup {
 
         @SubscribeEvent public static void hud(RenderGuiEvent.Post e) { Hud.draw(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)); }
 
-        @SubscribeEvent
-        public static void distance(CalculateDetachedCameraDistanceEvent e) {
-            if (e.getCamera().getEntity() != null && e.getCamera().getEntity().getVehicle() instanceof CarEntity) e.setDistance(Math.max(e.getDistance(), 6.5F));
-        }
+        @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Dash.frame(); }
+        @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (e.usedConfiguredFov()) e.setFOV(Cam.fov(e.getFOV())); }
+        /** Прицел в машине ни к чему. */
+        @SubscribeEvent public static void layer(RenderGuiLayerEvent.Pre e) { if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) && car() != null) e.setCanceled(true); }
 
-        /** За рулём рука не закрывает приборы. */
+        /** В салоне видны руки самой фигурки, а не рука с предметом поверх экрана. */
         @SubscribeEvent
         public static void hand(RenderHandEvent e) {
             CarEntity c = car();
-            if (c != null && (c.driver() == Minecraft.getInstance().player || e.getItemStack().isEmpty())) e.setCanceled(true);
+            if (c != null) e.setCanceled(true);
         }
 
         @SubscribeEvent

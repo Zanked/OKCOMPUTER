@@ -15,7 +15,6 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import java.util.function.BooleanSupplier;
-import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -82,7 +81,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 1", own);
+            LOG.info("SHOTS recipes {} of 6", own); if (own != 6) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.SHMEL_ITEM.get()));
         });
@@ -117,7 +116,7 @@ public class ShotsMod {
         cam("night_back", -3.0, 1.9, -5.2, 0, 0.7, -0.6, 0.5);
         server("day", (lv, p) -> { lv.setDayTime(4000); car.flag(CarEntity.LIGHTS, false); });
         step("hud", () -> mc.options.hideGui = false);
-        for (int i : new int[]{15, 0, 14, 11, 13, 7}) {
+        for (int i : new int[]{15, 0, 14, 3}) {
             server("paint", (lv, p) -> car.paint(i));
             cam("paint" + i, 3.4, 2.1, 5.2, 0, 0.7, 0.6, 0.4);
         }
@@ -152,31 +151,73 @@ public class ShotsMod {
         look("in_back", -112, 10);
         look("in_up", 0, -30);
         look("ahead", 0, 6);
-        step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
-        wait(0.8, () -> shot("third"));
-        step("front view", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
-        wait(0.6, () -> { shot("third_front"); mc.options.setCameraType(CameraType.FIRST_PERSON); });
-        // радио
+        // пять камер
+        for (int i = 1; i <= 5; i++) {
+            int k = i % 5;
+            step("F5", () -> KeyMapping.click(mc.options.keyTogglePerspective.getKey()));
+            wait(1.0, () -> { shot("cam" + k); if (camMode() != k) LOG.error("SHOTS FAILED camera {} instead of {}", camMode(), k); });
+        }
+        // радио: наклон к приборке
         step("radio", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)));
-        wait(0.8, () -> { LOG.info("SHOTS screen {}", mc.screen); shot("radio_off"); });
-        step("on", () -> key(Net.POWER, 1, ""));
-        wait(2.5, () -> { shot("radio_jingle"); deck("jingle"); });
-        until("song", () -> deckKind() == 2, 25, () -> {});
-        wait(3, () -> { shot("radio_song"); deck("song"); });
-        step("albums", () -> { ui(152 + 64 + 20, 120); });
-        wait(0.5, () -> { shot("radio_albums"); ui(200, 160); });
-        wait(0.5, () -> { shot("radio_album"); ui(375, 159); });
-        wait(3, () -> { deck("album"); ui(170, 120); });
-        step("search", () -> { ui(200, 140); for (char c : "\u043b\u0430\u043c\u043f".toCharArray()) mc.screen.charTyped(c, 0); });
-        wait(0.5, () -> { shot("radio_search"); mc.screen.keyPressed(256, 0, 0); ui(370, 141); });
+        wait(1.2, () -> { LOG.info("SHOTS screen {}", mc.screen); shot("radio_off"); });
+        step("on", () -> ui(35, 160));
+        until("song", () -> deckKind() >= 1, 25, () -> {});
+        wait(2.5, () -> { shot("radio_songs"); deck("song"); if (deckKind() != 2) LOG.error("SHOTS FAILED the first thing is not a song"); });
+        step("sort", () -> ui(300, 12));
         wait(0.4, () -> shot("radio_sorted"));
-        step("often", () -> key(Net.TALK, 2, ""));
-        step("station", () -> key(Net.STATION, 0, "Ночь"));
-        wait(3, () -> { shot("radio_station"); deck("station"); });
-        until("talk", () -> deckKind() == 1, 110, () -> deck("talk"));
-        wait(9, () -> { shot("radio_talk"); deck("talk later"); });
-        until("song after", () -> deckKind() == 2, 90, () -> deck("song after talk"));
-        step("close", () -> mc.setScreen(null));
+        step("albums", () -> ui(120, 160));
+        wait(0.6, () -> { shot("radio_albums"); ui(100, 42); });
+        wait(0.5, () -> { shot("radio_album"); ui(290, 42); });
+        wait(3, () -> { deck("album"); shot("radio_album2"); ui(152, 160); });
+        wait(0.5, () -> { shot("radio_artists"); ui(185, 160); });
+        wait(0.5, () -> { shot("radio_folders"); ui(218, 160); for (char c : "\u043b\u0430\u043c\u043f".toCharArray()) mc.screen.charTyped(c, 0); });
+        wait(0.5, () -> { shot("radio_search"); ui(100, 42); });
+        wait(2.5, () -> { deck("found song"); shot("radio_found"); mc.screen.keyPressed(256, 0, 0); });
+        step("knobs", () -> { dash("turnVolume", mine(), -35); });
+        wait(0.4, () -> { shot("radio_volume"); });
+        wait(2, () -> { LOG.info("SHOTS volume {}", state().volume()); if (state().volume() != 35) LOG.error("SHOTS FAILED volume {}", state().volume()); dash("turnVolume", mine(), 35); });
+        wait(2, () -> dash("turnStation", mine(), 1));
+        wait(0.3, () -> shot("radio_station"));
+        wait(3, () -> { deck("station " + state().station()); });
+        // едем, не отрываясь от магнитолы
+        step("drive leaning", () -> mc.options.keyUp.setDown(true));
+        wait(1.2, () -> { shot("radio_driving"); log("leaning"); if (mine().speed() < 0.1) LOG.error("SHOTS FAILED cannot drive at the radio"); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); });
+        wait(0.9, () -> mc.options.keyDown.setDown(false));
+        step("close", () -> mc.screen.keyPressed(256, 0, 0));
+        wait(0.6, () -> { if (mc.screen != null) LOG.error("SHOTS FAILED the radio did not close"); shot("ahead2"); });
+        look("dash_idle", -34, 20);
+        step("next", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(262, 0)));
+        wait(0.35, () -> shot("hand_next"));
+        look("ahead3", 0, 6);
+        step("louder", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(265, 0)));
+        wait(0.3, () -> shot("hud_volume"));
+        // реклама: случайно, и своя папка
+        java.nio.file.Path ads = mc.gameDirectory.toPath().resolve("paranoid").resolve("radio-ads");
+        int[] n = new int[3];
+        for (int i = 0; i < 18; i++) {
+            step("skip", () -> key(Net.NEXT, 0, ""));
+            wait(1.1, () -> { if (deckKind() == 1 || deckKind() == 3) { n[0]++; if (n[0] == 1) { deck("ad"); } } n[1]++; });
+        }
+        step("ads", () -> { String[] l = ads.toFile().list(); LOG.info("SHOTS ads {} of {} skips, files {} {}", n[0], n[1], l == null ? -1 : l.length, l == null ? "" : String.join("; ", l)); if (n[0] == 0 || n[0] > 13) LOG.error("SHOTS FAILED ads are not random"); });
+        for (int i = 0; i < 25; i++) wait(1, () -> { if (deckKind() == 1) n[2]++; else if (n[2] == 0) key(Net.NEXT, 0, ""); });
+        step("ad", () -> { look0(-34, 20); deck("ad for a while"); });
+        wait(0.3, () -> shot("dash_ad"));
+        step("own ads", () -> {
+            try {
+                for (java.io.File f : ads.toFile().listFiles()) f.delete();
+                try (var in = Garage.class.getResourceAsStream("/assets/garage/radio/m8.ogg")) { java.nio.file.Files.write(ads.resolve("Моя реклама.ogg"), in.readAllBytes()); }
+            } catch (Exception e) { LOG.error("SHOTS FAILED", e); }
+            n[0] = n[1] = 0;
+        });
+        wait(11, () -> {});
+        for (int i = 0; i < 24; i++) {
+            step("skip", () -> { if (n[0] == 0) key(Net.NEXT, 0, ""); });
+            wait(0.9, () -> { if (deckKind() == 3 && n[0]++ == 0) { deck("my own ad"); shot("own_ad"); } if (deckKind() == 1) n[1]++; });
+        }
+        step("own", () -> { LOG.info("SHOTS own ad heard {}, old ones after deleting {}, files {}", n[0], n[1], ads.toFile().list().length); if (n[0] == 0) LOG.error("SHOTS FAILED own ad was not played"); if (ads.toFile().list().length != 1) LOG.error("SHOTS FAILED deleted ads came back"); });
+        step("back", () -> key(Net.PREV, 0, ""));
+        wait(1.5, () -> { deck("previous"); if (deckKind() != 2) LOG.error("SHOTS FAILED back is not a song"); });
+        step("radio off for now", () -> look0(0, 6));
         wait(0.6, () -> shot("hud_song"));
         // езда
         server("start line", (lv, p) -> {});
@@ -197,9 +238,9 @@ public class ShotsMod {
         // одиночный блок посередине дороги и поле с травой
         server("lone", (lv, p) -> { lv.setBlock(s.o.offset(-5, 0, 60), Blocks.CHEST.defaultBlockState(), 2); s.fill(-11, -1, 70, -2, -1, 78, Blocks.SAND); lv.setBlock(s.o.offset(-5, 0, 72), Blocks.SHORT_GRASS.defaultBlockState(), 2); });
         put("lone block", -4.5, 0, 50, 0);
-        step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
+        step("gas", () -> { view(1); mc.options.keyUp.setDown(true); });
         for (int i = 0; i < 7; i++) wait(0.35, () -> { log("lone"); shot("lone"); });
-        step("off", () -> { mc.options.keyUp.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        step("off", () -> { mc.options.keyUp.setDown(false); view(0); });
         // правая дверь — место рядом с водителем
         server("right", (lv, p) -> { p.stopRiding(); at(p, -2.8, 0, -0.4, -1, 1.0, -0.2); });
         wait(1.2, () -> KeyMapping.click(mc.options.keyUse.getKey()));
@@ -214,18 +255,18 @@ public class ShotsMod {
         // вдоль стены: чиркает бортом и может отвернуть
         server("side wall", (lv, p) -> s.fill(-12, 0, 100, -12, 3, 180, Blocks.BRICKS));
         put("along the wall", -6, 0, 100, 25);
-        step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
+        step("gas", () -> { view(1); mc.options.keyUp.setDown(true); });
         for (int i = 0; i < 4; i++) wait(0.6, () -> { log("rub"); shot("rub"); });
         step("away", () -> mc.options.keyLeft.setDown(true));
         for (int i = 0; i < 3; i++) wait(0.4, () -> log("turn away"));
-        step("off", () -> { shot("rub_away"); mc.options.keyLeft.setDown(false); mc.options.keyUp.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON); if (mine().getX() - s.o.getX() < -10) LOG.error("SHOTS FAILED stuck at the wall"); });
+        step("off", () -> { shot("rub_away"); mc.options.keyLeft.setDown(false); mc.options.keyUp.setDown(false); view(0); if (mine().getX() - s.o.getX() < -10) LOG.error("SHOTS FAILED stuck at the wall"); });
         // занос с ручником, вид сзади
         put("drift", -5, 0, 100, 0);
-        step("gas", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
+        step("gas", () -> { view(1); mc.options.keyUp.setDown(true); });
         wait(3.2, () -> { mc.options.keyRight.setDown(true); mc.options.keyJump.setDown(true); });
         wait(0.6, () -> { shot("drift"); log("drift"); });
         wait(0.6, () -> { shot("drift"); log("drift"); mc.options.keyUp.setDown(false); mc.options.keyRight.setDown(false); });
-        wait(1.5, () -> { mc.options.keyJump.setDown(false); log("drifted"); mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        wait(1.5, () -> { mc.options.keyJump.setDown(false); log("drifted"); view(0); });
         // другая машина и мобы на пути
         LivingEntity[] pig = new LivingEntity[1];
         server("others", (lv, p) -> {
@@ -289,6 +330,7 @@ public class ShotsMod {
             until("song", () -> deckKind() == 2, 40, () -> deck("Murzik song"));
             until("Barsik in", () -> any().getPassengers().size() == 2, 90, () -> LOG.info("SHOTS Barsik got in, driver {}", any().driver()));
             wait(1.5, () -> { mc.player.setYRot(mc.player.getYRot() + 75); shot("murzik_sees_barsik"); });
+            for (int i = 0; i < 14; i++) wait(0.4, () -> key(Net.TOUCH, 6, ""));
             wait(6, () -> mc.options.keyUp.setDown(true));
             wait(3, () -> { log("Murzik"); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); });
             wait(1.5, () -> { mc.options.keyDown.setDown(false); log("Murzik"); });
@@ -305,6 +347,9 @@ public class ShotsMod {
             until("riding", () -> mc.player.getVehicle() != null, 20, () -> LOG.info("SHOTS Barsik sits, left {}", any().left(mc.player)));
             wait(1.5, () -> { mc.player.setYRot(mc.player.getYRot() - 70); });
             wait(0.5, () -> { shot("barsik_sees_murzik"); deck("Barsik inside"); });
+            wait(1.5, () -> shot("barsik_sees_hand"));
+            step("own hand", () -> { look0(30, 20); key(Net.NEXT, 0, ""); dash("touch", mine(), 7); });
+            wait(0.4, () -> shot("barsik_hand"));
             for (int i = 0; i < 24; i++) wait(0.5, () -> log("Barsik rides"));
             wait(6, () -> deck("Barsik second song"));
             step("radio", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)));
@@ -324,11 +369,17 @@ public class ShotsMod {
         return null;
     }
 
-    /** Нажать в точку окна радио. */
+    private Class<?> cls(String n) { try { return Class.forName("com.garage.client." + n); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private void dash(String name, CarEntity c, int d) { try { Method m = cls("Dash").getDeclaredMethod(name, CarEntity.class, int.class); m.setAccessible(true); m.invoke(null, c, d); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private void view(int k) { if (mine() != null) try { Method m = cls("Cam").getDeclaredMethod("set", int.class, CarEntity.class); m.setAccessible(true); m.invoke(null, k, mine()); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private int camMode() { try { Field f = cls("Cam").getDeclaredField("mode"); f.setAccessible(true); return f.getInt(null); } catch (Exception e) { throw new IllegalStateException(e); } }
+    private Net.RadioState state() { return (Net.RadioState) f(deckOf(), "state"); }
+    private void look0(float yaw, float pitch) { mc.player.setYRot(mine().getYRot() - yaw); mc.player.setXRot(pitch); mc.player.yRotO = mc.player.getYRot(); mc.player.xRotO = pitch; }
+
+    /** Нажать в точку магнитолы. */
     private void ui(int x, int y) {
         try {
-            Class<?> c = mc.screen.getClass().getSuperclass();
-            Method m = c.getDeclaredMethod("press", int.class, int.class);
+            Method m = mc.screen.getClass().getDeclaredMethod("press", float.class, float.class);
             m.setAccessible(true);
             Object ok = m.invoke(mc.screen, x, y);
             if (!Boolean.TRUE.equals(ok)) LOG.error("SHOTS FAILED nothing to press at {} {}", x, y);

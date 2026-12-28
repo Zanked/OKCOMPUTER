@@ -7,9 +7,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Random;
 import java.util.UUID;
 import net.minecraft.Util;
@@ -24,20 +22,21 @@ import org.jetbrains.annotations.Nullable;
 
 /** Радио одной машины. Что и когда играет, решает сервер, поэтому все вокруг слышат одно и то же место песни. */
 public final class Radio {
-    /** Через сколько песен вставка: никогда, иногда, часто. */
-    private static final int[] EVERY = {Integer.MAX_VALUE, 3, 1};
+    /** Как часто вместо следующей песни звучит реклама и вторая подряд. */
+    private static final float AD = 0.34F, MORE = 0.2F;
     private static final Random RND = new Random();
 
     private final CarEntity car;
-    private boolean on, empty, again;
-    private int volume = 70, talk = 1, seq, songs, wait, asked;
+    private boolean on, empty, forAd;
+    private int volume = 70, seq, wait, asked, ads, touched, spot = -1;
     private String station = "", last = "";
     @Nullable private UUID dj;
     private String djName = "";
     private Net.Item now = Net.Item.NONE, next = Net.Item.NONE;
     private long at, stamp;
-    private final Deque<String> queue = new ArrayDeque<>();
-    private final Map<String, List<String>> bags = new HashMap<>();
+    private final List<String> bag = new ArrayList<>();
+    /** Что играло: последняя — нынешняя. */
+    private final Deque<Net.Item> past = new ArrayDeque<>();
 
     public Radio(CarEntity car) { this.car = car; }
 
@@ -51,93 +50,73 @@ public final class Radio {
         stamp = t;
         at += d > 2000 ? 50 : d;                                             // игру ставили на паузу
         if (asked > 0) asked--;
-        if (wait > 0) {                                                      // ждём песню от хозяина музыки
-            if (--wait == 0) fallback();
+        if (wait > 0) {                                                      // ждём ответа от хозяина музыки
+            if (--wait == 0) start(melody());
             return;
         }
-        if (now.kind() == 0 || at >= now.ms() + 250) advance();
-        else if (next.kind() == 0 && asked == 0 && (!empty || again) && at > 1500 && now.ms() - at > 1500) ask();
+        if (now.kind() == 0 || at >= now.ms() + 250) advance(false);
+        else if (next.kind() == 0 && asked == 0 && at > 1500 && now.ms() - at > 1500) ask(roll());
     }
 
-    private void advance() {
-        if (queue.isEmpty() && songs >= EVERY[talk]) talkBreak();
-        if (!queue.isEmpty()) {
-            clip(queue.poll());
+    private static boolean ad(Net.Item i) {
+        Clips.Clip c = i.kind() == 1 ? Clips.ALL.get(i.key()) : null;
+        return i.kind() == 3 || c != null && !c.kind().equals("музыка");
+    }
+
+    /** Прозвучит ли сейчас реклама: случайно, но не больше двух подряд. */
+    private boolean roll() { return ads < 2 && RND.nextFloat() < (ads == 0 ? AD : MORE); }
+
+    /** Дальше. Если рекламу пропустили кнопкой, следом точно песня. */
+    private void advance(boolean skip) {
+        boolean was = skip && ad(now);
+        if (next.kind() != 0 && !(was && ad(next))) {
+            start(next);
             return;
         }
-        if (next.kind() == 2) {
-            play(next);
-            return;
-        }
-        if (empty) {
-            again = true;                                                    // вдруг музыку уже положили — спросим к следующему разу
-            fallback();
-            return;
-        }
+        look(!was && roll());
+    }
+
+    /** Замолчать и спросить, что дальше. */
+    private void look(boolean ad) {
+        next = Net.Item.NONE;
         if (now.kind() != 0) {
             now = Net.Item.NONE;
             seq++;
         }
-        asked = 0;
-        ask();
-        wait = 50;
+        ask(ad);
+        if (wait == 0) wait = 50;
         send();
     }
 
-    /** Вставка: заставка, реклама и ещё что-нибудь — новости, погода, пробки или ведущий. */
-    private void talkBreak() {
-        songs = 0;
-        queue.add(draw("заставка"));
-        queue.add(draw("реклама"));
-        int r = RND.nextInt(10);
-        if (r < 4) queue.add(draw("новости"));
-        else if (r < 6) queue.add(weather());
-        else if (r < 7) queue.add(draw("дороги"));
-        else if (r < 9) queue.add(draw("ведущий"));
-        if (RND.nextInt(3) == 0) queue.add(draw("реклама"));
-        queue.removeIf(String::isEmpty);
-    }
-
-    private String weather() {
-        var l = car.level();
-        String id = l.isThundering() ? "w_thunder" : l.isRaining() ? "w_rain" : l.isNight() ? "w_night" : "w_clear";
-        return Clips.ALL.containsKey(id) ? id : "";
-    }
-
-    /** Следующая запись этого вида; пока не прозвучат все, повторов нет. */
-    private String draw(String kind) {
-        List<String> bag = bags.computeIfAbsent(kind, k -> new ArrayList<>());
+    /** Мелодия самого мода: когда музыки в папке нет. Пока не прозвучат все, повторов нет. */
+    private Net.Item melody() {
         if (bag.isEmpty()) {
-            bag.addAll(Clips.of(kind));
+            bag.addAll(Clips.of("музыка"));
             Collections.shuffle(bag, RND);
+            if (bag.size() > 1 && bag.get(bag.size() - 1).equals(now.key())) bag.add(0, bag.remove(bag.size() - 1));
         }
-        return bag.isEmpty() ? "" : bag.remove(bag.size() - 1);
+        return own(bag.isEmpty() ? "" : bag.remove(bag.size() - 1));
     }
 
-    private void clip(String id) {
+    private static Net.Item own(String id) {
         Clips.Clip c = Clips.ALL.get(id);
-        if (c != null) start(new Net.Item(1, c.id(), c.title(), "Редстоун ФМ", c.ms(), 0));
-    }
-
-    /** Музыки в папке нет — играют мелодии самого мода. */
-    private void fallback() {
-        wait = 0;
-        songs++;
-        clip(draw("музыка"));
-    }
-
-    private void play(Net.Item song) {
-        songs++;
-        last = song.key();
-        next = Net.Item.NONE;
-        asked = 0;
-        start(song);
+        return c == null ? Net.Item.NONE : new Net.Item(1, c.id(), c.title(), "Редстоун ФМ", c.ms(), 0);
     }
 
     private void start(Net.Item item) {
+        if (ad(item)) ads++;
+        else {
+            ads = 0;
+            if (item.kind() != 0) {
+                past.addLast(item);
+                if (past.size() > 40) past.removeFirst();
+            }
+            if (item.kind() == 2) last = item.key();
+        }
         now = item;
+        if (next.kind() != 0 && next.key().equals(item.key())) next = Net.Item.NONE;
         at = 0;
-        wait = 0;
+        wait = asked = 0;
         stamp = Util.getMillis();
         seq++;
         send();
@@ -161,49 +140,57 @@ public final class Radio {
         djName = p.getGameProfile().getName();
     }
 
-    private void ask() {
-        if (asked > 0) return;
+    private void ask(boolean ad) {
         asked = 100;
-        again = false;
+        forAd = ad;
         ServerPlayer p = host();
-        if (p == null) return;
-        PacketDistributor.sendToPlayer(p, new Net.Ask(car.getId(), station, last, car.level().getServer().getPlayerCount() > 1 ? Net.MAX_SONG : Integer.MAX_VALUE));
+        if (p == null) wait = Math.max(wait, 1);                             // спросить некого — сыграет мелодия мода
+        else PacketDistributor.sendToPlayer(p, new Net.Ask(car.getId(), ad, station, last, car.level().getServer().getPlayerCount() > 1 ? Net.MAX_SONG : Integer.MAX_VALUE));
     }
 
-    /** Пришла песня: ответ на вопрос или выбор прямо в окне радио. */
+    /** Пришла запись: ответ на вопрос или песня, выбранная на экране магнитолы. */
     public static void song(ServerPlayer p, Net.Song v) {
         CarEntity c = null;
         for (ServerLevel l : p.server.getAllLevels()) if (l.getEntity(v.car()) instanceof CarEntity e) c = e;
         if (c == null) return;
         Radio r = c.radio();
-        Net.Item s = v.song();
-        boolean ok = !s.key().isEmpty() && s.ms() > 1000 && s.size() > 0;
+        Net.Item s = clean(v.song());
         if (v.now()) {
-            if (p.getVehicle() != c || !ok) return;
+            if (p.getVehicle() != c || s.kind() != 2) return;
             r.host(p);
             r.on = true;
             r.empty = false;
-            r.queue.clear();
-            Net.Item item = clean(s);
-            Relay.offer(p, item);
-            r.play(item);
+            r.next = Net.Item.NONE;
+            Relay.offer(p, s);
+            r.start(s);
             return;
         }
-        if (!p.getUUID().equals(r.dj) || !r.on) return;
-        if (!ok) {
+        if (!p.getUUID().equals(r.dj) || !r.on || r.asked == 0 || r.forAd != v.ad()) return;
+        if (v.ad() && !ad(s) || !v.ad() && s.kind() != 2) s = Net.Item.NONE;
+        if (s.kind() == 0) {
+            if (v.ad()) {                                                    // рекламы нет — тогда песню
+                r.ads = 9;
+                r.ask(false);
+                return;
+            }
             r.empty = true;
-            if (r.wait > 0) r.fallback();
-            else r.send();
-            return;
+            s = r.melody();
+        } else if (!v.ad()) r.empty = false;
+        r.asked = 0;
+        if (s.kind() >= 2) Relay.offer(p, s);
+        if (r.wait > 0) r.start(s);
+        else {
+            r.next = s;
+            r.send();
         }
-        r.empty = false;
-        r.next = clean(s);
-        Relay.offer(p, r.next);
-        if (r.wait > 0) r.play(r.next);
-        else r.send();
     }
 
-    private static Net.Item clean(Net.Item s) { return new Net.Item(2, s.key(), cut(s.title()), cut(s.artist()), Math.min(s.ms(), 6 * 3600_000), s.size()); }
+    /** Чужим словам не верим: записи мода берём свои, у файлов проверяем размер и длину. */
+    private static Net.Item clean(Net.Item s) {
+        if (s.kind() == 1) return own(s.key());
+        if (s.kind() != 2 && s.kind() != 3 || s.key().isEmpty() || s.ms() < 1000 || s.size() <= 0) return Net.Item.NONE;
+        return new Net.Item(s.kind(), s.key(), cut(s.title()), cut(s.artist()), Math.min(s.ms(), 6 * 3600_000), s.size());
+    }
 
     private static String cut(String s) {
         s = s.replace("§", "").strip();
@@ -214,75 +201,82 @@ public final class Radio {
     public void key(ServerPlayer p, Net.Key v) {
         switch (v.what()) {
             case Net.POWER -> {
-                on = v.arg() != 0;
-                Vec3 at = car.position();
-                car.level().playSound(null, at.x, at.y + 0.9, at.z, Garage.RADIO_ON.get(), SoundSource.NEUTRAL, 0.7F, on ? 1F : 0.8F);
-                queue.clear();
-                now = next = Net.Item.NONE;
-                wait = asked = 0;
-                seq++;
+                boolean want = v.arg() != 0;
+                touch(p, 0);
+                if (on == want) return;
+                on = want;
+                Vec3 q = car.position();
+                car.level().playSound(null, q.x, q.y + 0.9, q.z, Garage.RADIO_ON.get(), SoundSource.NEUTRAL, 0.7F, on ? 1F : 0.8F);
+                wait = asked = ads = 0;
                 stamp = Util.getMillis();
                 if (on) {
                     host(p);
-                    empty = false;
-                    songs = 0;
-                    if (talk > 0) queue.add(draw("заставка"));               // пока звучит заставка, песня успевает дойти до друзей
-                    queue.removeIf(String::isEmpty);
+                    look(false);
+                } else {
+                    now = next = Net.Item.NONE;
+                    seq++;
+                    send();
                 }
-                send();
             }
             case Net.VOLUME -> {
+                touch(p, 0);
                 volume = Math.max(0, Math.min(100, v.arg()));
                 send();
             }
-            case Net.TALK -> {
-                talk = Math.max(0, Math.min(2, v.arg()));
-                if (talk == 0) queue.clear();
-                send();
-            }
+            case Net.TOUCH -> touch(p, Math.max(0, Math.min(8, v.arg())));
             case Net.STATION -> {
+                touch(p, 1);
                 station = v.s();
                 host(p);
-                empty = false;
                 next = Net.Item.NONE;
-                if (on && v.arg() == 0) skip();
+                asked = 0;
+                if (on && v.arg() == 0) look(false);
                 else send();
             }
             case Net.NEXT -> {
-                if (on) skip();
+                touch(p, 7);
+                if (on) advance(true);
+            }
+            case Net.PREV -> {
+                touch(p, 7);
+                if (on) back();
             }
             default -> {}
         }
     }
 
-    private void skip() {
-        queue.clear();
-        if (songs >= EVERY[talk] && now.kind() == 1) songs = 0;
-        now = Net.Item.NONE;
-        seq++;
-        wait = 0;
-        int keep = songs;
-        songs = 0;                                                           // «дальше» — это сразу песня, а не реклама
-        advance();
-        songs = Math.max(songs, Math.min(keep + (now.kind() == 2 ? 1 : 0), 3));
+    /** Назад: сначала к началу песни, потом — к прошлой. */
+    private void back() {
+        if (past.isEmpty()) return;
+        if (!ad(now) && at < 4000 && past.size() > 1) past.removeLast();
+        Net.Item i = past.removeLast();
+        ServerPlayer p = host();
+        if (i.kind() == 2 && p != null) Relay.offer(p, i);
+        start(i);
+    }
+
+    /** Все рядом видят, как рука тянется к кнопке. */
+    private void touch(ServerPlayer p, int what) {
+        if (spot == what && car.tickCount - touched < 6 && car.tickCount >= touched) return;
+        spot = what;
+        touched = car.tickCount;
+        car.level().broadcastEntityEvent(car, (byte) (CarEntity.TOUCH + (car.left(p) ? 0 : 16) + what));
     }
 
     // ---------------------------------------------------------------- рассылка и запись
-    private Net.RadioState state() { return new Net.RadioState(car.getId(), on, volume, talk, station, seq, now, (int) at, next, djName, empty); }
+    private Net.RadioState state() { return new Net.RadioState(car.getId(), on, volume, station, seq, now, (int) at, next, djName, empty); }
     private void send() { if (!car.level().isClientSide) PacketDistributor.sendToPlayersTrackingEntity(car, state()); }
     public void show(ServerPlayer p) { PacketDistributor.sendToPlayer(p, state()); }
 
     public CompoundTag save() {
         CompoundTag t = new CompoundTag();
         t.putInt("Volume", volume);
-        t.putInt("Talk", talk);
         t.putString("Station", station);
         return t;
     }
 
     public void load(CompoundTag t) {
         volume = Math.max(0, Math.min(100, t.getInt("Volume")));
-        talk = Math.max(0, Math.min(2, t.getInt("Talk")));
         station = t.getString("Station");
     }
 }

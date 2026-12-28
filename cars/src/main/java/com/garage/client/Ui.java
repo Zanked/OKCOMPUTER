@@ -16,7 +16,21 @@ import net.minecraft.util.FormattedCharSequence;
 /** Общие кусочки интерфейса — в том же виде, что компьютер и телефон: белые окна, скруглённые плашки, жирные заголовки; текст всегда влезает. */
 final class Ui {
     static final int BG = 0xFFFBFBFD, BAR = 0xFFF2F2F6, INK = 0xFF1D1D1F, SUB = 0xFF6E6E73, LINE = 0xFFE2E2E7, KEY = 0xFFF2F2F6, KEY_HV = 0xFFE4E4E9, WHITE = 0xFFFFFFFF,
-            GOOD = 0xFF10A35F, BAD = 0xFFFF3B30, AMBER = 0xFFFF9F0A, BLUE = 0xFF007AFF, DARK = 0xFF2C2C2E, POPOVER = 0xF5F6F6F9;
+            GOOD = 0xFF10A35F, BAD = 0xFFFF3B30, AMBER = 0xFFFF9F0A, BLUE = 0xFF007AFF, DARK = 0xFF2C2C2E, POPOVER = 0xF5F6F6F9, WARM = 0xFFFFC24B;
+
+    static final String[] NOTE = {"..#####.", "..#...#.", "..#...#.", "..#...#.", ".##..##.", ".##..##."}, HORN = {"......##", "..######", "########", "########", "..######", "...##.##"},
+            LENS = {".####...", "#....#..", "#....#..", ".####...", "....##..", ".....##."}, FOLDER = {".###....", "########", "#......#", "#......#", "#......#", "########"},
+            BACK = {"...#....", "..##....", ".######.", "..##....", "...#...."}, CROSS = {"#...#", ".#.#.", "..#..", ".#.#.", "#...#"}, PLAY = {"##....", "####..", "######", "####..", "##...."};
+
+    /** Значок из точек, один вид на весь мод. */
+    static void icon(GuiGraphics g, String[] p, int x, int y, int c) {
+        for (int r = 0; r < p.length; r++) for (int i = 0, n; i < p[r].length(); i = n + 1) {
+            n = i;
+            if (p[r].charAt(i) != '#') continue;
+            while (n < p[r].length() && p[r].charAt(n) == '#') n++;
+            g.fill(x + i, y + r + 1, x + n, y + r + 2, c);
+        }
+    }
 
     static Font font() { return Minecraft.getInstance().font; }
 

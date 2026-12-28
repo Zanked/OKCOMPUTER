@@ -58,6 +58,10 @@ public final class ClientHooks {
 
     /** Сервер спрашивает, что играть дальше. */
     public static void ask(Net.Ask a) {
+        if (a.ad()) {
+            Ads.next(a.limit(), i -> send(a, i));
+            return;
+        }
         Songs.load();
         if (Songs.scanning) Songs.rescanThen(() -> answer(a));
         else if (Songs.all.isEmpty()) Songs.rescan(() -> answer(a));         // вдруг песни только что положили
@@ -65,9 +69,16 @@ public final class ClientHooks {
     }
 
     private static void answer(Net.Ask a) {
-        if (Minecraft.getInstance().getConnection() == null) return;
         Songs.Track t = Songs.next(a.station(), a.last(), a.limit());
-        PacketDistributor.sendToServer(new Net.Song(a.car(), t == null ? Net.Item.NONE : t.item(), false));
+        send(a, t == null ? Net.Item.NONE : t.item());
+    }
+
+    private static void send(Net.Ask a, Net.Item i) { if (Minecraft.getInstance().getConnection() != null) PacketDistributor.sendToServer(new Net.Song(a.car(), i, a.ad(), false)); }
+
+    /** Чья рука тянется к магнитоле: свою двигаем сразу, не дожидаясь сервера. */
+    public static boolean mine(CarEntity c, boolean left) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        return p != null && p.getVehicle() == c && c.left(p) == left;
     }
 
     public static void give(Net.Give g) { Songs.give(g.key()); }

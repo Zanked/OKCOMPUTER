@@ -28,8 +28,9 @@ final class Drive {
     static void tick(CarEntity c, LocalPlayer p) {
         Input in = p.input;
         Level l = c.level();
-        boolean gas = in.up, back = in.down, hand = in.jumping;
-        float turn = (in.left ? 1 : 0) - (in.right ? 1 : 0);
+        var o = Minecraft.getInstance().options;                                // у магнитолы кнопки езды читаем сами
+        boolean gas = in.up || RadioView.held(o.keyUp), back = in.down || RadioView.held(o.keyDown), hand = in.jumping || RadioView.held(o.keyJump);
+        float turn = (in.left || RadioView.held(o.keyLeft) ? 1 : 0) - (in.right || RadioView.held(o.keyRight) ? 1 : 0);
         double u = c.run, w = c.slip, v = Math.abs(u);
         if (!l.hasChunk((int) Math.floor(c.getX() + c.getLookAngle().x * 6) >> 4, (int) Math.floor(c.getZ() + c.getLookAngle().z * 6) >> 4)) {
             c.run = c.slip = c.fall = 0;                                     // мир впереди ещё не загрузился: ждём, а не падаем

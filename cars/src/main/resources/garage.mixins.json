@@ -3,6 +3,6 @@
   "package": "com.garage.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["EntityMixin", "FloatAccessor"],
-  "client": ["RainMixin", "PoseMixin", "ScaleMixin", "HeldMixin"],
+  "client": ["RainMixin", "CameraMixin", "TurnMixin", "PoseMixin", "ScaleMixin", "HeldMixin"],
   "injectors": {"defaultRequire": 1}
 }

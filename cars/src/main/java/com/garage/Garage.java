@@ -55,7 +55,7 @@ public final class Garage {
     static {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> SHMEL_ITEM.get().getDefaultInstance())
                 .displayItems((params, out) -> {
-                    for (int i : new int[]{4, 15, 0, 14, 11, 3, 1, 13, 5, 6, 2, 10, 9, 7, 8, 12}) out.accept(CarItem.of(i));
+                    for (int i : com.garage.item.Paint.ALL) out.accept(CarItem.of(i));
                 }).build());
     }
 

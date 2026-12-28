@@ -22,18 +22,28 @@ public final class OggMeta {
     public byte[] picture;
 
     public static OggMeta read(Path file) throws IOException {
-        OggMeta m = new OggMeta();
-        try (InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16)) {
-            Packets p = new Packets(in);
-            byte[] id = p.next(1 << 16);
-            if (id == null || id.length < 16 || id[0] != 1 || !isVorbis(id)) throw new IOException("not an Ogg Vorbis file");
-            m.channels = id[11] & 0xFF;
-            m.sampleRate = le32(id, 12);
-            byte[] comment = p.next(MAX_COMMENT);
-            if (comment != null && comment.length > 7 && comment[0] == 3 && isVorbis(comment)) m.parseComments(comment);
-        }
+        OggMeta m = tags(file);
         m.ms = m.sampleRate > 0 ? Math.max(0, lastGranule(file)) * 1000 / m.sampleRate : 0;
         m.seconds = m.ms / 1000;
+        return m;
+    }
+
+    /** Только теги и обложка, без длительности. */
+    public static OggMeta tags(Path file) throws IOException {
+        try (InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16)) {
+            return tags(in);
+        }
+    }
+
+    public static OggMeta tags(InputStream in) throws IOException {
+        OggMeta m = new OggMeta();
+        Packets p = new Packets(in);
+        byte[] id = p.next(1 << 16);
+        if (id == null || id.length < 16 || id[0] != 1 || !isVorbis(id)) throw new IOException("not an Ogg Vorbis file");
+        m.channels = id[11] & 0xFF;
+        m.sampleRate = le32(id, 12);
+        byte[] comment = p.next(MAX_COMMENT);
+        if (comment != null && comment.length > 7 && comment[0] == 3 && isVorbis(comment)) m.parseComments(comment);
         return m;
     }
 

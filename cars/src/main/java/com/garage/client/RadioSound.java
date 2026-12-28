@@ -41,6 +41,7 @@ final class RadioSound extends AbstractTickableSoundInstance {
         this.source = source;
         this.gain = gain;
         looping = false;
+        relative = true;
         delay = 0;
         attenuation = Attenuation.LINEAR;
         muffle = Deck.muffle(car);
@@ -48,7 +49,7 @@ final class RadioSound extends AbstractTickableSoundInstance {
     }
 
     private void follow() {
-        Vec3 p = Deck.place(car);
+        Vec3 p = Deck.place(car, 1.0, 0.45);
         x = p.x;
         y = p.y;
         z = p.z;

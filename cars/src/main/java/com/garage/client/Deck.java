@@ -11,8 +11,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.Util;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 
 /** Приёмник одной машины на этом компьютере: держит место в песне и включает звук, когда машина рядом. */
 final class Deck {
@@ -66,7 +68,22 @@ final class Deck {
 
     int at() { return (int) at; }
     boolean playing() { return state != null && state.on() && state.now().kind() != 0; }
-    boolean loading() { return playing() && sound == null && state.now().kind() == 2; }
+    boolean loading() { return playing() && sound == null && state.now().kind() >= 2 && Songs.file(state.now().key()) == null; }
+
+    private float left, right;
+    private long knobs;
+
+    /** Куда повёрнуты ручки: громкость и станция, 0..1; доезжают плавно. */
+    float knob(boolean station) {
+        long t = Util.getMillis();
+        float k = 1 - (float) Math.exp(-Math.min(200, t - knobs) / 70F);
+        if (!station) {
+            knobs = t;
+            left += ((state == null ? 0 : state.volume() / 100F) - left) * k;
+            right += ((state == null ? 0 : Math.max(0, Songs.stations.indexOf(state.station())) % 9 / 8F) - right) * k;
+        }
+        return station ? right : left;
+    }
 
     void tick(CarEntity c) {
         seen = 0;
@@ -92,13 +109,13 @@ final class Deck {
         if (sound == null && t >= retry && at < now.ms() - 400) {
             Source s = source(now);
             if (s != null) {
-                sound = new RadioSound(c, this, s, now.kind() == 2 ? 1F : 1.12F);
+                sound = new RadioSound(c, this, s, now.kind() >= 2 ? 1F : 1.12F);
                 mc.getSoundManager().play(sound);
             }
         }
-        if (now.kind() == 2 && Songs.get(now.key()) == null) Songs.need(now);
+        if (now.kind() >= 2 && Songs.file(now.key()) == null) Songs.need(now);
         Net.Item n = state.next();
-        if (n.kind() == 2 && Songs.get(n.key()) == null && (now.kind() != 2 || Songs.get(now.key()) != null || Songs.blob(now.key()) != null && Songs.blob(now.key()).full())) Songs.need(n);
+        if (n.kind() >= 2 && Songs.file(n.key()) == null && (now.kind() < 2 || Songs.file(now.key()) != null || Songs.blob(now.key()) != null && Songs.blob(now.key()).full())) Songs.need(n);
     }
 
     /** Откуда читать звук. partial — файл ещё идёт от друга. */
@@ -112,18 +129,22 @@ final class Deck {
                 return in.readAllBytes();
             }
         }, null);
-        Songs.Track t = Songs.get(i.key());
-        if (t != null) return new Source(() -> Files.readAllBytes(t.path()), null);
+        java.nio.file.Path file = Songs.file(i.key());
+        if (file != null) return new Source(() -> Files.readAllBytes(file), null);
         Songs.Blob b = Songs.blob(i.key());
         if (b == null) return null;
         if (b.full()) return new Source(() -> b.data, null);
         return at < 20_000 && b.have > 160_000 + (long) i.size() * at / i.ms() ? new Source(() -> b.data, b) : null;      // начало уже есть: играем, пока остальное едет
     }
 
-    /** Где стоит звук: внутри машины — прямо у слушателя, снаружи — у приборной доски. */
-    static Vec3 place(CarEntity c) {
+    /** Где стоит звук относительно слушателя (вправо, вверх, назад). Своя машина звучит ровно, куда бы ни смотрела камера. */
+    static Vec3 place(CarEntity c, double y, double z) {
         Minecraft mc = Minecraft.getInstance();
-        return mc.player != null && mc.player.getVehicle() == c ? mc.gameRenderer.getMainCamera().getPosition() : CarSolid.world(c, 0, 1.0, 0.45);
+        if (mc.player != null && mc.player.getVehicle() == c) return Vec3.ZERO;
+        Camera cam = mc.gameRenderer.getMainCamera();
+        Vec3 d = CarSolid.world(c, 0, y, z).subtract(cam.getPosition());
+        Vector3f l = cam.getLeftVector(), u = cam.getUpVector(), f = cam.getLookVector();
+        return new Vec3(-(d.x * l.x + d.y * l.y + d.z * l.z), d.x * u.x + d.y * u.y + d.z * u.z, -(d.x * f.x + d.y * f.y + d.z * f.z));
     }
 
     /** Насколько звук глухой: 0 — в салоне, 1 — снаружи при закрытых дверях. */

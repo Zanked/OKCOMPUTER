@@ -43,6 +43,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class CarEntity extends Entity {
     public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64;
+    /** Событие «рука тянется к магнитоле»: +16 — пассажир, младшие числа — куда. */
+    public static final int TOUCH = 64;
     /** Место ног: x, y, z в осях машины. Сиденье низкое, голова помещается под крышу. */
     public static final double SEAT_X = 0.484, SEAT_Y = -0.24, SEAT_Z = -0.19;
     private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), YAW = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT),
@@ -58,6 +60,10 @@ public final class CarEntity extends Entity {
     // рисунок (клиент)
     public float doorL, doorLO, doorR, doorRO, trunk, trunkO, spin, spinO, needle, needleO, rpm, rpmO;
     public Object engine;
+    /** Рука у магнитолы: 0 — на месте, 1 — на кнопке; [0] — водитель, [1] — пассажир. */
+    public final float[] reach = new float[2], reachO = new float[2];
+    public final int[] spot = new int[2];
+    private final int[] hold = new int[2];
     private int lerpSteps;
     private double lx, ly, lz;
     // сервер
@@ -156,8 +162,26 @@ public final class CarEntity extends Entity {
         doorL = to(doorL, flag(DOOR_L), 0.12F, 0.16F);
         doorR = to(doorR, flag(DOOR_R), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
+        for (int i = 0; i < 2; i++) {
+            reachO[i] = reach[i];
+            reach[i] = hold[i]-- > 0 ? Math.min(1, reach[i] + 0.25F) : Math.max(0, reach[i] - 0.17F);
+            if (hold[i] < 0) hold[i] = 0;
+        }
         needle += (Math.min(1F, Math.abs(v) / 1.45F) - needle) * 0.3F;
         ClientHooks.around(this);
+    }
+
+    /** Потянуться к кнопке магнитолы. */
+    public void touch(boolean left, int what) {
+        int i = left ? 0 : 1;
+        spot[i] = what;
+        hold[i] = 12;
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id < TOUCH || id >= TOUCH + 32) super.handleEntityEvent(id);
+        else if (!ClientHooks.mine(this, id < TOUCH + 16)) touch(id < TOUCH + 16, id - TOUCH & 15);
     }
 
     private static float to(float a, boolean open, float up, float down) { return open ? Math.min(1, a + up) : Math.max(0, a - down); }
@@ -290,7 +314,7 @@ public final class CarEntity extends Entity {
         if (at == null) return InteractionResult.PASS;
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye && dye.getDyeColor().getId() != paint()) {      // краситель перекрашивает машину
+        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye && Paint.has(dye.getDyeColor().getId()) && dye.getDyeColor().getId() != paint()) {      // краситель перекрашивает машину
             paint(dye.getDyeColor().getId());
             p.getItemInHand(hand).consume(1, p);
             play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);

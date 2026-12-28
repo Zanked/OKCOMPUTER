@@ -5,17 +5,27 @@ import com.garage.entity.CarEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import org.joml.Vector3f;
 
 /** «Шмель»: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
 public final class CarRenderer extends EntityRenderer<CarEntity> {
@@ -43,9 +53,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         double far = entityRenderDispatcher.distanceToSqr(e);
         boolean lights = e.flag(CarEntity.LIGHTS), brake = e.flag(CarEntity.BRAKE);
         pose.pushPose();
-        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
-        pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, e.xRotO, e.getXRot())));
-        pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, e.rollO, e.roll)));
+        stand(e, pt, pose);
         VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         Mesh m = Mesh.get("car");
         if (far > 40 * 40) {
@@ -68,8 +76,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             pose.popPose();
         }
         // ---- кузов чуть кренится в поворотах и дрожит от мотора
-        if (e.driver() != null) pose.translate(0, Mth.sin((e.tickCount + pt) * 2.9F) * 0.0016F, 0);
-        pose.mulPose(Axis.ZP.rotationDegrees(Mth.clamp(turn * v * 0.16F, -2.2F, 2.2F)));
+        sway(e, pt, pose);
         int in = LightTexture.pack(Math.max(LightTexture.block(light), lights ? 6 : 0), LightTexture.sky(light));
         draw(m.part("body"), pose, vc, light, in, false, near, room);
         lamps(m, pose, vc, lights, brake);
@@ -94,14 +101,85 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
                 needle(m.part("needle"), Mth.lerp(pt, e.needleO, e.needle), pose, vc, in);
                 needle(m.part("needle2"), Mth.lerp(pt, e.rpmO, e.rpm), pose, vc, in);
                 Deck d = Deck.of(e);
-                if (d != null && d.state != null && d.state.on()) draw(m.part("dial"), pose, vc, light, in, false, true, true);
+                boolean on = d != null && d.state != null && d.state.on(), live = Dash.live(e);
+                if (on && !live) draw(m.part("dial"), pose, vc, light, in, false, true, true);
+                needle(m.part("knobL"), d == null ? 0 : d.knob(false), pose, vc, in);
+                needle(m.part("knobR"), d == null ? 0 : d.knob(true), pose, vc, in);
+                if (live) {
+                    face(pose, buf);
+                    speed(e, pose, buf);
+                }
             }
+            if (Cam.inside() && e == ClientSetup.car()) arms(e, pose, buf, in, pt);
+            vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         }
         // ---- стекло последним
         VertexConsumer glass = buf.getBuffer(Glass.TYPE);
         draw(m.part("body"), pose, glass, light, light, true, true, true);
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, glass, light, light, true);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, glass, light, light, true);
+        pose.popPose();
+    }
+
+    /** Как машина стоит на земле. */
+    static void stand(CarEntity e, float pt, PoseStack pose) {
+        pose.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(pt, e.yRotO, e.getYRot())));
+        pose.mulPose(Axis.XP.rotationDegrees(Mth.lerp(pt, e.xRotO, e.getXRot())));
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, e.rollO, e.roll)));
+    }
+
+    /** Крен и дрожь кузова. */
+    static void sway(CarEntity e, float pt, PoseStack pose) {
+        if (e.driver() != null) pose.translate(0, Mth.sin((e.tickCount + pt) * 2.9F) * 0.0016F, 0);
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.clamp(Mth.lerp(pt, e.steerO, e.steer) * e.speed() * 0.16F, -2.2F, 2.2F)));
+    }
+
+    /** Живой экран магнитолы и подсветка её кнопок. */
+    private static void face(PoseStack pose, MultiBufferSource buf) {
+        VertexConsumer vc = buf.getBuffer(RenderType.text(Panel.ID));
+        float[][] c = {{26.85F, 1.25F, 0, 0}, {43.75F, 1.25F, 1, 0}, {43.75F, 10.75F, 1, 1}, {26.85F, 10.75F, 0, 1}};
+        for (float[] q : c) {
+            Vector3f p = Dash.at(q[0], q[1], 0.05F);
+            vc.addVertex(pose.last().pose(), p.x, p.y, p.z).setColor(-1).setUv(q[2], q[3]).setLight(LightTexture.FULL_BRIGHT);
+        }
+    }
+
+    /** Скорость цифрами — в окошке правого прибора. */
+    private static void speed(CarEntity e, PoseStack pose, MultiBufferSource buf) {
+        String s = String.valueOf(Hud.kmh(e.speed()));
+        Vector3f p = Dash.at(20.6F, 3.25F, 0.06F);
+        float k = 0.078F * U;
+        pose.pushPose();
+        pose.translate(p.x, p.y, p.z);
+        pose.scale(-k, -k, -k);
+        Ui.font().drawInBatch(s, -Ui.font().width(s) / 2F + 0.5F, -3.5F, 0xFF0C2A1C, false, pose.last().pose(), buf, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    /** Свои руки от первого лица — той же фигурки, что видят друзья. */
+    private void arms(CarEntity e, PoseStack pose, MultiBufferSource buf, int light, float pt) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || p.isInvisible() || p.isSpectator() || !(entityRenderDispatcher.getRenderer(p) instanceof PlayerRenderer r)) return;
+        PlayerModel<AbstractClientPlayer> m = r.getModel();
+        boolean left = e.left(p);
+        pose.pushPose();
+        pose.translate(left ? CarEntity.SEAT_X : -CarEntity.SEAT_X, CarEntity.SEAT_Y, CarEntity.SEAT_Z);
+        pose.scale(Hands.SCALE, -Hands.SCALE, -Hands.SCALE);
+        pose.translate(0, -1.501F, 0);
+        VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(p.getSkin().texture()));
+        for (int i = 0; i < 2; i++) {
+            ModelPart arm = i == 0 ? m.rightArm : m.leftArm, sleeve = i == 0 ? m.rightSleeve : m.leftSleeve;
+            boolean was = arm.visible, had = sleeve.visible;
+            Hands.pose(e, left, i == 0, arm, pt);
+            sleeve.copyFrom(arm);
+            arm.visible = true;
+            sleeve.visible = p.isModelPartShown(i == 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
+            arm.render(pose, vc, light, OV);
+            sleeve.render(pose, vc, light, OV);
+            arm.visible = was;
+            sleeve.visible = had;
+            arm.yScale = sleeve.yScale = 1;
+        }
         pose.popPose();
     }
 

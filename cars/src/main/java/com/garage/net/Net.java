@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Пакеты мода. Клиент присылает желания, а сидит ли он в этой машине — проверяет сервер. */
 public final class Net {
     /** Действия из машины. */
-    public static final int HORN = 0, LIGHTS = 1, CRASH = 2, POWER = 3, VOLUME = 4, TALK = 5, STATION = 6, NEXT = 7;
+    public static final int HORN = 0, LIGHTS = 1, CRASH = 2, POWER = 3, VOLUME = 4, TOUCH = 5, STATION = 6, NEXT = 7, PREV = 8;
     public static final int UP = 24_000, DOWN = 16_000, MAX_SONG = 32 << 20;
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) { return new CustomPacketPayload.Type<>(Garage.id(name)); }
@@ -54,7 +54,7 @@ public final class Net {
     }
 
     // ---------------------------------------------------------------- радио
-    /** Что играет. kind: 0 — тишина, 1 — вставка из мода, 2 — песня игрока. */
+    /** Что играет. kind: 0 — тишина, 1 — запись из мода, 2 — песня игрока, 3 — своя реклама игрока. */
     public record Item(int kind, String key, String title, String artist, int ms, int size) {
         public static final Item NONE = new Item(0, "", "", "", 0, 0);
         static void write(FriendlyByteBuf b, Item v) {
@@ -68,13 +68,12 @@ public final class Net {
         static Item read(FriendlyByteBuf b) { return new Item(b.readByte(), b.readUtf(40), b.readUtf(160), b.readUtf(160), b.readVarInt(), b.readVarInt()); }
     }
 
-    public record RadioState(int car, boolean on, int volume, int talk, String station, int seq, Item now, int at, Item next, String dj, boolean empty) implements CustomPacketPayload {
+    public record RadioState(int car, boolean on, int volume, String station, int seq, Item now, int at, Item next, String dj, boolean empty) implements CustomPacketPayload {
         public static final Type<RadioState> TYPE = Net.type("radio");
         public static final StreamCodec<FriendlyByteBuf, RadioState> CODEC = codec((b, v) -> {
             b.writeVarInt(v.car);
             b.writeBoolean(v.on);
             b.writeByte(v.volume);
-            b.writeByte(v.talk);
             b.writeUtf(v.station, 128);
             b.writeVarInt(v.seq);
             Item.write(b, v.now);
@@ -82,30 +81,32 @@ public final class Net {
             Item.write(b, v.next);
             b.writeUtf(v.dj, 64);
             b.writeBoolean(v.empty);
-        }, b -> new RadioState(b.readVarInt(), b.readBoolean(), b.readByte(), b.readByte(), b.readUtf(128), b.readVarInt(), Item.read(b), b.readVarInt(), Item.read(b), b.readUtf(64), b.readBoolean()));
+        }, b -> new RadioState(b.readVarInt(), b.readBoolean(), b.readByte(), b.readUtf(128), b.readVarInt(), Item.read(b), b.readVarInt(), Item.read(b), b.readUtf(64), b.readBoolean()));
         @Override public Type<RadioState> type() { return TYPE; }
     }
 
-    /** Сервер просит у хозяина музыки следующую песню. */
-    public record Ask(int car, String station, String last, int limit) implements CustomPacketPayload {
+    /** Сервер просит у хозяина музыки следующую песню или рекламу. */
+    public record Ask(int car, boolean ad, String station, String last, int limit) implements CustomPacketPayload {
         public static final Type<Ask> TYPE = Net.type("ask");
         public static final StreamCodec<FriendlyByteBuf, Ask> CODEC = codec((b, v) -> {
             b.writeVarInt(v.car);
+            b.writeBoolean(v.ad);
             b.writeUtf(v.station, 128);
             b.writeUtf(v.last, 40);
             b.writeVarInt(v.limit);
-        }, b -> new Ask(b.readVarInt(), b.readUtf(128), b.readUtf(40), b.readVarInt()));
+        }, b -> new Ask(b.readVarInt(), b.readBoolean(), b.readUtf(128), b.readUtf(40), b.readVarInt()));
         @Override public Type<Ask> type() { return TYPE; }
     }
 
-    /** Ответ на Ask или выбор песни в окне радио (now). Пустой ключ — музыки нет. */
-    public record Song(int car, Item song, boolean now) implements CustomPacketPayload {
+    /** Ответ на Ask или песня, выбранная на магнитоле (now). Пустой ключ — ничего нет. */
+    public record Song(int car, Item song, boolean ad, boolean now) implements CustomPacketPayload {
         public static final Type<Song> TYPE = Net.type("song");
         public static final StreamCodec<FriendlyByteBuf, Song> CODEC = codec((b, v) -> {
             b.writeVarInt(v.car);
             Item.write(b, v.song);
+            b.writeBoolean(v.ad);
             b.writeBoolean(v.now);
-        }, b -> new Song(b.readVarInt(), Item.read(b), b.readBoolean()));
+        }, b -> new Song(b.readVarInt(), Item.read(b), b.readBoolean(), b.readBoolean()));
         @Override public Type<Song> type() { return TYPE; }
     }
 
@@ -135,7 +136,7 @@ public final class Net {
 
     // ----------------------------------------------------------------
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("1");
+        PayloadRegistrar r = e.registrar("2");
         r.playToServer(Drive.TYPE, Drive.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) car.driven(p, v); }));
         r.playToServer(Key.TYPE, Key.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) key(p, car, v); }));
         r.playToServer(Song.TYPE, Song.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Radio.song(p, v); }));

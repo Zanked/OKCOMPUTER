@@ -20,7 +20,7 @@ public final class TrunkScreen extends AbstractContainerScreen<TrunkMenu> {
         int x = leftPos, y = topPos, w = imageWidth, h = imageHeight;
         for (int i = 5; i > 0; i--) Ui.rr(g, x - i, y - i + 3, w + i * 2, h + i * 2, 8 + i, 0x0B000000);
         Ui.rr(g, x, y, w, h, 8, Ui.BG);
-        Ui.rr(g, x, y, w, 24, 8, RadioScreen.AMBER);
+        Ui.rr(g, x, y, w, 24, 8, Ui.WARM);
         g.fill(x, y + 15, x + w, y + 24, Ui.BG);
         g.fill(x, y + 14, x + w, y + 15, Ui.DARK);
         for (Slot s : menu.slots) {

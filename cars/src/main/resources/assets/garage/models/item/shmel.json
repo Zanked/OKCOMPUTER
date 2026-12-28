@@ -55,18 +55,6 @@
     },
     {
       "predicate": {
-        "garage:paint": 0.0625
-      },
-      "model": "garage:item/shmel_orange"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.125
-      },
-      "model": "garage:item/shmel_magenta"
-    },
-    {
-      "predicate": {
         "garage:paint": 0.1875
       },
       "model": "garage:item/shmel_light_blue"
@@ -76,60 +64,6 @@
         "garage:paint": 0.25
       },
       "model": "garage:item/shmel_yellow"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.3125
-      },
-      "model": "garage:item/shmel_lime"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.375
-      },
-      "model": "garage:item/shmel_pink"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.4375
-      },
-      "model": "garage:item/shmel_gray"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.5
-      },
-      "model": "garage:item/shmel_light_gray"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.5625
-      },
-      "model": "garage:item/shmel_cyan"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.625
-      },
-      "model": "garage:item/shmel_purple"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.6875
-      },
-      "model": "garage:item/shmel_blue"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.75
-      },
-      "model": "garage:item/shmel_brown"
-    },
-    {
-      "predicate": {
-        "garage:paint": 0.8125
-      },
-      "model": "garage:item/shmel_green"
     },
     {
       "predicate": {

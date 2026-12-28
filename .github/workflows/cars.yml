@@ -60,6 +60,17 @@ jobs:
           cp $R/m1.ogg "$M/Синий город - Дорога домой.ogg"; cp $R/m2.ogg "$M/Мурзик и друзья - Очень длинное название песни про ночной город и машину.ogg"; cp $R/m4.ogg "$M/Утро.ogg"
           mk() { ffmpeg -y -loglevel error -i "$1" -c copy -metadata title="$3" -metadata artist="$4" -metadata album="$5" -metadata tracknumber="$6" "$2"; }
           mk $R/m3.ogg "$M/Ночь/a.ogg" "Кафе" "Лампа" "Ночные огни" 2; mk $R/m5.ogg "$M/Ночь/b.ogg" "Крыши" "Лампа" "Ночные огни" 1; mk $R/m6.ogg "$M/c.ogg" "Набережная" "Синий город" "Лето" 1; mk $R/m7.ogg "$M/d.ogg" "Светофор" "Мурзик и друзья" "Лето" 2
+          convert -size 400x300 gradient:'#ff7a3c-#5a2a8a' -fill '#ffe08a' -draw 'circle 200,150 200,90' "$M/Ночь/cover.jpg"
+          convert -size 256x256 gradient:'#7ad0ff-#1f6a9a' -fill white -draw 'circle 128,90 128,50' -fill '#e8c37a' -draw 'rectangle 0,190 256,256' /tmp/leto.png
+          python3 - "$M/c.ogg" <<'PY'
+          import sys,struct,base64,subprocess
+          d=open('/tmp/leto.png','rb').read();m=b'image/png'
+          p=struct.pack('>II',3,len(m))+m+struct.pack('>IIIIII',0,256,256,24,0,len(d))+d
+          f=sys.argv[1];open('/tmp/meta.txt','w').write(';FFMETADATA1\nMETADATA_BLOCK_PICTURE='+base64.b64encode(p).decode().replace('=','\\=')+'\n')
+          subprocess.run(['ffmpeg','-y','-loglevel','error','-i',f,'-i','/tmp/meta.txt','-map','0:a','-map_metadata:s:a','1:g','-c','copy','/tmp/c2.ogg'],check=True)
+          print(len(open('/tmp/c2.ogg','rb').read()))
+          PY
+          for i in 1 2; do ffprobe -v error -show_entries stream_tags=title,album "/tmp/c2.ogg" | head -5; done
       - name: Sodium, as many players have
         if: contains(matrix.with, 'sodium')
         run: |

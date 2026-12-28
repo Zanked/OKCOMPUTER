@@ -30,7 +30,7 @@ final class Songs {
     }
 
     static List<Track> all = List.of();
-    /** Папки с музыкой; первая станция — «всё подряд». */
+    /** Станции правой ручки: всё подряд, папки, альбомы. */
     static List<String> stations = List.of("");
     static boolean scanning;
     /** Растёт, когда список обновился: окна пересобирают свои строки. */
@@ -55,7 +55,10 @@ final class Songs {
         Util.getPlatform().openPath(folder());
     }
 
+    private static long looked;
     static void load() { if (!scanned) rescan(null); }
+    /** Открыли список: вдруг песни только что положили. */
+    static void look() { if (!scanning && (!scanned || Util.getMillis() - looked > 5000)) rescan(null); }
 
     private static final List<Runnable> AFTER = new ArrayList<>();
     static void rescanThen(Runnable r) { AFTER.add(r); }
@@ -66,7 +69,9 @@ final class Songs {
         Path dir = folder();
         CompletableFuture.supplyAsync(() -> scan(dir), Util.ioPool()).whenComplete((l, err) -> Minecraft.getInstance().execute(() -> {
             scanning = false;
-            if (l != null) {
+            looked = Util.getMillis();
+            Covers.refresh();
+            if (l != null && !l.equals(all)) {
                 all = l;
                 version++;
                 Map<String, Track> m = new HashMap<>();
@@ -76,6 +81,7 @@ final class Songs {
                     if (!t.station.isEmpty() && !st.contains(t.station)) st.add(t.station);
                 }
                 byKey = m;
+                for (Track t : l) if (!t.album.isEmpty() && !st.contains(ALBUM + t.album)) st.add(ALBUM + t.album);
                 stations = st;
                 BAGS.clear();
             }
@@ -110,11 +116,11 @@ final class Songs {
                     title = d > 0 ? name.substring(d + 3).strip() : name;
                     if (d > 0 && artist.isEmpty()) artist = name.substring(0, d).strip();
                 }
-                CRC32 crc = new CRC32();
+                byte[] head;
                 try (InputStream in = Files.newInputStream(p)) {
-                    crc.update(in.readNBytes(1 << 16));
+                    head = in.readNBytes(1 << 16);
                 }
-                out.add(new Track(p, rel.getNameCount() > 1 ? cut(rel.getName(0).toString()) : "", cut(title), cut(artist), m.album == null ? "" : cut(m.album), m.disc * 1000 + m.number, (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, Long.toHexString(size) + "-" + Long.toHexString(crc.getValue())));
+                out.add(new Track(p, rel.getNameCount() > 1 ? cut(rel.getName(0).toString()) : "", cut(title), cut(artist), m.album == null ? "" : cut(m.album), m.disc * 1000 + m.number, (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, key(size, head, head.length)));
             } catch (Exception e) {
                 LogUtils.getLogger().warn("Garage: skipped {}: {}", p.getFileName(), e.toString());
             }
@@ -123,7 +129,21 @@ final class Songs {
         return out;
     }
 
-    private static String cut(String s) { return s.length() > 90 ? s.substring(0, 90) : s; }
+    static String cut(String s) { return s.length() > 90 ? s.substring(0, 90) : s; }
+
+    /** Номер файла по размеру и началу: одинаковый у всех, у кого тот же файл. */
+    static String key(long size, byte[] head, int n) {
+        CRC32 crc = new CRC32();
+        crc.update(head, 0, n);
+        return Long.toHexString(size) + "-" + Long.toHexString(crc.getValue());
+    }
+
+    /** Файл с этим звуком на нашем компьютере: песня или своя реклама. */
+    static Path file(String key) {
+        Track t = byKey.get(key);
+        Ads.Ad a = t == null ? Ads.get(key) : null;
+        return t != null ? t.path : a != null ? a.path() : null;
+    }
 
     /** Песни станции: всё подряд, папка, альбом (по порядку дорожек) или исполнитель. */
     static List<Track> of(String station) {
@@ -230,18 +250,18 @@ final class Songs {
     private static final ArrayDeque<Out> OUT = new ArrayDeque<>();
 
     static void give(String key) {
-        Track t = byKey.get(key);
-        if (t == null || t.size > Net.MAX_SONG || OUT.stream().anyMatch(o -> o.key.equals(key))) return;
+        Path file = file(key);
+        if (file == null || OUT.stream().anyMatch(o -> o.key.equals(key))) return;
         Out o = new Out(key);
         OUT.add(o);
         CompletableFuture.supplyAsync(() -> {
             try {
-                return Files.readAllBytes(t.path);
+                return Files.size(file) > Net.MAX_SONG ? new byte[0] : Files.readAllBytes(file);
             } catch (IOException e) {
                 return new byte[0];
             }
         }, Util.ioPool()).thenAcceptAsync(b -> {
-            if (b.length != t.size) OUT.remove(o);
+            if (b.length == 0) OUT.remove(o);
             else o.data = b;
         }, Minecraft.getInstance());
     }

@@ -2,14 +2,17 @@ package com.garage.client;
 
 import com.garage.entity.CarEntity;
 import com.garage.net.Net;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 
-/** Поверх игры: скорость справа внизу, подсказка по кнопкам, когда сел, и название песни, когда она сменилась. */
+/** Поверх игры — только нужное: кнопки сбоку, когда сел (и сами уезжают), скорость снаружи машины, название новой песни. */
 final class Hud {
+    private static final int PLATE = 0xB81B1A22;
     private static CarEntity last;
     private static long sat;
 
@@ -22,7 +25,7 @@ final class Hud {
                 mc.player.yRotO = mc.player.getYRot();
                 mc.player.setXRot(8);
                 mc.player.xRotO = 8;
-                mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);      // подсказка про Shift уже есть в нашей строке
+                mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);      // подсказка про Shift уже есть в наших
             }
         }
         last = c;
@@ -34,60 +37,105 @@ final class Hud {
         if (c == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
         long t = Util.getMillis();
         int w = g.guiWidth(), h = g.guiHeight();
-        if (c.driver() == mc.player) speed(g, c, pt, w - 74, h - 34);
-        float a = fade(t - sat, 9000);
-        if (a > 0.03F && mc.screen == null) {
-            String radio = name(ClientSetup.RADIO), exit = name(mc.options.keyShift), horn = name(ClientSetup.HORN);
-            String[] k = c.driver() == mc.player
-                    ? new String[]{radio, Ui.tr("hud.garage.radio"), horn, Ui.tr("hud.garage.horn"), name(ClientSetup.LIGHTS), Ui.tr("hud.garage.lights"), name(mc.options.keyJump), Ui.tr("hud.garage.hand"), exit, Ui.tr("hud.garage.exit")}
-                    : new String[]{radio, Ui.tr("hud.garage.radio"), horn, Ui.tr("hud.garage.horn"), exit, Ui.tr("hud.garage.exit")};
-            int sum = 6;
-            for (int i = 0; i < k.length; i += 2) sum += Ui.font().width(k[i]) + 7 + 4 + Ui.font().width(k[i + 1]) + 10;
-            float s = Math.min(1, (w - 8) / (float) sum);
+        boolean drives = c.driver() == mc.player, plate = drives && !Cam.inside();
+        if (plate) speed(g, c, pt, w - 74, h - 34);
+        if (mc.screen == null) keys(g, mc, drives, t - sat, w, h - (plate ? 40 : 6));
+        if (mc.screen != null) return;
+        if (t - Cam.shown < 1600) {
+            String s = Ui.tr("hud.garage.cam" + Cam.mode);
+            float a = fade(t - Cam.shown, 1600);
+            int tw = Ui.font().width(s) + 14;
+            g.fill((w - tw) / 2, h - 74, (w + tw) / 2, h - 60, Ui.alpha(PLATE, a));
+            g.drawString(Ui.font(), s, (w - tw) / 2 + 7, h - 71, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), false);
+        }
+        song(g, c, t, w);
+    }
+
+    /** Кнопки столбиком у правого края: выезжают, когда сел, и через несколько секунд уезжают. */
+    private static void keys(GuiGraphics g, Minecraft mc, boolean drives, long age, int w, int bottom) {
+        int life = 7000;
+        if (age < 0 || age > life + 900) return;
+        List<String> k = new ArrayList<>();
+        add(k, name(ClientSetup.RADIO), "radio");
+        add(k, arrows(ClientSetup.PREV, ClientSetup.NEXT), "song");
+        add(k, arrows(ClientSetup.QUIETER, ClientSetup.LOUDER), "volume");
+        add(k, name(mc.options.keyTogglePerspective), "view");
+        add(k, name(ClientSetup.HORN), "horn");
+        if (drives) {
+            add(k, name(ClientSetup.LIGHTS), "lights");
+            add(k, name(mc.options.keyJump), "hand");
+        }
+        add(k, name(mc.options.keyShift), "exit");
+        int n = k.size() / 2;
+        float s = Math.min(1, (bottom - 30) / (n * 13F));
+        for (int i = 0; i < n; i++) {
+            float in = Mth.clamp((age - i * 35) / 260F, 0, 1), out = Mth.clamp((age - life - i * 35) / 260F, 0, 1), a = in * in * (3 - 2 * in) * (1 - out * out);
+            if (a <= 0.02F) continue;
+            String key = k.get(i * 2), what = k.get(i * 2 + 1);
+            int kw = Math.max(13, Ui.font().width(key) + 6), tw = Ui.font().width(what), full = kw + tw + 11;
             g.pose().pushPose();
-            g.pose().translate((w - sum * s) / 2, h - 98, 0);
+            g.pose().translate(w - 4 - (full * a - full * (1 - a) * 0.2F) * s, bottom - (n - i) * 13 * s, 0);
             g.pose().scale(s, s, 1);
-            Ui.rr(g, 0, 0, sum - 4, 18, 5, Ui.alpha(Ui.POPOVER, a));
-            for (int i = 0, x = 6; i < k.length; i += 2) {
-                int kw = Ui.font().width(k[i]) + 7;
-                Ui.rr(g, x, 3, kw, 12, 3, Ui.alpha(Ui.DARK, a));
-                g.drawString(Ui.font(), k[i], x + 4, 5, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), false);
-                g.drawString(Ui.font(), k[i + 1], x + kw + 4, 5, Ui.alpha(Ui.INK, Math.max(a, 0.05F)), false);
-                x += kw + 14 + Ui.font().width(k[i + 1]);
-            }
+            g.fill(0, 0, full, 12, Ui.alpha(PLATE, a));
+            g.fill(0, 0, kw, 12, Ui.alpha(0xFFFFB648, a));
+            g.drawString(Ui.font(), key, (kw - Ui.font().width(key) + 1) / 2, 2, Ui.alpha(0xFF2A1A08, Math.max(a, 0.05F)), false);
+            g.drawString(Ui.font(), what, kw + 5, 2, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), false);
             g.pose().popPose();
         }
+    }
+
+    private static void add(List<String> l, String key, String what) {
+        l.add(key);
+        l.add(Ui.tr("hud.garage." + what));
+    }
+
+    /** Название новой песни или громкость — маленькой плашкой сверху. */
+    private static void song(GuiGraphics g, CarEntity c, long t, int w) {
         Deck d = Deck.of(c);
-        if (d == null || !d.playing() || mc.screen != null) return;
-        a = fade(t - d.changed, 5500);
+        if (d == null || d.state == null) return;
+        boolean loud = t - Dash.volumeAt < 1400;
+        if (loud && d.state.on()) {
+            String s = Ui.tr("gui.garage.volume", Dash.volume);
+            int x = (w - 110) / 2;
+            g.fill(x, 6, x + 110, 28, PLATE);
+            g.drawString(Ui.font(), s, x + 6, 9, 0xFFFFFFFF, false);
+            for (int i = 0; i < 20; i++) g.fill(x + 6 + i * 5, 20, x + 10 + i * 5, 24, i * 5 < Dash.volume ? 0xFFFFB648 : 0x40FFFFFF);
+            return;
+        }
+        if (!d.playing()) return;
+        float a = fade(t - d.changed, 4500);
         if (a <= 0.03F) return;
         Net.Item n = d.state.now();
-        String title = n.title(), sub = n.artist().isEmpty() ? Ui.tr("gui.garage.song") : n.artist();
-        int tw = Math.min(200, Math.max(Ui.font().width(Ui.bold(title)), Ui.font().width(sub))), pw = tw + 34, x = (w - pw) / 2, y = 6;
-        Ui.rr(g, x, y, pw, 26, 6, Ui.alpha(Ui.POPOVER, a));
-        Ui.rr(g, x + 5, y + 5, 16, 16, 4, Ui.alpha(n.kind() == 2 ? RadioScreen.AMBER : Ui.DARK, a));
-        RadioScreen.note(g, x + 9, y + 8, Ui.alpha(n.kind() == 2 ? Ui.DARK : RadioScreen.AMBER, a));
-        Ui.head(g, title, x + 26, y + 4, Ui.alpha(Ui.INK, Math.max(a, 0.05F)), 0, tw + 2);
-        Ui.txt(g, sub, x + 26, y + 14, Ui.alpha(Ui.SUB, Math.max(a, 0.05F)), 0, tw + 2);
+        String title = n.title(), sub = Dash.by(d, d.state);
+        int tw = Math.min(190, Math.max(Ui.font().width(title), Ui.font().width(sub))), pw = tw + 33, x = (w - pw) / 2, y = 6;
+        g.fill(x, y, x + pw, y + 24, Ui.alpha(PLATE, a));
+        if (a > 0.98F) Covers.draw(g, n, x + 2, y + 2, 20);
+        else g.fill(x + 2, y + 2, x + 22, y + 22, Ui.alpha(0xFFB5482E, a));
+        Ui.squeeze(g, title, x + 28, y + 3, Ui.alpha(0xFFFFFFFF, Math.max(a, 0.05F)), 0, tw);
+        Ui.squeeze(g, sub, x + 28, y + 13, Ui.alpha(0xFFFFC978, Math.max(a, 0.05F)), 0, tw);
     }
 
     private static void speed(GuiGraphics g, CarEntity c, float pt, int x, int y) {
         float v = Math.abs(c.speed()), r = Mth.lerp(pt, c.rpmO, c.rpm);
-        Ui.rr(g, x, y, 68, 28, 6, 0xB026242E);
-        String s = String.valueOf(Math.round(v * 115));
+        g.fill(x, y, x + 68, y + 28, PLATE);
+        String s = String.valueOf(kmh(v));
         g.pose().pushPose();
         g.pose().translate(x + 36, y + 5, 0);
         g.pose().scale(1.5F, 1.5F, 1);
         g.drawString(Ui.font(), s, -Ui.font().width(s), 0, 0xFFFFF4D6, false);
         g.pose().popPose();
         g.drawString(Ui.font(), Ui.tr("hud.garage.kmh"), x + 40, y + 9, 0xFFB9B4C4, false);
-        for (int i = 0; i < 14; i++) g.fill(x + 6 + i * 4, y + 21, x + 9 + i * 4, y + 24, i < r * 14 ? i > 10 ? 0xFFFF6B4A : RadioScreen.AMBER : 0x40FFFFFF);
+        for (int i = 0; i < 14; i++) g.fill(x + 6 + i * 4, y + 21, x + 9 + i * 4, y + 24, i < r * 14 ? i > 10 ? 0xFFFF6B4A : 0xFFFFB648 : 0x40FFFFFF);
         if (c.flag(CarEntity.LIGHTS)) g.fill(x + 60, y + 4, x + 63, y + 7, 0xFF7FD6A8);
     }
 
-    private static float fade(long age, int life) { return age < 0 || age > life ? 0 : Math.min(1, Math.min(age / 250F, (life - age) / 500F)); }
+    static int kmh(float v) { return Math.round(Math.abs(v) * 115); }
 
-    private static String name(KeyMapping k) { return k.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT); }
+    private static float fade(long age, int life) { return age < 0 || age > life ? 0 : Math.min(1, Math.min(age / 200F, (life - age) / 400F)); }
+
+    private static String name(KeyMapping k) { return arrow(k.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT), k.getKey().getValue()); }
+    private static String arrows(KeyMapping a, KeyMapping b) { return name(a) + " " + name(b); }
+    private static String arrow(String s, int key) { return key == 263 ? "\u2190" : key == 262 ? "\u2192" : key == 265 ? "\u2191" : key == 264 ? "\u2193" : s; }
 
     private Hud() {}
 }

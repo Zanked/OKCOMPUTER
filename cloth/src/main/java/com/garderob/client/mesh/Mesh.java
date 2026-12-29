@@ -28,6 +28,8 @@ public final class Mesh {
     public static final class Part {
         public final float px, py, pz;
         public final int count;
+        /** Габариты в блоках: низ, верх, полуширина, насколько выступает вперёд. */
+        public final float low, high, side, front;
         final float[] pos, normal, uv;
         /** Яркость грани с нарисованным светом — для вещей и мебели в мире. */
         final int[] color;
@@ -38,6 +40,17 @@ public final class Mesh {
             pz = in.readFloat();
             count = in.readInt();
             pos = floats(in, count * 12);
+            float lo = 9, hi = -9, si = 0, fr = 0;
+            for (int i = 0; i < pos.length; i += 3) {
+                lo = Math.min(lo, pos[i + 1]);
+                hi = Math.max(hi, pos[i + 1]);
+                si = Math.max(si, Math.abs(pos[i]));
+                fr = Math.max(fr, Math.abs(pos[i + 2]));
+            }
+            low = lo;
+            high = hi;
+            side = si;
+            front = fr;
             normal = floats(in, count * 3);
             byte[] shade = in.readNBytes(count * 4);
             in.skipNBytes(count * 5L);                                       // признаки и краска здесь не нужны

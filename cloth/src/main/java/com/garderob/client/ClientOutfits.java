@@ -38,5 +38,12 @@ public final class ClientOutfits {
         return s != null && s[kind] >= 0;
     }
 
+    /** Прячет ли шапка волосы второго слоя скина. */
+    public static boolean hides(Entity e) {
+        int[] s = seen(e);
+        Cloth c = s == null ? null : Cloth.of(s[Cloth.HEAD]);
+        return c != null && !c.light();
+    }
+
     private ClientOutfits() {}
 }

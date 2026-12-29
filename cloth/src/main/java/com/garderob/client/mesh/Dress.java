@@ -83,13 +83,14 @@ public final class Dress {
     public static float hangerX(int slot) { return (-11.5F + slot * 4.6F) * U; }
     public static final float HANGER_Y = 29.9F * U, HANG = 0.78F, SHELF_Y = 3.82F * U;
     public static float hatX(int i) { return (-9.2F + i * 9.2F) * U; }
-    /** Вязаная шапка без головы лежит ниже капюшона. */
-    public static float sink(Cloth c) { return -low(c) * U * hat(c); }
+    private static Mesh.Part cap(Cloth c) { return Mesh.get(c.mesh()).part("head"); }
+    /** Насколько поднять шапку, чтобы она стояла на полке своим низом. */
+    public static float sink(Cloth c) { return -cap(c).low * hat(c); }
     /** Во сколько раз уменьшена шапка на полке: шляпы с полями шире, а место одно. */
-    public static float hat(Cloth c) { return c.style() == 2 ? 0.78F : 0.92F; }
-    private static float low(Cloth c) { return c.style() == 0 ? 4.1F : c.style() == 1 ? -0.36F : Cloth.SETS[c.set()].equals("retro") ? 4.78F : 5.33F; }
+    public static float hat(Cloth c) { return Math.min(0.92F, 4.5F * U / cap(c).side); }
     /** Середина шапки по высоте. */
-    public static float middle(Cloth c) { return (low(c) + (c.style() == 1 ? 4.6F : 3)) * U; }
+    public static float middle(Cloth c) { return (cap(c).low + cap(c).high) / 2; }
+    public static float front(Cloth c) { return cap(c).front; }
 
     private Dress() {}
 }

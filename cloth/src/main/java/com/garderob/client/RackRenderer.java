@@ -48,6 +48,7 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
             if (be.out[i] < 0.002F) be.out[i] = 0;
             be.swing[i] = Math.max(0, be.swing[i] - dt * 0.9F);
         }
+        be.slide *= (float) Math.exp(-dt * 7);
         Vec3 eye = WideBlock.local(be.getBlockState(), be.getBlockPos(), ClientHooks.eye());
         float dir = eye.z >= 0 ? 1 : -1;
         pose.pushPose();
@@ -57,7 +58,7 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
         for (int i = 0; i < RackBlockEntity.HANGERS; i++) {
             float o = be.out[i], push = 0;
             for (int j = 0; j < RackBlockEntity.HANGERS; j++) if (j != i) push += Math.signum(i - j) * be.out[j] * 1.5F / (1 + 0.5F * (Math.abs(i - j) - 1));
-            float x = Mth.clamp(Dress.hangerX(i) + push * U, -13.2F * U, 13.2F * U);
+            float x = Mth.clamp(Dress.hangerX(i) + push * U + be.slide * 9.2F * U, -13.2F * U, 13.2F * U);
             pose.pushPose();
             pose.translate(Mth.lerp(o * 0.35F, x, x * 0.8F), Dress.HANGER_Y - o * 0.05F, dir * ease(o) * 0.56F);
             pose.mulPose(Axis.YP.rotationDegrees(90 - dir * 90 * ease(o) + (dir < 0 ? 0 : 0)));
@@ -71,7 +72,7 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
             if (c == null) continue;
             float o = ease(be.out[slot]);
             pose.pushPose();
-            pose.translate(Dress.hatX(i), Dress.SHELF_Y + Dress.sink(c) + o * 0.16F, dir * o * 0.42F);
+            pose.translate(Dress.hatX(i), Dress.SHELF_Y + Dress.sink(c) + o * 0.16F + Math.abs(be.slide) * 0.12F, dir * o * 0.42F);
             if (o > 0) pose.mulPose(Axis.YP.rotationDegrees((dir < 0 ? 180 : 0) * o + Paper.swing(time, 4 * o)));
             float s = Mth.lerp(o, Dress.hat(c), 1);
             pose.scale(s, s, s);
@@ -96,7 +97,7 @@ public final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> 
         Net.Wear v = ClientOutfits.mine();
         boolean on = v != null && v.trial()[c.kind()] == c.index();
         pose.pushPose();
-        if (hat) pose.translate(Dress.hatX(slot - RackBlockEntity.HANGERS), Dress.SHELF_Y + 0.52F, dir * (c.style() == 2 ? 0.98F : 0.80F));
+        if (hat) pose.translate(Dress.hatX(slot - RackBlockEntity.HANGERS), Dress.SHELF_Y + 0.52F, dir * Math.max(0.80F, 0.48F + Dress.front(c)));
         else pose.translate(Dress.hangerX(slot) * 0.93F, Dress.HANGER_Y - 0.42F, dir * 0.80F);
         if (dir < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
         pose.translate(5.2F * U, 0, 0);

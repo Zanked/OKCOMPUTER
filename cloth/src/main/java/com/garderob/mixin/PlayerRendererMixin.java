@@ -21,7 +21,7 @@ public abstract class PlayerRendererMixin {
     @Inject(method = "setModelProperties", at = @At("TAIL"))
     private void garderob$skin(AbstractClientPlayer p, CallbackInfo ci) {
         PlayerModel<AbstractClientPlayer> m = ((PlayerRenderer) (Object) this).getModel();
-        if (ClientOutfits.covers(p, Cloth.HEAD)) m.hat.visible = false;
+        if (ClientOutfits.hides(p)) m.hat.visible = false;
         if (ClientOutfits.covers(p, Cloth.TOP)) m.jacket.visible = m.leftSleeve.visible = m.rightSleeve.visible = false;
         if (ClientOutfits.covers(p, Cloth.BOTTOM)) m.leftPants.visible = m.rightPants.visible = false;
     }

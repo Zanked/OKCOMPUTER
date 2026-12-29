@@ -13,15 +13,17 @@ public record Cloth(int set, int kind) {
     /** KINDS — части одного наряда, PLACES — все места на игроке вместе со спиной. */
     public static final int KINDS = 3, PLACES = 4;
     /** Комплекты; так же называются их модели в meshes. */
-    public static final String[] SETS = {"sweater", "ginger", "tux", "green", "lilac", "pinstripe", "velvet", "retro"};
+    public static final String[] SETS = {"sweater", "ginger", "tux", "green", "lilac", "pinstripe", "velvet", "retro",
+            "sailor", "gakuran", "prep", "hoodie", "bomber", "denim", "biker", "aviator", "pajama", "gothic", "yukata", "kpanda", "kshark", "kfrog", "kcapy"};
     private static final String[] NAMES = {"head", "top", "bottom"};
     /** Рюкзаки: у них своя нумерация комплектов сразу после нарядов. Первые три — школьные. */
-    public static final String[] BAGS = {"lilac", "navy", "skull", "kitty", "shadow", "panda", "bunny", "frog", "capy"};
-    /** С этого комплекта начинаются костюмы с пиджаком и шляпой. */
-    private static final int SUITS = 5;
-    private static final String[] STYLES = {"sweater_", "suit_", "smart_"};
+    public static final String[] BAGS = {"lilac", "navy", "skull", "kitty", "shadow", "bear", "panda", "bunny", "frog", "capy"};
+    /** Ценовая группа каждого комплекта: 0 — свитер, 1 — звери и пижама, 2 — костюмы, 3 — форма, 4 — каждый день, 5 — кожа. */
+    private static final int[] GROUP = {0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 1, 2, 2, 1, 1, 1, 1};
+    /** Очки, наушники, маски: волосы под ними остаются видны. */
+    private static final java.util.Set<String> LIGHT = java.util.Set.of("denim", "biker", "pajama", "gothic", "yukata");
     /** Цены в центах: шапка или капюшон, верх, низ. И в изумрудах, когда мода на деньги нет. */
-    private static final int[][] CENTS = {{999, 2499, 1999}, {1499, 2499, 1499}, {1999, 3999, 2499}}, EMERALDS = {{1, 3, 2}, {2, 3, 2}, {2, 5, 3}};
+    private static final int[][] CENTS = {{999, 2499, 1999}, {1499, 2499, 1499}, {1999, 3999, 2499}, {1499, 2999, 2499}, {1499, 3499, 2499}, {1999, 5999, 2999}}, EMERALDS = {{1, 3, 2}, {2, 3, 2}, {2, 5, 3}, {2, 4, 3}, {2, 4, 3}, {2, 7, 4}};
     public static final List<Cloth> ALL;
 
     static {
@@ -31,17 +33,17 @@ public record Cloth(int set, int kind) {
         ALL = List.copyOf(l);
     }
 
-    /** 0 — вязаный свитер, 1 — костюмы зверей, 2 — пиджаки. */
-    public int style() { return kind == BACK ? 3 : set == 0 ? 0 : set < SUITS ? 1 : 2; }
+    /** Не прячет причёску. */
+    public boolean light() { return kind == HEAD && LIGHT.contains(SETS[set]); }
     public static Cloth bag(int n) { return new Cloth(SETS.length + Math.floorMod(n, BAGS.length), BACK); }
     public int index() { return kind == BACK ? SETS.length * KINDS + set - SETS.length : set * KINDS + kind; }
     /** Имя модели в meshes. */
     public String mesh() { return name(set); }
     private static String name(int set) { return set < SETS.length ? SETS[set] : "bag_" + BAGS[set - SETS.length]; }
     public String id() { return kind == BACK ? mesh() : SETS[set] + "_" + NAMES[kind]; }
-    public long price() { return kind == BACK ? Money.cash() ? set - SETS.length < 3 ? 2999 : 3499 : set - SETS.length < 3 ? 3 : 4 : (Money.cash() ? CENTS : EMERALDS)[style()][kind]; }
+    public long price() { return kind == BACK ? Money.cash() ? set - SETS.length < 3 ? 2999 : 3499 : set - SETS.length < 3 ? 3 : 4 : (Money.cash() ? CENTS : EMERALDS)[GROUP[set]][kind]; }
     public Component setName() { return setName(set); }
-    public Component partName() { return Component.translatable(kind == BACK ? "part.garderob.bag" : "part.garderob." + STYLES[style()] + NAMES[kind]); }
+    public Component partName() { return Component.translatable(kind == BACK ? "part.garderob.bag" : "part.garderob." + id()); }
     public ItemStack stack() { return new ItemStack(Garderob.CLOTHES.get(index()).get()); }
 
     public static Component setName(int set) { return Component.translatable("set.garderob." + name(set)); }

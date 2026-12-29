@@ -92,6 +92,15 @@ public final class ClientSetup {
         /** Чёрная рамка блока поверх вешалки и зеркала ни к чему: и так видно, на что смотришь. */
         @SubscribeEvent public static void outline(RenderHighlightEvent.Block e) { if (Minecraft.getInstance().level != null && Minecraft.getInstance().level.getBlockState(e.getTarget().getBlockPos()).getBlock() instanceof WideBlock) e.setCanceled(true); }
 
+        /** Колёсико на вешалке в магазине листает наряды, а не пояс. */
+        @SubscribeEvent
+        public static void wheel(InputEvent.MouseScrollingEvent e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.screen != null || mc.level == null || e.getScrollDeltaY() == 0 || Aim.what != Net.RACK || !(mc.level.getBlockEntity(Aim.pos) instanceof com.garderob.block.RackBlockEntity r) || !r.shop()) return;
+            e.setCanceled(true);
+            PacketDistributor.sendToServer(new Net.Act(Net.SCROLL, Aim.pos, e.getScrollDeltaY() < 0 ? 1 : 0));
+        }
+
         /** Нажатие по нашим вещам не отдаём игре: ни блок не поставится, ни еда не съестся. */
         @SubscribeEvent(priority = EventPriority.HIGH)
         public static void use(InputEvent.InteractionKeyMappingTriggered e) {

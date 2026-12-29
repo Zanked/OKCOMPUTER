@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 public final class Net {
-    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6, WEAR = 7, TAKE = 8, OPEN = 9, MOVE = 10;
+    public static final int RACK = 0, MIRROR_SET = 1, MIRROR_PART = 2, DAY = 3, PAY = 4, HOOD = 5, STRIP = 6, WEAR = 7, TAKE = 8, OPEN = 9, MOVE = 10, SCROLL = 11;
 
     /** Нажатие: на что, где стоит и что именно (место на вешалке, номер наряда, часть одежды). */
     public record Act(int what, BlockPos pos, int arg) implements CustomPacketPayload {

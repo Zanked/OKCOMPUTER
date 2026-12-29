@@ -132,6 +132,12 @@ public final class Wardrobe {
         BlockPos pos = a.pos();
         if (!p.level().isLoaded(pos) || !pos.closerToCenterThan(p.position(), 9)) return;
         BlockPos shop = Shops.near(p.level(), pos);
+        if (a.what() == Net.SCROLL) {
+            if (shop == null || !(p.level().getBlockEntity(pos) instanceof com.garderob.block.RackBlockEntity r)) return;
+            r.scroll(a.arg() > 0 ? 1 : -1);
+            play(p, Garderob.HANGER.get(), 1.25F);
+            return;
+        }
         switch (a.what()) {
             case Net.RACK -> { if (p.level().getBlockEntity(pos) instanceof RackBlockEntity r && a.arg() >= 0 && a.arg() < RackBlockEntity.SLOTS) rack(p, o, r, a.arg(), shop); }
             case Net.MIRROR_SET -> {

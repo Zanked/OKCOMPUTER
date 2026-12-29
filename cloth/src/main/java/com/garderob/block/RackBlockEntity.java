@@ -31,7 +31,11 @@ public final class RackBlockEntity extends BlockEntity {
     public static final ModelProperty<int[]> VIEW = new ModelProperty<>();
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(SLOTS, ItemStack.EMPTY);
+    /** Докуда долистали товар колёсиком. */
+    private int page;
     // ---- только на клиенте
+    /** Наряды едут по штанге после прокрутки: ±1 → 0. */
+    public float slide;
     public boolean awake;
     /** Сколько тактов ещё рисовать живьём, пока блок запекается заново. */
     public int linger;
@@ -58,9 +62,15 @@ public final class RackBlockEntity extends BlockEntity {
     public int view(int slot) {
         int i = Cloth.index(items.get(slot));
         if (i >= 0 || !shop()) return i;
-        int from = Math.floorMod(worldPosition.getX() / 2 + worldPosition.getZ() * 3, Cloth.SETS.length);
-        if (slot == 4 || slot == 5) return Cloth.bag(Math.floorMod(worldPosition.getX() / 2 + worldPosition.getZ() * 3, 9) + (slot - 4) * 4).index();     // два наряда и два рюкзака
+        int here = Math.floorDiv(worldPosition.getX(), 2) + worldPosition.getZ() * 3, from = Math.floorMod(here + page * 2, Cloth.SETS.length);
+        if (slot == 4 || slot == 5) return Cloth.bag(here + page + (slot - 4) * 5).index();     // два наряда и два рюкзака
         return slot < HANGERS ? new Cloth((from + slot / 2) % Cloth.SETS.length, slot % 2 == 0 ? Cloth.TOP : Cloth.BOTTOM).index() : new Cloth((from + slot - HANGERS) % Cloth.SETS.length, Cloth.HEAD).index();
+    }
+
+    public void scroll(int by) {
+        page = Math.floorMod(page + by, Cloth.SETS.length * Cloth.BAGS.length);
+        setChanged();
+        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     private int[] all() {
@@ -100,6 +110,12 @@ public final class RackBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
+        int was = page;
+        page = t.getInt("Page");
+        if (level != null && level.isClientSide && page != was) {
+            slide = page > was == Math.abs(page - was) < 9 ? 1 : -1;
+            Arrays.fill(swing, 0.7F);
+        }
         items.clear();
         ContainerHelper.loadAllItems(t, items, r);
         if (level != null && level.isClientSide) rebake();
@@ -109,6 +125,7 @@ public final class RackBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r);
         ContainerHelper.saveAllItems(t, items, r);
+        if (page != 0) t.putInt("Page", page);
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveCustomOnly(r); }

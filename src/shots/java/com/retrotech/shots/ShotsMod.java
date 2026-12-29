@@ -1342,8 +1342,18 @@ public class ShotsMod {
         wait(0.6, () -> os().openId("notes"));
         wait(1.0, () -> {});
         wheel("notes", (int) 150, 200, -1.0, 3, "notes");
-        step("cards", () -> put(app("notes"), "grid", true));
+        step("cards", () -> {
+            put(app("notes"), "grid", true);
+            put(app("notes"), "compactEdit", false);
+        });
         wheel("notes", 250, 200, -1.0, 2, "cards");
+        step("close", this::closeAll);
+        wait(0.6, () -> os().openId("chat"));
+        wait(1.5, () -> {
+            for (Object o : field(app("chat"), "pop").getClass().getDeclaringClass() == null ? new Object[0] : field(app("chat"), "pop").getClass().getEnumConstants()) if (o.toString().equals("EMOJI")) put(app("chat"), "pop", o);
+        });
+        wait(0.5, () -> {});
+        wheel("chat", 200, 150, -1.0, 3, "emoji");
         step("close", this::closeAll);
         wait(0.6, () -> os().openId("calc"));
         wait(1.0, () -> {

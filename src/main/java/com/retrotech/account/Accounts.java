@@ -38,7 +38,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class Accounts {
     /** Сжатый файл не больше 2 МБ, у игрока всего не больше 16 МБ и 400 файлов. */
     public static final int MAX_FILE = 2 << 20, MAX_TOTAL = 16 << 20, MAX_FILES = 400;
-    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-]{1,80}\\.(json|txt)");
+    private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9_.-]{0,80}\\.(json|txt)");
     private static final int MAGIC = 0x52544131, HEAD = 16;
 
     public static boolean goodName(String n) {

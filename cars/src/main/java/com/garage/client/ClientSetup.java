@@ -109,6 +109,12 @@ public final class ClientSetup {
         @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (e.usedConfiguredFov()) e.setFOV(Cam.fov(e.getFOV())); }
         /** На двух колёсах в повороте наклоняется и взгляд. */
         @SubscribeEvent public static void angles(ViewportEvent.ComputeCameraAngles e) { if (Cam.roll != 0) e.setRoll(e.getRoll() + Cam.roll); }
+        /** Имя того, кто сидит вплотную впереди, закрывало бы пассажиру дорогу. */
+        @SubscribeEvent
+        public static void name(net.neoforged.neoforge.client.event.RenderNameTagEvent e) {
+            if (Cam.inside() && car() != null && car().kind().bike != null && e.getEntity().getVehicle() == car()) e.setCanRender(net.neoforged.neoforge.common.util.TriState.FALSE);
+        }
+
         /** На двух колёсах не видно прицела — рамка вокруг блока под колёсами тоже лишняя. */
         @SubscribeEvent public static void outline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) { if (car() != null && car().kind().bike != null) e.setCanceled(true); }
         /** Прицел в машине ни к чему. */

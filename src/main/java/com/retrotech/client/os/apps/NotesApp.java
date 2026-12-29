@@ -43,7 +43,8 @@ public final class NotesApp implements OsApp {
     private final TextField search = new TextField(40);
     private final TextField folderName = new TextField(24);
     private boolean addingFolder;
-    private float listScroll, editScroll, editScrollTarget, sideScroll;
+    private float editScroll, editScrollTarget;
+    private final com.retrotech.client.os.Smooth listScroll = new com.retrotech.client.os.Smooth();
     private long pageAt;
 
     // редактор
@@ -661,7 +662,7 @@ public final class NotesApp implements OsApp {
         if (filter.equals(f)) return;
         dropIfEmpty();
         filter = f;
-        listScroll = 0;
+        listScroll.reset();
         editing = null;
         compactEdit = false;
         List<Note> v = visible();
@@ -716,33 +717,36 @@ public final class NotesApp implements OsApp {
         }
         int viewH = bottom - top - (pinnedHeader ? 13 : 0);
         float max = Math.max(0, y - viewH);
-        listScroll = Math.max(0, Math.min(max, listScroll));
-        int base = top + (pinnedHeader ? 13 : 0) - Math.round(listScroll);
+        int off = listScroll.step(max), rowsTop = top + (pinnedHeader ? 13 : 0);
+        int base = rowsTop - off;
         if (pinnedHeader) {
             glyph(g, OsAtlas.G_PIN, x + 8, top + 1, YEL);
             text(g, tr("os.retrotech.notes.pinned"), x + 17, top + 2, Theme.TEXT3, true, lw - 24);
         }
+        if (my < rowsTop || my >= bottom) my = -999;
+        clip(g, x, rowsTop, lw, bottom - rowsTop);
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
             int ry = base + pos.get(i)[0];
             if (otherHeader && i > 0 && notes.get(i - 1).pinned && !n.pinned) {
                 int hy = ry - 13;
-                if (hy >= top + 13 && hy < bottom) text(g, tr("os.retrotech.notes.others"), x + 8, hy + 3, Theme.TEXT3, true, lw - 16);
+                if (hy + 13 > rowsTop && hy < bottom) text(g, tr("os.retrotech.notes.others"), x + 8, hy + 3, Theme.TEXT3, true, lw - 16);
             }
-            if (ry < top + (pinnedHeader ? 13 : 0) || ry + rowH > bottom) continue;
-            row(g, n, x + 4, ry, lw - 8, rowH - 1, mx, my);
+            if (ry + rowH <= rowsTop || ry >= bottom) continue;
+            row(g, n, x + 4, ry, lw - 8, rowH - 1, rowsTop, bottom, mx, my);
         }
+        unclip(g);
         if (max > 0) {
             int vh = bottom - top;
             int barH = Math.max(12, Math.round(vh * vh / (float) (y + 13)));
-            int by = top + Math.round((vh - barH) * (listScroll / max));
+            int by = top + Math.round((vh - barH) * (off / max));
             pill(g, x + lw - 4, by, 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
         }
     }
 
     private int lastMx, lastMy;
 
-    private void row(GuiGraphics g, Note n, int x, int y, int rw, int rh, int mx, int my) {
+    private void row(GuiGraphics g, Note n, int x, int y, int rw, int rh, int top, int bottom, int mx, int my) {
         boolean sel = n == editing, over = in(x, y, rw, rh, mx, my);
         if (sel) rect(g, x, y, rw, rh, 4, editorFocus || !search.focused ? Theme.alpha(YEL, 0x66) : Theme.SIDE_SEL);
         else if (over) rect(g, x, y, rw, rh, 4, Theme.HOVER);
@@ -761,7 +765,8 @@ public final class NotesApp implements OsApp {
                 ? tr("os.retrotech.notes.done", ch[0], ch[1]) : n.preview();
         if (pv.isEmpty()) pv = tr("os.retrotech.notes.no_text");
         text(g, pv, tx + dw + 5, y + 16, Theme.TEXT2, false, tw - dw - 5);
-        hits.add(new Hit(x, y, rw, rh, () -> {
+        int y0 = Math.max(top, y), y1 = Math.min(bottom, y + rh);
+        if (y1 > y0) hits.add(new Hit(x, y0, rw, y1 - y0, () -> {
             os.click();
             open(n);
             pageAt = compact ? System.nanoTime() : pageAt;
@@ -784,13 +789,15 @@ public final class NotesApp implements OsApp {
         int cardW = (cw - 20 - gap * (cols - 1)) / cols, cardH = 76, rowH = cardH + 16;
         int rows = (notes.size() + cols - 1) / cols;
         float max = Math.max(0, rows * rowH - (bottom - top));
-        listScroll = Math.max(0, Math.min(max, listScroll));
+        int off = listScroll.step(max), clipTop = top - 2;
+        if (my < clipTop) my = -999;
+        clip(g, cx, clipTop, cw, h - 1 - clipTop);
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
-            int x = cx + 10 + (i % cols) * (cardW + gap), y = top + (i / cols) * rowH - Math.round(listScroll);
-            if (y < top - 1 || y + rowH > bottom + 2) continue;
+            int x = cx + 10 + (i % cols) * (cardW + gap), y = top + (i / cols) * rowH - off;
+            if (y + rowH <= clipTop || y >= h) continue;
             boolean over = in(x, y, cardW, cardH + 14, mx, my);
-            float hv = Anim.hover(x, y, 31, over);
+            float hv = Anim.hover(x, i, 31, over);
             int lift = Math.round(hv);
             // «бумажная» карточка
             shadow(g, x, y - lift, cardW, cardH, 4, 1 + lift);
@@ -816,17 +823,19 @@ public final class NotesApp implements OsApp {
             if (n.pinned) glyph(g, OsAtlas.G_PIN, x + cardW - 11, y - lift + cardH - 11, YEL);
             String title = n.title().isEmpty() ? tr("os.retrotech.notes.new_note") : n.title();
             textCentered(g, title, x + cardW / 2, y + cardH + 3, Theme.TEXT, true, cardW);
-            hits.add(new Hit(x, y, cardW, cardH + 14, () -> {
+            int y0 = Math.max(clipTop, y), y1 = y + cardH + 14;
+            if (y1 > y0) hits.add(new Hit(x, y0, cardW, y1 - y0, () -> {
                 os.click();
                 open(n);
                 compactEdit = true;
                 pageAt = System.nanoTime();
             }));
         }
+        unclip(g);
         if (max > 0) {
             int vh = bottom - top;
             int barH = Math.max(12, Math.round(vh * vh / (float) (rows * rowH)));
-            int by = top + Math.round((vh - barH) * (listScroll / max));
+            int by = top + Math.round((vh - barH) * (off / max));
             pill(g, w - 4, by, 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
         }
     }
@@ -1022,7 +1031,7 @@ public final class NotesApp implements OsApp {
     @Override
     public boolean scroll(int mx, int my, double delta) {
         if (mx >= edX && edW > 0 && editing != null) editScrollTarget -= (float) delta * 20;
-        else if (mx >= sideW) listScroll -= (float) delta * 24;
+        else if (mx >= sideW) listScroll.by((float) -delta * 28);
         return true;
     }
 
@@ -1072,7 +1081,7 @@ public final class NotesApp implements OsApp {
                 if (!v.isEmpty()) open(v.get(0));
                 return true;
             }
-            listScroll = 0;
+            listScroll.reset();
             return search.key(key, mods);
         }
         if (ctrl && key == InputConstants.KEY_N) {
@@ -1166,7 +1175,7 @@ public final class NotesApp implements OsApp {
     public boolean typed(char c) {
         if (addingFolder) return folderName.typed(c);
         if (search.focused) {
-            listScroll = 0;
+            listScroll.reset();
             return search.typed(c);
         }
         if (!editable() || !editorFocus) return false;

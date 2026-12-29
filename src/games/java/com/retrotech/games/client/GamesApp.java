@@ -169,8 +169,11 @@ final class GamesApp extends ShopApp {
     @Override
     protected void catalog(GuiGraphics g, int mx, int my) {
         int n = GAMES.length;
-        catScroll = Math.max(0, Math.min(catScroll, n - rows()));
-        for (int k = 0; k < rows() && k + catScroll < n; k++) row(g, k + catScroll, TOP + k * ROW, mx, my);
+        int s = slide(ROW, n - rows());
+        if (my < TOP) my = -999;
+        clip(g, CX - 2, TOP, cw() + 4, h - TOP);
+        for (int k = s / ROW; k < n && TOP + k * ROW - s < h; k++) row(g, k, TOP + k * ROW - s, mx, my);
+        unclip(g);
     }
 
     private int[] plusButton(int y) {
@@ -181,7 +184,7 @@ final class GamesApp extends ShopApp {
         int w = cw(), rh = ROW - 4, pw = Math.min(96, w / 3);
         boolean over = in(CX, y, w, rh, mx, my);
         String id = GAMES[i].id, key = "retrotech_games.shop." + id;
-        float hv = Anim.hover(CX, y, 70, over);
+        float hv = Anim.hover(CX, i, 70, over);
         rect(g, CX, y, w, rh, 3, Theme.mix(Theme.CARD, BRAND.color(), 0.05F * hv));
         cover(g, GamesArt.thumb(i), CX + 2, y + 2, pw, rh - 4);
         outline(g, CX, y, w, rh, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(BRAND.color(), 0x80), hv));
@@ -198,8 +201,9 @@ final class GamesApp extends ShopApp {
 
     @Override
     protected boolean catalogClick(int mx, int my) {
-        for (int k = 0; k < rows() && k + catScroll < GAMES.length; k++) if (in(CX, TOP + k * ROW, cw(), ROW - 4, mx, my)) {
-            add(GAMES[k + catScroll].goods);
+        if (my < TOP) return false;
+        for (int k = 0; k < GAMES.length; k++) if (in(CX, TOP + k * ROW - slid(), cw(), ROW - 4, mx, my)) {
+            add(GAMES[k].goods);
             return true;
         }
         return false;

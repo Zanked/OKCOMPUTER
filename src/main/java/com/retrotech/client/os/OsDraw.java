@@ -193,6 +193,20 @@ public final class OsDraw {
         }
     }
 
+    // ------------------------------------------------------------------ обрезка
+    /** Дальше рисовать только внутри прямоугольника (списки уезжают под заголовок ровно по краю). Парный вызов — {@link #unclip}. */
+    public static void clip(GuiGraphics g, int x, int y, int w, int h) {
+        sync(g);
+        org.joml.Matrix4f m = g.pose().last().pose();
+        org.joml.Vector3f a = m.transformPosition(x, y, 0, new org.joml.Vector3f()), b = m.transformPosition(x + Math.max(0, w), y + Math.max(0, h), 0, new org.joml.Vector3f());
+        GlLayer.scissor(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y));
+    }
+
+    public static void unclip(GuiGraphics g) {
+        sync(g);
+        RenderSystem.disableScissor();
+    }
+
     // ------------------------------------------------------------------ textures
     public static void blit(GuiGraphics g, ResourceLocation t, int x, int y, int w, int h, int u, int v, int uw, int vh, int tw, int th) {
         int c = faded(tint);

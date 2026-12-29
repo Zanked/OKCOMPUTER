@@ -69,7 +69,21 @@ public class ShopApp implements OsApp {
         return tr(shop.titleKey());
     }
 
-    protected int w = 400, h = 256, catScroll;
+    protected int w = 400, h = 256;
+    /** До какого ряда каталога докрутили; сам список подъезжает к нему плавно. */
+    protected int catScroll;
+    private final com.retrotech.client.os.Smooth slide = new com.retrotech.client.os.Smooth();
+
+    /** Кадр прокрутки каталога: ряды высотой step, крутить можно на max рядов. Возвращает сдвиг в пикселях. */
+    protected final int slide(int step, int max) {
+        catScroll = Math.max(0, Math.min(catScroll, max));
+        slide.to(catScroll * step);
+        return slide.step(Math.max(0, max) * step);
+    }
+
+    protected final int slid() {
+        return slide.now();
+    }
     private long viewAt;
 
     @Override
@@ -160,15 +174,17 @@ public class ShopApp implements OsApp {
         return (cw() - (c - 1) * TILE_GAP) / c;
     }
 
+    private static final int TILE_TOP = TILE_Y - 4;
+
     private int rows() {
         return Math.max(1, (h - TILE_Y + 4) / (TILE_H + 4));
     }
 
     /** Позиция плитки каталога номер i с учётом прокрутки, или null — не видна. */
     private int[] tilePos(int i) {
-        int c = cols(), row = i / c - catScroll;
-        if (row < 0 || row >= rows()) return null;
-        return new int[] {CX + (i % c) * (cw() + TILE_GAP) / c, TILE_Y + row * (TILE_H + 4)};
+        int c = cols(), y = TILE_Y + i / c * (TILE_H + 4) - slide.now();
+        if (y + TILE_H <= TILE_TOP || y >= h) return null;
+        return new int[] {CX + (i % c) * (cw() + TILE_GAP) / c, y};
     }
 
     private static ItemStack stack(Catalog.Entry e) {
@@ -348,15 +364,17 @@ public class ShopApp implements OsApp {
     protected void catalog(GuiGraphics g, int mx, int my) {
         Ui.segmented(g, CX, 24, cw(), 14, filterLabels(), filter + 1, mx, my);
         int[] ids = shown();
-        catScroll = Math.max(0, Math.min(catScroll, (ids.length + cols() - 1) / cols() - rows()));
+        slide(TILE_H + 4, (ids.length + cols() - 1) / cols() - rows());
         int tw = tileW();
+        if (my < TILE_TOP) my = -999;
+        clip(g, SIDE, TILE_TOP, w - SIDE, h - TILE_TOP);
         for (int i = 0; i < ids.length; i++) {
             int[] tp = tilePos(i);
             if (tp == null) continue;
             int x = tp[0], y = tp[1];
             Catalog.Entry e = Catalog.get(ids[i]);
             boolean over = in(x, y, tw, TILE_H, mx, my);
-            float hv = Anim.hover(x, y, 21, over);
+            float hv = Anim.hover(x, i, 21, over);
             rect(g, x, y, tw, TILE_H, 3, Theme.mix(Theme.CARD, brand.color, 0.06F * hv));
             outline(g, x, y, tw, TILE_H, 3, Theme.mix(Theme.dark ? 0x14FFFFFF : 0x12000000, Theme.alpha(brand.color, 0x80), hv));
             item(g, stack(e), x + tw / 2 - 16, y + 5, 32);
@@ -364,6 +382,7 @@ public class ShopApp implements OsApp {
             int pw = Ui.priceWidth(e.price(), false);
             Ui.price(g, e.price(), e.currency(), x + tw / 2 - pw / 2, y + 52, Theme.TEXT2, false);
         }
+        unclip(g);
     }
 
     // ---- cart
@@ -513,6 +532,7 @@ public class ShopApp implements OsApp {
         if (view != v) viewAt = System.nanoTime();
         view = v;
         catScroll = 0;
+        slide.reset();
     }
 
     @Override
@@ -543,6 +563,7 @@ public class ShopApp implements OsApp {
     protected boolean catalogClick(int mx, int my) {
         int seg = Ui.segmentAt(CX, 24, cw(), 14, 5, mx, my);
         if (seg >= 0) { os.click(); filter = seg - 1; return true; }
+        if (my < TILE_TOP) return false;
         int[] ids = shown();
         int tw = tileW();
         for (int i = 0; i < ids.length; i++) {

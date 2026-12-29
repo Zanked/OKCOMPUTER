@@ -16,7 +16,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 /**
  * Основа «Котоглиша»: кнопки, абзацы, полоски, котик и касания — одни и те же в окне на компьютере и на экране телефона
- * ({@link #small}). Списки листаются целыми строками, поэтому ничего не обрезается посередине.
+ * ({@link #small}). Списки едут плавно и останавливаются на целой строке.
  */
 abstract class Ui {
     static final int WHITE = 0xFFFFFFFF, FISH = 0xFFF29A1F, WARM = 0xFFFF7A5C;
@@ -56,6 +56,29 @@ abstract class Ui {
         last = t;
         hits.clear();
         tip = null;
+        top0 = -9999;
+        top1 = 9999;
+    }
+
+    /** Границы прокручиваемого списка: за ними ничего не рисуется и не нажимается. */
+    private int top0 = -9999, top1 = 9999;
+
+    final void window(GuiGraphics g, int x, int y, int w, int h) {
+        clip(g, x, y, w, h);
+        top0 = y;
+        top1 = y + h;
+    }
+
+    final void windowEnd(GuiGraphics g) {
+        unclip(g);
+        top0 = -9999;
+        top1 = 9999;
+    }
+
+    /** Шаг плавной прокрутки: at мягко догоняет строку to. */
+    final float glide(float at, float to) {
+        at += (to - at) * (1 - (float) Math.exp(-dt * 18));
+        return Math.abs(to - at) < 0.03F ? to : at;
     }
 
     final void end(GuiGraphics g) {
@@ -72,11 +95,12 @@ abstract class Ui {
 
     // ------------------------------------------------------------------ касания
     final void hit(int x, int y, int w, int h, Runnable run) {
-        hits.add(new Hit(x, y, w, h, run));
+        int y0 = Math.max(y, top0), y1 = Math.min(y + h, top1);
+        if (y1 > y0) hits.add(new Hit(x, y0, w, y1 - y0, run));
     }
 
     final boolean over(int x, int y, int w, int h) {
-        return in(x, y, w, h, mx, my);
+        return my >= top0 && my < top1 && in(x, y, w, h, mx, my);
     }
 
     final boolean pressed(int x, int y, int w, int h) {

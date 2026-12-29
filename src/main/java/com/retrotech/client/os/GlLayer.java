@@ -101,9 +101,22 @@ public final class GlLayer {
         return g;
     }
 
+    /** Обрезка в пикселях текущего слоя (у буфера кадра низ — ноль). */
+    static void scissor(int x0, int y0, int x1, int y1) {
+        GlLayer l = TARGETS.peek();
+        if (l == null) return;
+        int tw = l.w * l.scale, th = l.h * l.scale;
+        x0 = Math.max(0, Math.min(tw, x0));
+        x1 = Math.max(x0, Math.min(tw, x1));
+        y0 = Math.max(0, Math.min(th, y0));
+        y1 = Math.max(y0, Math.min(th, y1));
+        RenderSystem.enableScissor(x0, th - y1, x1 - x0, y1 - y0);
+    }
+
     public void end(GuiGraphics g) {
         SpriteBatch.flush();
         g.flush();
+        RenderSystem.disableScissor();                          // даже если список упал посреди кадра, обрезка дальше слоя не уйдёт
         Matrix4fStack mv = RenderSystem.getModelViewStack();
         mv.popMatrix();
         RenderSystem.applyModelViewMatrix();

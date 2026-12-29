@@ -50,7 +50,7 @@ final class WebMusic {
     private boolean loaded;
     private String error;
     private CompletableFuture<Tube.Feed> pending;
-    private int scroll;
+    private final com.retrotech.client.os.Smooth scroll = new com.retrotech.client.os.Smooth();
     private long shownAt = System.nanoTime();
 
     /** Кликабельное этого кадра. */
@@ -81,7 +81,7 @@ final class WebMusic {
         more = null;
         loaded = false;
         error = null;
-        scroll = 0;
+        scroll.reset();
         shownAt = System.nanoTime();
         pending = Tube.music(q, null);
     }
@@ -184,7 +184,7 @@ final class WebMusic {
                 suggestSel = -1;
                 if (!query.isEmpty()) {
                     query = "";
-                    scroll = 0;
+                    scroll.reset();
                     shownAt = System.nanoTime();
                 }
                 focused = true;
@@ -289,15 +289,16 @@ final class WebMusic {
 
     /** Список песен с прокруткой. */
     private void rows(GuiGraphics g, List<Tube.Vid> list, int top, int mx, int my, boolean paged) {
-        int n = Math.max(1, (h - top - 2) / ROW);
-        scroll = Math.max(0, Math.min(scroll, list.size() - n));
-        if (paged && scroll + n >= list.size() - 3) loadMore();
+        int vh = h - top - 2, all = list.size() * ROW, off = scroll.step(all - vh);
+        if (paged && scroll.target() + vh >= all - 3 * ROW) loadMore();
+        if (my < top || my >= h - 2) my = -999;
+        clip(g, x0 - 6, top, cw + 12, vh);
         Track cur = MusicPlayer.current();
         String curUrl = cur != null ? cur.url() : null;
-        for (int i = 0; i < n && scroll + i < list.size(); i++) {
-            int idx = scroll + i;
+        for (int i = off / ROW; i < list.size() && i * ROW - off < vh; i++) {
+            int idx = i;
             Tube.Vid v = list.get(idx);
-            int y = top + i * ROW;
+            int y = top + i * ROW - off;
             boolean isCur = curUrl != null && Tube.videoId(curUrl) != null && Tube.videoId(curUrl).equals(v.id());
             boolean over = in(x0 - 4, y, cw + 8, ROW, mx, my) && !(focused && !suggestions.isEmpty());
             if (isCur) rect(g, x0 - 4, y, cw + 8, ROW, 3, Theme.ACCENT);
@@ -323,25 +324,32 @@ final class WebMusic {
                 int hc = isCur ? Theme.WHITE : liked ? HEART : overHeart ? Theme.TEXT : Theme.TEXT3;
                 glyph(g, OsAtlas.G_HEART, hx, y + 8, hc);
             }
-            hit(hx - 3, y + 5, 13, 13, () -> {
+            rowHit(top, hx - 3, y + 5, 13, 13, () -> {
                 os.click();
                 TubeStore.toggleSong(v);
             });
-            hit(x0 - 4, y, cw + 8, ROW, () -> {
+            rowHit(top, x0 - 4, y, cw + 8, ROW, () -> {
                 os.click();
                 if (isCur) MusicPlayer.toggle();
                 else MusicPlayer.play(tracks(list), idx);
             });
         }
         if (paged && pending != null && loaded) {
-            int y = top + Math.min(n, list.size() - scroll) * ROW;
+            int y = top + all - off;
             if (y < h - 8) TubeApp.spinnerSmall(g, x0 + cw / 2, y + 6, Theme.TEXT3);
         }
-        if (list.size() > n) {
-            int trackH = n * ROW, sh = Math.max(10, trackH * n / list.size());
-            int sy = top + (trackH - sh) * scroll / Math.max(1, list.size() - n);
+        unclip(g);
+        if (all > vh) {
+            int sh = Math.max(10, vh * vh / all);
+            int sy = top + (vh - sh) * off / (all - vh);
             pill(g, w - 5, sy, 3, sh, Theme.dark ? 0x59FFFFFF : 0x40000000);
         }
+    }
+
+    /** Строка списка нажимается только в видимой части. */
+    private void rowHit(int top, int x, int y, int w, int rh, Runnable r) {
+        int y0 = Math.max(top, y), y1 = Math.min(h - 2, y + rh);
+        if (y1 > y0) hit(x, y0, w, y1 - y0, r);
     }
 
     private void hit(int x, int y, int w, int h, Runnable r) {
@@ -375,7 +383,7 @@ final class WebMusic {
     boolean scroll(double delta) {
         if (!com.retrotech.tube.VideoLib.ok()) return false;
         int d = delta > 0 ? -1 : delta < 0 ? 1 : 0;
-        scroll = Math.max(0, scroll + d * 2);
+        scroll.by(d * 34);
         return true;
     }
 
@@ -389,7 +397,7 @@ final class WebMusic {
         if (!query.isEmpty()) {
             query = "";
             input.setLength(0);
-            scroll = 0;
+            scroll.reset();
             shownAt = System.nanoTime();
             return true;
         }

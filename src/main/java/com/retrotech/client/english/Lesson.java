@@ -30,6 +30,7 @@ final class Lesson {
     /** 0 — думаем, 1 — верно, 2 — ошибка, 3 — верно, но с опечаткой. */
     private int state;
     private int pick = -1, scroll, scrollMax;
+    private float scrollAt;
     private final List<Integer> placed = new ArrayList<>();
     private final StringBuilder input = new StringBuilder();
     private int left = -1, right = -1, wrongL = -1, wrongR = -1;
@@ -76,6 +77,7 @@ final class Lesson {
         state = 0;
         pick = left = right = wrongL = wrongR = -1;
         scroll = scrollMax = 0;
+        scrollAt = 0;
         placed.clear();
         input.setLength(0);
         matched = new boolean[task.pairs.length];
@@ -440,7 +442,8 @@ if (s && q.kind == Kind.PICK_EN) kick = "По-английски:";
     }
 
     private void rule(GuiGraphics g, int x, int y, int cw, int end) {
-        scrollMax = Pages.rule(u, g, unit, x, y, cw, end, scroll);
+        scrollAt = u.glide(scrollAt, scroll);
+        scrollMax = Pages.rule(u, g, unit, x, y, cw, end, scrollAt);
     }
 
     private void choose(GuiGraphics g, int x, int y, int cw, int end) {
@@ -1006,7 +1009,7 @@ if (s && q.kind == Kind.PICK_EN) kick = "По-английски:";
     }
 
     void scroll(double d) {
-        scroll = Math.max(0, Math.min(scrollMax, scroll - (int) Math.signum(d) * 2));
+        scroll = Math.max(0, Math.min(scrollMax, scroll - (int) Math.signum(d) * (u.small ? 2 : 3)));
     }
 
     // ------------------------------------------------------------------ для проверок

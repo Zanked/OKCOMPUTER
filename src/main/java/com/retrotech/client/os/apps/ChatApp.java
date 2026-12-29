@@ -73,7 +73,7 @@ public final class ChatApp implements OsApp {
     private boolean showChat;
 
     // список
-    private float listScroll;
+    private final com.retrotech.client.os.Smooth listScroll = new com.retrotech.client.os.Smooth();
     private final TextField search = new TextField(24);
 
     // переписка
@@ -95,7 +95,7 @@ public final class ChatApp implements OsApp {
     private int dialogColor;
     private final Set<UUID> picked = new LinkedHashSet<>();
     private final Map<Integer, Integer> parcelSlots = new java.util.LinkedHashMap<>();
-    private float dialogScroll;
+    private final com.retrotech.client.os.Smooth dialogScroll = new com.retrotech.client.os.Smooth();
     private final EmojiPicker picker = new EmojiPicker(18);
     /** Панель эмодзи открыта для реакции на это сообщение; 0 — вставляем в текст. */
     private long reactTo;
@@ -284,8 +284,8 @@ public final class ChatApp implements OsApp {
         }
         int total = rows.size() * ROW + (online.isEmpty() ? 0 : 14 + online.size() * 20) + 6;
         float maxScroll = Math.max(0, total - (h - top));
-        listScroll = Math.max(0, Math.min(listScroll, maxScroll));
-        int y = top - Math.round(listScroll);
+        int off = listScroll.step(maxScroll);
+        int y = top - off;
         for (Object o : rows) {
             Room r = (Room) o;
             if (y + ROW > top - 2 && y < h) roomRow(g, r, 4, y, lw - 8, mx, my);
@@ -321,7 +321,7 @@ public final class ChatApp implements OsApp {
         });
         if (maxScroll > 0) {
             int trackH = h - top - 4, barH = Math.max(14, Math.round(trackH * (h - top) / (float) total));
-            int by = top + 2 + Math.round((trackH - barH) * (listScroll / maxScroll));
+            int by = top + 2 + Math.round((trackH - barH) * (off / maxScroll));
             pill(g, lw - 4, by, 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
         }
     }
@@ -1152,7 +1152,7 @@ public final class ChatApp implements OsApp {
         os.click();
         pop = pop == p ? Pop.NONE : p;
         popAt = System.nanoTime();
-        dialogScroll = 0;
+        dialogScroll.reset();
         reactTo = 0;
     }
 
@@ -1175,7 +1175,7 @@ public final class ChatApp implements OsApp {
         search.focused = false;
         dialogColor = r != null ? r.conv.color() : (int) (Math.random() * ChatData.COLORS);
         picked.clear();
-        dialogScroll = 0;
+        dialogScroll.reset();
     }
 
     private void popover(GuiGraphics g, int mx, int my) {
@@ -1463,15 +1463,17 @@ public final class ChatApp implements OsApp {
         int listH = p[1] + dh - 24 - y - (edit ? 14 : 0);
         int rowH = 15;
         float max = Math.max(0, cands.size() * rowH - listH);
-        dialogScroll = Math.max(0, Math.min(dialogScroll, max));
+        int off = dialogScroll.step(max);
         rect(g, x, y, iw, listH, 4, Theme.BG2);
+        clip(g, x, y + 1, iw, listH - 2);
         if (cands.isEmpty()) textCentered(g, tr("os.retrotech.chat.nobody"), x + iw / 2, y + listH / 2 - 4, Theme.TEXT3, false, iw);
         for (int i = 0; i < cands.size(); i++) {
             Person pp = cands.get(i);
-            int ry = y + 2 + i * rowH - Math.round(dialogScroll);
-            if (ry < y || ry + rowH > y + listH) continue;
+            int ry = y + 2 + i * rowH - off;
+            int top = Math.max(y, ry), low = Math.min(y + listH, ry + rowH - 1);
+            if (low <= top) continue;
             boolean on = picked.contains(pp.id());
-            boolean over = in(x + 2, ry, iw - 4, rowH - 1, mx, my);
+            boolean over = in(x + 2, top, iw - 4, low - top, mx, my);
             if (over) rect(g, x + 2, ry, iw - 4, rowH - 1, 3, Theme.HOVER);
             face(g, pp.id(), x + 5, ry + 3, 8);
             text(g, pp.name(), x + 17, ry + 3, Theme.TEXT, false, iw - 40);
@@ -1479,10 +1481,11 @@ public final class ChatApp implements OsApp {
             int bx = x + iw - 15;
             rect(g, bx, ry + 2, 10, 10, 3, on ? BLUE : Theme.CONTROL2);
             if (on) glyph(g, OsAtlas.G_CHECK, bx + 2, ry + 4, Theme.WHITE);
-            topHits.add(new Hit(x + 2, ry, iw - 4, rowH - 1, () -> {
+            topHits.add(new Hit(x + 2, top, iw - 4, low - top, () -> {
                 if (!picked.remove(pp.id()) && picked.size() < ChatData.MAX_MEMBERS - 1) picked.add(pp.id());
             }));
         }
+        unclip(g);
         if (edit) {
             String leave = tr("os.retrotech.chat.group.leave");
             int lw = OsDraw.width(leave, false);
@@ -1578,11 +1581,11 @@ public final class ChatApp implements OsApp {
             return true;
         }
         if (pop == Pop.GROUP_NEW || pop == Pop.GROUP_EDIT) {
-            dialogScroll -= (float) delta * 15;
+            dialogScroll.by((float) -delta * 24);
             return true;
         }
         if ((wide() || !showChat) && mx < listW()) {
-            listScroll -= (float) delta * 26;
+            listScroll.by((float) -delta * 28);
             return true;
         }
         if (chatVisible()) {

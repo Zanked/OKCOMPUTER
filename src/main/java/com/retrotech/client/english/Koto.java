@@ -28,6 +28,8 @@ final class Koto extends Ui {
     Arcade game;
     private Course.Unit view, reading;
     private int level, top, topMax, wordTab, catTab, line;
+    /** Где список на самом деле: мягко догоняет строку top. */
+    private float topAt;
     private float pageAt, lineAt, toastAt = -9;
     private Awards.Award toast;
     private final StringBuilder find = new StringBuilder();
@@ -51,6 +53,7 @@ final class Koto extends Ui {
     private void go(Page p) {
         page = p;
         top = topMax = 0;
+        topAt = 0;
         pageAt = now();
         findOn = false;
         found = null;
@@ -96,6 +99,11 @@ final class Koto extends Ui {
         }
     }
 
+    /** Верх строки r при высоте строк rowH. */
+    private int rowY(int y, int r, int rowH) {
+        return y + Math.round((r - topAt) * rowH);
+    }
+
     private void draw(GuiGraphics g, int x, int y, int cw, int end) {
         switch (page) {
             case HOME -> home(g, x, y, cw, end);
@@ -109,7 +117,7 @@ final class Koto extends Ui {
             case STORY -> story(g, x, y, cw, end);
             case RULE -> {
                 y = back(g, reading.ruleName, x, y, cw, Page.RULES);
-                topMax = Pages.rule(this, g, reading, x, y, cw, end, top);
+                topMax = Pages.rule(this, g, reading, x, y, cw, end, topAt = glide(topAt, Math.min(top, Math.max(0, topMax))));
                 if (!small && topMax == 0) samples(g, x, y + Pages.height(reading, cw) + 8, cw, end - 8);
             }
         }
@@ -399,6 +407,7 @@ final class Koto extends Ui {
             hit(px, y, bw, bh, () -> {
                 level = k;
                 top = 0;
+                topAt = 0;
                 Snd.tap();
             });
         }
@@ -418,9 +427,12 @@ final class Koto extends Ui {
         topMax = rows + (small ? 1 : 0) - shown;
         if (small) shown = Math.min(shown, rows + 1);
         top = Math.max(0, Math.min(top, Math.max(0, topMax)));
-        for (int r = 0; r < shown; r++) for (int c = 0; c < cols; c++) {
-            int i = small ? top + r : (top + r) + c * rows;
-            int px = x + c * (cwid + 8), py = y + r * rowH;
+        topAt = glide(topAt, top);
+        int all = rows + (small ? 1 : 0);
+        window(g, x - 2, y, cw + 4, shown * rowH);
+        for (int r = (int) topAt; r < all && rowY(y, r, rowH) < y + shown * rowH; r++) for (int c = 0; c < cols; c++) {
+            int i = r + c * rows;
+            int px = x + c * (cwid + 8), py = rowY(y, r, rowH);
             if (small && i == 16) {
                 button(g, x, py + 2, cw - 6, 15, Progress.exam(level) ? "Экзамен сдан" : "Экзамен " + v.id, Theme.ACCENT, true, () -> exam(level));
                 continue;
@@ -448,8 +460,9 @@ final class Koto extends Ui {
                 } else go(Page.LEVEL);
             });
         }
+        windowEnd(g);
         if (small) {
-            rail(g, x + cw - 2, y, end - y, top, shown, rows + 1);
+            rail(g, x + cw - 2, y, end - y, Math.round(topAt * rowH), shown * rowH, (rows + 1) * rowH);
             return;
         }
         boolean ok = Progress.exam(level);
@@ -508,14 +521,17 @@ final class Koto extends Ui {
             find(g, x + 184, y, cw - 184, 17);
             y += 23;
         }
-        int rowH = 21, foot = small ? 17 : 30, shown = Math.max(1, (end - y - foot) / rowH), py = y;
+        int rowH = 21, foot = small ? 17 : 30, shown = Math.max(1, (end - y - foot) / rowH);
         topMax = Math.max(0, found.size() - shown + (small ? 1 : 0));
         top = Math.max(0, Math.min(top, topMax));
-        for (int r = 0; r < shown && top + r < found.size(); r++) {
-            Course.Word q = found.get(top + r);
+        topAt = glide(topAt, top);
+        int low = small ? end - foot : y + shown * rowH, py = y;
+        window(g, x, y, cw, low - y);
+        for (int r = (int) topAt; r < found.size() && py < low; r++) {
+            Course.Word q = found.get(r);
             List<String> ru = wrap(q.ru(), small ? 102 : cw - 142 - 34, false), en = wrap(q.en(), small ? 84 : 120, false);
             int st = Progress.strength(q), rh = small ? 3 + 9 * (en.size() + ru.size()) : rowH;
-            if (small && py + rh > y + (end - y - foot) + 1) break;
+            if (r == (int) topAt) py -= Math.round((topAt - r) * rh);
             boolean ov = over(x, py, cw - 6, rh - 1);
             if (ov) rect(g, x, py, cw - 6, rh - 1, 4, Theme.HOVER);
             if (small) {
@@ -534,11 +550,12 @@ final class Koto extends Ui {
             hit(x, py, cw - 6, rh - 1, () -> Voice.play(q.unit(), q.en(), false));
             py += rh;
         }
+        windowEnd(g);
         if (found.isEmpty()) {
             String e = !find.isEmpty() ? "Ничего не нашлось" : wordTab == 1 ? "Слабых слов нет — ты молодец!" : "Здесь появятся слова из уроков";
             paraC(g, e, x + cw / 2, y + (small ? 14 : 50), cw - 10, Theme.TEXT2, false);
         }
-        rail(g, x + cw - 2, y, shown * rowH, top, shown, found.size());
+        rail(g, x + cw - 2, y, shown * rowH, Math.round(topAt * rowH), shown * rowH, found.size() * rowH);
         int n = Progress.version == seen ? weak : weak();
         String label = n > 0 ? "Повторить: " + n : "Повторить слова";
         if (small) button(g, x, end - 15, cw, 14, label, Theme.ACCENT, Progress.known > 0, this::review);
@@ -585,6 +602,7 @@ final class Koto extends Ui {
             hit(px, y, bw, bh, () -> {
                 Snd.tap();
                 top = 0;
+                topAt = 0;
                 pick.accept(k);
             });
             px += bw;
@@ -606,9 +624,11 @@ final class Koto extends Ui {
         int rowH = small ? 21 : 25, shown = Math.max(1, (end - y - (small ? 0 : 6)) / rowH);
         topMax = Math.max(0, l.size() - shown);
         top = Math.max(0, Math.min(top, topMax));
-        for (int r = 0; r < shown; r++) {
-            Course.Unit u = l.get(top + r);
-            int py = y + r * rowH, ic = small ? 14 : 18;
+        topAt = glide(topAt, top);
+        window(g, x, y, cw, shown * rowH);
+        for (int r = (int) topAt; r < l.size() && rowY(y, r, rowH) < y + shown * rowH; r++) {
+            Course.Unit u = l.get(r);
+            int py = rowY(y, r, rowH), ic = small ? 14 : 18;
             boolean open = Progress.open(u), ok = Progress.stars(u, lessonNo) > 0, ov = open && over(x, py, cw - 6, rowH - 1);
             if (ov) rect(g, x, py, cw - 6, rowH - 1, 4, Theme.HOVER);
             rect(g, x + 2, py + (rowH - 1 - ic) / 2, ic, ic, 4, ok ? Theme.OK : open ? Theme.ACCENT_SOFT : Theme.CONTROL);
@@ -633,7 +653,8 @@ final class Koto extends Ui {
                 if (to == Page.STORY) sayLine();
             });
         }
-        rail(g, x + cw - 2, y, shown * rowH, top, shown, l.size());
+        windowEnd(g);
+        rail(g, x + cw - 2, y, shown * rowH, Math.round(topAt * rowH), shown * rowH, l.size() * rowH);
     }
 
     private void stories(GuiGraphics g, int x, int y, int cw, int end) {
@@ -812,8 +833,10 @@ final class Koto extends Ui {
         topMax = Math.max(0, n - shown);
         top = Math.max(0, Math.min(top, topMax));
         java.util.Set<String> own = Progress.looks();
-        for (int r = 0; r < shown && top + r < n; r++) {
-            int i = top + r - 1, py = y + r * rowH;
+        topAt = glide(topAt, top);
+        window(g, lx, y, lw, shown * rowH);
+        for (int r = (int) topAt; r < n && rowY(y, r, rowH) < y + shown * rowH; r++) {
+            int i = r - 1, py = rowY(y, r, rowH);
             String id = i < 0 ? "" : ids.get(i);
             boolean have = i < 0 || own.contains(id), on = wear.equals(id), ov = over(lx, py, lw - 5, rowH - 1);
             if (on || ov) rect(g, lx, py, lw - 5, rowH - 1, 4, on ? Theme.ACCENT_SOFT : Theme.HOVER);
@@ -838,16 +861,19 @@ final class Koto extends Ui {
             });
             if (ov && !have && !small) tooltip(lookAt == i ? Progress.fish() >= Looks.price(id) ? "Щёлкни ещё раз, чтобы купить" : "Не хватает рыбок: они даются за уроки" : "Щёлкни, чтобы примерить", lx + lw / 2, py);
         }
-        rail(g, lx + lw - 2, y, shown * rowH, top, shown, n);
+        windowEnd(g);
+        rail(g, lx + lw - 2, y, shown * rowH, Math.round(topAt * rowH), shown * rowH, n * rowH);
     }
 
     private void awards(GuiGraphics g, int x, int y, int cw, int end) {
         int rowH = small ? 28 : 27, shown = Math.max(1, (end - y - (small ? 0 : 8)) / rowH), n = Awards.ALL.length;
         topMax = Math.max(0, n - shown);
         top = Math.max(0, Math.min(top, topMax));
-        for (int r = 0; r < shown && top + r < n; r++) {
-            Awards.Award a = Awards.ALL[top + r];
-            int py = y + r * rowH, have = a.done() ? a.goal() : Math.min(a.goal(), a.have().getAsInt()), ic = small ? 16 : 20;
+        topAt = glide(topAt, top);
+        window(g, x, y, cw, shown * rowH);
+        for (int r = (int) topAt; r < n && rowY(y, r, rowH) < y + shown * rowH; r++) {
+            Awards.Award a = Awards.ALL[r];
+            int py = rowY(y, r, rowH), have = a.done() ? a.goal() : Math.min(a.goal(), a.have().getAsInt()), ic = small ? 16 : 20;
             rect(g, x, py + 2, ic, ic, 5, a.done() ? a.color() : Theme.CONTROL);
             Glyphs.mid(g, a.icon(), x + ic / 2, py + 2 + ic / 2, a.done() ? WHITE : Theme.TEXT3, 1);
             int tx = x + ic + 5, tw = cw - ic - 12;
@@ -861,7 +887,8 @@ final class Koto extends Ui {
                 textRight(g, a.done() ? "+" + a.fish() + " рыбок" : have + "/" + a.goal(), x + cw - 10, py + 13, Theme.TEXT3, false, 80);
             }
         }
-        rail(g, x + cw - 2, y, shown * rowH, top, shown, n);
+        windowEnd(g);
+        rail(g, x + cw - 2, y, shown * rowH, Math.round(topAt * rowH), shown * rowH, n * rowH);
     }
 
     private void stats(GuiGraphics g, int x, int y, int cw, int end) {
@@ -973,7 +1000,7 @@ final class Koto extends Ui {
     @Override
     void scroll(double d) {
         if (lesson != null) lesson.scroll(d);
-        else if (game == null) top = Math.max(0, Math.min(Math.max(0, topMax), top - (int) Math.signum(d) * (page == Page.WORDS && !small ? 3 : 1)));
+        else if (game == null) top = Math.max(0, Math.min(Math.max(0, topMax), top - (int) Math.signum(d) * (!small && (page == Page.WORDS || page == Page.RULE) ? 3 : 1)));
     }
 
     boolean wantsText() {
@@ -1069,6 +1096,7 @@ final class Koto extends Ui {
 
     void scrollTo(int v) {
         top = v;
+        topAt = v;
     }
 
     void random(Random r) {

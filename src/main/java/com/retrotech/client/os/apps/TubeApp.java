@@ -1934,7 +1934,8 @@ public final class TubeApp implements OsApp {
     private long shortsAt, shortsWheelAt;
     private int shortsDir = 1;
     private boolean shortsComments;
-    private float shortsCommentScroll;
+    private final com.retrotech.client.os.Smooth shortsCommentScroll = new com.retrotech.client.os.Smooth();
+    private float shortsCommentMax;
     private int[] shortsPanel = {0, 0, 0, 0};
     private static final String SHORTS_QUERY = "minecraft";
 
@@ -1969,13 +1970,13 @@ public final class TubeApp implements OsApp {
         shortsIdx = ni;
         shortsDir = d;
         shortsAt = System.nanoTime();
-        shortsCommentScroll = 0;
+        shortsCommentScroll.reset();
         if (shortsList == null && items.size() - ni < 4) shortsFeed().load();
     }
 
     private void shortsScroll(int mx, int my, double delta) {
         if (shortsComments && in(shortsPanel[0], shortsPanel[1], shortsPanel[2], shortsPanel[3], mx, my)) {
-            shortsCommentScroll = Math.max(0, shortsCommentScroll - (float) delta * 30);
+            shortsCommentScroll.by((float) -delta * 30);
             return;
         }
         long now = System.nanoTime();
@@ -2035,9 +2036,9 @@ public final class TubeApp implements OsApp {
             shortsPanel = new int[] {cx, cy, panelW, ph};
             rect(g, cx, cy, panelW, ph, 5, Theme.BG2);
             hit(cx, cy, panelW, ph, () -> {});
-            int inner = commentsSection(g, v.url(), cx + 8, cy + 8 - Math.round(shortsCommentScroll), panelW - 16, mx, my);
-            float max = Math.max(0, inner - (cy + ph - 8) + shortsCommentScroll);
-            if (shortsCommentScroll > max) shortsCommentScroll = max;
+            int off = shortsCommentScroll.step(shortsCommentMax);
+            int inner = commentsSection(g, v.url(), cx + 8, cy + 8 - off, panelW - 16, mx, my);
+            shortsCommentMax = Math.max(0, inner - (cy + ph - 8) + off);
             fill(g, cx, cy - 6, panelW, 6, Theme.BG);           // аккуратный верхний край под строкой поиска
         } else if (shortsComments) {
             // места сбоку нет — комментарии выезжают листом поверх нижней части ролика
@@ -2047,9 +2048,9 @@ public final class TubeApp implements OsApp {
             g.pose().translate(0, 0, 40);
             rect(g, px, sy, pw, sh, 6, Theme.BG2);
             hit(px, sy, pw, sh, () -> {});             // клики по листу не ставят ролик на паузу
-            int inner = commentsSection(g, v.url(), px + 6, sy + 8 - Math.round(shortsCommentScroll), pw - 12, mx, my);
-            float max = Math.max(0, inner - (sy + sh - 8) + shortsCommentScroll);
-            if (shortsCommentScroll > max) shortsCommentScroll = max;
+            int off = shortsCommentScroll.step(shortsCommentMax);
+            int inner = commentsSection(g, v.url(), px + 6, sy + 8 - off, pw - 12, mx, my);
+            shortsCommentMax = Math.max(0, inner - (sy + sh - 8) + off);
             rect(g, px, sy, pw, 7, 6, Theme.BG2);
             pill(g, px + pw / 2 - 10, sy + 2, 20, 3, Theme.CONTROL2);
             g.pose().popPose();

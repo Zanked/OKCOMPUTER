@@ -19,39 +19,39 @@ public final class EmojiPicker {
     private static final int[] ICONS = {6, 1, 0, 5, 4};
     public static final int TABS = 14;
     private final int cell;
-    private int category, row, rows = 1, visible = 1;
+    private int category;
+    private final com.retrotech.client.os.Smooth scroll = new com.retrotech.client.os.Smooth();
 
     public EmojiPicker(int cell) {
         this.cell = cell;
     }
 
     public void scroll(double delta) {
-        row = clampRow(row - (int) Math.signum(delta));
-    }
-
-    private int clampRow(int r) {
-        return Math.max(0, Math.min(r, rows - visible));
+        scroll.by((float) -delta * cell);
     }
 
     /** cols колонок и vis рядов от точки (x, y), под ними — разделы. mine — уже выбранная реакция или −1. */
     public void render(GuiGraphics g, int x, int y, int cols, int vis, int mx, int my, int mine, int accent, Hits hits, IntConsumer pick) {
         int[] list = Emoji.category(category);
-        rows = (list.length + cols - 1) / cols;
-        visible = vis;
-        row = clampRow(row);
+        int rows = (list.length + cols - 1) / cols;
+        int view = vis * cell, off = scroll.step(rows * cell - view);
+        boolean cut = rows > vis;
+        if (cut) com.retrotech.client.os.OsDraw.clip(g, x, y, cols * cell, view);
         int pad = (cell - EmojiArt.SIZE) / 2;
-        for (int i = row * cols; i < Math.min(list.length, (row + vis) * cols); i++) {
-            int id = list[i], cx = x + (i % cols) * cell, cy = y + (i / cols - row) * cell;
-            boolean over = in(cx, cy, cell, cell, mx, my);
+        for (int i = off / cell * cols; i < list.length && i / cols * cell - off < view; i++) {
+            int id = list[i], cx = x + (i % cols) * cell, cy = y + i / cols * cell - off;
+            int y0 = Math.max(y, cy), y1 = Math.min(y + view, cy + cell);
+            boolean over = in(cx, y0, cell, y1 - y0, mx, my);
             if (id == mine) rect(g, cx, cy, cell, cell, 4, Theme.alpha(accent, 0x50));
             else if (over) rect(g, cx, cy, cell, cell, 4, Theme.CONTROL2);
             EmojiArt.big(g, id, cx + pad, cy + pad, 1);
-            hits.add(cx, cy, cell, cell, () -> pick.accept(id));
+            hits.add(cx, y0, cell, y1 - y0, () -> pick.accept(id));
         }
+        if (cut) com.retrotech.client.os.OsDraw.unclip(g);
         int w = cols * cell;
         if (rows > vis) {
             int track = vis * cell - 2, bar = Math.max(6, track * vis / rows);
-            fill(g, x + w + 1, y + 1 + (track - bar) * row / (rows - vis), 2, bar, Theme.TEXT3);
+            fill(g, x + w + 1, y + 1 + (track - bar) * off / (rows * cell - view), 2, bar, Theme.TEXT3);
         }
         int ty = y + vis * cell + 1, tw = w / ICONS.length;
         for (int c = 0; c < ICONS.length; c++) {
@@ -62,7 +62,7 @@ public final class EmojiPicker {
             int k = c;
             hits.add(tx, ty, tw, TABS, () -> {
                 category = k;
-                row = 0;
+                scroll.reset();
             });
         }
     }

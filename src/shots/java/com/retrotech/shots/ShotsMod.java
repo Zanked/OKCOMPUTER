@@ -140,6 +140,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("scroll".equals(only)) {                                  // короткая проверка: плавная прокрутка списков
+            scrolls();
+            finish();
+            return;
+        }
         if ("icons".equals(only)) {                                   // короткая проверка: значки и диски
             icons();
             finish();
@@ -1281,6 +1286,114 @@ public class ShotsMod {
         until("measured", () -> measured, 60, () -> {});
         step("leave the computer", () -> mc.setScreen(null));
         wait(3, () -> LOG.info("SHOTS account at the end: {}", com.retrotech.client.Account.state()));
+    }
+
+    /** Колесо в точке окна; снимок на полпути и в конце. */
+    private void wheel(String id, int x, int y, double d, int times, String name) {
+        for (int i = 0; i < times; i++) step("wheel " + name, () -> quiet(app(id), "scroll", x, y, d));
+        wait(0.07, () -> shot("sc_" + name + "_mid"));
+        wait(0.8, () -> shot("sc_" + name));
+    }
+
+    private int song(int i) {
+        var c = com.retrotech.client.music.MusicPlayer.current();
+        var l = com.retrotech.client.music.Library.get().tracks;
+        for (int k = 0; k < l.size(); k++) if (l.get(k).equals(c)) return k;
+        return -1;
+    }
+
+    private void scrolls() {
+        step("many songs", () -> {
+            erase(gamePath("paranoid/music"));
+            songs();
+            try {
+                for (int i = 0; i < 45; i++) java.nio.file.Files.copy(gamePath("paranoid/music/Сверчок.ogg"), gamePath("paranoid/music/Песня " + (10 + i) + ".ogg"));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            for (int i = 0; i < 16; i++) com.retrotech.client.music.Songbook.create("Список " + i);
+            for (int i = 0; i < 24; i++) note("Заметка " + i + "\nстрока " + i);
+        });
+        sit();
+        step("in", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.2, () -> {
+            for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id);
+            com.retrotech.client.music.Library.rescan();
+            os().openId("music");
+        });
+        until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 50, 60, () -> {});
+        wait(0.8, () -> quiet(app("music"), "click", 30, 34 + 3 * 15 + 4));
+        wheel("music", 250, 200, -1.0, 5, "songs");
+        step("click a scrolled song", () -> {
+            int off = (int) quiet(field(app("music"), "scroll"), "now");
+            quiet(app("music"), "click", 200, 121 + 40);
+            check(song(0) == (40 + off) / 12 && off == 140, "the clicked song is the one under the mouse: " + song(0) + ", offset " + off);
+        });
+        wheel("music", 250, 200, -1.0, 40, "songs_end");
+        wheel("music", 30, 200, -1.0, 6, "playlists");
+        step("close music", () -> os().close(app("music") instanceof com.retrotech.client.os.OsApp a ? a : null));
+        for (String id : new String[] {"food", "games"}) {
+            wait(0.6, () -> os().openId(id));
+            wait(1.0, () -> {
+                Object v = field(app(id), "view");
+                for (Object o : v.getClass().getEnumConstants()) if (o.toString().equals("CATALOG")) put(app(id), "view", o);
+            });
+            wheel(id, 200, 150, -1.0, id.equals("food") ? 1 : 2, id);
+            step("close", this::closeAll);
+        }
+        wait(0.6, () -> os().openId("notes"));
+        wait(1.0, () -> {});
+        wheel("notes", (int) 150, 200, -1.0, 3, "notes");
+        step("cards", () -> put(app("notes"), "grid", true));
+        wheel("notes", 250, 200, -1.0, 2, "cards");
+        step("close", this::closeAll);
+        wait(0.6, () -> os().openId("calc"));
+        wait(1.0, () -> {
+            for (int i = 0; i < 14; i++) ((java.util.Collection<Object>) stat2("os.apps.CalcApp", "HISTORY")).add(new String[] {i + "+" + i, "" + 2 * i});
+            put(app("calc"), "historyOpen", true);
+        });
+        wheel("calc", 60, 100, -1.0, 2, "calc");
+        step("close", this::closeAll);
+        wait(0.6, () -> os().openId("english"));
+        wait(1.0, () -> window(320, 111));
+        String[] pages = {"WORDS", "STORIES", "RULE", "CAT", "CAT"};
+        int[] tabs = {2, 0, 0, 1, 2};
+        for (int i = 0; i < pages.length; i++) {
+            int k = i;
+            wait(0.4, () -> quiet(app("english"), "show", pages[k], tabs[k], 35 + k, 4));
+            wait(0.5, () -> {});
+            wheel("english", 250, 150, -1.0, 3, "en" + k);
+        }
+        step("speed", () -> speed("english list"));
+        until("measured", () -> measured, 60, () -> {});
+        step("leave", () -> mc.setScreen(null));
+        takePhone();
+        step("install", () -> {
+            for (String id : new String[] {"english", "music", "msgs"}) stat("phone.PhonePrefs", "install", quiet(phone(), "prefs"), "a:" + id);
+        });
+        wait(1.0, () -> quiet(phone(), "openById", "a:english", 52, 70, 20, 20));
+        int[][] taps = {{30, 145}, {50, 145}, {70, 145}, {92, 145}};
+        for (int i = 0; i < taps.length; i++) {
+            int k = i;
+            wait(0.8, () -> tap(taps[k][0], taps[k][1]));
+            wait(0.6, () -> {
+                for (int j = 0; j < 3; j++) quiet(phone(), "scroll", -1.0);
+            });
+            wait(0.07, () -> shot("sc_ph" + k + "_mid"));
+            wait(0.8, () -> shot("sc_ph" + k));
+        }
+        step("away", () -> mc.setScreen(null));
+        wait(1, () -> {});
+    }
+
+    private static Object stat2(String cls, String name) {
+        try {
+            Field f = Class.forName("com.retrotech.client." + cls).getDeclaredField(name);
+            f.setAccessible(true);
+            return f.get(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     /** Двое на сервере: первый включает колонку (файлы есть только у него), второй слушает; потом садится за чужой компьютер и перезаходит. */

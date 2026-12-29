@@ -40,7 +40,7 @@ public final class CalcApp implements OsApp {
     private record Hit(int x, int y, int w, int h, Runnable action) {}
 
     private final List<Hit> hits = new ArrayList<>();
-    private float histScroll;
+    private final com.retrotech.client.os.Smooth histScroll = new com.retrotech.client.os.Smooth();
 
     // виды кнопок
     private static final int K_NUM = 0, K_FN = 1, K_OP = 2, K_SCI = 3;
@@ -260,7 +260,7 @@ public final class CalcApp implements OsApp {
         hits.add(new Hit(w - 19, 4, 15, 13, () -> {
             os.click();
             historyOpen = !historyOpen;
-            histScroll = 0;
+            histScroll.reset();
         }));
     }
 
@@ -355,6 +355,10 @@ public final class CalcApp implements OsApp {
         }));
     }
 
+    private static int rowStep() {
+        return 28;
+    }
+
     private void history(GuiGraphics g, int x, int hw, int mx, int my) {
         fill(g, x, 0, hw, h, 0xFF252528);
         if (x > 0) fill(g, x, 0, 1, h, 0xFF3A3A3E);
@@ -365,19 +369,18 @@ public final class CalcApp implements OsApp {
             return;
         }
         int rowH = 22, y0 = 34;
-        int rows = Math.max(1, (h - y0 - 20) / rowH);
-        float max = Math.max(0, HISTORY.size() - rows);
-        histScroll = Math.max(0, Math.min(max, histScroll));
-        int first = Math.round(histScroll);
-        for (int i = first; i < HISTORY.size() && i - first < rows; i++) {
+        int top = y0 - 1, low = h - 19, off = histScroll.step(HISTORY.size() * rowH - (low - top));
+        clip(g, x + 1, top, hw - 1, low - top);
+        for (int i = off / rowH; i < HISTORY.size() && y0 + i * rowH - off < low; i++) {
             String[] e = HISTORY.get(i);
-            int y = y0 + (i - first) * rowH;
-            boolean over = in(x + 3, y - 1, hw - 6, rowH - 1, mx, my);
+            int y = y0 + i * rowH - off, t0 = Math.max(top, y - 1), t1 = Math.min(low, y + rowH - 2);
+            if (t1 <= t0) continue;
+            boolean over = in(x + 3, t0, hw - 6, t1 - t0, mx, my);
             if (over) rect(g, x + 3, y - 1, hw - 6, rowH - 1, 4, 0xFF3A3A3E);
             textRight(g, pretty(e[0]), x + hw - 8, y + 1, TXT2, false, hw - 16);
             textRight(g, pretty(format(e[1])), x + hw - 8, y + 10, TXT, true, hw - 16);
             String val = e[1];
-            hits.add(new Hit(x + 3, y - 1, hw - 6, rowH - 1, () -> {
+            hits.add(new Hit(x + 3, t0, hw - 6, t1 - t0, () -> {
                 os.click();
                 if (shown || expr.length() == 0) {
                     expr.setLength(0);
@@ -388,6 +391,7 @@ public final class CalcApp implements OsApp {
                 if (overlay()) historyOpen = false;
             }));
         }
+        unclip(g);
         String clear = tr("os.retrotech.calc.clear");
         boolean over = in(x + 3, h - 16, hw - 6, 12, mx, my);
         text(g, clear, x + 8, h - 13, over ? OP_H : OP, false, hw - 16);
@@ -412,7 +416,7 @@ public final class CalcApp implements OsApp {
 
     @Override
     public boolean scroll(int mx, int my, double delta) {
-        if (historyOpen) histScroll -= (float) delta;
+        if (historyOpen) histScroll.by((float) -delta * rowStep());
         return true;
     }
 

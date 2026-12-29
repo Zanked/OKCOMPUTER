@@ -19,7 +19,7 @@ final class Pages {
     private static final Map<Course.Unit, Object[]> ROWS = new WeakHashMap<>();
 
     /** Правило по строкам с листанием; возвращает, на сколько строк можно пролистать. */
-    static int rule(Ui u, GuiGraphics g, Course.Unit unit, int x, int y, int cw, int end, int from) {
+    static int rule(Ui u, GuiGraphics g, Course.Unit unit, int x, int y, int cw, int end, float from) {
         int max = cw - 14;
         Object[] c = ROWS.get(unit);
         if (c == null || (Integer) c[0] != max) {
@@ -44,19 +44,26 @@ final class Pages {
             over = i + 1;
         }
         from = Math.min(from, over);
-        int ty = y;
-        for (int i = from; i < l.size(); i++) {
+        float off = 0;                                                     // from — дробный номер верхней строки
+        for (int i = 0; i < l.size() && i < from; i++) off += Math.min(1, from - i) * (l.get(i).kind == 2 ? 4 : 10);
+        int ty = y - Math.round(off);
+        if (over > 0) u.window(g, x, y - 1, cw, end - y + 1);
+        for (int i = 0; i < l.size() && ty < end; i++) {
             Row r = l.get(i);
             if (r.kind == 2) {
                 ty += 4;
                 continue;
             }
-            if (ty + 9 > end) break;
+            if (ty + 10 <= y) {
+                ty += 10;
+                continue;
+            }
             if (r.kind == 1) rect(g, x + 1, ty + 2, 4, 4, 1, Theme.ACCENT);
             text(g, r.s, x + 12, ty, Theme.TEXT, false, max + 6);
             ty += 10;
         }
-        Ui.rail(g, x + cw - 1, y, end - y, from, Math.max(1, l.size() - over), l.size());
+        if (over > 0) u.windowEnd(g);
+        Ui.rail(g, x + cw - 1, y, end - y, Math.round(from), Math.max(1, l.size() - over), l.size());
         return over;
     }
 

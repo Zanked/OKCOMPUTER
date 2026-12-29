@@ -30,6 +30,7 @@ public class ShotsServer {
             lv.setBlock(pos.below(), Blocks.STRIPPED_CHERRY_WOOD.defaultBlockState(), 3);
             lv.setBlock(pos, ModBlocks.COMPUTERS.get(host ? 0 : 1).get().defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, Direction.NORTH), 3);
             if (lv.getBlockEntity(pos) instanceof ComputerBlockEntity be) be.setDisc(new ItemStack(("race".equals(System.getenv("SHOTS_GAME")) ? RetroGames.DISC_RACE : "tower".equals(System.getenv("SHOTS_GAME")) ? RetroGames.DISC_TOWER : RetroGames.DISC_BOMBERS).get()));
+            p.server.getPlayerList().op(p.getGameProfile());
             p.setGameMode(GameType.CREATIVE);
             p.teleportTo(lv, pos.getX() + 0.5, -60, pos.getZ() - 1.8, 0, 4);
             LogUtils.getLogger().info("SHOTS server: {} sits at {}", p.getGameProfile().getName(), pos);

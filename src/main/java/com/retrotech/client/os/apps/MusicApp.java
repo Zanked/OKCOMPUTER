@@ -753,6 +753,9 @@ public class MusicApp implements OsApp {
         return false;
     }
 
+    /** Что такое колонка, объясняем один раз за игру. */
+    private static boolean told;
+
     /** «Колонка»: музыку слышат те, кто рядом. */
     static void loud(OsScreen os) {
         os.click();
@@ -761,7 +764,8 @@ public class MusicApp implements OsApp {
             return;
         }
         Loud.toggle();
-        if (Loud.on()) os.notifyIcon(OsAtlas.APP_MUSIC, tr("os.retrotech.music.loud"), tr("os.retrotech.music.loud_on"));
+        if (Loud.on() && !told) os.notifyIcon(OsAtlas.APP_MUSIC, tr("os.retrotech.music.loud"), tr("os.retrotech.music.loud_on"));
+        told = true;
     }
 
     private void openFolder() {

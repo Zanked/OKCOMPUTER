@@ -674,15 +674,15 @@ final class PhoneMusic implements PhoneApp {
         text(g, cur.title(), 8, y, 0xFFFFFFFF, true, W - 32);
         text(g, artistName(cur.artist()), 8, y + 11, 0xB3FFFFFF, false, W - 32);
         if (!cur.stream()) {                                             // сердечко и «колонка» — справа от названия
-            boolean liked = Songbook.liked(cur), oh = in(W - 21, y - 2, 16, 12, ix, iy), ob = in(W - 21, y + 10, 16, 13, ix, iy);
+            boolean liked = Songbook.liked(cur), oh = in(W - 21, y - 2, 16, 12, ix, iy), ob = in(W - 21, y + 9, 16, 12, ix, iy);
             glyph(g, OsAtlas.G_HEART, W - 17, y, liked ? 0xFFFF5C74 : oh ? 0xE6FFFFFF : 0x80FFFFFF);
             hits.add(new Hit(W - 21, y - 2, 16, 12, () -> {
                 click(1.3F);
                 Songbook.like(cur);
             }));
-            if (Loud.on() && Loud.available()) rect(g, W - 19, y + 10, 13, 13, 3, 0xE6FFFFFF);
-            glyph(g, OsAtlas.G_BOOM, W - 16, y + 12, !Loud.available() ? 0x40FFFFFF : Loud.on() ? 0xFF303036 : ob ? 0xE6FFFFFF : 0x99FFFFFF);
-            if (Loud.available()) hits.add(new Hit(W - 21, y + 10, 16, 13, () -> {
+            if (Loud.on() && Loud.available()) rect(g, W - 18, y + 9, 11, 11, 2, 0xE6FFFFFF);
+            glyph(g, OsAtlas.G_BOOM, W - 16, y + 10, !Loud.available() ? 0x40FFFFFF : Loud.on() ? 0xFF303036 : ob ? 0xE6FFFFFF : 0x99FFFFFF);
+            if (Loud.available()) hits.add(new Hit(W - 21, y + 9, 16, 12, () -> {
                 click(1.3F);
                 Loud.toggle();
             }));

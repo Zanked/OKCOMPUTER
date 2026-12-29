@@ -558,7 +558,7 @@ public final class Loud {
         OUT.clear();
         asked = "";
         askedAt = 0;
-        told = false;
+        told = on = false;
     }
 
     /** Для проверок. */

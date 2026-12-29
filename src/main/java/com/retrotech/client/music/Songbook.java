@@ -83,11 +83,19 @@ public final class Songbook {
         return (title == null ? "" : title.strip().toLowerCase(Locale.ROOT)) + "\n" + (artist == null ? "" : artist.strip().toLowerCase(Locale.ROOT));
     }
 
-    private static Data d() {
-        if (data != null) return data;
+    /** Прочитано заранее вместе с медиатекой. */
+    private static volatile Data ready;
+
+    /** Фоновый поток: занятый или спящий диск отвечает и секунду — игра этого ждать не должна. */
+    static void preload() {
+        if (data == null && ready == null) ready = read();
+    }
+
+    private static Data read() {
         Path f = file();
+        Data d = null;
         try {
-            if (Files.exists(f)) data = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Data.class);
+            if (Files.exists(f)) d = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Data.class);
         } catch (Exception e) {
             LogUtils.getLogger().warn("ParanoidOS: playlists.json is damaged, keeping it as playlists.broken.json");
             try {
@@ -96,7 +104,13 @@ public final class Songbook {
                 // не скопировалось — что поделать
             }
         }
-        if (data == null) data = new Data();
+        return d == null ? new Data() : d;
+    }
+
+    private static Data d() {
+        if (data != null) return data;
+        data = ready != null ? ready : read();
+        ready = null;
         if (data.liked == null) data.liked = new ArrayList<>();
         if (data.lists == null) data.lists = new ArrayList<>();
         data.lists.removeIf(o -> o == null);

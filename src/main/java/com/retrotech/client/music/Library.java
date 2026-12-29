@@ -283,6 +283,7 @@ public final class Library {
         } catch (IOException e) {
             files = List.of();
         }
+        Songbook.preload();
         Map<String, int[]> images = new HashMap<>();
         Map<Path, String> folderCovers = new HashMap<>();
         List<Track> tracks = new ArrayList<>();

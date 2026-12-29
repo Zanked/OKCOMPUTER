@@ -202,6 +202,7 @@ public final class Account {
             }
             Plan p = plan;
             if (p != null) HELD.addAll(p.down);
+            warm();
             mc.execute(() -> {
                 if (s != session) return;
                 if (p == null) {
@@ -223,6 +224,18 @@ public final class Account {
                 }
             });
         });
+    }
+
+    /** Прочитать общие файлы заранее, пока игрок ещё не открыл приложения: потом система отдаст их из памяти, без ожидания диска. */
+    private static void warm() {
+        for (String n : new String[] {"english.txt", "jigsaw.txt", "tube.json", "photos.json", "music/playlists.json"}) {
+            try {
+                Path f = Profile.shared(n);
+                if (Files.isRegularFile(f) && Files.size(f) < MAX_RAW) Files.readAllBytes(f);
+            } catch (IOException ignored) {
+                // не вышло — прочитается, когда понадобится
+            }
+        }
     }
 
     /** Сверка папки с миром (фоновый поток): что скачать, что отправить. */

@@ -447,7 +447,7 @@ public final class CarEntity extends Entity {
     @Override public boolean isPushedByFluid() { return false; }
     @Override protected MovementEmission getMovementEmission() { return MovementEmission.NONE; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 160 * 160; }
-    @Override public ItemStack getPickResult() { return CarItem.of(paint()); }
+    @Override public ItemStack getPickResult() { return CarItem.of(kind(), paint()); }
 
     // ---------------------------------------------------------------- поломка
     @Override
@@ -462,7 +462,7 @@ public final class CarEntity extends Entity {
         if (creative || damage > 60) {
             ejectPassengers();
             Containers.dropContents(level(), blockPosition(), items);
-            if (!creative) spawnAtLocation(CarItem.of(paint()));
+            if (!creative) spawnAtLocation(CarItem.of(kind(), paint()));
             discard();
         }
         return true;

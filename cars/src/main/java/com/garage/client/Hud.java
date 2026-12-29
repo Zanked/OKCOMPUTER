@@ -23,8 +23,9 @@ final class Hud {
             if (c != null && mc.player != null) {                            // сел — смотрит вперёд
                 mc.player.setYRot(c.getYRot());
                 mc.player.yRotO = mc.player.getYRot();
-                mc.player.setXRot(8);
-                mc.player.xRotO = 8;
+                float down = c.kind().bike == null ? 8 : 15;
+                mc.player.setXRot(down);
+                mc.player.xRotO = down;
                 mc.gui.setOverlayMessage(net.minecraft.network.chat.Component.empty(), false);      // подсказка про Shift уже есть в наших
             }
         }

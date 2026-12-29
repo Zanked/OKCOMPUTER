@@ -14,10 +14,10 @@ public enum Kind {
             new double[]{-0.88, 1.1, -1.5, 0.88, 2.18, 0.62, 1.2}, new double[]{1.15, -1.5, 0.75}, new Ride(1.05, 2.45, 1.55), new double[]{-0.375, 0.2, -1.78, 0}, -0.95, 72, new double[]{1.5, 1.35, 4.9, 7.6, 1.44, 0.74, 1.5, 0.58, -0.45}, 1.22F, 1.25F, 1.35F),
     VELO("velo", "velo", "velo_far", Paint.MINT, new Wheels(0, 0, 15.6F, -15.6F, 9), 0, 0, new Body(0.33, 0.84, 1.05, 1.0, 0, 0), new double[]{0.12, 0.72, -0.72, 0.16, 0.3}, 0.42, 0.34,
             new double[]{-0.34, 0.8, -0.55, 0.34, 1.08, 0.35, 0.98}, null, new Ride(0.40, 2.4, 0.95), new double[]{0, 0, 0, 0}, -9, 0, new double[]{1.5, 1.4, 3.4, 5.4, 1.45, 0.22, 0.8, 0.55, -1.15}, 1, 1, 0.55F,
-            new Bike(true, new double[][]{{0.187, -0.344}}, 14.4F, 6, 17, new float[]{9.1F, 31.4F, 2.6F}, null, 0.55)),
+            new Bike(true, new double[][]{{0.225, -0.335}}, 14.4F, 6, 17, new float[]{9.1F, 31.4F, 2.6F}, null, 0.55)),
     MOTO("moto", "moto", "moto_far", Paint.RED, new Wheels(0, 0, 20, -19, 9.8F), 0, 0, new Body(0.38, 1.0, 1.25, 1.1, 0, 0), new double[]{0.16, 0.88, -0.88, 0.2, 0.35}, 0.5, 0.4,
             new double[]{-0.4, 0.8, -0.85, 0.4, 1.2, 0.5, 1.0}, null, new Ride(1.50, 2.9, 1.15), new double[]{0.19, 0.21, -0.92, 1}, -9, 0, new double[]{1.55, 1.45, 4.2, 6.6, 1.5, 0.32, 0.95, 0.55, -1.35}, 1, 1.35F, 0.7F,
-            new Bike(false, new double[][]{{0.115, -0.266}, {0.143, -0.61}}, 14.4F, 4, 27, new float[]{10, 33.8F, 6.2F}, new float[][]{{7.6F, 9.4F, 1.2F}, {7.6F, 9.6F, -11}}, 1.15));
+            new Bike(false, new double[][]{{0.145, -0.23}, {0.173, -0.69}}, 14.4F, 4, 27, new float[]{10, 33.8F, 6.2F}, new float[][]{{7.6F, 9.4F, 1.2F}, {7.6F, 9.6F, -11}}, 1.15));
 
     /** Середины колёс и радиус. */
     public record Wheels(float front, float rear, float zf, float zr, float r) {

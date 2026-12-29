@@ -393,6 +393,7 @@ public class ShotsMod {
         aim("sit", 1.7, 0, -0.4, 0, 0.7, -0.3);
         use();
         wait(1.5, () -> { if (mc.player.getVehicle() != mine() || !mine().left(mc.player)) LOG.error("SHOTS FAILED did not sit on {}", k); });
+        wait(0.1, () -> shot(n + "sat"));
         look(n + "ahead", 0, 6);
         look(n + "down", 0, 38);
         look(n + "down2", 0, 70);

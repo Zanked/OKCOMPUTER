@@ -103,10 +103,11 @@ public final class Cam {
                 Vec3 s = c.seat(e);
                 float tip = Mth.lerp(pt, c.leanO, c.lean);
                 double eye = pos.y - at.y - s.y - s.z * Math.tan(Math.toRadians(-cp));
-                Vector3f o = new Vector3f(0, (float) (s.y + eye * 0.93), (float) s.z).rotateZ(tip * Mth.DEG_TO_RAD).rotateX(cp * Mth.DEG_TO_RAD).rotateY(-cy * Mth.DEG_TO_RAD);
-                Vec3 mid = new Vec3(pos.x, pos.y - eye * 0.07, pos.z), way = at.add(o.x, o.y, o.z).subtract(mid);
+                boolean first = c.left(e);                                   // водителю виден руль, пассажир смотрит поверх его головы
+                Vector3f o = new Vector3f(0, (float) (s.y + eye * (first ? 0.90 : 1.24)), (float) s.z - (first ? 0.16F : 0.25F)).rotateZ(tip * Mth.DEG_TO_RAD).rotateX(cp * Mth.DEG_TO_RAD).rotateY(-cy * Mth.DEG_TO_RAD);
+                Vec3 mid = new Vec3(pos.x, pos.y - eye * 0.10, pos.z), way = at.add(o.x, o.y, o.z).subtract(mid);
                 double far = way.length();
-                if (far > 0.02) far = free(c, mid, way.scale(1 / far), far) / far;
+                if (far > 0.02) far = Math.max(0, free(c, mid, way.scale(1 / far), far, 0) / far);
                 roll = tip * 0.45F * Mth.cos((yaw - cy) * Mth.DEG_TO_RAD);
                 v = new View(mid.add(way.scale(Math.min(1, far))), yaw, pitch);
             }
@@ -144,11 +145,13 @@ public final class Cam {
     }
 
     /** Сколько можно отъехать, чтобы камера не ушла в стену: пять лучей, как у самой игры. */
-    private static double free(CarEntity c, Vec3 from, Vec3 dir, double want) {
+    private static double free(CarEntity c, Vec3 from, Vec3 dir, double want) { return free(c, from, dir, want, 0.3); }
+
+    private static double free(CarEntity c, Vec3 from, Vec3 dir, double want, double least) {
         for (int i = 0; i < 5; i++) {
             Vec3 o = i == 0 ? Vec3.ZERO : new Vec3((i & 1) == 0 ? 0.15 : -0.15, i > 2 ? 0.15 : -0.15, (i == 1 || i == 4) ? 0.15 : -0.15), a = from.add(o);
             HitResult h = c.level().clip(new ClipContext(a, a.add(dir.scale(want + 0.2)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, c));
-            if (h.getType() != HitResult.Type.MISS) want = Math.min(want, Math.max(0.3, h.getLocation().distanceTo(a) - 0.2));
+            if (h.getType() != HitResult.Type.MISS) want = Math.min(want, Math.max(least, h.getLocation().distanceTo(a) - 0.2));
         }
         return want;
     }

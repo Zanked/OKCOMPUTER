@@ -967,7 +967,7 @@ public class ShotsMod {
         });
         step("again", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(1.5, () -> {
-            com.retrotech.client.music.MusicPlayer.toggle();
+            stat("phone.Tunes", "toggle");
             LOG.info("SHOTS goes on from {} ms, playing {}", com.retrotech.client.music.MusicPlayer.positionMs(0), com.retrotech.client.music.MusicPlayer.playing());
             mc.setScreen(null);
         });

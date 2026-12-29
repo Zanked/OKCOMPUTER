@@ -1334,10 +1334,8 @@ public class ShotsMod {
         step("close music", () -> os().close(app("music") instanceof com.retrotech.client.os.OsApp a ? a : null));
         for (String id : new String[] {"food", "games"}) {
             wait(0.6, () -> os().openId(id));
-            wait(1.0, () -> {
-                Object v = field(app(id), "view");
-                for (Object o : v.getClass().getEnumConstants()) if (o.toString().equals("CATALOG")) put(app(id), "view", o);
-            });
+            wait(1.0, () -> window(30, 77));
+            wait(0.5, () -> {});
             wheel(id, 200, 150, -1.0, id.equals("food") ? 1 : 2, id);
             step("close", this::closeAll);
         }

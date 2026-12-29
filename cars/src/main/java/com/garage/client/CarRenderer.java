@@ -143,7 +143,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         draw(m.part("body"), pose, vc, light, light, false, true, true);
         if (lights || brake) hinged(m.part("tail"), Axis.XP, 0, pose, vc, 0, 0, false);
         hinged(m.part("wr"), Axis.XP, spin, pose, vc, light, light, false);
-        hinged(m.part("stand"), Axis.XP, -78 * (1 - ease(Mth.lerp(pt, e.propO, e.prop))), pose, vc, light, light, false);
+        hinged(m.part("stand"), Axis.XP, (pedals ? -80 : 72) * (1 - ease(Mth.lerp(pt, e.propO, e.prop))), pose, vc, light, light, false);
         if (pedals) hinged(m.part("crank"), Axis.XP, Mth.lerp(pt, e.crankO, e.crank) * Mth.RAD_TO_DEG, pose, vc, light, light, false);
         Mesh.Part s = m.part("steer"), w = m.part("wf");
         pose.pushPose();

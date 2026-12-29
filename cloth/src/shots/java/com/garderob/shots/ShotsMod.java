@@ -82,8 +82,8 @@ public class ShotsMod {
             p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 5.5, 180, 8);
             int own = 0;
             for (var r : lv.getServer().getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garderob")) own++;
-            LOG.info("SHOTS recipes {} of 82, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
-            if (own != 82) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 109, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
+            if (own != 109) LOG.error("SHOTS FAILED recipes");
         });
         wait(4, () -> shot("shop"));
         // вешалка: издалека, рядом, каждое место
@@ -150,7 +150,7 @@ public class ShotsMod {
         server("creative", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent(); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS)); });
         look(3, 1.62, 4, 3, 1.4, 0, s -> s.counter);
         wait(0.6, () -> shot("sleeve"));
-        for (int set = 0; set < 23; set++) {
+        for (int set = 0; set < 31; set++) {
             int k = set;
             server("wear " + set, (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(k, i).stack(); com.garderob.wear.Wardrobe.send(p); });
             wait(0.4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -304,7 +304,7 @@ public class ShotsMod {
             wait(0.2, () -> { mc.options.keyDown.setDown(false); mc.options.setCameraType(CameraType.FIRST_PERSON); });
         }
         look(0, 1.62, 1.75, -11.5 / 16, 1.35, 0.2, s -> s.rack);
-        for (int i = 0; i < 11; i++) {
+        for (int i = 0; i < 5; i++) {
             int k = i;
             wait(0.5, () -> { if (!net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.client.event.InputEvent.MouseScrollingEvent(0, -1, false, false, false, 0, 0)).isCanceled()) LOG.error("SHOTS FAILED wheel"); });
             if (i == 0) wait(0.12, () -> shot("rack_slide"));
@@ -313,7 +313,7 @@ public class ShotsMod {
     }
 
     private void satchel() {
-        for (int n = 0; n < 10; n++) {
+        for (int n = 0; n < 13; n++) {
             int k = n;
             server("bag " + n, (lv, p) -> { bagOn(p, k, false); p.teleportTo(lv, s.o.getX() + 3.5, s.o.getY(), s.o.getZ() + 1.5, 90, 12); });
             wait(0.4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
@@ -336,7 +336,7 @@ public class ShotsMod {
             pick.setDamageValue(900);
             p.getInventory().setItem(2, pick);
             p.getInventory().setItem(9, new ItemStack(Blocks.STONE, 33));
-            p.getInventory().setItem(20, Cloth.bag(3).stack());
+            p.getInventory().setItem(20, Cloth.bag(6).stack());
             p.getInventory().setItem(21, new ItemStack(Items.SHULKER_BOX));
             p.getInventory().setItem(30, new ItemStack(Items.WAXED_OXIDIZED_CUT_COPPER_STAIRS, 12));
             all[0] = sum(p);
@@ -367,14 +367,14 @@ public class ShotsMod {
         wait(0.4, () -> { shot("bag_self"); click(); });
         wait(0.8, () -> { if (mc.screen != null || wear().worn()[3] >= 0) LOG.error("SHOTS FAILED bag did not come off"); shot("bag_off"); });
         server("count again", (lv, p) -> {
-            for (int i = 0; i < 36; i++) if (Cloth.index(p.getInventory().getItem(i)) == 69) {
+            for (int i = 0; i < 36; i++) if (Cloth.index(p.getInventory().getItem(i)) == 93) {
                 var in = p.getInventory().getItem(i).get(net.minecraft.core.component.DataComponents.CONTAINER);
                 if (in == null || in.nonEmptyStream().filter(t -> t.is(Items.APPLE)).count() != 2) LOG.error("SHOTS FAILED the bag came off empty");
             }
             p.setGameMode(GameType.CREATIVE);
             p.getInventory().clearContent();
             for (int i = 0; i < 18; i++) p.getInventory().setItem(i, new ItemStack(Items.STICK, i + 1));
-            bagOn(p, 3, true);
+            bagOn(p, 6, true);
         });
         wait(0.6, () -> { point(0.02, 0.97); key(66); });
         wait(1.4, () -> { shot("bag_kitty_open"); cpuSum = 0; frames = 0; measure = true; });

@@ -41,6 +41,14 @@ public final class ModNetwork {
         @Override public Type<Wallpaper> type() { return TYPE; }
     }
 
+    /** Вошли в свой аккаунт на этом компьютере (in) или вышли из него: компьютер помнит, кто им пользуется. */
+    public record Login(BlockPos pos, boolean in) implements CustomPacketPayload {
+        public static final Type<Login> TYPE = id("login");
+        public static final StreamCodec<ByteBuf, Login> CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Login::pos, ByteBufCodecs.BOOL, Login::in, Login::new);
+        @Override public Type<Login> type() { return TYPE; }
+    }
+
     public record Power(BlockPos pos, boolean on) implements CustomPacketPayload {
         public static final Type<Power> TYPE = id("power");
         public static final StreamCodec<ByteBuf, Power> CODEC = StreamCodec.composite(
@@ -134,6 +142,9 @@ public final class ModNetwork {
         com.retrotech.apps.AppsNet.register(r);
         com.retrotech.calls.CallNet.register(r);
         com.retrotech.jigsaw.JigNetwork.register(r);
+        com.retrotech.account.AccountNet.register(r);
+        com.retrotech.music.SpeakerNet.register(r);
+        r.playToServer(Login.TYPE, Login.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onLogin(p, ctx)));
     }
 
     /** Блок компьютера рядом с игроком, иначе null. */
@@ -148,6 +159,11 @@ public final class ModNetwork {
     private static void onWallpaper(Wallpaper p, IPayloadContext ctx) {
         if (nearComputer(ctx, p.pos()) == null) return;
         if (ctx.player().level().getBlockEntity(p.pos()) instanceof ComputerBlockEntity be) be.setWallpaper(p.index());
+    }
+
+    private static void onLogin(Login p, IPayloadContext ctx) {
+        if (nearComputer(ctx, p.pos()) == null) return;
+        if (ctx.player().level().getBlockEntity(p.pos()) instanceof ComputerBlockEntity be) be.login(ctx.player().getGameProfile(), p.in());
     }
 
     private static void onPower(Power p, IPayloadContext ctx) {

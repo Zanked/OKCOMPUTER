@@ -135,6 +135,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("account".equals(only)) {                                 // короткая проверка: аккаунт в мире, вход, плейлисты, колонка
+            accounts();
+            finish();
+            return;
+        }
         if ("icons".equals(only)) {                                   // короткая проверка: значки и диски
             icons();
             finish();
@@ -965,6 +970,365 @@ public class ShotsMod {
             if (com.retrotech.client.music.MusicPlayer.playing()) LOG.error("SHOTS FAILED the phone plays after its screen is replaced");
             com.retrotech.client.os.OsDraw.probe = null;
         });
+    }
+
+    // ------------------------------------------------------------------ аккаунт в мире
+    private java.nio.file.Path gamePath(String p) {
+        return mc.gameDirectory.toPath().resolve(p);
+    }
+
+    private static void text(java.nio.file.Path f, String s) {
+        try {
+            java.nio.file.Files.createDirectories(f.getParent());
+            java.nio.file.Files.writeString(f, s);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void erase(java.nio.file.Path d) {
+        if (!java.nio.file.Files.exists(d)) return;
+        try (var s = java.nio.file.Files.walk(d)) {
+            for (var p : s.sorted(java.util.Comparator.reverseOrder()).toList()) java.nio.file.Files.delete(p);
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Object stat(String cls, String name, Object... args) {
+        try {
+            for (Method m : Class.forName("com.retrotech.client." + cls).getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                m.setAccessible(true);
+                return m.invoke(null, args);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException("no method " + cls + "." + name);
+    }
+
+    private static void check(boolean ok, String what) {
+        if (ok) LOG.info("SHOTS ok: {}", what);
+        else LOG.error("SHOTS FAILED check: {}", what);
+    }
+
+    private static String notes() {
+        StringBuilder b = new StringBuilder();
+        for (Object n : (List<?>) stat("os.apps.Notes", "all")) b.append(field(n, "text")).append(" | ");
+        return b.toString();
+    }
+
+    private static void note(String s) {
+        stat("os.apps.Notes", "add", "", s);
+    }
+
+    /** Папка, оставшаяся от удалённого мира с тем же именем, и совсем старые общие файлы: в новый мир попасть не должны. */
+    private void leftovers() {
+        erase(gamePath("paranoid"));
+        text(gamePath("paranoid/worlds/world_shots/notes.json"), "{\"notes\":[{\"id\":1,\"text\":\"CHUZHOE\",\"folder\":\"\"}],\"seeded\":true}");
+        text(gamePath("paranoid/notes.json"), "{\"notes\":[{\"id\":1,\"text\":\"STAROE\",\"folder\":\"\"}],\"seeded\":true}");
+    }
+
+    private void songs() {
+        String[] from = {"cat", "chirp", "mall", "far", "wait"}, to = {"Кошкина песня", "Сверчок", "Прогулка", "Далеко", "Лето"};
+        try {
+            for (int i = 0; i < from.length; i++) {
+                var f = gamePath("paranoid/music/" + (i == 4 ? "Дорога/" : "") + to[i] + ".ogg");
+                java.nio.file.Files.createDirectories(f.getParent());
+                try (var in = mc.getResourceManager().open(net.minecraft.resources.ResourceLocation.withDefaultNamespace("sounds/records/" + from[i] + ".ogg"))) {
+                    java.nio.file.Files.copy(in, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        com.retrotech.client.music.Library.rescan();
+    }
+
+    private void leaveWorld() {
+        step("leave the world", () -> {
+            mc.level.disconnect();
+            mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(net.minecraft.network.chat.Component.literal("...")));
+            mc.setScreen(new TitleScreen());
+        });
+        until("title", () -> mc.level == null && mc.screen instanceof TitleScreen, 60, () -> {});
+    }
+
+    private void backToWorld() {
+        step("open the world again", () -> mc.createWorldOpenFlows().openWorld("shots", () -> LOG.error("SHOTS FAILED the world did not open")));
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null, 120, () -> {});
+        until("account", () -> com.retrotech.client.Account.state().startsWith("READY"), 30, () -> LOG.info("SHOTS account: {}", com.retrotech.client.Account.state()));
+    }
+
+    private java.nio.file.Path inWorld(String name) {
+        return gamePath("saves/shots/retrotech/accounts/" + me + "/" + name + ".dat");
+    }
+
+    private String me = "";
+
+    private void sit() {
+        step("computer", this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("lock or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        wait(5.5, () -> {});
+    }
+
+    private void takePhone() {
+        server("phone in hand", (lv, p) -> {
+            p.getInventory().clearContent();
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone"))));
+        });
+        wait(1.5, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> quiet(phone(), "unlock"));
+    }
+
+    private void accounts() {
+        step("songs", this::songs);
+        until("account", () -> com.retrotech.client.Account.state().startsWith("READY"), 30, () -> {
+            me = mc.player.getUUID().toString();
+            LOG.info("SHOTS account: {}", com.retrotech.client.Account.state());
+            check(!notes().contains("CHUZHOE") && !notes().contains("STAROE"), "a new world starts clean: " + notes().length());
+        });
+        sit();
+        wait(0, () -> {
+            check(!((OsScreen) mc.screen).toString().isEmpty() && !(boolean) quiet(field(os(), "lock"), "locked") || OsConfig.LOCK_ON_OPEN.get(), "the owner is let in");
+            key(GLFW.GLFW_KEY_ENTER);
+        });
+        wait(1, () -> {
+            note("SEKRET 42");
+            com.retrotech.client.os.Installed.restore("music");
+            com.retrotech.client.os.Installed.restore("notes");
+            com.retrotech.client.os.Desk.pin("music");
+            com.retrotech.client.os.Desk.pin("notes");
+            os().setWallpaper(3);
+        });
+        wait(1, () -> shot("ac_desktop"));
+        step("music app", () -> os().openId("music"));
+        until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 5, 30, () -> {});
+        wait(0.6, () -> quiet(app("music"), "click", 30, 34 + 3 * 15 + 4));
+        wait(0.6, () -> {
+            var t = com.retrotech.client.music.Library.get().tracks;
+            com.retrotech.client.music.Songbook.like(t.get(1));
+            com.retrotech.client.music.Songbook.like(t.get(3));
+            shot("ac_songs");
+        });
+        step("new playlist", () -> quiet(app("music"), "click", 92, 34 + 5 * 15 + 3 + 2));
+        wait(0.4, () -> {
+            for (int i = 0; i < 12; i++) key(GLFW.GLFW_KEY_BACKSPACE);
+            for (char c : "Для машины".toCharArray()) os().charTyped(c, 0);
+        });
+        wait(0.4, () -> shot("ac_naming"));
+        step("named", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(0.3, () -> {
+            var own = com.retrotech.client.music.Songbook.playlists().get(1);
+            check(own.name().equals("Для машины"), "the playlist is named: " + own.name());
+            var t = com.retrotech.client.music.Library.get().tracks;
+            for (int i = 0; i < 4; i++) com.retrotech.client.music.Songbook.add(own.id(), t.get(i));
+        });
+        step("menu", () -> quiet(app("music"), "rightClick", 200, 121 + 12 + 5));
+        wait(0.4, () -> shot("ac_menu"));
+        step("close the menu", () -> quiet(field(os(), "shell"), "closePopover"));
+        step("a song goes away", () -> {
+            try {
+                java.nio.file.Files.move(gamePath("paranoid/music/Прогулка.ogg"), gamePath("paranoid/Прогулка.ogg"));
+                java.nio.file.Files.move(gamePath("paranoid/music/Далеко.ogg"), gamePath("paranoid/music/Дорога/Далеко.ogg"));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+            com.retrotech.client.music.Library.rescan();
+        });
+        until("rescanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 4, 30, () -> {
+            int gone = 0;
+            for (var t : com.retrotech.client.music.Songbook.playlists().get(1).tracks()) if (t.missing()) gone++;
+            check(gone == 1, "one song is missing, the moved one is found: " + gone);
+        });
+        wait(0.5, () -> shot("ac_missing"));
+        step("play", () -> com.retrotech.client.music.MusicPlayer.play(com.retrotech.client.music.Songbook.playlists().get(1).tracks(), 0));
+        step("speaker", () -> quiet(app("music"), "click", 416 - 16, 14));
+        wait(0.8, () -> shot("ac_speaker"));
+        step("player", () -> quiet(app("music"), "showNow"));
+        wait(4.0, () -> {
+            check(com.retrotech.client.music.Loud.on(), "the speaker is on");
+            shot("ac_now");
+            LOG.info("SHOTS plays at {}, {}", com.retrotech.client.music.MusicPlayer.positionMs(0), com.retrotech.client.music.Loud.state());
+        });
+        step("dark player", () -> com.retrotech.client.music.Loud.toggle());
+        wait(0.5, () -> shot("ac_now_off"));
+        step("logo menu", () -> quiet(field(os(), "shell"), "click", 10, 5));
+        wait(0.5, () -> shot("ac_logo_menu"));
+        step("leave the computer", () -> mc.setScreen(null));
+        wait(4, () -> {
+            check(java.nio.file.Files.exists(inWorld("notes.json")), "notes are in the world");
+            check(java.nio.file.Files.exists(inWorld("desktop.json")), "the desktop is in the world");
+            LOG.info("SHOTS account: {}", com.retrotech.client.Account.state());
+        });
+        // телефон: та же песня с того же места; потерянный телефон
+        takePhone();
+        step("install", () -> {
+            stat("phone.PhonePrefs", "install", quiet(phone(), "prefs"), "a:music");
+            stat("phone.PhonePrefs", "install", quiet(phone(), "prefs"), "a:mines");
+            put(quiet(phone(), "prefs"), "wall", "g_mint");
+        });
+        wait(0.6, () -> quiet(phone(), "openById", "a:music", 52, 70, 20, 20));
+        wait(1.2, () -> shot("ac_phone_music"));
+        step("player", () -> quiet(field(phone(), "music"), "setNp", true));
+        wait(0.8, () -> {
+            shot("ac_phone_now");
+            long at = com.retrotech.client.music.MusicPlayer.positionMs(0);
+            stat("phone.Tunes", "toggle");
+            check(at > 2000 && com.retrotech.client.music.MusicPlayer.playing() && com.retrotech.client.music.MusicPlayer.phone, "the phone goes on from " + at);
+        });
+        step("speaker on the phone", () -> tap(124 - 13, 95 + 16));
+        wait(0.8, () -> {
+            check(com.retrotech.client.music.Loud.on(), "the speaker is on from the phone");
+            shot("ac_phone_loud");
+        });
+        step("into the pocket", () -> mc.setScreen(null));
+        wait(2.5, () -> {
+            check(com.retrotech.client.music.MusicPlayer.playing(), "with the speaker the phone plays in the pocket");
+        });
+        server("the phone is lost", (lv, p) -> p.getInventory().clearContent());
+        wait(2.5, () -> check(!com.retrotech.client.music.MusicPlayer.playing(), "a lost phone falls silent"));
+        takePhone();
+        wait(0.6, () -> {
+            check(((List<?>) field(quiet(phone(), "prefs"), "installed")).contains("a:mines") && "g_mint".equals(field(quiet(phone(), "prefs"), "wall")), "the new phone got everything back");
+            shot("ac_phone_new");
+        });
+        step("away", () -> mc.setScreen(null));
+        // последняя секунда и другой компьютер
+        wait(3, () -> {
+            com.retrotech.client.music.Loud.toggle();
+            note("POSLEDNYAYA SEKUNDA");
+        });
+        leaveWorld();
+        step("another PC", () -> {
+            LOG.info("SHOTS last song: {}", com.retrotech.client.music.Songbook.lastSong());
+            erase(gamePath("paranoid/worlds"));
+        });
+        backToWorld();
+        step("notes", () -> check(notes().contains("SEKRET 42") && notes().contains("POSLEDNYAYA"), "notes came from the world: " + notes().replace('\n', ' ')));
+        step("apps", () -> check(com.retrotech.client.os.Installed.has("music"), "apps came from the world"));
+        // мир из прошлой версии: аккаунта ещё нет, данные только на компьютере
+        leaveWorld();
+        step("an old world", () -> {
+            erase(gamePath("saves/shots/retrotech"));
+            erase(gamePath("paranoid/worlds/world_shots/sync.json"));
+        });
+        backToWorld();
+        wait(4, () -> {
+            check(notes().contains("SEKRET 42"), "old data stay");
+            check(java.nio.file.Files.exists(inWorld("notes.json")) && java.nio.file.Files.exists(inWorld("phone.json")), "old data moved into the world");
+            note("TRETYA");
+        });
+        // сбой: файл в мире испорчен
+        leaveWorld();
+        step("damage", () -> {
+            text(inWorld("notes.json"), "xx");
+            erase(gamePath("paranoid/worlds"));
+        });
+        backToWorld();
+        step("notes after the damage", () -> check(notes().contains("SEKRET 42"), "a damaged file is replaced by the previous copy: " + notes().replace('\n', ' ')));
+        // сломать и поставить
+        server("break and place", (lv, p) -> {
+            var be = (ComputerBlockEntity) lv.getBlockEntity(pos);
+            int n = be.number(), w = be.wallpaper();
+            lv.destroyBlock(pos, true, p);
+            var items = lv.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(3));
+            check(items.size() == 1, "the computer dropped: " + items.size());
+            ItemStack s = items.get(0).getItem();
+            items.get(0).discard();
+            lv.setBlock(pos, ModBlocks.COMPUTERS.get(0).get().defaultBlockState().setValue(net.minecraft.world.level.block.HorizontalDirectionalBlock.FACING, Direction.NORTH), 3);
+            var b2 = (ComputerBlockEntity) lv.getBlockEntity(pos);
+            b2.applyComponentsFromItemStack(s);
+            check(n != 0 && b2.number() == n && b2.wallpaper() == w && w == 3 && b2.knows(p.getUUID()), "the computer remembers itself: " + n + " " + w);
+            lv.sendBlockUpdated(pos, b2.getBlockState(), b2.getBlockState(), 3);
+        });
+        // чужой компьютер
+        server("someone else's computer", (lv, p) -> {
+            var be = (ComputerBlockEntity) lv.getBlockEntity(pos);
+            be.login(new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "Barsik"), true);
+            be.login(p.getGameProfile(), false);
+        });
+        wait(1, () -> {});
+        sit();
+        wait(0, () -> {
+            check((boolean) quiet(field(os(), "lock"), "locked"), "a stranger meets the login screen");
+            shot("ac_who");
+            key(GLFW.GLFW_KEY_RIGHT);
+        });
+        wait(0.4, () -> shot("ac_who_guest"));
+        step("guest", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> {
+            check(com.retrotech.client.Profile.guest() && !notes().contains("SEKRET"), "a guest sees nothing");
+            note("GOST");
+            shot("ac_guest");
+        });
+        step("guest leaves", () -> mc.setScreen(null));
+        wait(2, () -> check(!com.retrotech.client.Profile.guest() && notes().contains("SEKRET 42") && !notes().contains("GOST"), "own data are back after the guest"));
+        sit();
+        step("own account", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.5, () -> {
+            check(!com.retrotech.client.Profile.guest() && mc.level.getBlockEntity(pos) instanceof ComputerBlockEntity be && be.knows(mc.player.getUUID()) && be.users().size() == 2, "the computer knows both");
+            shot("ac_own");
+        });
+        step("log out", () -> quiet(os(), "logout"));
+        wait(1.2, () -> shot("ac_logout"));
+        step("speed", () -> {
+            key(GLFW.GLFW_KEY_ENTER);
+            os().openId("music");
+        });
+        wait(1, () -> speed("music"));
+        until("measured", () -> measured, 60, () -> {});
+        step("leave the computer", () -> mc.setScreen(null));
+        wait(3, () -> LOG.info("SHOTS account at the end: {}", com.retrotech.client.Account.state()));
+    }
+
+    /** Двое на сервере: первый включает колонку (файлы есть только у него), второй слушает; потом садится за чужой компьютер и перезаходит. */
+    private void loudTogether(boolean host) {
+        step("account", () -> LOG.info("SHOTS net {} account {}", FRIEND, com.retrotech.client.Account.state()));
+        if (host) {
+            step("songs", this::songs);
+            until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 5, 60, () -> {});
+            until("the friend is here", () -> mc.level.players().size() > 1, 300, () -> {});
+            wait(12, () -> {
+                com.retrotech.client.music.MusicPlayer.play(com.retrotech.client.music.Library.get().tracks, 0);
+                com.retrotech.client.music.Loud.toggle();
+            });
+            wait(14, () -> LOG.info("SHOTS net 1 first song at {}, {}", com.retrotech.client.music.MusicPlayer.positionMs(0), com.retrotech.client.music.Loud.state()));
+            step("seek", () -> com.retrotech.client.music.MusicPlayer.seek(0.6));
+            wait(12, () -> LOG.info("SHOTS net 1 after the seek {}", com.retrotech.client.music.MusicPlayer.positionMs(0)));
+            step("next", com.retrotech.client.music.MusicPlayer::next);
+            wait(12, () -> LOG.info("SHOTS net 1 second song {}", com.retrotech.client.music.MusicPlayer.positionMs(0)));
+            step("leave the computer", () -> mc.setScreen(null));
+            wait(60, () -> LOG.info("SHOTS net 1 account {}", com.retrotech.client.Account.state()));
+        } else {
+            step("note", () -> note("DRUG"));
+            step("leave the computer", () -> mc.setScreen(null));
+            until("hears", () -> com.retrotech.client.music.Loud.state().contains("hears"), 300, () -> LOG.info("SHOTS net 2 {}", com.retrotech.client.music.Loud.state()));
+            for (int i = 0; i < 9; i++) wait(4, () -> LOG.info("SHOTS net 2 {}", com.retrotech.client.music.Loud.state()));
+            until("silence", () -> !com.retrotech.client.music.Loud.state().contains("hears"), 60, () -> LOG.info("SHOTS net 2 silence, notes {}", notes().contains("DRUG")));
+            step("the friend's computer", () -> {
+                pos = new BlockPos(0, -59, 3);
+                mc.player.connection.sendCommand("tp @s 0.5 -60 1.2 0 4");
+            });
+            wait(2, this::use);
+            until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+            wait(6, () -> {
+                check((boolean) quiet(field(os(), "lock"), "locked"), "net: the login screen");
+                shot("who");
+            });
+            step("leave", () -> mc.setScreen(null));
+            wait(2, () -> {
+                var cur = mc.getCurrentServer();
+                mc.level.disconnect();
+                mc.disconnect(new TitleScreen());
+                erase(gamePath("paranoid/worlds"));
+                net.minecraft.client.gui.screens.ConnectScreen.startConnecting(new TitleScreen(), mc, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString(cur.ip), cur, false, null);
+            });
+            until("back on the server", () -> mc.player != null && mc.level != null && com.retrotech.client.Account.state().startsWith("READY"), 120,
+                    () -> check(notes().contains("DRUG"), "net: notes came back from the server, " + com.retrotech.client.Account.state()));
+        }
+        finish();
     }
 
     private static final String[] PHONE_APPS = {"phone", "msgs", "music", "bank", "notes", "store", "photos", "settings", "cat", "blocks", "bird", "snake", "mines", "sudoku"};
@@ -2837,6 +3201,18 @@ public class ShotsMod {
         step("sit down", this::use);
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("card or desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        if ("account".equals(System.getenv("SHOTS_GAME"))) {
+            wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
+            wait(1, () -> {
+                if (os().toString().isEmpty()) return;
+                key(GLFW.GLFW_KEY_ESCAPE);
+            });
+            wait(1, () -> {
+                if (!(mc.screen instanceof OsScreen)) use();
+            });
+            wait(5, () -> loudTogether(host));
+            return;
+        }
         if ("jigsaw".equals(System.getenv("SHOTS_GAME"))) {
             wait(6, () -> key(GLFW.GLFW_KEY_ENTER));
             wait(2, () -> jigsawTogether(host));
@@ -3501,6 +3877,7 @@ public class ShotsMod {
     private void world() {
         OsConfig.CAMERA.set(true);
         if ("windows".equals(System.getenv("SHOTS_ONLY"))) legacy();
+        if ("account".equals(System.getenv("SHOTS_ONLY"))) leftovers();
         mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen);
     }

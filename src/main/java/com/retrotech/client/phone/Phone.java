@@ -31,6 +31,8 @@ public final class Phone {
         closing = false;
         clacked = false;
         mc.setScreen(new PhoneScreen());
+        PhonePrefs.get(key());
+        PhonePrefs.touch(key());
         play(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1.4F, 0.6F);
     }
 

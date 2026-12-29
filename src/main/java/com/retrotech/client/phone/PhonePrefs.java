@@ -91,6 +91,8 @@ final class PhonePrefs {
     private static final class Root {
         Map<String, P> phones = new HashMap<>();
         int volume = 80;
+        /** Последний телефон в руках: с него начнёт новый (потерял — всё вернётся). */
+        String last;
     }
 
     private static Root root;
@@ -177,7 +179,11 @@ final class PhonePrefs {
             p = root().phones.remove(color);
             if (p != null) save();
         }
-        if (p == null) p = new P();
+        if (p == null) {
+            P from = root().last == null ? null : root().phones.get(root().last);
+            p = from == null ? new P() : GSON.fromJson(GSON.toJson(from), P.class);
+            if (from != null) save();
+        }
         root().phones.put(key, p);
         CHECKED.add(key);
         if (p.wall == null) p.wall = byColor(color);
@@ -302,6 +308,13 @@ final class PhonePrefs {
         p.installed.remove(id);
         p.dock.remove(id);
         p.home.removeIf(it -> it.id.equals(id));
+        save();
+    }
+
+    /** Телефон key достали: если его потеряют, новый начнёт с его настроек. */
+    static void touch(String key) {
+        if (key.equals(root().last) || !root().phones.containsKey(key)) return;
+        root().last = key;
         save();
     }
 

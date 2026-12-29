@@ -87,6 +87,16 @@ public final class MusicPlayer {
     /** Играть список, начиная с трека start (с перемешиванием, если оно включено). */
     public static void play(List<Track> list, int start) {
         if (list.isEmpty()) return;
+        for (Track t : list) if (t.missing()) {                          // пропавшие песни плейлиста пропускаем
+            List<Track> have = new ArrayList<>();
+            int at = 0;
+            for (int i = 0; i < list.size(); i++) {
+                if (i == start) at = have.size();
+                if (!list.get(i).missing()) have.add(list.get(i));
+            }
+            if (!have.isEmpty()) play(have, Math.min(at, have.size() - 1));
+            return;
+        }
         phone = false;                                   // кто включает — тот и владелец (телефон выставит после)
         base = List.copyOf(list);
         start = Math.max(0, Math.min(start, base.size() - 1));
@@ -110,12 +120,42 @@ public final class MusicPlayer {
             if (!Library.get().tracks.isEmpty()) play(Library.get().tracks, 0);
             return;
         }
-        if (playing) pause();
-        else if (stream != null && stream.error() == null) {      // песня из сети: просто снимаем с паузы
+        if (playing) {
+            pause();
+            return;
+        }
+        phone = false;                                   // продолжает тот, кто нажал (телефон выставит после)
+        if (stream != null && stream.error() == null) {      // песня из сети: просто снимаем с паузы
             playing = true;
             if (onStart != null) onStart.run();
             stream.setPaused(false);
         } else startAt((long) posMs);
+    }
+
+    static List<Track> queue() {
+        return queue;
+    }
+
+    static int index() {
+        return index;
+    }
+
+    /** Вернуть прошлую песню на паузе. */
+    static void restore(List<Track> q, int at, long ms, boolean sh, boolean rep) {
+        base = queue = List.copyOf(q);
+        index = Math.max(0, Math.min(at, q.size() - 1));
+        shuffle = sh;
+        repeat = rep;
+        playing = false;
+        Track t = current();
+        posMs = t != null && t.seconds() > 0 && ms > t.seconds() * 1000L - 3000 ? 0 : Math.max(0, ms);
+    }
+
+    /** Растёт при каждом запуске звука: новая песня, перемотка, снятие с паузы. */
+    private static int serial;
+
+    static int serial() {
+        return serial;
     }
 
     public static void pause() {
@@ -132,12 +172,14 @@ public final class MusicPlayer {
 
     public static void next() {
         if (queue.isEmpty()) return;
+        if (!playing) phone = false;
         index = (index + 1) % queue.size();
         startAt(0);
     }
 
     public static void prev() {
         if (queue.isEmpty()) return;
+        if (!playing) phone = false;
         if (positionMs(0) > 3000) {
             startAt(0);
             return;
@@ -216,6 +258,7 @@ public final class MusicPlayer {
         stopSound();
         stopStream();
         error = null;
+        serial++;
         posMs = ms;
         lastNanos = System.nanoTime();
         playing = true;

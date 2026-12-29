@@ -43,7 +43,17 @@ public final class SaveIo {
         }
     }
 
+    /** Сделать что-то с файлами в том же потоке, после всех начатых записей. */
+    static void run(Runnable r) {
+        try {
+            POOL.execute(r);
+        } catch (RuntimeException e) {
+            r.run();
+        }
+    }
+
     private static void save(Path file, Supplier<String> text) {
+        if (Account.held(file)) return;                      // свежая версия файла как раз едет из мира
         try {
             Files.createDirectories(file.getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -53,6 +63,7 @@ public final class SaveIo {
             } catch (Exception e) {                          // файл занят или диск так не умеет — обычной заменой
                 Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
             }
+            Account.wrote(file);
         } catch (Exception e) {
             System.err.println("[RetroTech] save failed: " + file.getFileName() + ": " + e);
         }

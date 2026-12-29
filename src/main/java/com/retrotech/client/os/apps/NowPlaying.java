@@ -5,7 +5,9 @@ import static com.retrotech.client.os.OsDraw.*;
 import com.retrotech.client.music.Library;
 import com.retrotech.client.music.Library.Track;
 import com.retrotech.client.music.Meter;
+import com.retrotech.client.music.Loud;
 import com.retrotech.client.music.MusicPlayer;
+import com.retrotech.client.music.Songbook;
 import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
@@ -47,6 +49,9 @@ final class NowPlaying {
         coverX = 20;
         coverY = Math.max(28, (h - size) / 2 - 4);
     }
+
+    /** Место справа от громкости под значок «колонки». */
+    private static final int BOOM = 18;
 
     void render(GuiGraphics g, int w, int h, int mx, int my, float pt) {
         layout(w, h);
@@ -99,7 +104,11 @@ final class NowPlaying {
             return;
         }
         textBig(g, cur.title(), rx, y + 11, 0xFFFFFFFF, 2, true, rw);
-        text(g, cur.artist() != null ? cur.artist() : tr("os.retrotech.music.unknown"), rx, y + 31, 0xE6FFFFFF, false, rw);
+        text(g, cur.artist() != null ? cur.artist() : tr("os.retrotech.music.unknown"), rx, y + 31, 0xE6FFFFFF, false, rw - 18);
+        if (!cur.stream()) {
+            boolean liked = Songbook.liked(cur), overHeart = in(rx + rw - 14, y + 27, 15, 15, mx, my);
+            glyph(g, OsAtlas.G_HEART, rx + rw - 10, y + 31, liked ? 0xFFFF5C74 : overHeart ? 0xE6FFFFFF : 0x80FFFFFF);
+        }
         String album = cur.album() != null ? cur.album() : tr("os.retrotech.music.singles");
         text(g, album + (cur.year() != null ? " · " + cur.year() : ""), rx, y + 41, 0x99FFFFFF, false, rw);
 
@@ -128,14 +137,15 @@ final class NowPlaying {
         // громкость
         int vy = y + 110;
         glyph(g, OsAtlas.G_SPEAKER_S, rx, vy - 2, 0x99FFFFFF);
-        int sx = rx + 10, sw = rw - 22;
+        int sx = rx + 10, sw = rw - 22 - BOOM;
         float v = OsConfig.VOLUME.get() / 100F;
         pill(g, sx, vy, sw, 3, 0x40FFFFFF);
         pill(g, sx, vy, Math.max(3, Math.round(sw * v)), 3, 0xCCFFFFFF);
         boolean overVol = in(sx - 4, vy - 5, sw + 8, 13, mx, my) || dragging == 2;
         float hv = Anim.hover(sx, vy, 38, overVol);
         if (hv > 0.05F) disc(g, sx + Math.round(sw * v) - 3, vy - 2, 7, (int) (255 * hv) << 24 | 0xFFFFFF);
-        glyph(g, OsAtlas.G_SPEAKER, rx + rw - 9, vy - 2, 0x99FFFFFF);
+        glyph(g, OsAtlas.G_SPEAKER, rx + rw - 9 - BOOM, vy - 2, 0x99FFFFFF);
+        toggleIcon(g, OsAtlas.G_BOOM, rx + rw - 5, vy + 1, Loud.on() && Loud.available(), mx, my, 39);        // «колонка»
 
         // далее
         if (h >= 280 && w >= 400) {
@@ -215,7 +225,9 @@ final class NowPlaying {
         if (in(cx + 28, cy - 12, 24, 24, mx, my)) { os.click(); MusicPlayer.next(); return true; }
         if (in(rx - 3, cy - 7, 16, 14, mx, my)) { os.click(); MusicPlayer.setShuffle(!MusicPlayer.shuffle()); return true; }
         if (in(rx + rw - 13, cy - 7, 16, 14, mx, my)) { os.click(); MusicPlayer.setRepeat(!MusicPlayer.repeat()); return true; }
-        int vy = y0 + 110, sx = rx + 10, sw = rw - 22;
+        int vy = y0 + 110, sx = rx + 10, sw = rw - 22 - BOOM;
+        if (in(rx + rw - 13, vy - 6, 16, 14, mx, my)) { MusicApp.loud(os); return true; }
+        if (!cur.stream() && in(rx + rw - 14, y0 + 27, 15, 15, mx, my)) { os.click(); Songbook.like(cur); return true; }
         if (in(sx - 4, vy - 5, sw + 8, 13, mx, my)) {
             dragging = 2;
             drag(mx, my);
@@ -226,7 +238,7 @@ final class NowPlaying {
 
     void drag(int mx, int my) {
         if (dragging == 1) seekFrac = Math.max(0, Math.min(1, (mx - rx) / (double) rw));
-        else if (dragging == 2) OsConfig.VOLUME.set(Math.round(Math.max(0, Math.min(1, (mx - rx - 10) / (float) (rw - 22))) * 100));
+        else if (dragging == 2) OsConfig.VOLUME.set(Math.round(Math.max(0, Math.min(1, (mx - rx - 10) / (float) (rw - 22 - BOOM))) * 100));
     }
 
     void release() {

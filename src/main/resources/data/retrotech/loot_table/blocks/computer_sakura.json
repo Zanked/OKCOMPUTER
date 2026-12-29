@@ -6,7 +6,16 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "retrotech:computer_sakura"
+          "name": "retrotech:computer_sakura",
+          "functions": [
+            {
+              "function": "minecraft:copy_components",
+              "source": "block_entity",
+              "include": [
+                "retrotech:computer"
+              ]
+            }
+          ]
         }
       ],
       "conditions": [

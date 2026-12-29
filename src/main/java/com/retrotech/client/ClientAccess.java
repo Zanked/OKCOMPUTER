@@ -10,13 +10,23 @@ public final class ClientAccess {
     public static void openComputer(BlockPos pos, boolean boot, boolean disc) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen instanceof OsScreen) return;
+        if (!Account.ready(() -> openComputer(pos, boot, disc), pos)) return;
         OsScreen os = new OsScreen(pos, boot);
         if (disc) os.discInserted();
         mc.setScreen(os);
     }
 
     public static void openPhone(net.minecraft.world.InteractionHand hand) {
+        if (!Account.ready(() -> openPhone(hand), null)) return;
         com.retrotech.client.phone.Phone.open(hand);
+    }
+
+    public static void account(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        Account.on(p);
+    }
+
+    public static void speaker(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        com.retrotech.client.music.Loud.on(p);
     }
 
     public static void callState(com.retrotech.calls.CallNet.CallStateP p) {

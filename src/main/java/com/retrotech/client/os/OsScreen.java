@@ -14,6 +14,7 @@ import com.retrotech.client.os.apps.TubeApp;
 import com.retrotech.client.os.apps.ShopApp;
 import com.retrotech.client.os.apps.Widgets;
 import com.retrotech.client.os.gen.OsAtlas;
+import com.retrotech.client.Profile;
 import com.retrotech.config.OsConfig;
 import com.retrotech.net.ModNetwork;
 import com.retrotech.shop.Catalog;
@@ -141,9 +142,51 @@ public class OsScreen extends Screen {
             scannedOnce = true;
             Library.rescan();
         }
-        if (OsConfig.LOCK_ON_OPEN.get()) lock.lockNow();
+        ComputerBlockEntity be = computer();
+        java.util.UUID me = Minecraft.getInstance().player.getUUID();
+        if (be != null && !be.users().isEmpty() && !be.knows(me)) lock.choose(be.users().get(0).name(), false);      // чужой компьютер: войти или гостем
+        else {
+            if (be != null && (be.number() == 0 || !be.knows(me))) PacketDistributor.sendToServer(new ModNetwork.Login(this.pos, true));
+            if (OsConfig.LOCK_ON_OPEN.get()) lock.lockNow();
+        }
+        Desk.use(be == null ? 0 : be.number());
         com.retrotech.client.tube.VideoWarm.start();      // NewPipe и FFmpeg грузятся в фоне, пока на рабочем столе
         for (OsAddons.App a : ADDONS) Desk.pinNew(a.id());       // приложение аддона впервые на этом компьютере — в док
+    }
+
+    /** Компьютер, за которым сидим. */
+    public BlockPos pos() {
+        return pos;
+    }
+
+    private ComputerBlockEntity computer() {
+        var level = Minecraft.getInstance().level;
+        return level != null && level.getBlockEntity(pos) instanceof ComputerBlockEntity be ? be : null;
+    }
+
+    /** Войти на этом компьютере в свой аккаунт или гостем. */
+    void enter(boolean guest) {
+        Profile.guest(guest);
+        ComputerBlockEntity be = computer();
+        if (guest) Desk.use(0);
+        else {
+            if (be != null) Desk.use(be.number());
+            PacketDistributor.sendToServer(new ModNetwork.Login(pos, true));
+        }
+        rebuildApps();
+    }
+
+    /** Выйти из аккаунта: компьютер забывает игрока и снова спрашивает, кто за ним. */
+    void logout() {
+        for (OsApp a : all) if (windows.running(a)) close(a);
+        ComputerBlockEntity be = computer();
+        PacketDistributor.sendToServer(new ModNetwork.Login(pos, false));
+        String owner = "";
+        java.util.UUID me = Minecraft.getInstance().player.getUUID();
+        if (be != null) for (var u : be.users()) if (owner.isEmpty() && !u.id().equals(me)) owner = u.name();
+        shell.closePopover();
+        launchpad.close();
+        lock.choose(owner, true);
     }
 
     /** Диск только что вставили: когда ОС загрузится, сразу показать его карточку. */
@@ -278,6 +321,12 @@ public class OsScreen extends Screen {
         if (remove) store.askRemoveFromOutside(id);
         else store.show(id);
         open(store);
+    }
+
+    /** Точка окна приложения — в пикселях экрана. */
+    public int[] toScreen(OsApp app, int x, int y) {
+        Windows.Win w = windows.find(app);
+        return w == null ? new int[] {x, y} : new int[] {w.x + x, w.y + y};
     }
 
     public void openContext(int x, int y, java.util.List<MenuItem> items) {
@@ -968,7 +1017,10 @@ public class OsScreen extends Screen {
                 || mc.player.distanceToSqr(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 36
                 || !(mc.level.getBlockState(pos).getBlock() instanceof ComputerBlock)) {
             onClose();
+            return;
         }
+        ComputerBlockEntity be = computer();
+        if (be != null && !Profile.guest()) Desk.use(be.number());           // номер новому компьютеру выдаёт сервер
     }
 
     @Override
@@ -995,6 +1047,7 @@ public class OsScreen extends Screen {
         grabbed(false);
         setCursorHidden(false);
         windows.releaseAll();
+        Profile.guest(false);
     }
 
     @Override

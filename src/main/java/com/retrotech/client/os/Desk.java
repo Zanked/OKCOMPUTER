@@ -35,16 +35,43 @@ public final class Desk {
         }
     }
 
-    private static final class Data {
+    /** Раскладка одного компьютера. */
+    private static class Pc {
         List<String> dock = new ArrayList<>();
         List<Widget> widgets = new ArrayList<>();
+        /** Куда игрок перетащил значок диска; пусто — справа вверху. */
+        Integer discX, discY;
+        long used;
+
+        void copy(Pc o) {
+            dock = new ArrayList<>(o.dock);
+            widgets = new ArrayList<>();
+            for (Widget w : o.widgets) widgets.add(new Widget(w.type, w.x, w.y, w.size));
+            discX = o.discX;
+            discY = o.discY;
+        }
+
+        void check() {
+            if (dock == null) dock = new ArrayList<>();
+            if (widgets == null) widgets = new ArrayList<>();
+            dock.removeIf(i -> i == null);
+            widgets.removeIf(w -> w == null || w.type == null);
+            for (Widget w : widgets) {
+                w.size = w.size == 1 ? 1 : 0;
+                clamp(w);
+            }
+        }
+    }
+
+    /** Сам файл — раскладка, с которой начнёт новый компьютер (последняя, что правили), и общее для всех: корзина, Wi-Fi. */
+    private static final class Data extends Pc {
+        /** Раскладки по номерам компьютеров. */
+        java.util.Map<String, Pc> pcs = new java.util.HashMap<>();
         /** Корзина: убранные в неё приложения (их можно вернуть). */
         List<String> trash = new ArrayList<>();
         /** Приложения аддонов, которые уже показывались в доке: убрал — сами больше не возвращаются. */
         List<String> seen = new ArrayList<>();
         boolean seeded, wifiOff;
-        /** Куда игрок перетащил значок диска; пусто — справа вверху. */
-        Integer discX, discY;
     }
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -63,15 +90,12 @@ public final class Desk {
                 data = null;
             }
             if (data == null) data = new Data();
-            if (data.dock == null) data.dock = new ArrayList<>();
-            if (data.widgets == null) data.widgets = new ArrayList<>();
             if (data.trash == null) data.trash = new ArrayList<>();
             if (data.seen == null) data.seen = new ArrayList<>();
-            data.widgets.removeIf(w -> w == null || w.type == null);
-            for (Widget w : data.widgets) {
-                w.size = w.size == 1 ? 1 : 0;
-                clamp(w);
-            }
+            data.check();
+            if (data.pcs == null) data.pcs = new java.util.HashMap<>();
+            data.pcs.values().removeIf(p -> p == null);
+            for (Pc p : data.pcs.values()) p.check();
             if (!data.seeded) {
                 data.seeded = true;
                 for (String id : OsScreen.IDS) if (OsScreen.SYSTEM.contains(id) || Installed.has(id)) data.dock.add(id);
@@ -84,12 +108,37 @@ public final class Desk {
         return data;
     }
 
+    private static final int MAX_PCS = 40;
+    private static String pc = "";
+
+    /** За каким компьютером сидим (0 — номера ещё нет): у каждого своя раскладка. */
+    public static void use(int number) {
+        String k = number == 0 ? "" : Integer.toUnsignedString(number, 36);
+        if (k.equals(pc)) return;
+        pc = k;
+        version++;
+    }
+
+    private static Pc p() {
+        Data q = d();
+        if (pc.isEmpty()) return q;
+        Pc p = q.pcs.get(pc);
+        if (p == null) {
+            if (q.pcs.size() >= MAX_PCS) q.pcs.entrySet().stream().min(java.util.Comparator.comparingLong(e -> e.getValue().used)).ifPresent(e -> q.pcs.remove(e.getKey()));
+            p = new Pc();
+            p.copy(q);
+            p.used = System.currentTimeMillis();
+            q.pcs.put(pc, p);
+        }
+        return p;
+    }
+
     public static List<String> dock() {
-        return d().dock;
+        return p().dock;
     }
 
     public static boolean pinned(String id) {
-        return d().dock.contains(id);
+        return p().dock.contains(id);
     }
 
     /** Больше значков приложений в доке не помещается (экран 480 px). */
@@ -98,7 +147,7 @@ public final class Desk {
     /** Сколько закреплённых значков реально в доке (установленные или качающиеся). */
     public static int pinnedCount() {
         int n = 0;
-        for (String id : d().dock) if (OsScreen.SYSTEM.contains(id) || Installed.has(id) || Installed.downloading(id)) n++;
+        for (String id : p().dock) if (OsScreen.SYSTEM.contains(id) || Installed.has(id) || Installed.downloading(id)) n++;
         return n;
     }
 
@@ -108,9 +157,9 @@ public final class Desk {
 
     /** Закрепить в доке; false — места нет. */
     public static boolean pin(String id) {
-        if (d().dock.contains(id)) return true;
+        if (p().dock.contains(id)) return true;
         if (dockFull()) return false;
-        d().dock.add(id);
+        p().dock.add(id);
         changed();
         return true;
     }
@@ -130,7 +179,7 @@ public final class Desk {
     public static void toTrash(String id) {
         d().trash.remove(id);
         d().trash.add(0, id);
-        d().dock.remove(id);
+        p().dock.remove(id);
         changed();
     }
 
@@ -161,34 +210,34 @@ public final class Desk {
     }
 
     public static void unpin(String id) {
-        if (d().dock.remove(id)) changed();
+        if (p().dock.remove(id)) changed();
     }
 
     /** Переставить приложение id на место index среди закреплённых. */
     public static void move(String id, int index) {
-        List<String> l = d().dock;
+        List<String> l = p().dock;
         if (!l.remove(id)) return;
         l.add(Math.max(0, Math.min(l.size(), index)), id);
         changed();
     }
 
     public static List<Widget> widgets() {
-        return d().widgets;
+        return p().widgets;
     }
 
     public static void add(Widget w) {
         clamp(w);
-        d().widgets.add(w);
+        p().widgets.add(w);
         changed();
     }
 
     public static void remove(Widget w) {
-        if (d().widgets.remove(w)) changed();
+        if (p().widgets.remove(w)) changed();
     }
 
     /** Поднять виджет наверх (последний рисуется поверх). */
     public static void toFront(Widget w) {
-        if (d().widgets.remove(w)) d().widgets.add(w);
+        if (p().widgets.remove(w)) p().widgets.add(w);
     }
 
     /** Область для виджетов: под строкой меню и над доком. */
@@ -200,7 +249,7 @@ public final class Desk {
     }
 
     public static boolean overlaps(Widget a, int x, int y, int w, int h) {
-        for (Widget o : d().widgets) {
+        for (Widget o : p().widgets) {
             if (o == a) continue;
             if (x < o.x + o.w() + 4 && x + w + 4 > o.x && y < o.y + o.h() + 4 && y + h + 4 > o.y) return true;
         }
@@ -225,14 +274,14 @@ public final class Desk {
 
     /** Где игрок хочет видеть значок диска w x h; null — не двигал. */
     static int[] disc(int w, int h) {
-        Data q = d();
+        Pc q = p();
         if (q.discX == null || q.discY == null) return null;
         return new int[] {Math.max(4, Math.min(OsDraw.W - 4 - w, q.discX)), Math.max(TOP, Math.min(BOTTOM - h, q.discY))};
     }
 
     static void disc(int[] at) {
-        d().discX = at[0];
-        d().discY = at[1];
+        p().discX = at[0];
+        p().discY = at[1];
         changed();
     }
 
@@ -247,7 +296,13 @@ public final class Desk {
     }
 
     public static void save() {
-        if (data != null) com.retrotech.client.SaveIo.write(file(), GSON.toJson(data));
+        if (data == null) return;
+        if (!pc.isEmpty() && data.pcs.containsKey(pc)) {                // новый компьютер начнёт с последней раскладки
+            Pc p = data.pcs.get(pc);
+            p.used = System.currentTimeMillis();
+            data.copy(p);
+        }
+        com.retrotech.client.SaveIo.write(file(), GSON.toJson(data));
     }
 
     private Desk() {}

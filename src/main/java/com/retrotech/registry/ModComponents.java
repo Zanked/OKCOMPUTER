@@ -20,5 +20,9 @@ public final class ModComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.retrotech.jigsaw.Picture>> PICTURE = COMPONENTS.registerComponentType("picture",
             b -> b.persistent(com.retrotech.jigsaw.Picture.CODEC).networkSynchronized(com.retrotech.jigsaw.Picture.STREAM));
 
+    /** Сломанный компьютер помнит свой номер, обои и кто на нём входил. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.retrotech.block.ComputerData>> COMPUTER = COMPONENTS.registerComponentType("computer",
+            b -> b.persistent(com.retrotech.block.ComputerData.CODEC).networkSynchronized(com.retrotech.block.ComputerData.STREAM));
+
     private ModComponents() {}
 }

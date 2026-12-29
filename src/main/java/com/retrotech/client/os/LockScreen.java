@@ -46,6 +46,31 @@ final class LockScreen {
         this.os = os;
     }
 
+    /** Спрашиваем, кто за компьютером: войти в свой аккаунт или гостем. owner — чей это компьютер. */
+    private boolean choosing;
+    private String owner = "";
+    /** Куда смотрит выбор с клавиатуры: 0 — свой аккаунт, 1 — гость. */
+    private int pick;
+
+    void choose(String owner, boolean smooth) {
+        choosing = true;
+        this.owner = owner;
+        pick = 0;
+        locked = true;
+        changedAt = System.nanoTime() - (smooth ? 0 : 1_000_000_000L);
+        reset();
+    }
+
+    private void enter(boolean guest) {
+        choosing = false;
+        os.enter(guest);
+        if (!guest && hasPin()) {                                      // свой пароль всё равно спросим
+            os.click();
+            return;
+        }
+        unlock();
+    }
+
     /** Заблокировать (сразу, без анимации — при входе за компьютер). */
     void lockNow() {
         locked = true;
@@ -114,6 +139,10 @@ final class LockScreen {
     }
 
     private void tryUnlock() {
+        if (choosing) {
+            enter(pick == 1);
+            return;
+        }
         if (!hasPin()) {
             unlock();
             return;
@@ -172,11 +201,12 @@ final class LockScreen {
         int y = 100;
         // сейчас играет
         Library.Track cur = MusicPlayer.current();
-        if (cur != null) y = nowPlaying(g, cur, y, mx, my) + 6;
+        if (cur != null && !choosing) y = nowPlaying(g, cur, y, mx, my) + 6;
         // уведомления
-        if (OsConfig.LOCK_NOTES.get()) y = notes(g, y, mx, my);
+        if (OsConfig.LOCK_NOTES.get() && !choosing) y = notes(g, y, mx, my);
         // пользователь и пароль
-        user(g, mx, my);
+        if (choosing) who(g, mx, my);
+        else user(g, mx, my);
         // выключить — слева внизу
         int px = 14, py = H - 30;
         boolean op = in(px, py, 18, 18, mx, my);
@@ -259,6 +289,38 @@ final class LockScreen {
         Glass.rim(g, x, y, w, h, 6);
     }
 
+    /** Два кружка: свой аккаунт и гость. */
+    private void who(GuiGraphics g, int mx, int my) {
+        var player = Minecraft.getInstance().player;
+        if (!owner.isEmpty()) textCentered(g, tr("os.retrotech.lock.owner", owner), W / 2, 104, 0xE6FFFFFF, false, 300);
+        int cy = 160;
+        for (int k = 0; k < 2; k++) {
+            int cx = W / 2 + (k == 0 ? -56 : 56), x = cx - 44, y = cy - 8;
+            boolean over = in(x, y, 88, 72, mx, my);
+            if (over && (mx != pickX || my != pickY)) {
+                pick = k;
+                pickX = mx;
+                pickY = my;
+            }
+            boolean sel = pick == k;
+            if (sel) {
+                rect(g, x, y, 88, 72, 6, 0x24FFFFFF);
+                Glass.rim(g, x, y, 88, 72, 6);
+            }
+            disc(g, cx - 20, cy, 40, sel ? 0x80FFFFFF : 0x48FFFFFF);
+            if (k == 0) {
+                if (player != null) OsDraw.playerFace(g, player.getSkin(), cx - 12, cy + 8, 24);
+            } else glyph(g, OsAtlas.G_PERSON, cx - 7, cy + 12, Theme.WHITE, 2);
+            String n = k == 1 ? tr("os.retrotech.lock.guest") : player != null ? player.getGameProfile().getName() : "";
+            textCentered(g, n, cx, cy + 47, Theme.WHITE, true, 84);
+            boolean guest = k == 1;
+            hits.add(new Hit(x, y, 88, 72, () -> enter(guest)));
+        }
+        textCentered(g, tr(pick == 0 ? "os.retrotech.lock.own_hint" : "os.retrotech.lock.guest_hint"), W / 2, cy + 78, 0xC0FFFFFF, false, 300);
+    }
+
+    private int pickX = -1, pickY = -1;
+
     private void user(GuiGraphics g, int mx, int my) {
         var player = Minecraft.getInstance().player;
         int cy = H - 86;
@@ -308,15 +370,19 @@ final class LockScreen {
                 return;
             }
         }
-        if (!hasPin()) unlock();
+        if (!hasPin() && !choosing) unlock();
     }
 
     /** true — клавиша съедена экраном блокировки. */
     boolean key(int key) {
         lastInput = System.nanoTime();
+        if (choosing && (key == InputConstants.KEY_LEFT || key == InputConstants.KEY_RIGHT || key == InputConstants.KEY_TAB)) {
+            pick = key == InputConstants.KEY_LEFT ? 0 : key == InputConstants.KEY_RIGHT ? 1 : 1 - pick;
+            return true;
+        }
         switch (key) {
             case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER, InputConstants.KEY_SPACE -> {
-                if (key == InputConstants.KEY_SPACE && hasPin()) return true;
+                if (key == InputConstants.KEY_SPACE && hasPin() && !choosing) return true;
                 tryUnlock();
                 return true;
             }
@@ -339,7 +405,7 @@ final class LockScreen {
 
     void typed(char c) {
         lastInput = System.nanoTime();
-        if (!hasPin() || System.currentTimeMillis() < lockoutUntil) return;
+        if (!hasPin() || choosing || System.currentTimeMillis() < lockoutUntil) return;
         if (c >= '0' && c <= '9' && pin.length() < MAX_PIN) {
             pin.append(c);
             message = null;

@@ -197,6 +197,16 @@ XXX.XXX..
 XX..XX...
 X...X....""")
 G["prev"] = [r[::-1] for r in G["next"]]
+glyph("boom", """
+.XXXXX.
+XXX.XXX
+XXXXXXX
+XX...XX
+X..X..X
+X.XXX.X
+X..X..X
+XX...XX
+.XXXXX.""")
 glyph("play_s", """
 X...
 XX..

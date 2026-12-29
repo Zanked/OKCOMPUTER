@@ -53,9 +53,9 @@ final class Tale {
 
     static Tale get() {
         if (now != null && version == Profile.version) return now;
-        if (now != null) now.save();
-        version = Profile.version;
         Path f = Profile.file("horror.json");
+        if (now != null && !f.equals(now.file)) now.save();          // тот же файл — его только что привезли из мира, старым не затираем
+        version = Profile.version;
         Tale t = null;
         try {
             if (Files.exists(f)) t = GSON.fromJson(Files.readString(f), Tale.class);

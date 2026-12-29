@@ -7,6 +7,8 @@ import com.retrotech.client.music.Library.Album;
 import com.retrotech.client.music.Library.Artist;
 import com.retrotech.client.music.Library.Playlist;
 import com.retrotech.client.music.Library.Track;
+import com.retrotech.client.music.Loud;
+import com.retrotech.client.music.Songbook;
 import com.retrotech.client.os.Anim;
 import com.retrotech.client.os.Sprite;
 import com.retrotech.client.os.Theme;
@@ -267,11 +269,13 @@ final class PhoneMusic implements PhoneApp {
             java.util.Collections.shuffle(pick, new java.util.Random(seed));      // подборка меняется раз в игровой день
             y = coverGrid(g, pick.subList(0, Math.min(4, pick.size())), y, mx, my, bottom, 2);
         }
-        if (!lib.playlists.isEmpty()) {
+        List<Playlist> pls = new ArrayList<>(Songbook.playlists());
+        pls.removeIf(p -> p.tracks().isEmpty());
+        if (!pls.isEmpty()) {
             y += 4;
             text(g, tr("os.retrotech.pm.playlists"), 7, y, Theme.TEXT, true, W - 14);
             y += 12;
-            for (Playlist pl : lib.playlists) y = playlistRow(g, y, pl, mx, my, bottom);
+            for (Playlist pl : pls) y = playlistRow(g, y, pl, mx, my, bottom);
         }
         return y + Math.round(page().scroll) - start;
     }
@@ -321,7 +325,7 @@ final class PhoneMusic implements PhoneApp {
     private int playlists(GuiGraphics g, int y0, int mx, int my, int bottom) {
         int y = y0 - Math.round(page().scroll), start = y;
         y += bigTitle(g, title(Kind.PLAYLISTS), y);
-        List<Playlist> list = Library.get().playlists;
+        List<Playlist> list = Songbook.playlists();
         if (list.isEmpty()) y = emptyLine(g, y);
         for (Playlist pl : list) y = playlistRow(g, y, pl, mx, my, bottom);
         return y + Math.round(page().scroll) - start;
@@ -366,7 +370,8 @@ final class PhoneMusic implements PhoneApp {
     }
 
     private int playlist(GuiGraphics g, int y0, int mx, int my, int bottom) {
-        Playlist pl = (Playlist) page().data;
+        Playlist pl = Songbook.find(((Playlist) page().data).id());           // список мог поменяться
+        if (pl == null) pl = (Playlist) page().data;
         return collection(g, y0, pl.cover(), pl.name(), tr("os.retrotech.pm.count", pl.tracks().size()), null, pl.tracks(), mx, my, bottom, false);
     }
 
@@ -424,11 +429,11 @@ final class PhoneMusic implements PhoneApp {
                 else textRight(g, String.valueOf(numbers && t.number() > 0 ? t.number() : i + 1), 15, y + 3, Theme.TEXT3, false, 12);
                 String len = t.seconds() > 0 ? Library.time(t.seconds()) : "";
                 int lw = width(len, false);
-                text(g, t.title(), 20, y + 3, cur ? RED : Theme.TEXT, false, W - 31 - lw);
+                text(g, t.title(), 20, y + 3, t.missing() ? Theme.TEXT3 : cur ? RED : Theme.TEXT, false, W - 31 - lw);
                 if (lw > 0) textRight(g, len, W - 7, y + 3, Theme.TEXT3, false, lw + 2);
                 fill(g, 20, y + rh - 1, W - 20, 1, Theme.SEP);
                 int k = i;
-                hits.add(new Hit(0, y, W, rh, () -> play(tracks, k)));
+                if (!t.missing()) hits.add(new Hit(0, y, W, rh, () -> play(tracks, k)));
             }
             y += rh;
         }
@@ -666,8 +671,22 @@ final class PhoneMusic implements PhoneApp {
         shadow(g, cx + shrink, cy + shrink, cs - 2 * shrink, cs - 2 * shrink, 4, 60);
         MusicApp.cover(g, cur.cover(), cx + shrink, cy + shrink, cs - 2 * shrink);
         int y = cy + cs + 4;
-        text(g, cur.title(), 8, y, 0xFFFFFFFF, true, W - 16);
-        text(g, artistName(cur.artist()), 8, y + 11, 0xB3FFFFFF, false, W - 16);
+        text(g, cur.title(), 8, y, 0xFFFFFFFF, true, W - 32);
+        text(g, artistName(cur.artist()), 8, y + 11, 0xB3FFFFFF, false, W - 32);
+        if (!cur.stream()) {                                             // сердечко и «колонка» — справа от названия
+            boolean liked = Songbook.liked(cur), oh = in(W - 21, y - 2, 16, 12, ix, iy), ob = in(W - 21, y + 10, 16, 13, ix, iy);
+            glyph(g, OsAtlas.G_HEART, W - 17, y, liked ? 0xFFFF5C74 : oh ? 0xE6FFFFFF : 0x80FFFFFF);
+            hits.add(new Hit(W - 21, y - 2, 16, 12, () -> {
+                click(1.3F);
+                Songbook.like(cur);
+            }));
+            if (Loud.on() && Loud.available()) rect(g, W - 19, y + 10, 13, 13, 3, 0xE6FFFFFF);
+            glyph(g, OsAtlas.G_BOOM, W - 16, y + 12, !Loud.available() ? 0x40FFFFFF : Loud.on() ? 0xFF303036 : ob ? 0xE6FFFFFF : 0x99FFFFFF);
+            if (Loud.available()) hits.add(new Hit(W - 21, y + 10, 16, 13, () -> {
+                click(1.3F);
+                Loud.toggle();
+            }));
+        }
         // перемотка
         int py = y + 24, bx = 8, bw = W - 16;
         float frac = cur.seconds() > 0 ? Math.min(1, Tunes.positionMs(0) / (cur.seconds() * 1000F)) : 0;

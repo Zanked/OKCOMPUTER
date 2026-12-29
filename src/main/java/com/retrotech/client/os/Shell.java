@@ -614,6 +614,7 @@ final class Shell {
                 MenuItem.of(tr("os.retrotech.shell.folder_open"), null, Shell::openFolder),
                 MenuItem.SEP,
                 MenuItem.of(tr("os.retrotech.lock.lock"), null, os.lock::lock),
+                MenuItem.of(tr("os.retrotech.lock.logout"), null, os::logout),
                 MenuItem.of(tr("os.retrotech.shell.shutdown"), null, os::shutdown)};
     }
 

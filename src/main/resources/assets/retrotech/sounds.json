@@ -7,6 +7,15 @@
       }
     ]
   },
+  "os_speaker": {
+    "sounds": [
+      {
+        "name": "retrotech:stream_stub",
+        "stream": true,
+        "attenuation_distance": 34
+      }
+    ]
+  },
   "os_music": {
     "sounds": [
       {

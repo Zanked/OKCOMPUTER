@@ -8,7 +8,10 @@ import com.retrotech.client.music.Library.Artist;
 import com.retrotech.client.music.Library.Playlist;
 import com.retrotech.client.music.Library.Track;
 import com.retrotech.client.music.Meter;
+import com.retrotech.client.music.Loud;
 import com.retrotech.client.music.MusicPlayer;
+import com.retrotech.client.music.Songbook;
+import com.retrotech.client.os.MenuItem;
 import com.retrotech.client.os.OsApp;
 import com.retrotech.client.os.OsDraw;
 import com.retrotech.client.os.OsScreen;
@@ -32,7 +35,7 @@ public class MusicApp implements OsApp {
 
     private static final int SIDE = 104, X0 = 116;
     private static final int LCD_Y = 3, LCD_W = 170, LCD_H = 25;
-    private static final int VOL_W = 48;
+    private static final int VOL_W = 34;
     private static final int NAV = 5, PL_HEAD = 34 + NAV * 15 + 3, PL_Y = PL_HEAD + 10, PL_STEP = 15;
     private static final int GRID_Y = 60, CELL = 76, ROW = 92;
     private static final int LIST_Y = 121, LIST_ROW = 12;
@@ -208,8 +211,11 @@ public class MusicApp implements OsApp {
         Library lib = Library.get();
         if (view == View.ALBUM && !lib.albums.contains(album)) view = View.ALBUMS;
         if (view == View.ARTIST && !lib.artists.contains(artist)) view = View.ARTISTS;
-        if (view == View.PLAYLIST && !lib.playlists.contains(playlist)) view = View.HOME;
-        plScroll = Math.max(0, Math.min(plScroll, lib.playlists.size() - plRows()));
+        if (view == View.PLAYLIST) {
+            playlist = Songbook.find(playlist.id());                   // список мог поменяться — берём свежий
+            if (playlist == null) view = View.HOME;
+        }
+        plScroll = Math.max(0, Math.min(plScroll, Songbook.playlists().size() - plRows()));
     }
 
     // ------------------------------------------------------------------ render
@@ -253,11 +259,22 @@ public class MusicApp implements OsApp {
         }
         Ui.sideHeader(g, tr("os.retrotech.music.playlists"), 10, PL_HEAD);
         Ui.iconButton(g, OsAtlas.G_PLUS, SIDE - 17, PL_HEAD - 3, 11, Theme.TEXT2, in(SIDE - 17, PL_HEAD - 3, 11, 11, mx, my));
-        if (lib.playlists.isEmpty()) text(g, tr("os.retrotech.music.noplaylists"), 10, PL_Y + 3, Theme.TEXT3, false, SIDE - 16);
-        for (int i = 0; i < plRows() && plScroll + i < lib.playlists.size(); i++) {
-            Playlist p = lib.playlists.get(plScroll + i);
+        List<Playlist> pls = Songbook.playlists();
+        for (int i = 0; i < plRows() && plScroll + i < pls.size(); i++) {
+            Playlist p = pls.get(plScroll + i);
             int y = PL_Y + i * PL_STEP;
-            Ui.sideItem(g, 5, y, SIDE - 10, OsAtlas.G_LIST, p.name(), view == View.PLAYLIST && p == playlist, in(5, y, SIDE - 10, 14, mx, my));
+            Sprite icon = p.id().equals(Songbook.LIKED) ? OsAtlas.G_HEART : Songbook.own(p) ? OsAtlas.G_LIST : OsAtlas.G_FOLDER;
+            boolean naming = p.id().equals(nameOf);
+            Ui.sideItem(g, 5, y, SIDE - 10, icon, naming ? "" : p.name(), view == View.PLAYLIST && p.id().equals(playlist.id()), in(5, y, SIDE - 10, 14, mx, my));
+            if (naming) {                                                // имя правится прямо в строке
+                rect(g, 19, y + 1, SIDE - 26, 12, 2, Theme.dark ? 0xFF2C2C2F : 0xFFFFFFFF);
+                outline(g, 19, y + 1, SIDE - 26, 12, 2, Theme.ACCENT);
+                String s = name.toString();
+                while (OsDraw.width(s, false) > SIDE - 34) s = s.substring(1);
+                int e = OsDraw.width(s, false);
+                text(g, s, 22, y + 3, Theme.TEXT, false, SIDE - 30);
+                if (System.nanoTime() / 500_000_000L % 2 == 0) fill(g, 22 + e + (e > 0 ? 1 : 0), y + 3, 1, 8, Theme.ACCENT);
+            }
         }
     }
 
@@ -292,6 +309,10 @@ public class MusicApp implements OsApp {
         }
         glyph(g, OsAtlas.G_SPEAKER_S, volX() - 9, 12, Theme.TEXT2);
         Ui.slider(g, volX(), 11, VOL_W, OsConfig.VOLUME.get() / 100F);
+        boolean loud = Loud.on() && Loud.available();
+        if (loud) rect(g, w - 22, 9, 13, 13, 3, Theme.ACCENT);
+        else Ui.iconButton(g, OsAtlas.G_BOOM, w - 22, 9, 13, Loud.available() ? Theme.TEXT2 : Theme.TEXT3, in(w - 22, 9, 13, 13, mx, my));
+        if (loud) glyph(g, OsAtlas.G_BOOM, w - 19, 11, Theme.WHITE);
         fill(g, SIDE, 30, w - SIDE, 1, Theme.SEP);
     }
 
@@ -357,7 +378,7 @@ public class MusicApp implements OsApp {
             textCentered(g, tr("os.retrotech.music.empty"), X0 + cw() / 2, 160, Theme.TEXT2, false, cw() - 20);
             textCentered(g, tr("os.retrotech.music.empty2"), X0 + cw() / 2, 172, Theme.TEXT3, false, cw() - 20);
         }
-        if (h >= 250) text(g, tr("os.retrotech.music.count", lib.tracks.size(), lib.artists.size(), lib.playlists.size()), X0, h - 20, Theme.TEXT3, false, cw());
+        if (h >= 250) text(g, tr("os.retrotech.music.count", lib.tracks.size(), lib.artists.size(), Songbook.playlists().size()), X0, h - 20, Theme.TEXT3, false, cw());
     }
 
     private static int bannerButtonWidth(String label, Sprite icon) {
@@ -445,7 +466,7 @@ public class MusicApp implements OsApp {
             case PLAYLIST -> {
                 kicker = tr("os.retrotech.music.playlist");
                 title = playlist.name();
-                sub = tr("os.retrotech.music.folder");
+                sub = tr(playlist.id().equals(Songbook.LIKED) ? "os.retrotech.music.liked_sub" : Songbook.own(playlist) ? "os.retrotech.music.own_sub" : "os.retrotech.music.folder");
                 meta = count;
                 cov = playlist.cover();
             }
@@ -485,6 +506,12 @@ public class MusicApp implements OsApp {
         textRight(g, tr("os.retrotech.music.col.time"), X0 + cw(), 110, Theme.TEXT3, false, 50);
         fill(g, X0 - 4, 119, cw() + 8, 1, Theme.SEP);
 
+        if (list.isEmpty() && view == View.PLAYLIST) {
+            boolean liked = playlist.id().equals(Songbook.LIKED);
+            glyph(g, liked ? OsAtlas.G_HEART : OsAtlas.G_LIST, X0 + cw() / 2 - 4, 146, Theme.TEXT3);
+            textCentered(g, tr(liked ? "os.retrotech.music.liked_empty" : "os.retrotech.music.own_empty"), X0 + cw() / 2, 162, Theme.TEXT3, false, cw());
+            return;
+        }
         if (list.isEmpty()) {
             textCentered(g, tr("os.retrotech.music.empty"), X0 + cw() / 2, 150, Theme.TEXT2, false, cw());
             textCentered(g, tr("os.retrotech.music.empty2"), X0 + cw() / 2, 162, Theme.TEXT3, false, cw());
@@ -500,12 +527,16 @@ public class MusicApp implements OsApp {
             if (isCur) rect(g, X0 - 4, y, cw() + 8, LIST_ROW, 2, Theme.ACCENT);
             else if (over) rect(g, X0 - 4, y, cw() + 8, LIST_ROW, 2, Theme.HOVER);
             else if ((scroll + i) % 2 == 1) rect(g, X0 - 4, y, cw() + 8, LIST_ROW, 2, Theme.ZEBRA);
-            int fg = isCur ? Theme.WHITE : Theme.TEXT, fg2 = isCur ? 0xD9FFFFFF : Theme.TEXT2;
+            boolean gone = t.missing();
+            int fg = gone ? Theme.TEXT3 : isCur ? Theme.WHITE : Theme.TEXT, fg2 = gone ? Theme.TEXT3 : isCur ? 0xD9FFFFFF : Theme.TEXT2;
             if (isCur && MusicPlayer.playing()) eq(g, X0 + 4, y + 2, Theme.WHITE);
             else textRight(g, String.valueOf(album && t.number() > 0 ? t.number() : scroll + i + 1), X0 + 10, y + 2, fg2, false, 20);
-            text(g, t.title(), X0 + 18, y + 2, fg, isCur, (album && !discs ? X0 + cw() - 46 : col2() - 6) - X0 - 18);
+            text(g, t.title(), X0 + 18, y + 2, fg, isCur, (album && !discs ? X0 + cw() - 50 : col2() - 6) - X0 - 18);
             String second = discs ? tr("os.retrotech.music.disc", Math.max(1, t.disc())) : album ? "" : artistName(t.artist());
-            text(g, second, col2(), y + 2, fg2, false, X0 + cw() - 46 - col2());
+            if (gone) second = tr("os.retrotech.music.gone");
+            text(g, second, col2(), y + 2, fg2, false, X0 + cw() - 50 - col2());
+            boolean liked = Songbook.liked(t);
+            if ((liked || over) && t.seconds() < 3600) glyph(g, OsAtlas.G_HEART, heartX(), y + 2, isCur ? Theme.WHITE : liked && !gone ? HEART : in(heartX() - 2, y, 13, LIST_ROW, mx, my) ? Theme.TEXT : Theme.TEXT3);
             textRight(g, Library.time(t.seconds()), X0 + cw(), y + 2, fg2, false, 40);
         }
         if (list.size() > listRows()) {   // полоса прокрутки
@@ -513,6 +544,90 @@ public class MusicApp implements OsApp {
             int y = LIST_Y + (trackH - sh) * scroll / Math.max(1, list.size() - listRows());
             pill(g, w - 5, y, 3, sh, Theme.dark ? 0x59FFFFFF : 0x40000000);
         }
+    }
+
+    private static final int HEART = 0xFFFA2D48;
+
+    private int heartX() {
+        return X0 + cw() - 42;
+    }
+
+    // ---- имя плейлиста
+    private String nameOf;
+    private final StringBuilder name = new StringBuilder();
+
+    private void startNaming(String id, String now) {
+        nameOf = id;
+        name.setLength(0);
+        name.append(now);
+    }
+
+    private void stopNaming(boolean keep) {
+        if (nameOf != null && keep) Songbook.rename(nameOf, name.toString());
+        nameOf = null;
+    }
+
+    /** Новый плейлист: сразу открыт, имя сразу правится. */
+    private void newPlaylist(Track first) {
+        String n = Songbook.freeName(), id = Songbook.create(n);
+        if (id == null) return;
+        if (first != null) Songbook.add(id, first);
+        List<Playlist> l = Songbook.playlists();
+        for (int i = 0; i < l.size(); i++) if (l.get(i).id().equals(id)) {
+            plScroll = Math.max(0, Math.max(plScroll, i - plRows() + 1));
+            if (first == null) {
+                playlist = l.get(i);
+                go(View.PLAYLIST);
+            }
+        }
+        startNaming(id, n);
+    }
+
+    @Override
+    public boolean rightClick(int mx, int my) {
+        stopNaming(true);
+        if (view == View.NOW || view == View.WEB && mx >= SIDE) return false;
+        List<Playlist> pls = Songbook.playlists();
+        for (int i = 0; i < plRows() && plScroll + i < pls.size(); i++) {
+            if (!in(5, PL_Y + i * PL_STEP, SIDE - 10, 14, mx, my)) continue;
+            Playlist p = pls.get(plScroll + i);
+            List<MenuItem> m = new java.util.ArrayList<>();
+            if (!p.tracks().isEmpty()) m.add(MenuItem.of(tr("os.retrotech.music.play"), OsAtlas.G_PLAY, () -> playList(p.tracks(), false)));
+            if (Songbook.own(p)) {
+                m.add(MenuItem.of(tr("os.retrotech.music.rename"), OsAtlas.G_PEN, () -> startNaming(p.id(), p.name())));
+                m.add(MenuItem.SEP);
+                m.add(MenuItem.danger(tr("os.retrotech.music.delete"), OsAtlas.G_TRASH, () -> Songbook.delete(p.id())));
+            }
+            if (!m.isEmpty()) menu(mx, my, m);
+            return true;
+        }
+        if (view != View.ALBUM && view != View.ARTIST && view != View.PLAYLIST && view != View.SONGS) return false;
+        List<Track> list = tracks();
+        for (int i = 0; i < listRows() && scroll + i < list.size(); i++) {
+            if (!in(X0 - 4, LIST_Y + i * LIST_ROW, cw() + 8, LIST_ROW, mx, my)) continue;
+            Track t = list.get(scroll + i);
+            List<MenuItem> m = new java.util.ArrayList<>();
+            m.add(MenuItem.of(tr(Songbook.liked(t) ? "os.retrotech.music.unlike" : "os.retrotech.music.like"), OsAtlas.G_HEART, () -> Songbook.like(t)));
+            if (!t.missing()) {
+                int n = 0;
+                for (Playlist p : pls) if (Songbook.own(p) && (view != View.PLAYLIST || !p.id().equals(playlist.id())) && n++ < 8) m.add(MenuItem.of(tr("os.retrotech.music.add_to", p.name()), OsAtlas.G_LIST, () -> Songbook.add(p.id(), t)));
+                m.add(MenuItem.of(tr("os.retrotech.music.new_list"), OsAtlas.G_PLUS, () -> newPlaylist(t)));
+            }
+            if (view == View.PLAYLIST && Songbook.own(playlist)) {
+                String id = playlist.id();
+                m.add(MenuItem.SEP);
+                m.add(MenuItem.danger(tr("os.retrotech.music.remove"), OsAtlas.G_MINUS, () -> Songbook.remove(id, t)));
+            }
+            menu(mx, my, m);
+            return true;
+        }
+        return false;
+    }
+
+    private void menu(int mx, int my, List<MenuItem> m) {
+        os.click();
+        int[] at = os.toScreen(this, mx, my);
+        os.openContext(at[0], at[1], m);
     }
 
     static void eq(GuiGraphics g, int x, int y, int color) {
@@ -547,6 +662,7 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean click(int mx, int my) {
+        stopNaming(true);
         if (view == View.NOW) return now.click(mx, my);
         Library lib = Library.get();
         for (int k = 0; k < NAV; k++) {
@@ -555,10 +671,11 @@ public class MusicApp implements OsApp {
                 return true;
             }
         }
-        if (in(SIDE - 17, PL_HEAD - 3, 11, 11, mx, my)) { openFolder(); return true; }
-        for (int i = 0; i < plRows() && plScroll + i < lib.playlists.size(); i++) {
+        if (in(SIDE - 17, PL_HEAD - 3, 11, 11, mx, my)) { newPlaylist(null); return true; }
+        List<Playlist> pls = Songbook.playlists();
+        for (int i = 0; i < plRows() && plScroll + i < pls.size(); i++) {
             if (in(5, PL_Y + i * PL_STEP, SIDE - 10, 14, mx, my)) {
-                playlist = lib.playlists.get(plScroll + i);
+                playlist = pls.get(plScroll + i);
                 go(View.PLAYLIST);
                 return true;
             }
@@ -576,7 +693,11 @@ public class MusicApp implements OsApp {
             if (MusicPlayer.current() != null) { os.click(); showNow(); }
             return true;
         }
-        if (in(volX() - 4, 8, VOL_W + 8, 15, mx, my)) {
+        if (in(w - 23, 8, 15, 15, mx, my)) {
+            loud(os);
+            return true;
+        }
+        if (in(volX() - 4, 8, VOL_W + 6, 15, mx, my)) {
             dragging = 2;
             drag(mx, my);
             return true;
@@ -620,14 +741,27 @@ public class MusicApp implements OsApp {
                 if (in(b[4], 90, 13, 13, mx, my)) { os.click(); MusicPlayer.setRepeat(!MusicPlayer.repeat()); return true; }
                 for (int i = 0; i < listRows() && scroll + i < list.size(); i++) {
                     if (in(X0 - 4, LIST_Y + i * LIST_ROW, cw() + 8, LIST_ROW, mx, my)) {
+                        Track t = list.get(scroll + i);
                         os.click();
-                        MusicPlayer.play(list, scroll + i);
+                        if (t.seconds() < 3600 && in(heartX() - 2, LIST_Y + i * LIST_ROW, 13, LIST_ROW, mx, my)) Songbook.like(t);
+                        else if (!t.missing()) MusicPlayer.play(list, scroll + i);
                         return true;
                     }
                 }
             }
         }
         return false;
+    }
+
+    /** «Колонка»: музыку слышат те, кто рядом. */
+    static void loud(OsScreen os) {
+        os.click();
+        if (!Loud.available()) {
+            os.notifyIcon(OsAtlas.APP_MUSIC, tr("os.retrotech.music.loud"), tr("os.retrotech.music.loud_web"));
+            return;
+        }
+        Loud.toggle();
+        if (Loud.on()) os.notifyIcon(OsAtlas.APP_MUSIC, tr("os.retrotech.music.loud"), tr("os.retrotech.music.loud_on"));
     }
 
     private void openFolder() {
@@ -657,6 +791,10 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean back() {
+        if (nameOf != null) {
+            stopNaming(false);
+            return true;
+        }
         if (view == View.NOW) {
             closeNow();
             return true;
@@ -686,12 +824,21 @@ public class MusicApp implements OsApp {
 
     @Override
     public boolean key(int key, int mods) {
+        if (nameOf != null) {
+            if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) stopNaming(true);
+            else if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !name.isEmpty()) name.setLength(name.length() - 1);
+            return true;
+        }
         if (view == View.WEB) return web.key(key, mods);
         return false;
     }
 
     @Override
     public boolean typed(char c) {
+        if (nameOf != null) {
+            if (c >= ' ' && c != 127 && name.length() < Songbook.MAX_NAME) name.append(c);
+            return true;
+        }
         return view == View.WEB && web.typed(c);
     }
 

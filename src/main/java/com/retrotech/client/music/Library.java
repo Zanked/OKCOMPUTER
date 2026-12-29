@@ -51,12 +51,23 @@ public final class Library {
         public boolean stream() {
             return url != null;
         }
+
+        /** Песня из плейлиста, файла которой на этом компьютере нет. */
+        public boolean missing() {
+            return url == null && !path.isAbsolute() && path.startsWith(GONE);
+        }
     }
 
     /** «Имя - Topic» (авто-каналы YouTube Music) → «Имя». Тут, а не в Tube, чтобы не грузить библиотеку видео. */
     private static String topicless(String name) {
         if (name == null) return null;
         return name.endsWith(" - Topic") ? name.substring(0, name.length() - 8) : name;
+    }
+
+    private static final Path GONE = Path.of("missing");
+
+    static Track missing(String title, String artist, int seconds) {
+        return new Track(GONE.resolve(Integer.toHexString((title + "\n" + artist).hashCode())), title, artist, null, null, 0, seconds, null, null);
     }
 
     /** Песня из YouTube как трек медиатеки: обложка грузится из сети при первом показе. */
@@ -129,7 +140,8 @@ public final class Library {
         }
     }
     public record Artist(String name, List<Album> albums, List<Track> tracks, String cover) {}
-    public record Playlist(String name, List<Track> tracks, String cover) {}
+    /** id: liked — любимые, own:N — свой плейлист, dir:имя — подпапка. */
+    public record Playlist(String name, List<Track> tracks, String cover, String id) {}
 
     public final List<Track> tracks;
     public final List<Album> albums;
@@ -344,7 +356,7 @@ public final class Library {
         for (Track t : tracks) if (t.playlist() != null) byFolder.computeIfAbsent(t.playlist(), k -> new ArrayList<>()).add(t);
         List<Playlist> playlists = new ArrayList<>();
         byFolder.forEach((n, l) -> playlists.add(new Playlist(n, List.copyOf(l),
-                l.stream().map(Track::cover).filter(c -> c != null).findFirst().orElse(null))));
+                l.stream().map(Track::cover).filter(c -> c != null).findFirst().orElse(null), "dir:" + n)));
         playlists.sort(Comparator.comparing(Playlist::name, CI));
         return new Library(List.copyOf(sorted), List.copyOf(albums), List.copyOf(artists), List.copyOf(playlists));
     }
@@ -435,6 +447,7 @@ public final class Library {
         PALETTES.keySet().retainAll(keep.keySet());
         current = res.library();
         MusicPlayer.libraryChanged(res.library());
+        Songbook.library();
     }
 
     public static String time(int seconds) {

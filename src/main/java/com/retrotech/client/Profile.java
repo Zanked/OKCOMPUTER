@@ -11,8 +11,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.level.storage.LevelResource;
 
 /**
- * Личные данные ОС и телефона — свои для каждого мира и сервера: paranoid/worlds/&lt;мир&gt;/. Файлы лежат у игрока
- * (сеть не нагружается). В первый раз в мире берётся копия прежних общих файлов из paranoid/ — ничего не теряется;
+ * Личные данные ОС и телефона — свои для каждого мира и сервера: paranoid/worlds/&lt;мир&gt;/. Это рабочая копия:
+ * сам аккаунт лежит в мире (см. {@link Account}), сюда приезжает и отсюда отправляются изменения. В первый раз в мире берётся копия прежних общих файлов из paranoid/ — ничего не теряется;
  * только приложения в каждом мире ставят заново.
  * Фото, музыка и аккаунт PearTube остаются общими.
  */
@@ -71,8 +71,60 @@ public final class Profile {
             return;
         }
         if (Objects.equals(k, key)) return;
+        guest = false;
         flushAll();                                                   // ещё в папку прежнего мира
         key = k;
+        version++;
+        reloadAll();
+    }
+
+    /** Папка текущего мира или null (главное меню). */
+    static Path dir() {
+        String k = key();
+        return k == null ? null : root().resolve("worlds").resolve(k);
+    }
+
+    static Path worlds() {
+        return root().resolve("worlds");
+    }
+
+    // ---- гость за чужим компьютером: чистый стол, после ухода всё стирается (телефон остаётся своим)
+    private static boolean guest;
+
+    public static boolean guest() {
+        return guest;
+    }
+
+    private static boolean guestFile(String name) {
+        return guest && !name.startsWith("phone") && !name.equals("calls.json") && !name.equals("horror.json");
+    }
+
+    public static void guest(boolean on) {
+        if (guest == on) return;
+        flushAll();
+        SaveIo.drain();
+        guest = on;
+        wipeGuest();
+        version++;
+        reloadAll();
+    }
+
+    private static Path guestDir() {
+        return root().resolve("guest");
+    }
+
+    private static void wipeGuest() {
+        Path d = guestDir();
+        if (!Files.isDirectory(d)) return;
+        try (var s = Files.list(d)) {
+            for (Path p : s.toList()) Files.deleteIfExists(p);
+        } catch (Exception ignored) {
+            // не стёрлось — сотрём в следующий раз
+        }
+    }
+
+    /** Файлы аккаунта сменились: забыть прочитанное. */
+    static void reload() {
         version++;
         reloadAll();
     }
@@ -81,8 +133,9 @@ public final class Profile {
     public static Path file(String name) {
         String k = key();
         if (k == null) return root().resolve(name);
+        if (guestFile(name)) return guestDir().resolve(name);
         Path f = root().resolve("worlds").resolve(k).resolve(name);
-        if (!Files.exists(f)) {
+        if (!Account.fresh() && !Files.exists(f)) {
             Path legacy = root().resolve(name);
             try {
                 if (Files.isRegularFile(legacy)) {
@@ -117,7 +170,7 @@ public final class Profile {
         return root().resolve(name);
     }
 
-    private static void flushAll() {
+    static void flushAll() {
         com.retrotech.client.english.Progress.flush();
         com.retrotech.client.jigsaw.JigSave.flush();
         com.retrotech.client.os.apps.Events.flushForSwitch();

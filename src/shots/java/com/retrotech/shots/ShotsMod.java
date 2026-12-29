@@ -2531,6 +2531,14 @@ public class ShotsMod {
             int k = i;
             step("page " + pages[i], () -> quiet(app("english"), "show", pages[k], tabs[k], 35 + k, 4));
             wait(0.6, () -> shot("en_page_" + pages[k] + tabs[k]));
+            if (pages[k].equals("WORDS")) for (int w = 0; w < 3; w++) {      // мышь на слове: перевод остаётся, рядом — как читается
+                int n = w;
+                step("hover " + w, () -> {
+                    int[] r = (int[]) quiet(quiet(field(os(), "windows"), "front"), "rect");
+                    mouse(r[0] + 150, r[1] + 95 + n * 42);
+                });
+                wait(0.4, () -> shot("en_hover" + n));
+            }
         }
         for (int i = 0; i < 4; i++) {
             int k = i;

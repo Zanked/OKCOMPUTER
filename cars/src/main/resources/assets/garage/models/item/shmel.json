@@ -73,6 +73,12 @@
     },
     {
       "predicate": {
+        "garage:paint": 0.375
+      },
+      "model": "garage:item/shmel_pink"
+    },
+    {
+      "predicate": {
         "garage:paint": 0.625
       },
       "model": "garage:item/shmel_purple"

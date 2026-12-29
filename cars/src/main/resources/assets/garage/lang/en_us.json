@@ -38,7 +38,7 @@
   "subtitle.garage.trunk_close": "Trunk closes",
   "subtitle.garage.radio_on": "Radio clicks",
   "subtitle.garage.radio": "Radio plays",
-  "item.garage.shmel.tip4": "Repaint with yellow, red, light blue, lime, purple, white or black dye",
+  "item.garage.shmel.tip4": "Repaint with yellow, red, pink, light blue, lime, purple, white or black dye",
   "gui.garage.tab0": "Songs",
   "gui.garage.tab1": "Albums",
   "gui.garage.tab2": "Artists",
@@ -84,5 +84,18 @@
   "hud.garage.song": "song",
   "hud.garage.volume": "volume",
   "color.garage.lime": "Mint, cream stripes",
-  "color.garage.purple": "Night purple, orange stripes"
+  "color.garage.purple": "Night purple, orange stripes",
+  "item.garage.flamingo": "Flamingo Convertible",
+  "entity.garage.flamingo": "Flamingo Convertible",
+  "item.garage.vishenka": "Cherry Minicar",
+  "entity.garage.vishenka": "Cherry Minicar",
+  "color.garage.pink": "Pink with cream stripes",
+  "color.garage.plain.white": "White",
+  "color.garage.plain.light_blue": "Light blue",
+  "color.garage.plain.yellow": "Yellow",
+  "color.garage.plain.lime": "Mint",
+  "color.garage.plain.pink": "Pink",
+  "color.garage.plain.purple": "Night purple",
+  "color.garage.plain.red": "Red",
+  "color.garage.plain.black": "Graphite"
 }

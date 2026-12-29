@@ -19,9 +19,8 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import org.joml.Matrix4f;
 
-/** Лоуполи-модель из meshes/*.bin: части с опорными точками, тень уже в рисунке, одна картинка block/car из общего атласа. */
+/** Лоуполи-модель из meshes/*.bin: части с опорными точками, тень уже в рисунке, у каждой машины своя картинка в общем атласе. */
 public final class Mesh {
-    public static final ResourceLocation TEXTURE = Garage.id("block/car");
     public static final int GLOW = 1, GLASS = 2, SMALL = 4, ACCENT = 8, STRIPE = 16, TINT = 32, PLATE = 64, INNER = 128, FULL_LIGHT = 0xF000F0;
     /** Крашеные грани нарисованы серым 232 — на столько цвет ярче множителя. */
     private static final float GREY = 255F / 232F;
@@ -35,8 +34,10 @@ public final class Mesh {
         /** Готовые цвета для каждой расцветки: красим один раз, а не каждый кадр. */
         private final int[][] painted = new int[16][];
         private final boolean colored;
+        private final Skin skin;
 
-        Part(DataInputStream in, float w, float h) throws IOException {
+        Part(DataInputStream in, float w, float h, Skin skin) throws IOException {
+            this.skin = skin;
             px = in.readFloat();
             py = in.readFloat();
             pz = in.readFloat();
@@ -69,8 +70,9 @@ public final class Mesh {
         int[] a = p.painted[set];
         if (a != null) return a;
         a = p.color.clone();
+        int[] c = Paint.set(p.skin.plain, set);
         for (int q = 0; q < p.count; q++) {
-            int f = p.flags[q], t = (f & TINT) != 0 ? Paint.body(set) : (f & STRIPE) != 0 ? Paint.stripes(set) : (f & ACCENT) != 0 ? Paint.accent(set) : -1;
+            int f = p.flags[q], t = (f & TINT) != 0 ? c[0] : (f & STRIPE) != 0 ? c[1] : (f & ACCENT) != 0 ? c[2] : -1;
             if (t >= 0) for (int k = 0; k < 4; k++) a[q * 4 + k] = paint(a[q * 4 + k], t);
         }
         return p.painted[set] = a;
@@ -78,19 +80,38 @@ public final class Mesh {
 
     private static final Map<String, Mesh> CACHE = new ConcurrentHashMap<>();
     private static final Matrix4f EYE = new Matrix4f();
-    private static TextureAtlasSprite sprite;
-    private static float width = 512, height = 384;
+    /** Сколько раз пересобирали атлас: по этому числу картинки понимают, что пора найти себя заново. */
+    private static int stitched;
+
+    /** Картинка машины и её набор красок. */
+    private static final class Skin {
+        final ResourceLocation id;
+        final boolean plain;
+        private TextureAtlasSprite sprite;
+        private int at = -1;
+
+        Skin(String name) {
+            id = Garage.id("block/" + name);
+            plain = !name.equals("car");
+        }
+
+        TextureAtlasSprite sprite() {
+            if (at != stitched) {
+                sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(id);
+                at = stitched;
+            }
+            return sprite;
+        }
+    }
 
     private final Map<String, Part> parts = new LinkedHashMap<>();
 
-    private Mesh(DataInputStream in) throws IOException {
+    private Mesh(DataInputStream in, Skin skin) throws IOException {
         if (in.readInt() != 0x4D534831) throw new IOException("not a MSH1 mesh");
         int n = in.readInt(), w = in.readInt(), h = in.readInt();
-        width = w;
-        height = h;
         for (int i = 0; i < n; i++) {
             String name = in.readUTF();
-            parts.put(name, new Part(in, w, h));
+            parts.put(name, new Part(in, w, h, skin));
         }
     }
 
@@ -99,7 +120,7 @@ public final class Mesh {
             String path = "/assets/" + Garage.ID + "/meshes/" + k + ".bin";
             try (InputStream raw = Mesh.class.getResourceAsStream(path)) {
                 if (raw == null) throw new IOException("missing " + path);
-                return new Mesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)));
+                return new Mesh(new DataInputStream(new BufferedInputStream(raw, 1 << 16)), new Skin(k.equals("far") ? "car" : k.replace("_far", "")));
             } catch (IOException e) {
                 throw new UncheckedIOException(e);
             }
@@ -118,13 +139,8 @@ public final class Mesh {
         return a;
     }
 
-    public static TextureAtlasSprite sprite() {
-        if (sprite == null) sprite = Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(TEXTURE);
-        return sprite;
-    }
-
     /** Атлас пересобран (сменили ресурспак) — спрайт берём заново. */
-    public static void forget() { sprite = null; }
+    public static void forget() { stitched++; }
 
     static int paint(int c, int tint) {
         float r = (c >> 16 & 255) * (tint >> 16 & 255) / 255F * GREY, g = (c >> 8 & 255) * (tint >> 8 & 255) / 255F * GREY, b = (c & 255) * (tint & 255) / 255F * GREY;
@@ -147,7 +163,7 @@ public final class Mesh {
         Matrix4f m = pose.pose();
         float m00 = m.m00(), m01 = m.m01(), m02 = m.m02(), m10 = m.m10(), m11 = m.m11(), m12 = m.m12();
         float m20 = m.m20(), m21 = m.m21(), m22 = m.m22(), m30 = m.m30(), m31 = m.m31(), m32 = m.m32();
-        TextureAtlasSprite s = sprite();
+        TextureAtlasSprite s = p.skin.sprite();
         float u0 = s.getU0(), du = s.getU1() - u0, v0 = s.getV0(), dv = s.getV1() - v0;
         float[] pos = p.pos, nor = p.normal, uv = p.uv;
         int[] color = colors(p, set);

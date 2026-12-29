@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "GYG",
+    "IRI",
+    "BPB"
+  ],
+  "key": {
+    "G": {
+      "tag": "c:glass_panes"
+    },
+    "Y": {
+      "tag": "c:dyes/red"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "tag": "c:storage_blocks/redstone"
+    },
+    "B": {
+      "item": "minecraft:black_concrete"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    }
+  },
+  "result": {
+    "id": "garage:vishenka",
+    "count": 1
+  }
+}

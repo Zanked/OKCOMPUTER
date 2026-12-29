@@ -46,8 +46,10 @@ final class Street {
         }
     }
 
-    CarEntity car(double x, double y, double z, float yaw) {
-        CarEntity c = new CarEntity(Garage.SHMEL.get(), lv);
+    CarEntity car(double x, double y, double z, float yaw) { return car(com.garage.Kind.SHMEL, x, y, z, yaw); }
+
+    CarEntity car(com.garage.Kind kind, double x, double y, double z, float yaw) {
+        CarEntity c = new CarEntity(kind.type(), lv);
         c.place(o.getX() + x, o.getY() + y, o.getZ() + z, yaw);
         lv.addFreshEntity(c);
         return c;

@@ -43,11 +43,12 @@ public final class ClientHooks {
         c.rpm += (want - c.rpm) * 0.28F;
         EngineSound.keep(c);
         if (on && c.tickCount % 5 == 0 && v < 0.35F) {
-            Vec3 p = CarSolid.world(c, c.getRandom().nextBoolean() ? 0.69 : -0.69, 0.28, -2.55);
+            double[] q = c.kind().pipe;
+            Vec3 p = CarSolid.world(c, q[3] == 1 && c.getRandom().nextBoolean() ? -q[0] : q[0], q[1], q[2]);
             c.level().addParticle(ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0.01, 0);
         }
         if (c.flag(CarEntity.HAND) && v > 0.15F && c.tickCount % 18 == 0) {
-            Vec3 p = CarSolid.world(c, 0, 0.2, -1.44);
+            Vec3 p = CarSolid.world(c, 0, 0.2, c.kind().wheels.b());
             c.level().playLocalSound(p.x, p.y, p.z, Garage.SKID.get(), SoundSource.NEUTRAL, 0.55F, 0.92F + c.getRandom().nextFloat() * 0.16F, false);
         }
         Deck d = Deck.of(c);

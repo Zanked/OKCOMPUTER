@@ -1,6 +1,7 @@
 package com.garage.entity;
 
 import com.garage.Garage;
+import com.garage.Kind;
 import com.garage.client.ClientHooks;
 import com.garage.item.CarItem;
 import com.garage.item.Paint;
@@ -38,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * «Шмель». Движение считает клиент водителя (см. client/Drive), сервер проверяет и раздаёт остальным; двери, багажник, фары и радио ведёт сервер.
+ * Машина (какая — см. Kind). Движение считает клиент водителя (см. client/Drive), сервер проверяет и раздаёт остальным; двери, багажник, фары и радио ведёт сервер.
  * Оси машины: x — к левому борту, z — вперёд; водитель слева.
  */
 public final class CarEntity extends Entity {
@@ -53,6 +54,18 @@ public final class CarEntity extends Entity {
     private static final EntityDataAccessor<Integer> RIGHT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> PAINT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> FLAGS = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
+
+    /** Без начального значения: нужен уже в конструкторе родителя. */
+    private Kind kind;
+
+    public Kind kind() {
+        if (kind == null) kind = Kind.of(getType());
+        return kind;
+    }
+
+    /** Место ног этой машины. */
+    public double seatY() { return SEAT_Y + kind().oy; }
+    public double seatZ() { return SEAT_Z + kind().oz; }
 
     // движение (клиент водителя)
     public double run, slip, fall;
@@ -91,7 +104,7 @@ public final class CarEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1).define(PAINT, (byte) Paint.DEFAULT);
+        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1).define(PAINT, (byte) kind().paint);
     }
 
     // ---------------------------------------------------------------- состояние
@@ -158,7 +171,7 @@ public final class CarEntity extends Entity {
             steer += (entityData.get(STEER) - steer) * 0.5F;
         }
         float v = speed();
-        spin += v / (12.9F / 32F);
+        spin += v / (kind().wheels.r() / 32F);
         doorL = to(doorL, flag(DOOR_L), 0.12F, 0.16F);
         doorR = to(doorR, flag(DOOR_R), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
@@ -208,7 +221,7 @@ public final class CarEntity extends Entity {
         if (tickCount % 4 != 0 && fall == 0) return;
         double top = Double.NaN;
         for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) {
-            Vec3 p = CarSolid.world(this, i * 0.95, 0, k * 1.45);
+            Vec3 p = CarSolid.world(this, i * (kind().body.wide() - 0.25), 0, k * kind().wheels.base() / 2);
             double h = Ground.height(level(), p.x, p.z, getY() + 0.6, getY() - 2.2);
             if (h == h && !(h <= top)) top = h;
         }
@@ -229,7 +242,7 @@ public final class CarEntity extends Entity {
         if (Math.abs(v) < 0.12F) return;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4), q -> q.isAlive() && !q.isPassenger() && !q.isSpectator())) {
             Vec3 p = CarSolid.local(this, e.position());
-            if (Math.abs(p.x) > CarSolid.WIDE + 0.5 || p.z * Math.signum(v) < 0.6 || Math.abs(p.z) > CarSolid.LONG + 0.7 || p.y > 1.3 || p.y < -1.8) continue;
+            if (Math.abs(p.x) > kind().body.wide() + 0.5 || p.z * Math.signum(v) < 0.6 || Math.abs(p.z) > kind().body.length() + 0.7 || p.y > 1.3 || p.y < -1.8) continue;
             double a = Math.toRadians(getYRot()), side = p.x < 0 ? -1 : 1, k = Math.min(1.1, Math.abs(v) * 0.9);
             e.setDeltaMovement(-Math.sin(a) * Math.signum(v) * k + Math.cos(a) * side * 0.28, 0.12 + 0.18 * k, Math.cos(a) * Math.signum(v) * k + Math.sin(a) * side * 0.28);
             e.hurtMarked = true;
@@ -297,7 +310,7 @@ public final class CarEntity extends Entity {
     public void door(int which, boolean open) {
         if (flag(which) == open) return;
         flag(which, open);
-        play(open ? Garage.DOOR_OPEN.get() : Garage.DOOR_CLOSE.get(), which == DOOR_L ? 1.1 : -1.1, 0, 0.8F, 0.96F + random.nextFloat() * 0.08F);
+        play(open ? Garage.DOOR_OPEN.get() : Garage.DOOR_CLOSE.get(), which == DOOR_L ? 1.0 : -1.0, 0, 0.8F, 0.96F + random.nextFloat() * 0.08F);
     }
 
     /** Дверь открылась и сама закроется. */
@@ -320,7 +333,7 @@ public final class CarEntity extends Entity {
             play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);
             return InteractionResult.CONSUME;
         }
-        if (at.z < -1.3) {                                                    // задняя часть — багажник
+        if (at.z < kind().trunkFrom) {                                                    // задняя часть — багажник
             openTrunk(p);
             return InteractionResult.CONSUME;
         }
@@ -359,14 +372,14 @@ public final class CarEntity extends Entity {
             if (p.isSpectator() || level().isClientSide) return;
             if (looking++ == 0) {
                 flag(TRUNK, true);
-                play(Garage.TRUNK_OPEN.get(), 0, -2.3, 0.8F, 1F);
+                play(Garage.TRUNK_OPEN.get(), 0, 0.2 - kind().body.length(), 0.8F, 1F);
             }
         }
         @Override public void stopOpen(Player p) {
             if (p.isSpectator() || level().isClientSide) return;
             if (looking > 0 && --looking == 0) {
                 flag(TRUNK, false);
-                play(Garage.TRUNK_CLOSE.get(), 0, -2.3, 0.9F, 1F);
+                play(Garage.TRUNK_CLOSE.get(), 0, 0.2 - kind().body.length(), 0.9F, 1F);
             }
         }
     }
@@ -387,7 +400,7 @@ public final class CarEntity extends Entity {
     @Override
     protected void positionRider(Entity e, MoveFunction move) {
         if (!hasPassenger(e)) return;
-        Vec3 p = CarSolid.world(this, left(e) ? SEAT_X : -SEAT_X, SEAT_Y, SEAT_Z);
+        Vec3 p = CarSolid.world(this, left(e) ? SEAT_X : -SEAT_X, seatY(), seatZ());
         move.accept(e, p.x, p.y, p.z);
         float turn = Mth.wrapDegrees(getYRot() - yRotO);
         e.setYRot(e.getYRot() + turn);
@@ -409,21 +422,21 @@ public final class CarEntity extends Entity {
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         double[] sides = getPassengers().contains(e) && !left(e) ? new double[]{-1, 1} : new double[]{1, -1};
         for (double s : sides) for (double z : new double[]{-1.3, -0.2, 1.2}) {
-            Vec3 p = CarSolid.world(this, s * 1.62, 0, z);
+            Vec3 p = CarSolid.world(this, s * (kind().body.wide() + 0.42), 0, z);
             double h = Ground.height(level(), p.x, p.z, getY() + 1.1, getY() - 1.6);
             if (h != h) continue;
             Vec3 to = new Vec3(p.x, h, p.z);
             AABB box = e.getDimensions(Pose.STANDING).makeBoundingBox(to);
             if (level().noCollision(e, box)) return to;
         }
-        return new Vec3(getX(), getY() + CarSolid.HIGH + 0.05, getZ());
+        return new Vec3(getX(), getY() + kind().body.high() + 0.05, getZ());
     }
 
     // ---------------------------------------------------------------- рамки
     @Override
     protected AABB makeBoundingBox() {
-        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = c * 1.24 + s * 2.52, hz = s * 1.24 + c * 2.52;
-        return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + 1.7, getZ() + hz);
+        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), w = kind().body.wide() + 0.04, n = kind().body.length() + 0.04, hx = c * w + s * n, hz = s * w + c * n;
+        return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + Math.max(1.5, kind().body.high()), getZ() + hz);
     }
 
     /** Рамка прямая, а машина повёрнута: пустые углы не должны мешать ставить блоки. */

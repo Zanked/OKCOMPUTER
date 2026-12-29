@@ -38,7 +38,7 @@
   "subtitle.garage.trunk_close": "Багажник закрылся",
   "subtitle.garage.radio_on": "Щёлкнуло радио",
   "subtitle.garage.radio": "Играет радио",
-  "item.garage.shmel.tip4": "Перекрась красителем: жёлтым, красным, голубым, лаймовым, фиолетовым, белым или чёрным",
+  "item.garage.shmel.tip4": "Перекрась красителем: жёлтым, красным, розовым, голубым, лаймовым, фиолетовым, белым или чёрным",
   "gui.garage.tab0": "Песни",
   "gui.garage.tab1": "Альбомы",
   "gui.garage.tab2": "Исполнители",
@@ -84,5 +84,18 @@
   "hud.garage.song": "песня",
   "hud.garage.volume": "громкость",
   "color.garage.lime": "Мятная с кремовыми полосами",
-  "color.garage.purple": "Ночная фиолетовая с оранжевыми полосами"
+  "color.garage.purple": "Ночная фиолетовая с оранжевыми полосами",
+  "item.garage.flamingo": "Кабриолет «Фламинго»",
+  "entity.garage.flamingo": "Кабриолет «Фламинго»",
+  "item.garage.vishenka": "Малолитражка «Вишенка»",
+  "entity.garage.vishenka": "Малолитражка «Вишенка»",
+  "color.garage.pink": "Розовая с кремовыми полосами",
+  "color.garage.plain.white": "Белый цвет",
+  "color.garage.plain.light_blue": "Голубой цвет",
+  "color.garage.plain.yellow": "Жёлтый цвет",
+  "color.garage.plain.lime": "Мятный цвет",
+  "color.garage.plain.pink": "Розовый цвет",
+  "color.garage.plain.purple": "Ночной фиолетовый цвет",
+  "color.garage.plain.red": "Красный цвет",
+  "color.garage.plain.black": "Графитовый цвет"
 }

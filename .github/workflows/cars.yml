@@ -86,7 +86,7 @@ jobs:
       - name: What happened
         if: always()
         run: |
-          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|Negative|\tat com.garage|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -420 || true
+          grep -nE "SHOTS|error:|FAILED|Exception|Caused by|Negative|\tat com.garage|/ERROR\]|issing|Unable" shots.log | cut -c1-400 | head -900 || true
           grep -q "BUILD SUCC\|SHOTS finished" shots.log || { tail -40 shots.log | cut -c1-300; mkdir -p run-shots/shots; for f in /tmp/screen*.jpg; do convert "$f" "run-shots/shots/x_$(basename "$f" .jpg).png"; done; }
       - name: Pictures
         if: always()

@@ -1,5 +1,6 @@
 package com.garage.client;
 
+import com.garage.Kind;
 import com.garage.client.mesh.Mesh;
 import com.garage.entity.CarEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -27,16 +28,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import org.joml.Vector3f;
 
-/** «Шмель»: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
+/** Машина: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
 public final class CarRenderer extends EntityRenderer<CarEntity> {
     private static final float U = 1 / 32F;
     /** Расцветка машины, которую сейчас рисуем (рисует один поток). */
     private static int set = 4;
     private static final int OV = OverlayTexture.NO_OVERLAY;
 
-    public CarRenderer(EntityRendererProvider.Context ctx) {
+    public CarRenderer(EntityRendererProvider.Context ctx, Kind kind) {
         super(ctx);
-        shadowRadius = 1.7F;
+        shadowRadius = kind.shadow;
         shadowStrength = 0.75F;
     }
 
@@ -55,20 +56,21 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         pose.pushPose();
         stand(e, pt, pose);
         VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
-        Mesh m = Mesh.get("car");
+        Kind kind = e.kind();
+        Mesh m = Mesh.get(kind.mesh);
         if (far > 40 * 40) {
-            draw(Mesh.get("far").part("body"), pose, vc, light, light, false, true, far < 64 * 64);
+            draw(Mesh.get(kind.far).part("body"), pose, vc, light, light, false, true, far < 64 * 64);
             lamps(m, pose, vc, lights, brake);
             pose.popPose();
             return;
         }
         float v = e.speed(), turn = Mth.lerp(pt, e.steerO, e.steer), spin = Mth.lerp(pt, e.spinO, e.spin);
-        boolean near = far < 26 * 26, room = far < 34 * 34;
+        boolean near = far < 26 * 26, room = kind.open() || far < 34 * 34;
         // ---- колёса
         Mesh.Part wheel = m.part("wheel");
         for (int side = -1; side <= 1; side += 2) for (int f = 0; f < 2; f++) {
             pose.pushPose();
-            pose.translate(side * (f == 0 ? 37.4F : 38.6F) * U, 12.9F * U, (f == 0 ? 47 : -46) * U);
+            pose.translate(side * (f == 0 ? kind.wheels.front() : kind.wheels.rear()) * U, kind.wheels.r() * U, (f == 0 ? kind.wheels.zf() : kind.wheels.zr()) * U);
             if (f == 0) pose.mulPose(Axis.YP.rotationDegrees(turn));
             if (side < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
             pose.mulPose(Axis.XP.rotation(side * spin));
@@ -83,7 +85,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         float l = ease(Mth.lerp(pt, e.doorLO, e.doorL)), r = ease(Mth.lerp(pt, e.doorRO, e.doorR)), t = ease(Mth.lerp(pt, e.trunkO, e.trunk));
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, vc, light, in, false);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, vc, light, in, false);
-        hinged(m.part("trunk"), Axis.XP, 56 * t, pose, vc, light, in, false);
+        hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, vc, light, in, false);
         // ---- руль и приборы
         if (room) {
             pose.pushPose();
@@ -105,7 +107,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
                 needle(m.part("knobL"), d == null ? 0 : d.knob(false), pose, vc, in);
                 needle(m.part("knobR"), d == null ? 0 : d.knob(true), pose, vc, in);
                 if (live) {
-                    face(pose, buf);
+                    face(kind, pose, buf);
                     speed(e, pose, buf);
                 }
             }
@@ -117,7 +119,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         draw(m.part("body"), pose, glass, light, light, true, true, true);
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, glass, light, light, true);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, glass, light, light, true);
-        hinged(m.part("trunk"), Axis.XP, 56 * t, pose, glass, light, light, true);
+        hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, glass, light, light, true);
         pose.popPose();
     }
 
@@ -135,17 +137,17 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
     }
 
     /** Живой экран магнитолы и огоньки на её кнопках. */
-    private static void face(PoseStack pose, MultiBufferSource buf) {
+    private static void face(Kind kind, PoseStack pose, MultiBufferSource buf) {
         VertexConsumer vc = buf.getBuffer(RenderType.text(Panel.ID));
-        piece(pose, vc, Panel.SX, Panel.SY, Panel.SW, Panel.SH);
-        if (Cam.leaning()) for (int i = 0; i < 6; i++) if ((Dash.lit >> i & 1) != 0) piece(pose, vc, Dash.barX(i), Dash.BAR, 20, 3);
+        piece(kind, pose, vc, Panel.SX, Panel.SY, Panel.SW, Panel.SH);
+        if (Cam.leaning()) for (int i = 0; i < 6; i++) if ((Dash.lit >> i & 1) != 0) piece(kind, pose, vc, Dash.barX(i), Dash.BAR, 20, 3);
     }
 
     /** Непрозрачный кусок кадра магнитолы на своём месте приборки. */
-    private static void piece(PoseStack pose, VertexConsumer vc, float x, float y, float w, float h) {
+    private static void piece(Kind kind, PoseStack pose, VertexConsumer vc, float x, float y, float w, float h) {
         for (int k = 0; k < 4; k++) {
             float cx = k == 1 || k == 2 ? x + w : x, cy = k < 2 ? y + h : y;
-            Vector3f p = Dash.at(cx / 20 + 26.85F, 10.75F - cy / 20, 0.05F);
+            Vector3f p = Dash.at(kind, cx / 20 + 26.85F, 10.75F - cy / 20, 0.05F);
             vc.addVertex(pose.last().pose(), p.x, p.y, p.z).setColor(-1).setUv(cx / Panel.W, 1 - cy / Panel.H).setLight(LightTexture.FULL_BRIGHT);
         }
     }
@@ -153,7 +155,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
     /** Скорость цифрами — в окошке правого прибора. */
     private static void speed(CarEntity e, PoseStack pose, MultiBufferSource buf) {
         String s = String.valueOf(Hud.kmh(e.speed()));
-        Vector3f p = Dash.at(20.6F, 3.25F, 0.06F);
+        Vector3f p = Dash.at(e.kind(), 20.6F, 3.25F, 0.06F);
         float k = 0.078F * U;
         pose.pushPose();
         pose.translate(p.x, p.y, p.z);
@@ -169,7 +171,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         PlayerModel<AbstractClientPlayer> m = r.getModel();
         boolean left = e.left(p);
         pose.pushPose();
-        pose.translate(left ? CarEntity.SEAT_X : -CarEntity.SEAT_X, CarEntity.SEAT_Y, CarEntity.SEAT_Z);
+        pose.translate(left ? CarEntity.SEAT_X : -CarEntity.SEAT_X, e.seatY(), e.seatZ());
         pose.scale(Hands.SCALE, -Hands.SCALE, -Hands.SCALE);
         pose.translate(0, -1.501F, 0);
         VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(p.getSkin().texture()));

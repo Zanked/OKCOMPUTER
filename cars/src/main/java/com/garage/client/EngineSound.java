@@ -60,7 +60,7 @@ final class EngineSound extends AbstractTickableSoundInstance {
         boolean in = Minecraft.getInstance().player != null && Minecraft.getInstance().player.getVehicle() == car;
         float v = high ? mix * (0.35F + 0.3F * r) : (1 - mix) * 0.5F + 0.12F;
         volume += (v * (in ? 0.6F : 1F) - volume) * 0.35F;
-        pitch = high ? 0.62F + r * 0.62F : 0.82F + r * 0.9F;
+        pitch = (high ? 0.62F + r * 0.62F : 0.82F + r * 0.9F) * car.kind().engine;
     }
 
     @Override public boolean canStartSilent() { return true; }

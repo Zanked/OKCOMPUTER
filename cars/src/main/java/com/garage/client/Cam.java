@@ -94,10 +94,11 @@ public final class Cam {
         if (inside()) {
             if (lean > 0) {
                 float k = ease(lean);
-                Vec3 to = local(at, cy, cp, -0.262, 1.044, -0.045);
+                Vec3 to = local(at, cy, cp, -0.262, 1.044 + c.kind().oy, -0.045 + c.kind().oz);
                 v = new View(pos.lerp(to, k), yaw + Mth.wrapDegrees(cy - yaw) * k, Mth.lerp(k, pitch, 4 + cp));
             }
         } else {
+            double[] k0 = c.kind().cams;
             boolean goes = Math.abs(c.speed()) > 0.05F;
             if (goes && t - moved > 2500) {                                  // поехал — камера сама возвращается назад
                 float k = (float) Math.exp(-dt * 3);
@@ -108,13 +109,13 @@ public final class Cam {
             chase = Math.abs(d) > 100 ? cy : Mth.wrapDegrees(chase + d * (1 - (float) Math.exp(-dt * 7)));
             if (mode == CHASE || mode == FAR) {
                 float a = chase + orbitYaw, p = Mth.clamp((mode == CHASE ? 11 : 20) + orbitPitch, -25, 85);
-                Vec3 from = at.add(0, mode == CHASE ? 1.35 : 1.2, 0), back = Vec3.directionFromRotation(p, a).reverse();
-                double free = free(c, from, back, mode == CHASE ? 5.6 : 8.6);
+                Vec3 from = at.add(0, mode == CHASE ? k0[0] : k0[1], 0), back = Vec3.directionFromRotation(p, a).reverse();
+                double free = free(c, from, back, mode == CHASE ? k0[2] : k0[3]);
                 dist = Math.min(free, dist + (free - dist) * (1 - Math.exp(-dt * 6)));
                 v = new View(from.add(back.scale(dist)), a, p);
-            } else if (mode == HOOD) v = new View(local(at, cy, cp, 0, 1.36, 0.62), cy + orbitYaw, Mth.clamp(5 + cp + orbitPitch, -80, 80));
+            } else if (mode == HOOD) v = new View(local(at, cy, cp, 0, k0[4], k0[5]), cy + orbitYaw, Mth.clamp(5 + cp + orbitPitch, -80, 80));
             else {
-                Vec3 from = local(at, cy, cp, 1.0, 0.75, 0), to = local(at, cy, cp, 1.72, 0.62, -0.55), way = to.subtract(from);
+                Vec3 from = local(at, cy, cp, 1.0, 0.75, 0), to = local(at, cy, cp, k0[6], k0[7], k0[8]), way = to.subtract(from);
                 double far = way.length();
                 v = new View(from.add(way.scale(free(c, from, way.scale(1 / far), far) / far)), cy + 7 + orbitYaw, Mth.clamp(3 + cp + orbitPitch, -80, 80));
             }

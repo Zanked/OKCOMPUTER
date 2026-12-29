@@ -60,6 +60,7 @@ public class ShotsMod {
     private boolean measure, failed;
     private Street s;
     private CarEntity car;
+    private com.garage.Kind now = com.garage.Kind.SHMEL;
 
     public ShotsMod(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
@@ -81,9 +82,9 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 8", own); if (own != 8) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 27", own); if (own != 27) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.SHMEL_ITEM.get()));
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()));
         });
         wait(3, () -> shot("item"));
         // ставим как игрок
@@ -316,14 +317,124 @@ public class ShotsMod {
         step("away", () -> deck("30 blocks away"));
         cam("away2", 75, 1, 0, 0, 1, 0, 1.5);
         step("away2", () -> deck("75 blocks away"));
+        for (com.garage.Kind k : com.garage.Kind.values()) if (k != com.garage.Kind.SHMEL) tour(k);
+        step("shmel again", () -> now = com.garage.Kind.SHMEL);
         // парковка: видеокарта и процессор
         server("bench", (lv, p) -> { p.setGameMode(GameType.CREATIVE); for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard(); p.teleportTo(lv, s.o.getX(), s.o.getY(), s.o.getZ() + 140, 0, 8); });
         wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench empty: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
-        server("ten", (lv, p) -> { int[] c = {4, 15, 0, 14, 11, 3, 1, 13, 6, 10}; for (int i = 0; i < 10; i++) s.car(-9 + i % 5 * 4, 0, 152 + i / 5 * 9, 180).paint(c[i]); });
+        server("ten", (lv, p) -> { int[] c = {4, 15, 0, 14, 11, 3, 1, 13, 6, 10}; for (int i = 0; i < 10; i++) { var k = com.garage.Kind.values()[i % 3]; var q = s.car(k, -9 + i % 5 * 4, 0, 152 + i / 5 * 9, 180); if (i > 2) q.paint(c[i]); } });
         wait(3, () -> { shot("ten_cars"); cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench 10 cars: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
         end();
+    }
+
+    /** Осмотр и поездка на другой машине. */
+    private void tour(com.garage.Kind k) {
+        String n = k.id.substring(0, 2) + "_";
+        server("new " + k.id, (lv, p) -> {
+            now = k;
+            p.setGameMode(GameType.CREATIVE);
+            for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard();
+            p.teleportTo(lv, s.o.getX() - 2, s.o.getY(), s.o.getZ() + 14, 0, 0);
+        });
+        wait(2, () -> {});
+        server("set " + k.id, (lv, p) -> { car = s.car(k, -5, 0, 10, 0); p.getInventory().clearContent(); });
+        step("hud", () -> mc.options.hideGui = true);
+        double l = k.body.length(), w = k.body.wide();
+        cam(n + "front", w + 2, 2.1, l + 2.2, 0, 0.7, 0.3, 1.5);
+        cam(n + "front2", -w - 1.4, 1.5, l + 1.4, -0.2, 0.7, 0.9, 0.5);
+        cam(n + "side", 4.6, 1.5, 0, 0, 0.9, 0, 0.5);
+        cam(n + "back", -w - 1.8, 2.3, -l - 2.0, 0, 0.8, -0.5, 0.5);
+        cam(n + "back2", w + 1.1, 1.3, -l - 1.2, 0.2, 0.7, -0.9, 0.5);
+        cam(n + "nose", w * 0.7, 1.5, l + 1.1, 0.3, 0.6, l - 0.6, 0.5);
+        cam(n + "wheel", w + 0.9, 0.6, k.wheels.f() + 0.7, w - 0.1, 0.45, k.wheels.f(), 0.5);
+        cam(n + "top", 0.5, 4.6, -1.5, 0, 0.6, -0.1, 0.5);
+        cam(n + "far", 14, 4, 46, 0, 0.7, 0, 0.5);
+        cam(n + "mid", 10, 3, 30, 0, 0.7, 0, 0.5);
+        server("doors", (lv, p) -> { car.door(CarEntity.DOOR_L, true); car.door(CarEntity.DOOR_R, true); });
+        cam(n + "doors", 3.2, 1.9, -1.4, 0.3, 0.7, 0.3, 1.2);
+        cam(n + "doors2", -3.0, 2.0, 1.4, -0.3, 0.7, 0, 0.5);
+        cam(n + "doors3", 2.6, 1.7, 2.8, 0.6, 0.7, 0, 0.5);
+        server("trunk", (lv, p) -> { car.door(CarEntity.DOOR_L, false); car.door(CarEntity.DOOR_R, false); car.flag(CarEntity.TRUNK, true); });
+        cam(n + "trunk", 1.3, 2.3, -l - 1.6, 0, 0.9, -l + 0.6, 1.2);
+        cam(n + "trunk2", -0.4, 2.6, -l - 0.9, 0, 0.8, -l + 0.8, 0.5);
+        cam(n + "under", 2.6, 0.2, -l - 0.9, 0, 0.5, -0.5, 0.5);
+        server("night", (lv, p) -> { car.flag(CarEntity.TRUNK, false); car.flag(CarEntity.LIGHTS, true); lv.setDayTime(18000); });
+        cam(n + "night", w + 2, 1.7, l + 2.2, 0, 0.7, 0.3, 1);
+        cam(n + "night2", -w - 1.8, 1.9, -l - 2.2, 0, 0.7, -0.5, 0.5);
+        server("day", (lv, p) -> { lv.setDayTime(4000); car.flag(CarEntity.LIGHTS, false); });
+        for (int i : new int[]{0, 15, 5, 10}) {
+            server("paint", (lv, p) -> car.paint(i));
+            cam(n + "paint" + i, w + 2, 2.1, l + 2.2, 0, 0.7, 0.3, 0.4);
+        }
+        server("own paint", (lv, p) -> { car.paint(k.paint); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(k).get())); });
+        step("hud", () -> mc.options.hideGui = false);
+        wait(0.6, () -> shot(n + "item"));
+        server("hand", (lv, p) -> p.getInventory().clearContent());
+        aim("trunk gui", 0.2, 0.2, -l - 1.9, 0, 0.9, -l + 0.3);
+        use();
+        wait(1.0, () -> { shot(n + "trunk_gui"); if (!mine().flag(CarEntity.TRUNK)) LOG.error("SHOTS FAILED the trunk of {} did not open", k); mc.player.closeContainer(); });
+        aim("door", w + 1.6, 0, k == com.garage.Kind.VISHENKA ? 0 : -0.4, w - 0.2, 0.9, 0);
+        use();
+        wait(0.25, () -> shot(n + "getting_in"));
+        wait(1.2, () -> { if (mc.player.getVehicle() != mine() || !mine().left(mc.player)) LOG.error("SHOTS FAILED did not sit in {}", k); });
+        look(n + "ahead", 0, 6);
+        look(n + "in_wheel", 0, 28);
+        look(n + "in_right", -55, 15);
+        look(n + "in_left", 70, 10);
+        look(n + "in_back", -112, 8);
+        look(n + "in_back2", 110, 8);
+        look(n + "in_up", 0, -35);
+        look(n + "straight", 0, 6);
+        for (int i = 1; i <= 5; i++) {
+            int q = i % 5;
+            step("F5", () -> KeyMapping.click(mc.options.keyTogglePerspective.getKey()));
+            wait(1.0, () -> { if (q != 0) shot(n + "cam" + q); });
+        }
+        step("radio", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(82, 0)));
+        wait(1.0, () -> { if (state() == null || !state().on()) ui(35, 160); });
+        until("song", () -> deckKind() >= 1, 25, () -> {});
+        wait(1.0, () -> shot(n + "radio"));
+        step("real mouse", () -> xdo("mousemove", "--window", "WIN", "542", "597"));
+        wait(0.5, () -> xdo("click", "1"));
+        wait(0.6, () -> { shot(n + "radio2"); try { Field t = cls("RadioView").getDeclaredField("tab"); t.setAccessible(true); LOG.info("SHOTS {} mouse click opened tab {}", k, t.getInt(null)); if (t.getInt(null) != 1) LOG.error("SHOTS FAILED the mouse misses the buttons of {}", k); } catch (ReflectiveOperationException e) { LOG.error("SHOTS FAILED", e); } });
+        step("close", () -> mc.screen.keyPressed(256, 0, 0));
+        look("away", -34, 20);
+        step("next", () -> KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(262, 0)));
+        wait(0.35, () -> shot(n + "hand"));
+        look(n + "go", 0, 6);
+        step("gas", () -> mc.options.keyUp.setDown(true));
+        for (int i = 0; i < 4; i++) wait(1, () -> log(k.id + " gas"));
+        step("left", () -> { shot(n + "drive"); mc.options.keyLeft.setDown(true); });
+        wait(0.4, () -> { shot(n + "turn"); log(k.id + " left"); mc.options.keyLeft.setDown(false); mc.options.keyUp.setDown(false); mc.options.keyDown.setDown(true); });
+        wait(1.6, () -> { mc.options.keyDown.setDown(false); log(k.id + " braked"); });
+        put(k.id + " to the steps", 7.5, 0, 48, 0);
+        step("gas", () -> { view(1); mc.options.keyUp.setDown(true); });
+        for (int i = 0; i < 5; i++) wait(0.7, () -> { log(k.id + " steps"); shot(n + "steps"); });
+        step("stop", () -> { mc.options.keyUp.setDown(false); if (mine().getZ() - s.o.getZ() < 70) LOG.error("SHOTS FAILED {} did not climb the steps", k); });
+        server("wall", (lv, p) -> s.fill(-12, 0, 120, 12, 4, 121, Blocks.BRICKS));
+        put(k.id + " to the wall", -5, 0, 105, 0);
+        step("gas", () -> { view(1); mc.options.keyUp.setDown(true); });
+        wait(2.6, () -> { mc.options.keyUp.setDown(false); shot(n + "wall"); double z = mine().getZ() - s.o.getZ(); LOG.info("SHOTS {} at the wall {}, nose {}", k, z, z + l); if (z + l > 120.12) LOG.error("SHOTS FAILED {} nose in the wall", k); });
+        server("no wall", (lv, p) -> s.fill(-12, 0, 120, 12, 4, 121, Blocks.AIR));
+        server("side", (lv, p) -> { p.stopRiding(); });
+        wait(0.6, () -> { Vec3 q = CarSolid.local(mine(), mc.player.position()); LOG.info("SHOTS {} out {}", k, q); if (Math.abs(q.x) < w && Math.abs(q.z) < l) LOG.error("SHOTS FAILED got out inside {}", k); });
+        for (double z : new double[]{l * 0.6, 0, -l * 0.7}) {
+            server("push", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); at(p, w + 1.6, 0, z, 0, 1, z); });
+            wait(0.4, () -> mc.options.keyUp.setDown(true));
+            wait(1.2, () -> { mc.options.keyUp.setDown(false); Vec3 q = CarSolid.local(mine(), mc.player.position()); LOG.info("SHOTS {} pushed: {}", k, q); if (Math.abs(q.x) < w + 0.2) LOG.error("SHOTS FAILED walked into {}", k); });
+        }
+        server("passenger", (lv, p) -> { p.setGameMode(GameType.CREATIVE); at(p, -w - 1.6, 0, 0, -w + 0.2, 0.9, 0); });
+        wait(0.8, () -> KeyMapping.click(mc.options.keyUse.getKey()));
+        wait(1.2, () -> { view(0); if (mc.player.getVehicle() != mine() || mine().left(mc.player)) LOG.error("SHOTS FAILED right seat of {}", k); });
+        look(n + "passenger", 0, 6);
+        look(n + "passenger2", 60, 14);
+        step("from outside", () -> view(1));
+        wait(0.8, () -> shot(n + "sitting"));
+        step("inside", () -> view(0));
+        server("out", (lv, p) -> { p.stopRiding(); p.setGameMode(GameType.CREATIVE); });
+        wait(0.5, () -> {});
     }
 
     private void end() {
@@ -495,7 +606,7 @@ public class ShotsMod {
             p.teleportTo(lv, s.o.getX() + x + 3, s.o.getY() + y, s.o.getZ() + z, yaw, 5);
         });
         wait(2.5, () -> {});
-        server(name, (lv, p) -> { car = s.car(x, y, z, yaw); p.startRiding(car, true); });
+        server(name, (lv, p) -> { car = s.car(now, x, y, z, yaw); p.startRiding(car, true); });
         wait(1.5, () -> { mc.player.setYRot(yaw); log(name); });
     }
 

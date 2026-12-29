@@ -163,7 +163,7 @@ public final class Net {
     private static void key(ServerPlayer p, CarEntity car, Key v) {
         switch (v.what) {
             case HORN -> {
-                if (car.honk()) car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.HORN.get(), SoundSource.NEUTRAL, 1.6F, 1F);
+                if (car.honk()) car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.HORN.get(), SoundSource.NEUTRAL, 1.6F, car.kind().horn);
             }
             case LIGHTS -> {
                 car.flag(CarEntity.LIGHTS, !car.flag(CarEntity.LIGHTS));

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "garage_paint_vishenka",
+  "ingredients": [
+    {
+      "item": "garage:vishenka"
+    },
+    {
+      "tag": "c:dyes/light_blue"
+    }
+  ],
+  "result": {
+    "id": "garage:vishenka",
+    "count": 1,
+    "components": {
+      "garage:paint": 3
+    }
+  }
+}

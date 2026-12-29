@@ -1,5 +1,6 @@
 package com.garage.client;
 
+import com.garage.Kind;
 import com.garage.entity.CarEntity;
 import com.garage.net.Net;
 import com.garage.radio.Clips;
@@ -32,10 +33,10 @@ final class Dash {
     static float cx = -1, cy = -1;
 
     // ---------------------------------------------------------------- место на приборке (в чертеже она 54 на 12, магнитола справа от приборов)
-    static Vector3f at(float u, float v, float out) { return new Vector3f((27 - u) * U, (LOW + v * 11.9F / 12) * U, (17.55F + 0.075F * v - out) * U); }
+    static Vector3f at(Kind k, float u, float v, float out) { return new Vector3f((27 - u) * U, (LOW + v * 11.9F / 12) * U + k.oy, (17.55F + 0.075F * v - out) * U + k.oz); }
 
     /** Куда тянется рука: 0 и 1 — ручки, 2..7 — кнопки, 8 — экран. */
-    static Vector3f spot(int i) { return i == 0 ? at(28.6F, 2.7F, 1.2F) : i == 1 ? at(42F, 2.7F, 1.2F) : i < 8 ? at(31.15F + (i - 2) * 1.64F, 2.4F, 0.2F) : at(38F, 2.6F, 0.2F); }
+    static Vector3f spot(Kind k, int i) { return i == 0 ? at(k, 28.6F, 2.7F, 1.2F) : i == 1 ? at(k, 42F, 2.7F, 1.2F) : i < 8 ? at(k, 31.15F + (i - 2) * 1.64F, 2.4F, 0.2F) : at(k, 38F, 2.6F, 0.2F); }
 
     static float canvasX(float u) { return (u - 26.85F) * 20; }
     static float canvasY(float v) { return (10.75F - v) * 20; }
@@ -44,6 +45,7 @@ final class Dash {
     static void mouse(double x, double y, int w, int h) {
         Vector3f[] r = Cam.ray((float) (x / w * 2 - 1), (float) (1 - y / h * 2));
         Vector3f o = r[0], d = r[1];
+        if (last != null) o.sub(0, last.kind().oy, last.kind().oz);
         float k = 0.075F * 12 / 11.9F, t = (17.55F - k * LOW + k * 32 * o.y - 32 * o.z) / (32 * d.z - k * 32 * d.y);
         cx = canvasX(27 - 32 * (o.x + t * d.x));
         cy = canvasY((32 * (o.y + t * d.y) - LOW) * 12 / 11.9F);

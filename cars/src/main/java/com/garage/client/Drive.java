@@ -22,7 +22,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Езда: считает только клиент водителя, раз в такт. Скорости — блоки за такт. */
 final class Drive {
-    static final double MAX = 1.35, BACK = 0.34, BASE = 3.25;
+    static final double BACK = 0.34;
     private static int crash;
 
     static void tick(CarEntity c, LocalPlayer p) {
@@ -41,7 +41,7 @@ final class Drive {
         // ---- покрытие
         BlockPos under = BlockPos.containing(c.getX(), c.getY() - 0.3, c.getZ());
         BlockState road = l.getBlockState(under);
-        double max = MAX, grip = 0.42;
+        double max = c.kind().ride.max(), grip = 0.42;
         if (road.is(BlockTags.ICE)) grip = 0.035;
         else if (road.is(BlockTags.SAND) || road.is(BlockTags.SNOW)) {
             max *= 0.55;
@@ -75,7 +75,7 @@ final class Drive {
         float lim = (float) Mth.lerp(Math.min(1, v / 1.15), 34, 8), want = turn * lim, d = want - c.steer;
         float rate = turn == 0 || want * c.steer < 0 ? 6.5F : 3.6F;
         c.steer += Mth.clamp(d, -rate, rate);
-        double dyaw = air ? 0 : Math.toDegrees(u / BASE * Math.tan(Math.toRadians(c.steer)));
+        double dyaw = air ? 0 : Math.toDegrees(u / c.kind().ride.base() * Math.tan(Math.toRadians(c.steer)));
         if (hand && v > 0.25) dyaw *= 1.55;
         dyaw = Mth.clamp(dyaw, -9, 9);
 
@@ -127,14 +127,15 @@ final class Drive {
         }
 
         // ---- земля под колёсами
+        double front = c.kind().wheels.f(), rear = c.kind().wheels.b(), base = front - rear, wx = c.kind().body.wide() - 0.25, nose = c.kind().ride.nose();
         c.setYRot(yaw);
         double up = Math.tan(Math.toRadians(-c.getXRot())), hf = Double.NaN, hr = Double.NaN, hl = 0, hR = 0;
         int nl = 0, nr = 0;
         double sa = Math.sin(Math.toRadians(yaw)), ca = Math.cos(Math.toRadians(yaw));
         for (int k = 1; k >= -1; k -= 2) for (int s = 1; s >= -1; s -= 2) {
-            double h = ground(l, x, y, z, sa, ca, up, s * 0.95, k > 0 ? 1.47 : -1.44);
+            double h = ground(l, x, y, z, sa, ca, up, s * wx, k > 0 ? front : rear);
             if (k * u > 0.05) {                                              // нос приподнимается ещё до ступеньки
-                double n = ground(l, x, y, z, sa, ca, up, s * 0.95, k > 0 ? 2.2 : -2.2);
+                double n = ground(l, x, y, z, sa, ca, up, s * wx, k > 0 ? nose : -nose);
                 if (n == n && !(n <= h)) h = n;
             }
             if (h != h) continue;
@@ -148,7 +149,7 @@ final class Drive {
                 nr++;
             }
         }
-        double mf = ground(l, x, y, z, sa, ca, up, 0, 1.47), mr = ground(l, x, y, z, sa, ca, up, 0, -1.44), mm = ground(l, x, y, z, sa, ca, up, 0, 0);
+        double mf = ground(l, x, y, z, sa, ca, up, 0, front), mr = ground(l, x, y, z, sa, ca, up, 0, rear), mm = ground(l, x, y, z, sa, ca, up, 0, 0);
         if (hf == hf && mf - 0.2 > hf) hf = mf - 0.2;                        // одиночный блок посередине: днище проходит над ним
         if (hr == hr && mr - 0.2 > hr) hr = mr - 0.2;
         if (hf == hf && hr == hr && mm - 0.2 > (hf + hr) / 2) {
@@ -158,7 +159,7 @@ final class Drive {
         }
         double pitch = c.getXRot(), roll = 0;
         if (hf == hf || hr == hr) {
-            double f = hf == hf ? hf : hr - 0.7, r = hr == hr ? hr : hf - 0.7, gap = r + (f - r) * (1.44 / 2.91) - y;
+            double f = hf == hf ? hf : hr - 0.7, r = hr == hr ? hr : hf - 0.7, gap = r + (f - r) * (-rear / base) - y;
             if (gap > -0.5) {
                 if (c.fall < -0.5) thump(c, 0.3F);
                 c.fall = 0;
@@ -168,8 +169,8 @@ final class Drive {
                 c.fall = Math.max(c.fall - 0.07, -1.8);
                 y += Math.max(c.fall, gap);
             }
-            pitch = -Math.toDegrees(Math.atan((f - r) / 2.91));
-            if (nl > 0 && nr > 0) roll = Math.toDegrees(Math.atan((hl / nl - hR / nr) / 1.9));
+            pitch = -Math.toDegrees(Math.atan((f - r) / base));
+            if (nl > 0 && nr > 0) roll = Math.toDegrees(Math.atan((hl / nl - hR / nr) / (2 * wx)));
         } else {
             c.fall = Math.max(c.fall - 0.07, -1.8);
             y += c.fall;
@@ -194,7 +195,7 @@ final class Drive {
         c.slip = w;
         boolean skid = !air && (Math.abs(w) > 0.10 || hand && v > 0.3);
         if (skid && c.tickCount % 2 == 0) for (int s = -1; s <= 1; s += 2) {
-            Vec3 q = CarSolid.world(c, s * 1.05, 0.1, -1.44);
+            Vec3 q = CarSolid.world(c, s * (wx + 0.1), 0.1, rear);
             l.addParticle(ParticleTypes.POOF, q.x, q.y, q.z, 0, 0.02, 0);
         }
         int flags = (brake ? CarEntity.BRAKE : 0) | (skid ? CarEntity.HAND : 0) | (gas ? CarEntity.GAS : 0);

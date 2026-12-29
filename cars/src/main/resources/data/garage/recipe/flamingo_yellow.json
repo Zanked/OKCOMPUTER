@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "garage_paint_flamingo",
+  "ingredients": [
+    {
+      "item": "garage:flamingo"
+    },
+    {
+      "tag": "c:dyes/yellow"
+    }
+  ],
+  "result": {
+    "id": "garage:flamingo",
+    "count": 1,
+    "components": {
+      "garage:paint": 4
+    }
+  }
+}

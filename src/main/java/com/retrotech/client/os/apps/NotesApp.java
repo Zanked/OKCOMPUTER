@@ -703,9 +703,10 @@ public final class NotesApp implements OsApp {
             return;
         }
         // строки: закреплённые отдельной группой
-        int rowH = 31, y = 0;
+        int rowH = 31;
         List<int[]> pos = new ArrayList<>();
         boolean pinnedHeader = notes.get(0).pinned && !filter.equals("deleted");
+        int y = pinnedHeader ? 13 : 0;
         boolean otherHeader = false;
         for (Note n : notes) {
             if (pinnedHeader && !n.pinned && !otherHeader) {
@@ -715,16 +716,16 @@ public final class NotesApp implements OsApp {
             pos.add(new int[] {y});
             y += rowH;
         }
-        int viewH = bottom - top - (pinnedHeader ? 13 : 0);
+        int viewH = bottom - top;
         float max = Math.max(0, y - viewH);
-        int off = listScroll.step(max), rowsTop = top + (pinnedHeader ? 13 : 0);
+        int off = listScroll.step(max), rowsTop = top;
         int base = rowsTop - off;
-        if (pinnedHeader) {
-            glyph(g, OsAtlas.G_PIN, x + 8, top + 1, YEL);
-            text(g, tr("os.retrotech.notes.pinned"), x + 17, top + 2, Theme.TEXT3, true, lw - 24);
-        }
         if (my < rowsTop || my >= bottom) my = -999;
         clip(g, x, rowsTop, lw, bottom - rowsTop);
+        if (pinnedHeader) {
+            glyph(g, OsAtlas.G_PIN, x + 8, base + 1, YEL);
+            text(g, tr("os.retrotech.notes.pinned"), x + 17, base + 2, Theme.TEXT3, true, lw - 24);
+        }
         for (int i = 0; i < notes.size(); i++) {
             Note n = notes.get(i);
             int ry = base + pos.get(i)[0];
@@ -738,7 +739,7 @@ public final class NotesApp implements OsApp {
         unclip(g);
         if (max > 0) {
             int vh = bottom - top;
-            int barH = Math.max(12, Math.round(vh * vh / (float) (y + 13)));
+            int barH = Math.max(12, Math.round(vh * vh / (float) y));
             int by = top + Math.round((vh - barH) * (off / max));
             pill(g, x + lw - 4, by, 2, barH, Theme.dark ? 0x40FFFFFF : 0x30000000);
         }

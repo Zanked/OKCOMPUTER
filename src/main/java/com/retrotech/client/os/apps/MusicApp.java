@@ -378,7 +378,6 @@ public class MusicApp implements OsApp {
             if (!lib.tracks.isEmpty()) bannerButton(g, bx + 18 + w, y, tr("os.retrotech.music.shuffle"), OsAtlas.G_SHUFFLE, false, mx, my);
         }
         cover(g, cov, bx + bw - 72, by + 4, 64);
-        outline(g, bx + bw - 73, by + 3, 66, 66, 1, 0x66FFFFFF);
 
         text(g, tr("os.retrotech.music.albums"), X0, 120, Theme.TEXT, true, 200);
         if (!lib.albums.isEmpty()) {

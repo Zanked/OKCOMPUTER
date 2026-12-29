@@ -88,10 +88,9 @@ final class NowPlaying {
         int[] sh = {0x10, 0x14, 0x1A, 0x22};
         for (int i = 0; i < sh.length; i++) {
             int d = sh.length - i;
-            rect(g, -d + 1, -d + 4 + 2, size + 2 * d - 2, size + 2 * d - 2, Math.min(5, d + 2), sh[i] << 24);
+            rect(g, -d + 1, -d + 4 + 2, size + 2 * d - 2, size + 2 * d - 2, Math.round(size * 0.09F) + d - 1, sh[i] << 24);
         }
         MusicApp.cover(g, cur != null ? cur.cover() : null, 0, 0, size);
-        outline(g, 0, 0, size, size, 3, 0x26FFFFFF);
         g.pose().popPose();
     }
 

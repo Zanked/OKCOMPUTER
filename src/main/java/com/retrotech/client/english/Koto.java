@@ -542,9 +542,13 @@ final class Koto extends Ui {
                 Glyphs.draw(g, Glyphs.SPEAKER, x + 5, py + 7, ov ? Theme.ACCENT : Theme.TEXT3);
                 int ew = Math.min(118, width(q.en(), false));
                 para(g, q.en(), x + 18, py + (en.size() > 1 ? 1 : 6), 120, Theme.TEXT, false);
-                if (ov && !q.say().isEmpty() && 18 + ew + width("[" + q.say() + "]", false) + 6 < cw - 40) {
-                    text(g, "[" + q.say() + "]", x + 24 + ew, py + 6, Theme.ACCENT, false, cw - 60 - ew);
-                } else para(g, q.ru(), x + 142, py + (ru.size() > 1 ? 1 : 6), cw - 142 - 34, Theme.TEXT2, false);
+                if (ov && !q.say().isEmpty()) {                            // как читается: рядом со словом, а не влезло — после перевода
+                    String say = "[" + q.say() + "]";
+                    int sw = width(say, false), rw = width(q.ru(), false);
+                    if (en.size() == 1 && 24 + ew + sw <= 139) text(g, say, x + 24 + ew, py + 6, Theme.ACCENT, false, sw + 2);
+                    else if (ru.size() == 1 && 142 + rw + 6 + sw <= cw - 34) text(g, say, x + 142 + rw + 6, py + 6, Theme.ACCENT, false, sw + 2);
+                }
+                para(g, q.ru(), x + 142, py + (ru.size() > 1 ? 1 : 6), cw - 142 - 34, Theme.TEXT2, false);
                 dots(g, x + cw - 30, py + 8, st, 4);
             }
             hit(x, py, cw - 6, rh - 1, () -> Voice.play(q.unit(), q.en(), false));
@@ -641,8 +645,8 @@ final class Koto extends Ui {
                 text(g, nm.size() > 2 ? nm.get(1) + " " + nm.get(2) : nm.get(1), tx, py + 11, ink, false, tw);
             } else {
                 text(g, name.of(u), tx, py + (small ? 2 : 4), ink, false, tw);
-                if (small) text(g, u.level.id + ", глава " + (u.index + 1), tx, py + 11, Theme.TEXT3, false, tw);
-                else text(g, u.level.id + ", глава " + (u.index + 1) + ": " + u.name, tx, py + 14, Theme.TEXT3, false, tw);
+                if (small) text(g, u.level.id + ", глава " + (u.index + 1), tx, py + 11, Theme.TEXT2, false, tw);
+                else text(g, u.level.id + ", глава " + (u.index + 1) + ": " + u.name, tx, py + 14, Theme.TEXT2, false, tw);
             }
             if (open) hit(x, py, cw - 6, rowH - 1, () -> {
                 Snd.click();
@@ -880,11 +884,11 @@ final class Koto extends Ui {
             text(g, a.name(), tx, py + 2, a.done() ? Theme.TEXT : Theme.TEXT2, false, small ? tw : tw - 80);
             if (small) {
                 bar(g, tx, py + 14, tw - 4, 3, have / (float) a.goal(), a.done() ? Theme.OK : Theme.ACCENT);
-                text(g, have + "/" + a.goal(), tx, py + 18, Theme.TEXT3, false, tw);
+                text(g, have + "/" + a.goal(), tx, py + 18, Theme.TEXT2, false, tw);
             } else {
-                text(g, a.text(), tx, py + 13, Theme.TEXT3, false, tw - 84);
+                text(g, a.text(), tx, py + 13, Theme.TEXT2, false, tw - 84);
                 bar(g, x + cw - 84, py + 6, 74, 3, have / (float) a.goal(), a.done() ? Theme.OK : Theme.ACCENT);
-                textRight(g, a.done() ? "+" + a.fish() + " рыбок" : have + "/" + a.goal(), x + cw - 10, py + 13, Theme.TEXT3, false, 80);
+                textRight(g, a.done() ? "+" + a.fish() + " рыбок" : have + "/" + a.goal(), x + cw - 10, py + 13, Theme.TEXT2, false, 80);
             }
         }
         windowEnd(g);

@@ -1331,6 +1331,11 @@ public class ShotsMod {
         });
         wheel("music", 250, 200, -1.0, 40, "songs_end");
         wheel("music", 30, 200, -1.0, 6, "playlists");
+        step("player", () -> quiet(app("music"), "showNow"));
+        wait(1.2, () -> shot("sc_now"));
+        step("back", () -> quiet(app("music"), "back"));
+        step("home page", () -> quiet(app("music"), "click", 30, 38));
+        wait(0.6, () -> shot("sc_home"));
         step("close music", () -> os().close(app("music") instanceof com.retrotech.client.os.OsApp a ? a : null));
         for (String id : new String[] {"food", "games"}) {
             wait(0.6, () -> os().openId(id));
@@ -1390,8 +1395,37 @@ public class ShotsMod {
             wait(0.07, () -> shot("sc_ph" + k + "_mid"));
             wait(0.8, () -> shot("sc_ph" + k));
         }
+        step("home", () -> quiet(phone(), "goHome"));
+        wait(0.8, () -> {
+            var l = new java.util.ArrayList<com.retrotech.client.music.Library.Track>();
+            for (int i = 0; i < 12; i++) l.add(new com.retrotech.client.music.Library.Track(gamePath("paranoid/music/a" + i + ".ogg"), "Песня " + i, "Группа " + i, "Альбом " + i, "2001", 1, 100, null, null));
+            put2("music.Library", "current", stat("music.Library", "build", l));
+            quiet(phone(), "openById", "a:music", 52, 70, 20, 20);
+        });
+        for (int k = 0; k < 6; k++) {
+            wait(0.5, () -> {
+                for (int j = 0; j < 3; j++) quiet(phone(), "scroll", -1.0);
+            });
+            int n = k;
+            wait(0.8, () -> shot("sc_lib" + n));
+        }
+        step("no empty scroll", () -> {
+            Object p = quiet(field(phone(), "music"), "page");
+            float m = (float) field(p, "max");
+            check(m < 260 && (float) field(p, "target") <= m, "the library ends where the albums end: " + m);
+        });
         step("away", () -> mc.setScreen(null));
         wait(1, () -> {});
+    }
+
+    private static void put2(String cls, String name, Object v) {
+        try {
+            Field f = Class.forName("com.retrotech.client." + cls).getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(null, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Object stat2(String cls, String name) {

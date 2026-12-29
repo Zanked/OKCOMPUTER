@@ -56,17 +56,19 @@ final class PhoneCalls implements PhoneApp {
         text(g, title, 7, y + 3, Theme.TEXT, true, W - 14);
         fill(g, 7, y + 13, Math.min(width(title, true), W - 14), 1, Theme.alpha(GREEN, 0xA0));
         y += 18;
-        int bottom = H - 21;
+        int bottom = H - 21, barY = my;
+        if (my >= bottom) my = -999;
         y = contacts ? contactList(g, y, mx, my, bottom) : recentList(g, y, mx, my, bottom);
         max = Math.max(0, y - start - (bottom - TOP - 4));
         target = Math.max(0, Math.min(max, target));
         fill(g, 0, 0, W, TOP, Theme.BG);
         if (scroll > 2) fill(g, 0, TOP, W, 1, Theme.SEP);
-        tabs(g, mx, my);
+        hits.add(new Hit(0, bottom, W, H - bottom, () -> {}));          // под вкладками строки видны, но не нажимаются
+        tabs(g, mx, barY);
     }
 
     private boolean visible(int y, int h, int bottom) {
-        return y + h > TOP && y < bottom;
+        return y + h > TOP && y < H;
     }
 
     private int recentList(GuiGraphics g, int y, int mx, int my, int bottom) {

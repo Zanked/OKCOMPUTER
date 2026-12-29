@@ -129,7 +129,8 @@ final class PhoneMusic implements PhoneApp {
         fade = baseFade * (0.4F + 0.6F * in);
         int bottom = H - (Tunes.current() != null ? 38 : 21);
         int y0 = TOP + (stack.size() > 1 ? 12 : 1);
-        int contentH;
+        int contentH, barY = cmy;
+        if (cmy >= bottom) cmy = -999;                                 // над вкладками строки не подсвечиваются
         try {
             contentH = switch (p.kind) {
                 case HOME -> home(g, y0, cmx, cmy, bottom);
@@ -165,8 +166,9 @@ final class PhoneMusic implements PhoneApp {
             }
             if (p.scroll > 2) fill(g, 0, TOP + 11, W, 1, Theme.SEP);
         } else if (p.scroll > 2) fill(g, 0, TOP, W, 1, Theme.SEP);
-        miniPlayer(g, cmx, cmy);
-        tabBar(g, cmx, cmy);
+        hits.add(new Hit(0, bottom, W, H - bottom, () -> {}));        // и не нажимаются
+        miniPlayer(g, cmx, barY);
+        tabBar(g, cmx, barY);
         float n = npValue();
         if (n > 0) nowPlaying(g, mx, my, n);
     }
@@ -232,7 +234,7 @@ final class PhoneMusic implements PhoneApp {
             java.util.Collections.reverse(recent);
             y = coverGrid(g, recent.subList(0, Math.min(4, recent.size())), y, mx, my, bottom, 2);
         }
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int home(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -277,7 +279,7 @@ final class PhoneMusic implements PhoneApp {
             y += 12;
             for (Playlist pl : pls) y = playlistRow(g, y, pl, mx, my, bottom);
         }
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int search(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -315,7 +317,7 @@ final class PhoneMusic implements PhoneApp {
                 y += 24;
             } else for (int i = 0; i < found.size(); i++) y = songRow(g, y, found, i, mx, my, bottom);
         }
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private static boolean contains(String s, String low) {
@@ -328,7 +330,7 @@ final class PhoneMusic implements PhoneApp {
         List<Playlist> list = Songbook.playlists();
         if (list.isEmpty()) y = emptyLine(g, y);
         for (Playlist pl : list) y = playlistRow(g, y, pl, mx, my, bottom);
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int artists(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -337,7 +339,7 @@ final class PhoneMusic implements PhoneApp {
         List<Artist> list = Library.get().artists;
         if (list.isEmpty()) y = emptyLine(g, y);
         for (Artist a : list) y = artistRow(g, y, a, mx, my, bottom);
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int albums(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -346,7 +348,7 @@ final class PhoneMusic implements PhoneApp {
         List<Album> list = Library.get().albums;
         if (list.isEmpty()) y = emptyLine(g, y);
         y = coverGrid(g, list, y, mx, my, bottom, 2);
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int songsPage(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -356,7 +358,7 @@ final class PhoneMusic implements PhoneApp {
         if (list.isEmpty()) y = emptyLine(g, y);
         else y = playButtons(g, y, list, mx, my, bottom);
         for (int i = 0; i < list.size(); i++) y = songRow(g, y, list, i, mx, my, bottom);
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     private int album(GuiGraphics g, int y0, int mx, int my, int bottom) {
@@ -388,7 +390,7 @@ final class PhoneMusic implements PhoneApp {
             y += 12;
         }
         for (int i = 0; i < a.tracks().size(); i++) y = songRow(g, y, a.tracks(), i, mx, my, bottom);
-        return y + Math.round(page().scroll) - start;
+        return y - start;
     }
 
     /** Альбом или плейлист: обложка, название, исполнитель, «Слушать»/«Перемешать» и треки с номерами. */
@@ -396,7 +398,7 @@ final class PhoneMusic implements PhoneApp {
                            int mx, int my, int bottom, boolean numbers) {
         int y = y0 - Math.round(page().scroll) + 2, start = y;
         int cs = 64;
-        shadow(g, W / 2 - cs / 2, y, cs, cs, 4, 18);
+        shadow(g, W / 2 - cs / 2, y, cs, cs, 5, 18);
         MusicApp.cover(g, cover, W / 2 - cs / 2, y, cs);
         y += cs + 5;
         textCentered(g, name, W / 2, y, Theme.TEXT, true, W - 12);
@@ -437,13 +439,13 @@ final class PhoneMusic implements PhoneApp {
             }
             y += rh;
         }
-        return y + Math.round(page().scroll) - start + 2;
+        return y - start + 2;
     }
 
     // ------------------------------------------------------------------ элементы
     private boolean visible(int y, int h, int bottom) {
         int top = TOP + (stack.size() > 1 ? 12 : 1);
-        return y + h > top && y < bottom;
+        return y + h > top && y < H;                          // под полупрозрачной полосой вкладок содержимое тоже видно
     }
 
     private int emptyLine(GuiGraphics g, int y) {
@@ -668,7 +670,7 @@ final class PhoneMusic implements PhoneApp {
         int cs = 70, cx = W / 2 - cs / 2, cy = 21;
         boolean playing = Tunes.playing();
         int shrink = playing ? 0 : 6;                                    // на паузе обложка чуть уменьшается (как в iOS)
-        shadow(g, cx + shrink, cy + shrink, cs - 2 * shrink, cs - 2 * shrink, 4, 60);
+        shadow(g, cx + shrink, cy + shrink, cs - 2 * shrink, cs - 2 * shrink, 5, 60);
         MusicApp.cover(g, cur.cover(), cx + shrink, cy + shrink, cs - 2 * shrink);
         int y = cy + cs + 4;
         text(g, cur.title(), 8, y, 0xFFFFFFFF, true, W - 32);

@@ -70,7 +70,7 @@ public final class Mesh {
         int[] a = p.painted[set];
         if (a != null) return a;
         a = p.color.clone();
-        int[] c = Paint.set(p.skin.plain, set);
+        int[] c = p.skin.sets[set];
         for (int q = 0; q < p.count; q++) {
             int f = p.flags[q], t = (f & TINT) != 0 ? c[0] : (f & STRIPE) != 0 ? c[1] : (f & ACCENT) != 0 ? c[2] : -1;
             if (t >= 0) for (int k = 0; k < 4; k++) a[q * 4 + k] = paint(a[q * 4 + k], t);
@@ -86,13 +86,13 @@ public final class Mesh {
     /** Картинка машины и её набор красок. */
     private static final class Skin {
         final ResourceLocation id;
-        final boolean plain;
+        final int[][] sets;
         private TextureAtlasSprite sprite;
         private int at = -1;
 
         Skin(String name) {
             id = Garage.id("block/" + name);
-            plain = !name.equals("car");
+            sets = Paint.sets(name);
         }
 
         TextureAtlasSprite sprite() {

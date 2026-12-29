@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Поза в машине: руки на руле, на коленях или у магнитолы (см. client/Hands), ноги вытянуты; ничего не торчит сквозь капот. */
+/** Поза в машине: руки на руле, на коленях или у магнитолы (см. client/Hands), ноги вытянуты; ничего не торчит сквозь капот. На двух колёсах ноги на педалях или подножках. */
 @Mixin(HumanoidModel.class)
 public abstract class PoseMixin<T extends LivingEntity> {
     @Shadow @Final public ModelPart rightArm, leftArm, rightLeg, leftLeg;
@@ -25,13 +25,22 @@ public abstract class PoseMixin<T extends LivingEntity> {
     private void garage$sit(T e, float a, float b, float age, float yaw, float pitch, CallbackInfo ci) {
         if (!(e instanceof Player) || !(e.getVehicle() instanceof CarEntity c)) {
             if (garage$moved) {                                              // у следующей фигурки руки обычные
-                rightArm.yScale = leftArm.yScale = 1;
+                rightArm.yScale = leftArm.yScale = rightLeg.yScale = leftLeg.yScale = 1;
                 garage$moved = false;
             }
             return;
         }
         garage$moved = true;
         float pt = age - (float) Math.floor(age);
+        if (c.kind().bike != null) {
+            boolean first = c.left(e);
+            Hands.arm(c, first, true, rightArm, pt);
+            Hands.arm(c, first, false, leftArm, pt);
+            Hands.leg(c, first, true, rightLeg, pt);
+            Hands.leg(c, first, false, leftLeg, pt);
+            return;
+        }
+        rightLeg.yScale = leftLeg.yScale = 1;
         Hands.pose(c, c.left(e), true, rightArm, pt);
         Hands.pose(c, c.left(e), false, leftArm, pt);
         rightLeg.xRot = leftLeg.xRot = -1.42F;

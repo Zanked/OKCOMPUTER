@@ -2,9 +2,12 @@ package com.garage.mixin;
 
 import com.garage.client.Cam;
 import net.minecraft.client.Camera;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -16,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CameraMixin {
     @Shadow private Vec3 position;
     @Shadow private float xRot, yRot;
+    @Shadow @Final private Quaternionf rotation;
     @Shadow protected abstract void setPosition(Vec3 p);
     @Shadow protected abstract void setRotation(float yaw, float pitch);
 
@@ -25,5 +29,6 @@ public abstract class CameraMixin {
         if (v == null) return;
         setRotation(v.yaw(), v.pitch());
         setPosition(v.pos());
+        if (Cam.roll != 0) rotation.rotateZ(-Cam.roll * Mth.DEG_TO_RAD);
     }
 }

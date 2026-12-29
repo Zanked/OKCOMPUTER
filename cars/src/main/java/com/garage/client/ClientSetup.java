@@ -43,6 +43,9 @@ public final class ClientSetup {
         return mc.player != null && mc.player.getVehicle() instanceof CarEntity c ? c : null;
     }
 
+    /** На велосипеде и мотоцикле радио нет. */
+    static boolean radio(CarEntity c) { return c != null && c.kind().bike == null; }
+
     static void send(CarEntity c, int what, int arg, String s) { PacketDistributor.sendToServer(new Net.Key(c.getId(), what, arg, s)); }
 
     static void tap(float pitch) { Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(Garage.TAP.get(), pitch, 0.5F)); }
@@ -63,7 +66,10 @@ public final class ClientSetup {
         @SubscribeEvent public static void renderers(EntityRenderersEvent.RegisterRenderers e) { for (com.garage.Kind k : com.garage.Kind.values()) e.registerEntityRenderer(k.type(), c -> new CarRenderer(c, k)); }
         @SubscribeEvent public static void setup(net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) { e.enqueueWork(() -> Garage.CAR_ITEMS.values().forEach(it -> net.minecraft.client.renderer.item.ItemProperties.register(it.get(), Garage.id("paint"), (s, l, p, i) -> com.garage.item.CarItem.paint(s) / 16F))); }
         @SubscribeEvent public static void atlas(TextureAtlasStitchedEvent e) { Mesh.forget(); }
-        @SubscribeEvent public static void screens(RegisterMenuScreensEvent e) { e.register(Garage.TRUNK.get(), TrunkScreen::new); }
+        @SubscribeEvent public static void screens(RegisterMenuScreensEvent e) {
+            e.register(Garage.TRUNK.get(), TrunkScreen::new);
+            e.register(Garage.BASKET.get(), TrunkScreen::new);
+        }
 
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
@@ -84,14 +90,14 @@ public final class ClientSetup {
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null) return;
             CarEntity c = car();
-            while (RADIO.consumeClick()) if (c != null && mc.screen == null) mc.setScreen(new RadioView(c));
+            while (RADIO.consumeClick()) if (radio(c) && mc.screen == null) mc.setScreen(new RadioView(c));
             while (HORN.consumeClick()) if (c != null) send(c, Net.HORN, 0, "");
             while (LIGHTS.consumeClick()) if (c != null) send(c, Net.LIGHTS, 0, "");
-            while (NEXT.consumeClick()) if (c != null) Dash.next(c, false);
-            while (PREV.consumeClick()) if (c != null) Dash.next(c, true);
-            while (LOUDER.consumeClick()) if (c != null) Dash.turnVolume(c, 5);
-            while (QUIETER.consumeClick()) if (c != null) Dash.turnVolume(c, -5);
-            Dash.tick(c);
+            while (NEXT.consumeClick()) if (radio(c)) Dash.next(c, false);
+            while (PREV.consumeClick()) if (radio(c)) Dash.next(c, true);
+            while (LOUDER.consumeClick()) if (radio(c)) Dash.turnVolume(c, 5);
+            while (QUIETER.consumeClick()) if (radio(c)) Dash.turnVolume(c, -5);
+            Dash.tick(radio(c) ? c : null);
             Deck.sweep();
             Songs.tick();
             Hud.tick(c);
@@ -101,6 +107,8 @@ public final class ClientSetup {
 
         @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Dash.frame(); }
         @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (e.usedConfiguredFov()) e.setFOV(Cam.fov(e.getFOV())); }
+        /** На двух колёсах в повороте наклоняется и взгляд. */
+        @SubscribeEvent public static void angles(ViewportEvent.ComputeCameraAngles e) { if (Cam.roll != 0) e.setRoll(e.getRoll() + Cam.roll); }
         /** Прицел в машине ни к чему. */
         @SubscribeEvent
         public static void layer(RenderGuiLayerEvent.Pre e) {

@@ -7,11 +7,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 
-/** Багажник в том же виде, что остальные окна. */
+/** Багажник и корзинка в том же виде, что остальные окна. */
 public final class TrunkScreen extends AbstractContainerScreen<TrunkMenu> {
     public TrunkScreen(TrunkMenu m, Inventory inv, Component title) {
         super(m, inv, title);
-        imageHeight = 168;
+        imageHeight = 114 + m.getRowCount() * 18;
         inventoryLabelY = imageHeight - 94;
     }
 

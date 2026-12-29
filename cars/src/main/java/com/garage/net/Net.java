@@ -136,7 +136,7 @@ public final class Net {
 
     // ----------------------------------------------------------------
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("2");
+        PayloadRegistrar r = e.registrar("3");
         r.playToServer(Drive.TYPE, Drive.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) car.driven(p, v); }));
         r.playToServer(Key.TYPE, Key.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) key(p, car, v); }));
         r.playToServer(Song.TYPE, Song.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Radio.song(p, v); }));
@@ -163,14 +163,14 @@ public final class Net {
     private static void key(ServerPlayer p, CarEntity car, Key v) {
         switch (v.what) {
             case HORN -> {
-                if (car.honk()) car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.HORN.get(), SoundSource.NEUTRAL, 1.6F, car.kind().horn);
+                if (car.honk()) car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), car.kind() == com.garage.Kind.VELO ? Garage.BELL.get() : Garage.HORN.get(), SoundSource.NEUTRAL, 1.6F, car.kind().horn);
             }
             case LIGHTS -> {
                 car.flag(CarEntity.LIGHTS, !car.flag(CarEntity.LIGHTS));
                 car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.TAP.get(), SoundSource.NEUTRAL, 0.5F, 0.8F);
             }
             case CRASH -> car.level().playSound(p, car.getX(), car.getY() + 0.7, car.getZ(), Garage.CRASH.get(), SoundSource.NEUTRAL, Math.max(0, Math.min(100, v.arg)) / 100F, 1F);
-            default -> car.radio().key(p, v);
+            default -> { if (car.kind().bike == null) car.radio().key(p, v); }
         }
     }
 

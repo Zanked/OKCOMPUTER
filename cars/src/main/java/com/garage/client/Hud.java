@@ -37,12 +37,12 @@ final class Hud {
         if (c == null || mc.options.hideGui || mc.getDebugOverlay().showDebugScreen()) return;
         long t = Util.getMillis();
         int w = g.guiWidth(), h = g.guiHeight();
-        boolean drives = c.driver() == mc.player, plate = drives && !Cam.inside();
+        boolean drives = c.driver() == mc.player, plate = drives && (!Cam.inside() || c.kind().bike != null);
         if (plate) speed(g, c, pt, w - 74, h - 34);
-        if (mc.screen == null) keys(g, mc, drives, t - sat, h - 6);
+        if (mc.screen == null) keys(g, mc, c, drives, t - sat, h - 6);
         if (mc.screen != null) return;
         if (t - Cam.shown < 1600) {
-            String s = Ui.tr("hud.garage.cam" + Cam.mode);
+            String s = Ui.tr((c.kind().bike != null && (Cam.mode == Cam.INSIDE || Cam.mode == Cam.HOOD) ? "hud.garage.bike.cam" : "hud.garage.cam") + Cam.mode);
             float a = fade(t - Cam.shown, 1600);
             int tw = Ui.font().width(s) + 14;
             g.fill((w - tw) / 2, h - 74, (w + tw) / 2, h - 60, Ui.alpha(PLATE, a));
@@ -52,18 +52,20 @@ final class Hud {
     }
 
     /** Кнопки столбиком у левого края (справа — магнитола и скорость): выезжают, когда сел, и через несколько секунд уезжают. */
-    private static void keys(GuiGraphics g, Minecraft mc, boolean drives, long age, int bottom) {
+    private static void keys(GuiGraphics g, Minecraft mc, CarEntity c, boolean drives, long age, int bottom) {
         int life = 7000;
         if (age < 0 || age > life + 900) return;
         List<String> k = new ArrayList<>();
-        add(k, name(ClientSetup.RADIO), "radio");
-        add(k, arrows(ClientSetup.PREV, ClientSetup.NEXT), "song");
-        add(k, arrows(ClientSetup.QUIETER, ClientSetup.LOUDER), "volume");
+        if (ClientSetup.radio(c)) {
+            add(k, name(ClientSetup.RADIO), "radio");
+            add(k, arrows(ClientSetup.PREV, ClientSetup.NEXT), "song");
+            add(k, arrows(ClientSetup.QUIETER, ClientSetup.LOUDER), "volume");
+        }
         add(k, name(mc.options.keyTogglePerspective), "view");
-        add(k, name(ClientSetup.HORN), "horn");
+        add(k, name(ClientSetup.HORN), c.kind() == com.garage.Kind.VELO ? "bell" : "horn");
         if (drives) {
             add(k, name(ClientSetup.LIGHTS), "lights");
-            add(k, name(mc.options.keyJump), "hand");
+            add(k, name(mc.options.keyJump), c.kind().bike == null ? "hand" : "brake");
         }
         add(k, name(mc.options.keyShift), "exit");
         int n = k.size() / 2;
@@ -116,16 +118,17 @@ final class Hud {
     }
 
     private static void speed(GuiGraphics g, CarEntity c, float pt, int x, int y) {
-        float v = Math.abs(c.speed()), r = Mth.lerp(pt, c.rpmO, c.rpm);
+        boolean pedals = c.kind() == com.garage.Kind.VELO;
+        float v = Math.abs(c.speed()), r = pedals ? v / (float) c.kind().ride.max() : Mth.lerp(pt, c.rpmO, c.rpm);
         g.fill(x, y, x + 68, y + 28, PLATE);
-        String s = String.valueOf(kmh(v));
+        String s = String.valueOf(pedals ? Math.round(v * 72) : kmh(v));
         g.pose().pushPose();
         g.pose().translate(x + 36, y + 5, 0);
         g.pose().scale(1.5F, 1.5F, 1);
         g.drawString(Ui.font(), s, -Ui.font().width(s), 0, 0xFFFFF4D6, false);
         g.pose().popPose();
         g.drawString(Ui.font(), Ui.tr("hud.garage.kmh"), x + 40, y + 9, 0xFFB9B4C4, false);
-        for (int i = 0; i < 14; i++) g.fill(x + 6 + i * 4, y + 21, x + 9 + i * 4, y + 24, i < r * 14 ? i > 10 ? 0xFFFF6B4A : 0xFFFFB648 : 0x40FFFFFF);
+        for (int i = 0; i < 14; i++) g.fill(x + 6 + i * 4, y + 21, x + 9 + i * 4, y + 24, i < r * 14 ? i > 10 && !pedals ? 0xFFFF6B4A : 0xFFFFB648 : 0x40FFFFFF);
         if (c.flag(CarEntity.LIGHTS)) g.fill(x + 60, y + 4, x + 63, y + 7, 0xFF7FD6A8);
     }
 

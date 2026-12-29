@@ -41,12 +41,14 @@ final class Drive {
         // ---- покрытие
         BlockPos under = BlockPos.containing(c.getX(), c.getY() - 0.3, c.getZ());
         BlockState road = l.getBlockState(under);
-        double max = c.kind().ride.max(), grip = 0.42;
+        var bike = c.kind().bike;
+        boolean pedals = bike != null && bike.pedals();
+        double max = c.kind().ride.max(), grip = 0.42, pull = bike == null ? 1 : bike.pull(), rear0 = bike == null ? BACK : pedals ? 0.08 : 0.12;
         if (road.is(BlockTags.ICE)) grip = 0.035;
         else if (road.is(BlockTags.SAND) || road.is(BlockTags.SNOW)) {
-            max *= 0.55;
+            max *= bike == null ? 0.55 : 0.7;
             grip = 0.26;
-        } else if (road.is(BlockTags.DIRT)) max *= 0.72;
+        } else if (road.is(BlockTags.DIRT)) max *= bike == null ? 0.72 : pedals ? 1 : 0.88;
         boolean wet = l.getFluidState(BlockPos.containing(c.getX(), c.getY() + 0.7, c.getZ())).is(FluidTags.WATER) || c.isInLava();
         if (wet) max *= 0.12;
         boolean air = c.fall < -0.09;
@@ -58,12 +60,12 @@ final class Drive {
                 if (u < -0.02) {
                     u += 0.05;
                     brake = true;
-                } else if (u < max) u += 0.026 * (1 - 0.86 * u / max) + (u < 0.2 ? 0.008 : 0);
+                } else if (u < max) u += pull * (0.026 * (1 - 0.86 * u / max) + (u < 0.2 ? 0.008 : 0));
             } else if (back) {
                 if (u > 0.03) {
                     u -= 0.052;
                     brake = true;
-                } else if (u > -BACK) u -= 0.014;
+                } else if (u > -rear0) u -= 0.014 * pull;
             }
             if (hand) {
                 u -= Math.signum(u) * Math.min(Math.abs(u), 0.02);
@@ -73,7 +75,7 @@ final class Drive {
             if (u > max) u += (max - u) * 0.12;
         }
         float lim = (float) Mth.lerp(Math.min(1, v / 1.15), 34, 8), want = turn * lim, d = want - c.steer;
-        float rate = turn == 0 || want * c.steer < 0 ? 6.5F : 3.6F;
+        float rate = (turn == 0 || want * c.steer < 0 ? 6.5F : 3.6F) * (bike == null ? 1 : 0.7F);
         c.steer += Mth.clamp(d, -rate, rate);
         double dyaw = air ? 0 : Math.toDegrees(u / c.kind().ride.base() * Math.tan(Math.toRadians(c.steer)));
         if (hand && v > 0.25) dyaw *= 1.55;
@@ -127,7 +129,7 @@ final class Drive {
         }
 
         // ---- земля под колёсами
-        double front = c.kind().wheels.f(), rear = c.kind().wheels.b(), base = front - rear, wx = c.kind().body.wide() - 0.25, nose = c.kind().ride.nose();
+        double front = c.kind().wheels.f(), rear = c.kind().wheels.b(), base = front - rear, wx = c.kind().track(), nose = c.kind().ride.nose();
         c.setYRot(yaw);
         double up = Math.tan(Math.toRadians(-c.getXRot())), hf = Double.NaN, hr = Double.NaN, hl = 0, hR = 0;
         int nl = 0, nr = 0;
@@ -170,7 +172,7 @@ final class Drive {
                 y += Math.max(c.fall, gap);
             }
             pitch = -Math.toDegrees(Math.atan((f - r) / base));
-            if (nl > 0 && nr > 0) roll = Math.toDegrees(Math.atan((hl / nl - hR / nr) / (2 * wx)));
+            if (bike == null && nl > 0 && nr > 0) roll = Math.toDegrees(Math.atan((hl / nl - hR / nr) / (2 * wx)));
         } else {
             c.fall = Math.max(c.fall - 0.07, -1.8);
             y += c.fall;
@@ -195,7 +197,7 @@ final class Drive {
         c.slip = w;
         boolean skid = !air && (Math.abs(w) > 0.10 || hand && v > 0.3);
         if (skid && c.tickCount % 2 == 0) for (int s = -1; s <= 1; s += 2) {
-            Vec3 q = CarSolid.world(c, s * (wx + 0.1), 0.1, rear);
+            Vec3 q = CarSolid.world(c, bike == null ? s * (wx + 0.1) : 0, 0.1, rear);
             l.addParticle(ParticleTypes.POOF, q.x, q.y, q.z, 0, 0.02, 0);
         }
         int flags = (brake ? CarEntity.BRAKE : 0) | (skid ? CarEntity.HAND : 0) | (gas ? CarEntity.GAS : 0);

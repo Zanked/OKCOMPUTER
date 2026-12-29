@@ -130,7 +130,7 @@ public final class Relay {
 
     @SubscribeEvent
     public static void track(PlayerEvent.StartTracking e) {
-        if (e.getTarget() instanceof CarEntity c && e.getEntity() instanceof ServerPlayer p) c.radio().show(p);
+        if (e.getTarget() instanceof CarEntity c && c.kind().bike == null && e.getEntity() instanceof ServerPlayer p) c.radio().show(p);
     }
 
     @SubscribeEvent

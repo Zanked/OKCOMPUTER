@@ -14,7 +14,7 @@ final class EngineSound extends AbstractTickableSoundInstance {
     private final boolean high;
 
     private EngineSound(CarEntity car, boolean high) {
-        super(high ? Garage.ENGINE_HIGH.get() : Garage.ENGINE.get(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        super(car.kind().bike != null ? high ? Garage.MOTO_HIGH.get() : Garage.MOTO.get() : high ? Garage.ENGINE_HIGH.get() : Garage.ENGINE.get(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.car = car;
         this.high = high;
         looping = true;
@@ -27,6 +27,7 @@ final class EngineSound extends AbstractTickableSoundInstance {
 
     /** Мотор работает, пока за рулём кто-то есть. */
     static void keep(CarEntity c) {
+        if (c.kind() == com.garage.Kind.VELO) return;                         // на велосипеде тихо
         Minecraft mc = Minecraft.getInstance();
         EngineSound[] e = (EngineSound[]) c.engine;
         if (c.driver() == null || mc.player == null || c.distanceToSqr(mc.player) > 60 * 60) {

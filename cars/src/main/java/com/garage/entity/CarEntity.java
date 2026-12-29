@@ -43,7 +43,7 @@ import org.jetbrains.annotations.Nullable;
  * Оси машины: x — к левому борту, z — вперёд; водитель слева.
  */
 public final class CarEntity extends Entity {
-    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64;
+    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64, BASKET = 128;
     /** Событие «рука тянется к магнитоле»: +16 — пассажир, младшие числа — куда. */
     public static final int TOUCH = 64;
     /** Место ног: x, y, z в осях машины. Сиденье низкое, голова помещается под крышу. */
@@ -67,11 +67,21 @@ public final class CarEntity extends Entity {
     public double seatY() { return SEAT_Y + kind().oy; }
     public double seatZ() { return SEAT_Z + kind().oz; }
 
+    /** Где сидит этот пассажир: x, y, z в осях машины. */
+    public Vec3 seat(Entity e) {
+        boolean first = left(e);
+        if (kind().bike == null) return new Vec3(first ? SEAT_X : -SEAT_X, seatY(), seatZ());
+        double[] s = kind().bike.seats()[first || kind().seats() < 2 ? 0 : 1];
+        return new Vec3(0, s[0], s[1]);
+    }
+
     // движение (клиент водителя)
     public double run, slip, fall;
     public float steer, steerO, roll, rollO;
     // рисунок (клиент)
     public float doorL, doorLO, doorR, doorRO, trunk, trunkO, spin, spinO, needle, needleO, rpm, rpmO;
+    /** Двухколёсные: наклон (плюс — вправо), подножка (1 — опущена), педали. */
+    public float lean, leanO, prop = 1, propO = 1, crank, crankO;
     public Object engine;
     /** Рука у магнитолы: 0 — на месте, 1 — на кнопке; [0] — водитель, [1] — пассажир. */
     public final float[] reach = new float[2], reachO = new float[2];
@@ -104,12 +114,12 @@ public final class CarEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) 0).define(RIGHT, -1).define(PAINT, (byte) kind().paint);
+        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, (byte) (kind() == Kind.VELO ? BASKET : 0)).define(RIGHT, -1).define(PAINT, (byte) kind().paint);
     }
 
     // ---------------------------------------------------------------- состояние
-    public int paint() { return Paint.clamp(entityData.get(PAINT)); }
-    public void paint(int id) { entityData.set(PAINT, (byte) Paint.clamp(id)); }
+    public int paint() { return Paint.clamp(kind(), entityData.get(PAINT)); }
+    public void paint(int id) { entityData.set(PAINT, (byte) Paint.clamp(kind(), id)); }
     public float speed() { return entityData.get(SPEED); }
     public float yaw() { return entityData.get(YAW); }
     public float steering() { return entityData.get(STEER); }
@@ -145,6 +155,9 @@ public final class CarEntity extends Entity {
         spinO = spin;
         needleO = needle;
         rpmO = rpm;
+        leanO = lean;
+        propO = prop;
+        crankO = crank;
         super.tick();
         if (level().isClientSide) client();
         else server();
@@ -172,6 +185,7 @@ public final class CarEntity extends Entity {
         }
         float v = speed();
         spin += v / (kind().wheels.r() / 32F);
+        if (kind().bike != null) balance(v);
         doorL = to(doorL, flag(DOOR_L), 0.12F, 0.16F);
         doorR = to(doorR, flag(DOOR_R), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
@@ -182,6 +196,16 @@ public final class CarEntity extends Entity {
         }
         needle += (Math.min(1F, Math.abs(v) / 1.45F) - needle) * 0.3F;
         ClientHooks.around(this);
+    }
+
+    /** Наклон, подножка и педали: считает каждый клиент сам, по скорости и рулю. */
+    private void balance(float v) {
+        Kind.Bike b = kind().bike;
+        boolean ridden = driver() != null;
+        float want = ridden ? -Mth.clamp(steer * v * 1.9F, -b.lean(), b.lean()) : -b.park();
+        lean += (want - lean) * (ridden ? 0.22F : 0.35F);
+        prop = to(prop, !ridden, 0.25F, 0.2F);
+        if (b.pedals() && ridden && flag(GAS) && v > 0.01F) crank += v / (kind().wheels.r() / 32F) * 0.36F;
     }
 
     /** Потянуться к кнопке магнитолы. */
@@ -221,7 +245,7 @@ public final class CarEntity extends Entity {
         if (tickCount % 4 != 0 && fall == 0) return;
         double top = Double.NaN;
         for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) {
-            Vec3 p = CarSolid.world(this, i * (kind().body.wide() - 0.25), 0, k * kind().wheels.base() / 2);
+            Vec3 p = CarSolid.world(this, i * kind().track(), 0, k * kind().wheels.base() / 2);
             double h = Ground.height(level(), p.x, p.z, getY() + 0.6, getY() - 2.2);
             if (h == h && !(h <= top)) top = h;
         }
@@ -242,7 +266,7 @@ public final class CarEntity extends Entity {
         if (Math.abs(v) < 0.12F) return;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.4), q -> q.isAlive() && !q.isPassenger() && !q.isSpectator())) {
             Vec3 p = CarSolid.local(this, e.position());
-            if (Math.abs(p.x) > kind().body.wide() + 0.5 || p.z * Math.signum(v) < 0.6 || Math.abs(p.z) > kind().body.length() + 0.7 || p.y > 1.3 || p.y < -1.8) continue;
+            if (Math.abs(p.x) > kind().body.wide() + 0.5 || p.z * Math.signum(v) < Math.min(0.6, kind().body.length() * 0.4) || Math.abs(p.z) > kind().body.length() + 0.7 || p.y > 1.3 || p.y < -1.8) continue;
             double a = Math.toRadians(getYRot()), side = p.x < 0 ? -1 : 1, k = Math.min(1.1, Math.abs(v) * 0.9);
             e.setDeltaMovement(-Math.sin(a) * Math.signum(v) * k + Math.cos(a) * side * 0.28, 0.12 + 0.18 * k, Math.cos(a) * Math.signum(v) * k + Math.sin(a) * side * 0.28);
             e.hurtMarked = true;
@@ -259,7 +283,7 @@ public final class CarEntity extends Entity {
         setXRot(Mth.clamp(d.pitch(), -50, 50));
         entityData.set(YAW, Mth.wrapDegrees(d.yaw()));
         entityData.set(PITCH, getXRot());
-        entityData.set(ROLL, Mth.clamp(d.roll(), -30, 30));
+        entityData.set(ROLL, kind().bike != null ? 0 : Mth.clamp(d.roll(), -30, 30));
         entityData.set(SPEED, Mth.clamp(d.speed(), -2, 2));
         entityData.set(STEER, Mth.clamp(d.steer(), -45, 45));
         flag(BRAKE, (d.flags() & BRAKE) != 0);
@@ -308,7 +332,7 @@ public final class CarEntity extends Entity {
     }
 
     public void door(int which, boolean open) {
-        if (flag(which) == open) return;
+        if (kind().bike != null || flag(which) == open) return;
         flag(which, open);
         play(open ? Garage.DOOR_OPEN.get() : Garage.DOOR_CLOSE.get(), which == DOOR_L ? 1.0 : -1.0, 0, 0.8F, 0.96F + random.nextFloat() * 0.08F);
     }
@@ -327,10 +351,14 @@ public final class CarEntity extends Entity {
         if (at == null) return InteractionResult.PASS;
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye && Paint.has(dye.getDyeColor().getId()) && dye.getDyeColor().getId() != paint()) {      // краситель перекрашивает машину
+        if (p.getItemInHand(hand).getItem() instanceof DyeItem dye && Paint.has(kind(), dye.getDyeColor().getId()) && dye.getDyeColor().getId() != paint()) {      // краситель перекрашивает машину
             paint(dye.getDyeColor().getId());
             p.getItemInHand(hand).consume(1, p);
             play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);
+            return InteractionResult.CONSUME;
+        }
+        if (kind().bike != null) {
+            mount(p, at);
             return InteractionResult.CONSUME;
         }
         if (at.z < kind().trunkFrom) {                                                    // задняя часть — багажник
@@ -359,6 +387,27 @@ public final class CarEntity extends Entity {
         return InteractionResult.CONSUME;
     }
 
+    /** Велосипед и мотоцикл: спереди корзинка, в остальном месте — сесть; крадучись корзинку можно снять и вернуть. */
+    private void mount(Player p, Vec3 at) {
+        boolean pedals = kind().bike.pedals();
+        if (pedals && at.z > 0.3 && Math.abs(speed()) < 0.05F && (flag(BASKET) || p.isSecondaryUseActive())) {
+            if (!p.isSecondaryUseActive()) p.openMenu(new SimpleMenuProvider((id, inv, who) -> TrunkMenu.basket(id, inv, items), net.minecraft.network.chat.Component.translatable("container.garage.basket")));
+            else if (looking > 0 || !items.isEmpty()) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.garage.basket"), true);
+            else {
+                flag(BASKET, !flag(BASKET));
+                play(flag(BASKET) ? SoundEvents.ITEM_FRAME_ADD_ITEM : SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0, 0.6, 1F, 1F);
+            }
+            return;
+        }
+        if (getPassengers().size() >= kind().seats()) {
+            p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.garage.full"), true);
+            return;
+        }
+        boolean behind = driver() != null;
+        entityData.set(RIGHT, behind ? p.getId() : getPassengers().isEmpty() ? -1 : entityData.get(RIGHT));
+        if (p.startRiding(this) && !behind && !pedals) play(Garage.MOTO_START.get(), 0, 0, 0.9F, 1F);
+    }
+
     private void openTrunk(Player p) {
         if (Math.abs(speed()) > 0.05F) return;
         p.openMenu(new SimpleMenuProvider((id, inv, who) -> new TrunkMenu(id, inv, items), net.minecraft.network.chat.Component.translatable("container.garage.trunk")));
@@ -370,14 +419,14 @@ public final class CarEntity extends Entity {
         @Override public boolean stillValid(Player p) { return !isRemoved() && p.distanceToSqr(CarEntity.this) < 36 && Math.abs(speed()) < 0.05F; }
         @Override public void startOpen(Player p) {
             if (p.isSpectator() || level().isClientSide) return;
-            if (looking++ == 0) {
+            if (looking++ == 0 && kind().bike == null) {
                 flag(TRUNK, true);
                 play(Garage.TRUNK_OPEN.get(), 0, 0.2 - kind().body.length(), 0.8F, 1F);
             }
         }
         @Override public void stopOpen(Player p) {
             if (p.isSpectator() || level().isClientSide) return;
-            if (looking > 0 && --looking == 0) {
+            if (looking > 0 && --looking == 0 && kind().bike == null) {
                 flag(TRUNK, false);
                 play(Garage.TRUNK_CLOSE.get(), 0, 0.2 - kind().body.length(), 0.9F, 1F);
             }
@@ -386,7 +435,7 @@ public final class CarEntity extends Entity {
 
     public Container trunkItems() { return items; }
 
-    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < 2; }
+    @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < kind().seats(); }
 
     @Override
     protected void removePassenger(Entity e) {
@@ -400,7 +449,7 @@ public final class CarEntity extends Entity {
     @Override
     protected void positionRider(Entity e, MoveFunction move) {
         if (!hasPassenger(e)) return;
-        Vec3 p = CarSolid.world(this, left(e) ? SEAT_X : -SEAT_X, seatY(), seatZ());
+        Vec3 s = seat(e), p = CarSolid.world(this, s.x, s.y, s.z);
         move.accept(e, p.x, p.y, p.z);
         float turn = Mth.wrapDegrees(getYRot() - yRotO);
         e.setYRot(e.getYRot() + turn);
@@ -487,6 +536,7 @@ public final class CarEntity extends Entity {
         t.putBoolean("Lights", flag(LIGHTS));
         t.putByte("Paint", (byte) paint());
         if (radio != null) t.put("Radio", radio.save());
+        if (kind() == Kind.VELO) t.putBoolean("Basket", flag(BASKET));
     }
 
     @Override
@@ -496,6 +546,7 @@ public final class CarEntity extends Entity {
         for (int i = 0; i < 27; i++) items.setItem(i, l.get(i));
         flag(LIGHTS, t.getBoolean("Lights"));
         if (t.contains("Paint")) paint(t.getByte("Paint"));
+        if (t.contains("Basket")) flag(BASKET, t.getBoolean("Basket"));
         if (t.contains("Radio")) radio().load(t.getCompound("Radio"));
         float y = Mth.wrapDegrees(getYRot());
         entityData.set(YAW, y);

@@ -25,6 +25,8 @@ public final class Cam {
     static int mode;
     /** Когда вид сменили: на экране ненадолго появляется его название. */
     static long shown = -100_000;
+    /** Наклон взгляда в повороте на двух колёсах, градусы. */
+    public static float roll;
     private static boolean in;
     private static CameraType before = CameraType.FIRST_PERSON;
     private static float orbitYaw, orbitPitch, chase, lean;
@@ -83,6 +85,7 @@ public final class Cam {
     /** Место камеры в этом кадре или null, если решает игра. */
     public static View frame(Entity e, Vec3 pos, float yaw, float pitch, float pt) {
         Minecraft mc = Minecraft.getInstance();
+        roll = 0;
         if (!(e instanceof LocalPlayer) || e != mc.player || !(e.getVehicle() instanceof CarEntity c)) return null;
         long t = Util.getMillis();
         float dt = Math.min(0.1F, (t - last) / 1000F);
@@ -96,6 +99,16 @@ public final class Cam {
                 float k = ease(lean);
                 Vec3 to = local(at, cy, cp, -0.262, 1.044 + c.kind().oy, -0.045 + c.kind().oz);
                 v = new View(pos.lerp(to, k), yaw + Mth.wrapDegrees(cy - yaw) * k, Mth.lerp(k, pitch, 4 + cp));
+            } else if (c.kind().bike != null) {                              // голова наклоняется вместе с седоком, но не в стену
+                Vec3 s = c.seat(e);
+                float tip = Mth.lerp(pt, c.leanO, c.lean);
+                double eye = pos.y - at.y - s.y - s.z * Math.tan(Math.toRadians(-cp));
+                Vector3f o = new Vector3f(0, (float) (s.y + eye * 0.93), (float) s.z).rotateZ(tip * Mth.DEG_TO_RAD).rotateX(cp * Mth.DEG_TO_RAD).rotateY(-cy * Mth.DEG_TO_RAD);
+                Vec3 mid = new Vec3(pos.x, pos.y - eye * 0.07, pos.z), way = at.add(o.x, o.y, o.z).subtract(mid);
+                double far = way.length();
+                if (far > 0.02) far = free(c, mid, way.scale(1 / far), far) / far;
+                roll = tip * 0.45F * Mth.cos((yaw - cy) * Mth.DEG_TO_RAD);
+                v = new View(mid.add(way.scale(Math.min(1, far))), yaw, pitch);
             }
         } else {
             double[] k0 = c.kind().cams;
@@ -115,7 +128,7 @@ public final class Cam {
                 v = new View(from.add(back.scale(dist)), a, p);
             } else if (mode == HOOD) v = new View(local(at, cy, cp, 0, k0[4], k0[5]), cy + orbitYaw, Mth.clamp(5 + cp + orbitPitch, -80, 80));
             else {
-                Vec3 from = local(at, cy, cp, 1.0, 0.75, 0), to = local(at, cy, cp, k0[6], k0[7], k0[8]), way = to.subtract(from);
+                Vec3 from = local(at, cy, cp, c.kind().bike == null ? 1.0 : 0.2, 0.75, 0), to = local(at, cy, cp, k0[6], k0[7], k0[8]), way = to.subtract(from);
                 double far = way.length();
                 v = new View(from.add(way.scale(free(c, from, way.scale(1 / far), far) / far)), cy + 7 + orbitYaw, Mth.clamp(3 + cp + orbitPitch, -80, 80));
             }

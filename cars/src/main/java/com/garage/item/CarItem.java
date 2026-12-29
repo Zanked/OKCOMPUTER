@@ -32,7 +32,10 @@ public final class CarItem extends Item {
         return s;
     }
 
-    public static int paint(ItemStack s) { return Paint.clamp(s.getOrDefault(Garage.PAINT.get(), s.getItem() instanceof CarItem c ? c.kind.paint : Paint.YELLOW)); }
+    public static int paint(ItemStack s) {
+        Kind k = s.getItem() instanceof CarItem c ? c.kind : Kind.SHMEL;
+        return Paint.clamp(k, s.getOrDefault(Garage.PAINT.get(), k.paint));
+    }
 
     @Override
     public InteractionResult useOn(UseOnContext c) {
@@ -44,13 +47,13 @@ public final class CarItem extends Item {
         car.place(at.x, at.y + 0.02, at.z, yaw);
         car.paint(paint(c.getItemInHand()));
         if (CarSolid.blocked(car, at.x, at.y + 0.02, at.z, yaw) || CarSolid.touches(car) != null) {
-            if (p != null && level.isClientSide) p.displayClientMessage(Component.translatable("msg.garage.no_room"), true);
+            if (p != null && level.isClientSide) p.displayClientMessage(Component.translatable(kind.bike == null ? "msg.garage.no_room" : "msg.garage.no_room_bike"), true);
             return InteractionResult.FAIL;
         }
         if (!level.isClientSide) {
             level.addFreshEntity(car);
             level.gameEvent(p, GameEvent.ENTITY_PLACE, at);
-            level.playSound(null, at.x, at.y, at.z, Garage.DOOR_CLOSE.get(), net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1F);
+            level.playSound(null, at.x, at.y, at.z, kind.bike == null ? Garage.DOOR_CLOSE.get() : net.minecraft.sounds.SoundEvents.CHAIN_PLACE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1F);
             c.getItemInHand().consume(1, p);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -58,8 +61,8 @@ public final class CarItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
-        out.add(Component.translatable((kind == Kind.SHMEL ? "color.garage." : "color.garage.plain.") + Paint.name(paint(stack))).withColor(0xFF000000 | mixed(Paint.body(paint(stack)))));
-        for (int i = 1; i <= 4; i++) out.add(Component.translatable("item.garage.shmel.tip" + i).withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable((kind == Kind.SHMEL ? "color.garage." : "color.garage.plain.") + Paint.name(paint(stack))).withColor(0xFF000000 | mixed(Paint.body(kind, paint(stack)))));
+        for (int i = 1; i <= (kind == Kind.MOTO ? 3 : 4); i++) out.add(Component.translatable("item.garage." + (kind.bike == null ? "shmel" : kind.id) + ".tip" + i).withStyle(ChatFormatting.GRAY));
     }
 
     /** Тёмная краска в подсказке не читается: чуть осветляем. */

@@ -11,7 +11,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Машина твёрдая. Рамки игры не умеют поворачиваться, поэтому столкновения считаем сами в осях машины: x — к левому борту, z — вперёд.
+ * Машина твёрдая. Рамки игры не умеют поворачиваться, поэтому столкновения считаем сами в осях машины: x — к левому борту, z — вперёд. Велосипед и мотоцикл людям не мешают.
  * Пока машин рядом нет, вся работа — проверка пустого списка.
  */
 public final class CarSolid {
@@ -40,7 +40,7 @@ public final class CarSolid {
         Level l = b.level();
         for (double[] e : b.kind().edge) {
             double px = x + e[0] * c - e[1] * s, pz = z + e[0] * s + e[1] * c, py = y + Mth.clamp(e[1] * up, -1.2, 1.2);
-            if (solid(l, b, new AABB(px - 0.15, py + 1.06, pz - 0.15, px + 0.15, py + 1.5, pz + 0.15))) return true;
+            if (solid(l, b, new AABB(px - 0.15, py + 1.06, pz - 0.15, px + 0.15, py + b.kind().tall(), pz + 0.15))) return true;
         }
         return false;
     }
@@ -71,7 +71,7 @@ public final class CarSolid {
     public static Vec3 clip(Entity e, Vec3 v) {
         List<CarEntity> all = list(e.level());
         if (all.isEmpty() || !ours(e)) return v;
-        for (CarEntity b : all) if (b.level() == e.level() && !b.isRemoved() && b.distanceToSqr(e) < 50) v = clip(b, e, v);
+        for (CarEntity b : all) if (b.kind().bike == null && b.level() == e.level() && !b.isRemoved() && b.distanceToSqr(e) < 50) v = clip(b, e, v);
         return v;
     }
 
@@ -99,6 +99,7 @@ public final class CarSolid {
     }
 
     static boolean onRoof(CarEntity b, Entity e) {
+        if (b.kind().bike != null) return false;
         Vec3 p = local(b, e.position());
         var body = b.kind().body;
         return Math.abs(p.x) < body.wide() + 0.4 && Math.abs(p.z) < body.length() + 0.4 && p.y > 1.0 && p.y < body.high() + 0.4;

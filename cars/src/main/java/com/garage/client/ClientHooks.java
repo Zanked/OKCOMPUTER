@@ -32,7 +32,7 @@ public final class ClientHooks {
     /** Обороты, звук, дымок, радио — для каждой машины вокруг. */
     public static void around(CarEntity c) {
         float v = Math.abs(c.speed()), want = 0;
-        boolean on = c.driver() != null;
+        boolean on = c.driver() != null && c.kind() != com.garage.Kind.VELO;
         if (on) {
             boolean gas = c.flag(CarEntity.GAS);
             float g = v / 0.36F;
@@ -49,7 +49,7 @@ public final class ClientHooks {
         }
         if (c.flag(CarEntity.HAND) && v > 0.15F && c.tickCount % 18 == 0) {
             Vec3 p = CarSolid.world(c, 0, 0.2, c.kind().wheels.b());
-            c.level().playLocalSound(p.x, p.y, p.z, Garage.SKID.get(), SoundSource.NEUTRAL, 0.55F, 0.92F + c.getRandom().nextFloat() * 0.16F, false);
+            c.level().playLocalSound(p.x, p.y, p.z, Garage.SKID.get(), SoundSource.NEUTRAL, c.kind().bike == null ? 0.55F : 0.35F, 0.92F + c.getRandom().nextFloat() * 0.16F, false);
         }
         Deck d = Deck.of(c);
         if (d != null) d.tick(c);

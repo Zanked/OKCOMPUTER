@@ -8,12 +8,14 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /** Настоящий сервер: улица, машина и двое игроков рядом с ней. */
 @Mod(value = "garage_shots", dist = Dist.DEDICATED_SERVER)
 public class ShotsServer {
     private Street s;
-    private int n;
+    private int stage, wait;
+    private CarEntity car;
 
     public ShotsServer(IEventBus bus) {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -23,10 +25,26 @@ public class ShotsServer {
                 lv.setDayTime(4000);
                 s = new Street(lv, new BlockPos(8, lv.getMinBuildHeight() + 4, 8));
                 s.build();
-                s.car(-5, 0, 10, 0);
+                car = s.car(-5, 0, 10, 0);
             }
             boolean m = p.getGameProfile().getName().equals("Murzik");
             p.teleportTo(lv, s.o.getX() + (m ? -2.4 : -2.6), s.o.getY(), s.o.getZ() + (m ? 9.8 : 12.0), m ? 90 : 137, m ? 20 : 12);
+        });
+        // оба прокатились и Барсик вышел — вместо машины мотоцикл
+        NeoForge.EVENT_BUS.addListener((ServerTickEvent.Post e) -> {
+            if (car == null) return;
+            if (stage == 0 && car.getPassengers().size() == 2) stage = 1;
+            if (stage == 1 && car.getPassengers().size() < 2 && ++wait > 100) {
+                stage = 2;
+                car.ejectPassengers();
+                car.discard();
+                car = s.car(com.garage.Kind.MOTO, 3, 0, 10, 0);
+                for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                    boolean m = p.getGameProfile().getName().equals("Murzik");
+                    p.stopRiding();
+                    p.teleportTo(p.serverLevel(), s.o.getX() + 5.2, s.o.getY(), s.o.getZ() + (m ? 9.8 : 10.4), 90, 25);
+                }
+            }
         });
     }
 }

@@ -43,11 +43,12 @@ public final class Garage {
     public static final DeferredRegister.DataComponents DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ID);
     /** Расцветка: номер красителя. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PAINT = DATA.registerComponentType("paint", b -> b.persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
-    public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS));
+    public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS)),
+            BASKET = MENUS.register("basket", () -> new MenuType<>(TrunkMenu::basket, FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), ENGINE_HIGH = sound("engine_high"), START = sound("start"), SKID = sound("skid"),
             CRASH = sound("crash"), HORN = sound("horn"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"), TRUNK_OPEN = sound("trunk_open"),
-            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap");
+            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap"), BELL = sound("bell"), MOTO = sound("moto"), MOTO_HIGH = sound("moto_high"), MOTO_START = sound("moto_start");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
@@ -61,7 +62,7 @@ public final class Garage {
         }
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> CAR_ITEMS.get(Kind.SHMEL).get().getDefaultInstance())
                 .displayItems((params, out) -> {
-                    for (Kind k : Kind.values()) for (int i : com.garage.item.Paint.ALL) out.accept(CarItem.of(k, i));
+                    for (Kind k : Kind.values()) for (int i : com.garage.item.Paint.all(k)) out.accept(CarItem.of(k, i));
                 }).build());
     }
 

@@ -111,5 +111,40 @@
     "attenuation_distance": 44
    }
   ]
+ },
+ "moto": {
+  "subtitle": "subtitle.garage.moto",
+  "sounds": [
+   {
+    "name": "garage:moto",
+    "attenuation_distance": 44
+   }
+  ]
+ },
+ "moto_high": {
+  "sounds": [
+   {
+    "name": "garage:moto_high",
+    "attenuation_distance": 56
+   }
+  ]
+ },
+ "moto_start": {
+  "subtitle": "subtitle.garage.moto_start",
+  "sounds": [
+   {
+    "name": "garage:moto_start",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "bell": {
+  "subtitle": "subtitle.garage.bell",
+  "sounds": [
+   {
+    "name": "garage:bell",
+    "attenuation_distance": 40
+   }
+  ]
  }
 }

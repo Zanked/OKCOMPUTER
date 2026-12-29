@@ -152,7 +152,7 @@ public final class Radio {
     public static void song(ServerPlayer p, Net.Song v) {
         CarEntity c = null;
         for (ServerLevel l : p.server.getAllLevels()) if (l.getEntity(v.car()) instanceof CarEntity e) c = e;
-        if (c == null) return;
+        if (c == null || c.kind().bike != null) return;
         Radio r = c.radio();
         Net.Item s = clean(v.song());
         if (v.now()) {

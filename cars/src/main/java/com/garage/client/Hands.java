@@ -51,7 +51,7 @@ public final class Hands {
 
     private static Vector3f rim(CarEntity c, boolean right, float pt) {
         float turn = Mth.clamp(-Mth.lerp(pt, c.steerO, c.steer) * 3.2F, -48, 48), a = ((right ? 158 : 22) + turn) * Mth.DEG_TO_RAD, h = RIM * Mth.sin(a), t = 22 * Mth.DEG_TO_RAD;
-        return new Vector3f(15.6F * U + RIM * Mth.cos(a), 28F * U + h * Mth.cos(t), 6.6F * U + h * Mth.sin(t) - 0.02F);
+        return new Vector3f(15.6F * U + RIM * Mth.cos(a), 25.4F * U + h * Mth.cos(t), 6.6F * U + h * Mth.sin(t) - 0.02F);
     }
 
     private Hands() {}

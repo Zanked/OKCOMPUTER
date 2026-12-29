@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 
 /** «Шмель»: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
 public final class CarRenderer extends EntityRenderer<CarEntity> {
-    private static final float U = 1 / 32F, R = 13.5F * U;
+    private static final float U = 1 / 32F;
     /** Расцветка машины, которую сейчас рисуем (рисует один поток). */
     private static int set = 4;
     private static final int OV = OverlayTexture.NO_OVERLAY;
@@ -68,10 +68,10 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         Mesh.Part wheel = m.part("wheel");
         for (int side = -1; side <= 1; side += 2) for (int f = 0; f < 2; f++) {
             pose.pushPose();
-            pose.translate(side * (f == 0 ? 37.8F : 39F) * U, 14 * U, (f == 0 ? 53 : -51) * U);
+            pose.translate(side * (f == 0 ? 37.4F : 38.6F) * U, 12.9F * U, (f == 0 ? 47 : -46) * U);
             if (f == 0) pose.mulPose(Axis.YP.rotationDegrees(turn));
-            if (side > 0) pose.mulPose(Axis.YP.rotationDegrees(180));
-            pose.mulPose(Axis.XP.rotation(-side * spin));
+            if (side < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
+            pose.mulPose(Axis.XP.rotation(side * spin));
             draw(wheel, pose, vc, light, light, false, true, true);
             pose.popPose();
         }
@@ -87,7 +87,6 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         // ---- руль и приборы
         if (room) {
             pose.pushPose();
-            pose.translate(0, -2.4F * U, 0);                                 // руль чуть ниже: приборы видно целиком
             draw(m.part("column"), pose, vc, light, in, false, true, true);
             Mesh.Part w = m.part("wheel_s");
             pose.pushPose();
@@ -118,6 +117,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         draw(m.part("body"), pose, glass, light, light, true, true, true);
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, glass, light, light, true);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, glass, light, light, true);
+        hinged(m.part("trunk"), Axis.XP, 56 * t, pose, glass, light, light, true);
         pose.popPose();
     }
 

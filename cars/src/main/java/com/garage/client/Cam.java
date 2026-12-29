@@ -94,7 +94,7 @@ public final class Cam {
         if (inside()) {
             if (lean > 0) {
                 float k = ease(lean);
-                Vec3 to = local(at, cy, cp, -0.262, 1.125, -0.045);
+                Vec3 to = local(at, cy, cp, -0.262, 1.044, -0.045);
                 v = new View(pos.lerp(to, k), yaw + Mth.wrapDegrees(cy - yaw) * k, Mth.lerp(k, pitch, 4 + cp));
             }
         } else {

@@ -158,7 +158,7 @@ public final class CarEntity extends Entity {
             steer += (entityData.get(STEER) - steer) * 0.5F;
         }
         float v = speed();
-        spin += v / (14F / 32F);
+        spin += v / (12.9F / 32F);
         doorL = to(doorL, flag(DOOR_L), 0.12F, 0.16F);
         doorR = to(doorR, flag(DOOR_R), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
@@ -208,7 +208,7 @@ public final class CarEntity extends Entity {
         if (tickCount % 4 != 0 && fall == 0) return;
         double top = Double.NaN;
         for (int i = -1; i <= 1; i += 2) for (int k = -1; k <= 1; k += 2) {
-            Vec3 p = CarSolid.world(this, i * 0.95, 0, k * 1.62);
+            Vec3 p = CarSolid.world(this, i * 0.95, 0, k * 1.45);
             double h = Ground.height(level(), p.x, p.z, getY() + 0.6, getY() - 2.2);
             if (h == h && !(h <= top)) top = h;
         }
@@ -320,7 +320,7 @@ public final class CarEntity extends Entity {
             play(SoundEvents.DYE_USE, at.x, at.z, 1F, 1F);
             return InteractionResult.CONSUME;
         }
-        if (at.z < -1.72) {                                                    // задняя часть — багажник
+        if (at.z < -1.3) {                                                    // задняя часть — багажник
             openTrunk(p);
             return InteractionResult.CONSUME;
         }
@@ -422,7 +422,7 @@ public final class CarEntity extends Entity {
     // ---------------------------------------------------------------- рамки
     @Override
     protected AABB makeBoundingBox() {
-        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = c * 1.24 + s * 2.8, hz = s * 1.24 + c * 2.8;
+        double a = Math.toRadians(getYRot()), c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a)), hx = c * 1.24 + s * 2.52, hz = s * 1.24 + c * 2.52;
         return new AABB(getX() - hx, getY(), getZ() - hz, getX() + hx, getY() + 1.7, getZ() + hz);
     }
 

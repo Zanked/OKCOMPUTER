@@ -16,7 +16,8 @@ import org.joml.Vector3f;
 /** Магнитола на приборке: что на экране, ручки громкости и станций, и перевод между точками экрана и местом в машине. */
 final class Dash {
     static final int INK = 0xFFFFD08A, WHITE = 0xFFFFF1DC, DIM = 0xFFB07A3C, LINE = 0xFF4A3118, BACK = 0xFF17110B, SEL = 0xFF3A2612;
-    private static final float U = 1 / 32F;
+    /** LOW — низ приборки. */
+    private static final float U = 1 / 32F, LOW = 23F;
     static int volume = -1;
     static long volumeAt = -100_000, stationAt = -100_000;
     static String station;
@@ -31,7 +32,7 @@ final class Dash {
     static float cx = -1, cy = -1;
 
     // ---------------------------------------------------------------- место на приборке (в чертеже она 54 на 12, магнитола справа от приборов)
-    static Vector3f at(float u, float v, float out) { return new Vector3f((27 - u) * U, (25.6F + v * 11.9F / 12) * U, (17.55F + 0.075F * v - out) * U); }
+    static Vector3f at(float u, float v, float out) { return new Vector3f((27 - u) * U, (LOW + v * 11.9F / 12) * U, (17.55F + 0.075F * v - out) * U); }
 
     /** Куда тянется рука: 0 и 1 — ручки, 2..7 — кнопки, 8 — экран. */
     static Vector3f spot(int i) { return i == 0 ? at(28.6F, 2.7F, 1.2F) : i == 1 ? at(42F, 2.7F, 1.2F) : i < 8 ? at(31.15F + (i - 2) * 1.64F, 2.4F, 0.2F) : at(38F, 2.6F, 0.2F); }
@@ -43,9 +44,9 @@ final class Dash {
     static void mouse(double x, double y, int w, int h) {
         Vector3f[] r = Cam.ray((float) (x / w * 2 - 1), (float) (1 - y / h * 2));
         Vector3f o = r[0], d = r[1];
-        float k = 0.075F * 12 / 11.9F, t = (17.55F - k * 25.6F + k * 32 * o.y - 32 * o.z) / (32 * d.z - k * 32 * d.y);
+        float k = 0.075F * 12 / 11.9F, t = (17.55F - k * LOW + k * 32 * o.y - 32 * o.z) / (32 * d.z - k * 32 * d.y);
         cx = canvasX(27 - 32 * (o.x + t * d.x));
-        cy = canvasY((32 * (o.y + t * d.y) - 25.6F) * 12 / 11.9F);
+        cy = canvasY((32 * (o.y + t * d.y) - LOW) * 12 / 11.9F);
         if (!(t > 0)) cx = cy = -1;
     }
 

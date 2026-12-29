@@ -38,7 +38,7 @@
   "subtitle.garage.trunk_close": "Trunk closes",
   "subtitle.garage.radio_on": "Radio clicks",
   "subtitle.garage.radio": "Radio plays",
-  "item.garage.shmel.tip4": "Repaint with yellow, red, white, black or light blue dye",
+  "item.garage.shmel.tip4": "Repaint with yellow, red, light blue, lime, purple, white or black dye",
   "gui.garage.tab0": "Songs",
   "gui.garage.tab1": "Albums",
   "gui.garage.tab2": "Artists",
@@ -57,10 +57,10 @@
   "gui.garage.root": "No folder",
   "gui.garage.found": "Found: %s",
   "color.garage.white": "White, blue stripes",
-  "color.garage.light_blue": "Sky blue, white stripes",
-  "color.garage.yellow": "Yellow, black stripes",
-  "color.garage.red": "Red, white stripes",
-  "color.garage.black": "Black, gray stripes",
+  "color.garage.light_blue": "Sky blue, cream stripes",
+  "color.garage.yellow": "Yellow, cream stripes",
+  "color.garage.red": "Red, cream stripes",
+  "color.garage.black": "Graphite, red stripes",
   "hud.garage.cam0": "Inside",
   "hud.garage.cam1": "Behind",
   "hud.garage.cam2": "Far behind",
@@ -82,5 +82,7 @@
   "gui.garage.knob_off": "Turn on",
   "gui.garage.knob_right": "Station",
   "hud.garage.song": "song",
-  "hud.garage.volume": "volume"
+  "hud.garage.volume": "volume",
+  "color.garage.lime": "Mint, cream stripes",
+  "color.garage.purple": "Night purple, orange stripes"
 }

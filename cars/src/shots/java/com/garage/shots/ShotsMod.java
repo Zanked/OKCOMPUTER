@@ -81,7 +81,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 6", own); if (own != 6) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 8", own); if (own != 8) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.SHMEL_ITEM.get()));
         });
@@ -111,12 +111,14 @@ public class ShotsMod {
         server("trunk", (lv, p) -> { car.door(CarEntity.DOOR_L, false); car.door(CarEntity.DOOR_R, false); car.flag(CarEntity.TRUNK, true); });
         cam("trunk", 1.8, 2.4, -4.6, 0, 1.0, -2.2, 1.2);
         cam("trunk2", -2.4, 1.7, -4.2, 0, 1.0, -2.2, 0.5);
+        cam("trunk3", 0.3, 2.3, -3.4, 0, 0.9, -1.0, 0.5);
+        cam("under", 3.0, 0.2, -3.6, 0, 0.5, -1.0, 0.5);
         server("trunk", (lv, p) -> { car.flag(CarEntity.TRUNK, false); car.flag(CarEntity.LIGHTS, true); lv.setDayTime(18000); });
         cam("night", 3.6, 1.7, 5.0, 0, 0.7, 0.6, 1);
         cam("night_back", -3.0, 1.9, -5.2, 0, 0.7, -0.6, 0.5);
         server("day", (lv, p) -> { lv.setDayTime(4000); car.flag(CarEntity.LIGHTS, false); });
         step("hud", () -> mc.options.hideGui = false);
-        for (int i : new int[]{15, 0, 14, 3}) {
+        for (int i : new int[]{15, 0, 14, 3, 5, 10}) {
             server("paint", (lv, p) -> car.paint(i));
             cam("paint" + i, 3.4, 2.1, 5.2, 0, 0.7, 0.6, 0.4);
         }

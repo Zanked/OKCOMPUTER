@@ -2181,6 +2181,7 @@ public class ShotsMod {
         long[] was = {0};
         Object[] q = {null, null};
         server("petrol", (lv, p) -> {
+          try {
             var reg = net.minecraft.core.registries.BuiltInRegistries.ITEM;
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
@@ -2207,12 +2208,20 @@ public class ShotsMod {
             was[0] = com.retrotech.money.Dollars.balance(p.server, p.getUUID());
             q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
             p.teleportTo(lv, at.getX() + 0.5, at.getY(), at.getZ() - 2.2, 0, 14);
+          } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+          }
         });
         wait(2.5, () -> shot("petrol"));
         wait(6, () -> shot("petrol_done"));
         server("paid", (lv, p) -> {
             long paid = was[0] - com.retrotech.money.Dollars.balance(p.server, p.getUUID());
-            float l = (float) q[0].getClass().getMethod("litres").invoke(q[0]);
+            float l;
+            try {
+                l = (float) q[0].getClass().getMethod("litres").invoke(q[0]);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
             LOG.info("SHOTS petrol: litres {} paid {} cents", l, paid);
             if (l < 34.9F || paid != 750) LOG.error("SHOTS FAILED petrol by card: {} l, {} cents", l, paid);
         });

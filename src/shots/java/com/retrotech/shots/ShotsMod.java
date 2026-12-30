@@ -2105,8 +2105,10 @@ public class ShotsMod {
         until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
         until("desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
         look("cars_desk", 2);
+        step("jerks", this::jerks);
         step("open", () -> os().openId("cars"));
-        look("cars_pc", 2);
+        wait(1.5, () -> jerks("showroom opens"));
+        look("cars_pc", 0.5);
         String[] ids = {"vishenka", "shmel", "flamingo", "bizon", "baron", "moto", "velo"};
         for (int i = 1; i < ids.length; i++) {
             int k = i;

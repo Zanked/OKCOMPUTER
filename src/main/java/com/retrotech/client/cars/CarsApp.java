@@ -47,9 +47,9 @@ public final class CarsApp implements OsApp {
 
     private int cx() { return SIDE + 10; }
     private int cw() { return w - SIDE - 20; }
-    private int stageH() { return h - 36 - 74; }
+    private int stageH() { return h - 36 - 81; }
     private int swY() { return 36 + stageH() + 25; }
-    private int[] button() { return new int[] {w - 10 - 118, h - 25, 118, 17}; }
+    private int[] button() { return new int[] {w - 10 - 118, h - 27, 118, 17}; }
 
     /** Что на подставке; null — нечего показать (рядом нет машин). */
     private Car car() {
@@ -176,7 +176,7 @@ public final class CarsApp implements OsApp {
     }
 
     private void bottom(GuiGraphics g, Car c, int paint, int mx, int my) {
-        int price = tab == 1 ? CarLink.paintPrice() : c.price(), y = h - 27;
+        int price = tab == 1 ? CarLink.paintPrice() : c.price(), y = h - 32;
         boolean enough = CarLink.enough(price), same = tab == 1 && mine.paint() == paint, wait = sent && System.nanoTime() - sentAt < 3e9;
         if (Dollars.on()) Ui.sum(g, Dollars.text(price), cx(), y, Theme.TEXT, 2, true, cw() - 126);
         else Ui.price(g, price, CarLink.currency(), cx(), y, Theme.TEXT, true);

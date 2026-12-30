@@ -2114,7 +2114,7 @@ public class ShotsMod {
             look("cars_pc_" + ids[i], 1);
         }
         step("baron", () -> window(40, 44 + 4 * 30 + 10));
-        wait(0.6, () -> window(126 + 20 * 2 + 5, 36 + (262 - 110) + 25 + 6));
+        wait(0.6, () -> window(126 + 20 * 2 + 5, 36 + (262 - 117) + 25 + 6));
         look("cars_pc_red", 0.8);
         step("paint tab", () -> window(90, 31));
         look("cars_pc_none", 0.8);
@@ -4269,7 +4269,7 @@ public class ShotsMod {
         mouse(x, y);
         double[] p = gui(x, y);
         os().mouseClicked(p[0], p[1], 0);
-        os().mouseReleased(p[0], p[1], 0);
+        if (mc.screen instanceof OsScreen) os().mouseReleased(p[0], p[1], 0);
     }
 
     /** Щелчок внутри переднего окна ОС: координаты — от его левого верхнего угла. */

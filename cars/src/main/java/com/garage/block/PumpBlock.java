@@ -106,6 +106,8 @@ public final class PumpBlock extends HorizontalDirectionalBlock implements Entit
     @SuppressWarnings("unchecked")
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return t != Garage.PUMP_ENTITY.get() ? null : (BlockEntityTicker<T>) (BlockEntityTicker<PumpBlockEntity>) (l.isClientSide ? PumpBlockEntity::client : PumpBlockEntity::server);
+        if (t != Garage.PUMP_ENTITY.get()) return null;
+        BlockEntityTicker<PumpBlockEntity> tick = l.isClientSide ? PumpBlockEntity::client : PumpBlockEntity::server;
+        return (BlockEntityTicker<T>) tick;
     }
 }

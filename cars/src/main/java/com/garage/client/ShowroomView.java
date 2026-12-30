@@ -20,7 +20,10 @@ import net.minecraft.world.item.ItemStack;
 
 /** Автосалон на стороне игрока. Приложения компьютера и телефона (другой мод) зовут эти методы по именам: только простые типы. */
 public final class ShowroomView {
-    public static CompoundTag catalog() { return Showroom.catalog(); }
+    public static CompoundTag catalog() {
+        warm();
+        return Showroom.catalog();
+    }
 
     private static Kind kind(String id) {
         for (Kind k : Kind.values()) if (k.id.equals(id)) return k;

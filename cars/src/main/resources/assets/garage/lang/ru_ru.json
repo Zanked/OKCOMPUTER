@@ -156,5 +156,10 @@
   "hud.garage.petrol": "Полный бак: %s л, %s",
   "msg.garage.pump.price": "Полный бак: %s л, %s. Нажми ещё раз, чтобы купить",
   "msg.garage.pump.near": "Подъезжай к колонке поближе",
-  "msg.garage.pump.room": "Заправщику не подойти к баку: встань чуть иначе"
+  "msg.garage.pump.room": "Заправщику не подойти к баку: встань чуть иначе",
+  "item.garage.bizon": "Внедорожник «Бизон»",
+  "entity.garage.bizon": "Внедорожник «Бизон»",
+  "item.garage.bizon.tip3": "Четыре места, по земле и песку едет почти как по дороге",
+  "car.garage.bizon": "Бизон",
+  "car.garage.bizon.about": "Едет где угодно"
 }

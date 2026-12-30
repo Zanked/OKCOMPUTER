@@ -71,7 +71,7 @@ public final class CarEntity extends Entity {
     }
 
     /** Место ног этой машины. */
-    public double seatY() { return SEAT_Y; }
+    public double seatY() { return SEAT_Y + kind().lift(); }
     public double seatZ() { return SEAT_Z + kind().oz; }
 
     /** Где сидит этот пассажир: x, y, z в осях машины. */

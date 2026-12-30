@@ -156,5 +156,10 @@
   "hud.garage.petrol": "Full tank: %s L, %s",
   "msg.garage.pump.price": "Full tank: %s L, %s. Press again to buy",
   "msg.garage.pump.near": "Park closer to the pump",
-  "msg.garage.pump.room": "The attendant cannot reach the tank: park a bit differently"
+  "msg.garage.pump.room": "The attendant cannot reach the tank: park a bit differently",
+  "item.garage.bizon": "Bizon Off-roader",
+  "entity.garage.bizon": "Bizon Off-roader",
+  "item.garage.bizon.tip3": "Four seats, drives on dirt and sand almost like on a road",
+  "car.garage.bizon": "Bison",
+  "car.garage.bizon.about": "Goes anywhere"
 }

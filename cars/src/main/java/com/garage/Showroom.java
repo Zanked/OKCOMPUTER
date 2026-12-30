@@ -20,10 +20,11 @@ public final class Showroom {
             case VELO -> new int[]{14900, 4};
             case MOTO -> new int[]{149000, 20};
             case SHMEL -> new int[]{299000, 40};
+            case BIZON -> new int[]{449000, 60};
         };
     }
 
-    private static final Kind[] ORDER = {Kind.SHMEL, Kind.MOTO, Kind.VELO};
+    private static final Kind[] ORDER = {Kind.SHMEL, Kind.BIZON, Kind.MOTO, Kind.VELO};
 
     /** Что продаётся: cars — список {id, cents, emeralds, seats, kmh, bike, paint, paints, bodies}; cents и emeralds — цена перекраски. */
     public static CompoundTag catalog() {

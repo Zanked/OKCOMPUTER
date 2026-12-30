@@ -8,6 +8,9 @@ import net.minecraft.world.entity.EntityType;
 public enum Kind {
     SHMEL("shmel", "car", "far", Paint.YELLOW, new Wheels(37.8F, 39, 53, -51, 14), 2.6F, 0, new Body(1.2, 2.76, 1.7, 1.3, 0.35, 1.2), new double[]{1.0, 2.58, -2.58, 1.06, 1.3}, 1.6, 1.05,
             new double[]{-1.0, 1.2, -1.7, 1.0, 1.74, 0.85, 1.32}, new double[]{1.35, -1.9, 1.2}, new Ride(1.35, 3.25, 2.4), new double[]{0.55, 0.32, -2.85, 1}, -1.72, 56, new double[]{1.35, 1.2, 5.6, 8.6, 1.36, 0.62, 1.72, 0.62, -0.55}, 1, 1, 1.7F),
+    BIZON("bizon", "bizon", "bizon_far", Paint.YELLOW, new Wheels(41.8F, 41.8F, 52, -54, 17), 12, 0, new Body(1.33, 2.66, 2.18, 1.54, 0.96, 1.43), new double[]{1.1, 2.5, -2.46, 1.18, 1.3}, 1.5, 1.16,
+            new double[]{-1.1, 1.3, -2.45, 1.1, 2.16, 0.76, 1.46}, new double[]{1.4, -2.4, 0.95}, new Ride(1.18, 3.3, 2.5), new double[]{-0.78, 0.42, -2.72, 0}, -1.6, 60, new double[]{1.8, 1.65, 6.4, 9.4, 1.86, 0.75, 1.88, 0.78, -0.6}, 0.74F, 0.66F, 1.9F,
+            null, new Rear(-1.185, -0.4, -0.7), true),
     VELO("velo", "velo", "velo_far", Paint.MINT, new Wheels(0, 0, 18.72F, -18.72F, 10.8F), 0, 0, new Body(0.38, 1.0, 1.26, 1.2, 0, 0), new double[]{0.14, 0.86, -0.86, 0.19, 0.36}, 0.5, 0.38,
             new double[]{-0.4, 0.95, -0.66, 0.4, 1.3, 0.42, 1.17}, null, new Ride(0.40, 2.7, 1.1), new double[]{0, 0, 0, 0}, -9, 0, new double[]{1.6, 1.5, 3.8, 5.8, 1.62, 0.26, 0.9, 0.62, -1.35}, 1, 1, 0.65F,
             new Bike(true, new double[][]{{0.4, -0.402}}, 14.4F, 6, 17, new float[]{10.92F, 37.68F, 3.12F}, null, 0.55)),
@@ -108,6 +111,7 @@ public enum Kind {
             case VELO -> 0;
             case MOTO -> 15;
             case SHMEL -> 50;
+            case BIZON -> 70;
         };
     }
 
@@ -115,7 +119,10 @@ public enum Kind {
     public double range() { return this == MOTO ? 30_000 : 40_000; }
 
     /** Крышка бака в осях машины, блоки. У машины баки нарисованы с двух сторон: x меняет знак. */
-    public double[] cap() { return this == MOTO ? new double[]{0, 1.225, 0.14} : new double[]{1.187, 1.172, -2.06}; }
+    public double[] cap() { return this == MOTO ? new double[]{0, 1.225, 0.14} : this == BIZON ? new double[]{1.244, 1.138, -2.23} : new double[]{1.187, 1.172, -2.06}; }
+
+    /** Насколько сиденья выше, чем у «Шмеля», блоки. */
+    public float lift() { return this == BIZON ? oy - SHMEL.oy : 0; }
 
     public int seats() { return bike != null ? bike.seats.length : rear != null ? 4 : 2; }
     /** Верх, до которого стены мешают: на велосипеде и мотоцикле сидят выше, чем в машине. */

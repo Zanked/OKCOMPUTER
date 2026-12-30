@@ -82,7 +82,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 8", own); if (own != 12) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 13", own); if (own != 13) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()));
         });
@@ -378,14 +378,14 @@ public class ShotsMod {
                 l.set(20, new ItemStack(Items.DIAMOND, 7));
                 net.minecraft.world.ContainerHelper.saveAllItems(t, l, lv.registryAccess());
                 var e = EntityType.create(t, lv).orElse(null);
-                boolean good = e instanceof CarEntity c && c.kind() == com.garage.Kind.SHMEL && c.trunkItems().getItem(20).getCount() == 7 && Math.abs(c.litres() - 33) < 0.01 && com.garage.item.Paint.has(c.kind(), c.paint());
+                boolean good = e instanceof CarEntity c && c.kind() == (id.equals("bizon") ? com.garage.Kind.BIZON : com.garage.Kind.SHMEL) && c.trunkItems().getItem(20).getCount() == 7 && Math.abs(c.litres() - 33) < 0.01 && com.garage.item.Paint.has(c.kind(), c.paint());
                 var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(Garage.id(id));
                 var tag = new net.minecraft.nbt.CompoundTag();
                 tag.putString("id", "garage:" + id);
                 tag.putInt("count", 1);
                 var st = ItemStack.parse(lv.registryAccess(), tag).orElse(ItemStack.EMPTY);
                 LOG.info("SHOTS old {}: {} {} stack {}", id, e, it, st);
-                if (!good || st.getItem() != Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()) LOG.error("SHOTS FAILED old car {}", id);
+                if (!good || st.getItem() != Garage.CAR_ITEMS.get(id.equals("bizon") ? com.garage.Kind.BIZON : com.garage.Kind.SHMEL).get()) LOG.error("SHOTS FAILED old car {}", id);
             }
         });
         server("pump", (lv, p) -> {
@@ -437,6 +437,16 @@ public class ShotsMod {
         wait(1.5, () -> shot("moto_offer"));
         press(71);
         reel("moto_film", 1.0, 22);
+        // «Бизон»: колонка слева, потом справа
+        for (int side = 0; side < 2; side++) {
+            float turn = side * 180;
+            String n = side == 0 ? "bizon_film" : "bizon_film2";
+            server("bizon", (lv, p) -> { p.stopRiding(); clear(lv, p); lv.setDayTime(4000); car = s.car(com.garage.Kind.BIZON, -1.6, 0, turn == 0 ? 131 : 128, turn); car.litres(8); p.setGameMode(GameType.CREATIVE); p.startRiding(car, true); });
+            until("free pump", () -> !b[0].busy(), 20, () -> {});
+            wait(1.5, () -> shot(n + "_offer"));
+            press(71);
+            reel(n, 0.7, 30);
+        }
         // носом к колонке, сзади стена; другая колонка
         BlockPos[] w = {null};
         server("wall", (lv, p) -> { clear(lv, p); lv.setDayTime(4000); s.fill(-12, 0, 164, 12, 4, 164, Blocks.BRICKS); w[0] = pumpAt(lv, 3, 0, 163, net.minecraft.core.Direction.NORTH); p.setGameMode(GameType.CREATIVE); p.teleportTo(lv, s.o.getX(), s.o.getY(), s.o.getZ() + 155, 0, 0); car = s.car(0.6, 0, 158.4, 12); car.paint(14); car.litres(25); p.startRiding(car, true); });
@@ -488,9 +498,9 @@ public class ShotsMod {
     /** Доставка по кадрам: рамка, водитель, прощание. */
     private void arrivals() {
         step("hud", () -> mc.options.hideGui = true);
-        for (int k = 0; k < 4; k++) {
-            com.garage.Kind kind = new com.garage.Kind[]{com.garage.Kind.SHMEL, com.garage.Kind.VELO, com.garage.Kind.SHMEL, com.garage.Kind.MOTO}[k];
-            int road = new int[]{9, 7, 0, 0}[k];
+        for (int k = 0; k < 5; k++) {
+            com.garage.Kind kind = new com.garage.Kind[]{com.garage.Kind.SHMEL, com.garage.Kind.VELO, com.garage.Kind.SHMEL, com.garage.Kind.MOTO, com.garage.Kind.BIZON}[k];
+            int road = new int[]{9, 7, 0, 0, 9}[k];
             String n = "arr_" + kind.id + "_";
             server("arrive", (lv, p) -> {
                 clear(lv, p);
@@ -521,7 +531,7 @@ public class ShotsMod {
         }));
         wait(1, () -> { shot("salon_window"); mc.setScreen(null); });
         boolean[] ok = {false, false};
-        for (com.garage.Kind k : new com.garage.Kind[]{com.garage.Kind.SHMEL, com.garage.Kind.VELO, com.garage.Kind.MOTO}) {
+        for (com.garage.Kind k : new com.garage.Kind[]{com.garage.Kind.SHMEL, com.garage.Kind.BIZON, com.garage.Kind.VELO, com.garage.Kind.MOTO}) {
             String n = "salon_" + k.id + "_";
             server("salon", (lv, p) -> {
                 p.stopRiding();

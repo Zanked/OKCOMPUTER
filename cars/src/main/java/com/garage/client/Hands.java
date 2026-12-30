@@ -26,7 +26,7 @@ public final class Hands {
     public static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt, float low) {
         boolean left = place == 0;                                           // сзади руки лежат на коленях, как у переднего пассажира
         float seat = (float) (left ? CarEntity.SEAT_X : -CarEntity.SEAT_X);
-        Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.14F : 0.14F), 0.50F, (float) c.seatZ() + 0.30F);
+        Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.14F : 0.14F), 0.50F + c.kind().lift(), (float) c.seatZ() + 0.30F);
         int i = left ? 0 : 1;
         float r = place > 1 ? 0 : Mth.lerp(pt, c.reachO[i], c.reach[i]);
         if (r > 0 && right == left) {

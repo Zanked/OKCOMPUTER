@@ -103,7 +103,10 @@ public final class Refuel {
     private static final double[][] HOMES = {{1.0, 0.25}, {0.75, 0.85}, {0.1, 1.0}, {0.95, -0.55}, {-0.8, 0.8}, {-1.0, 0.1}, {0.1, -1.0}, {-0.9, -0.7}};
 
     /** null — к машине не подойти. */
-    public static Plan plan(Level l, BlockPos pump, float yaw, CarEntity car) { return new Search(l, pump, yaw, car).run(); }
+    public static Plan plan(Level l, BlockPos pump, float yaw, CarEntity car) {
+        Plan p = new Search(l, pump, yaw, car, true).run();
+        return p != null ? p : new Search(l, pump, yaw, car, false).run();   // людей обходим, но если они всё загородили — идём сквозь
+    }
 
     private static final class Search {
         private final Level level;
@@ -111,15 +114,17 @@ public final class Refuel {
         private final float yaw;
         private final CarEntity car;
         private final List<CarEntity> cars = new ArrayList<>();
+        private final List<Vec3> people = new ArrayList<>();
         /** Высота земли в клетке; бесконечность — не пройти, NaN — ещё не смотрели. */
         private final double[] floor = new double[N * N];
 
-        Search(Level l, BlockPos pump, float yaw, CarEntity car) {
+        Search(Level l, BlockPos pump, float yaw, CarEntity car, boolean polite) {
             level = l;
             mid = Vec3.atBottomCenterOf(pump);
             this.yaw = yaw;
             this.car = car;
             Arrays.fill(floor, Double.NaN);
+            if (polite) for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(pump).inflate(9, 3, 9), q -> !q.isPassenger() && !q.isSpectator())) people.add(e.position());
             for (CarEntity c : CarSolid.list(l)) if (c.level() == l && !c.isRemoved() && c.distanceToSqr(mid) < 16 * 16) cars.add(c);
         }
 
@@ -169,6 +174,7 @@ public final class Refuel {
                 double r = c.kind().bike == null ? 0.36 : 0.10;
                 if (Math.abs(p.x) < c.kind().body.wide() + r && Math.abs(p.z) < c.kind().body.length() + r) return 1e9;
             }
+            for (Vec3 p : people) if (Mth.square(p.x - x) + Mth.square(p.z - z) < 0.65 * 0.65) return 1e9;
             double g = Ground.height(level, x, z, mid.y + 1.05, mid.y - 1.6);
             if (g != g) return 1e9;
             for (var s : level.getBlockCollisions(null, new AABB(x - 0.26, g + 0.55, z - 0.26, x + 0.26, g + 1.8, z + 0.26))) if (!s.isEmpty()) return 1e9;

@@ -15,6 +15,7 @@ import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -31,6 +32,8 @@ final class Scene {
     private static PumpBlockEntity pump;
     private static CarEntity car;
     private static final List<Shot> SHOTS = new ArrayList<>();
+    /** Кто стоит рядом: за спиной у игрока камере делать нечего. */
+    private static final List<AABB> PEOPLE = new ArrayList<>();
     private static CameraType before;
     private static double fov = 60;
     private static boolean jump;
@@ -105,13 +108,31 @@ final class Scene {
     private static boolean clear(Vec3 a, Vec3 b) { return pump.getLevel().clip(new ClipContext(a, b, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, Minecraft.getInstance().player)).getType() == HitResult.Type.MISS; }
 
     /** Свободно ли место для камеры и видно ли оттуда точку. */
-    private static boolean sees(Vec3 cam, Vec3 what, boolean past) { return clear(cam, what) && clear(what, cam) && (!past || !CarSolid.crosses(car, cam, what)); }
+    private static boolean sees(Vec3 cam, Vec3 what, boolean past) {
+        if (!clear(cam, what) || !clear(what, cam) || past && CarSolid.crosses(car, cam, what)) return false;
+        for (AABB b : PEOPLE) if (b.contains(cam) || b.clip(cam, what).isPresent()) return false;
+        return true;
+    }
+
+    /** Насколько близко к камере пройдёт заправщик. */
+    private static double walked(Vec3 cam) {
+        double best = 9;
+        List<Vec3> p = pump.plan.path();
+        for (int i = 1; i < p.size(); i++) {
+            Vec3 a = p.get(i - 1), d = p.get(i).subtract(a);
+            double k = d.lengthSqr() < 1e-6 ? 0 : Mth.clamp(cam.subtract(a).dot(d) / d.lengthSqr(), 0, 1);
+            Vec3 q = a.add(d.scale(k));
+            best = Math.min(best, Math.hypot(cam.x - q.x, cam.z - q.z));
+        }
+        return best;
+    }
 
     private static boolean open(Vec3 cam) {
         for (int i = 0; i < 6; i++) {
             Vec3 d = new Vec3(i == 0 ? 0.22 : i == 1 ? -0.22 : 0, i == 2 ? 0.2 : i == 3 ? -0.2 : 0, i == 4 ? 0.22 : i == 5 ? -0.22 : 0);
             if (!clear(cam, cam.add(d))) return false;
         }
+        for (AABB b : PEOPLE) if (b.inflate(0.6).contains(cam)) return false;
         return CarSolid.list(pump.getLevel()).stream().noneMatch(c -> c.level() == pump.getLevel() && inside(c, cam));
     }
 
@@ -128,7 +149,7 @@ final class Scene {
             double a = i * Math.PI / 12;
             Vec3 cam = mid.add(Math.cos(a) * r, h, Math.sin(a) * r);
             if (!open(cam)) continue;
-            double s = nice.applyAsDouble(cam);
+            double s = nice.applyAsDouble(cam) - Math.max(0, 1.7 - walked(cam)) * 2;
             for (Vec3 v : see) if (!sees(cam, v, true)) s -= 5;
             if (s > top) {
                 top = s;
@@ -148,6 +169,8 @@ final class Scene {
 
     private static void plan() {
         SHOTS.clear();
+        PEOPLE.clear();
+        for (var e : pump.getLevel().players()) if (!e.isPassenger() && !e.isSpectator() && e.distanceToSqr(car) < 256) PEOPLE.add(e.getBoundingBox().inflate(0.2, 0.1, 0.2));
         PumpBlockEntity b = pump;
         int side = b.plan.side();
         List<Vec3> way = b.plan.path();
@@ -156,9 +179,9 @@ final class Scene {
         Vec3 fwd = new Vec3(-Math.sin(yaw), 0, Math.cos(yaw)), face = Vec3.directionFromRotation(0, b.yaw()), top = Vec3.atBottomCenterOf(b.getBlockPos()).add(0, 1.5, 0);
         // ---- 1. общий: машина у колонки, заправщик появляется и машет
         Vec3 see = chest.lerp(mid, 0.45);
-        Vec3 wide = around(see, new double[]{5.4, 4.4, 6.4}, new double[]{0.5, 1.2, 2.2}, List.of(chest, home.add(0, 0.4, 0), top), v -> {
+        Vec3 wide = around(see, new double[]{6.6, 5.6, 4.6, 7.6}, new double[]{0.4, 1.2, 2.4}, List.of(chest, home.add(0, 0.4, 0), top), v -> {
             Vec3 d = v.subtract(mid).multiply(1, 0, 1).normalize(), n = v.subtract(home).multiply(1, 0, 1).normalize();
-            return d.dot(fwd) * 0.9 + Math.abs(d.dot(out)) * 0.5 + n.dot(face) * 0.6 - Math.abs(v.y - see.y - 0.5) * 0.15 + (sees(v, mid.add(fwd.scale(size * 0.7)), false) ? 0.8 : 0);
+            return d.dot(fwd) * 0.9 + Math.abs(d.dot(out)) * 0.5 + n.dot(face) * 0.6 - Math.abs(v.y - see.y - 0.5) * 0.15 + (sees(v, mid.add(fwd.scale(size * 0.7)), false) ? 0.8 : 0) + Math.min(6.2, v.distanceTo(mid)) * 0.25;
         });
         add(wide, swing(wide, see, 9, 0.10), see, 0, 52, 0, Refuel.LEAVE - 2);
         // ---- 2. идёт к машине: камера низко у колеса, шланг тянется за ним
@@ -169,10 +192,10 @@ final class Scene {
         });
         add(low, swing(low, stand.add(0, 0.55, 0), -7, 0.06), stand.add(0, 1.0, 0), 0.85F, 56, Refuel.LEAVE - 2, b.come + 3);
         // ---- 3. крупно: пистолет входит в бак
-        Vec3 aim = cap.add(out.scale(0.24)).add(0, 0.02, 0), back = fwd.scale(-1), near = null;
-        for (double[] k : new double[][]{{0.80, 0.95, 0.24}, {0.95, 0.75, 0.45}, {-1.15, 0.85, 0.30}, {0.35, 1.0, 0.75}, {-0.7, 0.9, 0.75}}) {
-            Vec3 v = cap.add(back.scale(k[0])).add(out.scale(k[1])).add(0, k[2], 0);
-            if (open(v) && sees(v, aim, true)) {
+        Vec3 aim = cap.add(out.scale(0.16)).add(0, 0.05, 0), away = fwd.scale(-side), near = null;
+        for (double[] k : new double[][]{{1.30, 0.62, 0.26}, {1.05, 0.55, 0.42}, {0.85, 0.90, 0.60}, {-1.45, 0.60, 0.40}, {0.20, 0.80, 1.05}}) {
+            Vec3 v = cap.add(away.scale(k[0])).add(out.scale(k[1])).add(0, k[2], 0);
+            if (open(v) && sees(v, aim, car.kind().bike == null)) {
                 near = v;
                 break;
             }
@@ -190,17 +213,18 @@ final class Scene {
             Vec3 d = v.subtract(mid).multiply(1, 0, 1).normalize();
             return 1.4 - Math.abs(d.dot(fwd) - 0.72) * 1.3 + d.dot(out) * 0.5 - Math.abs(v.y - mid.y) * 0.1;
         });
+        float leave = Math.max(b.back + 4, b.home - 26);
         Vec3 both = mid.lerp(stand.add(0, 1.0, 0), 0.35);
-        add(hero, swing(hero, mid, 10 * side, 0.08), both, 0, 50, digits, b.back + 4);
+        add(hero, swing(hero, mid, 10 * side, 0.08), both, 0, 50, digits, leave);
         // ---- 6. уходит, вешает пистолет
-        Vec3 from = around(home.add(0, 1.2, 0), new double[]{3.4, 2.8, 4.2}, new double[]{0.1, 0.6, 1.4}, List.of(chest, half.add(0, 1.2, 0), top), v -> {
+        Vec3 from = around(home.add(0, 1.2, 0), new double[]{3.4, 2.8, 4.2}, new double[]{0.1, 0.6, 1.4}, List.of(chest, home.add(0, 0.5, 0), top), v -> {
             Vec3 d = v.subtract(home).multiply(1, 0, 1).normalize(), w = v.subtract(home.add(0, 1.2, 0)), z = wide.subtract(home);
             return d.dot(face) * 0.6 - d.dot(z.multiply(1, 0, 1).normalize()) * 0.3 - Math.abs(w.y) * 0.1;
         });
-        add(from, swing(from, home.add(0, 1.2, 0), 8, 0.05), home.add(0, 1.15, 0), 0.6F, 50, b.back + 4, b.hang + 3);
+        add(from, swing(from, home.add(0, 1.2, 0), 8, 0.05), home.add(0, 1.15, 0), 0.6F, 50, leave, b.hang + 3);
         // ---- 7. прощается
-        Vec3 bye = around(home.add(0, 1.35, 0), new double[]{2.2, 1.8, 2.7}, new double[]{0.05, 0.35}, List.of(home.add(0, 1.6, 0), home.add(0, 0.7, 0)), v -> v.subtract(home).multiply(1, 0, 1).normalize().dot(mid.subtract(home).multiply(1, 0, 1).normalize()) + v.subtract(home).multiply(1, 0, 1).normalize().dot(face) * 0.4);
-        add(bye, bye.lerp(home.add(0, 1.35, 0), 0.10), home.add(0, 1.22, 0), 0, 50, b.hang + 3, 1e6F);
+        Vec3 bye = around(home.add(0, 1.35, 0), new double[]{2.9, 2.4, 3.5, 1.9}, new double[]{0.0, 0.3}, List.of(home.add(0, 1.6, 0), home.add(0, 0.7, 0)), v -> v.subtract(home).multiply(1, 0, 1).normalize().dot(mid.subtract(home).multiply(1, 0, 1).normalize()) + v.subtract(home).multiply(1, 0, 1).normalize().dot(face) * 0.4);
+        add(bye, bye.lerp(home.add(0, 1.35, 0), 0.10), home.add(0, 1.28, 0), 0, 48, b.hang + 3, 1e6F);
     }
 
     /** Где камера сейчас; null — сценки нет. */

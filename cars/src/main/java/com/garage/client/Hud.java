@@ -44,7 +44,7 @@ final class Hud {
         boolean usd = ClientHooks.dollars();
         float n = c.kind().tank() - c.litres();
         String key = name(ClientSetup.FUEL), s = Ui.tr("hud.garage.petrol", com.garage.block.PumpBlockEntity.number(n), com.garage.block.PumpBlockEntity.money(com.garage.block.Refuel.price(n, usd), usd).getString());
-        int kw = Math.max(13, Ui.font().width(key) + 6), full = kw + Ui.font().width(s) + 11, x = (w - full) / 2, y = h - 92;
+        int kw = Math.max(13, Ui.font().width(key) + 6), full = kw + Ui.font().width(s) + 11, x = (w - full) / 2, y = 34;
         g.fill(x, y, x + full, y + 14, PLATE);
         g.fill(x, y, x + kw, y + 14, 0xFFFFB648);
         g.drawString(Ui.font(), key, x + (kw - Ui.font().width(key) + 1) / 2, y + 3, 0xFF2A1A08, false);

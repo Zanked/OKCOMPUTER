@@ -153,8 +153,8 @@
   "msg.garage.pump.petrol": "Petrol",
   "key.garage.fuel": "Fill up at a pump",
   "hud.garage.skip": "skip",
-  "hud.garage.petrol": "Full tank: %s L for %s",
-  "msg.garage.pump.price": "Full tank: %s L for %s. Press again to buy",
+  "hud.garage.petrol": "Full tank: %s L, %s",
+  "msg.garage.pump.price": "Full tank: %s L, %s. Press again to buy",
   "msg.garage.pump.near": "Park closer to the pump",
   "msg.garage.pump.room": "The attendant cannot reach the tank: park a bit differently"
 }

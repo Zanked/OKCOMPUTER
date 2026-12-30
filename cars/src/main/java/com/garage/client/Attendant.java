@@ -152,11 +152,12 @@ final class Attendant {
             // ---- здоровается и прощается
             float hi = ease(Refuel.WAVE + 1, Refuel.WAVE + 6, t) * (1 - ease(Refuel.TAKE - 14, Refuel.TAKE - 8, t)), bye = ease(b.bye + 1, b.bye + 6, t) * (1 - ease(b.go - 4, b.go + 3, t)), up = Math.max(hi * 0.9F, bye);
             if (up > 0) {
-                ModelPart a = m.rightArm;
+                boolean left = pumpOnRight(b, s);                             // машет той рукой, что дальше от колонки
+                ModelPart a = left ? m.leftArm : m.rightArm;
                 a.xRot = Mth.lerp(up, a.xRot, 0);
                 a.yRot = Mth.lerp(up, a.yRot, 0);
-                a.zRot = Mth.lerp(up, a.zRot, 2.62F + Mth.sin(t * 0.55F) * 0.28F);
-                m.head.zRot = up * 0.09F;
+                a.zRot = Mth.lerp(up, a.zRot, (left ? -1 : 1) * (2.62F + Mth.sin(t * 0.55F) * 0.28F));
+                m.head.zRot = up * (left ? -0.09F : 0.09F);
             }
             pose.pushPose();
             pose.translate(0, out * out * 0.35F, 0);
@@ -168,6 +169,11 @@ final class Attendant {
         }
         Arrival.sparks(pose.last().pose(), buf, in > 0 ? 1 - in : out);
         pose.popPose();
+    }
+
+    private static boolean pumpOnRight(PumpBlockEntity b, Spot s) {
+        Vec3 d = Vec3.atBottomCenterOf(b.getBlockPos()).subtract(s.at);
+        return d.x * -s.face.z + d.z * s.face.x > 0;
     }
 
     /** Дотянуться рукой до точки (от ног). */

@@ -57,15 +57,17 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
         Grip rest = new Grip(own(yaw, 15.4F, 39.8F, 0), new Vector3f(0, 1, 0), turned(yaw, -1, 0, 0)), g = rest;
         CarEntity c = busy && b.getLevel().getEntity(b.car) instanceof CarEntity e ? e : null;
         float time = b.time(pt);
+        double way = 0;
         if (c != null && time < b.end) {
             BlockPos o = b.getBlockPos();
             Attendant.Spot s = Attendant.spot(b, c, time);
             Vector3f in = Refuel.into(c, b.plan.side()).toVector3f();
-            Grip hand = new Grip(Attendant.tip(s, o), Attendant.into(s), new Vector3f(0, 1, 0)), tank = new Grip(Attendant.from(o, Refuel.cap(c, b.plan.side())).add(new Vector3f(in).mul(0.11F)), in, new Vector3f(0, 1, 0));
+            Grip hand = new Grip(Attendant.tip(s, o), Attendant.into(s), new Vector3f(0, 1, 0)), tank = new Grip(Attendant.from(o, Refuel.cap(c, b.plan.side())).add(new Vector3f(in).mul(0.035F)), in, new Vector3f(0, 1, 0));
             g = mix(rest, hand, Attendant.ease(Refuel.TAKE, Refuel.TAKE + FLY, time));
             g = mix(g, tank, Attendant.ease(b.plug - FLY, b.plug, time));
             g = mix(g, hand, Attendant.ease(b.out, b.out + FLY, time));
             g = mix(g, rest, Attendant.ease(b.hang - FLY, b.hang, time));
+            way = s.way();
             Attendant.draw(b, c, time, pose, buf, g.tip, g.into);
         }
         Vector3f z = new Vector3f(g.into).negate(), x = new Vector3f(g.up).cross(z);
@@ -80,7 +82,7 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
         pose.mulPose(q);
         Mesh.draw(m.part("nozzle"), pose.last(), vc, at, OV, paint, false, true);
         pose.popPose();
-        hose(b, m, yaw, g, z, y, pose.last().pose(), vc, light, at);
+        hose(b, m, yaw, g, z, y, pose.last().pose(), vc, light, at, way);
     }
 
     /** Точка колонки (в 1/32) от угла блока. */
@@ -96,7 +98,7 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
 
     // ---------------------------------------------------------------- шланг
     /** Кривая от выхода из колонки к рукоятке: чем ближе пистолет, тем ниже она провисает, но не под землю. */
-    private static void hose(PumpBlockEntity b, Mesh mesh, float yaw, Grip g, Vector3f back, Vector3f top, Matrix4f m, VertexConsumer vc, int l0, int l1) {
+    private static void hose(PumpBlockEntity b, Mesh mesh, float yaw, Grip g, Vector3f back, Vector3f top, Matrix4f m, VertexConsumer vc, int l0, int l1, double way) {
         Vector3f p0 = own(yaw, 12, 29.6F, -5), p3 = new Vector3f(g.tip).add(new Vector3f(back).mul(13.4F * U)).add(new Vector3f(top).mul(2.6F * U)), out = turned(yaw, 1, 0, 0);
         float d = p0.distance(p3), sag = Mth.clamp(1.15F - d * 0.10F, 0.25F, 1.1F), hung = 1 - Attendant.ease(0.45F, 1.3F, d), pull = Math.min(0.5F, 0.12F + d * 0.25F);
         Vector3f p1 = new Vector3f(p0).add(new Vector3f(out).mul(pull)).add(0, -sag * 0.9F, 0), p2 = new Vector3f(p3).add(new Vector3f(back).mul(pull * 0.8F)).add(0, -sag * 0.75F, 0);
@@ -104,13 +106,21 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
             p1.lerp(new Vector3f(p0).add(new Vector3f(out).mul(0.06F)).add(0, -0.855F, 0), hung);
             p2.lerp(new Vector3f(p3).add(new Vector3f(out).mul(0.2F)).add(0, -0.76F, 0), hung);
         }
+        float far = way < 0.9 ? 0 : Attendant.ease(0.9F, 2.4F, (float) way);      // ушёл от колонки — шланг лежит на земле там, где он прошёл
+        Vector3f[] line = far > 0 ? floor(b, p0, p3, out, way) : null;
+        int n = far > 0 ? 30 : LINKS;
+        Vector3f[] all = new Vector3f[n + 1];
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n, s = 1 - t;
+            all[i] = new Vector3f(p0).mul(s * s * s).add(new Vector3f(p1).mul(3 * s * s * t)).add(new Vector3f(p2).mul(3 * s * t * t)).add(new Vector3f(p3).mul(t * t * t));
+            if (line != null) all[i].lerp(line[i], far);
+            if (far < 1) all[i].y = Math.max(all[i].y, 0.035F * (1 - far) - 9 * far);
+        }
         float[] uv = mesh.white();
         Vector3f was = null, ax = new Vector3f(), ay = new Vector3f(), pa = new Vector3f(), pb = new Vector3f();
-        for (int i = 0; i <= LINKS; i++) {
-            float t = i / (float) LINKS, s = 1 - t;
-            Vector3f p = new Vector3f(p0).mul(s * s * s).add(new Vector3f(p1).mul(3 * s * s * t)).add(new Vector3f(p2).mul(3 * s * t * t)).add(new Vector3f(p3).mul(t * t * t));
-            p.y = Math.max(p.y, 0.035F);
-            Vector3f dir = new Vector3f(p0).mul(-s * s).add(new Vector3f(p1).mul(s * s - 2 * s * t)).add(new Vector3f(p2).mul(2 * s * t - t * t)).add(new Vector3f(p3).mul(t * t));
+        for (int i = 0; i <= n; i++) {
+            float t = i / (float) n;
+            Vector3f p = all[i], dir = new Vector3f(all[Math.min(n, i + 1)]).sub(all[Math.max(0, i - 1)]);
             if (dir.lengthSquared() < 1e-8F) dir.set(0, 1, 0);
             dir.normalize();
             Vector3f x = i == 0 ? new Vector3f(dir).cross(Math.abs(dir.y) > 0.9F ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0)) : new Vector3f(ax).sub(new Vector3f(dir).mul(ax.dot(dir)));
@@ -131,6 +141,43 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
             ax = x;
             ay = y;
         }
+    }
+
+    /** Шланг по дороге заправщика: спускается с колонки, лежит на земле, поднимается к руке. Углы сглажены. */
+    private static Vector3f[] floor(PumpBlockEntity b, Vector3f p0, Vector3f p3, Vector3f out, double way) {
+        BlockPos o = b.getBlockPos();
+        java.util.List<Vector3f> l = new java.util.ArrayList<>();
+        l.add(p0);
+        l.add(new Vector3f(p0).add(new Vector3f(out).mul(0.30F)).add(0, -0.45F, 0));
+        l.add(new Vector3f(p0.x + out.x * 0.38F, 0.04F, p0.z + out.z * 0.38F));
+        double left = way - 0.75, gone = 0;
+        var path = b.plan.path();
+        for (int i = 1; i < path.size() && gone < left; i++) {
+            double d = path.get(i).distanceTo(path.get(i - 1));
+            Vec3 q = gone + d <= left ? path.get(i) : path.get(i - 1).lerp(path.get(i), (left - gone) / d);
+            l.add(Attendant.from(o, q).add(0, 0.04F, 0));
+            gone += d;
+        }
+        Vector3f last = l.get(l.size() - 1), low = new Vector3f(p3.x, last.y, p3.z).lerp(last, 0.35F);
+        l.add(low);
+        l.add(new Vector3f(p3).lerp(low, 0.25F).add(0, -0.18F, 0));
+        l.add(p3);
+        float[] at = new float[l.size()];
+        for (int i = 1; i < at.length; i++) at[i] = at[i - 1] + l.get(i).distance(l.get(i - 1));
+        float full = at[at.length - 1];
+        Vector3f[] r = new Vector3f[31];
+        for (int i = 0; i <= 30; i++) {
+            float s = full * i / 30, w = Math.min(0.42F, Math.min(s, full - s));
+            Vector3f sum = new Vector3f();
+            for (int k = -3; k <= 3; k++) {
+                float q = Mth.clamp(s + w * k / 3, 0, full);
+                int j = 1;
+                while (j < at.length - 1 && at[j] < q) j++;
+                sum.add(new Vector3f(l.get(j - 1)).lerp(l.get(j), at[j] - at[j - 1] < 1e-5F ? 0 : (q - at[j - 1]) / (at[j] - at[j - 1])));
+            }
+            r[i] = sum.div(7);
+        }
+        return r;
     }
 
     // ---------------------------------------------------------------- экран

@@ -153,8 +153,8 @@
   "msg.garage.pump.petrol": "Бензин",
   "key.garage.fuel": "Заправиться у колонки",
   "hud.garage.skip": "пропустить",
-  "hud.garage.petrol": "Полный бак: %s л за %s",
-  "msg.garage.pump.price": "Полный бак: %s л за %s. Нажми ещё раз, чтобы купить",
+  "hud.garage.petrol": "Полный бак: %s л, %s",
+  "msg.garage.pump.price": "Полный бак: %s л, %s. Нажми ещё раз, чтобы купить",
   "msg.garage.pump.near": "Подъезжай к колонке поближе",
   "msg.garage.pump.room": "Заправщику не подойти к баку: встань чуть иначе"
 }

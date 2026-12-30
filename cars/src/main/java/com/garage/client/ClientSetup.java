@@ -136,7 +136,7 @@ public final class ClientSetup {
         }
 
         /** На двух колёсах не видно прицела — рамка вокруг блока под колёсами тоже лишняя. */
-        @SubscribeEvent public static void outline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) { if (car() != null && car().kind().bike != null) e.setCanceled(true); }
+        @SubscribeEvent public static void outline(net.neoforged.neoforge.client.event.RenderHighlightEvent.Block e) { if (Scene.on() || car() != null && car().kind().bike != null) e.setCanceled(true); }
         /** Прицел в машине ни к чему. */
         @SubscribeEvent
         public static void layer(RenderGuiLayerEvent.Pre e) {

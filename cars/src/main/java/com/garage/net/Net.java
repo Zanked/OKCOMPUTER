@@ -170,7 +170,7 @@ public final class Net {
                 car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.TAP.get(), SoundSource.NEUTRAL, 0.5F, 0.8F);
             }
             case CRASH -> car.level().playSound(p, car.getX(), car.getY() + 0.7, car.getZ(), Garage.CRASH.get(), SoundSource.NEUTRAL, Math.max(0, Math.min(100, v.arg)) / 100F, 1F);
-            default -> { if (car.kind().bike == null) car.radio().key(p, v); }
+            default -> { if (car.kind().bike == null && car.place(p) < 2) car.radio().key(p, v); }
         }
     }
 

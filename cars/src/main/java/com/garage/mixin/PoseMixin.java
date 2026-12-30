@@ -41,8 +41,8 @@ public abstract class PoseMixin<T extends LivingEntity> {
             return;
         }
         rightLeg.yScale = leftLeg.yScale = 1;
-        Hands.pose(c, c.left(e), true, rightArm, pt);
-        Hands.pose(c, c.left(e), false, leftArm, pt);
+        Hands.pose(c, c.place(e), true, rightArm, pt);
+        Hands.pose(c, c.place(e), false, leftArm, pt);
         rightLeg.xRot = leftLeg.xRot = -1.42F;
         rightLeg.yRot = 0.10F;
         leftLeg.yRot = -0.10F;

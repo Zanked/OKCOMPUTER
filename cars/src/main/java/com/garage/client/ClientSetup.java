@@ -43,8 +43,8 @@ public final class ClientSetup {
         return mc.player != null && mc.player.getVehicle() instanceof CarEntity c ? c : null;
     }
 
-    /** На велосипеде и мотоцикле радио нет. */
-    static boolean radio(CarEntity c) { return c != null && c.kind().bike == null; }
+    /** На велосипеде и мотоцикле радио нет, а с задних мест до магнитолы не дотянуться. */
+    static boolean radio(CarEntity c) { return c != null && c.kind().bike == null && (Minecraft.getInstance().player == null || c.place(Minecraft.getInstance().player) < 2); }
 
     static void send(CarEntity c, int what, int arg, String s) { PacketDistributor.sendToServer(new Net.Key(c.getId(), what, arg, s)); }
 
@@ -97,7 +97,7 @@ public final class ClientSetup {
             while (PREV.consumeClick()) if (radio(c)) Dash.next(c, true);
             while (LOUDER.consumeClick()) if (radio(c)) Dash.turnVolume(c, 5);
             while (QUIETER.consumeClick()) if (radio(c)) Dash.turnVolume(c, -5);
-            Dash.tick(radio(c) ? c : null);
+            Dash.tick(c != null && c.kind().bike == null ? c : null);
             Deck.sweep();
             Songs.tick();
             Hud.tick(c);

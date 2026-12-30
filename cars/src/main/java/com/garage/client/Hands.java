@@ -17,14 +17,15 @@ public final class Hands {
     static final float SCALE = 0.9375F * 0.92F;
     private static final float U = 1 / 32F, RIM = 6.2F * U;
 
-    public static void pose(CarEntity c, boolean left, boolean right, ModelPart arm, float pt) { pose(c, left, right, arm, pt, 0); }
+    public static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt) { pose(c, place, right, arm, pt, 0); }
 
     /** Поставить руку. pt — доля такта, low — камера у магнитолы: рука поднимается к кнопке снизу и не закрывает экран. */
-    static void pose(CarEntity c, boolean left, boolean right, ModelPart arm, float pt, float low) {
+    static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt, float low) {
+        boolean left = place == 0;                                           // сзади руки лежат на коленях, как у переднего пассажира
         float seat = (float) (left ? CarEntity.SEAT_X : -CarEntity.SEAT_X);
         Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.2F : 0.2F), 0.47F + c.kind().oy, 0.10F + c.kind().oz);
         int i = left ? 0 : 1;
-        float r = Mth.lerp(pt, c.reachO[i], c.reach[i]);
+        float r = place > 1 ? 0 : Mth.lerp(pt, c.reachO[i], c.reach[i]);
         if (r > 0 && right == left) {
             r = r * r * (3 - 2 * r);
             to.lerp(Dash.spot(c.kind(), c.spot[i]), r);

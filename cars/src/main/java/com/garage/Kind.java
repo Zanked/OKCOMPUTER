@@ -17,7 +17,13 @@ public enum Kind {
             new Bike(true, new double[][]{{0.225, -0.335}}, 14.4F, 6, 17, new float[]{9.1F, 31.4F, 2.6F}, null, 0.55)),
     MOTO("moto", "moto", "moto_far", Paint.RED, new Wheels(0, 0, 20, -19, 9.8F), 0, 0, new Body(0.38, 1.0, 1.25, 1.1, 0, 0), new double[]{0.16, 0.88, -0.88, 0.2, 0.35}, 0.5, 0.4,
             new double[]{-0.4, 0.8, -0.85, 0.4, 1.2, 0.5, 1.0}, null, new Ride(1.50, 2.9, 1.15), new double[]{0.19, 0.21, -0.92, 1}, -9, 0, new double[]{1.55, 1.45, 4.2, 6.6, 1.5, 0.32, 0.95, 0.55, -1.35}, 1, 1.35F, 0.7F,
-            new Bike(false, new double[][]{{0.145, -0.23}, {0.173, -0.69}}, 14.4F, 4, 27, new float[]{10, 33.8F, 6.2F}, new float[][]{{7.6F, 9.4F, 1.2F}, {7.6F, 9.6F, -11}}, 1.15));
+            new Bike(false, new double[][]{{0.145, -0.23}, {0.173, -0.69}}, 14.4F, 4, 27, new float[]{10, 33.8F, 6.2F}, new float[][]{{7.6F, 9.4F, 1.2F}, {7.6F, 9.6F, -11}}, 1.15)),
+    BARON("baron", "baron", "baron_far", Paint.WHITE, new Wheels(40.4F, 40.4F, 61, -56, 13.4F), 6, 0, new Body(1.29, 2.74, 1.93, 1.28, 0.5, 1.02), new double[]{1.05, 2.56, -2.46, 1.13, 1.3}, 1.55, 1.12,
+            new double[]{-0.92, 1.2, -1.75, 0.92, 1.93, 0.65, 1.3}, new double[]{1.35, -1.75, 0.95}, new Ride(1.12, 3.8, 2.5), new double[]{0.44, 0.22, -2.75, 0}, -1.5, 50, new double[]{1.5, 1.35, 6.3, 9.3, 1.62, 0.8, 1.84, 0.62, -0.6}, 0.80F, 0.72F, 1.9F,
+            null, new Rear(-1.185, -0.5, -0.98), false),
+    BIZON("bizon", "bizon", "bizon_far", Paint.YELLOW, new Wheels(41.8F, 41.8F, 49, -51, 17), 12, 0, new Body(1.32, 2.6, 2.24, 1.5, 0.89, 1.36), new double[]{1.08, 2.4, -2.36, 1.16, 1.25}, 1.45, 1.16,
+            new double[]{-1.12, 1.3, -2.36, 1.12, 2.24, 0.68, 1.46}, new double[]{1.4, -2.3, 0.95}, new Ride(1.18, 3.4, 2.45), new double[]{-0.75, 0.39, -2.55, 0}, -1.55, 60, new double[]{1.8, 1.65, 6.4, 9.4, 1.86, 0.75, 1.88, 0.78, -0.6}, 0.74F, 0.66F, 1.9F,
+            null, new Rear(-1.185, -0.5, -0.98), true);
 
     /** Середины колёс и радиус. */
     public record Wheels(float front, float rear, float zf, float zr, float r) {
@@ -37,6 +43,9 @@ public enum Kind {
      * ручка руля и подножки (1/32 блока от земли), сила разгона.
      */
     public record Bike(boolean pedals, double[][] seats, float tilt, float park, float lean, float[] grip, float[][] pegs, double pull) {}
+
+    /** Задний ряд: где сидят, откуда начинается задняя дверь и её середина. */
+    public record Rear(double seat, double from, double middle) {}
 
     public final String id, mesh, far;
     /** Краска новой машины. */
@@ -63,12 +72,20 @@ public enum Kind {
     public final float engine, horn, shadow;
     /** null — машина на четырёх колёсах. */
     @org.jetbrains.annotations.Nullable public final Bike bike;
+    /** null — задних мест нет. */
+    @org.jetbrains.annotations.Nullable public final Rear rear;
+    /** Внедорожник: земля, песок и снег его не замедляют. */
+    public final boolean rough;
 
     Kind(String id, String mesh, String far, int paint, Wheels wheels, float oy, float oz, Body body, double[] e, double step, double round, double[] top, double[] dry, Ride ride, double[] pipe, double trunkFrom, float trunkOpen, double[] cams, float engine, float horn, float shadow) {
         this(id, mesh, far, paint, wheels, oy, oz, body, e, step, round, top, dry, ride, pipe, trunkFrom, trunkOpen, cams, engine, horn, shadow, null);
     }
 
     Kind(String id, String mesh, String far, int paint, Wheels wheels, float oy, float oz, Body body, double[] e, double step, double round, double[] top, double[] dry, Ride ride, double[] pipe, double trunkFrom, float trunkOpen, double[] cams, float engine, float horn, float shadow, Bike bike) {
+        this(id, mesh, far, paint, wheels, oy, oz, body, e, step, round, top, dry, ride, pipe, trunkFrom, trunkOpen, cams, engine, horn, shadow, bike, null, false);
+    }
+
+    Kind(String id, String mesh, String far, int paint, Wheels wheels, float oy, float oz, Body body, double[] e, double step, double round, double[] top, double[] dry, Ride ride, double[] pipe, double trunkFrom, float trunkOpen, double[] cams, float engine, float horn, float shadow, Bike bike, Rear rear, boolean rough) {
         this.id = id;
         this.mesh = mesh;
         this.far = far;
@@ -91,9 +108,11 @@ public enum Kind {
         this.horn = horn;
         this.shadow = shadow;
         this.bike = bike;
+        this.rear = rear;
+        this.rough = rough;
     }
 
-    public int seats() { return bike == null ? 2 : bike.seats.length; }
+    public int seats() { return bike != null ? bike.seats.length : rear != null ? 4 : 2; }
     /** Верх, до которого стены мешают: на велосипеде и мотоцикле сидят выше, чем в машине. */
     public double tall() { return bike == null ? 1.5 : 1.88; }
     /** Насколько колёса разнесены вбок от середины. */

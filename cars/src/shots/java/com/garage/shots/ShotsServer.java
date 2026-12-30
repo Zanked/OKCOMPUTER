@@ -45,6 +45,21 @@ public class ShotsServer {
                     p.teleportTo(p.serverLevel(), s.o.getX() + 5.2, s.o.getY(), s.o.getZ() + (m ? 9.8 : 10.4), 90, 25);
                 }
             }
+            // потом внедорожник: Барсик садится сзади
+            if (stage == 2 && car.getPassengers().size() == 2) {
+                stage = 3;
+                wait = 0;
+            }
+            if (stage == 3 && car.getPassengers().size() < 2 && ++wait > 120) {
+                stage = 4;
+                car.ejectPassengers();
+                car.discard();
+                car = s.car(com.garage.Kind.BIZON, 3, 0, 10, 0);
+                for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
+                    p.stopRiding();
+                    p.teleportTo(p.serverLevel(), s.o.getX() + 5.5, s.o.getY(), s.o.getZ() + (p.getGameProfile().getName().equals("Murzik") ? 10.0 : 9.0), 90, 25);
+                }
+            }
         });
     }
 }

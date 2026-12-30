@@ -46,9 +46,9 @@ final class Drive {
         double max = c.kind().ride.max(), grip = 0.42, pull = bike == null ? 1 : bike.pull(), rear0 = bike == null ? BACK : pedals ? 0.08 : 0.12;
         if (road.is(BlockTags.ICE)) grip = 0.035;
         else if (road.is(BlockTags.SAND) || road.is(BlockTags.SNOW)) {
-            max *= bike == null ? 0.55 : 0.7;
+            max *= c.kind().rough ? 0.95 : bike == null ? 0.55 : 0.7;
             grip = 0.26;
-        } else if (road.is(BlockTags.DIRT)) max *= bike == null ? 0.72 : pedals ? 1 : 0.88;
+        } else if (road.is(BlockTags.DIRT)) max *= c.kind().rough ? 1 : bike == null ? 0.72 : pedals ? 1 : 0.88;
         boolean wet = l.getFluidState(BlockPos.containing(c.getX(), c.getY() + 0.7, c.getZ())).is(FluidTags.WATER) || c.isInLava();
         if (wet) max *= 0.12;
         boolean air = c.fall < -0.09;

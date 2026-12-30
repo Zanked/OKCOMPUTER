@@ -63,14 +63,15 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             pose.popPose();
             return;
         }
-        if (far > 40 * 40) {
+        boolean big = kind.rear != null;                                     // в больших машинах граней больше: упрощаем раньше
+        if (far > (big ? 34 * 34 : 40 * 40)) {
             draw(Mesh.get(kind.far).part("body"), pose, vc, light, light, false, true, far < 64 * 64);
             lamps(m, pose, vc, lights, brake);
             pose.popPose();
             return;
         }
         float v = e.speed(), turn = Mth.lerp(pt, e.steerO, e.steer), spin = Mth.lerp(pt, e.spinO, e.spin);
-        boolean near = far < 26 * 26, room = kind.open() || far < 34 * 34;
+        boolean near = far < (big ? 22 * 22 : 26 * 26), room = kind.open() || far < (big ? 28 * 28 : 34 * 34);
         // ---- колёса
         Mesh.Part wheel = m.part("wheel");
         for (int side = -1; side <= 1; side += 2) for (int f = 0; f < 2; f++) {
@@ -90,6 +91,11 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         float l = ease(Mth.lerp(pt, e.doorLO, e.doorL)), r = ease(Mth.lerp(pt, e.doorRO, e.doorR)), t = ease(Mth.lerp(pt, e.trunkO, e.trunk));
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, vc, light, in, false);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, vc, light, in, false);
+        float bl = big ? ease(Mth.lerp(pt, e.doorLBO, e.doorLB)) : 0, br = big ? ease(Mth.lerp(pt, e.doorRBO, e.doorRB)) : 0;
+        if (big) {
+            hinged(m.part("doorLB"), Axis.YP, -62 * bl, pose, vc, light, in, false);
+            hinged(m.part("doorRB"), Axis.YP, 62 * br, pose, vc, light, in, false);
+        }
         hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, vc, light, in, false);
         // ---- руль и приборы
         if (room) {
@@ -124,6 +130,10 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         draw(m.part("body"), pose, glass, light, light, true, true, true);
         hinged(m.part("doorL"), Axis.YP, -62 * l, pose, glass, light, light, true);
         hinged(m.part("doorR"), Axis.YP, 62 * r, pose, glass, light, light, true);
+        if (big) {
+            hinged(m.part("doorLB"), Axis.YP, -62 * bl, pose, glass, light, light, true);
+            hinged(m.part("doorRB"), Axis.YP, 62 * br, pose, glass, light, light, true);
+        }
         hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, glass, light, light, true);
         pose.popPose();
     }
@@ -219,7 +229,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             ModelPart arm = i == 0 ? m.rightArm : m.leftArm, sleeve = i == 0 ? m.rightSleeve : m.leftSleeve;
             boolean was = arm.visible, had = sleeve.visible;
             if (e.kind().bike != null) Hands.arm(e, left, i == 0, arm, pt);
-            else Hands.pose(e, left, i == 0, arm, pt, Cam.near());
+            else Hands.pose(e, e.place(p), i == 0, arm, pt, Cam.near());
             sleeve.copyFrom(arm);
             arm.visible = true;
             sleeve.visible = p.isModelPartShown(i == 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);

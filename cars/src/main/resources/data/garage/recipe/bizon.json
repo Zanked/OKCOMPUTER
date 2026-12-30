@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SYS",
+    "IRI",
+    "BPB"
+  ],
+  "key": {
+    "Y": {
+      "tag": "c:dyes/yellow"
+    },
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "R": {
+      "tag": "c:storage_blocks/redstone"
+    },
+    "B": {
+      "item": "minecraft:black_concrete"
+    },
+    "P": {
+      "item": "minecraft:piston"
+    },
+    "S": {
+      "tag": "c:storage_blocks/iron"
+    }
+  },
+  "result": {
+    "id": "garage:bizon",
+    "count": 1
+  }
+}

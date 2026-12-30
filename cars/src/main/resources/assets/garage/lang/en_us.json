@@ -118,5 +118,13 @@
   "hud.garage.bike.cam3": "From the handlebar",
   "subtitle.garage.bell": "Bicycle bell",
   "subtitle.garage.moto": "Motorcycle rumbles",
-  "subtitle.garage.moto_start": "Motorcycle starts"
+  "subtitle.garage.moto_start": "Motorcycle starts",
+  "item.garage.baron": "Baron Classic",
+  "entity.garage.baron": "Baron Classic",
+  "item.garage.bizon": "Bizon Off-roader",
+  "entity.garage.bizon": "Bizon Off-roader",
+  "item.garage.baron.tip3": "Four seats: use a rear door to sit in the back",
+  "item.garage.baron.tip4": "Repaint with white, black, red or lime dye",
+  "item.garage.bizon.tip3": "Four seats, drives on dirt and sand almost like on a road",
+  "item.garage.bizon.tip4": "Repaint with yellow, red, light blue or black dye"
 }

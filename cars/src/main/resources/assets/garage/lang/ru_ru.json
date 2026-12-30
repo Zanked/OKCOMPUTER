@@ -118,5 +118,13 @@
   "hud.garage.bike.cam3": "С руля",
   "subtitle.garage.bell": "Велосипедный звонок",
   "subtitle.garage.moto": "Мотоцикл тарахтит",
-  "subtitle.garage.moto_start": "Мотоцикл заводится"
+  "subtitle.garage.moto_start": "Мотоцикл заводится",
+  "item.garage.baron": "Ретро «Барон»",
+  "entity.garage.baron": "Ретро «Барон»",
+  "item.garage.bizon": "Внедорожник «Бизон»",
+  "entity.garage.bizon": "Внедорожник «Бизон»",
+  "item.garage.baron.tip3": "Четыре места: чтобы сесть сзади, нажми на заднюю дверь",
+  "item.garage.baron.tip4": "Перекрась красителем: белым, чёрным, красным или лаймовым",
+  "item.garage.bizon.tip3": "Четыре места, по земле и песку едет почти как по дороге",
+  "item.garage.bizon.tip4": "Перекрась красителем: жёлтым, красным, голубым или чёрным"
 }

@@ -79,7 +79,7 @@ public final class ClientHooks {
     /** Чья рука тянется к магнитоле: свою двигаем сразу, не дожидаясь сервера. */
     public static boolean mine(CarEntity c, boolean left) {
         LocalPlayer p = Minecraft.getInstance().player;
-        return p != null && p.getVehicle() == c && c.left(p) == left;
+        return p != null && p.getVehicle() == c && c.place(p) == (left ? 0 : 1);
     }
 
     public static void give(Net.Give g) { Songs.give(g.key()); }

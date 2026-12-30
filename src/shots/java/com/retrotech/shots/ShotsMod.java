@@ -2109,7 +2109,7 @@ public class ShotsMod {
         step("open", () -> os().openId("cars"));
         wait(1.5, () -> jerks("showroom opens"));
         look("cars_pc", 0.5);
-        String[] ids = {"vishenka", "shmel", "flamingo", "bizon", "baron", "moto", "velo"};
+        String[] ids = {"shmel", "moto", "velo"};
         for (int i = 1; i < ids.length; i++) {
             int k = i;
             step("row", () -> {
@@ -2122,10 +2122,10 @@ public class ShotsMod {
                     LOG.error("SHOTS cars row", e);
                 }
             });
-            if (i == 3) for (int j = 0; j < 6; j++) wait(0.05, () -> shot("cars_slide"));
+            if (i == 1) for (int j = 0; j < 6; j++) wait(0.05, () -> shot("cars_slide"));
             look("cars_pc_" + ids[i], 1);
         }
-        step("baron", () -> window(40, 44 + 4 * 30 + 10));
+        step("shmel", () -> window(40, 44 + 10));
         wait(0.6, () -> window(126 + 20 * 2 + 5, 36 + (262 - 117) + 25 + 6));
         look("cars_pc_red", 0.8);
         step("paint tab", () -> window(90, 31));
@@ -2134,9 +2134,9 @@ public class ShotsMod {
         step("dark", () -> OsConfig.APPEARANCE.set(1));
         look("cars_pc_dark", 1);
         step("light", () -> OsConfig.APPEARANCE.set(0));
-        step("baron", () -> window(40, 44 + 4 * 30 + 10));
+        step("shmel", () -> window(40, 44 + 10));
         wait(0.6, () -> window(420 - 60, 262 - 16));
-        bring("cars_baron", "baron", 0.5, 499000);
+        bring("cars_shmel", "shmel", 0.5, 299000);
         // телефон
         openPhone();
         step("install", () -> {
@@ -2154,7 +2154,7 @@ public class ShotsMod {
         look("cars_phone", 1.4);
         step("scroll", () -> quiet(field(phone(), "app"), "scroll", -8.0));
         look("cars_phone_end", 0.8);
-        step("velo", () -> tap(60, 150));
+        step("velo", () -> tap(60, 111));
         look("cars_phone_velo", 1);
         step("colour", () -> tap(8 + 17 + 6, 26 + 58 + 5 + 23 + 6));
         look("cars_phone_velo2", 0.6);
@@ -2202,14 +2202,13 @@ public class ShotsMod {
             lv.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             lv.setBlock(at, b, 3);
             lv.setBlock(at.above(), b.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
-            var car = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("garage:vishenka")).create(lv);
+            var car = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("garage:shmel")).create(lv);
             car.getClass().getMethod("place", double.class, double.class, double.class, float.class).invoke(car, at.getX() + 0.5, (double) at.getY(), at.getZ() + 4.0, 0F);
             car.getClass().getMethod("litres", double.class).invoke(car, 20.0);
             lv.addFreshEntity(car);
             q[0] = car;
             q[1] = lv.getBlockEntity(at);
-            lv.getBlockState(at).useWithoutItem(lv, p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false));
-            q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
+            q[1].getClass().getMethod("buy", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
             LOG.info("SHOTS petrol without a card: car {}", q[1].getClass().getField("car").getInt(q[1]));
             if (q[1].getClass().getField("car").getInt(q[1]) >= 0) LOG.error("SHOTS FAILED petrol without a card");
             ItemStack card = new ItemStack(reg.get(net.minecraft.resources.ResourceLocation.parse("cash:card_classic")));
@@ -2217,14 +2216,15 @@ public class ShotsMod {
             card.set(type, Class.forName("com.cash.bank.CardData").getConstructor(java.util.UUID.class, String.class).newInstance(p.getUUID(), "Test"));
             p.getInventory().setItem(0, card);
             was[0] = com.retrotech.money.Dollars.balance(p.server, p.getUUID());
-            q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
+            q[1].getClass().getMethod("buy", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
             p.teleportTo(lv, at.getX() + 0.5, at.getY(), at.getZ() - 1.4, 0, 12);
           } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
           }
         });
         wait(2.5, () -> shot("petrol"));
-        wait(6, () -> shot("petrol_done"));
+        for (int i = 0; i < 9; i++) wait(1.5, () -> shot("petrol_film"));
+        wait(8, () -> shot("petrol_done"));
         server("paid", (lv, p) -> {
             long paid = was[0] - com.retrotech.money.Dollars.balance(p.server, p.getUUID());
             float l;
@@ -2234,7 +2234,7 @@ public class ShotsMod {
                 throw new IllegalStateException(e);
             }
             LOG.info("SHOTS petrol: litres {} paid {} cents", l, paid);
-            if (l < 34.9F || paid != 750) LOG.error("SHOTS FAILED petrol by card: {} l, {} cents", l, paid);
+            if (l < 49.9F || paid != 1500) LOG.error("SHOTS FAILED petrol by card: {} l, {} cents", l, paid);
         });
     }
 

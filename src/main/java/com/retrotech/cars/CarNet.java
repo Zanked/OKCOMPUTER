@@ -29,7 +29,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class CarNet {
     /** Заказ: какая машина, цвет и куда приехать. */
     public record Order(String car, int paint, double x, double y, double z, float yaw) implements CustomPacketPayload {
-        public static final Type<Order> TYPE = type("car_order");
+        public static final Type<Order> TYPE = named("car_order");
         public static final StreamCodec<FriendlyByteBuf, Order> CODEC = StreamCodec.of((b, v) -> {
             b.writeUtf(v.car, 32);
             b.writeVarInt(v.paint);
@@ -43,7 +43,7 @@ public final class CarNet {
 
     /** Перекрасить машину, которая стоит рядом. */
     public record Paint(UUID car, int paint) implements CustomPacketPayload {
-        public static final Type<Paint> TYPE = type("car_paint");
+        public static final Type<Paint> TYPE = named("car_paint");
         public static final StreamCodec<FriendlyByteBuf, Paint> CODEC = StreamCodec.of((b, v) -> {
             b.writeUUID(v.car);
             b.writeVarInt(v.paint);
@@ -53,12 +53,12 @@ public final class CarNet {
 
     /** Чем кончилось: coming, painted или причина отказа. */
     public record Result(String code) implements CustomPacketPayload {
-        public static final Type<Result> TYPE = type("car_result");
+        public static final Type<Result> TYPE = named("car_result");
         public static final StreamCodec<FriendlyByteBuf, Result> CODEC = StreamCodec.of((b, v) -> b.writeUtf(v.code, 32), b -> new Result(b.readUtf(32)));
         @Override public Type<Result> type() { return TYPE; }
     }
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) {
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> named(String name) {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(RetroTech.MODID, name));
     }
 

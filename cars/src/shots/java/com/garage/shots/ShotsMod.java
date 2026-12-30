@@ -422,7 +422,7 @@ public class ShotsMod {
             });
             wait(1.5, () -> {});
             server("go", (lv, p) -> { car = new CarEntity(kind.type(), lv); car.arrive(s.o.getX(), s.o.getY(), s.o.getZ() + 131, 0, road); lv.addFreshEntity(car); });
-            for (int i = 0; i < (road == 0 ? 14 : 22); i++) wait(0.33, () -> shot(n + "f"));
+            for (int i = 0; i < (road == 0 ? 10 : 15); i++) wait(0.45, () -> shot(n + "f"));
             wait(1.5, () -> { LOG.info("SHOTS arrived {} at {} host {} show {}", kind, mine().getZ() - s.o.getZ(), mine().flag(CarEntity.HOST), mine().show); shot(n + "end"); if (mine().arrives() || mine().show != null || mine().speed() != 0) LOG.error("SHOTS FAILED the delivery did not finish"); });
         }
         server("back", (lv, p) -> { clear(lv, p); p.setGameMode(GameType.CREATIVE); });

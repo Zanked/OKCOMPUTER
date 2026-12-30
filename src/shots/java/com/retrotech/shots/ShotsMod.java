@@ -2218,7 +2218,7 @@ public class ShotsMod {
             p.getInventory().setItem(0, card);
             was[0] = com.retrotech.money.Dollars.balance(p.server, p.getUUID());
             q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
-            p.teleportTo(lv, at.getX() + 0.5, at.getY(), at.getZ() - 2.2, 0, 14);
+            p.teleportTo(lv, at.getX() + 0.5, at.getY(), at.getZ() - 1.4, 0, 12);
           } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
           }

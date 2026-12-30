@@ -35,13 +35,17 @@ public final class ClientHooks {
         boolean on = (c.driver() != null || c.arrives()) && c.kind() != com.garage.Kind.VELO;
         if (on) {
             boolean gas = c.flag(CarEntity.GAS);
+            if (c.dry() && c.tickCount % 23 == 0) c.level().playLocalSound(c.getX(), c.getY() + 0.6, c.getZ(), Garage.SPUTTER.get(), SoundSource.NEUTRAL, 0.5F, 0.9F + c.getRandom().nextFloat() * 0.2F, false);
             float g = v / 0.36F;
             int gear = Math.min(3, (int) g);
             float f = Math.min(1, g - gear);
             want = v < 0.03F ? gas ? 0.6F : 0.14F : (gear == 0 ? 0.18F + f * 0.72F : 0.45F + f * 0.45F) * (gas ? 1 : 0.8F);
         }
         c.rpm += (want - c.rpm) * 0.28F;
-        EngineSound.keep(c);
+        if (c.kind() == com.garage.Kind.VELO) Loop.bike(c);
+        else EngineSound.keep(c);
+        Arrival.tick(c);
+        if (c.kind() == com.garage.Kind.VELO) squeak(c, v);
         if (on && c.tickCount % 5 == 0 && v < 0.35F) {
             double[] q = c.kind().pipe;
             Vec3 p = CarSolid.world(c, q[3] == 1 && c.getRandom().nextBoolean() ? -q[0] : q[0], q[1], q[2]);
@@ -54,6 +58,18 @@ public final class ClientHooks {
         Deck d = Deck.of(c);
         if (d != null) d.tick(c);
     }
+
+    /** Тормоз велосипеда поскрипывает, а подножка щёлкает, когда встал и когда поехал. */
+    private static void squeak(CarEntity c, float v) {
+        if (c.flag(CarEntity.BRAKE) && v > 0.12F && c.tickCount % 14 == 0) c.level().playLocalSound(c.getX(), c.getY() + 0.5, c.getZ(), Garage.SQUEAK.get(), SoundSource.NEUTRAL, 0.10F + v * 0.5F, 0.9F + c.getRandom().nextFloat() * 0.2F, false);
+        if (c.prop != c.propO && (c.propO == 0 || c.propO == 1) && c.tickCount > 5) c.level().playLocalSound(c.getX(), c.getY() + 0.2, c.getZ(), Garage.STAND.get(), SoundSource.NEUTRAL, 0.5F, c.propO == 0 ? 0.95F : 1.1F, false);
+    }
+
+    /** Насос колонки гудит, пока льётся бензин. */
+    public static void pump(com.garage.block.PumpBlockEntity b) { Loop.pump(b); }
+
+    /** Есть ли мод на деньги: по нему колонка знает, в чём показывать цену. */
+    static boolean dollars() { return net.neoforged.fml.ModList.get().isLoaded("cash"); }
 
     public static void radio(Net.RadioState s) { Deck.state(s); }
 

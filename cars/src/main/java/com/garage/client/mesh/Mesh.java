@@ -107,10 +107,13 @@ public final class Mesh {
     }
 
     private final Map<String, Part> parts = new LinkedHashMap<>();
+    private final float sheetW, sheetH;
 
     private Mesh(DataInputStream in, Skin skin) throws IOException {
         if (in.readInt() != 0x4D534831) throw new IOException("not a MSH1 mesh");
         int n = in.readInt(), w = in.readInt(), h = in.readInt();
+        sheetW = w;
+        sheetH = h;
         for (int i = 0; i < n; i++) {
             String name = in.readUTF();
             parts.put(name, new Part(in, w, h, skin));
@@ -149,6 +152,68 @@ public final class Mesh {
         return c & 0xFF000000 | (int) Math.min(255, r) << 16 | (int) Math.min(255, g) << 8 | (int) Math.min(255, b);
     }
 
+    // ---------------------------------------------------------------- срез плоскостью (пока машина проезжает сквозь рамку)
+    /** Видно то, где nx·x + ny·y + nz·z + nw ≥ 0; координаты — те же, в которых рисуется модель. */
+    private static boolean cutting;
+    private static float nx, ny, nz, nw;
+    private static final float[] V = new float[20], W = new float[30];
+    private static final int[] VC = new int[4], WC = new int[6];
+
+    public static void cut(float x, float y, float z, float w) {
+        cutting = true;
+        nx = x;
+        ny = y;
+        nz = z;
+        nw = w;
+    }
+
+    public static void whole() { cutting = false; }
+
+    /** Точка (уже в координатах кадра) не срезана. */
+    public static boolean seen(float x, float y, float z) { return !cutting || nx * x + ny * y + nz * z + nw >= 0; }
+
+    /** Грань у плоскости: рисуется только видимая часть. V — четыре угла (место и картинка), VC — их цвета. */
+    private static void clipped(VertexConsumer vc, int overlay, int light) {
+        int n = 0;
+        for (int k = 0; k < 4; k++) {
+            int j = k + 1 & 3, a = k * 5, b = j * 5;
+            float da = nx * V[a] + ny * V[a + 1] + nz * V[a + 2] + nw, db = nx * V[b] + ny * V[b + 1] + nz * V[b + 2] + nw;
+            if (da >= 0) {
+                System.arraycopy(V, a, W, n * 5, 5);
+                WC[n++] = VC[k];
+            }
+            if (da >= 0 != db >= 0) {
+                float t = da / (da - db);
+                for (int i = 0; i < 5; i++) W[n * 5 + i] = V[a + i] + (V[b + i] - V[a + i]) * t;
+                WC[n++] = VC[t < 0.5F ? k : j];
+            }
+        }
+        for (int i = 1; i < n - 1; i += 2) {                                 // веером по два треугольника
+            corner(vc, 0, overlay, light);
+            corner(vc, i, overlay, light);
+            corner(vc, i + 1, overlay, light);
+            corner(vc, Math.min(i + 2, n - 1), overlay, light);
+        }
+    }
+
+    private static void corner(VertexConsumer vc, int i, int overlay, int light) {
+        int c = WC[i];
+        i *= 5;
+        vc.addVertex(W[i], W[i + 1], W[i + 2], c, W[i + 3], W[i + 4], overlay, light, 0F, 1F, 0F);
+    }
+
+    /** Белая точка картинки: ею рисуют шланг и другие одноцветные мелочи. */
+    public float[] white() {
+        Part p = parts.values().iterator().next();
+        TextureAtlasSprite s = p.skin.sprite();
+        return new float[]{s.getU(2.5F / sheetW), s.getV(2.5F / sheetH)};
+    }
+
+    /** Загрузить заранее, не задерживая кадр. */
+    public static void warm(String... names) {
+        java.util.concurrent.CompletableFuture.runAsync(() -> { for (String n : names) get(n); }, net.minecraft.Util.backgroundExecutor());
+    }
+
     /**
      * Рисует часть. Грани, отвёрнутые от камеры, пропускаются сразу: видеокарта их всё равно отбросит.
      *
@@ -183,8 +248,19 @@ public final class Mesh {
                 int i = q * 4 + (mirror && !plate ? 3 - k : k), o = i * 3;
                 float x = plate ? -pos[o] : pos[o], y = pos[o + 1], z = pos[o + 2];
                 int c = color[i];
+                if (cutting) {
+                    int v = k * 5;
+                    V[v] = m00 * x + m10 * y + m20 * z + m30;
+                    V[v + 1] = m01 * x + m11 * y + m21 * z + m31;
+                    V[v + 2] = m02 * x + m12 * y + m22 * z + m32;
+                    V[v + 3] = u0 + uv[i * 2] * du;
+                    V[v + 4] = v0 + uv[i * 2 + 1] * dv;
+                    VC[k] = c;
+                    continue;
+                }
                 vc.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32, c, u0 + uv[i * 2] * du, v0 + uv[i * 2 + 1] * dv, overlay, li, 0F, 1F, 0F);
             }
+            if (cutting) clipped(vc, overlay, li);
         }
     }
 }

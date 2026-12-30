@@ -49,6 +49,10 @@ final class Drive {
             max *= c.kind().rough ? 0.95 : bike == null ? 0.55 : 0.7;
             grip = 0.26;
         } else if (road.is(BlockTags.DIRT)) max *= c.kind().rough ? 1 : bike == null ? 0.72 : pedals ? 1 : 0.88;
+        if (c.dry()) {                                                       // бак пустой: до колонки доползёт, но медленно
+            max *= 0.15;
+            pull *= 0.5;
+        }
         boolean wet = l.getFluidState(BlockPos.containing(c.getX(), c.getY() + 0.7, c.getZ())).is(FluidTags.WATER) || c.isInLava();
         if (wet) max *= 0.12;
         boolean air = c.fall < -0.09;

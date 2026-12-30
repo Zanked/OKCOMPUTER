@@ -1,6 +1,7 @@
 package com.garage.client;
 
 import com.garage.Kind;
+import com.garage.client.mesh.Mesh;
 import com.garage.Showroom;
 import com.garage.entity.CarEntity;
 import com.garage.entity.CarSolid;
@@ -33,6 +34,14 @@ public final class ShowroomView {
     public static ItemStack icon(String id, int paint) { return CarItem.of(kind(id), paint); }
 
     private static final org.joml.Vector3f UP = new org.joml.Vector3f(0, 1, 0);
+
+    /** Модели читаются заранее, пока открывается окно: при первом выборе машины картинка не замирает. */
+    public static void warm() {
+        Kind[] k = Kind.values();
+        String[] n = new String[k.length];
+        for (int i = 0; i < n.length; i++) n[i] = k[i].mesh;
+        Mesh.warm(n);
+    }
 
     /** Машина в окне: середина в (x, y), w и h — сколько места, yaw — поворот, tilt — наклон камеры. */
     public static void draw(GuiGraphics g, String id, int paint, float x, float y, float w, float h, float yaw, float tilt) {

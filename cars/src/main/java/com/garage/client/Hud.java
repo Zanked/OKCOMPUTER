@@ -41,6 +41,7 @@ final class Hud {
         boolean drives = c.driver() == mc.player, plate = drives && (!Cam.inside() || c.kind().bike != null);
         if (plate) speed(g, c, pt, w - 74, h - 34);
         if (mc.screen == null) keys(g, mc, c, drives, t - sat, h - 6);
+        if (drives && mc.screen == null && c.kind().tank() > 0 && (plate || t - sat < 7000 || c.tank() < 0.25F)) fuel(g, c, t, w - 74, plate ? h - 48 : h - 18);
         if (mc.screen != null) return;
         if (t - Cam.shown < 1600) {
             String s = Ui.tr((c.kind().bike != null && (Cam.mode == Cam.INSIDE || Cam.mode == Cam.HOOD) ? "hud.garage.bike.cam" : "hud.garage.cam") + Cam.mode);
@@ -131,6 +132,17 @@ final class Hud {
         g.drawString(Ui.font(), Ui.tr("hud.garage.kmh"), x + 40, y + 9, 0xFFB9B4C4, false);
         for (int i = 0; i < 14; i++) g.fill(x + 6 + i * 4, y + 21, x + 9 + i * 4, y + 24, i < r * 14 ? i > 10 && !pedals ? 0xFFFF6B4A : 0xFFFFB648 : 0x40FFFFFF);
         if (c.flag(CarEntity.LIGHTS)) g.fill(x + 60, y + 4, x + 63, y + 7, 0xFF7FD6A8);
+    }
+
+    private static final String[] DROP = {"..#..", "..#..", ".###.", "#####", "#####", ".###."};
+
+    /** Бак: капля и десять делений; когда мало — мигает. */
+    private static void fuel(GuiGraphics g, CarEntity c, long t, int x, int y) {
+        float k = c.tank();
+        int col = k < 0.12F ? t / 350 % 2 == 0 ? 0xFFFF6B4A : 0xFF8C3A2C : k < 0.25F ? 0xFFFF9A4A : 0xFF7FD6A8;
+        g.fill(x, y, x + 68, y + 12, PLATE);
+        Ui.icon(g, DROP, x + 5, y + 2, col);
+        for (int i = 0; i < 10; i++) g.fill(x + 14 + i * 5, y + 4, x + 18 + i * 5, y + 8, i < Math.ceil(k * 10 - 0.05F) ? col : 0x40FFFFFF);
     }
 
     static int kmh(float v) { return Math.round(Math.abs(v) * 115); }

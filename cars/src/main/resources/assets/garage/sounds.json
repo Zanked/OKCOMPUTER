@@ -146,5 +146,129 @@
     "attenuation_distance": 40
    }
   ]
+ },
+ "roll": {
+  "subtitle": "subtitle.garage.roll",
+  "sounds": [
+   {
+    "name": "garage:roll",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "clicks": {
+  "sounds": [
+   {
+    "name": "garage:clicks",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "chain": {
+  "sounds": [
+   {
+    "name": "garage:chain",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "squeak": {
+  "subtitle": "subtitle.garage.squeak",
+  "sounds": [
+   {
+    "name": "garage:squeak",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "stand": {
+  "subtitle": "subtitle.garage.stand",
+  "sounds": [
+   {
+    "name": "garage:stand",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "pump_take": {
+  "subtitle": "subtitle.garage.pump_take",
+  "sounds": [
+   {
+    "name": "garage:pump_take",
+    "attenuation_distance": 18
+   }
+  ]
+ },
+ "pump_plug": {
+  "subtitle": "subtitle.garage.pump_plug",
+  "sounds": [
+   {
+    "name": "garage:pump_plug",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "pump_run": {
+  "subtitle": "subtitle.garage.pump_run",
+  "sounds": [
+   {
+    "name": "garage:pump_run",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "pump_stop": {
+  "subtitle": "subtitle.garage.pump_stop",
+  "sounds": [
+   {
+    "name": "garage:pump_stop",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "sputter": {
+  "subtitle": "subtitle.garage.sputter",
+  "sounds": [
+   {
+    "name": "garage:sputter",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "gate_on": {
+  "subtitle": "subtitle.garage.gate_on",
+  "sounds": [
+   {
+    "name": "garage:gate_on",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_pass": {
+  "subtitle": "subtitle.garage.gate_pass",
+  "sounds": [
+   {
+    "name": "garage:gate_pass",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_off": {
+  "subtitle": "subtitle.garage.gate_off",
+  "sounds": [
+   {
+    "name": "garage:gate_off",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gone": {
+  "subtitle": "subtitle.garage.gone",
+  "sounds": [
+   {
+    "name": "garage:gone",
+    "attenuation_distance": 32
+   }
+  ]
  }
 }

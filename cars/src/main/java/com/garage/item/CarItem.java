@@ -15,6 +15,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /** Машина в руке: ставится на землю носом туда же, куда смотрит игрок. */
@@ -32,6 +33,13 @@ public final class CarItem extends Item {
         return s;
     }
 
+    /** Та же машина с тем, что осталось в баке. */
+    public static ItemStack of(Kind kind, int paint, float tank) {
+        ItemStack s = of(kind, paint);
+        if (kind.tank() > 0 && tank < 0.995F) s.set(Garage.FUEL.get(), Mth.clamp(tank, 0, 1));
+        return s;
+    }
+
     public static int paint(ItemStack s) {
         Kind k = s.getItem() instanceof CarItem c ? c.kind : Kind.SHMEL;
         return Paint.clamp(k, s.getOrDefault(Garage.PAINT.get(), k.paint));
@@ -46,6 +54,7 @@ public final class CarItem extends Item {
         CarEntity car = new CarEntity(kind.type(), level);
         car.place(at.x, at.y + 0.02, at.z, yaw);
         car.paint(paint(c.getItemInHand()));
+        car.litres(kind.tank() * c.getItemInHand().getOrDefault(Garage.FUEL.get(), 1F));
         if (CarSolid.blocked(car, at.x, at.y + 0.02, at.z, yaw) || CarSolid.touches(car) != null) {
             if (p != null && level.isClientSide) p.displayClientMessage(Component.translatable(kind.bike == null ? "msg.garage.no_room" : "msg.garage.no_room_bike"), true);
             return InteractionResult.FAIL;

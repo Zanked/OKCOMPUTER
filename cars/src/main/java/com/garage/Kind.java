@@ -112,6 +112,35 @@ public enum Kind {
         this.rough = rough;
     }
 
+    /** Бак, литры; 0 — бензин не нужен. */
+    public int tank() {
+        return switch (this) {
+            case VELO -> 0;
+            case MOTO -> 15;
+            case VISHENKA -> 35;
+            case SHMEL -> 50;
+            case FLAMINGO -> 55;
+            case BARON -> 60;
+            case BIZON -> 70;
+        };
+    }
+
+    /** Сколько блоков проезжает на полном баке. */
+    public double range() { return this == MOTO ? 30_000 : 40_000; }
+
+    /** Горловина бака в осях машины, блоки: у всех слева сзади, у мотоцикла сверху. */
+    public double[] socket() {
+        return switch (this) {
+            case VELO -> new double[]{0, 0.8, 0};
+            case MOTO -> new double[]{0, 1.225, 0.14};
+            case VISHENKA -> new double[]{1.012, 0.731, -0.75};
+            case SHMEL -> new double[]{1.169, 0.881, -1.987};
+            case FLAMINGO -> new double[]{1.166, 0.74, -2.206};
+            case BARON -> new double[]{0.958, 0.925, -1.313};
+            case BIZON -> new double[]{1.234, 1.169, -2.019};
+        };
+    }
+
     public int seats() { return bike != null ? bike.seats.length : rear != null ? 4 : 2; }
     /** Верх, до которого стены мешают: на велосипеде и мотоцикле сидят выше, чем в машине. */
     public double tall() { return bike == null ? 1.5 : 1.88; }

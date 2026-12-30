@@ -48,6 +48,27 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
     @Override
     public void render(CarEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         super.render(e, yaw, pt, pose, buf, light);
+        if (e.show == null) {
+            machine(e, pt, pose, buf, light);
+            return;
+        }
+        pose.pushPose();                                                     // машину привозят: рамка, срез и водитель
+        stand(e, pt, pose);
+        boolean hidden = Arrival.cut(e, pt, pose);
+        pose.popPose();
+        try {
+            if (!hidden) machine(e, pt, pose, buf, light);
+        } finally {
+            Mesh.whole();
+        }
+        pose.pushPose();
+        stand(e, pt, pose);
+        Arrival.driver(e, pt, pose, buf, light);
+        Arrival.light(e, pt, pose, buf);
+        pose.popPose();
+    }
+
+    private void machine(CarEntity e, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         set = e.paint();
         Matrix4f base = Cam.inside() && e == ClientSetup.car() ? new Matrix4f(pose.last().pose()) : null;
         double far = entityRenderDispatcher.distanceToSqr(e);
@@ -97,6 +118,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             hinged(m.part("doorRB"), Axis.YP, 62 * br, pose, vc, light, in, false);
         }
         hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, vc, light, in, false);
+        hinged(m.part("flap"), Axis.YP, -105 * ease(Mth.lerp(pt, e.flapO, e.flap)), pose, vc, light, light, false);
         // ---- руль и приборы
         if (room) {
             pose.pushPose();
@@ -178,7 +200,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         try {
             Mesh m = Mesh.get(kind.mesh);
             VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
-            String[] parts = kind.bike != null ? new String[]{"body", "wr", "stand", "steer", "wf"} : kind.rear != null ? new String[]{"body", "column", "wheel_s", "doorL", "doorR", "doorLB", "doorRB", "trunk"} : new String[]{"body", "column", "wheel_s", "doorL", "doorR", "trunk"};
+            String[] parts = kind.bike != null ? new String[]{"body", "wr", "stand", "steer", "wf"} : kind.rear != null ? new String[]{"body", "column", "wheel_s", "doorL", "doorR", "doorLB", "doorRB", "trunk", "flap"} : new String[]{"body", "column", "wheel_s", "doorL", "doorR", "trunk", "flap"};
             for (String n : parts) hinged(m.part(n), Axis.XP, n.equals("wheel_s") ? 22 : 0, pose, vc, light, light, false);
             if (kind.bike != null) {
                 if (kind.bike.pedals()) for (String n : new String[]{"crank", "basket"}) hinged(m.part(n), Axis.XP, 0, pose, vc, light, light, false);

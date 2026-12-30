@@ -1,5 +1,7 @@
 package com.garage;
 
+import com.garage.block.PumpBlock;
+import com.garage.block.PumpBlockEntity;
 import com.garage.entity.CarEntity;
 import com.garage.entity.TrunkMenu;
 import com.garage.item.CarItem;
@@ -19,10 +21,18 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -33,6 +43,8 @@ public final class Garage {
     public static final String ID = "garage";
 
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ID);
     public static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ID);
@@ -43,12 +55,22 @@ public final class Garage {
     public static final DeferredRegister.DataComponents DATA = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ID);
     /** Расцветка: номер красителя. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PAINT = DATA.registerComponentType("paint", b -> b.persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
+    /** Сколько бензина осталось в баке, доля. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> FUEL = DATA.registerComponentType("fuel", b -> b.persistent(Codec.floatRange(0, 1)).networkSynchronized(ByteBufCodecs.FLOAT));
+    public static final DeferredBlock<PumpBlock> PUMP = BLOCKS.registerBlock("pump", PumpBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(2.5F, 6).sound(SoundType.METAL)
+            .requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(PumpBlock.HALF) == DoubleBlockHalf.UPPER ? 11 : 0));
+    public static final DeferredItem<BlockItem> PUMP_ITEM = ITEMS.registerSimpleBlockItem(PUMP);
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PumpBlockEntity>> PUMP_ENTITY = BLOCK_ENTITIES.register("pump", () -> BlockEntityType.Builder.of(PumpBlockEntity::new, PUMP.get()).build(null));
     public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS)),
             BASKET = MENUS.register("basket", () -> new MenuType<>(TrunkMenu::basket, FeatureFlags.DEFAULT_FLAGS));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), ENGINE_HIGH = sound("engine_high"), START = sound("start"), SKID = sound("skid"),
             CRASH = sound("crash"), HORN = sound("horn"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"), TRUNK_OPEN = sound("trunk_open"),
-            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap"), BELL = sound("bell"), MOTO = sound("moto"), MOTO_HIGH = sound("moto_high"), MOTO_START = sound("moto_start");
+            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap"), BELL = sound("bell"), MOTO = sound("moto"), MOTO_HIGH = sound("moto_high"), MOTO_START = sound("moto_start"),
+            ROLL = sound("roll"), CLICKS = sound("clicks"), CHAIN = sound("chain"), SQUEAK = sound("squeak"), STAND = sound("stand"),
+            PUMP_TAKE = sound("pump_take"), PUMP_PLUG = sound("pump_plug"), PUMP_RUN = sound("pump_run"), PUMP_STOP = sound("pump_stop"), SPUTTER = sound("sputter"),
+            GATE_ON = sound("gate_on"), GATE_PASS = sound("gate_pass"), GATE_OFF = sound("gate_off"), GONE = sound("gone");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(id(name)));
@@ -63,6 +85,7 @@ public final class Garage {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> CAR_ITEMS.get(Kind.SHMEL).get().getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (Kind k : Kind.values()) for (int i : com.garage.item.Paint.all(k)) out.accept(CarItem.of(k, i));
+                    out.accept(PUMP_ITEM.get());
                 }).build());
     }
 
@@ -70,6 +93,8 @@ public final class Garage {
 
     public Garage(IEventBus bus) {
         DATA.register(bus);
+        BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         SOUNDS.register(bus);

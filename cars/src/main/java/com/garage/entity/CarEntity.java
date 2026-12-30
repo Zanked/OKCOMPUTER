@@ -42,7 +42,9 @@ import org.jetbrains.annotations.Nullable;
  * Оси машины: x — к левому борту, z — вперёд; водитель слева.
  */
 public final class CarEntity extends Entity {
-    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64, BASKET = 128, DOOR_LB = 256, DOOR_RB = 512, ARRIVE = 1024;
+    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64, BASKET = 128, DOOR_LB = 256, DOOR_RB = 512, ARRIVE = 1024, FLAP = 2048, RISES = 4096, HOST = 8192;
+    /** Доставка: рамка вырастает, потом машина едет; водитель стоит у двери и исчезает. Такты. */
+    public static final int INTRO = 12, RISE = 40, FAREWELL = 74;
     /** Двери по местам: водитель, рядом с ним, сзади слева, сзади справа. */
     private static final int[] DOORS = {DOOR_L, DOOR_R, DOOR_LB, DOOR_RB};
     /** Событие «рука тянется к магнитоле»: +16 — пассажир, младшие числа — куда. */
@@ -55,6 +57,9 @@ public final class CarEntity extends Entity {
     private static final EntityDataAccessor<Integer> RIGHT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT),
             BACK_L = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT), BACK_R = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Byte> PAINT = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.BYTE);
+    /** Литры в баке; где рамка, из которой выезжает машина (по оси z машины), OPEN — рамки нет. */
+    private static final EntityDataAccessor<Float> FUEL = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT), GATE = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.FLOAT);
+    public static final float OPEN = -99;
     private static final EntityDataAccessor<Integer> FLAGS = SynchedEntityData.defineId(CarEntity.class, EntityDataSerializers.INT);
 
     /** Без начального значения: нужен уже в конструкторе родителя. */
@@ -82,10 +87,14 @@ public final class CarEntity extends Entity {
     public double run, slip, fall;
     public float steer, steerO, roll, rollO;
     // рисунок (клиент)
-    public float doorL, doorLO, doorR, doorRO, doorLB, doorLBO, doorRB, doorRBO, trunk, trunkO, spin, spinO, needle, needleO, rpm, rpmO;
+    public float doorL, doorLO, doorR, doorRO, doorLB, doorLBO, doorRB, doorRBO, trunk, trunkO, flap, flapO, spin, spinO, needle, needleO, rpm, rpmO;
     /** Двухколёсные: наклон (плюс — вправо), подножка (1 — опущена), педали. */
     public float lean, leanO, prop = 1, propO = 1, crank, crankO;
     public Object engine;
+    /** Рамка и водитель, который привёз машину (рисует только клиент). */
+    public Object show;
+    /** Когда мы сами перестали вести: на этом месте машина и стоит. */
+    private int parked = -100;
     /** Рука у магнитолы: 0 — на месте, 1 — на кнопке; [0] — водитель, [1] — пассажир. */
     public final float[] reach = new float[2], reachO = new float[2];
     public final int[] spot = new int[2];
@@ -97,7 +106,8 @@ public final class CarEntity extends Entity {
     private int damageAt, lostDriver, looking, honked;
     /** Доставка: сколько блоков осталось доехать (меньше нуля — не едет) и сколько тактов пропускает кого-то. */
     private double left = -1;
-    private int waited;
+    private int waited, intro, farewell;
+    private double fuel = -1;
     private float damage;
     private final Trunk items = new Trunk();
     @Nullable private Radio radio;
@@ -121,12 +131,30 @@ public final class CarEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, kind() == Kind.VELO ? BASKET : 0).define(RIGHT, -1).define(BACK_L, -1).define(BACK_R, -1).define(PAINT, (byte) kind().paint);
+        b.define(SPEED, 0F).define(YAW, 0F).define(PITCH, 0F).define(ROLL, 0F).define(STEER, 0F).define(FLAGS, kind() == Kind.VELO ? BASKET : 0).define(RIGHT, -1).define(BACK_L, -1).define(BACK_R, -1).define(PAINT, (byte) kind().paint).define(FUEL, (float) kind().tank()).define(GATE, OPEN);
     }
 
     // ---------------------------------------------------------------- состояние
     public int paint() { return Paint.clamp(kind(), entityData.get(PAINT)); }
     public void paint(int id) { entityData.set(PAINT, (byte) Paint.clamp(kind(), id)); }
+    public float litres() { return level().isClientSide || fuel < 0 ? entityData.get(FUEL) : (float) fuel; }
+    /** Доля бака; у велосипеда всегда полный. */
+    public float tank() { return kind().tank() == 0 ? 1 : litres() / kind().tank(); }
+    public boolean dry() { return kind().tank() > 0 && litres() <= 0; }
+    public float gate() { return entityData.get(GATE); }
+
+    public void litres(double v) {
+        fuel = Mth.clamp(v, 0, kind().tank());
+        float s = entityData.get(FUEL);
+        if (fuel != s && (fuel == 0 || fuel >= kind().tank() || Math.abs(fuel - s) > kind().tank() * 0.004)) entityData.set(FUEL, (float) fuel);
+    }
+
+    /** Горловина бака в мире. */
+    public Vec3 socket() {
+        double[] s = kind().socket();
+        return CarSolid.world(this, s[0], s[1], s[2]);
+    }
+
     public float speed() { return entityData.get(SPEED); }
     public float yaw() { return entityData.get(YAW); }
     public float steering() { return entityData.get(STEER); }
@@ -178,6 +206,7 @@ public final class CarEntity extends Entity {
         doorLBO = doorLB;
         doorRBO = doorRB;
         trunkO = trunk;
+        flapO = flap;
         spinO = spin;
         needleO = needle;
         rpmO = rpm;
@@ -193,6 +222,7 @@ public final class CarEntity extends Entity {
         if (ClientHooks.drives(this)) {
             ClientHooks.drive(this);
             lerpSteps = 0;
+            parked = tickCount;
         } else {
             float want = entityData.get(YAW), pitch = entityData.get(PITCH);
             if (lerpSteps > 0) {
@@ -204,12 +234,13 @@ public final class CarEntity extends Entity {
                 setYRot(getYRot() + Mth.wrapDegrees(want - getYRot()) * 0.5F);
                 setPos(getX(), getY(), getZ());
             }
-            run = speed();
+            boolean mine = tickCount - parked < 12 && driver() == null;       // только что вышли: старые места с сервера машину не двигают
+            run = mine ? 0 : speed();
             slip = fall = 0;
             roll += (entityData.get(ROLL) - roll) * 0.4F;
             steer += (entityData.get(STEER) - steer) * 0.5F;
         }
-        float v = speed();
+        float v = driver() == null && !arrives() ? 0 : speed();
         spin += v / (kind().wheels.r() / 32F);
         if (kind().bike != null) balance(v);
         doorL = to(doorL, flag(DOOR_L), 0.12F, 0.16F);
@@ -217,6 +248,7 @@ public final class CarEntity extends Entity {
         doorLB = to(doorLB, flag(DOOR_LB), 0.12F, 0.16F);
         doorRB = to(doorRB, flag(DOOR_RB), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
+        flap = to(flap, flag(FLAP), 0.14F, 0.14F);
         for (int i = 0; i < 2; i++) {
             reachO[i] = reach[i];
             reach[i] = hold[i]-- > 0 ? Math.min(1, reach[i] + 0.25F) : Math.max(0, reach[i] - 0.17F);
@@ -256,11 +288,8 @@ public final class CarEntity extends Entity {
         if (damage > 0 && tickCount - damageAt > 10) damage = Math.max(0, damage - 1);
         if (left >= 0) arriving();
         else if (driver() == null) {
-            if (speed() != 0 && ++lostDriver > 1) {
-                entityData.set(SPEED, 0F);
-                entityData.set(STEER, 0F);
-                flag(BRAKE | HAND | GAS, false);
-            }
+            if (speed() != 0 && ++lostDriver > 1) halt();
+            if (farewell > 0 && --farewell == 0) flag(HOST, false);
             settle();
         } else lostDriver = 0;
         bump();
@@ -282,12 +311,25 @@ public final class CarEntity extends Entity {
             setPos(getX(), h, getZ());
         }
         left = road;
-        flag(ARRIVE | LIGHTS, true);
+        intro = road > 0 ? INTRO : RISE;
+        entityData.set(GATE, road > 0 ? (float) kind().body.length() + 0.35F : 0);
+        flag(ARRIVE | LIGHTS | (road > 0 ? 0 : RISES), true);
     }
 
     public boolean arrives() { return flag(ARRIVE); }
 
+    /** Остановиться намертво. */
+    private void halt() {
+        entityData.set(SPEED, 0F);
+        entityData.set(STEER, 0F);
+        flag(BRAKE | HAND | GAS, false);
+    }
+
     private void arriving() {
+        if (intro > 0) {                                                     // сначала вырастает рамка
+            intro--;
+            return;
+        }
         double a = Math.toRadians(getYRot()), v = Math.min(kind().bike == null ? 0.52 : 0.38, Math.sqrt(2 * 0.014 * left) + 0.02);
         boolean busy = false;
         for (LivingEntity e : level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(3), q -> q.isAlive() && !q.isSpectator())) {
@@ -309,12 +351,17 @@ public final class CarEntity extends Entity {
             entityData.set(PITCH, getXRot());
         }
         setPos(x, y, z);
+        if (gate() != OPEN) entityData.set(GATE, gate() - v < -kind().body.length() - 1 ? OPEN : (float) (gate() - v));
         flag(BRAKE, v < speed() - 0.004);
         entityData.set(SPEED, (float) v);
         if (left > 0.01) return;
         left = -1;
         entityData.set(SPEED, 0F);
-        flag(ARRIVE | LIGHTS | BRAKE, false);
+        entityData.set(GATE, OPEN);
+        flag(ARRIVE | RISES | LIGHTS | BRAKE, false);
+        flag(HOST, true);                                                    // водитель выходит, машет и исчезает
+        farewell = FAREWELL;
+        if (kind().bike == null) swing(0);
         level().playSound(null, getX(), getY() + 0.8, getZ(), kind() == Kind.VELO ? Garage.BELL.get() : Garage.HORN.get(), SoundSource.NEUTRAL, 0.9F, kind().horn);
     }
 
@@ -374,6 +421,11 @@ public final class CarEntity extends Entity {
         flag(BRAKE, (d.flags() & BRAKE) != 0);
         flag(HAND, (d.flags() & HAND) != 0);
         flag(GAS, (d.flags() & GAS) != 0);
+        if (kind().tank() > 0 && !p.getAbilities().instabuild) {
+            double was = litres(), way = Math.min(2, Math.hypot(d.x() - getX(), d.z() - getZ())) + (flag(GAS) ? 0.05 : 0);
+            litres(was - way * kind().tank() / kind().range());
+            if (was > 0 && litres() <= 0) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("msg.garage.dry"), true);
+        }
         setPos(d.x(), d.y(), d.z());
     }
 
@@ -383,6 +435,7 @@ public final class CarEntity extends Entity {
             if (distanceToSqr(x, y, z) > 100) setPos(x, y, z);                 // сервер перенёс (команда, портал)
             return;
         }
+        if (driver() == null && tickCount - parked < 12 && distanceToSqr(x, y, z) < 9) return;      // пакеты в пути отстают: иначе машина откатывалась бы
         lx = x;
         ly = y;
         lz = z;
@@ -436,6 +489,11 @@ public final class CarEntity extends Entity {
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (arrives()) return InteractionResult.PASS;                        // ещё едет к хозяину
         if (level().isClientSide) return InteractionResult.SUCCESS;
+        com.garage.block.PumpBlockEntity pump = com.garage.block.PumpBlockEntity.held(p);
+        if (pump != null && p instanceof ServerPlayer sp) {                  // в руке пистолет от колонки
+            pump.plug(sp, this);
+            return InteractionResult.CONSUME;
+        }
         if (kind().bike != null) {
             mount(p, at);
             return InteractionResult.CONSUME;
@@ -524,6 +582,7 @@ public final class CarEntity extends Entity {
         super.removePassenger(e);
         if (level().isClientSide || isRemoved()) return;
         take(was, -1);
+        if (was == 0) halt();
         if (kind().bike == null) swing(was);
     }
 
@@ -592,7 +651,7 @@ public final class CarEntity extends Entity {
         if (creative || damage > 60) {
             ejectPassengers();
             Containers.dropContents(level(), blockPosition(), items);
-            if (!creative) spawnAtLocation(CarItem.of(kind(), paint()));
+            if (!creative) spawnAtLocation(CarItem.of(kind(), paint(), tank()));
             discard();
         }
         return true;
@@ -617,6 +676,7 @@ public final class CarEntity extends Entity {
         t.putBoolean("Lights", flag(LIGHTS));
         t.putByte("Paint", (byte) paint());
         if (left >= 0) t.putDouble("Left", left);
+        if (kind().tank() > 0) t.putFloat("Fuel", litres());
         if (radio != null) t.put("Radio", radio.save());
         if (kind() == Kind.VELO) t.putBoolean("Basket", flag(BASKET));
     }
@@ -632,6 +692,7 @@ public final class CarEntity extends Entity {
             left = Math.max(0, t.getDouble("Left"));
             flag(ARRIVE, true);
         }
+        if (t.contains("Fuel")) litres(t.getFloat("Fuel"));                  // у старых машин бак полный
         if (t.contains("Basket")) flag(BASKET, t.getBoolean("Basket"));
         if (t.contains("Radio")) radio().load(t.getCompound("Radio"));
         float y = Mth.wrapDegrees(getYRot());

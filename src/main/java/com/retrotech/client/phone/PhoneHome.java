@@ -539,6 +539,7 @@ final class PhoneHome {
             case "a:music" -> OsAtlas.APP_MUSIC;
             case "a:bank" -> OsAtlas.APP_BANK;
             case "a:taxi" -> OsAtlas.APP_TAXI;
+            case "a:cars" -> com.retrotech.client.cars.CarLink.ICON;
             case "a:msgs" -> OsAtlas.APP_MSGS;
             case "a:notes" -> OsAtlas.APP_NOTES;
             case "a:store" -> OsAtlas.APP_STORE;
@@ -578,6 +579,7 @@ final class PhoneHome {
             case "a:music" -> tr("os.retrotech.phone.music");
             case "a:bank" -> tr("os.retrotech.bank.brand");
             case "a:taxi" -> tr("os.retrotech.phone.app.taxi");
+            case "a:cars" -> tr("os.retrotech.phone.app.cars");
             case "a:settings" -> tr("os.retrotech.phone.settings");
             case "a:msgs" -> tr("os.retrotech.phone.app.msgs");
             case "a:notes" -> tr("os.retrotech.phone.app.notes");
@@ -1272,7 +1274,7 @@ final class PhoneHome {
     // ------------------------------------------------------------------ библиотека приложений
     private static final String[][] FOLDERS = {
             {"recent"}, {"social", "a:phone", "a:msgs"}, {"games", "a:cat", "a:blocks", "a:bird", "a:snake", "a:mines", "a:sudoku", "a:jigsaw", "a:tiles", "a:sweets", "a:cards"}, {"media", "a:music", "a:photos"},
-            {"utils", "a:taxi", "a:notes", "a:english", "a:bank", "a:store", "a:settings"}};
+            {"utils", "a:taxi", "a:cars", "a:notes", "a:english", "a:bank", "a:store", "a:settings"}};
 
     /** Прямоугольник значка в библиотеке (из кадра); запасной — под пальцем. */
     private int[] libRect(String id) {

@@ -25,6 +25,7 @@ public final class ClientEvents {
         com.retrotech.client.music.Songbook.tick();
         com.retrotech.client.music.Loud.tick();
         com.retrotech.client.phone.TaxiLink.tick();
+        com.retrotech.client.cars.CarLink.tick();
         com.retrotech.client.os.apps.Events.tick();
         com.retrotech.client.phone.ClientCalls.tick();
     }

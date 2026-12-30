@@ -29,11 +29,11 @@ final class PhonePrefs {
 
     /** Всё, что можно поставить на экран: виджеты (w:) и приложения (a:). */
     static final String[] WIDGETS = {"w:weather", "w:calendar", "w:clock", "w:music", "w:analog", "w:bank"};
-    static final String[] APPS = apps("a:phone", "a:msgs", "a:music", "a:photos", "a:notes", "a:bank", "a:taxi", "a:english", "a:jigsaw", "a:cat", "a:blocks", "a:bird", "a:snake", "a:mines", "a:sudoku", "a:tiles", "a:sweets", "a:cards", "a:store", "a:settings");
+    static final String[] APPS = apps("a:phone", "a:msgs", "a:music", "a:photos", "a:notes", "a:bank", "a:taxi", "a:cars", "a:english", "a:jigsaw", "a:cat", "a:blocks", "a:bird", "a:snake", "a:mines", "a:sudoku", "a:tiles", "a:sweets", "a:cards", "a:store", "a:settings");
 
-    /** «Такси» есть, только когда стоит мод «Транспорт». */
+    /** «Такси» есть, только когда стоит мод «Транспорт», а «Машины» — когда стоит «Гараж». */
     private static String[] apps(String... all) {
-        return java.util.Arrays.stream(all).filter(a -> !a.equals("a:taxi") || TaxiLink.on()).toArray(String[]::new);
+        return java.util.Arrays.stream(all).filter(a -> (!a.equals("a:taxi") || TaxiLink.on()) && (!a.equals("a:cars") || com.retrotech.client.cars.CarLink.on())).toArray(String[]::new);
     }
     /** Встроены только «Настройки» и PearStore — остальное скачивают в нём. */
     static final List<String> BUILTIN = List.of("a:settings", "a:store");

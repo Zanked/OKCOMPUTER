@@ -21,6 +21,10 @@ public final class ClientAccess {
         com.retrotech.client.phone.Phone.open(hand);
     }
 
+    public static void carResult(String code) {
+        com.retrotech.client.cars.CarLink.result(code);
+    }
+
     public static void account(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
         Account.on(p);
     }

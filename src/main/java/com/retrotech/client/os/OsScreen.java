@@ -80,7 +80,15 @@ public class OsScreen extends Screen {
     public static final java.util.Set<String> SYSTEM;
     public static final Sprite[] ICONS;
     /** Приложения аддонов (см. {@link OsAddons}): в списках идут после своих. */
-    private static final java.util.List<OsAddons.App> ADDONS = OsAddons.apps();
+    private static final java.util.List<OsAddons.App> ADDONS = addons();
+    private static java.util.List<OsAddons.App> addons() {
+        if (com.retrotech.client.cars.CarLink.on()) {                        // «Автосалон» есть, когда стоит мод «Гараж»
+            OsAddons.app(new OsAddons.App("cars", com.retrotech.client.cars.CarLink.ICON, com.retrotech.client.cars.CarsApp::new));
+            OsAddons.glass(com.retrotech.client.cars.CarLink.ICON, com.retrotech.client.cars.CarLink.GLYPH);
+        }
+        return OsAddons.apps();
+    }
+
     static {
         java.util.List<String> ids = new java.util.ArrayList<>(java.util.List.of("food", "tools", "music", "tube", "chat", "mail", "notes", "calc",
                 "calendar", "weather", "bank", "photos", "paint", "english", "jigsaw", "mines", "sudoku", "tiles", "sweets", "cards", "store", "settings"));

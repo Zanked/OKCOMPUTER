@@ -140,6 +140,16 @@ final class PhoneStore implements PhoneApp {
                     List.of(r("Cupcake", 5, "home from the mine!", "climbed out at night, zombies everywhere, and there was the yellow car. left in style", 1),
                             r("Hawk", 5, "Kenji is the best", "left a tip and he joked about creepers. five stars", 3),
                             r("Squarey", 4, "", "my base had no road so I had to build one. now I have a road", 7))),
+            new App("a:cars", "Pear Motors", 3, 6, 0xFF2AA198, new int[] {1870, 230, 52, 12, 19},
+                    "Своя машина за минуту", "Your own car in a minute",
+                    "Автосалон в кармане: пять машин, мотоцикл и велосипед. Покрути машину, выбери цвет и покажи, куда приехать, — она приедет сама. Свою можно перекрасить.",
+                    "A showroom in your pocket: five cars, a motorcycle and a bicycle. Turn the car around, pick a colour and show where to bring it: it drives up by itself. You can repaint your own.",
+                    List.of(r("Кексик", 5, "приехала сама!!", "купила вишенку, стою у дома, а она подъезжает и бибикает. чуть не расплакалась", 1),
+                            r("Строитель_Петя", 5, "бизон огонь", "по песку едет как по дороге. друзья сзади помещаются", 4),
+                            r("Квадратик", 4, "", "сначала не было места у базы, пришлось убрать забор. теперь есть парковка", 6)),
+                    List.of(r("Cupcake", 5, "it came by itself!!", "bought the Cherry, I'm standing at my house and it drives up and honks. nearly cried", 1),
+                            r("BuilderPete", 5, "the Bison rocks", "drives on sand like on a road. my friends fit in the back", 4),
+                            r("Squarey", 4, "", "there was no room at my base so I had to remove the fence. now I have parking", 6))),
             new App("a:cat", "Мурлык Студия", 4, 18, 0xFFFF9A3D, new int[] {2210, 340, 80, 21, 37},
                     "Рыжий, говорящий, твой", "Ginger, chatty, yours",
                     "Живой 3D-кот в уютной комнате. Напиши ему что-нибудь — повторит смешным голоском. Гладь — замурчит, корми рыбкой, но не тыкай в уши и хвост: обидится. Если долго не заходить, загрустит.",
@@ -724,6 +734,16 @@ final class PhoneStore implements PhoneApp {
                     rect(g, x + 4, y + 34 + i * 7, 5, 5, 1, i == k ? acc : Theme.CONTROL2);
                     fill(g, x + 11, y + 36 + i * 7, 14, 2, Theme.TEXT3);
                 }
+            }
+            case "a:cars" -> {
+                rect(g, x + 4, y + 12, w - 8, 20, 3, Theme.CONTROL);
+                int c = k == 0 ? 0xFFE05852 : k == 1 ? 0xFFFABE48 : 0xFF68B0DE;
+                rect(g, x + 10, y + 17, 12, 5, 2, c);
+                rect(g, x + 7, y + 20, 18, 6, 2, c);
+                rect(g, x + 9, y + 24, 5, 5, 2, 0xFF3A3642);
+                rect(g, x + 18, y + 24, 5, 5, 2, 0xFF3A3642);
+                for (int i = 0; i < 4; i++) rect(g, x + 4 + i * 6, y + 36, 5, 5, 1, new int[] {0xFFE05852, 0xFFFABE48, 0xFF68B0DE, 0xFFF0ECE2}[i]);
+                rect(g, x + 4, y + 46, w - 8, 7, 2, acc);
             }
             case "a:notes" -> {
                 for (int i = 0; i < 5; i++) {

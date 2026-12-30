@@ -120,6 +120,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("cars".equals(only)) {                                    // короткая проверка: «Автосалон» вместе с модом «Гараж»
+            salon();
+            finish();
+            return;
+        }
         if ("horror".equals(only)) {                                  // короткая проверка: хоррор-аддон — игра от начала до конца и всё, что вокруг неё
             horror();
             finish();
@@ -2038,6 +2043,135 @@ public class ShotsMod {
         wait(1.2, () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(1.6, () -> quiet(phone(), "unlock"));
         wait(0.8, () -> {});
+    }
+
+    // ------------------------------------------------------------------ автосалон
+    private long cents;
+
+    private long card() {
+        var srv = mc.getSingleplayerServer();
+        return com.retrotech.money.Dollars.balance(srv, srv.getPlayerList().getPlayers().get(0).getUUID());
+    }
+
+    private static boolean placing() {
+        try {
+            return (boolean) Class.forName("com.garage.client.Placing").getMethod("on").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private java.util.List<net.minecraft.world.entity.Entity> garageCars() {
+        java.util.List<net.minecraft.world.entity.Entity> l = new java.util.ArrayList<>();
+        for (var e : mc.level.entitiesForRendering()) if (e.getClass().getName().equals("com.garage.entity.CarEntity")) l.add(e);
+        return l;
+    }
+
+    /** Место выбрано: щёлкаем, ждём машину и сверяем счёт. */
+    private void bring(String name, String car, double x, long price) {
+        until("place", () -> mc.screen == null && placing(), 12, () -> {});
+        server("look at the ground", (lv, p) -> p.teleportTo(lv, pos.getX() + x, pos.getY() - 1, pos.getZ() - 24, 180, 24));
+        wait(1.5, () -> {
+            shot(name + "_place");
+            cents = card();
+            net.minecraft.client.KeyMapping.click(mc.options.keyUse.getKey());
+        });
+        wait(1.0, () -> {
+            shot(name + "_paid");
+            LOG.info("SHOTS {} paid {} of {}", name, cents - card(), price);
+            if (cents - card() != price) LOG.error("SHOTS FAILED wrong price for {}", name);
+        });
+        wait(10, () -> {
+            shot(name + "_here");
+            boolean here = garageCars().stream().anyMatch(e -> e.getType().toString().contains(car));
+            LOG.info("SHOTS cars {} here {}", garageCars(), here);
+            if (!here) LOG.error("SHOTS FAILED {} has not come", car);
+        });
+    }
+
+    private void salon() {
+        boolean on = com.retrotech.client.cars.CarLink.on();
+        LOG.info("SHOTS showroom {} apps {}", on, String.join(" ", OsScreen.IDS));
+        if (on != String.join(" ", OsScreen.IDS).contains("cars")) LOG.error("SHOTS FAILED the showroom app");
+        if (!on) return;
+        server("money", (lv, p) -> {
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            p.getInventory().setItem(0, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("retrotech", "phone"))));
+            com.retrotech.money.Dollars.refund(p, 1_000_000, "test");
+        });
+        step("labels", () -> com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d)));
+        wait(1, this::use);
+        until("computer opens", () -> mc.screen instanceof OsScreen, 20, () -> {});
+        until("desktop", () -> !(boolean) quiet(os(), "busy"), 20, () -> {});
+        look("cars_desk", 2);
+        step("open", () -> os().openId("cars"));
+        look("cars_pc", 2);
+        String[] ids = {"vishenka", "shmel", "flamingo", "bizon", "baron", "moto", "velo"};
+        for (int i = 1; i < ids.length; i++) {
+            int k = i;
+            step("row", () -> window(40, 44 + k * 30 + 10));
+            look("cars_pc_" + ids[i], 1);
+        }
+        step("baron", () -> window(40, 44 + 4 * 30 + 10));
+        wait(0.6, () -> window(126 + 20 * 2 + 5, 36 + (262 - 110) + 25 + 6));
+        look("cars_pc_red", 0.8);
+        step("paint tab", () -> window(90, 31));
+        look("cars_pc_none", 0.8);
+        step("buy tab", () -> window(30, 31));
+        step("dark", () -> com.retrotech.client.os.OsConfig.APPEARANCE.set(1));
+        look("cars_pc_dark", 1);
+        step("light", () -> com.retrotech.client.os.OsConfig.APPEARANCE.set(0));
+        step("baron", () -> window(40, 44 + 4 * 30 + 10));
+        wait(0.6, () -> window(420 - 60, 262 - 16));
+        bring("cars_baron", "baron", 0.5, 499000);
+        // телефон
+        openPhone();
+        step("install", () -> {
+            try {
+                for (Method m : Class.forName("com.retrotech.client.phone.PhonePrefs").getDeclaredMethods()) if (m.getName().equals("install")) {
+                    m.setAccessible(true);
+                    for (String id : new String[] {"cars", "phone", "bank"}) m.invoke(null, quiet(phone(), "prefs"), "a:" + id);
+                }
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        look("cars_phone_icon", 1.2);
+        step("app", () -> quiet(phone(), "openById", "a:cars", 52, 70, 20, 20));
+        look("cars_phone", 1.4);
+        step("scroll", () -> quiet(field(phone(), "app"), "scroll", -8.0));
+        look("cars_phone_end", 0.8);
+        step("velo", () -> tap(60, 150));
+        look("cars_phone_velo", 1);
+        step("colour", () -> tap(8 + 17 + 6, 26 + 58 + 5 + 23 + 6));
+        look("cars_phone_velo2", 0.6);
+        step("buy", () -> tap(60, 148));
+        bring("cars_velo", "velo", -12, 14900);
+        openPhone();
+        step("app", () -> quiet(phone(), "openById", "a:cars", 52, 70, 20, 20));
+        wait(1, () -> press("os.retrotech.cars.back"));                       // телефон помнит страницу — назад к списку
+        step("paint", () -> tap(90, 34));
+        look("cars_phone_near", 1.2);
+        step("first", () -> tap(60, 56));
+        look("cars_phone_paint", 1);
+        step("other colour", () -> tap(8 + 17 * 2 + 6, 26 + 58 + 5 + 23 + 6));
+        wait(0.6, () -> {
+            cents = card();
+            tap(60, 148);
+        });
+        look("cars_phone_painted", 0.7);
+        wait(0.6, () -> {
+            LOG.info("SHOTS paint cost {}", cents - card());
+            if (cents - card() != 9900) LOG.error("SHOTS FAILED the paint job was not paid");
+        });
+        server("poor", (lv, p) -> com.retrotech.money.Dollars.pay(p, com.retrotech.money.Dollars.balance(p.server, p.getUUID()) - 500, "test"));
+        step("back", () -> press("os.retrotech.cars.back"));
+        step("buy tab", () -> tap(30, 34));
+        wait(4, () -> tap(60, 56));
+        look("cars_phone_poor", 1);
+        step("away", () -> mc.setScreen(null));
+        step("labels off", () -> com.retrotech.client.os.OsDraw.probe = null);
     }
 
     private void openTaxi() { step("taxi app", () -> quiet(phone(), "openById", "a:taxi", 52, 70, 20, 20)); }

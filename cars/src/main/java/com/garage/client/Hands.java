@@ -88,12 +88,13 @@ public final class Hands {
             float tilt = b.tilt() * Mth.DEG_TO_RAD;
             to = new Vector3f(side * b.grip()[0] * U - s.px, b.grip()[1] * U - s.py, b.grip()[2] * U - s.pz).rotateX(tilt).rotateY(Mth.lerp(pt, c.steerO, c.steer) * Mth.DEG_TO_RAD).rotateX(-tilt).add(s.px, s.py, s.pz);
         } else to = new Vector3f(side * 0.17F, (float) b.seats()[0][0] + 0.80F, (float) b.seats()[0][1] - 0.04F);
-        float px = side * 5, py = 2;
+        float px = side * 5, py = self ? 5.5F : 2;                           // от своего лица плечи ниже и руки тоньше: не закрывают дорогу
         float x = to.x / SCALE * 16 - px + (right ? 0.8F : -0.8F), y = (1.501F - (to.y - (float) seat[0]) / SCALE) * 16 - py, z = -(to.z - (float) seat[1]) / SCALE * 16;
         float len = Math.max(1, Mth.sqrt(x * x + y * y + z * z)), s = Mth.clamp(len / 10, 0.72F, 1.32F), more = len - s * 10;
         arm.x = px + x / len * more;
         arm.y = py + y / len * more;
         arm.z = z / len * more;
+        arm.xScale = arm.zScale = self ? 0.72F : 1;
         arm.xRot = -(float) Math.acos(Mth.clamp(y / len, -1, 1));
         arm.yRot = (float) Math.atan2(-x, -z);
         arm.zRot = 0;

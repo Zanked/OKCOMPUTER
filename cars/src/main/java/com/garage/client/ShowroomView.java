@@ -32,6 +32,8 @@ public final class ShowroomView {
     public static String color(String id, int paint) { return net.minecraft.network.chat.Component.translatable("color.garage.plain." + com.garage.item.Paint.name(paint)).getString(); }
     public static ItemStack icon(String id, int paint) { return CarItem.of(kind(id), paint); }
 
+    private static final org.joml.Vector3f UP = new org.joml.Vector3f(0, 1, 0);
+
     /** Машина в окне: середина в (x, y), w и h — сколько места, yaw — поворот, tilt — наклон камеры. */
     public static void draw(GuiGraphics g, String id, int paint, float x, float y, float w, float h, float yaw, float tilt) {
         Kind k = kind(id);
@@ -45,7 +47,7 @@ public final class ShowroomView {
         p.mulPose(Axis.YP.rotationDegrees(yaw));
         p.translate(0, -high / 2, 0);
         RenderSystem.enableDepthTest();
-        Lighting.setupForEntityInInventory();
+        RenderSystem.setupGuiFlatDiffuseLighting(UP, UP);                    // тени уже в красках модели: свет ровно сверху, как на улице
         CarRenderer.still(k, paint, p, g.bufferSource(), LightTexture.FULL_BRIGHT, true);
         g.flush();
         Lighting.setupFor3DItems();

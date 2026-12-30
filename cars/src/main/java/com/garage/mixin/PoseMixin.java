@@ -26,6 +26,7 @@ public abstract class PoseMixin<T extends LivingEntity> {
         if (!(e instanceof Player) || !(e.getVehicle() instanceof CarEntity c)) {
             if (garage$moved) {                                              // у следующей фигурки руки обычные
                 rightArm.yScale = leftArm.yScale = rightLeg.yScale = leftLeg.yScale = 1;
+                rightArm.xScale = leftArm.xScale = rightArm.zScale = leftArm.zScale = 1;
                 garage$moved = false;
             }
             return;
@@ -42,6 +43,7 @@ public abstract class PoseMixin<T extends LivingEntity> {
             return;
         }
         rightLeg.yScale = leftLeg.yScale = 1;
+        rightArm.xScale = leftArm.xScale = rightArm.zScale = leftArm.zScale = 1;
         Hands.pose(c, c.place(e), true, rightArm, pt, Hands.self ? Hands.low : 0);
         Hands.pose(c, c.place(e), false, leftArm, pt, Hands.self ? Hands.low : 0);
         if (Hands.self) head.y = hat.y = 40000;                              // вместе с головой уходят шлем и шапка

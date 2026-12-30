@@ -155,7 +155,7 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
     private static void screen(PumpBlockEntity b, float pt, PoseStack pose, MultiBufferSource buf) {
         boolean idle = b.place() == 0 && b.litres == 0;
         float l = Mth.lerp(pt, b.shownO, b.shown), k = b.litres <= 0 ? 0 : Math.min(1, l / b.litres);
-        String sum = b.dollars ? String.format(java.util.Locale.ROOT, "$%d.%02d", (int) (b.sum * k) / 100, (int) (b.sum * k) % 100) : "\u25C6 " + b.sum;
+        String sum = b.dollars ? String.format(java.util.Locale.ROOT, "$%d.%02d", Math.round(b.sum * k) / 100, Math.round(b.sum * k) % 100) : "\u25C6 " + b.sum;
         if (idle) {
             line(pose, buf, com.garage.client.ClientHooks.dollars() ? "$0.50" : "\u25C6 1", 44.6F, 0.62F, AMBER);
             line(pose, buf, com.garage.client.ClientHooks.dollars() ? "1.0" : "10.0", 40.4F, 0.36F, DIM);

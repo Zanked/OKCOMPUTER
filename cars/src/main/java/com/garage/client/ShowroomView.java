@@ -47,7 +47,7 @@ public final class ShowroomView {
         p.mulPose(Axis.YP.rotationDegrees(yaw));
         p.translate(0, -high / 2, 0);
         RenderSystem.enableDepthTest();
-        RenderSystem.setupGuiFlatDiffuseLighting(UP, UP);                    // тени уже в красках модели: свет ровно сверху, как на улице
+        RenderSystem.setShaderLights(UP, UP);                                // тени уже в красках модели: свет ровно сверху, как на улице
         CarRenderer.still(k, paint, p, g.bufferSource(), LightTexture.FULL_BRIGHT, true);
         g.flush();
         Lighting.setupFor3DItems();

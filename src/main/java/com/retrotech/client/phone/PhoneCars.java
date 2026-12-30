@@ -145,7 +145,9 @@ final class PhoneCars implements PhoneApp {
         CarLink.draw(g, car.id(), paint, W / 2F, STAGE_Y + STAGE_H * 0.53F, sw * 0.92F, STAGE_H * 1.2F, yaw, 14);
         // имя и цвета
         int y = STAGE_Y + STAGE_H + 5, nw = text(g, car.name(), 7, y, Theme.TEXT, true, 70);
-        text(g, tr("os.retrotech.cars.kmh", car.kmh()), 7 + nw + 5, y, Theme.TEXT2, false, W - 18 - nw);
+        String fast = tr("os.retrotech.cars.kmh2", car.kmh());
+        int fw = com.retrotech.client.os.OsDraw.width(fast, false);
+        if (nw + fw + 18 <= W) text(g, fast, W - 7 - fw, y, Theme.TEXT2, false, fw + 2);
         text(g, car.about(), 7, y + 10, Theme.TEXT2, false, W - 14);
         y += 23;
         int n = car.paints().length, step = Math.min(SW + 4, (W - 14) / n), sq = Math.min(SW, step - 2);
@@ -164,11 +166,11 @@ final class PhoneCars implements PhoneApp {
         boolean enough = CarLink.enough(price), same = mine != null && mine.paint() == paint, wait = sent && System.nanoTime() - sentAt < 3e9, live = enough && !same && !wait;
         y += sq + 5;
         Ui.price(g, price, CarLink.currency(), 8, y, Theme.TEXT, true);
-        String have = CarLink.free() ? tr("os.retrotech.shop.free") : Dollars.on() ? tr("os.retrotech.cars.card", Dollars.tight(CarLink.have())) : tr("os.retrotech.shop.have", CarLink.have());
+        String have = CarLink.free() ? tr("os.retrotech.shop.free") : Dollars.on() ? tr("os.retrotech.cars.card2", Dollars.tight(CarLink.have())) : tr("os.retrotech.shop.have", CarLink.have());
         textRight(g, have, W - 8, y + 1, enough ? Theme.TEXT2 : Theme.BAD, false, 70);
         int by = H - 20;
         rect(g, 6, by, sw, 16, 3, !live ? Theme.CONTROL : in(6, by, sw, 16, mx, my) ? Theme.mix(CarLink.COLOR, 0xFF000000, 0.12F) : CarLink.COLOR);
-        textCentered(g, !enough ? tr("os.retrotech.shop.poor") : same ? tr("os.retrotech.cars.other") : tr(mine == null ? "os.retrotech.cars.order" : "os.retrotech.cars.repaint"), W / 2, by + 4, live ? Theme.WHITE : Theme.TEXT3, true, sw - 6);
+        textCentered(g, !enough ? tr("os.retrotech.shop.poor") : same ? tr("os.retrotech.cars.other2") : tr(mine == null ? "os.retrotech.cars.order" : "os.retrotech.cars.repaint"), W / 2, by + 4, live ? Theme.WHITE : Theme.TEXT3, true, sw - 6);
         if (live) hits.add(new Hit(6, by, sw, 16, () -> {
             PhoneOs.click(1.7F);
             if (mine == null) {

@@ -2110,7 +2110,16 @@ public class ShotsMod {
         String[] ids = {"vishenka", "shmel", "flamingo", "bizon", "baron", "moto", "velo"};
         for (int i = 1; i < ids.length; i++) {
             int k = i;
-            step("row", () -> window(40, 44 + k * 30 + 10));
+            step("row", () -> {
+                try {
+                    Object w = call(get(os(), "windows"), "front"), app = get(w, "app");
+                    if (k == 1) LOG.info("SHOTS cars before: anim {} pop {} disc {} pick {} size {}", get(w, "anim"), get(get(os(), "shell"), "pop"), get(get(os(), "disc"), "open"), get(app, "pick"), get(app, "w"));
+                    window(40, 44 + k * 30 + 10);
+                    LOG.info("SHOTS cars row {}: pick {} pop {}", k, get(app, "pick"), get(get(os(), "shell"), "pop"));
+                } catch (ReflectiveOperationException e) {
+                    LOG.error("SHOTS cars row", e);
+                }
+            });
             if (i == 3) for (int j = 0; j < 6; j++) wait(0.05, () -> shot("cars_slide"));
             look("cars_pc_" + ids[i], 1);
         }

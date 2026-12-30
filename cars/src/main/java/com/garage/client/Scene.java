@@ -162,7 +162,7 @@ final class Scene {
     private static Vec3 swing(Vec3 cam, Vec3 mid, double angle, double closer) {
         Vec3 d = cam.subtract(mid).yRot((float) Math.toRadians(angle)).scale(1 - closer);
         Vec3 to = mid.add(d.x, (cam.y - mid.y) * (1 - closer * 0.5), d.z);
-        return clear(cam, to) && open(to) ? to : cam;
+        return clear(cam, to) && open(to) && walked(to) > 1.4 ? to : cam;
     }
 
     private static void add(Vec3 from, Vec3 to, Vec3 look, float follow, double fov, float start, float end) { if (end - start > 2) SHOTS.add(new Shot(from, to, look, follow, fov, start, end)); }
@@ -193,7 +193,7 @@ final class Scene {
         add(low, swing(low, stand.add(0, 0.55, 0), -7, 0.06), stand.add(0, 1.0, 0), 0.85F, 56, Refuel.LEAVE - 2, b.come + 3);
         // ---- 3. крупно: пистолет входит в бак
         Vec3 aim = cap.add(out.scale(0.16)).add(0, 0.05, 0), away = fwd.scale(-side), near = null;
-        for (double[] k : new double[][]{{1.30, 0.62, 0.26}, {1.05, 0.55, 0.42}, {0.85, 0.90, 0.60}, {-1.45, 0.60, 0.40}, {0.20, 0.80, 1.05}}) {
+        for (double[] k : car.kind().bike != null ? new double[][]{{0.30, -1.25, 0.62}, {-0.60, -1.10, 0.75}, {0.9, 0.9, 0.8}} : new double[][]{{1.30, 0.62, 0.26}, {1.05, 0.55, 0.42}, {0.85, 0.90, 0.60}, {-1.45, 0.60, 0.40}, {0.20, 0.80, 1.05}}) {
             Vec3 v = cap.add(away.scale(k[0])).add(out.scale(k[1])).add(0, k[2], 0);
             if (open(v) && sees(v, aim, car.kind().bike == null)) {
                 near = v;
@@ -209,7 +209,7 @@ final class Scene {
         if (open(front) && sees(front, screen, true)) add(front, front.lerp(screen, 0.18), screen, 0, 40, close, digits);
         else digits = close;
         // ---- 5. красивый: машина спереди, за ней заправщик
-        Vec3 hero = around(mid, new double[]{size + 1.9, size + 1.2, size + 2.8}, new double[]{-0.15, 0.5, 1.4}, List.of(stand.add(0, 1.5, 0), mid.add(fwd.scale(size * 0.6))), v -> {
+        Vec3 hero = around(mid, new double[]{size + 1.9, size + 1.2, size + 2.8}, new double[]{-0.15, 0.5, 1.4}, List.of(stand.add(0, 1.5, 0), stand.add(0, 0.8, 0), mid.add(fwd.scale(size * 0.6)), mid), v -> {
             Vec3 d = v.subtract(mid).multiply(1, 0, 1).normalize();
             return 1.4 - Math.abs(d.dot(fwd) - 0.72) * 1.3 + d.dot(out) * 0.5 - Math.abs(v.y - mid.y) * 0.1;
         });

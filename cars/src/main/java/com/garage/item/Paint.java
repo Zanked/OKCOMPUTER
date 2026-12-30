@@ -31,7 +31,7 @@ public final class Paint {
         MOTO[RED] = new int[]{0xCC5248, 0xFAEED6, 0x805646};
         MOTO[BLACK] = new int[]{0x565464, 0xE8965C, 0x965446};
         MOTO[SKY] = new int[]{0x6A9EC0, 0xFAEED6, 0x6E4C44};
-        BARON[WHITE] = new int[]{0xFFF5E6, 0xCA8862, 0xC4605A};
+        BARON[WHITE] = new int[]{0xFFF8EE, 0xFFFAF2, 0xF0E4CE};
         BARON[BLACK] = new int[]{0x504E5E, 0xEEDFC0, 0xB0584E};
         BARON[RED] = new int[]{0xB2545A, 0xF2E4C6, 0xC89064};
         BARON[MINT] = new int[]{0x90C2AC, 0xFAEED6, 0xC48058};

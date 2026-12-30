@@ -26,6 +26,10 @@ public final class CarsApp implements OsApp {
     private float yaw = 215, spin, dragX;
     private boolean turning, sent;
     private long frameAt, viewAt, sentAt;
+    /** Машина, которая уезжает с подставки, пока въезжает новая; way — в какую сторону. */
+    private Car gone;
+    private int gonePaint, way = 1;
+    private float wallR = -1, wallG, wallB;
 
     public CarsApp(OsScreen os) {
         this.os = os;
@@ -99,11 +103,10 @@ public final class CarsApp implements OsApp {
         int paint = paint(c), body = c.bodies()[c.index(paint)];
         int nw = textBig(g, c.name(), cx(), 9, Theme.TEXT, 2, true, cw() - 20);
         text(g, c.about(), cx() + nw + 8, 16, Theme.TEXT2, false, cw() - nw - 10);
-        stage(g, c, paint, body);
+        stage(g, c, paint, body, dt);
         chips(g, c);
         swatches(g, c, mx, my);
         bottom(g, c, paint, mx, my);
-        Ui.fadeIn(g, SIDE, 22, w - SIDE, h - 22, viewAt, Theme.BG);
     }
 
     // ------------------------------------------------------------------ список
@@ -131,8 +134,17 @@ public final class CarsApp implements OsApp {
     }
 
     // ------------------------------------------------------------------ машина
-    private void stage(GuiGraphics g, Car c, int paint, int body) {
-        int x = cx(), y = 36, sw = cw(), sh = stageH(), wall = Theme.mix(body, Theme.dark ? 0xFF2A2B30 : 0xFFF7F4EE, Theme.dark ? 0.78F : 0.72F);
+    /** Стена перекрашивается плавно, без вспышки. */
+    private int wall(int to, float dt) {
+        float k = wallR < 0 ? 1 : 1 - (float) Math.exp(-dt * 9);
+        wallR += ((to >> 16 & 255) - wallR) * k;
+        wallG += ((to >> 8 & 255) - wallG) * k;
+        wallB += ((to & 255) - wallB) * k;
+        return 0xFF000000 | Math.round(wallR) << 16 | Math.round(wallG) << 8 | Math.round(wallB);
+    }
+
+    private void stage(GuiGraphics g, Car c, int paint, int body, float dt) {
+        int x = cx(), y = 36, sw = cw(), sh = stageH(), wall = wall(Theme.mix(body, Theme.dark ? 0xFF2A2B30 : 0xFFF7F4EE, Theme.dark ? 0.78F : 0.72F), dt);
         rect(g, x, y, sw, sh, 3, wall);
         tile(g, OsAtlas.PATTERN, x, y, sw, sh, Theme.dark ? 0x10FFFFFF : 0x40FFFFFF);
         int floor = y + sh * 66 / 100;
@@ -147,7 +159,17 @@ public final class CarsApp implements OsApp {
                 fill(g, rx + rw / 2 - half, ry - hh / 2 + i + (k == 0 ? 3 : 0), half * 2, 1, k == 0 ? Theme.mix(wall, 0xFF000000, 0.28F) : k == 1 ? Theme.mix(wall, 0xFFFFFFFF, 0.5F) : Theme.mix(wall, 0xFFFFFFFF, 0.3F));
             }
         }
-        CarLink.draw(g, c.id(), paint, x + sw / 2F, y + sh * 0.52F, sw * 0.9F, sh * 1.12F, yaw, 14);
+        float t = gone == null ? 1 : Math.min(1, (System.nanoTime() - viewAt) / 3.6e8F);
+        if (t >= 1) {
+            gone = null;
+            CarLink.draw(g, c.id(), paint, x + sw / 2F, y + sh * 0.52F, sw * 0.9F, sh * 1.12F, yaw, 14);
+        } else {                                                             // старая уезжает, новая сразу едет следом: пустой подставки нет
+            float k = t * t * (3 - 2 * t) * sw;
+            clip(g, x, y, sw, sh);
+            CarLink.draw(g, gone.id(), gonePaint, x + sw / 2F - way * k, y + sh * 0.52F, sw * 0.9F, sh * 1.12F, yaw, 14);
+            CarLink.draw(g, c.id(), paint, x + sw / 2F + way * (sw - k), y + sh * 0.52F, sw * 0.9F, sh * 1.12F, yaw, 14);
+            unclip(g);
+        }
         roundCorners(g, x, y, sw, sh, Theme.BG);
     }
 
@@ -194,12 +216,19 @@ public final class CarsApp implements OsApp {
     // ------------------------------------------------------------------ ввод
     private void choose(int t, int i) {
         os.click();
+        Car was = car();
+        int wasPaint = was == null ? 0 : paint(was), from = tab == t && t == 0 ? pick : i - 1;
         if (tab != t) slide.reset();
         tab = t;
         color = -1;
-        viewAt = System.nanoTime();
         if (t == 0) pick = i;
         else mine = CarLink.near().isEmpty() ? null : CarLink.near().get(Math.min(i, CarLink.near().size() - 1));
+        Car now = car();
+        if (was == null || now == null || was.id().equals(now.id())) return;
+        gone = was;
+        gonePaint = wasPaint;
+        way = i < from ? -1 : 1;
+        viewAt = System.nanoTime();
     }
 
     @Override

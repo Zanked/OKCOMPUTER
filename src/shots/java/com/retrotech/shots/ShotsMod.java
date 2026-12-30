@@ -2111,6 +2111,7 @@ public class ShotsMod {
         for (int i = 1; i < ids.length; i++) {
             int k = i;
             step("row", () -> window(40, 44 + k * 30 + 10));
+            if (i == 3) for (int j = 0; j < 6; j++) wait(0.05, () -> shot("cars_slide"));
             look("cars_pc_" + ids[i], 1);
         }
         step("baron", () -> window(40, 44 + 4 * 30 + 10));
@@ -2172,6 +2173,49 @@ public class ShotsMod {
         look("cars_phone_poor", 1);
         step("away", () -> mc.setScreen(null));
         step("labels off", () -> com.retrotech.client.os.OsDraw.probe = null);
+        petrol();
+    }
+
+    /** Бензин с настоящей картой банка: сколько налито, столько и списано, одной строкой в истории. */
+    private void petrol() {
+        long[] was = {0};
+        Object[] q = {null, null};
+        server("petrol", (lv, p) -> {
+            var reg = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+            p.setGameMode(GameType.SURVIVAL);
+            p.getInventory().clearContent();
+            com.retrotech.money.Dollars.refund(p, 5000, "test");
+            BlockPos at = p.blockPosition().offset(4, 0, 0);
+            var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("garage:pump")).defaultBlockState();
+            lv.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
+            lv.setBlock(at, b, 3);
+            lv.setBlock(at.above(), b.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            var car = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("garage:vishenka")).create(lv);
+            car.getClass().getMethod("place", double.class, double.class, double.class, float.class).invoke(car, at.getX() + 0.5, (double) at.getY(), at.getZ() + 4.0, 0F);
+            car.getClass().getMethod("litres", double.class).invoke(car, 20.0);
+            lv.addFreshEntity(car);
+            q[0] = car;
+            q[1] = lv.getBlockEntity(at);
+            lv.getBlockState(at).useWithoutItem(lv, p, new net.minecraft.world.phys.BlockHitResult(Vec3.atCenterOf(at), net.minecraft.core.Direction.NORTH, at, false));
+            q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
+            LOG.info("SHOTS petrol without a card: car {}", q[1].getClass().getField("car").getInt(q[1]));
+            if (q[1].getClass().getField("car").getInt(q[1]) >= 0) LOG.error("SHOTS FAILED petrol without a card");
+            ItemStack card = new ItemStack(reg.get(net.minecraft.resources.ResourceLocation.parse("cash:card_classic")));
+            @SuppressWarnings("unchecked") var type = (net.minecraft.core.component.DataComponentType<Object>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(net.minecraft.resources.ResourceLocation.parse("cash:card"));
+            card.set(type, Class.forName("com.cash.bank.CardData").getConstructor(java.util.UUID.class, String.class).newInstance(p.getUUID(), "Test"));
+            p.getInventory().setItem(0, card);
+            was[0] = com.retrotech.money.Dollars.balance(p.server, p.getUUID());
+            q[1].getClass().getMethod("plug", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
+            p.teleportTo(lv, at.getX() + 0.5, at.getY(), at.getZ() - 2.2, 0, 14);
+        });
+        wait(2.5, () -> shot("petrol"));
+        wait(6, () -> shot("petrol_done"));
+        server("paid", (lv, p) -> {
+            long paid = was[0] - com.retrotech.money.Dollars.balance(p.server, p.getUUID());
+            float l = (float) q[0].getClass().getMethod("litres").invoke(q[0]);
+            LOG.info("SHOTS petrol: litres {} paid {} cents", l, paid);
+            if (l < 34.9F || paid != 750) LOG.error("SHOTS FAILED petrol by card: {} l, {} cents", l, paid);
+        });
     }
 
     private void openTaxi() { step("taxi app", () -> quiet(phone(), "openById", "a:taxi", 52, 70, 20, 20)); }

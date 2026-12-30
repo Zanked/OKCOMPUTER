@@ -2109,7 +2109,7 @@ public class ShotsMod {
         step("open", () -> os().openId("cars"));
         wait(1.5, () -> jerks("showroom opens"));
         look("cars_pc", 0.5);
-        String[] ids = {"shmel", "moto", "velo"};
+        String[] ids = {"shmel", "bizon", "moto", "velo"};
         for (int i = 1; i < ids.length; i++) {
             int k = i;
             step("row", () -> {
@@ -2154,7 +2154,7 @@ public class ShotsMod {
         look("cars_phone", 1.4);
         step("scroll", () -> quiet(field(phone(), "app"), "scroll", -8.0));
         look("cars_phone_end", 0.8);
-        step("velo", () -> tap(60, 111));
+        step("velo", () -> tap(60, 138));
         look("cars_phone_velo", 1);
         step("colour", () -> tap(8 + 17 + 6, 26 + 58 + 5 + 23 + 6));
         look("cars_phone_velo2", 0.6);

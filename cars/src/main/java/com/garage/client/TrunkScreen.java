@@ -1,38 +1,58 @@
 package com.garage.client;
 
+import com.garage.Garage;
+import com.garage.entity.CarEntity;
 import com.garage.entity.TrunkMenu;
+import com.garage.item.Paint;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.world.inventory.Slot;
 
-/** Багажник и корзинка в том же виде, что остальные окна. */
+/** Багажник — нарисованный проём в цвет машины, с фонарями и бампером; корзинка — плетёная. Снизу вещи игрока. */
 public final class TrunkScreen extends AbstractContainerScreen<TrunkMenu> {
+    private static final ResourceLocation TRUNK = tex("trunk"), PAINT = tex("trunk_paint"), BASKET = tex("basket");
+    private static final int PAD = 14;
+    private final boolean basket;
+    private final int paint;
+
     public TrunkScreen(TrunkMenu m, Inventory inv, Component title) {
         super(m, inv, title);
+        basket = m.getRowCount() == 1;
         imageHeight = 114 + m.getRowCount() * 18;
-        inventoryLabelY = imageHeight - 94;
+        inventoryLabelY = imageHeight - 93;
+        paint = basket ? 0xFFFFFF : nearest(inv);
+    }
+
+    private static ResourceLocation tex(String n) { return ResourceLocation.fromNamespaceAndPath(Garage.ID, "textures/gui/" + n + ".png"); }
+
+    /** Краска той машины, у которой стоим. */
+    private static int nearest(Inventory inv) {
+        CarEntity best = null;
+        for (CarEntity c : inv.player.level().getEntitiesOfClass(CarEntity.class, inv.player.getBoundingBox().inflate(7)))
+            if (best == null || c.flag(CarEntity.TRUNK) && !best.flag(CarEntity.TRUNK) || c.flag(CarEntity.TRUNK) == best.flag(CarEntity.TRUNK) && c.distanceToSqr(inv.player) < best.distanceToSqr(inv.player)) best = c;
+        return best == null ? 0xF5BA42 : Paint.body(best.kind(), best.paint());
     }
 
     @Override
     protected void renderBg(GuiGraphics g, float pt, int mx, int my) {
-        int x = leftPos, y = topPos, w = imageWidth, h = imageHeight;
-        for (int i = 5; i > 0; i--) Ui.rr(g, x - i, y - i + 3, w + i * 2, h + i * 2, 8 + i, 0x0B000000);
-        Ui.rr(g, x, y, w, h, 8, Ui.BG);
-        Ui.rr(g, x, y, w, 24, 8, Ui.WARM);
-        g.fill(x, y + 15, x + w, y + 24, Ui.BG);
-        g.fill(x, y + 14, x + w, y + 15, Ui.DARK);
-        for (Slot s : menu.slots) {
-            Ui.rr(g, x + s.x - 1, y + s.y - 1, 18, 18, 2, 0xFFDADADF);
-            g.fill(x + s.x, y + s.y, x + s.x + 16, y + s.y + 16, 0xFFEFEFF3);
+        int x = leftPos - PAD, y = topPos - PAD;
+        if (!basket) {
+            g.setColor(Math.min(1, (paint >> 16 & 255) / 232F), Math.min(1, (paint >> 8 & 255) / 232F), Math.min(1, (paint & 255) / 232F), 1);
+            g.blit(PAINT, x, y, 0, 0, 256, 256);
+            g.setColor(1, 1, 1, 1);
         }
+        g.blit(basket ? BASKET : TRUNK, x, y, 0, 0, 256, 256);
     }
 
     @Override
     protected void renderLabels(GuiGraphics g, int mx, int my) {
-        Ui.head(g, title.getString(), 8, 4, Ui.INK, 0, 150);
-        g.drawString(font, playerInventoryTitle, 8, inventoryLabelY, Ui.SUB, false);
+        int from = basket ? 40 : 46, to = basket ? 137 : 136;
+        String s = font.plainSubstrByWidth(title.getString(), to - from);
+        g.drawString(font, s, (from + to - font.width(s) + 1) / 2, -5, 0xFF3A3642, false);
+        g.drawString(font, playerInventoryTitle, 8, inventoryLabelY, 0xFF3A3642, false);
     }
 
     @Override

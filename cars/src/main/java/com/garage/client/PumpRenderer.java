@@ -171,7 +171,7 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
     private static void line(PoseStack pose, MultiBufferSource buf, String s, float y, float size, int color) {
         Font f = Minecraft.getInstance().font;
         pose.pushPose();
-        pose.translate(0, y * U, 8.82F * U);
+        pose.translate(0, y * U, 8.94F * U);
         float k = size * U;
         pose.scale(k, -k, k);
         f.drawInBatch(s, -f.width(s) / 2F + 0.5F, -3.5F, color, false, pose.last().pose(), buf, Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);

@@ -134,10 +134,10 @@ public enum Kind {
             case VELO -> new double[]{0, 0.8, 0};
             case MOTO -> new double[]{0, 1.225, 0.14};
             case VISHENKA -> new double[]{1.012, 0.731, -0.75};
-            case SHMEL -> new double[]{1.169, 0.881, -1.987};
-            case FLAMINGO -> new double[]{1.166, 0.74, -2.206};
+            case SHMEL -> new double[]{1.145, 0.919, -2.094};
+            case FLAMINGO -> new double[]{1.173, 0.781, -2.237};
             case BARON -> new double[]{0.958, 0.925, -1.313};
-            case BIZON -> new double[]{1.234, 1.169, -2.019};
+            case BIZON -> new double[]{1.234, 1.175, -2.091};
         };
     }
 

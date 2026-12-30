@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "group": "pump",
+  "ingredients": [
+    {
+      "item": "garage:pump_mint"
+    }
+  ],
+  "result": {
+    "id": "garage:pump",
+    "count": 1
+  }
+}

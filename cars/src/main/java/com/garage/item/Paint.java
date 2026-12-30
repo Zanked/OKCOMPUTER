@@ -9,7 +9,7 @@ public final class Paint {
     public static final int[] ALL = {YELLOW, RED, PINK, SKY, MINT, NIGHT, WHITE, BLACK};
     /** Машины прошлых версий: каждый цвет становится ближайшим. */
     private static final int[] NEAR = {WHITE, YELLOW, RED, SKY, YELLOW, MINT, PINK, BLACK, WHITE, SKY, NIGHT, SKY, RED, BLACK, RED, BLACK};
-    private static final int[][] SETS = new int[16][], PLAIN = new int[16][], VELO = new int[16][], MOTO = new int[16][], BARON = new int[16][], BIZON = new int[16][];
+    private static final int[][] SETS = new int[16][], PLAIN = new int[16][], VELO = new int[16][], MOTO = new int[16][], BARON = new int[16][], BIZON = new int[16][], PUMP = new int[16][];
     private static final int[] VELOS = {MINT, PINK, SKY, YELLOW}, MOTOS = {RED, BLACK, SKY, WHITE}, BARONS = {WHITE, BLACK, RED, MINT}, BIZONS = {YELLOW, RED, SKY, BLACK};
 
     static {
@@ -39,6 +39,10 @@ public final class Paint {
         BIZON[RED] = new int[]{0xD85E52, 0xFCF2DE, 0x787084};
         BIZON[SKY] = new int[]{0x6CA4CC, 0xFCF2DE, 0x787084};
         BIZON[BLACK] = new int[]{0x565464, 0xFCF2DE, 0xC07C54};
+        PUMP[RED] = new int[]{0xD64A42, 0xD64A42, 0xD64A42};
+        PUMP[YELLOW] = new int[]{0xD64A42, 0xF8BE46, 0xF8BE46};
+        PUMP[SKY] = new int[]{0x5696B4, 0x5696B4, 0x5696B4};
+        PUMP[MINT] = new int[]{0x84BEA4, 0xFAEED6, 0xFAEED6};
         MOTO[WHITE] = new int[]{0xEEE6D4, 0x7CB4A0, 0x96624A};
     }
 
@@ -50,6 +54,7 @@ public final class Paint {
             case "moto" -> MOTO;
             case "baron" -> BARON;
             case "bizon" -> BIZON;
+            case "azs" -> PUMP;
             default -> PLAIN;
         };
     }

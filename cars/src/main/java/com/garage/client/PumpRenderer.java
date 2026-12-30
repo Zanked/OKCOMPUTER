@@ -53,7 +53,8 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
         VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         Mesh m = Mesh.get(near ? "azs" : "azs_far");
-        Mesh.draw(m.part("body"), pose.last(), vc, light, OV, 0, false, true);
+        int paint = b.getBlockState().getBlock() instanceof PumpBlock p ? p.paint : com.garage.item.Paint.RED;
+        Mesh.draw(m.part("body"), pose.last(), vc, light, OV, paint, false, true);
         if (near && far < 16 * 16) screen(b, pt, pose, buf);
         pose.popPose();
         if (!near) return;
@@ -77,7 +78,7 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
         pose.pushPose();
         pose.translate(g.tip.x, g.tip.y, g.tip.z);
         pose.mulPose(q);
-        Mesh.draw(m.part("nozzle"), pose.last(), vc, at, OV, 0, false, true);
+        Mesh.draw(m.part("nozzle"), pose.last(), vc, at, OV, paint, false, true);
         pose.popPose();
         hose(b, m, yaw, g, z, y, pose.last().pose(), vc, light, at);
     }
@@ -112,15 +113,19 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
             Vector3f tip = new Vector3f((float) (at.x - p.getX()), (float) (at.y - p.getY()) + (who.isCrouching() ? 0.62F : 0.80F), (float) (at.z - p.getZ())).add(new Vector3f(f).mul(0.58F)).add(side.mul(0.37F));
             return new Grip(tip, f.add(0, -0.25F, 0).normalize(), new Vector3f(0, 1, 0));
         }
-        return place != 0 ? null : new Grip(own(yaw, 15.9F, 24.6F, -0.2F), new Vector3f(0, -1, 0), turned(yaw, 0, 0, -1));
+        return place != 0 ? null : new Grip(own(yaw, 15.4F, 39.8F, 0), new Vector3f(0, 1, 0), turned(yaw, -1, 0, 0));
     }
 
     // ---------------------------------------------------------------- шланг
     /** Кривая от выхода из колонки к рукоятке: чем ближе пистолет, тем ниже она провисает, но не под землю. */
     private static void hose(PumpBlockEntity b, Mesh mesh, float yaw, Grip g, Vector3f back, Vector3f top, Matrix4f m, VertexConsumer vc, int l0, int l1) {
-        Vector3f p0 = own(yaw, 16.1F, 43.2F, -4.7F), p3 = new Vector3f(g.tip).add(new Vector3f(back).mul(13.4F * U)).add(new Vector3f(top).mul(2.6F * U)), out = turned(yaw, 1, 0, 0);
-        float d = p0.distance(p3), sag = b.place() == 0 && d < 1 ? 0.62F : Mth.clamp(1.15F - d * 0.10F, 0.25F, 1.1F), pull = Math.min(0.5F, 0.12F + d * 0.25F);
+        Vector3f p0 = own(yaw, 12, 29.6F, -5), p3 = new Vector3f(g.tip).add(new Vector3f(back).mul(13.4F * U)).add(new Vector3f(top).mul(2.6F * U)), out = turned(yaw, 1, 0, 0);
+        float d = p0.distance(p3), sag = b.place() == 0 && d < 1 ? 0.95F : Mth.clamp(1.15F - d * 0.10F, 0.25F, 1.1F), pull = Math.min(0.5F, 0.12F + d * 0.25F);
         Vector3f p1 = new Vector3f(p0).add(new Vector3f(out).mul(pull)).add(0, -sag * 0.9F, 0), p2 = new Vector3f(p3).add(new Vector3f(back).mul(pull * 0.8F)).add(0, -sag * 0.75F, 0);
+        if (b.place() == 0 && d < 1) {                                       // висит на месте: петля сбоку, её видно и спереди
+            p1.set(p0).add(new Vector3f(out).mul(0.06F)).add(0, -sag * 0.9F, 0);
+            p2.set(p3).add(new Vector3f(out).mul(0.2F)).add(0, -sag * 0.8F, 0);
+        }
         float[] uv = mesh.white();
         Vector3f was = null, ax = new Vector3f(), ay = new Vector3f(), pa = new Vector3f(), pb = new Vector3f();
         for (int i = 0; i <= LINKS; i++) {
@@ -151,24 +156,21 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
     }
 
     // ---------------------------------------------------------------- экран
-    /** Сверху литры, снизу сумма; пока никто не заправляется — цена литра. */
+    /** Три окошка: сумма, литры и мелко цена литра. */
     private static void screen(PumpBlockEntity b, float pt, PoseStack pose, MultiBufferSource buf) {
         boolean idle = b.place() == 0 && b.litres == 0;
         float l = Mth.lerp(pt, b.shownO, b.shown), k = b.litres <= 0 ? 0 : Math.min(1, l / b.litres);
         String sum = b.dollars ? String.format(java.util.Locale.ROOT, "$%d.%02d", Math.round(b.sum * k) / 100, Math.round(b.sum * k) % 100) : "\u25C6 " + b.sum;
-        if (idle) {
-            line(pose, buf, com.garage.client.ClientHooks.dollars() ? "$0.50" : "\u25C6 1", 44.6F, 0.62F, AMBER);
-            line(pose, buf, com.garage.client.ClientHooks.dollars() ? "1.0" : "10.0", 40.4F, 0.36F, DIM);
-            return;
-        }
-        line(pose, buf, String.format(java.util.Locale.ROOT, "%.1f", l), 44.6F, 0.62F, WHITE);
-        line(pose, buf, sum, 40.4F, 0.42F, AMBER);
+        boolean cash = ClientHooks.dollars();
+        line(pose, buf, idle ? cash ? "$0.00" : "\u25C6 0" : sum, 38.5F, 0.28F, idle ? DIM : WHITE);
+        line(pose, buf, idle ? "0.0" : String.format(java.util.Locale.ROOT, "%.1f", l), 34.3F, 0.31F, idle ? DIM : WHITE);
+        line(pose, buf, cash ? "$0.50" : "10=\u25C61", 30.55F, 0.185F, AMBER);
     }
 
     private static void line(PoseStack pose, MultiBufferSource buf, String s, float y, float size, int color) {
         Font f = Minecraft.getInstance().font;
         pose.pushPose();
-        pose.translate(0, y * U, 10.5F * U);
+        pose.translate(0, y * U, 8.82F * U);
         float k = size * U;
         pose.scale(k, -k, k);
         f.drawInBatch(s, -f.width(s) / 2F + 0.5F, -3.5F, color, false, pose.last().pose(), buf, Font.DisplayMode.POLYGON_OFFSET, 0, LightTexture.FULL_BRIGHT);

@@ -82,7 +82,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 8", own); if (own != 8) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 12", own); if (own != 12) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()));
         });
@@ -397,6 +397,26 @@ public class ShotsMod {
         cam("pump_far", 4, 3, 34, 5.2, 0.9, -0.5, 0.8);
         server("night", (lv, p) -> lv.setDayTime(18000));
         cam("pump_night", 1.6, 1.9, 2.6, 5.2, 1.0, -0.5, 0.8);
+        server("four", (lv, p) -> {
+            lv.setDayTime(4000);
+            for (int i = 0; i < 4; i++) {
+                var st = Garage.PUMPS.get(i).get().defaultBlockState().setValue(com.garage.block.PumpBlock.FACING, net.minecraft.core.Direction.SOUTH);
+                BlockPos q = s.o.offset(3 + i * 2, 0, 140);
+                lv.setBlock(q, st, 3);
+                lv.setBlock(q.above(), st.setValue(com.garage.block.PumpBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
+            }
+        });
+        cam("pumps_four", 8.2, 1.7, 15.5, 8.4, 1.0, 10.5, 1.0);
+        cam("pumps_angle", 12.5, 2.4, 14.4, 8.4, 0.9, 10.5, 0.6);
+        cam("pumps_side", 12.9, 1.4, 11.6, 11.2, 1.0, 10.5, 0.6);
+        cam("pumps_back", 5.6, 2.0, 6.2, 8.4, 0.9, 10.5, 0.6);
+        cam("pumps_near", 5.3, 1.45, 12.0, 5.5, 1.1, 10.5, 0.6);
+        cam("pumps_far", 5, 3, 42, 8.4, 0.9, 10.5, 0.8);
+        cam("pumps_mid", 6, 2, 35, 8.4, 0.9, 10.5, 0.8);
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        cam("pumps_night", 9.6, 1.9, 15.0, 8.4, 1.0, 10.5, 0.8);
+        wait(0.2, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(3, () -> { measure = false; LOG.info("SHOTS bench 4 pumps: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
         // пустой бак и выход на ходу
         server("dry", (lv, p) -> { lv.setDayTime(4000); p.setGameMode(GameType.SURVIVAL); lv.destroyBlock(at[0], false); car.litres(0.02); p.teleportTo(lv, s.o.getX() - 4, s.o.getY(), s.o.getZ() + 130, 0, 0); p.startRiding(car, true); });
         wait(1.5, () -> { if (mc.level.getBlockEntity(at[0]) != null || !mc.level.getBlockState(at[0].above()).isAir()) LOG.error("SHOTS FAILED half of the pump is left"); mc.options.hideGui = false; mc.player.setYRot(0); mc.player.setXRot(5); mc.options.keyUp.setDown(true); });

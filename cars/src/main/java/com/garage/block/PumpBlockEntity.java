@@ -126,7 +126,7 @@ public final class PumpBlockEntity extends BlockEntity {
     private void hang() {
         if (level instanceof ServerLevel l) {
             if (car >= 0 && l.getEntity(car) instanceof CarEntity c) c.flag(CarEntity.FLAP, false);
-            if (sum > 0 && dollars && who != null) Money.note(l.getServer(), who, sum, Component.translatable("block.garage.pump").getString(), l.getDayTime());
+            if (sum > 0 && dollars && who != null) Money.note(l.getServer(), who, sum, Component.translatable("msg.garage.pump.petrol").getString(), l.getDayTime());
         }
         if (who != null) HELD.remove(who, this);
         who = null;
@@ -140,7 +140,7 @@ public final class PumpBlockEntity extends BlockEntity {
     public void setRemoved() {
         if (level instanceof ServerLevel l && who != null) {                  // колонку сломали или участок мира выгружается
             if (car >= 0 && l.getEntity(car) instanceof CarEntity c) c.flag(CarEntity.FLAP, false);
-            if (sum > 0 && dollars) Money.note(l.getServer(), who, sum, Component.translatable("block.garage.pump").getString(), l.getDayTime());
+            if (sum > 0 && dollars) Money.note(l.getServer(), who, sum, Component.translatable("msg.garage.pump.petrol").getString(), l.getDayTime());
             HELD.remove(who, this);
             who = null;
         }

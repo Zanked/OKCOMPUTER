@@ -57,11 +57,18 @@ public final class Garage {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> PAINT = DATA.registerComponentType("paint", b -> b.persistent(Codec.intRange(0, 15)).networkSynchronized(ByteBufCodecs.VAR_INT));
     /** Сколько бензина осталось в баке, доля. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Float>> FUEL = DATA.registerComponentType("fuel", b -> b.persistent(Codec.floatRange(0, 1)).networkSynchronized(ByteBufCodecs.FLOAT));
-    public static final DeferredBlock<PumpBlock> PUMP = BLOCKS.registerBlock("pump", PumpBlock::new, BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(2.5F, 6).sound(SoundType.METAL)
-            .requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(PumpBlock.HALF) == DoubleBlockHalf.UPPER ? 11 : 0));
-    public static final DeferredItem<BlockItem> PUMP_ITEM = ITEMS.registerSimpleBlockItem(PUMP);
+    /** Бензоколонка четырёх цветов; первая — та же, что была раньше. */
+    public static final java.util.List<DeferredBlock<PumpBlock>> PUMPS = java.util.List.of(pump("pump", com.garage.item.Paint.RED), pump("pump_yellow", com.garage.item.Paint.YELLOW), pump("pump_blue", com.garage.item.Paint.SKY), pump("pump_mint", com.garage.item.Paint.MINT));
+    public static final java.util.List<DeferredItem<BlockItem>> PUMP_ITEMS = PUMPS.stream().map(ITEMS::registerSimpleBlockItem).toList();
+    public static final DeferredItem<BlockItem> PUMP_ITEM = PUMP_ITEMS.get(0);
     @SuppressWarnings("DataFlowIssue")
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PumpBlockEntity>> PUMP_ENTITY = BLOCK_ENTITIES.register("pump", () -> BlockEntityType.Builder.of(PumpBlockEntity::new, PUMP.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PumpBlockEntity>> PUMP_ENTITY = BLOCK_ENTITIES.register("pump", () -> BlockEntityType.Builder.of(PumpBlockEntity::new, PUMPS.stream().map(DeferredBlock::get).toArray(PumpBlock[]::new)).build(null));
+
+    private static DeferredBlock<PumpBlock> pump(String name, int paint) {
+        return BLOCKS.registerBlock(name, p -> new PumpBlock(p, paint), BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_WHITE).strength(2.5F, 6).sound(SoundType.METAL)
+                .requiresCorrectToolForDrops().noOcclusion().pushReaction(PushReaction.BLOCK).lightLevel(s -> s.getValue(PumpBlock.HALF) == DoubleBlockHalf.UPPER ? 11 : 0));
+    }
+
     public static final DeferredHolder<MenuType<?>, MenuType<TrunkMenu>> TRUNK = MENUS.register("trunk", () -> new MenuType<>(TrunkMenu::new, FeatureFlags.DEFAULT_FLAGS)),
             BASKET = MENUS.register("basket", () -> new MenuType<>(TrunkMenu::basket, FeatureFlags.DEFAULT_FLAGS));
 
@@ -85,7 +92,7 @@ public final class Garage {
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> CAR_ITEMS.get(Kind.SHMEL).get().getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (Kind k : Kind.values()) for (int i : com.garage.item.Paint.all(k)) out.accept(CarItem.of(k, i));
-                    out.accept(PUMP_ITEM.get());
+                    for (var i : PUMP_ITEMS) out.accept(i.get());
                 }).build());
     }
 

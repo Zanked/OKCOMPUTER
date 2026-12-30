@@ -37,16 +37,20 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Бензоколонка в два блока высотой. Главный — нижний, рисует её PumpRenderer. */
 public final class PumpBlock extends HorizontalDirectionalBlock implements EntityBlock {
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
-    public static final MapCodec<PumpBlock> CODEC = simpleCodec(PumpBlock::new);
-    private static final VoxelShape LOW = Shapes.or(Block.box(0.5, 0, 2.3, 15.5, 1.5, 13.7), Block.box(1.4, 1.5, 3, 14.6, 16, 13)), TOP = Shapes.or(Block.box(1, 0, 2.8, 15, 9.5, 13.2), Block.box(4.8, 9.5, 4.8, 11.2, 15, 11.2)),
-            LOW_X = Shapes.or(Block.box(2.3, 0, 0.5, 13.7, 1.5, 15.5), Block.box(3, 1.5, 1.4, 13, 16, 14.6)), TOP_X = Shapes.or(Block.box(2.8, 0, 1, 13.2, 9.5, 15), Block.box(4.8, 9.5, 4.8, 11.2, 15, 11.2));
+    private static final VoxelShape LOW = Shapes.or(Block.box(1.7, 0, 3, 14.3, 1.4, 13), Block.box(2.8, 1.4, 4.1, 13.2, 16, 11.9)), TOP = Shapes.or(Block.box(2.8, 0, 4.1, 13.2, 7.2, 11.9), Block.box(4.2, 7.2, 6.4, 11.8, 15.6, 9.6)),
+            LOW_X = Shapes.or(Block.box(3, 0, 1.7, 13, 1.4, 14.3), Block.box(4.1, 1.4, 2.8, 11.9, 16, 13.2)), TOP_X = Shapes.or(Block.box(4.1, 0, 2.8, 11.9, 7.2, 13.2), Block.box(6.4, 7.2, 4.2, 9.6, 15.6, 11.8));
+    private final MapCodec<PumpBlock> codec;
+    /** Набор красок модели. */
+    public final int paint;
 
-    public PumpBlock(Properties p) {
+    public PumpBlock(Properties p, int paint) {
         super(p);
+        this.paint = paint;
+        codec = simpleCodec(q -> new PumpBlock(q, paint));
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(HALF, DoubleBlockHalf.LOWER));
     }
 
-    @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
+    @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return codec; }
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, HALF); }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override protected boolean isPathfindable(BlockState s, PathComputationType t) { return false; }

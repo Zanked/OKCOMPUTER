@@ -147,7 +147,7 @@
   "hud.garage.place.wheel": "WHEEL",
   "hud.garage.place.turn": "turn",
   "hud.garage.place.no": "cancel",
-  "block.garage.pump": "Petrol Pump",
+  "block.garage.pump": "Red Petrol Pump",
   "msg.garage.pump.take": "Nozzle in hand: click a car to fill it up",
   "msg.garage.pump.busy": "Someone is using this pump",
   "msg.garage.pump.velo": "A bicycle needs no petrol",
@@ -170,5 +170,9 @@
   "subtitle.garage.gate_on": "A gate appears",
   "subtitle.garage.gate_pass": "A car passes the gate",
   "subtitle.garage.gate_off": "The gate fades",
-  "subtitle.garage.gone": "The driver vanishes"
+  "subtitle.garage.gone": "The driver vanishes",
+  "block.garage.pump_yellow": "Sunny Petrol Pump",
+  "block.garage.pump_blue": "Blue Petrol Pump",
+  "block.garage.pump_mint": "Mint Petrol Pump",
+  "msg.garage.pump.petrol": "Petrol"
 }

@@ -147,7 +147,7 @@
   "hud.garage.place.wheel": "КОЛЁСИКО",
   "hud.garage.place.turn": "повернуть",
   "hud.garage.place.no": "отмена",
-  "block.garage.pump": "Бензоколонка",
+  "block.garage.pump": "Бензоколонка «Красная»",
   "msg.garage.pump.take": "Пистолет в руке: нажми на машину, чтобы заправить",
   "msg.garage.pump.busy": "Колонкой уже пользуются",
   "msg.garage.pump.velo": "Велосипеду бензин не нужен",
@@ -170,5 +170,9 @@
   "subtitle.garage.gate_on": "Появляется рамка",
   "subtitle.garage.gate_pass": "Машина проезжает рамку",
   "subtitle.garage.gate_off": "Рамка исчезает",
-  "subtitle.garage.gone": "Водитель исчез"
+  "subtitle.garage.gone": "Водитель исчез",
+  "block.garage.pump_yellow": "Бензоколонка «Солнечная»",
+  "block.garage.pump_blue": "Бензоколонка «Синяя»",
+  "block.garage.pump_mint": "Бензоколонка «Мятная»",
+  "msg.garage.pump.petrol": "Бензин"
 }

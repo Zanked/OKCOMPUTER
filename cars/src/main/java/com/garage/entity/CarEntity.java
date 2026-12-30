@@ -458,9 +458,14 @@ public final class CarEntity extends Entity {
 
     @Override protected boolean canAddPassenger(Entity e) { return e instanceof Player && getPassengers().size() < kind().seats(); }
 
+    /** Кто вышел последним и с какого места: игра спрашивает, куда его поставить, уже после выхода. */
+    private int gone = -1, goneFrom;
+
     @Override
     protected void removePassenger(Entity e) {
         int was = place(e);
+        gone = e.getId();
+        goneFrom = was;
         super.removePassenger(e);
         if (level().isClientSide || isRemoved()) return;
         take(was, -1);
@@ -490,7 +495,7 @@ public final class CarEntity extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        double[] sides = getPassengers().contains(e) && (place(e) & 1) == 1 ? new double[]{-1, 1} : new double[]{1, -1};
+        double[] sides = ((e.getId() == gone ? goneFrom : place(e)) & 1) == 1 ? new double[]{-1, 1} : new double[]{1, -1};
         for (double s : sides) for (double z : new double[]{-1.3, -0.2, 1.2}) {
             Vec3 p = CarSolid.world(this, s * (kind().body.wide() + 0.42), 0, z);
             double h = Ground.height(level(), p.x, p.z, getY() + 1.1, getY() - 1.6);

@@ -572,7 +572,7 @@ public class ShotsMod {
         wait(0.8, () -> shot(n + "sitting"));
         step("inside", () -> view(0));
         server("out", (lv, p) -> { p.stopRiding(); p.setGameMode(GameType.CREATIVE); });
-        wait(0.5, () -> {});
+        wait(0.5, () -> { Vec3 q = CarSolid.local(mine(), mc.player.position()); LOG.info("SHOTS {} right seat out {}", k, q); if (q.x > 0) LOG.error("SHOTS FAILED right passenger got out on the left of {}", k); });
         if (k.rear == null) return;
         for (int side : new int[]{1, -1}) {
             server("back seat", (lv, p) -> { p.stopRiding(); at(p, side * (w + 1.6), 0, k.rear.middle(), side * (w - 0.2), 0.9, k.rear.middle()); });

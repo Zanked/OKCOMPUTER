@@ -37,7 +37,7 @@ public final class Cam {
 
     static boolean leaning() { return Minecraft.getInstance().screen instanceof RadioView; }
     /** Видно ли салон изнутри: рисуем руки и живой экран. */
-    static boolean inside() { return mode == INSIDE || leaning(); }
+    static boolean inside() { return !Scene.on() && (mode == INSIDE || leaning()); }
     /** Насколько камера уже у магнитолы. */
     static float near() { return ease(lean); }
 
@@ -54,7 +54,7 @@ public final class Cam {
             orbitYaw = orbitPitch = lean = 0;
             dist = 3;
         }
-        while (mc.options.keyTogglePerspective.consumeClick()) if (mc.screen == null) set((mode + 1) % 5, c);
+        while (mc.options.keyTogglePerspective.consumeClick()) if (mc.screen == null && !Scene.on()) set((mode + 1) % 5, c);
         CameraType want = inside() ? CameraType.FIRST_PERSON : CameraType.THIRD_PERSON_BACK;
         if (mc.options.getCameraType() != want) {
             mc.options.setCameraType(want);
@@ -72,6 +72,7 @@ public final class Cam {
 
     /** Мышь снаружи крутит камеру, а не голову водителя. */
     public static boolean turn(double dx, double dy) {
+        if (Scene.on()) return true;
         if (inside() || ClientSetup.car() == null) return false;
         if (dx == 0 && dy == 0) return true;                                 // игра зовёт сюда каждый кадр, даже когда мышь стоит
         orbitYaw = Mth.wrapDegrees(orbitYaw + (float) dx * 0.15F);
@@ -86,6 +87,8 @@ public final class Cam {
     public static View frame(Entity e, Vec3 pos, float yaw, float pitch, float pt) {
         Minecraft mc = Minecraft.getInstance();
         roll = 0;
+        View film = e == mc.player ? Scene.frame(pt) : null;
+        if (film != null) return film;
         if (!(e instanceof LocalPlayer) || e != mc.player || !(e.getVehicle() instanceof CarEntity c)) return null;
         long t = Util.getMillis();
         float dt = Math.min(0.1F, (t - last) / 1000F);
@@ -158,6 +161,7 @@ public final class Cam {
 
     // ---------------------------------------------------------------- мышь на магнитоле
     static double fov(double f) {
+        if (Scene.on()) return fov = Scene.fov();
         CarEntity c = ClientSetup.car();
         if (c != null) f = inside() ? Mth.lerp(near(), f, 52) : f * (1 + 0.10 * Math.min(1, Math.abs(c.speed()) / 1.35));
         return fov = f;

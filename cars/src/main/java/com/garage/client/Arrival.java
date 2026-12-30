@@ -34,13 +34,13 @@ import org.joml.Vector3f;
 final class Arrival extends RenderStateShard {
     private static final RenderType FLAT = RenderType.create("garage_gate", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, false,
             RenderType.CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setCullState(NO_CULL).createCompositeState(false));
-    private static final RenderType GLOW = RenderType.create("garage_gate_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
+    static final RenderType GLOW = RenderType.create("garage_gate_glow", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1536, false, true,
             RenderType.CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
     private static final ResourceLocation SKIN = Garage.id("textures/entity/driver.png");
     private static final int COLOR = 0xFF35C4AC, RINGS = 32;
     /** Когда водитель вышел, помахал и начал исчезать, такты. */
     private static final int OUT = 9, WAVE = 14, GO = 50, END = CarEntity.FAREWELL - 2;
-    private static PlayerModel<AbstractClientPlayer> body;
+    static PlayerModel<AbstractClientPlayer> body;
 
     /** Время от появления и от выхода водителя; где в мире рамка. */
     private int time = -1, host = -1, passed = -1;
@@ -88,7 +88,7 @@ final class Arrival extends RenderStateShard {
         return -Math.sin(yaw) * d.x + Math.cos(yaw) * d.z;
     }
 
-    private static float soft(float v) {
+    static float soft(float v) {
         v = Mth.clamp(v, 0, 1);
         return v * v * (3 - 2 * v);
     }
@@ -173,7 +173,7 @@ final class Arrival extends RenderStateShard {
         }
     }
 
-    private static void circle(Matrix4f m, MultiBufferSource buf, float r, float on, float t) {
+    static void circle(Matrix4f m, MultiBufferSource buf, float r, float on, float t) {
         VertexConsumer vc = buf.getBuffer(FLAT);
         int line = tint(0.4F, on);
         ring(vc, m, r, r + 0.07F, 0.03F, line, line);
@@ -240,32 +240,35 @@ final class Arrival extends RenderStateShard {
             draw(pose, buf, light, 1 - gone);
             pose.popPose();
         }
-        if (gone > 0 && gone < 1) {                                           // светлые полоски поднимаются вместе с ним
-            VertexConsumer gl = buf.getBuffer(GLOW);
-            Matrix4f m = pose.last().pose();
-            for (int i = 0; i < 9; i++) {
-                float q = (gone * 1.7F + i * 0.37F) % 1, an = i * 2.4F, r = 0.30F + 0.16F * ((i * 7) % 3), px = r * Mth.cos(an), pz = r * Mth.sin(an), y = q * 1.9F, s = 0.012F + 0.006F * (i % 3);
-                int in = tint(0.5F, 0.9F * Mth.sin(q * Mth.PI) * Mth.sin(gone * Mth.PI)), out = tint(0.5F, 0);
-                for (int side = 0; side < 2; side++) {
-                    float dx = side == 0 ? s : 0, dz = side == 0 ? 0 : s;
-                    put(gl, m, px - dx, y, pz - dz, out);
-                    put(gl, m, px + dx, y, pz + dz, out);
-                    put(gl, m, px + dx, y + 0.42F, pz + dz, in);
-                    put(gl, m, px - dx, y + 0.42F, pz - dz, in);
-                }
-            }
-        }
+        sparks(pose.last().pose(), buf, gone);
         pose.popPose();
     }
 
-    private static void rest() {
+    /** Светлые полоски, которые поднимаются вместе с тем, кто исчезает (gone от 0 до 1). */
+    static void sparks(Matrix4f m, MultiBufferSource buf, float gone) {
+        if (gone <= 0 || gone >= 1) return;
+        VertexConsumer gl = buf.getBuffer(GLOW);
+        for (int i = 0; i < 9; i++) {
+            float q = (gone * 1.7F + i * 0.37F) % 1, an = i * 2.4F, r = 0.30F + 0.16F * ((i * 7) % 3), px = r * Mth.cos(an), pz = r * Mth.sin(an), y = q * 1.9F, s = 0.012F + 0.006F * (i % 3);
+            int in = tint(0.5F, 0.9F * Mth.sin(q * Mth.PI) * Mth.sin(gone * Mth.PI)), out = tint(0.5F, 0);
+            for (int side = 0; side < 2; side++) {
+                float dx = side == 0 ? s : 0, dz = side == 0 ? 0 : s;
+                put(gl, m, px - dx, y, pz - dz, out);
+                put(gl, m, px + dx, y, pz + dz, out);
+                put(gl, m, px + dx, y + 0.42F, pz + dz, in);
+                put(gl, m, px - dx, y + 0.42F, pz - dz, in);
+            }
+        }
+    }
+
+    static void rest() {
         for (ModelPart p : new ModelPart[]{body.head, body.body, body.rightArm, body.leftArm, body.rightLeg, body.leftLeg}) {
             p.resetPose();
             p.xScale = p.yScale = p.zScale = 1;
         }
     }
 
-    private static void draw(PoseStack pose, MultiBufferSource buf, int light, float alpha) {
+    static void draw(PoseStack pose, MultiBufferSource buf, int light, float alpha) {
         body.young = false;
         body.setAllVisible(true);
         body.hat.copyFrom(body.head);

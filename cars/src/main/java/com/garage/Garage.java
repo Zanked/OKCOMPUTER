@@ -89,6 +89,10 @@ public final class Garage {
                     .fireImmune().sized((float) k.body.wide() * 2 - 0.1F, (float) k.body.high()).eyeHeight(1.1F).clientTrackingRange(10).updateInterval(2).setShouldReceiveVelocityUpdates(false).build(ID + ":" + k.id)));
             CAR_ITEMS.put(k, ITEMS.register(k.id, () -> new CarItem(new Item.Properties().stacksTo(1), k)));
         }
+        for (String old : new String[]{"flamingo", "vishenka", "baron", "bizon"}) {      // машины прошлых версий становятся «Шмелём»: багажник, бак и радио целы
+            ENTITIES.addAlias(id(old), id("shmel"));
+            ITEMS.addAlias(id(old), id("shmel"));
+        }
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.garage")).icon(() -> CAR_ITEMS.get(Kind.SHMEL).get().getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (Kind k : Kind.values()) for (int i : com.garage.item.Paint.all(k)) out.accept(CarItem.of(k, i));

@@ -18,7 +18,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 /** Пакеты мода. Клиент присылает желания, а сидит ли он в этой машине — проверяет сервер. */
 public final class Net {
     /** Действия из машины. */
-    public static final int HORN = 0, LIGHTS = 1, CRASH = 2, POWER = 3, VOLUME = 4, TOUCH = 5, STATION = 6, NEXT = 7, PREV = 8;
+    public static final int HORN = 0, LIGHTS = 1, CRASH = 2, POWER = 3, VOLUME = 4, TOUCH = 5, STATION = 6, NEXT = 7, PREV = 8, FUEL = 9;
     public static final int UP = 24_000, DOWN = 16_000, MAX_SONG = 32 << 20;
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String name) { return new CustomPacketPayload.Type<>(Garage.id(name)); }
@@ -51,6 +51,13 @@ public final class Net {
             b.writeUtf(v.s, 128);
         }, b -> new Key(b.readVarInt(), b.readByte(), b.readVarInt(), b.readUtf(128)));
         @Override public Type<Key> type() { return TYPE; }
+    }
+
+    /** Не досматривать сценку у колонки. */
+    public record Skip(net.minecraft.core.BlockPos pump) implements CustomPacketPayload {
+        public static final Type<Skip> TYPE = Net.type("skip");
+        public static final StreamCodec<FriendlyByteBuf, Skip> CODEC = codec((b, v) -> b.writeBlockPos(v.pump), b -> new Skip(b.readBlockPos()));
+        @Override public Type<Skip> type() { return TYPE; }
     }
 
     // ---------------------------------------------------------------- радио
@@ -136,9 +143,10 @@ public final class Net {
 
     // ----------------------------------------------------------------
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("3");
+        PayloadRegistrar r = e.registrar("4");
         r.playToServer(Drive.TYPE, Drive.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) car.driven(p, v); }));
         r.playToServer(Key.TYPE, Key.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.getVehicle() instanceof CarEntity car && car.getId() == v.car) key(p, car, v); }));
+        r.playToServer(Skip.TYPE, Skip.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p && p.level().isLoaded(v.pump) && p.level().getBlockEntity(v.pump) instanceof com.garage.block.PumpBlockEntity b) b.skip(p); }));
         r.playToServer(Song.TYPE, Song.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Radio.song(p, v); }));
         r.playToServer(Need.TYPE, Need.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Relay.need(p, v.key); }));
         r.playToServer(Chunk.TYPE, Chunk.CODEC, (v, c) -> c.enqueueWork(() -> { if (c.player() instanceof ServerPlayer p) Relay.chunk(p, v); }));
@@ -168,6 +176,10 @@ public final class Net {
             case LIGHTS -> {
                 car.flag(CarEntity.LIGHTS, !car.flag(CarEntity.LIGHTS));
                 car.level().playSound(null, car.getX(), car.getY() + 0.8, car.getZ(), Garage.TAP.get(), SoundSource.NEUTRAL, 0.5F, 0.8F);
+            }
+            case FUEL -> {
+                com.garage.block.PumpBlockEntity b = car.place(p) == 0 ? com.garage.block.Refuel.near(car) : null;
+                if (b != null) b.buy(p, car);
             }
             case CRASH -> car.level().playSound(p, car.getX(), car.getY() + 0.7, car.getZ(), Garage.CRASH.get(), SoundSource.NEUTRAL, Math.max(0, Math.min(100, v.arg)) / 100F, 1F);
             default -> { if (car.kind().bike == null && car.place(p) < 2) car.radio().key(p, v); }

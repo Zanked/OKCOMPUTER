@@ -32,7 +32,7 @@ public final class ClientHooks {
     /** Обороты, звук, дымок, радио — для каждой машины вокруг. */
     public static void around(CarEntity c) {
         float v = Math.abs(c.speed()), want = 0;
-        boolean on = (c.driver() != null || c.arrives()) && c.kind() != com.garage.Kind.VELO;
+        boolean on = (c.driver() != null || c.arrives()) && !c.flag(CarEntity.FUELING) && c.kind() != com.garage.Kind.VELO;
         if (on) {
             boolean gas = c.flag(CarEntity.GAS);
             if (c.dry() && c.tickCount % 23 == 0) c.level().playLocalSound(c.getX(), c.getY() + 0.6, c.getZ(), Garage.SPUTTER.get(), SoundSource.NEUTRAL, 0.5F, 0.9F + c.getRandom().nextFloat() * 0.2F, false);
@@ -65,8 +65,12 @@ public final class ClientHooks {
         if (c.prop != c.propO && (c.propO == 0 || c.propO == 1) && c.tickCount > 5) c.level().playLocalSound(c.getX(), c.getY() + 0.2, c.getZ(), Garage.STAND.get(), SoundSource.NEUTRAL, 0.5F, c.propO == 0 ? 0.95F : 1.1F, false);
     }
 
-    /** Насос колонки гудит, пока льётся бензин. */
-    public static void pump(com.garage.block.PumpBlockEntity b) { Loop.pump(b); }
+    /** Сценка у колонки: насос, шаги заправщика и камера. */
+    public static void pump(com.garage.block.PumpBlockEntity b) {
+        if (b.flowing()) Loop.pump(b);
+        Attendant.tick(b);
+        Scene.tick(b);
+    }
 
     /** Есть ли мод на деньги: по нему колонка знает, в чём показывать цену. */
     static boolean dollars() { return net.neoforged.fml.ModList.get().isLoaded("cash"); }

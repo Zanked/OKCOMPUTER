@@ -42,7 +42,7 @@ import org.jetbrains.annotations.Nullable;
  * Оси машины: x — к левому борту, z — вперёд; водитель слева.
  */
 public final class CarEntity extends Entity {
-    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64, BASKET = 128, DOOR_LB = 256, DOOR_RB = 512, ARRIVE = 1024, FLAP = 2048, RISES = 4096, HOST = 8192;
+    public static final int DOOR_L = 1, DOOR_R = 2, TRUNK = 4, LIGHTS = 8, BRAKE = 16, HAND = 32, GAS = 64, BASKET = 128, DOOR_LB = 256, DOOR_RB = 512, ARRIVE = 1024, FUELING = 2048, RISES = 4096, HOST = 8192;
     /** Доставка: рамка вырастает, потом машина едет; водитель стоит у двери и исчезает. Такты. */
     public static final int INTRO = 12, RISE = 40, FAREWELL = 74;
     /** Двери по местам: водитель, рядом с ним, сзади слева, сзади справа. */
@@ -71,7 +71,7 @@ public final class CarEntity extends Entity {
     }
 
     /** Место ног этой машины. */
-    public double seatY() { return SEAT_Y + kind().oy; }
+    public double seatY() { return SEAT_Y; }
     public double seatZ() { return SEAT_Z + kind().oz; }
 
     /** Где сидит этот пассажир: x, y, z в осях машины. */
@@ -87,7 +87,7 @@ public final class CarEntity extends Entity {
     public double run, slip, fall;
     public float steer, steerO, roll, rollO;
     // рисунок (клиент)
-    public float doorL, doorLO, doorR, doorRO, doorLB, doorLBO, doorRB, doorRBO, trunk, trunkO, flap, flapO, spin, spinO, needle, needleO, rpm, rpmO;
+    public float doorL, doorLO, doorR, doorRO, doorLB, doorLBO, doorRB, doorRBO, trunk, trunkO, spin, spinO, needle, needleO, rpm, rpmO;
     /** Двухколёсные: наклон (плюс — вправо), подножка (1 — опущена), педали. */
     public float lean, leanO, prop = 1, propO = 1, crank, crankO;
     public Object engine;
@@ -106,7 +106,7 @@ public final class CarEntity extends Entity {
     private int damageAt, lostDriver, looking, honked;
     /** Доставка: сколько блоков осталось доехать (меньше нуля — не едет) и сколько тактов пропускает кого-то. */
     private double left = -1;
-    private int waited, intro, farewell;
+    private int waited, intro, farewell, fueling;
     private double fuel = -1;
     private float damage;
     private final Trunk items = new Trunk();
@@ -149,10 +149,15 @@ public final class CarEntity extends Entity {
         if (fuel != s && (fuel == 0 || fuel >= kind().tank() || Math.abs(fuel - s) > kind().tank() * 0.004)) entityData.set(FUEL, (float) fuel);
     }
 
-    /** Горловина бака в мире. */
-    public Vec3 socket() {
-        double[] s = kind().socket();
-        return CarSolid.world(this, s[0], s[1], s[2]);
+    /** Что показывают приборы, пока льётся бензин: в баке он уже весь. */
+    public void showLitres(float v) { entityData.set(FUEL, v); }
+
+    /** Стоять у колонки столько тактов; 0 — можно ехать. */
+    public void fuel(int ticks) {
+        fueling = ticks;
+        flag(FUELING, ticks > 0);
+        if (ticks > 0) halt();
+        else entityData.set(FUEL, litres());
     }
 
     public float speed() { return entityData.get(SPEED); }
@@ -206,7 +211,6 @@ public final class CarEntity extends Entity {
         doorLBO = doorLB;
         doorRBO = doorRB;
         trunkO = trunk;
-        flapO = flap;
         spinO = spin;
         needleO = needle;
         rpmO = rpm;
@@ -248,7 +252,6 @@ public final class CarEntity extends Entity {
         doorLB = to(doorLB, flag(DOOR_LB), 0.12F, 0.16F);
         doorRB = to(doorRB, flag(DOOR_RB), 0.12F, 0.16F);
         trunk = to(trunk, flag(TRUNK), 0.10F, 0.14F);
-        flap = to(flap, flag(FLAP), 0.14F, 0.14F);
         for (int i = 0; i < 2; i++) {
             reachO[i] = reach[i];
             reach[i] = hold[i]-- > 0 ? Math.min(1, reach[i] + 0.25F) : Math.max(0, reach[i] - 0.17F);
@@ -284,6 +287,7 @@ public final class CarEntity extends Entity {
     private static float to(float a, boolean open, float up, float down) { return open ? Math.min(1, a + up) : Math.max(0, a - down); }
 
     private void server() {
+        if (fueling > 0 && --fueling == 0) fuel(0);
         for (int i = 0; i < 4; i++) if (shut[i] > 0 && --shut[i] == 0) door(DOORS[i], false);
         if (damage > 0 && tickCount - damageAt > 10) damage = Math.max(0, damage - 1);
         if (left >= 0) arriving();
@@ -408,7 +412,7 @@ public final class CarEntity extends Entity {
 
     // ---------------------------------------------------------------- водитель прислал новое место
     public void driven(ServerPlayer p, Net.Drive d) {
-        if (driver() != p) return;
+        if (driver() != p || flag(FUELING)) return;
         if (!Double.isFinite(d.x()) || !Double.isFinite(d.y()) || !Double.isFinite(d.z()) || !Float.isFinite(d.yaw()) || !Float.isFinite(d.pitch()) || !Float.isFinite(d.roll()) || !Float.isFinite(d.speed()) || !Float.isFinite(d.steer())) return;
         if (distanceToSqr(d.x(), d.y(), d.z()) > 36) return;                   // так быстро машина не ездит
         setYRot(d.yaw());
@@ -489,11 +493,6 @@ public final class CarEntity extends Entity {
         if (hand == InteractionHand.OFF_HAND) return InteractionResult.PASS;
         if (arrives()) return InteractionResult.PASS;                        // ещё едет к хозяину
         if (level().isClientSide) return InteractionResult.SUCCESS;
-        com.garage.block.PumpBlockEntity pump = com.garage.block.PumpBlockEntity.held(p);
-        if (pump != null && p instanceof ServerPlayer sp) {                  // в руке пистолет от колонки
-            pump.plug(sp, this);
-            return InteractionResult.CONSUME;
-        }
         if (kind().bike != null) {
             mount(p, at);
             return InteractionResult.CONSUME;

@@ -26,6 +26,11 @@ final class Drive {
     private static int crash;
 
     static void tick(CarEntity c, LocalPlayer p) {
+        if (c.flag(CarEntity.FUELING)) {                                     // заправляют: стоим
+            c.run = c.slip = 0;
+            c.steer *= 0.8F;
+            return;
+        }
         Input in = p.input;
         Level l = c.level();
         var keys = Minecraft.getInstance().options;                                // у магнитолы кнопки езды читаем сами

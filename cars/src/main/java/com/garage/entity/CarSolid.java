@@ -116,6 +116,12 @@ public final class CarSolid {
         return a == null ? c : c == null ? a : a.distanceToSqr(o) < c.distanceToSqr(o) ? a : c;
     }
 
+    /** Проходит ли отрезок сквозь эту машину. */
+    public static boolean crosses(CarEntity b, Vec3 from, Vec3 to) {
+        double d = from.distanceTo(to);
+        return d > 1e-3 && aim(b, from, to.subtract(from).scale(1 / d), d) != null;
+    }
+
     /** Высота, выше которой над этой клеткой видно дождь. */
     public static int roof(Level l, double x, double z, int ground) {
         for (CarEntity b : list(l)) {

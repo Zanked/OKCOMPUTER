@@ -14,6 +14,8 @@ import net.minecraft.util.Mth;
 final class Hud {
     private static final int PLATE = 0xB81B1A22;
     private static CarEntity last;
+    /** Свободная колонка рядом, пока машина стоит. */
+    private static com.garage.block.PumpBlockEntity pump;
     private static long sat;
 
     static void tick(CarEntity c) {
@@ -30,6 +32,23 @@ final class Hud {
             }
         }
         last = c;
+        if (c == null || c.driver() != Minecraft.getInstance().player || !com.garage.block.Refuel.wants(c)) pump = null;
+        else if (c.tickCount % 8 == 0) {
+            pump = com.garage.block.Refuel.near(c);
+            if (pump != null && pump.busy()) pump = null;
+        }
+    }
+
+    /** Стоим у колонки: сколько войдёт и сколько стоит. */
+    private static void petrol(GuiGraphics g, CarEntity c, int w, int h) {
+        boolean usd = ClientHooks.dollars();
+        float n = c.kind().tank() - c.litres();
+        String key = name(ClientSetup.FUEL), s = Ui.tr("hud.garage.petrol", com.garage.block.PumpBlockEntity.number(n), com.garage.block.PumpBlockEntity.money(com.garage.block.Refuel.price(n, usd), usd).getString());
+        int kw = Math.max(13, Ui.font().width(key) + 6), full = kw + Ui.font().width(s) + 11, x = (w - full) / 2, y = h - 92;
+        g.fill(x, y, x + full, y + 14, PLATE);
+        g.fill(x, y, x + kw, y + 14, 0xFFFFB648);
+        g.drawString(Ui.font(), key, x + (kw - Ui.font().width(key) + 1) / 2, y + 3, 0xFF2A1A08, false);
+        g.drawString(Ui.font(), s, x + kw + 5, y + 3, 0xFFFFFFFF, false);
     }
 
     static void draw(GuiGraphics g, float pt) {
@@ -43,6 +62,7 @@ final class Hud {
         if (mc.screen == null) keys(g, mc, c, drives, t - sat, h - 6);
         if (drives && mc.screen == null && c.kind().tank() > 0 && (plate || t - sat < 7000 || c.tank() < 0.25F)) fuel(g, c, t, plate ? w - 74 : 6, plate ? h - 48 : 6);
         if (mc.screen != null) return;
+        if (pump != null && !pump.isRemoved()) petrol(g, c, w, h);
         if (t - Cam.shown < 1600) {
             String s = Ui.tr((c.kind().bike != null && (Cam.mode == Cam.INSIDE || Cam.mode == Cam.HOOD) ? "hud.garage.bike.cam" : "hud.garage.cam") + Cam.mode);
             float a = fade(t - Cam.shown, 1600);
@@ -149,7 +169,7 @@ final class Hud {
 
     private static float fade(long age, int life) { return age < 0 || age > life ? 0 : Math.min(1, Math.min(age / 200F, (life - age) / 400F)); }
 
-    private static String name(KeyMapping k) { return arrow(k.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT), k.getKey().getValue()); }
+    static String name(KeyMapping k) { return arrow(k.getTranslatedKeyMessage().getString().toUpperCase(java.util.Locale.ROOT), k.getKey().getValue()); }
     private static String arrows(KeyMapping a, KeyMapping b) { return name(a) + " " + name(b); }
     private static String arrow(String s, int key) { return key == 263 ? "\u2190" : key == 262 ? "\u2192" : key == 265 ? "\u2191" : key == 264 ? "\u2193" : s; }
 

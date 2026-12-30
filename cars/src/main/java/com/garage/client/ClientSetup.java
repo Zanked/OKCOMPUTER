@@ -33,7 +33,7 @@ public final class ClientSetup {
         @Override public boolean conflicts(IKeyConflictContext o) { return o == this; }
     };
     static final KeyMapping RADIO = key("radio", GLFW.GLFW_KEY_R), HORN = key("horn", GLFW.GLFW_KEY_H), LIGHTS = key("lights", GLFW.GLFW_KEY_V),
-            NEXT = key("next", GLFW.GLFW_KEY_RIGHT), PREV = key("prev", GLFW.GLFW_KEY_LEFT), LOUDER = key("louder", GLFW.GLFW_KEY_UP), QUIETER = key("quieter", GLFW.GLFW_KEY_DOWN);
+            NEXT = key("next", GLFW.GLFW_KEY_RIGHT), PREV = key("prev", GLFW.GLFW_KEY_LEFT), LOUDER = key("louder", GLFW.GLFW_KEY_UP), QUIETER = key("quieter", GLFW.GLFW_KEY_DOWN), FUEL = key("fuel", GLFW.GLFW_KEY_G);
 
     private static KeyMapping key(String name, int k) { return new KeyMapping("key.garage." + name, IN_CAR, InputConstants.Type.KEYSYM, k, "key.categories.garage"); }
 
@@ -77,7 +77,7 @@ public final class ClientSetup {
 
         @SubscribeEvent
         public static void keys(RegisterKeyMappingsEvent e) {
-            for (KeyMapping k : new KeyMapping[]{RADIO, HORN, LIGHTS, NEXT, PREV, LOUDER, QUIETER}) e.register(k);
+            for (KeyMapping k : new KeyMapping[]{RADIO, HORN, LIGHTS, NEXT, PREV, LOUDER, QUIETER, FUEL}) e.register(k);
         }
     }
 
@@ -97,6 +97,7 @@ public final class ClientSetup {
             while (RADIO.consumeClick()) if (radio(c) && mc.screen == null) mc.setScreen(new RadioView(c));
             while (HORN.consumeClick()) if (c != null) send(c, Net.HORN, 0, "");
             while (LIGHTS.consumeClick()) if (c != null) send(c, Net.LIGHTS, 0, "");
+            while (FUEL.consumeClick()) if (c != null && c.driver() == mc.player && !Scene.on()) send(c, Net.FUEL, 0, "");
             while (NEXT.consumeClick()) if (radio(c)) Dash.next(c, false);
             while (PREV.consumeClick()) if (radio(c)) Dash.next(c, true);
             while (LOUDER.consumeClick()) if (radio(c)) Dash.turnVolume(c, 5);
@@ -105,9 +106,24 @@ public final class ClientSetup {
             Deck.sweep();
             Songs.tick();
             Hud.tick(c);
+            Scene.watch();
         }
 
-        @SubscribeEvent public static void hud(RenderGuiEvent.Post e) { Hud.draw(e.getGuiGraphics(), e.getPartialTick().getGameTimeDeltaPartialTick(false)); }
+        @SubscribeEvent public static void hud(RenderGuiEvent.Post e) {
+            float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            if (!Scene.on()) Hud.draw(e.getGuiGraphics(), pt);
+            Scene.draw(e.getGuiGraphics(), pt);
+        }
+
+        /** Пока идёт сценка, игрок не ходит, не бьёт и не ставит блоки, а на экране только кадр и чат. */
+        @SubscribeEvent public static void walk(net.neoforged.neoforge.client.event.MovementInputUpdateEvent e) { Scene.input(e.getInput()); }
+        @SubscribeEvent
+        public static void click(net.neoforged.neoforge.client.event.InputEvent.InteractionKeyMappingTriggered e) {
+            if (!Scene.on()) return;
+            e.setCanceled(true);
+            e.setSwingHand(false);
+        }
+        private static final java.util.Set<String> KEEP = java.util.Set.of("chat", "subtitle_overlay", "debug_overlay", "tab_list");
 
         @SubscribeEvent public static void frame(RenderFrameEvent.Pre e) { if (Minecraft.getInstance().level != null) Dash.frame(); }
         @SubscribeEvent public static void fov(ViewportEvent.ComputeFov e) { if (e.usedConfiguredFov()) e.setFOV(Cam.fov(e.getFOV())); }
@@ -124,6 +140,10 @@ public final class ClientSetup {
         /** Прицел в машине ни к чему. */
         @SubscribeEvent
         public static void layer(RenderGuiLayerEvent.Pre e) {
+            if (Scene.on()) {
+                if (!KEEP.contains(e.getName().getPath())) e.setCanceled(true);
+                return;
+            }
             if (car() == null || !e.getName().getNamespace().equals("minecraft")) return;
             if (e.getName().equals(VanillaGuiLayers.CROSSHAIR) || Cam.leaning() && LOW.contains(e.getName().getPath())) e.setCanceled(true);
         }
@@ -134,19 +154,12 @@ public final class ClientSetup {
         /** В салоне видны руки самой фигурки, а не рука с предметом поверх экрана. */
         @SubscribeEvent
         public static void hand(RenderHandEvent e) {
-            Minecraft mc = Minecraft.getInstance();
-            if (System.nanoTime() - PumpRenderer.inHand < 200_000_000L && mc.player != null) {        // в руке пистолет: предмет на это время не виден
-                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getItemStack().isEmpty()) return;
-                e.setCanceled(true);
-                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) ((com.garage.mixin.HandInvoker) mc.gameRenderer.itemInHandRenderer).garage$arm(mc.player, e.getPartialTick(), e.getInterpolatedPitch(), e.getHand(), e.getSwingProgress(), net.minecraft.world.item.ItemStack.EMPTY, 0, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
-                return;
-            }
-            CarEntity c = car();
-            if (c != null) e.setCanceled(true);
+            if (car() != null || Scene.on()) e.setCanceled(true);
         }
 
         @SubscribeEvent
         public static void out(ClientPlayerNetworkEvent.LoggingOut e) {
+            Scene.end();
             Deck.clear();
             Songs.clear();
         }

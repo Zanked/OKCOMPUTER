@@ -69,7 +69,7 @@ final class Loop extends AbstractTickableSoundInstance {
     public void tick() {
         float want, tone;
         if (car == null) {
-            if (pump.isRemoved() || !pump.flowing) {
+            if (pump.isRemoved() || !pump.flowing()) {
                 volume *= 0.6F;
                 pitch *= 0.93F;
                 if (volume < 0.02F || pump.isRemoved()) stop();

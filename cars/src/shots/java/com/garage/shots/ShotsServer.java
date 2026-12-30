@@ -45,7 +45,7 @@ public class ShotsServer {
                     p.teleportTo(p.serverLevel(), s.o.getX() + 5.2, s.o.getY(), s.o.getZ() + (m ? 9.8 : 10.4), 90, 25);
                 }
             }
-            // потом внедорожник: Барсик садится сзади
+            // потом колонка: Мурзик заправляется, Барсик смотрит со стороны
             if (stage == 2 && car.getPassengers().size() == 2) {
                 stage = 3;
                 wait = 0;
@@ -54,10 +54,16 @@ public class ShotsServer {
                 stage = 4;
                 car.ejectPassengers();
                 car.discard();
-                car = s.car(com.garage.Kind.BIZON, 3, 0, 10, 0);
+                car = s.car(3, 0, 10, 0);
+                car.litres(12);
+                var st = com.garage.Garage.PUMPS.get(1).get().defaultBlockState().setValue(com.garage.block.PumpBlock.FACING, net.minecraft.core.Direction.WEST);
+                car.level().setBlock(s.o.offset(6, 0, 9), st, 3);
+                car.level().setBlock(s.o.offset(6, 1, 9), st.setValue(com.garage.block.PumpBlock.HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
                 for (ServerPlayer p : e.getServer().getPlayerList().getPlayers()) {
                     p.stopRiding();
-                    p.teleportTo(p.serverLevel(), s.o.getX() + 5.5, s.o.getY(), s.o.getZ() + (p.getGameProfile().getName().equals("Murzik") ? 10.0 : 9.0), 90, 25);
+                    boolean m = p.getGameProfile().getName().equals("Murzik");
+                    p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                    p.teleportTo(p.serverLevel(), s.o.getX() + (m ? 5.0 : 8.5), s.o.getY(), s.o.getZ() + (m ? 11.2 : 5.2), m ? 90 : 52, m ? 25 : 14);
                 }
             }
         });

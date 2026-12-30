@@ -19,15 +19,11 @@ public final class Showroom {
         return switch (k) {
             case VELO -> new int[]{14900, 4};
             case MOTO -> new int[]{149000, 20};
-            case VISHENKA -> new int[]{199000, 28};
             case SHMEL -> new int[]{299000, 40};
-            case FLAMINGO -> new int[]{349000, 48};
-            case BIZON -> new int[]{449000, 60};
-            case BARON -> new int[]{499000, 64};
         };
     }
 
-    private static final Kind[] ORDER = {Kind.VISHENKA, Kind.SHMEL, Kind.FLAMINGO, Kind.BIZON, Kind.BARON, Kind.MOTO, Kind.VELO};
+    private static final Kind[] ORDER = {Kind.SHMEL, Kind.MOTO, Kind.VELO};
 
     /** Что продаётся: cars — список {id, cents, emeralds, seats, kmh, bike, paint, paints, bodies}; cents и emeralds — цена перекраски. */
     public static CompoundTag catalog() {

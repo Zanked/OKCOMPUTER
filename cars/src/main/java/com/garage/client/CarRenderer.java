@@ -118,7 +118,6 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
             hinged(m.part("doorRB"), Axis.YP, 62 * br, pose, vc, light, in, false);
         }
         hinged(m.part("trunk"), Axis.XP, kind.trunkOpen * t, pose, vc, light, in, false);
-        hinged(m.part("flap"), Axis.YP, -105 * ease(Mth.lerp(pt, e.flapO, e.flap)), pose, vc, light, light, false);
         // ---- руль и приборы
         if (room) {
             pose.pushPose();
@@ -200,7 +199,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         try {
             Mesh m = Mesh.get(kind.mesh);
             VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
-            String[] parts = kind.bike != null ? new String[]{"body", "wr", "stand", "steer", "wf"} : kind.rear != null ? new String[]{"body", "column", "wheel_s", "doorL", "doorR", "doorLB", "doorRB", "trunk", "flap"} : new String[]{"body", "column", "wheel_s", "doorL", "doorR", "trunk", "flap"};
+            String[] parts = kind.bike != null ? new String[]{"body", "wr", "stand", "steer", "wf"} : kind.rear != null ? new String[]{"body", "column", "wheel_s", "doorL", "doorR", "doorLB", "doorRB", "trunk"} : new String[]{"body", "column", "wheel_s", "doorL", "doorR", "trunk"};
             for (String n : parts) hinged(m.part(n), Axis.XP, n.equals("wheel_s") ? 22 : 0, pose, vc, light, light, false);
             if (kind.bike != null) {
                 if (kind.bike.pedals()) for (String n : new String[]{"crank", "basket"}) hinged(m.part(n), Axis.XP, 0, pose, vc, light, light, false);

@@ -32,7 +32,7 @@ public final class ClientHooks {
     /** Обороты, звук, дымок, радио — для каждой машины вокруг. */
     public static void around(CarEntity c) {
         float v = Math.abs(c.speed()), want = 0;
-        boolean on = c.driver() != null && c.kind() != com.garage.Kind.VELO;
+        boolean on = (c.driver() != null || c.arrives()) && c.kind() != com.garage.Kind.VELO;
         if (on) {
             boolean gas = c.flag(CarEntity.GAS);
             float g = v / 0.36F;

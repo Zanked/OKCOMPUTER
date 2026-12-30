@@ -30,7 +30,7 @@ final class EngineSound extends AbstractTickableSoundInstance {
         if (c.kind() == com.garage.Kind.VELO) return;                         // на велосипеде тихо
         Minecraft mc = Minecraft.getInstance();
         EngineSound[] e = (EngineSound[]) c.engine;
-        if (c.driver() == null || mc.player == null || c.distanceToSqr(mc.player) > 60 * 60) {
+        if (c.driver() == null && !c.arrives() || mc.player == null || c.distanceToSqr(mc.player) > 60 * 60) {
             c.engine = null;
             return;
         }

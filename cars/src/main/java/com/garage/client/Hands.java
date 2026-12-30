@@ -15,15 +15,18 @@ import org.joml.Vector3f;
 public final class Hands {
     /** Размер фигурки в салоне. */
     static final float SCALE = 0.9375F * 0.92F;
+    /** Рисуем самого себя от первого лица: без головы. low — камера у магнитолы. */
+    public static boolean self;
+    public static float low;
     private static final float U = 1 / 32F, RIM = 6.2F * U;
 
     public static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt) { pose(c, place, right, arm, pt, 0); }
 
     /** Поставить руку. pt — доля такта, low — камера у магнитолы: рука поднимается к кнопке снизу и не закрывает экран. */
-    static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt, float low) {
+    public static void pose(CarEntity c, int place, boolean right, ModelPart arm, float pt, float low) {
         boolean left = place == 0;                                           // сзади руки лежат на коленях, как у переднего пассажира
         float seat = (float) (left ? CarEntity.SEAT_X : -CarEntity.SEAT_X);
-        Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.2F : 0.2F), 0.47F + c.kind().oy, 0.10F + c.kind().oz);
+        Vector3f to = left ? rim(c, right, pt) : new Vector3f(seat + (right ? -0.14F : 0.14F), 0.50F + c.kind().oy, (float) c.seatZ() + 0.30F);
         int i = left ? 0 : 1;
         float r = place > 1 ? 0 : Mth.lerp(pt, c.reachO[i], c.reach[i]);
         if (r > 0 && right == left) {
@@ -105,9 +108,9 @@ public final class Hands {
         if (b.pedals()) {
             Mesh.Part k = Mesh.get(c.kind().mesh).part("crank");
             float a = Mth.lerp(pt, c.crankO, c.crank);
-            x = side * 4.7F * U;
-            y = k.py + (0.9F - side * 4.8F * Mth.sin(a)) * U;
-            z = k.pz + side * 4.8F * Mth.cos(a) * U;
+            x = side * 5.64F * U;
+            y = k.py + (1.08F - side * 5.76F * Mth.sin(a)) * U;
+            z = k.pz + side * 5.76F * Mth.cos(a) * U;
         } else {
             float[] p = b.pegs()[first ? 0 : 1];
             x = side * p[0] * U;
@@ -124,7 +127,7 @@ public final class Hands {
         leg.xRot = (float) Math.asin(Mth.clamp(z / len, -1, 1));
         leg.yRot = 0;
         leg.zRot = (float) Math.atan2(-x, y);
-        leg.yScale = Mth.clamp(len / 12, 0.7F, 1.15F);
+        leg.yScale = Mth.clamp(len / 12, 0.7F, 1.28F);
     }
 
     private Hands() {}

@@ -82,7 +82,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 47", own); if (own != 47) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 7", own); if (own != 7) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()));
         });
@@ -123,10 +123,8 @@ public class ShotsMod {
             server("paint", (lv, p) -> car.paint(i));
             cam("paint" + i, 3.4, 2.1, 5.2, 0, 0.7, 0.6, 0.4);
         }
-        server("paint", (lv, p) -> { car.paint(4); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_DYE, 3)); });
-        aim("dye", 2.8, 0, -0.4, 1, 1.0, -0.2);
-        use();
-        wait(0.8, () -> { LOG.info("SHOTS dyed: {}", mine().paint()); if (mine().paint() != 14) LOG.error("SHOTS FAILED the dye did not work"); });
+        server("paint", (lv, p) -> { if (!com.garage.Showroom.paintable(p, car.getUUID(), 14).isEmpty() || !com.garage.Showroom.paint(p, car.getUUID(), 14)) LOG.error("SHOTS FAILED the salon did not paint"); });
+        wait(0.8, () -> { LOG.info("SHOTS painted: {}", mine().paint()); if (mine().paint() != 14) LOG.error("SHOTS FAILED the paint did not arrive"); });
         server("back to yellow", (lv, p) -> { car.paint(4); p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); });
         step("bag", () -> mc.setScreen(new net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true)));
         step("tab", () -> { try { var m = mc.screen.getClass().getDeclaredMethod("selectTab", net.minecraft.world.item.CreativeModeTab.class); m.setAccessible(true); m.invoke(mc.screen, net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.get(Garage.id("main"))); } catch (Exception e) { LOG.error("SHOTS tab", e); } });
@@ -319,6 +317,7 @@ public class ShotsMod {
         step("away2", () -> deck("75 blocks away"));
         for (com.garage.Kind k : com.garage.Kind.values()) if (k.bike != null) ride(k); else if (k != com.garage.Kind.SHMEL) tour(k);
         step("shmel again", () -> now = com.garage.Kind.SHMEL);
+        salon();
         // парковка: видеокарта и процессор
         server("bench", (lv, p) -> { p.setGameMode(GameType.CREATIVE); for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard(); p.teleportTo(lv, s.o.getX(), s.o.getY(), s.o.getZ() + 140, 0, 8); });
         wait(4, () -> { cpuSum = 0; frames = 0; measure = true; });
@@ -333,6 +332,71 @@ public class ShotsMod {
         wait(3, () -> { shot("ten_bikes"); cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench 10 bikes: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
         end();
+    }
+
+    /** Автосалон: машина в окне, выбор места, доставка. */
+    private void salon() {
+        step("window", () -> mc.setScreen(new net.minecraft.client.gui.screens.Screen(net.minecraft.network.chat.Component.empty()) {
+            @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
+                g.fill(0, 0, width, height, 0xFFF2F2F6);
+                int i = 0;
+                for (com.garage.Kind k : com.garage.Kind.values()) {
+                    int x = width / 8 * (1 + i % 4 * 2), y = height / 4 * (1 + i / 4 * 2);
+                    com.garage.client.ShowroomView.draw(g, k.id, k.paint, x, y, width / 4F - 10, height / 2F - 30, 215, 14);
+                    i++;
+                }
+            }
+        }));
+        wait(1, () -> { shot("salon_window"); mc.setScreen(null); });
+        boolean[] ok = {false, false};
+        for (com.garage.Kind k : new com.garage.Kind[]{com.garage.Kind.BARON, com.garage.Kind.BIZON, com.garage.Kind.VELO, com.garage.Kind.MOTO}) {
+            String n = "salon_" + k.id + "_";
+            server("salon", (lv, p) -> {
+                p.stopRiding();
+                for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard();
+                p.setGameMode(GameType.CREATIVE);
+                p.getInventory().clearContent();
+                p.getAbilities().flying = false;
+                p.onUpdateAbilities();
+                p.teleportTo(lv, s.o.getX(), s.o.getY(), s.o.getZ() + 130, 0, 25);
+            });
+            wait(2, () -> {
+                ok[0] = false;
+                com.garage.client.ShowroomView.place(k.id, com.garage.item.Paint.all(k)[1], q -> {
+                    ok[0] = true;
+                    var srv = mc.getSingleplayerServer();
+                    srv.execute(() -> {
+                        ServerPlayer p = srv.getPlayerList().getPlayers().get(0);
+                        String why = com.garage.Showroom.check(p, k.id, q[0], q[1], q[2], (float) q[3]);
+                        boolean done = why.isEmpty() && com.garage.Showroom.deliver(p, k.id, com.garage.item.Paint.all(k)[1], q[0], q[1], q[2], (float) q[3]);
+                        LOG.info("SHOTS salon {} at {} {} {}: '{}' {}", k, q[0], q[1], q[2], why, done);
+                        if (!done) LOG.error("SHOTS FAILED the car was not delivered: {}", why);
+                        String again = com.garage.Showroom.check(p, k.id, q[0], q[1], q[2], (float) q[3]);
+                        LOG.info("SHOTS salon {} the same place again: '{}'", k, again);
+                    });
+                }, () -> ok[1] = true);
+            });
+            wait(0.8, () -> shot(n + "place"));
+            if (k == com.garage.Kind.BARON) {
+                step("wall", () -> { mc.player.setYRot(90); mc.player.setXRot(4); });
+                wait(0.8, () -> { shot(n + "wall"); KeyMapping.click(mc.options.keyUse.getKey()); });
+                wait(0.5, () -> { if (ok[0]) LOG.error("SHOTS FAILED ordered into a wall"); mc.player.setYRot(0); mc.player.setXRot(25); });
+                wait(0.8, () -> { });
+            }
+            step("yes", () -> KeyMapping.click(mc.options.keyUse.getKey()));
+            wait(1.0, () -> { if (!ok[0]) LOG.error("SHOTS FAILED the click did not choose the place"); mc.player.setXRot(8); shot(n + "far"); });
+            wait(1.5, () -> shot(n + "comes"));
+            wait(9, () -> {
+                shot(n + "here");
+                var all = CarSolid.list(mc.level);
+                CarEntity c = all.isEmpty() ? null : all.get(all.size() - 1);
+                LOG.info("SHOTS salon {} came: {} speed {} arrives {}", k, c == null ? null : c.position(), c == null ? 0 : c.speed(), c != null && c.arrives());
+                if (c == null || c.arrives() || c.speed() != 0 || c.kind() != k) LOG.error("SHOTS FAILED {} has not come", k);
+            });
+        }
+        step("esc", () -> com.garage.client.ShowroomView.place("shmel", 4, q -> { }, () -> ok[1] = true));
+        wait(0.5, () -> { ok[1] = false; mc.pauseGame(false); });
+        wait(0.5, () -> { LOG.info("SHOTS salon cancelled {} screen {}", ok[1], mc.screen); if (!ok[1] || mc.screen != null) LOG.error("SHOTS FAILED Esc did not cancel the place"); });
     }
 
     /** Осмотр и поездка на велосипеде или мотоцикле. */
@@ -369,10 +433,6 @@ public class ShotsMod {
         server("own paint", (lv, p) -> { car.paint(k.paint); p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(k).get())); });
         step("hud", () -> mc.options.hideGui = false);
         wait(0.6, () -> shot(n + "item"));
-        server("dye", (lv, p) -> p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.PURPLE_DYE, 3)));
-        aim("no such dye", 1.7, 0, 0, 0, 0.6, 0);
-        use();
-        wait(0.8, () -> { LOG.info("SHOTS {} after a purple dye {}", k, mine().paint()); if (mine().paint() != k.paint) LOG.error("SHOTS FAILED {} took a colour it does not have", k); });
         server("hand", (lv, p) -> { p.stopRiding(); p.getInventory().clearContent(); });
         if (velo) {
             aim("basket", 1.7, 0, 1.3, 0, 0.75, 0.6);

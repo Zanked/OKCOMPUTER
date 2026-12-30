@@ -80,6 +80,8 @@ public final class Mesh {
 
     private static final Map<String, Mesh> CACHE = new ConcurrentHashMap<>();
     private static final Matrix4f EYE = new Matrix4f();
+    /** Рисуем в окне: глаза здесь нет, лишние грани отбросит видеокарта. */
+    public static boolean flat;
     /** Сколько раз пересобирали атлас: по этому числу картинки понимают, что пора найти себя заново. */
     private static int stitched;
 
@@ -169,13 +171,13 @@ public final class Mesh {
         int[] color = colors(p, set);
         EYE.set(m).invertAffine();
         float ex = EYE.m30(), ey = EYE.m31(), ez = EYE.m32();
-        boolean mirror = m.determinant3x3() < 0;                            // зеркало: порядок углов обратный
+        boolean flat = Mesh.flat, mirror = !flat && m.determinant3x3() < 0;                            // зеркало: порядок углов обратный
         for (int q = 0; q < p.count; q++) {
             int f = p.flags[q];
             boolean plate = mirror && (f & PLATE) != 0;
             if ((f & GLASS) != 0 != glass || !small && (f & SMALL) != 0 || !room && (f & INNER) != 0) continue;
             int a = q * 12, b = q * 3;
-            if (!glass && !plate && nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.2F) continue;
+            if (!flat && !glass && !plate && nor[b] * (ex - pos[a]) + nor[b + 1] * (ey - pos[a + 1]) + nor[b + 2] * (ez - pos[a + 2]) < -0.2F) continue;
             int li = (f & GLOW) != 0 ? FULL_LIGHT : (f & INNER) != 0 ? inner : light;
             for (int k = 0; k < 4; k++) {
                 int i = q * 4 + (mirror && !plate ? 3 - k : k), o = i * 3;

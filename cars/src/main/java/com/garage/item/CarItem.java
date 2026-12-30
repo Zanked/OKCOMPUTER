@@ -62,7 +62,7 @@ public final class CarItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> out, TooltipFlag flag) {
         out.add(Component.translatable((kind == Kind.SHMEL ? "color.garage." : "color.garage.plain.") + Paint.name(paint(stack))).withColor(0xFF000000 | mixed(Paint.body(kind, paint(stack)))));
-        for (int i = 1; i <= (kind == Kind.MOTO ? 3 : 4); i++) out.add(Component.translatable("item.garage." + (kind.bike == null && (kind.rear == null || i < 3) ? "shmel" : kind.id) + ".tip" + i).withStyle(ChatFormatting.GRAY));
+        for (int i = 1; i <= (kind == Kind.MOTO ? 2 : 3); i++) out.add(Component.translatable("item.garage." + (kind.bike == null && (kind.rear == null || i < 3) ? "shmel" : kind.id) + ".tip" + i).withStyle(ChatFormatting.GRAY));
     }
 
     /** Тёмная краска в подсказке не читается: чуть осветляем. */

@@ -1,4 +1,13 @@
 {
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:not",
+      "value": {
+        "type": "neoforge:mod_loaded",
+        "modid": "retrotech"
+      }
+    }
+  ],
   "type": "minecraft:crafting_shaped",
   "category": "misc",
   "pattern": [
@@ -11,7 +20,7 @@
       "item": "minecraft:leather"
     },
     "Y": {
-      "tag": "c:dyes/red"
+      "item": "minecraft:leather"
     },
     "G": {
       "tag": "c:glass_panes"

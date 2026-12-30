@@ -2,15 +2,13 @@ package com.garage.client;
 
 import com.garage.Kind;
 import com.garage.client.mesh.Mesh;
+import com.garage.item.Paint;
 import com.garage.entity.CarEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.model.PlayerModel;
-import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -25,7 +23,7 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.PlayerModelPart;
+import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Машина: вблизи — кузов с дверями, багажником, салоном и стрелками, издалека — одна лёгкая модель. */
@@ -51,6 +49,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
     public void render(CarEntity e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         super.render(e, yaw, pt, pose, buf, light);
         set = e.paint();
+        Matrix4f base = Cam.inside() && e == ClientSetup.car() ? new Matrix4f(pose.last().pose()) : null;
         double far = entityRenderDispatcher.distanceToSqr(e);
         boolean lights = e.flag(CarEntity.LIGHTS), brake = e.flag(CarEntity.BRAKE);
         pose.pushPose();
@@ -61,6 +60,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         if (kind.bike != null) {
             bike(e, m, pt, pose, buf, vc, light, far, lights, brake);
             pose.popPose();
+            if (base != null) self(e, base, buf, light, pt);
             return;
         }
         boolean big = kind.rear != null;                                     // в больших машинах граней больше: упрощаем раньше
@@ -122,7 +122,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
                     speed(e, pose, buf);
                 }
             }
-            if (Cam.inside() && e == ClientSetup.car()) arms(e, pose, buf, in, pt);
+            if (base != null) self(e, base, buf, in, pt);
             vc = buf.getBuffer(Sheets.cutoutBlockSheet());
         }
         // ---- стекло последним
@@ -168,7 +168,35 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         pose.mulPose(Axis.XP.rotationDegrees(spin));
         draw(w, pose, vc, light, light, false, true, true);
         pose.popPose();
-        if (Cam.inside() && e == ClientSetup.car()) arms(e, pose, buf, light, pt);
+    }
+
+    /** Стоячая машина без водителя: в автосалоне и там, куда её привезут. flat — рисуем в окне, а не в мире. */
+    static void still(Kind kind, int paint, PoseStack pose, MultiBufferSource buf, int light, boolean flat) {
+        int old = set;
+        set = Paint.clamp(kind, paint);
+        Mesh.flat = flat;
+        try {
+            Mesh m = Mesh.get(kind.mesh);
+            VertexConsumer vc = buf.getBuffer(Sheets.cutoutBlockSheet());
+            String[] parts = kind.bike != null ? new String[]{"body", "wr", "stand", "steer", "wf"} : kind.rear != null ? new String[]{"body", "column", "wheel_s", "doorL", "doorR", "doorLB", "doorRB", "trunk"} : new String[]{"body", "column", "wheel_s", "doorL", "doorR", "trunk"};
+            for (String n : parts) hinged(m.part(n), Axis.XP, n.equals("wheel_s") ? 22 : 0, pose, vc, light, light, false);
+            if (kind.bike != null) {
+                if (kind.bike.pedals()) for (String n : new String[]{"crank", "basket"}) hinged(m.part(n), Axis.XP, 0, pose, vc, light, light, false);
+                return;
+            }
+            for (int side = -1; side <= 1; side += 2) for (int f = 0; f < 2; f++) {
+                pose.pushPose();
+                pose.translate(side * (f == 0 ? kind.wheels.front() : kind.wheels.rear()) * U, kind.wheels.r() * U, (f == 0 ? kind.wheels.zf() : kind.wheels.zr()) * U);
+                if (side < 0) pose.mulPose(Axis.YP.rotationDegrees(180));
+                draw(m.part("wheel"), pose, vc, light, light, false, true, true);
+                pose.popPose();
+            }
+            VertexConsumer glass = buf.getBuffer(Glass.TYPE);
+            for (String n : parts) hinged(m.part(n), Axis.XP, 0, pose, glass, light, light, true);
+        } finally {
+            Mesh.flat = false;
+            set = old;
+        }
     }
 
     /** Как машина стоит на земле. */
@@ -180,7 +208,7 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
 
     /** Крен и дрожь кузова. */
     static void sway(CarEntity e, float pt, PoseStack pose) {
-        if (e.driver() != null && e.kind() != Kind.VELO) pose.translate(0, Mth.sin((e.tickCount + pt) * 2.9F) * 0.0016F, 0);
+        if ((e.driver() != null || e.arrives()) && e.kind() != Kind.VELO) pose.translate(0, Mth.sin((e.tickCount + pt) * 2.9F) * 0.0016F, 0);
         if (e.kind().bike != null) return;
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.clamp(Mth.lerp(pt, e.steerO, e.steer) * e.speed() * 0.16F, -2.2F, 2.2F)));
     }
@@ -213,46 +241,21 @@ public final class CarRenderer extends EntityRenderer<CarEntity> {
         pose.popPose();
     }
 
-    /** Свои руки от первого лица — той же фигурки, что видят друзья. */
-    private void arms(CarEntity e, PoseStack pose, MultiBufferSource buf, int light, float pt) {
+    /** Сам игрок от первого лица — та же фигурка, что видят друзья, с одеждой, но без головы. base — место машины без её поворота. */
+    private void self(CarEntity e, Matrix4f base, MultiBufferSource buf, int light, float pt) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || p.isInvisible() || p.isSpectator() || !(entityRenderDispatcher.getRenderer(p) instanceof PlayerRenderer r)) return;
-        PlayerModel<AbstractClientPlayer> m = r.getModel();
-        boolean left = e.left(p);
-        pose.pushPose();
-        var s = e.seat(p);
-        pose.translate(s.x, s.y, s.z);
-        pose.scale(Hands.SCALE, -Hands.SCALE, -Hands.SCALE);
-        pose.translate(0, -1.501F, 0);
-        VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(p.getSkin().texture()));
-        for (int i = 0; i < 2; i++) {
-            ModelPart arm = i == 0 ? m.rightArm : m.leftArm, sleeve = i == 0 ? m.rightSleeve : m.leftSleeve;
-            boolean was = arm.visible, had = sleeve.visible;
-            if (e.kind().bike != null) Hands.arm(e, left, i == 0, arm, pt);
-            else Hands.pose(e, e.place(p), i == 0, arm, pt, Cam.near());
-            sleeve.copyFrom(arm);
-            arm.visible = true;
-            sleeve.visible = p.isModelPartShown(i == 0 ? PlayerModelPart.RIGHT_SLEEVE : PlayerModelPart.LEFT_SLEEVE);
-            arm.render(pose, vc, light, OV);
-            sleeve.render(pose, vc, light, OV);
-            arm.visible = was;
-            sleeve.visible = had;
-            arm.yScale = sleeve.yScale = 1;
+        PoseStack pose = new PoseStack();
+        pose.last().pose().set(base);
+        base.normal(pose.last().normal());
+        pose.translate(Mth.lerp(pt, p.xOld, p.getX()) - Mth.lerp(pt, e.xOld, e.getX()), Mth.lerp(pt, p.yOld, p.getY()) - Mth.lerp(pt, e.yOld, e.getY()), Mth.lerp(pt, p.zOld, p.getZ()) - Mth.lerp(pt, e.zOld, e.getZ()));
+        Hands.self = true;
+        Hands.low = e.kind().bike == null ? Cam.near() : 0;
+        try {
+            r.render(p, Mth.rotLerp(pt, p.yRotO, p.getYRot()), pt, pose, buf, light);
+        } finally {
+            Hands.self = false;
         }
-        if (e.kind().bike != null) for (int i = 0; i < 2; i++) {             // внизу видно, как ноги крутят педали
-            ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg, pants = i == 0 ? m.rightPants : m.leftPants;
-            boolean was = leg.visible, had = pants.visible;
-            Hands.leg(e, left, i == 0, leg, pt);
-            pants.copyFrom(leg);
-            leg.visible = true;
-            pants.visible = p.isModelPartShown(i == 0 ? PlayerModelPart.RIGHT_PANTS_LEG : PlayerModelPart.LEFT_PANTS_LEG);
-            leg.render(pose, vc, light, OV);
-            pants.render(pose, vc, light, OV);
-            leg.visible = was;
-            pants.visible = had;
-            leg.yScale = pants.yScale = 1;
-        }
-        pose.popPose();
     }
 
     private static float ease(float t) { return t * t * (3 - 2 * t); }

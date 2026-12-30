@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Поза в машине: руки на руле, на коленях или у магнитолы (см. client/Hands), ноги вытянуты; ничего не торчит сквозь капот. На двух колёсах ноги на педалях или подножках. */
 @Mixin(HumanoidModel.class)
 public abstract class PoseMixin<T extends LivingEntity> {
-    @Shadow @Final public ModelPart rightArm, leftArm, rightLeg, leftLeg;
+    @Shadow @Final public ModelPart rightArm, leftArm, rightLeg, leftLeg, head, hat, body;
 
     @Unique private boolean garage$moved;
 
@@ -38,11 +38,13 @@ public abstract class PoseMixin<T extends LivingEntity> {
             Hands.arm(c, first, false, leftArm, pt);
             Hands.leg(c, first, true, rightLeg, pt);
             Hands.leg(c, first, false, leftLeg, pt);
+            if (Hands.self) head.y = hat.y = body.y = 40000;                 // своя голова и грудь закрыли бы дорогу
             return;
         }
         rightLeg.yScale = leftLeg.yScale = 1;
-        Hands.pose(c, c.place(e), true, rightArm, pt);
-        Hands.pose(c, c.place(e), false, leftArm, pt);
+        Hands.pose(c, c.place(e), true, rightArm, pt, Hands.self ? Hands.low : 0);
+        Hands.pose(c, c.place(e), false, leftArm, pt, Hands.self ? Hands.low : 0);
+        if (Hands.self) head.y = hat.y = 40000;                              // вместе с головой уходят шлем и шапка
         rightLeg.xRot = leftLeg.xRot = -1.42F;
         rightLeg.yRot = 0.10F;
         leftLeg.yRot = -0.10F;

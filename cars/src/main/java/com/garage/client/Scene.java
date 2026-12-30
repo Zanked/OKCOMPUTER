@@ -193,7 +193,7 @@ final class Scene {
         add(low, swing(low, stand.add(0, 0.55, 0), -7, 0.06), stand.add(0, 1.0, 0), 0.85F, 56, Refuel.LEAVE - 2, b.come + 3);
         // ---- 3. крупно: пистолет входит в бак
         Vec3 aim = cap.add(out.scale(0.16)).add(0, 0.05, 0), away = fwd.scale(-side), near = null;
-        for (double[] k : car.kind().bike != null ? new double[][]{{0.30, -1.25, 0.62}, {-0.60, -1.10, 0.75}, {0.9, 0.9, 0.8}} : new double[][]{{1.30, 0.62, 0.26}, {1.05, 0.55, 0.42}, {0.85, 0.90, 0.60}, {-1.45, 0.60, 0.40}, {0.20, 0.80, 1.05}}) {
+        for (double[] k : car.kind().bike != null ? new double[0][] : new double[][]{{1.30, 0.62, 0.26}, {1.05, 0.55, 0.42}, {0.85, 0.90, 0.60}, {-1.45, 0.60, 0.40}, {0.20, 0.80, 1.05}}) {
             Vec3 v = cap.add(away.scale(k[0])).add(out.scale(k[1])).add(0, k[2], 0);
             if (open(v) && sees(v, aim, car.kind().bike == null)) {
                 near = v;

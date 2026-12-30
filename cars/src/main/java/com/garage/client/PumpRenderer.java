@@ -34,6 +34,8 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
     private static final int OV = OverlayTexture.NO_OVERLAY, AMBER = 0xFFFFC24B, WHITE = 0xFFFFF4D6, DIM = 0xFF8C8698;
     private static final int[] HOSE = {0xFF3E3A47, 0xFF55505F, 0xFF3E3A47, 0xFF2B2832};
     private static final int LINKS = 14;
+    /** Когда мы сами держали пистолет от первого лица (по этому времени прячется предмет в руке). */
+    static long inHand;
 
     /** Где пистолет: кончик, куда смотрит, где у него верх — от угла блока. */
     private record Grip(Vector3f tip, Vector3f into, Vector3f up) {}
@@ -92,10 +94,13 @@ final class PumpRenderer implements BlockEntityRenderer<PumpBlockEntity> {
             Vec3 at = c.getPosition(pt).subtract(c.position()).add(CarSolid.world(c, s[0], s[1], s[2]));
             Vector3f tip = new Vector3f((float) (at.x - p.getX()), (float) (at.y - p.getY()), (float) (at.z - p.getZ()));
             float a = c.getYRot();
-            return c.kind() == Kind.MOTO ? new Grip(tip, turned(a, 0.12F, -1, -0.05F).normalize(), turned(a, 1, 0, 0)) : new Grip(tip, turned(a, -1, -0.28F, 0).normalize(), new Vector3f(0, 1, 0));
+            Vector3f in = c.kind() == Kind.MOTO ? turned(a, 0.12F, -1, -0.05F).normalize() : turned(a, -1, -0.28F, 0).normalize();
+            tip.add(new Vector3f(in).mul(0.12F));                             // носик уходит внутрь горловины
+            return new Grip(tip, in, c.kind() == Kind.MOTO ? turned(a, 1, 0, 0) : new Vector3f(0, 1, 0));
         }
         if (place == 1 && b.getLevel() != null && b.getLevel().getEntity(b.hand) instanceof Player who) {
             if (who == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson()) {
+                if (b.place() == 1) inHand = System.nanoTime();
                 Vector3f f = who.getViewVector(pt).toVector3f(), r = new Vector3f(-Mth.cos(who.getViewYRot(pt) * Mth.DEG_TO_RAD), 0, -Mth.sin(who.getViewYRot(pt) * Mth.DEG_TO_RAD)), u = new Vector3f(r).cross(f);
                 Vec3 eye = who.getEyePosition(pt);
                 Vector3f tip = new Vector3f((float) (eye.x - p.getX()), (float) (eye.y - p.getY()), (float) (eye.z - p.getZ())).add(new Vector3f(f).mul(1.02F)).add(new Vector3f(r).mul(0.34F)).add(new Vector3f(u).mul(-0.30F));

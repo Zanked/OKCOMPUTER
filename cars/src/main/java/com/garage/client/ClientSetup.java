@@ -134,6 +134,13 @@ public final class ClientSetup {
         /** В салоне видны руки самой фигурки, а не рука с предметом поверх экрана. */
         @SubscribeEvent
         public static void hand(RenderHandEvent e) {
+            Minecraft mc = Minecraft.getInstance();
+            if (System.nanoTime() - PumpRenderer.inHand < 200_000_000L && mc.player != null) {        // в руке пистолет: предмет на это время не виден
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND && e.getItemStack().isEmpty()) return;
+                e.setCanceled(true);
+                if (e.getHand() == net.minecraft.world.InteractionHand.MAIN_HAND) ((com.garage.mixin.HandInvoker) mc.gameRenderer.itemInHandRenderer).garage$arm(mc.player, e.getPartialTick(), e.getInterpolatedPitch(), e.getHand(), e.getSwingProgress(), net.minecraft.world.item.ItemStack.EMPTY, 0, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight());
+                return;
+            }
             CarEntity c = car();
             if (c != null) e.setCanceled(true);
         }

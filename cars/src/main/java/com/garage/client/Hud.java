@@ -41,7 +41,7 @@ final class Hud {
         boolean drives = c.driver() == mc.player, plate = drives && (!Cam.inside() || c.kind().bike != null);
         if (plate) speed(g, c, pt, w - 74, h - 34);
         if (mc.screen == null) keys(g, mc, c, drives, t - sat, h - 6);
-        if (drives && mc.screen == null && c.kind().tank() > 0 && (plate || t - sat < 7000 || c.tank() < 0.25F)) fuel(g, c, t, w - 74, plate ? h - 48 : h - 18);
+        if (drives && mc.screen == null && c.kind().tank() > 0 && (plate || t - sat < 7000 || c.tank() < 0.25F)) fuel(g, c, t, plate ? w - 74 : 6, plate ? h - 48 : 6);
         if (mc.screen != null) return;
         if (t - Cam.shown < 1600) {
             String s = Ui.tr((c.kind().bike != null && (Cam.mode == Cam.INSIDE || Cam.mode == Cam.HOOD) ? "hud.garage.bike.cam" : "hud.garage.cam") + Cam.mode);

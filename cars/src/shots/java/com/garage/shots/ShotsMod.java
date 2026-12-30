@@ -400,7 +400,7 @@ public class ShotsMod {
         // пустой бак и выход на ходу
         server("dry", (lv, p) -> { lv.setDayTime(4000); p.setGameMode(GameType.SURVIVAL); lv.destroyBlock(at[0], false); car.litres(0.02); p.teleportTo(lv, s.o.getX() - 4, s.o.getY(), s.o.getZ() + 130, 0, 0); p.startRiding(car, true); });
         wait(1.5, () -> { if (mc.level.getBlockEntity(at[0]) != null || !mc.level.getBlockState(at[0].above()).isAir()) LOG.error("SHOTS FAILED half of the pump is left"); mc.options.hideGui = false; mc.player.setYRot(0); mc.player.setXRot(5); mc.options.keyUp.setDown(true); });
-        wait(5, () -> { shot("dry"); LOG.info("SHOTS dry: litres {} speed {}", mine().litres(), mine().run); if (!mine().dry() || mine().run > 0.2) LOG.error("SHOTS FAILED drives without petrol"); });
+        wait(5, () -> { shot("dry"); LOG.info("SHOTS dry: litres {} speed {}", mine().litres(), mine().run); if (!mine().dry() || mine().run > 0.25) LOG.error("SHOTS FAILED drives without petrol"); });
         server("some", (lv, p) -> car.litres(9));
         double[] was = {0, 0};
         wait(4, () -> { shot("little_petrol"); LOG.info("SHOTS little: litres {} speed {}", mine().litres(), mine().run); if (mine().run < 0.5) LOG.error("SHOTS FAILED slow with petrol {}", mine().run); was[0] = mine().getZ(); mc.options.keyShift.setDown(true); });

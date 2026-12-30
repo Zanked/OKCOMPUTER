@@ -31,6 +31,12 @@ final class Drive {
         var keys = Minecraft.getInstance().options;                                // у магнитолы кнопки езды читаем сами
         boolean gas = in.up || RadioView.held(keys.keyUp), back = in.down || RadioView.held(keys.keyDown), hand = in.jumping || RadioView.held(keys.keyJump);
         float turn = (in.left || RadioView.held(keys.keyLeft) ? 1 : 0) - (in.right || RadioView.held(keys.keyRight) ? 1 : 0);
+        if (in.shiftKeyDown || keys.keyShift.isDown() && Minecraft.getInstance().screen == null) {      // выходим: машина сразу стоит, а не катится, пока ответит сервер
+            c.run = c.slip = 0;
+            c.steer *= 0.5F;
+            PacketDistributor.sendToServer(new Net.Drive(c.getId(), c.getX(), c.getY(), c.getZ(), c.getYRot(), c.getXRot(), c.roll, 0, c.steer, (byte) 0));
+            return;
+        }
         double u = c.run, w = c.slip, v = Math.abs(u);
         if (!l.hasChunk((int) Math.floor(c.getX() + c.getLookAngle().x * 6) >> 4, (int) Math.floor(c.getZ() + c.getLookAngle().z * 6) >> 4)) {
             c.run = c.slip = c.fall = 0;                                     // мир впереди ещё не загрузился: ждём, а не падаем

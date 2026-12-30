@@ -82,7 +82,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garage")) own++;
-            LOG.info("SHOTS recipes {} of 7", own); if (own != 7) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 8", own); if (own != 8) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.CAR_ITEMS.get(com.garage.Kind.SHMEL).get()));
         });
@@ -90,6 +90,8 @@ public class ShotsMod {
         // ставим как игрок
         step("place", () -> KeyMapping.click(mc.options.keyUse.getKey()));
         wait(1, () -> LOG.info("SHOTS placed: {}", mc.level.getEntities((net.minecraft.world.entity.Entity) null, mc.player.getBoundingBox().inflate(20), e -> e instanceof CarEntity).size()));
+        pump();
+        arrivals();
         server("own car", (lv, p) -> {
             for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(40))) e.discard();
             car = s.car(-5, 0, 10, 0);
@@ -332,6 +334,99 @@ public class ShotsMod {
         wait(3, () -> { shot("ten_bikes"); cpuSum = 0; frames = 0; measure = true; });
         wait(4, () -> { measure = false; LOG.info("SHOTS bench 10 bikes: {} ms per frame, {} frames", String.format("%.3f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
         end();
+    }
+
+    private void clear(ServerLevel lv, ServerPlayer p) {
+        p.stopRiding();
+        for (var e : lv.getEntitiesOfClass(CarEntity.class, p.getBoundingBox().inflate(400))) e.discard();
+        p.getInventory().clearContent();
+        p.getAbilities().flying = false;
+        p.onUpdateAbilities();
+    }
+
+    private void turn(float yaw, float pitch) { step("turn", () -> { mc.player.setYRot(yaw); mc.player.setXRot(pitch); }); }
+    private void cams(net.minecraft.client.CameraType t) { step("camera", () -> mc.options.setCameraType(t)); }
+
+    /** Колонка: поставить, взять пистолет, заправить, деньги, пустой бак, выход на ходу. */
+    private void pump() {
+        com.garage.block.PumpBlockEntity[] b = {null};
+        BlockPos[] at = {null};
+        server("pump", (lv, p) -> {
+            clear(lv, p);
+            car = s.car(-2, 0, 130, 0);
+            car.litres(6);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Garage.PUMP_ITEM.get()));
+            p.teleportTo(lv, s.o.getX() + 1.2, s.o.getY(), s.o.getZ() + 129.5, -90, 48);
+        });
+        wait(2.5, () -> shot("pump_item"));
+        use();
+        wait(1.0, () -> {
+            for (BlockPos q : BlockPos.betweenClosed(mc.player.blockPosition().offset(-3, -1, -3), mc.player.blockPosition().offset(4, 2, 3))) if (mc.level.getBlockEntity(q) instanceof com.garage.block.PumpBlockEntity e) { b[0] = e; at[0] = q.immutable(); }
+            LOG.info("SHOTS pump at {} {}", at[0], at[0] == null ? null : mc.level.getBlockState(at[0]));
+            if (b[0] == null) throw new IllegalStateException("no pump");
+        });
+        server("survival", (lv, p) -> { p.setGameMode(GameType.SURVIVAL); p.getInventory().clearContent(); p.getInventory().add(new ItemStack(Items.EMERALD, 16)); p.containerMenu.broadcastFullState(); });
+        turn(-90, 14);
+        wait(0.8, () -> shot("pump_near"));
+        use();
+        wait(0.25, () -> shot("pump_taking"));
+        wait(1.0, () -> { shot("pump_hand"); LOG.info("SHOTS nozzle place {} hand {}", b[0].place(), b[0].hand); if (b[0].place() != 1) LOG.error("SHOTS FAILED the nozzle is not in the hand"); });
+        turn(90, 18);
+        wait(0.6, () -> shot("pump_hand_car"));
+        cams(net.minecraft.client.CameraType.THIRD_PERSON_BACK);
+        wait(0.6, () -> shot("pump_hand_back"));
+        cams(net.minecraft.client.CameraType.THIRD_PERSON_FRONT);
+        wait(0.6, () -> shot("pump_hand_front"));
+        cams(net.minecraft.client.CameraType.FIRST_PERSON);
+        wait(0.4, () -> {});
+        use();
+        wait(0.2, () -> shot("pump_plugging"));
+        wait(1.0, () -> { shot("pump_plugged"); LOG.info("SHOTS plugged {} flowing {} litres {}", b[0].place(), b[0].flowing, mine().litres()); if (b[0].place() != 2 || !b[0].flowing) LOG.error("SHOTS FAILED the nozzle is not in the car"); });
+        server("spectator", (lv, p) -> p.setGameMode(GameType.SPECTATOR));
+        step("hud", () -> mc.options.hideGui = true);
+        cam("pump_flap", 2.2, 1.35, -0.3, 0.95, 0.75, -1.35, 1.0);
+        cam("pump_hose", 3.4, 1.9, 3.4, 2.4, 0.7, -0.6, 0.4);
+        cam("pump_all", -2.5, 2.4, 5.5, 2.2, 0.8, -0.6, 0.4);
+        cam("pump_screen", 3.0, 1.55, -0.5, 5.2, 1.2, -0.5, 0.4);
+        until("full", () -> !b[0].flowing, 30, () -> LOG.info("SHOTS full: litres {} sum {} car {}", b[0].litres, b[0].sum, mine().litres()));
+        wait(2.5, () -> { shot("pump_done"); if (b[0].place() != 0 || mine().flag(CarEntity.FLAP) || mine().litres() < 49.5) LOG.error("SHOTS FAILED filled: place {} flap {} litres {}", b[0].place(), mine().flag(CarEntity.FLAP), mine().litres()); });
+        server("money", (lv, p) -> { int n = p.getInventory().countItem(Items.EMERALD); LOG.info("SHOTS emeralds left {} of 16", n); if (n != 11) LOG.error("SHOTS FAILED petrol money"); });
+        cam("pump_front", 2.0, 1.5, 0.6, 5.2, 0.9, -0.5, 0.5);
+        cam("pump_back", 8.0, 1.9, -2.6, 5.2, 0.9, -0.5, 0.5);
+        cam("pump_side", 5.0, 1.2, 2.2, 5.2, 0.9, -0.5, 0.5);
+        cam("pump_far", 4, 3, 34, 5.2, 0.9, -0.5, 0.8);
+        server("night", (lv, p) -> lv.setDayTime(18000));
+        cam("pump_night", 1.6, 1.9, 2.6, 5.2, 1.0, -0.5, 0.8);
+        // пустой бак и выход на ходу
+        server("dry", (lv, p) -> { lv.setDayTime(4000); p.setGameMode(GameType.SURVIVAL); lv.destroyBlock(at[0], false); car.litres(0.02); p.teleportTo(lv, s.o.getX() - 4, s.o.getY(), s.o.getZ() + 130, 0, 0); p.startRiding(car, true); });
+        wait(1.5, () -> { if (mc.level.getBlockEntity(at[0]) != null || !mc.level.getBlockState(at[0].above()).isAir()) LOG.error("SHOTS FAILED half of the pump is left"); mc.options.hideGui = false; mc.player.setYRot(0); mc.player.setXRot(5); mc.options.keyUp.setDown(true); });
+        wait(5, () -> { shot("dry"); LOG.info("SHOTS dry: litres {} speed {}", mine().litres(), mine().run); if (!mine().dry() || mine().run > 0.2) LOG.error("SHOTS FAILED drives without petrol"); });
+        server("some", (lv, p) -> car.litres(9));
+        double[] was = {0, 0};
+        wait(4, () -> { shot("little_petrol"); LOG.info("SHOTS little: litres {} speed {}", mine().litres(), mine().run); if (mine().run < 0.5) LOG.error("SHOTS FAILED slow with petrol {}", mine().run); was[0] = mine().getZ(); mc.options.keyShift.setDown(true); });
+        until("out", () -> mc.player.getVehicle() == null, 5, () -> { mc.options.keyShift.setDown(false); mc.options.keyUp.setDown(false); was[1] = mine().getZ(); });
+        for (int i = 0; i < 3; i++) wait(1.5, () -> { LOG.info(String.format("SHOTS left moving car: brake way %.2f then rolled %.3f", was[1] - was[0], mine().getZ() - was[1])); if (Math.abs(mine().getZ() - was[1]) > 0.05) LOG.error("SHOTS FAILED the car rolls after getting out"); });
+    }
+
+    /** Доставка по кадрам: рамка, водитель, прощание. */
+    private void arrivals() {
+        step("hud", () -> mc.options.hideGui = true);
+        for (int k = 0; k < 4; k++) {
+            com.garage.Kind kind = new com.garage.Kind[]{com.garage.Kind.BARON, com.garage.Kind.VELO, com.garage.Kind.VISHENKA, com.garage.Kind.MOTO}[k];
+            int road = new int[]{9, 7, 0, 0}[k];
+            String n = "arr_" + kind.id + "_";
+            server("arrive", (lv, p) -> {
+                clear(lv, p);
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(lv, s.o.getX() + 4.5, s.o.getY() + 0.4, s.o.getZ() + 133.5, 125, 10);
+            });
+            wait(1.5, () -> {});
+            server("go", (lv, p) -> { car = new CarEntity(kind.type(), lv); car.arrive(s.o.getX(), s.o.getY(), s.o.getZ() + 131, 0, road); lv.addFreshEntity(car); });
+            for (int i = 0; i < (road == 0 ? 14 : 22); i++) wait(0.33, () -> shot(n + "f"));
+            wait(1.5, () -> { LOG.info("SHOTS arrived {} at {} host {} show {}", kind, mine().getZ() - s.o.getZ(), mine().flag(CarEntity.HOST), mine().show); shot(n + "end"); if (mine().arrives() || mine().show != null || mine().speed() != 0) LOG.error("SHOTS FAILED the delivery did not finish"); });
+        }
+        server("back", (lv, p) -> { clear(lv, p); p.setGameMode(GameType.CREATIVE); });
+        step("hud", () -> mc.options.hideGui = false);
     }
 
     /** Автосалон: машина в окне, выбор места, доставка. */

@@ -2119,9 +2119,9 @@ public class ShotsMod {
         step("paint tab", () -> window(90, 31));
         look("cars_pc_none", 0.8);
         step("buy tab", () -> window(30, 31));
-        step("dark", () -> com.retrotech.client.os.OsConfig.APPEARANCE.set(1));
+        step("dark", () -> OsConfig.APPEARANCE.set(1));
         look("cars_pc_dark", 1);
-        step("light", () -> com.retrotech.client.os.OsConfig.APPEARANCE.set(0));
+        step("light", () -> OsConfig.APPEARANCE.set(0));
         step("baron", () -> window(40, 44 + 4 * 30 + 10));
         wait(0.6, () -> window(420 - 60, 262 - 16));
         bring("cars_baron", "baron", 0.5, 499000);

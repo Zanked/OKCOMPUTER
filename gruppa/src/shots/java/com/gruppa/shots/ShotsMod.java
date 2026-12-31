@@ -72,7 +72,10 @@ public class ShotsMod {
         NeoForge.EVENT_BUS.addListener(this::frame);
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
             String s = e.getSound() == null ? "" : e.getSound().getLocation().toString();
-            if (s.startsWith("gruppa:guitar")) guitar++;
+            if (s.startsWith("gruppa:guitar")) {
+                guitar++;
+                heard.add(System.nanoTime());
+            }
             else if (s.startsWith("gruppa:bass")) bass++;
             else if (s.startsWith("gruppa:drums")) drums++;
         });
@@ -97,7 +100,108 @@ public class ShotsMod {
         }
     }
 
+    /** Двое по сети: A играет, B слушает и смотрит. */
+    private void duet(String role) {
+        until("server", () -> mc.level != null && mc.player != null && mc.screen == null, 240, () -> LOG.info("SHOTS {} на сервере", role));
+        until("both", () -> mc.level.players().size() == 2, 240, () -> {});
+        if (role.equals("A")) {
+            wait(3, () -> give(Gruppa.INSTRUMENTS.get(3).get()));
+            wait(1, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+            wait(2, () -> {});
+            for (int i = 0; i < 16; i++) {
+                int k = GLFW.GLFW_KEY_1 + i % 4;
+                wait(0.25, () -> tap(k));
+            }
+            wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
+            wait(2, () -> give(Gruppa.KITS.get(1).get()));
+            wait(1, () -> { BlockPos b = mc.player.blockPosition().south(3).below(); mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(b.above()), Direction.UP, b, false)); });
+            until("kit", () -> kit() != null, 20, () -> mc.gameMode.interact(mc.player, kit(), InteractionHand.MAIN_HAND));
+            until("sat", () -> mc.player.getVehicle() instanceof DrumKit, 20, () -> {});
+            wait(2, () -> {});
+            for (int i = 0; i < 12; i++) {
+                int k = i % 2 == 0 ? GLFW.GLFW_KEY_SPACE : GLFW.GLFW_KEY_F;
+                wait(0.25, () -> tap(k));
+            }
+            wait(12, () -> {});
+        } else {
+            step("clear", () -> { guitar = drums = 0; heard.clear(); });
+            until("friend took the guitar", () -> Band.instrument(friend()) == Hit.GUITAR, 60, () -> LOG.info("SHOTS ok: вижу, что друг взял гитару"));
+            step("look", () -> look(friend()));
+            until("heard", () -> guitar >= 14, 60, () -> shot("duet_guitar"));
+            wait(2, () -> {
+                check("слышны все удары друга: " + guitar, guitar == 16);
+                double mean = 0, dev = 0;
+                for (int i = 1; i < heard.size(); i++) mean += (heard.get(i) - heard.get(i - 1)) / 1e6 / (heard.size() - 1);
+                for (int i = 1; i < heard.size(); i++) dev = Math.max(dev, Math.abs((heard.get(i) - heard.get(i - 1)) / 1e6 - mean));
+                LOG.info("SHOTS bench: удары друга через {} мс, худший сбой {} мс", String.format("%.0f", mean), String.format("%.0f", dev));
+            });
+            until("put away", () -> Band.instrument(friend()) != Hit.GUITAR, 30, () -> LOG.info("SHOTS ok: друг убрал гитару"));
+            until("friend sat", () -> Band.instrument(friend()) == Hit.DRUMS, 60, () -> look(friend()));
+            until("drums", () -> drums >= 8, 60, () -> shot("duet_drums"));
+            wait(3, () -> check("слышны все барабаны друга: " + drums, drums == 12));
+        }
+        step("done", () -> { LOG.info("SHOTS finished: {}", role); mc.stop(); });
+    }
+
+    private net.minecraft.client.player.AbstractClientPlayer friend() { return mc.level.players().stream().filter(p -> p != mc.player).findFirst().orElse(mc.player); }
+    private DrumKit kit() { return mc.level.getEntitiesOfClass(DrumKit.class, mc.player.getBoundingBox().inflate(8)).stream().findFirst().orElse(null); }
+    private void look(net.minecraft.world.entity.Entity e) { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 1, 0)); }
+
+    private void give(Item i) {
+        mc.player.getInventory().selected = 0;
+        mc.player.getInventory().setItem(0, new ItemStack(i));
+        mc.gameMode.handleCreativeModeItemAdd(new ItemStack(i), 36);
+    }
+
+    private final List<Long> heard = new java.util.ArrayList<>();
+
+    /** Музыка с компьютера: настоящий плеер RetroTech играет .ogg, группа подхватывает ритм. */
+    private void computer() {
+        boolean there;
+        try {
+            Class.forName("com.retrotech.client.music.MusicPlayer");
+            there = true;
+        } catch (ClassNotFoundException e) {
+            there = false;
+        }
+        LOG.info("SHOTS RetroTech рядом: {}", there);
+        if (!there) return;
+        server("pc", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            for (int i = 0; i < 9 && a.choice() != AmpBlockEntity.PC; i++) press(lv, p, AmpBlock.SONG);
+            check("ручка песни дошла до компьютера", a.choice() == AmpBlockEntity.PC);
+            press(lv, p, AmpBlock.LAMP);
+        });
+        step("music", () -> {
+            try {
+                java.nio.file.Path f = mc.gameDirectory.toPath().resolve("paranoid/music/yard.ogg");
+                Object track = Class.forName("com.retrotech.client.music.Library$Track").getConstructor(java.nio.file.Path.class, String.class, String.class, String.class, String.class, int.class, int.class, String.class, String.class)
+                        .newInstance(f, "yard", "", "", "", 0, 40, null, null);
+                Class.forName("com.retrotech.client.music.MusicPlayer").getMethod("play", List.class, int.class).invoke(null, List.of(track), 0);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        step("zero", () -> before = guitar + bass + drums);
+        view("pc_band", 0.5, 0.2, 180, -4, 9);
+        step("mime", () -> {
+            DrumKit k = kit();
+            long now = net.minecraft.Util.getMillis();
+            int parts = 0;
+            for (int d : new int[]{Hit.KICK, Hit.SNARE, Hit.HAT}) if (k != null && now - k.struck[d] < 4000) parts++;
+            check("руки попадают в музыку с компьютера, видов ударов: " + parts, parts == 3);
+            check("инструменты при этом молчат", guitar + bass + drums == before);
+        });
+        step("quiet", () -> { try { Class.forName("com.retrotech.client.music.MusicPlayer").getMethod("stop").invoke(null); } catch (ReflectiveOperationException e) { LOG.warn("SHOTS stop: {}", e.toString()); } });
+        server("pc off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+    }
+
     private void script() {
+        String role = System.getProperty("gruppa.duet");
+        if (role != null) {
+            duet(role);
+            return;
+        }
         until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         inWorld();
@@ -108,6 +212,7 @@ public class ShotsMod {
         playBass();
         playDrums();
         leave();
+        computer();
         reload();
         items();
         bench();
@@ -172,6 +277,9 @@ public class ShotsMod {
         });
         view("c6_crowd", 0.5, -5, 0, 14, 3);
         view("c7_crowd2", -6.6, -3.2, -40, 10, 3);
+        view("c6b_stage", 0.5, -8.9, 0, 12, 1.5, 1.6);
+        view("c6c_top", -7.5, 1.5, -128, 18, 1.5, 4.5);
+        view("c6d_drummer", -1.9, -9.6, -62, 14, 1.5, 1.3);
         view("c8_behind", 0.5, 7.5, 180, -4, 3);
         server("stop", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(1.6, () -> before = guitar + bass + drums);
@@ -237,6 +345,7 @@ public class ShotsMod {
         step("tab", () -> { before = guitar; tap(GLFW.GLFW_KEY_TAB); });
         wait(0.3, () -> { key(GLFW.GLFW_KEY_A, 1); key(GLFW.GLFW_KEY_E, 1); key(GLFW.GLFW_KEY_5, 1); });
         wait(0.3, () -> { check("настоящий режим: три струны, инвентарь не открылся, стою на месте", mc.screen == null && mc.player.getDeltaMovement().horizontalDistance() < 0.01 && guitar >= before + 3); shot("play_real"); });
+        server("on stage", (lv, p) -> p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 4.6, 0, 8));
         step("release", () -> { key(GLFW.GLFW_KEY_A, 0); key(GLFW.GLFW_KEY_E, 0); key(GLFW.GLFW_KEY_5, 0); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
         wait(0.3, () -> { tap(GLFW.GLFW_KEY_Z); });
         wait(0.2, () -> shot("play_third"));
@@ -472,6 +581,15 @@ public class ShotsMod {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private void view(String name, double x, double z, float yaw, float pitch, double sec, double up) {
+        server(name, (lv, p) -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, o.getX() + x, o.getY() + up, o.getZ() + z, yaw, pitch);
+        });
+        wait(sec, () -> shot(name));
     }
 
     private void view(String name, double x, double z, float yaw, float pitch, double sec) {

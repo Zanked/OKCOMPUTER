@@ -94,11 +94,20 @@ public class Person extends PathfinderMob {
 
     public void arrive(boolean artist, float yaw) {
         entityData.set(ARTIST, artist);
-        entityData.set(LOOK, artist ? random.nextInt(ROCKERS) : ROCKERS + random.nextInt(FANS));
+        entityData.set(LOOK, fresh(artist ? 0 : ROCKERS, artist ? ROCKERS : FANS));
         home(position(), yaw);
         setYRot(yaw);
         setYBodyRot(yaw);
         setYHeadRot(yaw);
+    }
+
+    /** Лицо, которого рядом ещё нет (или которых меньше всего): в толпе не должно быть близнецов. */
+    private int fresh(int from, int n) {
+        int[] used = new int[n];
+        for (Person p : level().getEntitiesOfClass(Person.class, getBoundingBox().inflate(40), q -> q != this && q.look() >= from && q.look() < from + n)) used[p.look() - from]++;
+        int min = java.util.Arrays.stream(used).min().orElse(0), i = random.nextInt(n);
+        while (used[i] > min) i = (i + 1) % n;
+        return from + i;
     }
 
     private void home(Vec3 v, float yaw) {

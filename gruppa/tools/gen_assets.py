@@ -134,7 +134,7 @@ for c in ("cream", "graphite"):
         # рисунки включённого и выключенного разные, геометрия — тоже своя
         obj(n, [(m, 128)], 1, (.5, 0, .5))
         tex("block/" + n, a)
-        model("block", n, "block/" + n, {"gui": T((25, 215, 0), (0, 0, 0), .66), "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .375), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .375), "firstperson_righthand": T((0, 215, 0), (0, 0, 0), .4), "firstperson_lefthand": T((0, 215, 0), (0, 0, 0), .4), "ground": T((0, 0, 0), (0, 3, 0), .3), "fixed": T((0, 0, 0), (0, 0, 0), .6)}, render_type="minecraft:solid")
+        model("block", n, "block/" + n, {"gui": T((25, 35, 0), (0, 0, 0), .66), "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .375), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .375), "firstperson_righthand": T((0, 35, 0), (0, 0, 0), .4), "firstperson_lefthand": T((0, 35, 0), (0, 0, 0), .4), "ground": T((0, 0, 0), (0, 3, 0), .3), "fixed": T((0, 0, 0), (0, 0, 0), .6)}, render_type="minecraft:solid")
     js(A + f"blockstates/amp_{c}.json", {"variants": {f"facing={f},on={str(o).lower()}": {"model": f"gruppa:block/amp_{c}" + ("_on" if o else ""), "y": y} for f, y in (("south", 0), ("west", 90), ("north", 180), ("east", 270)) for o in (False, True)}})
     js(A + f"models/item/amp_{c}.json", {"parent": f"gruppa:block/amp_{c}"})
 a = Atlas(64)
@@ -142,7 +142,7 @@ m = rack(a)
 assert not m.check()
 obj("guitar_rack", [(m, 64)], 1, (.5, 0, .5))
 tex("block/guitar_rack", a)
-model("block", "guitar_rack", "block/guitar_rack", {"gui": T((25, 215, 0), (0, 0, 0), .8), "ground": T((0, 0, 0), (0, 3, 0), .4), "fixed": T((0, 0, 0), (0, 0, 0), .7), "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .4), "firstperson_righthand": T((0, 215, 0), (0, 0, 0), .45)}, render_type="minecraft:solid")
+model("block", "guitar_rack", "block/guitar_rack", {"gui": T((25, 35, 0), (0, 0, 0), .8), "ground": T((0, 0, 0), (0, 3, 0), .4), "fixed": T((0, 0, 0), (0, 0, 0), .7), "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .4), "firstperson_righthand": T((0, 35, 0), (0, 0, 0), .45)}, render_type="minecraft:solid")
 js(A + "blockstates/guitar_rack.json", {"variants": {f"facing={f}": {"model": "gruppa:block/guitar_rack", "y": y} for f, y in (("south", 0), ("west", 90), ("north", 180), ("east", 270))}})
 js(A + "models/item/guitar_rack.json", {"parent": "gruppa:block/guitar_rack"})
 

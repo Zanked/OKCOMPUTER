@@ -10,7 +10,7 @@
   "gui": {
    "rotation": [
     25,
-    215,
+    35,
     0
    ],
    "translation": [
@@ -61,7 +61,7 @@
   "firstperson_righthand": {
    "rotation": [
     0,
-    215,
+    35,
     0
    ],
    "translation": [
@@ -78,7 +78,7 @@
   "firstperson_lefthand": {
    "rotation": [
     0,
-    215,
+    35,
     0
    ],
    "translation": [

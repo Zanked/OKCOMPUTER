@@ -211,6 +211,15 @@ if (project.hasProperty('shots')) {
                 gameDirectory = project.file('run-shots')
                 programArguments.addAll '--width', '1280', '--height', '720'
             }
+            // двое на настоящем сервере: A играет, B слушает
+            ['A', 'B'].each { r ->
+                create('duet' + r) {
+                    client()
+                    gameDirectory = project.file('run-duet' + r)
+                    systemProperty 'gruppa.duet', r
+                    programArguments.addAll '--width', '960', '--height', '540', '--username', 'Player' + r, '--quickPlayMultiplayer', 'localhost:25565'
+                }
+            }
         }
     }
     dependencies {

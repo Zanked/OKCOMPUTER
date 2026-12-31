@@ -31,6 +31,14 @@ jobs:
           path: gruppa/build/libs/*.jar
       - name: Screen without a monitor
         run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: RetroTech beside it
+        shell: bash
+        run: |
+          (cd .. && chmod +x gradlew && ./gradlew shadowJar --no-configuration-cache -q) || echo "RetroTech did not build"
+          mkdir -p run-shots/mods run-shots/paranoid/music
+          ls -la ../build/libs || true
+          for f in ../build/libs/*.jar; do case "$f" in *sources*|*-slim*|*javadoc*) ;; *) cp "$f" run-shots/mods/ ;; esac; done
+          cp src/shots/music/*.ogg run-shots/paranoid/music/
       - name: Play
         shell: bash
         env:
@@ -85,3 +93,44 @@ jobs:
           for i in $(seq 1 100); do sleep 5; grep -qE "Done \(|BUILD FAILED|crash report" server.log && break; done
           grep -nE "Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED" server.log | cut -c1-300 | head -40 || true
           grep -q "Done (" server.log
+
+  duet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: gruppa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Classes
+        run: ./gradlew -Pshots classes shotsClasses prepareServerRun prepareDuetARun prepareDuetBRun --no-configuration-cache
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Two players
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt && printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngamemode=creative\nspawn-monsters=false\nspawn-protection=0\nview-distance=5\nmax-tick-time=-1\n' > run/server.properties
+          for r in A B; do mkdir -p run-duet$r; printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-duet$r/options.txt; done
+          ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 60); do sleep 3; grep -q "Done (" server.log && break; done
+          (timeout 420 xvfb-run -a -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetA --no-configuration-cache > a.log 2>&1) &
+          timeout 420 xvfb-run -a -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetB --no-configuration-cache > b.log 2>&1 || true
+          for f in a b server; do echo "--- $f"; grep -nE "SHOTS|Exception|Caused by|\tat com.gruppa|joined the game|lost connection" $f.log | grep -vE "SHOTS step|flite" | cut -c1-300 | head -60; done
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-duetB/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" b.log && ! grep -q "SHOTS FAILED" b.log

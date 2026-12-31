@@ -101,7 +101,8 @@ public final class Jam {
         held.clear();
         lickOff();
         lmb = rmb = false;
-        digit = sungAt = 0;
+        digit = 0;
+        sungAt = 0;
         Groove.stop();
         pull = dive = diveTo = sent = 0;
         LocalPlayer p = Minecraft.getInstance().player;

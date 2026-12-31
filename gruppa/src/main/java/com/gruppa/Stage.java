@@ -126,8 +126,9 @@ public final class Stage {
         if (++p.hits > 60) return;                                         // быстрее шестидесяти нот в секунду не играет никто
         PacketDistributor.sendToPlayersTrackingEntity(sp, new Net.StrikeOf(sp.getId(), s.inst(), s.hit(), s.ms()));
         if (p.focus == null || now - p.lastHit > 120 || p.focus.center.distanceToSqr(sp.position()) > 9) {
-            Focus f = new Focus(sp.position(), sp.getVehicle() instanceof DrumKit k ? k.getYRot() : sp.getYRot());
-            p.focus = f;
+            // рядом усилитель — зал с той стороны, куда он смотрит; иначе — куда смотрит сам игрок
+            AmpBlockEntity a = amp(sp.serverLevel(), sp.position(), AmpBlockEntity.RANGE, false);
+            p.focus = new Focus(sp.position(), sp.getVehicle() instanceof DrumKit k ? k.getYRot() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot());
         }
         p.lastHit = now;
     }

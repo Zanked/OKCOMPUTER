@@ -8,7 +8,9 @@ import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.gruppa.net.Net;
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
@@ -19,6 +21,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.MovementInputUpdateEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
@@ -71,7 +74,6 @@ public final class Jam {
         if (mc.player == null) return;
         Band.stance(mc.player.getId(), -1, false);
         if (mc.getConnection() != null) PacketDistributor.sendToServer(new Net.Stance(false, false));
-        mc.gui.setOverlayMessage(Component.empty(), false);
     }
 
     /** Сервер сказал, что инструмента в руках нет. */
@@ -96,9 +98,37 @@ public final class Jam {
         Band.warm(inst(), a == null ? 0 : a.tone());
     }
 
+    /** Строчка сверху экрана, которая сама гаснет: внизу её закрывала бы гитара. */
     private static void say(String key, Object... a) {
-        LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null) p.displayClientMessage(Component.translatable(key, a), true);
+        line = Component.translatable(key, a).getString();
+        lineEnd = Util.getMillis() + (key.startsWith("hint") ? 9000 : 1600);
+    }
+
+    private static String line = "";
+    private static long lineEnd;
+
+    public static void hud(RenderGuiEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        long left = lineEnd - Util.getMillis();
+        if (left <= 0 || !on && !drums || mc.options.hideGui || mc.screen != null) return;
+        int al = (int) Math.min(255, left * 255 / 500);
+        if (al < 12) return;
+        List<String> rows = new ArrayList<>();
+        StringBuilder row = new StringBuilder();
+        int max = Math.min(330, mc.getWindow().getGuiScaledWidth() - 40);
+        for (String part : line.split(" · ")) {
+            if (!row.isEmpty() && mc.font.width(row + "  ·  " + part) > max) {
+                rows.add(row.toString());
+                row.setLength(0);
+            }
+            row.append(row.isEmpty() ? "" : "  ·  ").append(part);
+        }
+        rows.add(row.toString());
+        int w = rows.stream().mapToInt(mc.font::width).max().orElse(0) + 16, h = rows.size() * 11 + 7, cx = mc.getWindow().getGuiScaledWidth() / 2, y = 8, bg = al * 7 / 10 << 24 | 0x241A1E;
+        e.getGuiGraphics().fill(cx - w / 2, y, cx + w / 2, y + h, bg);
+        e.getGuiGraphics().fill(cx - w / 2 + 1, y - 1, cx + w / 2 - 1, y, bg);
+        e.getGuiGraphics().fill(cx - w / 2 + 1, y + h, cx + w / 2 - 1, y + h + 1, bg);
+        for (int i = 0; i < rows.size(); i++) e.getGuiGraphics().drawString(mc.font, rows.get(i), cx - mc.font.width(rows.get(i)) / 2, y + 4 + i * 11, al << 24 | 0xF5E9CE, false);
     }
 
     static void clear() {

@@ -23,6 +23,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
 
         @Override
         public void setupAnim(Person e, float swing, float amount, float age, float yaw, float pitch) {
+            head.zRot = body.zRot = 0;                                    // модель одна на всех, а наклон головы игра сама не сбрасывает
             super.setupAnim(e, swing, amount, age, yaw, pitch);
             Poses.apply(this, e, amount);
             if (!e.artist()) Poses.fan(this, e, age, Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));

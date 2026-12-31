@@ -199,7 +199,7 @@ public class ShotsMod {
             for (int i = 0; i < 9 && a.choice() != 5; i++) press(lv, p, AmpBlock.SONG);
         });
         step("hud on", () -> mc.options.hideGui = false);
-        view("amp_close", -2.5, -6.3, 180, 42, 1);
+        view("amp_close", -2.5, -6.3, 180, 25, 1);
     }
 
     // ---------------------------------------------------------------- сам играю
@@ -216,7 +216,7 @@ public class ShotsMod {
 
     private void playGuitar() {
         hold(Gruppa.INSTRUMENTS.get(0).get());
-        view("hand", -0.5, 0.5, 180, 0, 0.6);
+        view("hand", -0.5, -1.2, 180, 0, 0.6);
         step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
         wait(0.5, () -> shot("hand_third"));
         step("first", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); before = guitar; });
@@ -250,6 +250,9 @@ public class ShotsMod {
 
     private void playBass() {
         hold(Gruppa.INSTRUMENTS.get(5).get());
+        step("third idle", () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+        wait(0.4, () -> { shot("idle_bass_third"); mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); });
+        wait(0.4, () -> { shot("idle_bass_back"); mc.options.setCameraType(CameraType.FIRST_PERSON); });
         step("use bass", () -> { before = bass; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
         wait(0.4, () -> { tap(GLFW.GLFW_KEY_2); });
         wait(0.2, () -> { click(1); });
@@ -267,7 +270,7 @@ public class ShotsMod {
             p.teleportTo(lv, k.getX(), k.getY(), k.getZ() - 1.6, 0, 10);
             check("сел за барабаны", k.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.getVehicle() == k);
         });
-        wait(1.2, () -> { before = drums; shot("drums_first"); });
+        wait(7, () -> { before = drums; shot("drums_first"); });
         step("hits", () -> { key(GLFW.GLFW_KEY_SPACE, 1); key(GLFW.GLFW_KEY_SPACE, 0); click(0); click(1); tap(GLFW.GLFW_KEY_A); tap(GLFW.GLFW_KEY_J); });
         wait(0.05, () -> shot("drums_hit"));
         wait(0.3, () -> { check("пять ударов: " + (drums - before), drums - before == 5); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.player.setXRot(20); });
@@ -305,7 +308,8 @@ public class ShotsMod {
         server("play on", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(3, () -> {});
         step("quit", () -> { mc.level.disconnect(); mc.disconnect(new TitleScreen()); });
-        until("title again", () -> mc.screen instanceof TitleScreen && mc.getSingleplayerServer() == null, 90, () -> { before = drums; mc.createWorldOpenFlows().openWorld("shots", () -> {}); });
+        until("title again", () -> mc.screen instanceof TitleScreen && mc.getSingleplayerServer() == null, 90, () -> {});
+        wait(4, () -> { before = drums; mc.createWorldOpenFlows().openWorld("shots", () -> {}); });
         inWorld();
         wait(6, () -> {});
         server("after reload", (lv, p) -> {

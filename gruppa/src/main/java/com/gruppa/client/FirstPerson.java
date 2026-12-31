@@ -110,8 +110,8 @@ final class FirstPerson {
             String n = k.chordName(i);
             if (inst == Hit.BASS) n = n.replace("m", "");
             float y = Jam.labelY(i), up = next ? 0.35F + pulse * 0.25F : 0;
-            text(pose, buf, String.valueOf(i + 1), 3.9F + up, y, 2.2F, 0.085F, next ? GREEN : now ? AMBER : 0xFFBFAF98);
-            text(pose, buf, n, 2.6F + up, y, 2.2F, next ? 0.125F : 0.105F, next ? GREEN : now ? AMBER : CREAM);
+            text(pose, buf, String.valueOf(i + 1), 4.1F + up, y, 2.2F, 0.10F, next ? GREEN : now ? AMBER : 0xFFBFAF98);
+            text(pose, buf, n, 2.6F + up, y, 2.2F, next ? 0.15F : 0.125F, next ? GREEN : now ? AMBER : CREAM);
         }
     }
 

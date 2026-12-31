@@ -56,6 +56,7 @@ public final class ClientSetup {
         game.addListener(Jam::wheel);
         game.addListener(Jam::move);
         game.addListener(Jam::screen);
+        game.addListener(Jam::hud);
         game.addListener(FirstPerson::render);
         game.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             Jam.clear();

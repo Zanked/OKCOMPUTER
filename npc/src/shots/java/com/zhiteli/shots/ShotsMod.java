@@ -394,13 +394,13 @@ public class ShotsMod {
         press("paint", 211 + 46 + 4 * 14 + 6, 18 + 229 + 6, b -> b.look.c[3] == Parts.CLOTH[4]);
         press("size", 18 + 128 + 10, 18 + 100, b -> b.size < 0.95F);
         press("tab route", 541, 16 + 3 * 34 + 14, b -> true);
-        press("new route", 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.route")) + 19, 18 + 8, b -> b.routes.size() == 1);
+        press("new route", () -> 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.route")) + 19, 18 + 8, b -> b.routes.size() == 1);
         press("doors", 211 + 142 + 6, 18 + 42 + 120, b -> !b.routes.get(0).doors);
         press("gait", 211 + 142 + 90, 18 + 42 + 59, b -> true);
         wait(0.2, () -> { Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - (6 * 17 + 18)) / 2 + 9 + 3 * 17 + 8); q.mouseClicked(0, 0, 0); });
         wait(0.3, () -> { if (bioOf((Album) mc.screen).routes.get(0).gait != Route.Gait.RUN) bad("gait " + bioOf((Album) mc.screen).routes.get(0).gait); });
         press("tab quest", 541, 16 + 5 * 34 + 14, b -> true);
-        press("new errand", 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.quest")) + 19, 18 + 8, b -> true);
+        press("new errand", () -> 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.quest")) + 19, 18 + 8, b -> true);
         wait(0.4, () -> { shot("hand_ideas"); Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - (7 * 17 + 18)) / 2 + 9 + 17 + 8); q.mouseClicked(0, 0, 0); });
         wait(0.4, () -> { shot("hand_errand"); Bio b = bioOf((Album) mc.screen); if (b.quests.size() != 1 || b.quests.get(0).steps.get(0).kind != Quest.Step.Kind.CARRY) bad("the idea did not work"); });
         press("into the talk", 211 + 154 + 60, 18 + 40 + 56 + 44 + 24 + 24 + 26 + 36 + 8, b -> b.lines.size() == 1 && b.lines.get(0).when.kind == Cond.Kind.NEW && b.lines.get(0).answers.get(0).quest() == 1);
@@ -585,8 +585,9 @@ public class ShotsMod {
     }
     private void tap(double lx, double ly) { point(lx, ly); }
     private int[] corner() { Paper q = (Paper) mc.screen; return new int[]{(q.W - 558) / 2, (q.H - 308) / 2}; }
-    private void press(String name, int dx, int dy, java.util.function.Predicate<Bio> ok) {
-        wait(0.3, () -> { int[] c = corner(); point(c[0] + dx, c[1] + dy); mc.screen.mouseClicked(0, 0, 0); });
+    private void press(String name, int dx, int dy, java.util.function.Predicate<Bio> ok) { press(name, () -> dx, dy, ok); }
+    private void press(String name, java.util.function.IntSupplier dx, int dy, java.util.function.Predicate<Bio> ok) {
+        wait(0.3, () -> { int[] c = corner(); point(c[0] + dx.getAsInt(), c[1] + dy); mc.screen.mouseClicked(0, 0, 0); });
         wait(0.3, () -> { if (!ok.test(bioOf((Album) mc.screen))) { bad("pressed " + name); shot("bad_" + name.replace(' ', '_')); } });
     }
 

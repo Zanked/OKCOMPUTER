@@ -45,7 +45,7 @@ public abstract class Paper extends Screen {
     private final Deque<int[]> clips = new ArrayDeque<>();
     private String tip;
     protected final List<Sheet> sheets = new ArrayList<>();
-    private int closing;
+    private final List<Sheet> gone = new ArrayList<>();
     private final Map<String, Float> scroll = new HashMap<>();
     private String drag;
 
@@ -96,11 +96,10 @@ public abstract class Paper extends Screen {
             h.draw(this, g, sx, sy);
             if (top && out && sheets.size() == n) close();
         }
-        while (closing > 0 && !sheets.isEmpty()) {
-            sheets.remove(sheets.size() - 1);
-            closing--;
+        if (!gone.isEmpty()) {
+            sheets.removeIf(h -> gone.stream().anyMatch(q -> q == h));
+            gone.clear();
         }
-        closing = 0;
         if (tip != null) {
             List<String> l = Ink.wrap(tip, 190);
             int w = 0;
@@ -148,9 +147,11 @@ public abstract class Paper extends Screen {
 
     public void open(Sheet s) {
         sheets.add(s);
+        clicked = right = false;                                             // этот щелчок уже потрачен: иначе листок тут же закроется
+        focus = null;
         sound("page", 1.2F);
     }
-    public void close() { closing++; }
+    public void close() { if (!sheets.isEmpty()) gone.add(sheets.get(sheets.size() - 1)); }
 
     // ---------------------------------------------------------------- буквы
     private record Key(int code, int mods, String chars) {}

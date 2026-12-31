@@ -106,8 +106,8 @@ final class FirstPerson {
         if (Jam.mode == Jam.LICKS) {
             for (int i = 0; i < 8; i++) {
                 float y = Jam.labelY(i);
-                text(pose, buf, String.valueOf(i + 1), 4.1F, y, 2.2F, 0.10F, i == Jam.lick ? AMBER : 0xFFBFAF98);
-                text(pose, buf, Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString(), i % 2 == 0 ? 2.9F : 1.9F, y, 2.2F, 0.066F, i == Jam.lick ? AMBER : CREAM);
+                String n = (i + 1) + " " + Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString();
+                text(pose, buf, n, 4.0F - i % 3 * 1.05F, y, 2.2F, i == Jam.lick ? 0.105F : 0.09F, i == Jam.lick ? AMBER : CREAM);
             }
             return;
         }

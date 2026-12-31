@@ -103,7 +103,7 @@ final class DrumHints {
             float soon = song && NEXT[c.kind] >= 0 ? 1 - NEXT[c.kind] / AHEAD : 0;
             boolean hit = now - kit.struck[c.kind] < 130;
             pose.pushPose();
-            pose.translate(at[0] / 16, (at[1] + 1.6F) / 16, at[2] / 16);
+            pose.translate(at[0] / 16, (at[1] + (c.kind == Hit.BELL ? 3.4F : 1.6F)) / 16, at[2] / 16);
             pose.mulPose(Axis.YP.rotationDegrees(-turn));
             pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
             float k = 0.0105F * (1 + 0.45F * soon);

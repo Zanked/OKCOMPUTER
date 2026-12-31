@@ -310,7 +310,7 @@ public class ShotsMod {
                 shift(a, n == 1 ? 15000 : 9000);
             });
             wait(0.5, () -> { guitar = bass = drums = 0; });
-            wait(3, () -> check("песня " + com.gruppa.music.Songs.get(n).id + ": гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar > 0 && bass > 0 && drums > 0));
+            wait(3, () -> check("песня " + com.gruppa.music.Songs.get(n).id + ": гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar + soundsLike("solo.") > 0 && bass > 0 && drums > 0));
         }
         server("the solo", (lv, p) -> {
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);

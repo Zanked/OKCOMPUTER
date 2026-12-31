@@ -217,6 +217,11 @@ public final class Band {
             en.getValue().quiet();
             return true;
         });
+        for (Map.Entry<Integer, PlayState> en : STATES.entrySet()) {       // друг взял гитару — его звук уже наготове
+            Entity e = mc.level.getEntity(en.getKey());
+            AmpBlockEntity a = e == null ? null : amp(e.position());
+            warm(en.getValue().inst, a == null ? 0 : a.tone());
+        }
         STANCES.keySet().removeIf(id -> mc.player != null && id != mc.player.getId() && mc.level.getEntity(id) == null);
     }
 

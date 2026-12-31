@@ -1340,7 +1340,7 @@ public class ShotsMod {
     private void go(String name, double x, double y, double z, float yaw, float pitch) { server(name, (lv, p) -> p.teleportTo(lv, x, y, z, yaw, pitch)); }
 
     private void places() {
-        BlockPos o = new BlockPos(40, pos.getY() - 1, 20);
+        BlockPos o = new BlockPos(40, -60, 20);
         step("songs", () -> { erase(gamePath("paranoid/music")); erase(gamePath("paranoid/places")); songs(); });
         until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 5, 60, () -> {});
         server("church", (lv, p) -> {
@@ -1432,7 +1432,7 @@ public class ShotsMod {
         go("turn", o.getX() + 4.5, o.getY(), o.getZ() + 6.5, 60, 20);
         wait(1.0, () -> { shot("pl_mark2"); net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey()); });
         wait(1.0, () -> { var p = spot("Церковь"); check(!com.retrotech.client.places.PlaceMarker.on() && p.y2 - p.y > 3, "places: marked by hand " + p.x + ".." + p.x2 + " " + p.y + ".." + p.y2 + " " + p.z + ".." + p.z2); });
-        step("walls again", () -> { var p = spot("Церковь"); check((boolean) statics("client.places.RoomFinder", "find", mc.level, mc.player.blockPosition(), p) && p.x2 - p.x == 12, "places: walls again"); com.retrotech.client.places.ClientPlaces.touch(p); });
+        step("walls again", () -> { var p = spot("Церковь"); check((boolean) statics("com.retrotech.client.places.RoomFinder", "find", mc.level, mc.player.blockPosition(), p) && p.x2 - p.x == 12, "places: walls again"); com.retrotech.client.places.ClientPlaces.touch(p); });
         // мир закрыли и открыли
         wait(6.0, () -> {});
         leaveWorld();
@@ -1469,11 +1469,11 @@ public class ShotsMod {
         step("leave", () -> mc.setScreen(null));
         step("speed", () -> {
             var all = com.retrotech.client.places.ClientPlaces.all();
-            for (int i = 0; i < 98; i++) { var p = spot("Площадь").copy(); p.id = 1000 + i; p.name = "p" + i; p.x += 300 + i * 40; statics("client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.One(System.currentTimeMillis(), p)); }
+            for (int i = 0; i < 98; i++) { var p = spot("Площадь").copy(); p.id = 1000 + i; p.name = "p" + i; p.x += 300 + i * 40; statics("com.retrotech.client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.One(System.currentTimeMillis(), p)); }
             long t = System.nanoTime();
-            for (int i = 0; i < 2000; i++) statics("client.places.PlaceRadio", "tick", mc);
+            for (int i = 0; i < 2000; i++) statics("com.retrotech.client.places.PlaceRadio", "tick", mc);
             LOG.info("SHOTS places speed: {} places, {} us per tick", all.size(), (System.nanoTime() - t) / 2000 / 1000.0);
-            for (int i = 0; i < 98; i++) statics("client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.Gone(1000 + i));
+            for (int i = 0; i < 98; i++) statics("com.retrotech.client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.Gone(1000 + i));
         });
         step("delete", () -> { com.retrotech.client.places.ClientPlaces.delete(spot("Церковь")); com.retrotech.client.places.ClientPlaces.delete(spot("Площадь")); });
         wait(2.0, () -> check(java.util.Objects.requireNonNull(gamePath("saves/shots/retrotech/places/songs").toFile().list()).length == 0 && !com.retrotech.client.places.PlaceRadio.audible(), "places: songs are gone with the places"));

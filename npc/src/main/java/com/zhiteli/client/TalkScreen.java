@@ -121,7 +121,7 @@ public final class TalkScreen extends Paper {
         // ---- открытка
         g.fill(x + 3, y + 4, x + w + 3, y + h + 4, 0x50201A20);
         Ink.pic(g, "card", x, y, w, h);
-        Ink.pic(g, "postmark", x + w - 82, y + 7, 70, 42, 0xB0FFFFFF);
+        Ink.pic(g, "postmark", x + w - 80, y + 5, 70, 42, 0x70FFFFFF);
         portrait(g, x + 12, y + 12);
         int tx = x + 70, nw = Ink.title(g, npc.title().isEmpty() ? tr("talk.zhiteli.nobody") : npc.title(), tx, y + 14, Ink.INK, 0);
         if (!npc.job().isEmpty()) Ink.text(g, npc.job(), tx + nw + 7, y + 14, Ink.SOFT, 0);

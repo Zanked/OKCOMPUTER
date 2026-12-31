@@ -41,6 +41,10 @@ public final class Album extends Paper {
         this.who = who;
         this.b = b;
         city = new AlbumCity(this);
+        if (b.name.isBlank() && b.job.isBlank()) for (Parts.Preset p : Parts.PRESETS) if (TMP.set(p).key().equals(b.look.key())) {
+            b.name = tr("preset.zhiteli." + p.id() + ".name");
+            b.job = tr("preset.zhiteli." + p.id() + ".job");
+        }
         sound("page", 0.9F);
     }
 
@@ -251,7 +255,7 @@ public final class Album extends Paper {
             }
             int yy = y + 154;
             Ink.text(g, tr("face.zhiteli.brow"), x, yy, Ink.INK, 0);
-            for (int i = 0; i < Parts.BROWS.size(); i++) if (btn(g, tr("brow.zhiteli." + Parts.BROWS.get(i)), x + 52 + i * 49, yy - 5, 46, 16, b.look.brow.equals(Parts.BROWS.get(i)))) b.look.brow = Parts.BROWS.get(i);
+            for (int i = 0; i < Parts.BROWS.size(); i++) if (btn(g, tr("brow.zhiteli." + Parts.BROWS.get(i)), x + 46 + i * 50, yy - 5, 48, 16, b.look.brow.equals(Parts.BROWS.get(i)))) b.look.brow = Parts.BROWS.get(i);
             Ink.text(g, tr("face.zhiteli.iris"), x, yy + 24, Ink.INK, 0);
             paint(Look.IRIS, paints(g, x + 54, yy + 20, Parts.EYE_COLORS, b.look.c[Look.IRIS], 14));
             Ink.text(g, tr("face.zhiteli.skin"), x, yy + 47, Ink.INK, 0);
@@ -399,7 +403,7 @@ public final class Album extends Paper {
                 frame = Math.min(frame, b.idle.size() - 1);
             }
         } else Ink.text(g, tr("pose.zhiteli.hint"), x, yy + 4, Ink.SOFT, 0);
-        if (btn(g, tr("pose.zhiteli.more"), x + 206, yy, 90, 16, false)) open(new Sheets.Acts(this, b.idle, tr("pose.zhiteli.queue")));
+        if (btn(g, tr("pose.zhiteli.more"), x + 194, yy, 102, 16, false)) open(new Sheets.Acts(this, b.idle, tr("pose.zhiteli.queue")));
         // все движения
         Anim[] all = Anim.values();
         int o2 = begin(g, "anims", x, yy + 22, 296, 122, (all.length + 5) / 6 * 62);
@@ -459,7 +463,7 @@ public final class Album extends Paper {
             hear(i, b.pitch);
         }
         Ink.text(g, tr("self.zhiteli.pitch"), x, y + 116, Ink.INK, 0);
-        float v = slide(g, "pitch", x + 82, y + 114, 170, (b.pitch - 0.6F));
+        float v = slide(g, "pitch", x + 92, y + 114, 190, (b.pitch - 0.6F));
         if (Math.abs(v + 0.6F - b.pitch) > 0.04F) {
             b.pitch = Math.round((v + 0.6F) * 20) / 20F;
             hear(b.voice, b.pitch);

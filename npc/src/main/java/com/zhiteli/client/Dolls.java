@@ -59,7 +59,7 @@ public final class Dolls {
         p.scale(s, s, -s);
         p.mulPose(Axis.ZP.rotationDegrees(180));
         p.mulPose(Axis.XP.rotationDegrees(pitch));
-        p.mulPose(Axis.YP.rotationDegrees(yaw));
+        p.mulPose(Axis.YP.rotationDegrees(180 + yaw));
         Lighting.setupForEntityInInventory();
         EntityRenderDispatcher d = Minecraft.getInstance().getEntityRenderDispatcher();
         d.setRenderShadow(false);

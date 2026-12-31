@@ -53,8 +53,8 @@ public final class TownScreen extends Paper {
             double d = Math.sqrt(me.distanceToSqr(q.x, q.y, q.z));
             g.fill(x + 20, yy + 22, x + w - 24, yy + 23, 0xFF000000 | Ink.LINE);
             Ink.text(g, Ink.fit(q.label(), 150), x + 23, yy + 8, Ink.INK, 0);
-            Ink.text(g, here ? tr("hud.zhiteli.far", Math.round(d)) : "…", x + 210, yy + 8, Ink.SOFT, 2);
-            if (btn(g, tr("town.zhiteli.go"), x + 218, yy + 2, 46, 17, false)) {
+            Ink.text(g, here ? tr("hud.zhiteli.far", Math.round(d)) : "…", x + 206, yy + 8, Ink.SOFT, 2);
+            if (btn(g, tr("town.zhiteli.go"), x + 212, yy + 2, 52, 17, false)) {
                 PacketDistributor.sendToServer(new Net.Order(Net.VISIT, 0, q.id.toString()));
                 onClose();
             }

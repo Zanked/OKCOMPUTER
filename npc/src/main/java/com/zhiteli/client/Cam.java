@@ -94,33 +94,33 @@ public final class Cam {
             switch (i < 2 ? kind : Line.Cam.CLOSE) {
                 case SHOULDER -> {
                     pos = e.subtract(d.scale(0.95)).add(s.scale(0.72)).add(0, 0.14, 0);
-                    look = h.add(0, -0.16, 0).add(s.scale(-0.10));
+                    look = h.add(0, -0.40, 0).add(s.scale(-0.10));
                     fov = 46;
                 }
                 case SIDE -> {
                     pos = mid.add(s.scale(far * 0.75 + 1.5)).add(0, 0.05, 0);
-                    look = mid.add(0, -0.22, 0);
+                    look = mid.add(0, -0.52, 0);
                     fov = 48;
                 }
                 case WIDE -> {
                     pos = mid.add(s.scale(far * 0.8 + 3.0)).add(d.scale(-1.2)).add(0, 1.5, 0);
-                    look = mid.add(0, -0.45, 0);
+                    look = mid.add(0, -0.95, 0);
                     fov = 52;
                 }
                 case LOW -> {
                     pos = h.add(f.scale(1.55 * z)).add(s.scale(0.75 * z)).add(0, -0.72 * z, 0);
-                    look = h.add(0, -0.12, 0);
+                    look = h.add(0, -0.18, 0);
                     fov = 48;
                 }
                 case ORBIT -> {
                     pos = h.add(f.scale(2.1)).add(s.scale(0.9)).add(0, 0.35, 0);
-                    look = h.add(0, -0.22, 0);
+                    look = h.add(0, -0.38, 0);
                     fov = 48;
                     orbit = i % 2 == 0 ? 3.2F : -3.2F;
                 }
                 default -> {
                     pos = h.add(f.scale(1.42 * z)).add(s.scale(0.42 * z)).add(0, 0.04, 0);
-                    look = h.add(0, -0.10 * z, 0);
+                    look = h.add(0, -0.17 * z, 0);
                     fov = 44;
                 }
             }

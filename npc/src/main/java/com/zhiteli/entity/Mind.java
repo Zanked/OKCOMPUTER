@@ -177,6 +177,7 @@ public final class Mind {
         else {
             if (jobAnim != null && jobs.isEmpty()) jobAnim = null;
             while (busy == 0 && !jobs.isEmpty() && !talking()) busy = run(lv, jobs.poll());
+            while (busy > 1 && !jobs.isEmpty() && along(jobs.peek().act.kind)) run(lv, jobs.poll());     // машет и говорит разом
             if (busy == 0) moving = live(lv);
         }
         me.flag(Resident.MOVING, moving);
@@ -235,6 +236,9 @@ public final class Mind {
     public static int hourOf(ServerLevel lv) { return (int) ((lv.getDayTime() / 1000 + 6) % 24); }
 
     // ---------------------------------------------------------------- дела
+    /** Делается вместе с движением, а не после него. */
+    private static boolean along(Act.Kind k) { return k == Act.Kind.SAY || k == Act.Kind.SOUND || k == Act.Kind.FACE || k == Act.Kind.GIVE || k == Act.Kind.TAKE || k == Act.Kind.MONEY || k == Act.Kind.NAME; }
+
     /** Сделать одно дело; возвращает, сколько тактов оно длится. */
     private int run(ServerLevel lv, Job j) {
         Act a = j.act;

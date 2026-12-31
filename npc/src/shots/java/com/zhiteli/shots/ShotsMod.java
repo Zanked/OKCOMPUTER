@@ -222,7 +222,7 @@ public class ShotsMod {
         wait(3.2, () -> shot("talk_second"));
         step("agree", () -> key(49));
         wait(1.0, () -> { shot("quest_taken"); if (Hud.TASKS.size() != 1) bad("no errand: " + Hud.TASKS.size()); if (mc.screen != null) bad("the talk did not end"); });
-        server("has the cake", (lv, p) -> { if (p.getInventory().countItem(Items.CAKE) != 1) bad("no parcel"); at(lv, p, -6, 1.62, 6.6, -6, 1.4, 3.5); });
+        server("has the cake", (lv, p) -> { if (p.getInventory().countItem(Items.CAKE) != 1) bad("no parcel"); at(lv, p, -6.5, 1.62, 6.6, -6.5, 1.4, 3.5); });
         wait(1.0, () -> { shot("quest_note"); use(); });
         wait(2.5, () -> shot("quest_delivered"));
         server("done", (lv, p) -> { if (p.getInventory().countItem(Items.CAKE) != 0) bad("the parcel stayed"); LOG.info("SHOTS after the errand: {}", p.getInventory().items.stream().filter(s -> !s.isEmpty()).toList()); });
@@ -251,20 +251,106 @@ public class ShotsMod {
         wait(0.8, () -> { shot("notes"); if (mc.screen != null) mc.screen.onClose(); });
         server("town", (lv, p) -> { p.setGameMode(GameType.CREATIVE); Net.town(p, true); });
         wait(0.9, () -> { shot("town"); if (!(mc.screen instanceof TownScreen)) bad("no town list"); mc.screen.onClose(); });
-        // движения на улице
-        server("moves", (lv, p) -> {
-            clear(lv);
-            var all = com.zhiteli.entity.Anim.values();
-            for (int i = 0; i < all.length; i++) {
-                String id = all[i].id;
-                put(p, Parts.PRESETS.get(i % 24).id(), o.getX() - 9 + i % 12 * 1.7, o.getY() + (all[i].sit ? 0.0 : 0), o.getZ() + 9 - i / 12 * 2.3, 0, b -> { b.showName = false; b.watch = false; b.size = 1; b.idle.add(Act.of(Act.Kind.ANIM, id, 60)); });
-            }
-            at(lv, p, 0.5, 4.6, 16.5, 0.5, 0.4, 5.5);
-        });
-        for (int i = 0; i < 3; i++) {
-            int k = i;
-            wait(1.7, () -> shot("moves" + k));
+        // точки на улице
+        server("clear2", (lv, p) -> { clear(lv); p.getInventory().clearContent(); at(lv, p, 4, 1.62, 6.5, 2, 0, 3); });
+        Route tool = new Route();
+        step("tool", () -> com.zhiteli.client.RouteTool.start(new TownScreen(), tool, "Лина: утро"));
+        double[][] aim = {{2, 0, 3.5}, {-2.5, 0, 1.5}, {0.5, 0, -4}, {4.5, 0.5, 1.7}, {8, 0, 3}};
+        for (int i = 0; i < aim.length; i++) {
+            double[] q = aim[i];
+            look("aim" + i, i == 2 ? 0.5 : 4, 1.62, i == 2 ? 0.5 : 6.5, q[0], q[1], q[2]);
+            wait(0.6, this::use);
         }
+        look("see", 6, 5.2, 9, 1.5, 0, 0);
+        wait(0.8, () -> { shot("route_tool"); LOG.info("SHOTS points {}", tool.points.stream().map(q -> String.format(Locale.ROOT, "%.1f %.1f %.1f %s", q.x - o.getX(), q.y - o.getY(), q.z - o.getZ(), q.anim)).toList()); if (tool.points.size() != 5 || !tool.points.get(3).anim.equals("sit")) bad("points on the street"); });
+        step("tool off", () -> { try { var m = com.zhiteli.client.RouteTool.class.getDeclaredMethod("stop"); m.setAccessible(true); m.invoke(null); } catch (Exception e) { throw new IllegalStateException(e); } });
+        wait(0.5, () -> { if (!(mc.screen instanceof TownScreen)) bad("no way back from the street"); mc.screen.onClose(); });
+        // поручения всех видов
+        server("quests", (lv, p) -> {
+            hero = put(p, "albert", o.getX() + 0.5, o.getY(), o.getZ() + 4.5, 0, b -> {
+                b.name = "Альберт";
+                Route w = new Route();
+                w.from = -2;
+                w.points.add(pt(o.getX() + 4.5, o.getY(), o.getZ() + 5.5, 0, "stand", Float.NaN));
+                w.points.add(pt(o.getX() - 4.5, o.getY(), o.getZ() + 5.5, 0, "stand", Float.NaN));
+                b.routes.add(w);
+                Quest q = new Quest();
+                q.id = 1;
+                q.title = "Всё подряд";
+                q.again = Quest.Again.ALWAYS;
+                for (Quest.Step.Kind k : new Quest.Step.Kind[]{Quest.Step.Kind.BRING, Quest.Step.Kind.TALK, Quest.Step.Kind.GO, Quest.Step.Kind.USE, Quest.Step.Kind.KILL, Quest.Step.Kind.ESCORT}) {
+                    Quest.Step x = new Quest.Step();
+                    x.kind = k;
+                    x.item = new ItemStack(Items.BREAD);
+                    x.n = k == Quest.Step.Kind.BRING ? 3 : k == Quest.Step.Kind.ESCORT ? 0 : 1;
+                    x.name = k == Quest.Step.Kind.KILL ? "minecraft:pig" : "";
+                    x.pos = k == Quest.Step.Kind.GO ? o.offset(8, 0, 8) : o.offset(4, 0, 1);
+                    x.radius = 2;
+                    q.steps.add(x);
+                }
+                b.quests.add(q);
+                Quest z = new Quest();
+                z.id = 2;
+                z.title = "Бегом";
+                z.time = 1;
+                z.steps.add(new Quest.Step());
+                b.quests.add(z);
+                Rule u = new Rule();
+                u.when = Rule.When.FAILED;
+                u.n = 2;
+                u.acts.add(Act.of(Act.Kind.NAME, "Огорчён", 1));
+                b.rules.add(u);
+            });
+            Journal j = Journal.get(lv.getServer());
+            j.take(p, hero, 1);
+            j.take(p, hero, 2);
+            p.setGameMode(GameType.SURVIVAL);
+            Talks.click(p, hero);
+        });
+        wait(0.8, () -> shot("quest_lack"));
+        server("bring", (lv, p) -> { Talks.end(p, false); p.getInventory().add(new ItemStack(Items.BREAD, 5)); Talks.click(p, hero); Talks.end(p, false); if (p.getInventory().countItem(Items.BREAD) != 2) bad("bread left " + p.getInventory().countItem(Items.BREAD)); Talks.click(p, hero); Talks.end(p, false); at(lv, p, 8.5, 1.62, 8.5, 0, 1, 4); });
+        wait(1.4, () -> { shot("quest_steps"); if (Hud.TASKS.size() != 1 || Hud.TASKS.get(0).step() != 3) bad("steps: " + Hud.TASKS); });
+        server("kill", (lv, p) -> {
+            Journal.get(lv.getServer()).used(p, o.offset(4, 0, 1));
+            var pig = net.minecraft.world.entity.EntityType.PIG.create(lv);
+            pig.moveTo(o.getX(), o.getY(), o.getZ() + 6);
+            lv.addFreshEntity(pig);
+            pig.hurt(lv.damageSources().playerAttack(p), 100);
+            at(lv, p, 1, 1.62, 7.5, 0, 1, 4);
+            if (!hero.title().equals("Огорчён")) bad("no reaction to the late errand: " + hero.title());
+        });
+        wait(2.0, () -> { shot("escort"); if (Hud.TASKS.size() != 1 || Hud.TASKS.get(0).step() != 5) bad("escort step: " + Hud.TASKS); });
+        until("escorted", () -> Hud.TASKS.isEmpty(), 30, () -> {});
+        wait(0.9, () -> shot("quest_done"));
+        // движения вблизи
+        for (int part = 0; part < 4; part++) {
+            int from = part * 12;
+            server("moves" + part, (lv, p) -> {
+                clear(lv);
+                p.setGameMode(GameType.CREATIVE);
+                p.getInventory().clearContent();
+                var all = com.zhiteli.entity.Anim.values();
+                for (int i = 0; i < 12 && from + i < all.length; i++) {
+                    var a = all[from + i];
+                    int k = from + i;
+                    put(p, Parts.PRESETS.get(k % 24).id(), o.getX() - 4.4 + i % 6 * 1.75, o.getY() + (i < 6 ? 0 : 1.2) + (a.sit ? 0.0 : 0), o.getZ() + 9 - i / 6 * 2, 0, b -> {
+                        b.name = a.id;
+                        b.job = "";
+                        b.watch = false;
+                        b.size = 1;
+                        String m = switch (a) { case SWEEP -> "broom"; case GUITAR -> "guitar"; case DRINK -> "cup"; case HOLD -> "tray"; case READ, READ_SIT -> "newspaper"; case EAT -> "baguette"; case HAMMER -> "wrench"; case PHOTO -> "camera"; case STAND -> "suitcase"; case WAVE -> "balloon"; case BOW -> "bouquet"; case LOOK -> "umbrella"; default -> ""; };
+                        if (!m.isEmpty()) b.main = new ItemStack(Zhiteli.PROPS.get(Zhiteli.PROP_NAMES.indexOf(m)).get());
+                        b.idle.add(Act.of(Act.Kind.ANIM, a.id, 60));
+                    });
+                }
+                for (int x = -6; x < 7; x++) lv.setBlock(o.offset(x, 0, 7), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
+                at(lv, p, 0.1, 2.5, 14.2, 0.1, 1.55, 8);
+            });
+            int q = part;
+            wait(2.2, () -> shot("moves" + q + "a"));
+            wait(1.1, () -> shot("moves" + q + "b"));
+        }
+        server("clean", (lv, p) -> { for (int x = -6; x < 7; x++) lv.setBlock(o.offset(x, 0, 7), Blocks.AIR.defaultBlockState(), 2); });
         // толпа
         server("crowd", (lv, p) -> {
             clear(lv);

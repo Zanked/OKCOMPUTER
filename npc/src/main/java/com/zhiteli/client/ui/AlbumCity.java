@@ -62,7 +62,7 @@ final class AlbumCity {
     // ---------------------------------------------------------------- 4. маршруты
     void routes(GuiGraphics g, int x, int y) {
         a.head(g, x, y, "page.zhiteli.route", 0);
-        int n = b.routes.size(), now = chips(g, x + 72, y, 224, a.routeNames(), route, 6, tr("route.zhiteli.new"));
+        int n = b.routes.size(), now = chips(g, x + Ink.wide(tr("page.zhiteli.route")) + 10, y, 286 - Ink.wide(tr("page.zhiteli.route")), a.routeNames(), route, 6, tr("route.zhiteli.new"));
         if (now >= 0) {
             if (now != route) point = -1;
             route = now;
@@ -268,6 +268,7 @@ final class AlbumCity {
             if (q.to == b.lines.get(i).id) cur = n.size() - 1;
         }
         n.add(tr("talk.zhiteli.fresh"));
+        a.tip(n.get(cur), x, y, w, 16);
         a.pick(g, x, y, w, cur, n, v -> {
             int k = v - 1;
             if (v == 0) {
@@ -291,7 +292,7 @@ final class AlbumCity {
         a.head(g, x, y, "page.zhiteli.quest", 0);
         List<String> names = new ArrayList<>();
         for (int i = 0; i < b.quests.size(); i++) names.add(b.quests.get(i).title.isBlank() ? tr("quest.zhiteli.n", i + 1) : b.quests.get(i).title);
-        int now = chips(g, x + 80, y, 216, names, quest, 6, tr("quest.zhiteli.new"));
+        int now = chips(g, x + Ink.wide(tr("page.zhiteli.quest")) + 10, y, 286 - Ink.wide(tr("page.zhiteli.quest")), names, quest, 6, tr("quest.zhiteli.new"));
         if (now == -2) {
             List<String> t = new ArrayList<>();
             for (int i = 0; i < 7; i++) t.add(tr("idea.zhiteli." + i));
@@ -343,14 +344,14 @@ final class AlbumCity {
         c += 24;
         g.fill(x, c - 4, x + 292, c - 3, 0xFF000000 | Ink.LINE);
         Ink.text(g, tr("quest.zhiteli.time"), x, c + 5, Ink.INK, 0);
-        q.time = a.step(g, x + 48, c, 84, q.time, 0, 7200, 10, v -> v == 0 ? tr("quest.zhiteli.slow") : v / 60 + ":" + (v % 60 < 10 ? "0" : "") + v % 60);
+        q.time = a.step(g, x + 54, c, 82, q.time, 0, 7200, 10, v -> v == 0 ? tr("quest.zhiteli.slow") : v / 60 + ":" + (v % 60 < 10 ? "0" : "") + v % 60);
         List<String> again = new ArrayList<>();
         for (Quest.Again w : Quest.Again.values()) again.add(tr("quest.zhiteli." + low(w)));
         a.pick(g, x + 140, c, 152, q.again.ordinal(), again, v -> q.again = Quest.Again.values()[v]);
         c += 24;
         Ink.text(g, tr("quest.zhiteli.prize"), x, c + 6, Ink.INK, 0);
-        q.money = a.step(g, x + 48, c + 1, 84, q.money, 0, 100000, 5, v -> tr("quest.zhiteli.money", v));
-        q.xp = a.step(g, x + 136, c + 1, 60, q.xp, 0, 10000, 5, v -> tr("quest.zhiteli.xp", v));
+        q.money = a.step(g, x + 54, c + 1, 72, q.money, 0, 100000, 5, v -> tr("quest.zhiteli.money", v));
+        q.xp = a.step(g, x + 129, c + 1, 70, q.xp, 0, 10000, 5, v -> tr("quest.zhiteli.xp", v));
         for (int i = 0; i < 4; i++) {
             int k = i;
             ItemStack was2 = i < q.prize.size() ? q.prize.get(i) : ItemStack.EMPTY, st = a.slot(g, x + 202 + i * 23, c - 2, was2, tr("quest.zhiteli.item"), v -> {
@@ -419,7 +420,7 @@ final class AlbumCity {
     }
 
     private void who(GuiGraphics g, int x, int y, int w, Quest.Step s) {
-        if (a.btn(g, s.who == null ? tr("quest.zhiteli.me") : s.name.isBlank() ? tr("talk.zhiteli.nobody") : s.name, x, y, w, 16, s.who != null)) a.open(new Sheets.People((id, name) -> {
+        if (a.btn(g, s.who == null ? tr(s.kind == Quest.Step.Kind.CARRY ? "quest.zhiteli.whom" : "quest.zhiteli.me") : s.name.isBlank() ? tr("talk.zhiteli.nobody") : s.name, x, y, w, 16, s.who != null)) a.open(new Sheets.People((id, name) -> {
             s.who = id.equals(a.who.getUUID()) ? null : id;
             s.name = s.who == null ? "" : name;
         }));

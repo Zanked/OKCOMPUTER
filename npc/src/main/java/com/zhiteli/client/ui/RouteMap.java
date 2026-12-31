@@ -24,19 +24,23 @@ import org.joml.Matrix4f;
 
 /** План улицы сверху, как нарисованный карандашом по кальке: крыши срезаны на высоте жителя. */
 final class RouteMap {
-    private static final int N = 96;
+    private static int N = 96;
     private static ResourceLocation file;
     private static int cx, cz, cy;
     private static long made;
     private static Level level;
 
     /** Пересобрать, если открыли заново или ушли к другому жителю. */
-    private static void make(Resident r) {
+    private static void make(Resident r, Route o) {
         Minecraft mc = Minecraft.getInstance();
         int x = r.getBlockX(), z = r.getBlockZ(), y = r.getBlockY();
-        if (file != null && level == mc.level && Math.abs(x - cx) < 20 && Math.abs(z - cz) < 20 && Math.abs(y - cy) < 4 && net.minecraft.Util.getMillis() - made < 60000) return;
+        double far = 14;
+        for (Route.Point p : o.points) far = Math.max(far, Math.max(Math.abs(p.x - x), Math.abs(p.z - z)) + 4);
+        int n = Mth.clamp((int) Math.ceil(far / 8) * 16, 32, 128);
+        if (file != null && n == N && level == mc.level && Math.abs(x - cx) < 3 && Math.abs(z - cz) < 3 && Math.abs(y - cy) < 4 && net.minecraft.Util.getMillis() - made < 60000) return;
         made = net.minecraft.Util.getMillis();
         level = mc.level;
+        N = n;
         cx = x;
         cy = y;
         cz = z;
@@ -69,7 +73,7 @@ final class RouteMap {
     private static float py(int y, int w, double v) { return (float) (y + (v - (cz - N / 2)) / N * w); }
 
     static void draw(Paper a, GuiGraphics g, int x, int y, int w, Route r, int sel, Resident who) {
-        make(who);
+        make(who, r);
         g.fill(x + 3, y + 3, x + w + 3, y + w + 3, 0x30201A20);
         RenderSystem.setShaderTexture(0, file);
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
@@ -95,13 +99,13 @@ final class RouteMap {
                 g.fill(ax, ay, ax + 2, ay + 2, 0xFF000000 | Ink.RED);
             }
         }
+        Ink.icon(g, "i_face", px(x, w, who.getX()), py(y, w, who.getZ()), 0xE0FFFFFF);
         for (int i = 0; i < n; i++) {
             Route.Point p = r.points.get(i);
             float ax = px(x, w, p.x), ay = py(y, w, p.z);
             Ink.icon(g, i == sel ? "pin_on" : "pin", ax, ay - 5);
             Ink.text(g, String.valueOf(i + 1), ax + 6, ay - 9, Ink.INK, 0);
         }
-        Ink.icon(g, "i_face", px(x, w, who.getX()), py(y, w, who.getZ()), 0xE0FFFFFF);
         a.end(g);
         g.pose().pushPose();
         g.pose().translate(0, 0, 10);

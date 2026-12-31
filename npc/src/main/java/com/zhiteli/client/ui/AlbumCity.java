@@ -344,7 +344,7 @@ final class AlbumCity {
         c += 24;
         g.fill(x, c - 4, x + 292, c - 3, 0xFF000000 | Ink.LINE);
         Ink.text(g, tr("quest.zhiteli.time"), x, c + 5, Ink.INK, 0);
-        q.time = a.step(g, x + 54, c, 82, q.time, 0, 7200, 10, v -> v == 0 ? tr("quest.zhiteli.slow") : v / 60 + ":" + (v % 60 < 10 ? "0" : "") + v % 60);
+        q.time = a.step(g, x + 54, c, 84, q.time, 0, 7200, 10, v -> v == 0 ? tr("quest.zhiteli.slow") : v / 60 + ":" + (v % 60 < 10 ? "0" : "") + v % 60);
         List<String> again = new ArrayList<>();
         for (Quest.Again w : Quest.Again.values()) again.add(tr("quest.zhiteli." + low(w)));
         a.pick(g, x + 140, c, 152, q.again.ordinal(), again, v -> q.again = Quest.Again.values()[v]);

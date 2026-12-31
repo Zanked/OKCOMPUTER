@@ -81,7 +81,7 @@ final class PlayState {
             return;
         }
         if (kind == Hit.CUT) return;
-        strumAt = now;
+        if (kind != Hit.LEGATO) strumAt = now;                              // связно играет одна левая рука
         strumUp = kind == Hit.UP;
         chug = kind == Hit.CHUG || kind == Hit.MUTE;
         int low = inst == Hit.BASS ? 28 : 40, v = Hit.value(hit);

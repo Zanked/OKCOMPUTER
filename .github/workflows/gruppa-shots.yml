@@ -121,9 +121,10 @@ jobs:
           for r in A B; do mkdir -p run-duet$r; printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-duet$r/options.txt; done
           ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
           for i in $(seq 1 60); do sleep 3; grep -q "Done (" server.log && break; done
-          (timeout 420 xvfb-run -a -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetA --no-configuration-cache > a.log 2>&1) &
-          timeout 420 xvfb-run -a -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetB --no-configuration-cache > b.log 2>&1 || true
-          for f in a b server; do echo "--- $f"; grep -nE "SHOTS|Exception|Caused by|\tat com.gruppa|joined the game|lost connection" $f.log | grep -vE "SHOTS step|flite" | cut -c1-300 | head -60; done
+          (timeout 420 xvfb-run -n 101 -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetA --no-configuration-cache > a.log 2>&1) &
+          sleep 5
+          timeout 420 xvfb-run -n 102 -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetB --no-configuration-cache > b.log 2>&1 || true
+          for f in a b server; do echo "--- $f"; grep -nE "SHOTS|Exception|Caused by|\tat com.gruppa|joined the game|lost connection" $f.log | grep -vE "SHOTS step|flite" | cut -c1-300 | head -60 || true; done; tail -5 b.log | cut -c1-300
       - name: Pictures
         if: always()
         run: |

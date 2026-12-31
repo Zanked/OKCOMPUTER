@@ -324,7 +324,7 @@ public class ShotsMod {
         server("solo off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(0.6, () -> check("выключили — соло оборвалось", soundsLike("solo.") == 0));
         server("solo on", (lv, p) -> press(lv, p, AmpBlock.LAMP));
-        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 15000); });
+        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 2500); });
         wait(5, () -> {});
         server("ended", (lv, p) -> {
             check("песня доиграла и выключилась сама", !lv.getBlockState(amp).getValue(AmpBlock.ON));

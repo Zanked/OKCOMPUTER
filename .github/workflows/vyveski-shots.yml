@@ -30,7 +30,7 @@ jobs:
           name: vyveski-jar
           path: vyveski/build/libs/*.jar
       - name: Screen without a monitor
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 > /dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
       - name: Play
         shell: bash
         env:
@@ -49,6 +49,14 @@ jobs:
           path: |
             vyveski/run-shots/shots/*.png
             vyveski/shots.log
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
       - name: Verdict
         run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
 

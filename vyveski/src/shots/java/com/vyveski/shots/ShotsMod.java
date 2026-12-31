@@ -85,7 +85,7 @@ public class ShotsMod {
             for (int x = -13; x <= 13; x++) for (int y = 0; y < 13; y++) lv.setBlock(o.offset(x, y, -8), Blocks.BRICKS.defaultBlockState(), 2);
             for (int x = -13; x <= 13; x++) for (int z = -7; z <= 12; z++) lv.setBlock(o.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
             // настоящая установка предметом по стене, на стороне сервера
-            String[][] rows = {{"cafe", "books", "florist", "hotel", "bakery"}, {"burger", "icecream", "-", "pharmacy", "saloon"}, {"cinema", "pizza", "bar", "fish"}, {"toys", "barber", "open", "emblem_cafe", "emblem_bakery", "emblem_books", "emblem_florist", "emblem_fishmarket", "emblem_pharmacy", "emblem_barber", "emblem_music"}};
+            String[][] rows = {{"cafe", "books", "florist", "hotel", "bakery"}, {"burger", "icecream", "pharmacy", "-", "saloon"}, {"cinema", "pizza", "bar", "fish"}, {"toys", "barber", "open", "emblem_cafe", "emblem_bakery", "emblem_books", "emblem_florist", "emblem_fishmarket", "emblem_pharmacy", "emblem_barber", "emblem_music"}};
             for (int r = 0; r < rows.length; r++) {
                 int x = -12;
                 for (String id : rows[r]) {

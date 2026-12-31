@@ -459,6 +459,18 @@ def sticks(a):
     return m
 
 
+def microphone(a):
+    """Микрофон: вдоль y, держат за нижнюю часть; головка — сетка."""
+    m = Mesh(a)
+    grid = lambda i, w, h: tone("steel", np.where((np.add.outer(np.arange(h), np.arange(w)) + i) % 2 == 0, 5.3, 3.0))
+    top = lambda X, Y: tone("steel", np.where((np.floor(X * 2) + np.floor(Y * 2)) % 2 == 0, 5.6, 3.6))
+    m.lathe([(.44, 0, "graphite"), (.54, .4, "graphite"), (.64, 4.8, "graphite"), (.84, 6.5, "graphite")], 10, {"down": flat("cherry", 4), "up": flat("graphite", 3)}, "handle")
+    m.lathe([(1.0, 6.4, "cherry"), (1.0, 6.95, "cherry")], 10, {"down": flat("cherry", 2), "up": flat("cherry", 5)}, "ring")
+    m.lathe([(.98, 6.9, grid), (1.32, 7.5, grid), (1.36, 8.3, grid), (1.08, 9.0, grid), (.5, 9.4, grid)], 10, {"down": flat("steel", 2), "up": top}, "head")
+    m.box((-.18, 3.0, .45), (.18, 3.9, .78), "lamp", "switch")
+    return m
+
+
 # ================================================================= усилитель
 def amp(a, color, on):
     """Комбик во весь блок: фронт на -z ... рисуется лицом к +z, поворот задаёт blockstate."""

@@ -64,6 +64,7 @@ public final class Gruppa {
     public static final List<DeferredItem<InstrumentItem>> INSTRUMENTS = List.of(
         instrument("guitar_comet_cherry", Hit.GUITAR), instrument("guitar_comet_mint", Hit.GUITAR), instrument("guitar_comet_honey", Hit.GUITAR),
         instrument("guitar_arrow_graphite", Hit.GUITAR), instrument("guitar_arrow_sakura", Hit.GUITAR), instrument("bass_whale_sky", Hit.BASS), instrument("bass_whale_walnut", Hit.BASS));
+    public static final DeferredItem<InstrumentItem> MICROPHONE = instrument("microphone", Hit.VOICE);
     public static final List<DeferredItem<DrumKitItem>> KITS = List.of(kit("cherry", 0, false), kit("mint", 1, false), kit("honey", 2, false), kit("big_graphite", 0, true), kit("big_cherry", 1, true), kit("big_sky", 2, true));
     public static final DeferredItem<Item> DRUMSTICKS = ITEMS.register("drumsticks", () -> new TipItem(new Item.Properties().stacksTo(1), "tip.gruppa.sticks"));
     public static final DeferredItem<Item> AMP_CREAM_ITEM = ITEMS.register("amp_cream", () -> new TipBlockItem(AMP_CREAM.get(), "tip.gruppa.amp")), AMP_GRAPHITE_ITEM = ITEMS.register("amp_graphite", () -> new TipBlockItem(AMP_GRAPHITE.get(), "tip.gruppa.amp"));
@@ -74,6 +75,7 @@ public final class Gruppa {
 
     public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.gruppa")).icon(() -> INSTRUMENTS.getFirst().toStack()).displayItems((p, out) -> {
         INSTRUMENTS.forEach(out::accept);
+        out.accept(MICROPHONE);
         KITS.forEach(out::accept);
         for (DeferredItem<Item> i : List.of(DRUMSTICKS, AMP_CREAM_ITEM, AMP_GRAPHITE_ITEM, RACK_ITEM, PASS, TICKET)) out.accept(i);
     }).build());

@@ -13,7 +13,8 @@ final class Voice {
     private final float gain;
     private final Vec3 at;
     private final long born;
-    private final boolean held, solo;
+    private final boolean solo;
+    private boolean held;
     private float bend, bendTo, wobble;
     private long still;
     private long frameAt;
@@ -52,6 +53,13 @@ final class Voice {
         hit.bend(at);
         if (loop != null) loop.bend(at);
         if (now - born > LIMIT) cut();                                     // даже если «отпустил» потерялось
+    }
+
+    /** Клавишу отпустили: нота не обрывается, а дозванивает. */
+    void release(int ms) {
+        held = false;
+        hit.release(ms);
+        if (loop != null) loop.release(ms);
     }
 
     void cut() {

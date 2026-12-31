@@ -49,6 +49,14 @@ final class PlayState {
     /** То же для струн: чтобы быстрые ноты не строчили одной записью. */
     int pickTake;
 
+    /** Поёт ли сейчас, 0..1, сглажено, и поднят ли микрофон; крик открывает рот шире. */
+    float mouth, mic;
+    private float want;
+    private long wantTill = -10000;
+    boolean shout;
+    /** Когда человек последний раз ударил сам: рядом с ним руки не водит музыка с компьютера. */
+    long ownAt = -100000;
+
     final Voice[] voice = new Voice[8];
     /** Цельное соло, которое сейчас звучит у этого музыканта. */
     private ToneSound whole;
@@ -91,6 +99,15 @@ final class PlayState {
             }
             return;
         }
+        if (inst == Hit.VOICE) {
+            if (kind == Hit.CUT) wantTill = now;
+            else {
+                strumAt = now;
+                shout = kind == Hit.SQUEAL;
+                sing(1, now + (shout ? Hit.value(hit) == Hit.SCREAM ? 1500 : 600 : 2300));
+            }
+            return;
+        }
         if (kind == Hit.CUT) return;
         if (kind != Hit.LEGATO) strumAt = now;                              // связно играет одна левая рука
         strumUp = kind == Hit.UP;
@@ -99,6 +116,12 @@ final class PlayState {
         noteString = kind <= Hit.CHUG ? -1 : Math.min(3, (v - low) / 5);
         noteFret = kind <= Hit.CHUG ? v - low : noteString == 3 ? v - low - 15 : (v - low) % 5;
         neckTo = fretY(Math.min(16, noteFret));
+    }
+
+    /** Открыть рот на столько и до такого мига. */
+    void sing(float open, long till) {
+        want = open;
+        wantTill = till;
     }
 
     /** Высота лада на грифе в единицах модели. */
@@ -112,6 +135,11 @@ final class PlayState {
         smoothedAt = now;
         neck += (neckTo - neck) * (1 - (float) Math.exp(-dt / 55));
         heat *= (float) Math.exp(-dt / 2600);
+        if (inst == Hit.VOICE) {
+            boolean on = now < wantTill && want > 0;
+            mouth += ((on ? want : 0) - mouth) * (1 - (float) Math.exp(-dt / (on ? 35F : 70F)));
+            mic += ((now - wantTill < 1300 ? 1 : 0) - mic) * (1 - (float) Math.exp(-dt / 160F));
+        }
         float k = 1 - (float) Math.exp(-dt / 26);
         for (int h = 0; h < 2; h++) {
             long since = now - handAt[h];
@@ -146,6 +174,9 @@ final class PlayState {
     void silence() {
         for (int i = 0; i < voice.length; i++) cut(i);
     }
+
+    /** Отпустить: дозвучит само. */
+    void release(int v, int ms) { if (voice[v] != null) voice[v].release(ms); }
 
     void cut(int v) {
         if (voice[v] != null) voice[v].cut();

@@ -9,6 +9,7 @@ public final class Bank {
     private static final int[] LAYERS = {2, 3, 2, 1, 1, 2, 2, 2, 1, 2, 1, 1, 3, 2, 1, 1, 1, 2, 1};
     /** Сколько записей подряд, прежде чем повториться. */
     private static final int[] TAKES = {4, 4, 4, 2, 2, 2, 2, 2, 2, 2, 2, 1, 4, 4, 2, 2, 2, 2, 2};
+    private static final String[] SHOUTS = {"hey", "go", "scream"};
     public static final String[] KITS = {"metal", "raw"};
 
     /** Запись барабана: слой по силе удара, take — номер подряд, чтобы дробь не стучала одним и тем же звуком. */
@@ -24,6 +25,11 @@ public final class Bank {
         if (inst == Hit.DRUMS) return drum(hit, 0, take);
         int k = Hit.kind(hit), v = Hit.value(hit);
         if (k == Hit.CUT || k == Hit.BEND) return null;
+        if (inst == Hit.VOICE) {
+            float loud = 0.4F + 0.6F * Hit.vel(hit) / 15F;
+            if (k == Hit.SQUEAL) return new Pick("voice." + SHOUTS[Math.min(v, SHOUTS.length - 1)] + (1 + Math.floorMod(take, 3)), 1, loud);
+            return near(Hit.q(hit) == 1 ? "voice.ah" : "voice.oh", v, v, 48, 68, 2, loud);
+        }
         float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
         Tone t = Tone.of(ampTone);
         if (inst == Hit.BASS) {

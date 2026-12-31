@@ -1,18 +1,25 @@
 package com.gruppa.music;
 
 /** Тональность: восемь аккордов и ноты соло, которые в ней всегда звучат верно. */
-public record Key(int root, boolean minor) {
+public record Key(int root, boolean minor, java.util.List<Integer> set) {
     private static final String[] NAMES = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"};
     private static final int[] MAJ = {0, 2, 4, 5, 7, 9, 10, 4}, MIN = {0, 3, 5, 7, 8, 10, 7, 5};
     private static final int[] MAJ_Q = {0, 1, 1, 0, 0, 1, 0, 0}, MIN_Q = {1, 0, 1, 1, 0, 0, 0, 0};
     private static final int[] SCALE_MAJ = {0, 2, 4, 5, 7, 9, 11}, SCALE_MIN = {0, 2, 3, 5, 7, 8, 10};
     private static final int[] PENTA_MAJ = {0, 2, 4, 7, 9}, PENTA_MIN = {0, 3, 5, 7, 10};
 
+    /** set — свои восемь аккордов песни (высота + 12, если минор) вместо обычных ступеней; пусто — обычные. */
+    public Key {
+        set = set.size() == 8 ? java.util.List.copyOf(set) : java.util.List.of();
+    }
+
+    public Key(int root, boolean minor) { this(root, minor, java.util.List.of()); }
+
     /** Тональности на ручке усилителя. */
     public static final Key[] KNOB = {new Key(4, true), new Key(9, true), new Key(2, true), new Key(11, true), new Key(4, false), new Key(9, false), new Key(2, false), new Key(7, false), new Key(0, false), new Key(5, false)};
 
-    public int chordPitch(int i) { return (root + (minor ? MIN : MAJ)[i & 7]) % 12; }
-    public int chordQ(int i) { return (minor ? MIN_Q : MAJ_Q)[i & 7]; }
+    public int chordPitch(int i) { return !set.isEmpty() ? set.get(i & 7) % 12 : (root + (minor ? MIN : MAJ)[i & 7]) % 12; }
+    public int chordQ(int i) { return !set.isEmpty() ? set.get(i & 7) / 12 : (minor ? MIN_Q : MAJ_Q)[i & 7]; }
     public String chordName(int i) { return NAMES[chordPitch(i)] + (chordQ(i) == 1 ? "m" : ""); }
     public String name() { return NAMES[root] + (minor ? "m" : ""); }
 

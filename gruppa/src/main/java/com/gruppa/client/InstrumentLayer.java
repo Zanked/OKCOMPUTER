@@ -26,6 +26,9 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
             float r = Poses.BEND[0], l = Poses.BEND[1];
             hand(m.rightArm, -1, r, pose, buf, light);
             hand(m.leftArm, 1, l, pose, buf, light);
+        } else if (s.inst == Hit.VOICE) {
+            pose.translate(Poses.MIC.x / 16, Poses.MIC.y / 16, Poses.MIC.z / 16);
+            Baked.mic(pose, buf, light, Poses.MIC_UP, Poses.MIC_SCALE);
         } else {
             m.body.translateAndRotate(pose);
             pose.translate(Poses.GUITAR.x / 16, Poses.GUITAR.y / 16, Poses.GUITAR.z / 16);

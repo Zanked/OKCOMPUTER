@@ -2,6 +2,7 @@ package com.gruppa.client;
 
 import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.entity.Person;
+import com.gruppa.ears.Score;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.gruppa.music.Song;
@@ -42,6 +43,12 @@ final class Show {
         private final float[] now = new float[3], was = new float[3], avg = new float[3];
         private final long[] onset = new long[3];
         private boolean up;
+        /** Разученная песня игрока; null — группа ловит ритм на ходу. */
+        Score score;
+        private java.nio.file.Path file;
+        /** Играет ли музыка прямо сейчас и докуда сыграны барабаны, гитара и бас. */
+        private boolean going, told;
+        private final int[] next = new int[3];
 
         Stage(AmpBlockEntity a) { amp = a; }
     }
@@ -109,7 +116,7 @@ final class Show {
         s.people.clear();
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof Person p && p.playing() >= 0 && p.position().distanceToSqr(at) < AmpBlockEntity.RANGE * AmpBlockEntity.RANGE && Band.amp(p.position()) == s.amp) s.people.add(p);
         s.people.sort(Comparator.comparingInt(LivingEntity::getId));
-        int guests = 0, guitars = 0, bass = 0, drums = 0;
+        int guests = 0, guitars = 0, bass = 0, drums = 0, voices = 0;
         boolean guestBass = false, guestDrums = false;
         for (AbstractClientPlayer p : mc.level.players()) if (p.position().distanceToSqr(at) < AmpBlockEntity.RANGE * AmpBlockEntity.RANGE) {
             int i = Band.instrument(p);
@@ -135,6 +142,9 @@ final class Show {
             } else if (inst == Hit.BASS) {
                 if (song != null) part = song.parts.get(Song.BASS);
                 c.loud = bass++ == 0;
+            } else if (inst == Hit.VOICE) {
+                if (song != null) part = song.parts.get(Song.VOICE);
+                c.loud = voices++ == 0;
             } else {
                 if (song != null) part = song.parts.get(Song.DRUMS);
                 c.loud = drums++ == 0;
@@ -147,7 +157,7 @@ final class Show {
             }
             Band.warm(inst, s.amp.tone());
             if (song == null) continue;
-            if (inst != Hit.DRUMS) for (int t = 0; t < 3; t++) Band.warm(inst, song.tone(t));
+            if (inst < Hit.DRUMS) for (int t = 0; t < 3; t++) Band.warm(inst, song.tone(t));
             if (c.lead) Band.warm(song);
         }
         if (!s.people.isEmpty()) mc.getMusicManager().stopPlaying();
@@ -193,8 +203,102 @@ final class Show {
         }
     }
 
-    /** Группа под музыку с компьютера: низ — бочка и бас, середина — гитара и малый, верх — тарелки. */
+    /** Насколько раньше звука рука идёт к струне или барабану, мс. */
+    private static final double REACH = 45;
+
+    /** Группа под музыку игрока: песню из файла она сначала разучивает и играет по памяти. */
     private static void computer(Stage s, long t) {
+        java.nio.file.Path file = RetroBridge.song();
+        if (!java.util.Objects.equals(file, s.file)) {
+            s.file = file;
+            s.score = null;
+            s.told = false;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (s.score == null && file != null) {
+            var known = Learn.get(file);
+            boolean near = mc.player.position().distanceToSqr(Vec3.atCenterOf(s.amp.getBlockPos())) < 24 * 24;
+            if (known == null) {
+                if (!s.told && near) mc.player.displayClientMessage(Component.translatable("msg.gruppa.learning"), true);
+                s.told = true;
+            } else if (known.isPresent()) {
+                s.score = known.get();
+                s.ms = -1e9;
+                double beat = s.score.beatMs(s.score.beats[s.score.beats.length / 2]);
+                if (s.told && near) mc.player.displayClientMessage(Component.translatable("msg.gruppa.learned", Math.round(60000 / beat), s.score.key.name()), true);
+            } else if (s.told) {
+                s.told = false;
+                s.file = file;
+                if (near) mc.player.displayClientMessage(Component.translatable("msg.gruppa.not_learned"), true);
+            }
+        }
+        if (s.score == null) {
+            byEar(s, t);
+            return;
+        }
+        double at = RetroBridge.position(), last = s.ms;
+        s.going = at >= 0;
+        if (!s.going) return;
+        if (s.scan == 6) {                                                 // следующую песню разучить заранее
+            java.nio.file.Path n = RetroBridge.nextSong();
+            if (n != null) Learn.get(n);
+        }
+        s.ms = at;
+        Score g = s.score;
+        List<List<Song.Ev>> parts = List.of(g.drums, g.guitar, g.bass);
+        boolean jump = at < last - 30 || at > last + 500;
+        float voice = g.voice(at + 30);
+        for (int p = 0; p < 3; p++) {
+            List<Song.Ev> l = parts.get(p);
+            if (jump) s.next[p] = first(l, at + REACH);
+            for (; s.next[p] < l.size() && l.get(s.next[p]).ms() <= at + REACH; s.next[p]++) play(s, p == 0 ? Hit.DRUMS : p == 1 ? Hit.GUITAR : Hit.BASS, l.get(s.next[p]), voice);
+        }
+        for (LivingEntity e : s.people) if (Band.instrument(e) == Hit.VOICE) sing(e, voice, t);
+        for (AbstractClientPlayer p : mc.level.players()) if (idle(s, p, Hit.VOICE, t)) sing(p, voice, t);
+    }
+
+    private static void sing(LivingEntity e, float voice, long t) {
+        PlayState p = Band.of(e);
+        if (p == null) return;
+        p.shout = voice > 0.93F;
+        if (voice > 0) p.sing(0.45F + 0.55F * voice, t + 90);
+    }
+
+    /** Игрок с инструментом у этого усилителя, который сам не играет: его руки идут за песней. */
+    private static boolean idle(Stage s, AbstractClientPlayer p, int inst, long t) {
+        if (Band.instrument(p) != inst || Band.amp(p.position()) != s.amp) return false;
+        PlayState q = Band.of(p);
+        return q != null && t - q.ownAt > 4000;
+    }
+
+    /** Один удар разученной песни — всем, кто на этом инструменте. Вторая гитара в проигрышах уходит вверх по грифу. */
+    private static void play(Stage s, int inst, Song.Ev ev, float voice) {
+        int n = 0;
+        for (LivingEntity e : s.people) if (Band.instrument(e) == inst) {
+            int h = ev.hit();
+            if (inst == Hit.GUITAR && n++ % 2 == 1 && voice == 0 && s.score.power(ev.ms()) >= 2) {
+                int i = (ev.ms() / 97) % 7;
+                h = Hit.of(Hit.NOTE, s.score.key.step(0, 7 + i, 40), 0, i & 3, 12, Hit.AMP);
+            }
+            Band.strike(e, inst, h, 0, false);
+        }
+        long t = Util.getMillis();
+        for (AbstractClientPlayer p : Minecraft.getInstance().level.players()) if (idle(s, p, inst, t)) Band.strike(p, inst, ev.hit(), 0, false);
+    }
+
+    /** Номер первого удара не раньше ms. */
+    private static int first(List<Song.Ev> l, double ms) {
+        int lo = 0, hi = l.size();
+        while (lo < hi) {
+            int m = (lo + hi) >>> 1;
+            if (l.get(m).ms() < ms) lo = m + 1;
+            else hi = m;
+        }
+        return lo;
+    }
+
+    /** Песня из сети или ещё не разучена: низ — бочка и бас, середина — гитара и малый, верх — тарелки. */
+    private static void byEar(Stage s, long t) {
         s.beat.frame(t);
         if (!RetroBridge.levels(s.now)) return;
         Minecraft mc = Minecraft.getInstance();
@@ -207,7 +311,7 @@ final class Show {
             s.onset[b] = t;
             if (b == 0) s.beat.onset(t, 1);
             for (LivingEntity e : s.people) mime(s, e, b, v);
-            for (AbstractClientPlayer p : mc.level.players()) if (Band.instrument(p) >= 0 && Band.amp(p.position()) == s.amp) mime(s, p, b, v);
+            for (AbstractClientPlayer p : mc.level.players()) if (idle(s, p, Band.instrument(p), t)) mime(s, p, b, v);
             if (b == 1) s.up = !s.up;
         }
     }
@@ -216,6 +320,7 @@ final class Show {
         int i = Band.instrument(e), n = (int) (Util.getMillis() / 1900 % 5) * 2;
         if (i == Hit.DRUMS) Band.strike(e, i, Hit.drum(band == 0 ? Hit.KICK : band == 1 ? Hit.SNARE : v > 0.8F ? Hit.CRASH : Hit.HAT, 12), 0, false);
         else if (i == Hit.BASS && band == 0) Band.strike(e, i, Hit.of(Hit.NOTE, 28 + n, 0, 0, 12, Hit.AMP), 0, false);
+        else if (i == Hit.VOICE && band == 1) sing(e, 0.7F, Util.getMillis() + 200);
         else if (i == Hit.GUITAR && band == 1) Band.strike(e, i, Hit.of(s.up ? Hit.UP : Hit.DOWN, 40 + n, 0, 0, 12, Hit.AMP), 0, false);
     }
 
@@ -239,25 +344,48 @@ final class Show {
         }
         if (best != null) {
             Song g = best.amp.song();
+            if (best.score != null && best.amp.pc()) return new double[]{best.score.beat(best.ms) - best.score.first, best.going ? best.score.power(best.ms) : 0};
             return g == null ? new double[]{best.beat.beats(), Math.min(3, 0.6 + best.beat.power)} : new double[]{(best.ms - g.countMs) / g.beatMs(), best.ms > g.lengthMs - 2400 ? 0 : g.powerAt(best.ms)};
         }
         Beat b = LIVE.values().stream().max(Comparator.comparingDouble(q -> q.power)).orElse(null);
         return b == null ? null : new double[]{b.beats(), b.power};
     }
 
-    /** Тональность и подсказка аккорда для игрока у этого усилителя. */
+    /** Разученная песня игрока, если она сейчас идёт у этого усилителя. */
+    private static Score score(Stage s) { return s != null && s.amp.pc() && s.going ? s.score : null; }
+
+    /** Подсказка аккорда для игрока у этого усилителя: номер клавиши или -1. */
     static int chord(AmpBlockEntity a) {
         Stage s = a == null ? null : STAGES.get(a);
+        Score r = score(s);
+        if (r != null) return r.chord(s.ms);
         Song g = s == null ? null : a.song();
         return g == null ? -1 : g.chordAt(s.ms);
     }
 
+    /** Место в песне в шестнадцатых от сильной доли; NaN — песни рядом нет. */
+    static double place(AmpBlockEntity a) {
+        Stage s = a == null ? null : STAGES.get(a);
+        Score r = score(s);
+        if (r != null) return (r.beat(s.ms) - r.first) * 4;
+        Song g = s == null ? null : a.song();
+        return g == null ? Double.NaN : (s.ms - g.countMs) / g.beatMs() * 4;
+    }
+
+    /** Шестнадцатая песни, мс, или 0. */
+    static double step(AmpBlockEntity a) {
+        Stage s = a == null ? null : STAGES.get(a);
+        Score r = score(s);
+        if (r != null) return r.beatMs(s.ms) / 4;
+        Song g = s == null ? null : a.song();
+        return g == null ? 0 : g.beatMs() / 4;
+    }
+
     /** Мс от начала шага песни до сейчас и длина шестнадцатой: {прошло, шаг}; без песни — просто шаг. */
     static double[] grid(AmpBlockEntity a) {
-        Stage s = a == null ? null : STAGES.get(a);
-        double step = fast(a);
-        if (s == null || a.song() == null) return new double[]{0, step};
-        double in = (s.ms - a.song().countMs) % step;
+        double step = fast(a), at = place(a);
+        if (Double.isNaN(at)) return new double[]{0, step};
+        double in = at * step(a) % step;
         return new double[]{in < 0 ? in + step : in, step};
     }
 
@@ -265,18 +393,13 @@ final class Show {
     static boolean ahead(AmpBlockEntity a, int window, float[] out) {
         java.util.Arrays.fill(out, -1);
         Stage s = a == null ? null : STAGES.get(a);
+        Score r = score(s);
         Song g = s == null ? null : a.song();
-        if (g == null) return false;
-        List<Song.Ev> l = g.parts.get(Song.DRUMS);
-        int lo = 0, hi = l.size();
-        while (lo < hi) {
-            int m = (lo + hi) >>> 1;
-            if (l.get(m).ms() < s.ms) lo = m + 1;
-            else hi = m;
-        }
-        for (; lo < l.size() && l.get(lo).ms() <= s.ms + window; lo++) {
-            int k = Hit.drumKind(l.get(lo).hit());
-            if (out[k] < 0) out[k] = (float) (l.get(lo).ms() - s.ms);
+        if (g == null && r == null) return false;
+        List<Song.Ev> l = r != null ? r.drums : g.parts.get(Song.DRUMS);
+        for (int i = first(l, s.ms); i < l.size() && l.get(i).ms() <= s.ms + window; i++) {
+            int k = Hit.drumKind(l.get(i).hit());
+            if (out[k] < 0) out[k] = (float) (l.get(i).ms() - s.ms);
         }
         return true;
     }
@@ -289,22 +412,25 @@ final class Show {
 
     /** Шаг дроби, мс: шестнадцатые песни или просто быстро. */
     static double fast(AmpBlockEntity a) {
-        Song g = a == null || !STAGES.containsKey(a) ? null : a.song();
-        if (g == null) return 92;
-        double q = g.beatMs() / 4;
+        double q = step(a);
+        if (q <= 0) return 92;
         while (q > 130) q /= 2;
         return q;
     }
 
     /** Сколько ждать до ближайшей доли такого шага, чтобы дробь легла в песню. */
     static double untilGrid(AmpBlockEntity a, double step) {
-        Stage s = a == null ? null : STAGES.get(a);
-        if (s == null || a.song() == null) return step;
-        double r = step - (s.ms - a.song().countMs) % step;
+        double at = place(a);
+        if (Double.isNaN(at)) return step;
+        double r = step - (at * step(a) % step + step) % step;
         return r < step * 0.35 ? r + step : r;
     }
 
-    static Key key(AmpBlockEntity a) { return a == null ? Key.KNOB[0] : a.key(); }
+    static Key key(AmpBlockEntity a) {
+        if (a == null) return Key.KNOB[0];
+        Score r = score(STAGES.get(a));
+        return r != null ? r.key : a.key();
+    }
 
     private Show() {}
 }

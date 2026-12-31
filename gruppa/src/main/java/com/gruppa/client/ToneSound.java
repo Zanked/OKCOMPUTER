@@ -18,6 +18,8 @@ final class ToneSound extends AbstractTickableSoundInstance {
     private final long end;
     private AmpBlockEntity amp;
     private float left = 1, fade, in = 1, rise;
+    /** Струну отпустили, и она затихает сама. */
+    private boolean ringing;
 
     /** @param endMs когда заглушить (мс, как у Util.getMillis), 0 — пусть дозвучит */
     ToneSound(String sound, Vec3 at, float volume, float pitch, long endMs) {
@@ -51,8 +53,15 @@ final class ToneSound extends AbstractTickableSoundInstance {
     }
 
     void cut() { fade = 0.5F; }
+    /** Дозвучать и затихнуть за столько мс. */
+    void release(int ms) {
+        if (fade == 0) {
+            fade = 50F / ms;
+            ringing = true;
+        }
+    }
     /** Уйти тише, уступая место кольцу. */
-    void yield() { if (fade == 0) fade = 0.2F; }
+    void yield() { if (fade == 0 || ringing) fade = 0.2F; }
 
     @Override
     public void tick() {
@@ -64,7 +73,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
             volume = 0;
             return;
         }
-        volume = base * left * in * (amp == null ? 1 : amp.volume());
+        volume = base * (ringing ? left * left : left) * in * (amp == null ? 1 : amp.volume());
     }
 
     void bend(float semi) {

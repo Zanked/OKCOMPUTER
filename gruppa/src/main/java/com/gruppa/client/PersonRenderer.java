@@ -56,7 +56,8 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
         int t = Math.floorMod(e.tickCount + e.getId() * 13, 100000);
         PlayState s = e.artist() ? Band.of(e) : null;
         boolean joy = e.clap > 0.5F || e.dance > 0.5F && (t / 90 + e.getId()) % 3 != 0 || s != null && s.heat > 0.6F && (t / 70 + e.getId()) % 3 == 0;
-        String n = e.lookName() + (joy ? "_joy" : t % 83 < 3 ? "_blink" : "");
+        float open = s != null && s.inst == com.gruppa.music.Hit.VOICE ? s.mouth * (0.72F + 0.28F * net.minecraft.util.Mth.sin((e.tickCount + e.getId()) * 0.9F)) : 0;
+        String n = e.lookName() + (open > 0.68F ? "_shout" : open > 0.22F ? "_sing" : joy ? "_joy" : t % 83 < 3 ? "_blink" : "");
         return PICS.computeIfAbsent(n, k -> Gruppa.id("textures/entity/people/" + k + ".png"));
     }
 }

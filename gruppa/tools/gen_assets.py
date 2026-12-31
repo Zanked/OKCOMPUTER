@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Пишет модели (.obj), рисунки, json и переводы «Группы» в resources. Запуск без аргументов."""
+"""Пишет модели (.obj), рисунки, json «Группы» в resources; переводы лежат в lang и правятся руками. Запуск без аргументов."""
 import json, os, shutil, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from models import *
@@ -8,7 +8,7 @@ from PIL import Image
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
 A = RES + "/assets/gruppa/"
 D = RES + "/data/gruppa/"
-for d in ("models", "blockstates", "textures/item", "textures/block", "lang"):
+for d in ("models", "blockstates", "textures/item", "textures/block"):
     shutil.rmtree(A + d, ignore_errors=True)
 shutil.rmtree(RES + "/data", ignore_errors=True)
 
@@ -150,6 +150,17 @@ model("item", "stick", "item/sticks")
 model("item", "drumsticks", "item/sticks", {"gui": T((0, 0, 0), (0, 0, 0), 1.05), "ground": T((90, 0, 0), (0, 1, 0), .7), "fixed": T((0, 180, 0), (0, 0, 0), 1), "thirdperson_righthand": T((0, 90, 0), (0, 3, 1), .8), "thirdperson_lefthand": T((0, 90, 0), (0, 3, 1), .8),
       "firstperson_righthand": T((0, 10, 0), (0, 2, 0), .7), "firstperson_lefthand": T((0, 10, 0), (0, 2, 0), .7)})
 
+# ---------------------------------------------------------------- микрофон: в руке — mic, предмет — microphone
+a = Atlas(64)
+m = microphone(a)
+assert not m.check()
+obj("mic", [(m, 64)])
+obj("microphone", [(m, 64)], 1.35, (.5, .5 - 4.7 * 1.35 / 16, .5))
+tex("item/microphone", a)
+model("item", "mic", "item/microphone")
+model("item", "microphone", "item/microphone", {"gui": T((20, 0, -45), (0, 0, 0), 1.1), "ground": T((90, 0, 0), (0, 1, 0), .6), "fixed": T((0, 180, -45), (0, 0, 0), 1), "thirdperson_righthand": T((-60, 0, 0), (0, 3, 1), .6), "thirdperson_lefthand": T((-60, 0, 0), (0, 3, 1), .6),
+      "firstperson_righthand": T((-20, 0, 10), (0, 2, 0), .7), "firstperson_lefthand": T((-20, 0, 10), (0, 2, 0), .7)})
+
 # ---------------------------------------------------------------- усилители и стойка
 for c in ("cream", "graphite"):
     for on in (False, True):
@@ -260,75 +271,6 @@ craft("drumsticks", ["S S", " S "], S="stick")
 craft("amp_cream", ["PPP", "WNR", "PPP"], P=W, W="white_wool", N="note_block", R="redstone")
 craft("amp_graphite", ["PPP", "WNR", "PPP"], P=W, W="black_wool", N="note_block", R="redstone")
 craft("guitar_rack", ["I", "I", "S"], I="iron_nugget", S="stick")
+craft("microphone", [" G", "I "], G="gold_nugget", I="iron_ingot")
 craft("concert_ticket", ["PD"], 2, P="paper", D="yellow_dye")
 craft("musician_pass", ["PDN"], P="paper", D="black_dye", N="note_block")
-
-# ---------------------------------------------------------------- слова
-RU = {
-    "itemGroup.gruppa": "Группа", "item.gruppa.guitar_comet_cherry": "Электрогитара «Комета», вишнёвая", "item.gruppa.guitar_comet_mint": "Электрогитара «Комета», мятная", "item.gruppa.guitar_comet_honey": "Электрогитара «Комета», медовая",
-    "item.gruppa.guitar_arrow_graphite": "Электрогитара «Стрела», чёрная", "item.gruppa.guitar_arrow_sakura": "Электрогитара «Стрела», розовая", "item.gruppa.bass_whale_sky": "Бас-гитара «Кит», голубая", "item.gruppa.bass_whale_walnut": "Бас-гитара «Кит», ореховая",
-    "item.gruppa.drum_kit_cherry": "Барабанная установка, вишнёвая", "item.gruppa.drum_kit_mint": "Барабанная установка, мятная", "item.gruppa.drum_kit_honey": "Барабанная установка, медовая", "item.gruppa.drumsticks": "Барабанные палочки",
-    "block.gruppa.amp_cream": "Усилитель, кремовый", "block.gruppa.amp_graphite": "Усилитель, чёрный", "block.gruppa.guitar_rack": "Стойка для гитары",
-    "item.gruppa.concert_ticket": "Билет на концерт", "item.gruppa.musician_pass": "Проходка музыканта", "entity.gruppa.person": "Горожанин", "entity.gruppa.drum_kit": "Барабанная установка",
-    "tip.gruppa.guitar": "ПКМ — взять и играть", "tip.gruppa.guitar2": "Дай музыканту — будет играть он", "tip.gruppa.sticks": "Дай музыканту: он сядет за ближайшую установку", "tip.gruppa.kit": "Поставь и сядь: ПКМ", "tip.gruppa.amp": "Лампа включает группу. Ручки: клик или Shift + колесо",
-    "tip.gruppa.ticket": "ПКМ по полу — придёт зритель", "tip.gruppa.pass": "ПКМ по полу — придёт музыкант", "tip.gruppa.person": "Пустой рукой — другой вид. Присев, ударить — уйдёт",
-    "hint.gruppa.guitar": "1–8 аккорды · ЛКМ вниз · ПКМ вверх · Shift+1–8 соло · Tab настоящий режим · Esc убрать",
-    "hint.gruppa.bass": "1–8 ноты · ЛКМ громко · ПКМ коротко · Shift — октавой выше · Tab настоящий режим · Esc убрать",
-    "hint.gruppa.real": "Ряды Z A Q 1 — четыре струны, вправо по ладам · колесо — выше по грифу · ПКМ глушить · Tab лёгкий режим · Esc убрать",
-    "hint.gruppa.drums": "Пробел бочка · ЛКМ малый · ПКМ хэт · A краш · S открытый хэт · D хэт · F малый · G H J томы · K райд · Shift встать",
-    "mode.gruppa.neck": "Гриф: с %s лада", "mode.gruppa.octave": "Соло: %s октава",
-    "amp.gruppa.lamp_off": "Лампа: включить — %s", "amp.gruppa.lamp_on": "Лампа: выключить", "amp.gruppa.song": "Песня: %s (%s из %s)", "amp.gruppa.tone": "Звук: %s", "amp.gruppa.key": "Тональность: %s", "amp.gruppa.volume": "Громкость: %s",
-    "amp.gruppa.none": "Рядом нет музыкантов с инструментами: поставь их проходкой и дай гитару, бас или палочки",
-    "tone.gruppa.0": "чистый", "tone.gruppa.1": "хруст", "tone.gruppa.2": "перегруз",
-    "song.gruppa.yard": "Дворовый рок", "song.gruppa.evening": "Тёплый вечер", "song.gruppa.home": "Пора домой", "song.gruppa.funk": "Фанк на районе", "song.gruppa.blues": "Блюз старого двора", "song.gruppa.snow": "Снег до утра",
-    "song.gruppa.concert": "весь концерт подряд", "song.gruppa.pc": "музыка с компьютера", "msg.gruppa.no_pc": "Мод RetroTech не найден: музыку с компьютера взять неоткуда", "msg.gruppa.pc_quiet": "Включи музыку на компьютере или телефоне — группа подхватит ритм",
-    "msg.gruppa.no_kit": "Рядом нет свободной установки: музыкант ждёт с палочками", "subtitles.gruppa.guitar": "Играет электрогитара", "subtitles.gruppa.bass": "Играет бас", "subtitles.gruppa.drums": "Барабаны", "subtitles.gruppa.crowd": "Аплодисменты", "subtitles.gruppa.amp": "Щёлкает усилитель"}
-EN = {
-    "itemGroup.gruppa": "The Band", "item.gruppa.guitar_comet_cherry": "Comet Electric Guitar, Cherry", "item.gruppa.guitar_comet_mint": "Comet Electric Guitar, Mint", "item.gruppa.guitar_comet_honey": "Comet Electric Guitar, Honey",
-    "item.gruppa.guitar_arrow_graphite": "Arrow Electric Guitar, Black", "item.gruppa.guitar_arrow_sakura": "Arrow Electric Guitar, Pink", "item.gruppa.bass_whale_sky": "Whale Bass Guitar, Sky", "item.gruppa.bass_whale_walnut": "Whale Bass Guitar, Walnut",
-    "item.gruppa.drum_kit_cherry": "Drum Kit, Cherry", "item.gruppa.drum_kit_mint": "Drum Kit, Mint", "item.gruppa.drum_kit_honey": "Drum Kit, Honey", "item.gruppa.drumsticks": "Drumsticks",
-    "block.gruppa.amp_cream": "Amplifier, Cream", "block.gruppa.amp_graphite": "Amplifier, Black", "block.gruppa.guitar_rack": "Guitar Stand",
-    "item.gruppa.concert_ticket": "Concert Ticket", "item.gruppa.musician_pass": "Musician Pass", "entity.gruppa.person": "Townsperson", "entity.gruppa.drum_kit": "Drum Kit",
-    "tip.gruppa.guitar": "Right-click to pick up and play", "tip.gruppa.guitar2": "Give it to a musician and they will play", "tip.gruppa.sticks": "Give them to a musician: they take the nearest kit", "tip.gruppa.kit": "Place it and sit down: right-click", "tip.gruppa.amp": "The lamp starts the band. Knobs: click or Shift + wheel",
-    "tip.gruppa.ticket": "Right-click the ground: a fan comes", "tip.gruppa.pass": "Right-click the ground: a musician comes", "tip.gruppa.person": "Empty hand: another look. Sneak and hit: they leave",
-    "hint.gruppa.guitar": "1–8 chords · LMB down · RMB up · Shift+1–8 solo · Tab real mode · Esc put away",
-    "hint.gruppa.bass": "1–8 notes · LMB ring · RMB short · Shift: octave up · Tab real mode · Esc put away",
-    "hint.gruppa.real": "Rows Z A Q 1 are four strings, frets go right · wheel: up the neck · RMB mute · Tab easy mode · Esc put away",
-    "hint.gruppa.drums": "Space kick · LMB snare · RMB hat · A crash · S open hat · D hat · F snare · G H J toms · K ride · Shift stand up",
-    "mode.gruppa.neck": "Neck: from fret %s", "mode.gruppa.octave": "Solo: octave %s",
-    "amp.gruppa.lamp_off": "Lamp: start — %s", "amp.gruppa.lamp_on": "Lamp: stop", "amp.gruppa.song": "Song: %s (%s of %s)", "amp.gruppa.tone": "Tone: %s", "amp.gruppa.key": "Key: %s", "amp.gruppa.volume": "Volume: %s",
-    "amp.gruppa.none": "No musicians with instruments nearby: place them with a pass and give a guitar, a bass or drumsticks",
-    "tone.gruppa.0": "clean", "tone.gruppa.1": "crunch", "tone.gruppa.2": "overdrive",
-    "song.gruppa.yard": "Backyard Rock", "song.gruppa.evening": "Warm Evening", "song.gruppa.home": "Time to Go Home", "song.gruppa.funk": "Downtown Funk Walk", "song.gruppa.blues": "Old Yard Blues", "song.gruppa.snow": "Snow Till Morning",
-    "song.gruppa.concert": "the whole concert", "song.gruppa.pc": "music from the computer", "msg.gruppa.no_pc": "RetroTech is not installed: no computer music to follow", "msg.gruppa.pc_quiet": "Start music on the computer or phone and the band will follow",
-    "msg.gruppa.no_kit": "No free drum kit nearby: the musician waits with the sticks", "subtitles.gruppa.guitar": "Electric guitar plays", "subtitles.gruppa.bass": "Bass plays", "subtitles.gruppa.drums": "Drums", "subtitles.gruppa.crowd": "Applause", "subtitles.gruppa.amp": "Amplifier clicks"}
-# песни потяжелее и жанр в скобках у каждой
-RU.update({"song.gruppa." + k: v for k, v in {'neighbour': 'Сосед сверху', 'clay': 'Пластилин', 'seconds': 'Сорок секунд', 'curfew': 'Комендантский час', 'stairs': 'Лестничная клетка', 'circuit': 'Короткое замыкание', 'asphalt': 'Мокрый асфальт', 'elevator': 'Ржавый лифт', 'roof': 'Каникулы на крыше', 'train': 'Последняя электричка', 'skate': 'Скейт до ларька'}.items()})
-EN.update({"song.gruppa." + k: v for k, v in {'neighbour': 'Upstairs Neighbour', 'clay': 'Plasticine', 'seconds': 'Forty Seconds', 'curfew': 'Past Curfew', 'stairs': 'Stairwell', 'circuit': 'Short Circuit', 'asphalt': 'Wet Asphalt', 'elevator': 'Rusty Elevator', 'roof': 'Rooftop Holidays', 'train': 'Last Local Train', 'skate': 'Skate to the Corner Shop'}.items()})
-for k, v in {'yard': 'рок', 'evening': 'баллада', 'home': 'панк', 'funk': 'фанк', 'blues': 'блюз', 'snow': 'поп-рок', 'neighbour': 'фанк-рок', 'clay': 'альт-рок', 'seconds': 'хардкор', 'curfew': 'хардкор', 'stairs': 'пост-хардкор', 'circuit': 'пост-хардкор', 'asphalt': 'гранж', 'elevator': 'трэш-метал', 'roof': 'сёрф', 'train': 'эмо', 'skate': 'ска-панк'}.items():
-    RU["song.gruppa." + k] += "" if v in RU["song.gruppa." + k].lower() else ", " + v
-for k, v in {'yard': 'rock', 'evening': 'ballad', 'home': 'punk', 'funk': 'funk', 'blues': 'blues', 'snow': 'pop rock', 'neighbour': 'funk rock', 'clay': 'alt rock', 'seconds': 'hardcore', 'curfew': 'hardcore', 'stairs': 'post-hardcore', 'circuit': 'post-hardcore', 'asphalt': 'grunge', 'elevator': 'thrash metal', 'roof': 'surf', 'train': 'emo', 'skate': 'ska punk'}.items():
-    EN["song.gruppa." + k] += "" if v in EN["song.gruppa." + k].lower() else ", " + v
-RU.update({
-    "item.gruppa.drum_kit_big_graphite": "Большая установка, чёрная", "item.gruppa.drum_kit_big_cherry": "Большая установка, вишнёвая", "item.gruppa.drum_kit_big_sky": "Большая установка, голубая", "entity.gruppa.drum_kit_big": "Большая установка",
-    "tip.gruppa.kit_big": "Две бочки, четыре тома, чайна и сплэш", "hint.gruppa.guitar": "1–8 аккорды · ЛКМ вниз · ПКМ вверх · Shift+1–8 быстрые ноты · Tab режим соло · Esc убрать",
-    "hint.gruppa.bass": "1–8 ноты · ЛКМ громко · ПКМ коротко · Shift — октавой выше · Tab режим соло · Esc убрать",
-    "hint.gruppa.solo": "Ряды Z A Q 1 — ноты гаммы, мимо не попасть · держи ноту и Shift, веди мышь — подтяжка · зажми ЛКМ — тремоло · средняя кнопка — визг · колесо — рычаг · ПКМ глушить · Ё сменить гамму · Tab все ноты",
-    "hint.gruppa.real": "Ряды Z A Q 1 — четыре струны, вправо по ладам · Shift и мышь — подтяжка · ЛКМ тремоло · колесо — выше по грифу или рычаг · ПКМ глушить · Tab аккорды · Esc убрать",
-    "hint.gruppa.drums": "Пробел бочка · ЛКМ малый · ПКМ хэт · A краш · S открытый хэт · D хэт · F малый · R тихий малый · G H J томы · K райд · Tab звук · Shift встать",
-    "hint.gruppa.drums_big": "Пробел и V — две бочки, держи пробел — дробь · ЛКМ малый · ПКМ хэт · A W краши · Q чайна · E сплэш · S X хэт · F малый · R тихо · G H N J томы · K L райд · Tab звук · Shift встать",
-    "mode.gruppa.scale": "Гамма: %s", "scale.gruppa.penta": "пентатоника", "scale.gruppa.blues": "блюз", "scale.gruppa.natural": "натуральная", "scale.gruppa.harmonic": "гармоническая", "scale.gruppa.phrygian": "фригийская, для метала", "scale.gruppa.crooked": "кривая, для хардкора",
-    "mode.gruppa.kit0": "Барабаны: звук сам под песню", "mode.gruppa.kit1": "Барабаны: плотный звук", "mode.gruppa.kit2": "Барабаны: сырой звук"})
-EN.update({
-    "item.gruppa.drum_kit_big_graphite": "Big Drum Kit, Black", "item.gruppa.drum_kit_big_cherry": "Big Drum Kit, Cherry", "item.gruppa.drum_kit_big_sky": "Big Drum Kit, Sky", "entity.gruppa.drum_kit_big": "Big Drum Kit",
-    "tip.gruppa.kit_big": "Two kicks, four toms, a china and a splash", "hint.gruppa.guitar": "1–8 chords · LMB down · RMB up · Shift+1–8 quick notes · Tab solo mode · Esc put away",
-    "hint.gruppa.bass": "1–8 notes · LMB ring · RMB short · Shift: octave up · Tab solo mode · Esc put away",
-    "hint.gruppa.solo": "Rows Z A Q 1 are scale notes, no wrong ones · hold a note and Shift, move the mouse to bend · hold LMB: tremolo · middle button: squeal · wheel: whammy · RMB mute · ` next scale · Tab all notes",
-    "hint.gruppa.real": "Rows Z A Q 1 are four strings, frets go right · Shift and mouse: bend · LMB tremolo · wheel: up the neck or whammy · RMB mute · Tab chords · Esc put away",
-    "hint.gruppa.drums": "Space kick · LMB snare · RMB hat · A crash · S open hat · D hat · F snare · R soft snare · G H J toms · K ride · Tab sound · Shift stand up",
-    "hint.gruppa.drums_big": "Space and V: two kicks, hold Space to roll · LMB snare · RMB hat · A W crashes · Q china · E splash · S X hat · F snare · R soft · G H N J toms · K L ride · Tab sound · Shift stand up",
-    "mode.gruppa.scale": "Scale: %s", "scale.gruppa.penta": "pentatonic", "scale.gruppa.blues": "blues", "scale.gruppa.natural": "natural", "scale.gruppa.harmonic": "harmonic", "scale.gruppa.phrygian": "phrygian, for metal", "scale.gruppa.crooked": "crooked, for hardcore",
-    "mode.gruppa.kit0": "Drums: sound follows the song", "mode.gruppa.kit1": "Drums: tight sound", "mode.gruppa.kit2": "Drums: raw sound"})
-assert RU.keys() == EN.keys()
-js(A + "lang/ru_ru.json", RU)
-js(A + "lang/en_us.json", EN)

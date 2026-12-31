@@ -18,10 +18,12 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 final class DrumHints {
     static final ModConfigSpec CONFIG;
     private static final ModConfigSpec.IntValue LEVEL;
+    static final ModConfigSpec.ConfigValue<String> LOOP;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         LEVEL = b.comment("Подсказки за барабанами: 2 — буквы и ряд клавиш, 1 — только буквы на барабанах, 0 — нет").defineInRange("drumHints", 2, 0, 2);
+        LOOP = b.comment("Свой барабанный круг, записывается в игре").define("drumLoop", "");
         CONFIG = b.build();
     }
 
@@ -44,7 +46,7 @@ final class DrumHints {
     }
 
     static int level() { return CONFIG.isLoaded() ? LEVEL.get() : 2; }
-    static int height() { return level() == 2 ? 3 * (H + 2) + 8 : 0; }
+    static int height() { return (level() == 2 ? 3 * (H + 2) + 8 : 0) + (level() > 0 || Loop.on ? 24 : 0); }
 
     /** Играет ли этот барабан на такой установке. */
     private static boolean has(boolean big, int kind) { return big || DrumKit.fit(kind) == kind; }
@@ -52,7 +54,15 @@ final class DrumHints {
     private static String name(String key) { return key.length() == 1 ? key : Component.translatable("key.gruppa." + key).getString(); }
 
     static void hud(GuiGraphics g, Minecraft mc) {
-        if (level() < 2 || !(mc.player.getVehicle() instanceof DrumKit kit)) return;
+        if (!(mc.player.getVehicle() instanceof DrumKit kit)) return;
+        if (level() > 0 && mc.options.getCameraType().isFirstPerson()) {       // что под прицелом
+            String n = Component.translatable("drum.gruppa." + Jam.aimed).getString();
+            int x = (mc.getWindow().getGuiScaledWidth() - mc.font.width(n)) / 2, y = mc.getWindow().getGuiScaledHeight() / 2 + 9;
+            g.fill(x - 3, y - 2, x + mc.font.width(n) + 3, y + 9, 0x80241A1E);
+            g.drawString(mc.font, n, x, y, now(kit) ? 0xFFFFFFFF : AMBER, false);
+        }
+        if (level() > 0 || Loop.on) loop(g, mc, 6 + (level() == 2 ? 3 * (H + 2) + 8 : 0));
+        if (level() < 2) return;
         float fit = Math.min(1, (mc.getWindow().getGuiScaledWidth() - 12F) / (WIDE + 8));
         AmpBlockEntity amp = Band.amp(mc.player.position());
         boolean song = Show.ahead(amp, AHEAD, NEXT);
@@ -89,6 +99,70 @@ final class DrumHints {
         p.popPose();
     }
 
+    private static boolean now(DrumKit kit) { return Util.getMillis() - kit.struck[Jam.aimed] < 110; }
+
+    /** Барабанный круг: восемь восьмых такта, янтарная черта — бочка (две — двойной удар), светлая — малый; рамка бежит по такту. */
+    private static void loop(GuiGraphics g, Minecraft mc, int y) {
+        AmpBlockEntity amp = Band.amp(mc.player.position());
+        Font f = mc.font;
+        int cell = 20, count = Loop.countdown(amp);
+        String n = count > 0 ? Component.translatable("loop.gruppa.count", count).getString() : Loop.recording() ? Component.translatable("loop.gruppa.rec").getString()
+            : Component.translatable("loop.gruppa." + Loop.name()).getString() + (Show.step(amp) > 0 ? "" : "  " + Groove.tempo);
+        int w = cell * 8 + 8 + f.width(n), x = (mc.getWindow().getGuiScaledWidth() - w) / 2, at = Loop.on ? (int) Math.floorMod((long) Math.floor(Loop.place(amp)), Loop.STEPS) : -1, bar = at < 0 ? 0 : at / 16 * 16;
+        g.fill(x - 4, y - 2, x + w + 4, y + 19, Loop.recording() ? 0xC0601820 : BG);
+        for (int i = 0; i < 8; i++) {
+            int a = x + i * cell;
+            boolean here = at >= 0 && at % 16 / 2 == i;
+            g.fill(a, y, a + cell - 2, y + 17, here ? 0xFFF5E9CE : 0x50F5E9CE);
+            g.fill(a + 1, y + 1, a + cell - 3, y + 16, here ? 0xFF5A464A : 0xFF33262A);
+            for (int k = 0; k < 2; k++) if (Loop.on) {
+                int s = Loop.steps[bar + i * 2 + k], b = a + 3 + k * 7;
+                if ((s >> Hit.KICK & 1) != 0) g.fill(b, y + 11, b + 5, y + 15, AMBER);
+                if ((s >> Hit.SNARE & 1) != 0) g.fill(b, y + 7, b + 5, y + 10, CREAM);
+            }
+            PoseStack p = g.pose();
+            p.pushPose();
+            p.translate(a + 3, y + 2, 0);
+            p.scale(0.5F, 0.5F, 1);
+            g.drawString(f, String.valueOf(i + 1), 0, 0, 0xFFBFAF98, false);
+            p.popPose();
+        }
+        g.drawString(f, n, x + cell * 8 + 5, y + 5, Loop.on ? AMBER : 0xFFBFAF98, false);
+    }
+
+    /** Размер барабана на глаз, пиксели модели; 0 — взглядом в него не бьют. */
+    private static float size(int kind) {
+        return switch (kind) {
+            case Hit.SNARE, Hit.HAT, Hit.CHINA -> 3.2F;
+            case Hit.TOM1, Hit.TOM2, Hit.TOM4 -> 2.6F;
+            case Hit.TOM3, Hit.CRASH, Hit.CRASH2, Hit.RIDE -> 3.8F;
+            case Hit.SPLASH -> 2;
+            default -> 0;
+        };
+    }
+
+    /** В какой барабан смотрит игрок: ближайший к прицелу. Чуть-чуть держится за прежний, чтобы на стыке не дрожало. */
+    static int aim(Minecraft mc, int last) {
+        if (!(mc.player.getVehicle() instanceof DrumKit kit)) return last;
+        float pt = mc.getTimer().getGameTimeDeltaPartialTick(false), turn = (180 - kit.getViewYRot(pt)) * net.minecraft.util.Mth.DEG_TO_RAD;
+        net.minecraft.world.phys.Vec3 eye = mc.player.getEyePosition(pt).subtract(kit.getPosition(pt)), look = mc.player.getViewVector(pt);
+        double sin = Math.sin(turn), cos = Math.cos(turn), best = 1e9;
+        int out = last;
+        for (int k = 0; k < Hit.DRUM_KINDS; k++) {
+            float r = size(k);
+            float[] p = r == 0 || !has(kit.big(), k) ? null : PlayState.point(kit.big(), k);
+            if (p == null) continue;
+            double x = p[0] / 16, y = p[1] / 16, z = (p[2] + (kit.big() ? 4.25 : 3)) / 16;
+            net.minecraft.world.phys.Vec3 to = new net.minecraft.world.phys.Vec3(x * cos + z * sin, y, z * cos - x * sin).subtract(eye);
+            double off = Math.acos(Math.max(-1, Math.min(1, to.normalize().dot(look)))) - Math.atan(r / 16 / to.length()) - (k == last ? 0.035 : 0);
+            if (off < best) {
+                best = off;
+                out = k;
+            }
+        }
+        return out;
+    }
+
     /** Буквы на самих барабанах; оси установки, пиксели модели. */
     static void letters(DrumKit kit, float turn, PoseStack pose, MultiBufferSource buf) {
         Minecraft mc = Minecraft.getInstance();
@@ -106,9 +180,10 @@ final class DrumHints {
             pose.translate(at[0] / 16, (at[1] + (c.kind == Hit.BELL ? 3.4F : 1.6F)) / 16, at[2] / 16);
             pose.mulPose(Axis.YP.rotationDegrees(-turn));
             pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-            float k = 0.0105F * (1 + 0.45F * soon);
+            boolean aimed = c.kind == Jam.aimed;
+            float k = 0.0105F * (1 + 0.45F * soon) * (aimed ? 1.4F : 1);
             pose.scale(k, -k, k);
-            mc.font.drawInBatch8xOutline(Component.literal(s).getVisualOrderText(), -mc.font.width(s) / 2F, -4, hit ? AMBER : soon > 0 ? 0xFFA6F08C : CREAM, DARK, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
+            mc.font.drawInBatch8xOutline(Component.literal(s).getVisualOrderText(), -mc.font.width(s) / 2F, -4, hit ? AMBER : aimed && soon == 0 ? 0xFFFFD98A : soon > 0 ? 0xFFA6F08C : CREAM, DARK, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
             pose.popPose();
         }
     }

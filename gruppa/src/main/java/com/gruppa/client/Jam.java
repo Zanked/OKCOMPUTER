@@ -50,7 +50,12 @@ public final class Jam {
     /** Зажатые ноты: клавиша -> удар. */
     static final Map<Integer, Integer> held = new LinkedHashMap<>();
 
-    /** Стоит в стойке с гитарой или басом. */
+    /** Клавиша 1-8, которую держат, и барабан под прицелом. */
+    private static int digit;
+    static int aimed = Hit.SNARE;
+    private static int lastHint = -1;
+
+    /** Стоит в стойке с гитарой, басом или микрофоном. */
     static boolean strings() { return on; }
     static boolean drums() { return drums; }
     static int inst() { return drums ? Hit.DRUMS : inst; }
@@ -64,12 +69,14 @@ public final class Jam {
         on = true;
         mode = CHORDS;
         rmb = lmb = shift = false;
+        digit = 0;
+        lastHint = -1;
         wait = 12;
         held.clear();
         KeyMapping.releaseAll();
         Band.stance(p.getId(), inst, false);
         warm(p);
-        say(inst == Hit.BASS ? "hint.gruppa.bass" : "hint.gruppa.guitar");
+        say(inst == Hit.VOICE ? "hint.gruppa.mic" : inst == Hit.BASS ? "hint.gruppa.bass" : "hint.gruppa.guitar");
     }
 
     static void putDown() {
@@ -93,12 +100,14 @@ public final class Jam {
     private static void silence() {
         held.clear();
         lickOff();
-        lmb = false;
+        lmb = rmb = false;
+        digit = sungAt = 0;
+        Groove.stop();
         pull = dive = diveTo = sent = 0;
         LocalPlayer p = Minecraft.getInstance().player;
         if (p != null) {
             PlayState s = Band.of(p);
-            if (s != null) hit(Hit.of(Hit.CUT, 0, 0, 7, 0, 3));
+            if (s != null && s.inst != Hit.DRUMS) hit(Hit.cut(7, false));
         }
     }
 
@@ -144,7 +153,10 @@ public final class Jam {
     }
 
     static void clear() {
-        on = drums = lmb = false;
+        on = drums = lmb = rmb = false;
+        digit = 0;
+        Groove.stop();
+        Loop.stop();
         lickOff();
         rollFrom = 0;
         held.clear();
@@ -165,6 +177,10 @@ public final class Jam {
             Band.warm(Hit.DRUMS, 0);
             wait = 3;
         } else if (!kit) {
+            if (drums) {
+                Loop.stop();
+                lmb = rmb = false;
+            }
             drums = false;
             rollFrom = 0;
         }
@@ -173,7 +189,7 @@ public final class Jam {
         if (on && p.tickCount % 20 == 0) warm(p);
         if (mc.screen != null) {
             rollFrom = 0;
-            if (!held.isEmpty() || lick >= 0) silence();
+            if (!held.isEmpty() || lick >= 0 || Groove.on() || sungAt > 0 || lmb || rmb) silence();
         }
         if (!on && mc.screen == null && mc.hitResult instanceof BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && mc.level.getBlockEntity(h.getBlockPos()) instanceof AmpBlockEntity a) p.displayClientMessage(a.describe(AmpBlock.part(a.getBlockState(), h.getBlockPos(), h)), true);
     }
@@ -205,6 +221,10 @@ public final class Jam {
         if (mc.player == null || mc.screen != null || !on && !drums) return;
         AmpBlockEntity amp = Band.amp(mc.player.position());
         if (drums) {
+            aimed = DrumHints.aim(mc, aimed);
+            Loop.frame(now, amp);
+            if (lmb) again(aimed, aimed == Hit.SNARE || aimed >= Hit.TOM1 && aimed <= Hit.TOM3 || aimed == Hit.TOM4 ? 1 : 2, 0, now, amp);
+            if (rmb) again(Hit.KICK, 2, 1, now, amp);
             if (rollFrom > 0 && now - rollFrom > 170) {
                 double step = Show.fast(amp);
                 if (rollNext == 0) rollNext = now + Show.untilGrid(amp, step);
@@ -216,6 +236,16 @@ public final class Jam {
             }
             return;
         }
+        int h = hint();
+        if (h != lastHint) {
+            lastHint = h;
+            if (h >= 0 && digit == 0) chord = h;                           // песня сменила аккорд — рука идёт за ней
+        }
+        if (inst == Hit.VOICE) {
+            voiceFrame(now);
+            return;
+        }
+        if (mode == CHORDS) for (char c = Groove.due(inst == Hit.BASS, amp == null ? 0 : amp.tone(), now, amp); c != '-'; c = '-') play(c);
         if (lick >= 0) lickFrame(now);
         if (lmb && grid() && !held.isEmpty() && now >= pickNext) {
             double step = Show.fast(amp);
@@ -228,14 +258,14 @@ public final class Jam {
         float want = Math.abs(pull) < 0.02F && Math.abs(dive) < 0.03F && lickBend == 0 ? 0 : tuned(pull) + dive + lickBend;
         if (Math.abs(want - sent) > 0.03F || want == 0 && sent != 0) {
             want = Math.max(-12, Math.min(3.8F, want));
-            int h = Hit.bend(7, want);
-            Band.strike(mc.player, inst, h, 0, true);
+            int bent = Hit.bend(7, want);
+            Band.strike(mc.player, inst, bent, 0, true);
             PlayState s = Band.of(mc.player);
             if (s != null) s.bend(7, want);                                // себе — точно, другим — с шагом в восьмую
             if (now - sentAt > 45 || want == 0) {
                 sentAt = now;
                 sent = want;
-                if (mc.getConnection() != null && !Band.mimed(mc.player)) PacketDistributor.sendToServer(new Net.Strike(inst, h, (int) (now & 0x7FFFFFFF)));
+                if (mc.getConnection() != null) PacketDistributor.sendToServer(new Net.Strike(inst, bent, (int) (now & 0x7FFFFFFF)));
             }
         }
     }
@@ -243,6 +273,10 @@ public final class Jam {
     // ---------------------------------------------------------------- готовые фразы
     /** Какая фраза звучит, -1 — никакая. */
     static int lick = -1;
+    /** Соло играет само, фраза за фразой. */
+    private static boolean self;
+    private static final int[] SELF = {0, 2, 5, 1, 3, 0, 6, 2, 4, 7};
+    private static int selfAt;
     private static int lickKey, lickRound;
     private static double lickZero, lickStep;
     private static float lickBend, lickUp;
@@ -253,12 +287,13 @@ public final class Jam {
 
     private static void lickOff() {
         lick = -1;
+        self = false;
         lickBend = lickUp = 0;
         LICK.clear();
     }
 
     private static void lickOn(int which, int key) {
-        if (lick >= 0) hit(Hit.of(Hit.CUT, 0, 0, 7, 0, 3));
+        if (lick >= 0) hit(Hit.cut(7, false));
         lickOff();
         dive = diveTo = pull = 0;
         lick = which;
@@ -283,6 +318,7 @@ public final class Jam {
         while (true) {
             if (LICK.isEmpty()) {
                 lickRound++;
+                if (self) lick = SELF[++selfAt % SELF.length];
                 lickZero += Licks.ROUND * lickStep;
                 lickFill();
             }
@@ -318,13 +354,15 @@ public final class Jam {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         int i = inst();
-        boolean mimed = Band.mimed(mc.player);
-        if (!mimed) {
-            Band.strike(mc.player, i, h, Band.HELD, true);
-            Show.live(mc.player, i, h);
-            if (mc.getConnection() != null) PacketDistributor.sendToServer(new Net.Strike(i, h, (int) (Util.getMillis() & 0x7FFFFFFF)));
-        }
+        PlayState s = Band.of(mc.player);
+        if (s != null) s.ownAt = Util.getMillis();
+        Band.strike(mc.player, i, h, Band.HELD, true);
+        Show.live(mc.player, i, h);
+        if (mc.getConnection() != null) PacketDistributor.sendToServer(new Net.Strike(i, h, (int) (Util.getMillis() & 0x7FFFFFFF)));
     }
+
+    /** Удар барабанного круга. */
+    static void loop(int h) { if (drums) hit(h); }
 
     static Key key() {
         LocalPlayer p = Minecraft.getInstance().player;
@@ -346,6 +384,66 @@ public final class Jam {
         } else hit(Hit.of(kind, Key.guitarRoot(c), k.chordQ(chord), 0, kind == Hit.UP ? 11 : 14, Hit.AMP));
         PlayState s = Band.of(Minecraft.getInstance().player);
         if (s != null) s.neckTo = labelY(chord);                           // рука — к подписи, а не к настоящему ладу
+    }
+
+    /** Удар ритма, который играет сам. */
+    private static void play(char c) {
+        if (inst != Hit.BASS) {
+            strum(c == 'U' ? Hit.UP : c == 'x' ? Hit.CHUG : Hit.DOWN);
+            return;
+        }
+        if (c == 'm') {
+            strum(Hit.UP);
+            return;
+        }
+        int n = Key.bassRoot(key().chordPitch(chord)) + (shift ? 12 : 0) + (c == '5' ? 7 : c == '8' ? 12 : 0);
+        hit(Hit.of(Hit.NOTE, n, 0, 0, 13, Hit.AMP));
+        PlayState s = Band.of(Minecraft.getInstance().player);
+        if (s != null) s.neckTo = labelY(chord);
+    }
+
+    /** Кто сейчас держит ритм: кнопки мыши или цифра. */
+    private static void rhythm() {
+        if (mode != CHORDS || !lmb && !rmb && digit == 0) Groove.stop();
+        else Groove.hold(rmb ? Groove.MUTE : Groove.OPEN, Util.getMillis(), Band.amp(Minecraft.getInstance().player.position()));
+    }
+
+    // ---------------------------------------------------------------- голос
+    /** Когда начата нота, которую сейчас тянет игрок (0 — молчит), и какая она. */
+    private static long sungAt;
+    private static int sung = 58, sungChord;
+    private static boolean ah, go;
+
+    /** Нота для голоса: цифра — ступень тональности, иначе ближайшая нота аккорда; breath — новый вдох, можно сменить ноту. */
+    private static int voiceNote(boolean breath) {
+        Key k = key();
+        if (digit != 0) {
+            int low = 52 + Math.floorMod(k.root() - 4, 12) > 57 ? -1 : 0;
+            return k.degree(digit - GLFW.GLFW_KEY_1, low);
+        }
+        int r = k.chordPitch(chord), third = k.chordQ(chord) == 1 ? 3 : 4, best = 57, far = 99;
+        for (int n = 52; n <= 66; n++) {
+            int d = Math.floorMod(n - r, 12), q = Math.abs(n - sung) + (breath && n == sung ? 5 : 0);
+            if ((d == 0 || d == 7 || d == third) && q < far) {
+                far = q;
+                best = n;
+            }
+        }
+        return best;
+    }
+
+    private static void sing(boolean breath) {
+        sung = voiceNote(breath);
+        sungChord = chord;
+        sungAt = Util.getMillis();
+        hit(Hit.sing(sung, ah, 14));
+    }
+
+    private static void voiceFrame(long now) {
+        if (!lmb && digit == 0) {
+            if (sungAt > 0) hit(Hit.cut(0, true));
+            sungAt = 0;
+        } else if (sungAt == 0 || now - sungAt > 2150 || digit == 0 && chord != sungChord && now - sungAt > 250) sing(sungAt > 0 && now - sungAt > 2150);
     }
 
     /** Где на грифе подписан аккорд. */
@@ -391,6 +489,20 @@ public final class Jam {
         boolean fast = now - LAST[kind] < 170;
         LAST[kind] = fast ? 0 : now;
         hit(Hit.drum(kind, fast ? vel - 3 : vel));
+        Loop.heard(kind, now, Band.amp(Minecraft.getInstance().player.position()));
+    }
+
+    private static final long[] slot = new long[2], downAt = new long[2];
+
+    /** Кнопку держат — барабан повторяется по сетке: every шестнадцатых между ударами. */
+    private static void again(int kind, int every, int button, long now, AmpBlockEntity a) {
+        double step = Groove.step(a);
+        while (step * every < 85) every *= 2;
+        long n = (long) Math.floor(Groove.place(a, now, downAt[button]) / every);
+        if (n == slot[button]) return;
+        slot[button] = n;
+        if (now - downAt[button] > 200) hit(Hit.drum(kind, Math.floorMod(n, 2) == 0 ? 13 : 11));
+        if (now - downAt[button] > 200) Loop.heard(kind, now, a);
     }
 
     private static boolean drumKey(int k, boolean down, boolean up) {
@@ -402,6 +514,23 @@ public final class Jam {
             }
             return true;
         }
+        AmpBlockEntity amp = Band.amp(Minecraft.getInstance().player.position());
+        if (k >= GLFW.GLFW_KEY_1 && k <= GLFW.GLFW_KEY_8) {
+            if (down) Loop.kick(k - GLFW.GLFW_KEY_1, amp);
+            return true;
+        }
+        if (k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER) {
+            if (down) Loop.record(amp);
+            return true;
+        }
+        if (k == GLFW.GLFW_KEY_BACKSPACE) {
+            if (down) Loop.stop();
+            return true;
+        }
+        if (k == GLFW.GLFW_KEY_LEFT_BRACKET || k == GLFW.GLFW_KEY_RIGHT_BRACKET) {
+            if (!up) tempo(k == GLFW.GLFW_KEY_LEFT_BRACKET ? -1 : 1, amp);
+            return true;
+        }
         if (k == GLFW.GLFW_KEY_GRAVE_ACCENT) {
             if (down) say("mode.gruppa.hints" + DrumHints.next());
             return true;
@@ -409,6 +538,7 @@ public final class Jam {
         if (k == GLFW.GLFW_KEY_SPACE) {
             if (down) {
                 hit(Hit.drum(Hit.KICK, 14));
+                Loop.heard(Hit.KICK, Util.getMillis(), amp);
                 rollFrom = big ? Util.getMillis() : 0;
                 rollNext = 0;
                 leftFoot = false;
@@ -439,7 +569,31 @@ public final class Jam {
         return d >= 0;
     }
 
+    /** Темп без песни; с песней его ведёт она. */
+    private static void tempo(int dir, AmpBlockEntity a) {
+        if (Show.step(a) > 0) {
+            say("mode.gruppa.tempo_song");
+            return;
+        }
+        double at = Loop.on ? Loop.place(a) : 0;
+        Groove.tempo = Math.max(50, Math.min(230, Groove.tempo + dir * 4));
+        if (Loop.on) Loop.zero = Util.getMillis() - Math.round(at * Groove.step(a));   // круг не перескакивает
+        say("mode.gruppa.tempo", Groove.tempo);
+    }
+
     private static boolean stringKey(int k, boolean down, boolean up) {
+        if (inst == Hit.VOICE && (k == GLFW.GLFW_KEY_TAB || k >= GLFW.GLFW_KEY_1 && k <= GLFW.GLFW_KEY_8)) {
+            if (k == GLFW.GLFW_KEY_TAB) {
+                if (down) {
+                    ah = !ah;
+                    say(ah ? "mode.gruppa.ah" : "mode.gruppa.oh");
+                }
+            } else if (down) {
+                digit = k;
+                sing(false);
+            } else if (up && digit == k) digit = 0;
+            return true;
+        }
         if (k == GLFW.GLFW_KEY_TAB) {
             if (down) {
                 silence();
@@ -461,6 +615,7 @@ public final class Jam {
             if (up) shift = false;
             return true;
         }
+        if (inst == Hit.VOICE) return false;
         if (k == GLFW.GLFW_KEY_LEFT_BRACKET || k == GLFW.GLFW_KEY_RIGHT_BRACKET) {
             if (down) tone(k == GLFW.GLFW_KEY_LEFT_BRACKET ? -1 : 1);
             return true;
@@ -479,7 +634,7 @@ public final class Jam {
             if (down) lickOn(i, k);
             else if (up && k == lickKey && lick >= 0) {
                 lickOff();
-                hit(Hit.of(Hit.CUT, 0, 0, 7, 0, 3));
+                hit(Hit.cut(7, true));
             }
             return true;
         }
@@ -491,10 +646,18 @@ public final class Jam {
                 hit(h);
             } else {
                 chord = i;
+                digit = k;
                 pressedAt = Util.getMillis();
                 strum(rmb ? Hit.CHUG : Hit.DOWN);
+                rhythm();
             }
-        } else if (up && held.remove(k) != null) hit(Hit.of(Hit.CUT, 0, 0, 0, 0, 3));
+        } else if (up) {
+            if (held.remove(k) != null) hit(Hit.cut(0, true));
+            if (digit == k) {
+                digit = 0;
+                rhythm();
+            }
+        }
         return true;
     }
 
@@ -537,6 +700,7 @@ public final class Jam {
         if (at < 0) return k >= GLFW.GLFW_KEY_SPACE && k <= GLFW.GLFW_KEY_WORLD_2;    // остальные буквы не должны ничего открывать
         int row = at / 10, v = mode == SOLO ? SOLO_VOICE : row;
         if (down) {
+            if (self) lickOff();
             boolean tie = mode == SOLO && !held.isEmpty() && !rmb && !lmb;  // прежняя клавиша ещё зажата — связно, без медиатора
             if (!shift || mode == SOLO) pull = 0;
             diveTo = 0;
@@ -552,7 +716,7 @@ public final class Jam {
             for (int q : held.keySet()) top = q == k;                       // отпустили ту, что звучит?
             held.remove(k);
             if (mode == SOLO) {
-                if (held.isEmpty()) hit(Hit.of(Hit.CUT, 0, 0, v, 0, 3));
+                if (held.isEmpty()) hit(Hit.cut(v, true));
                 else if (top) {
                     int back = 0, key = 0;
                     for (Map.Entry<Integer, Integer> e : held.entrySet()) {
@@ -563,7 +727,7 @@ public final class Jam {
                     last = back;
                     hand(back - open(place(key) / 10));
                 }
-            } else if (held.values().stream().noneMatch(h -> Hit.voice(h) == v)) hit(Hit.of(Hit.CUT, 0, 0, v, 0, 3));
+            } else if (held.values().stream().noneMatch(h -> Hit.voice(h) == v)) hit(Hit.cut(v, true));
         }
         return true;
     }
@@ -582,10 +746,36 @@ public final class Jam {
         boolean down = e.getAction() == GLFW.GLFW_PRESS, left = e.getButton() == 0;
         if (e.getButton() == 1) rmb = down;
         if (left) lmb = down;
-        if (!down) return;                                                 // отпускание игре отдать, чтобы кнопка не «залипла»
+        if (!down) {                                                       // отпускание игре отдать, чтобы кнопка не «залипла»
+            if (drums) return;
+            if (left && self) {
+                lickOff();
+                hit(Hit.cut(7, true));
+            }
+            if (inst != Hit.VOICE) rhythm();
+            return;
+        }
         e.setCanceled(true);
+        long now = Util.getMillis();
+        AmpBlockEntity amp = Band.amp(mc.player.position());
         if (drums) {
-            drum(left ? Hit.SNARE : Hit.HAT, left ? 14 : 12);
+            int b = left ? 0 : 1, kind = left ? aimed : Hit.KICK;
+            drum(kind, 14);
+            downAt[b] = now;
+            slot[b] = Long.MIN_VALUE;
+            return;
+        }
+        if (inst == Hit.VOICE) {
+            if (e.getButton() == 1) {
+                go = !go;
+                hit(Hit.shout(shift ? Hit.SCREAM : go ? Hit.HEY : Hit.GO, 14));
+                if (sungAt > 0) sungAt = now - 1500;                         // крикнул — и поёт дальше
+            } else if (left) sing(false);
+            return;
+        }
+        if (left && inst == Hit.GUITAR && lick < 0 && held.isEmpty() && (mode == LICKS || mode == SOLO)) {
+            lickOn(SELF[selfAt % SELF.length], 0);
+            self = true;
             return;
         }
         if (mode == LICKS || e.getButton() == 2 && !grid()) return;
@@ -596,13 +786,12 @@ public final class Jam {
             }
             if (left && !held.isEmpty()) {
                 repick();
-                pickNext = Util.getMillis() + Show.fast(Band.amp(mc.player.position()));
+                pickNext = now + Show.fast(amp);
             }
             return;
         }
-        if (Util.getMillis() - pressedAt < 70) return;                     // цифру и мышь нажали разом — это один удар
-        if (left) strum(rmb ? Hit.CHUG : Hit.DOWN);
-        else strum(Hit.UP);
+        if (now - pressedAt >= 70) strum(left ? rmb ? Hit.CHUG : Hit.DOWN : Hit.UP);   // цифру и мышь нажали разом — это один удар
+        rhythm();
     }
 
     public static void wheel(InputEvent.MouseScrollingEvent e) {
@@ -617,8 +806,17 @@ public final class Jam {
         }
         e.setCanceled(true);
         int d = (int) Math.signum(e.getScrollDeltaY());
-        if (!on || d == 0) return;
-        if (mode == LICKS) return;
+        if (d == 0) return;
+        if (drums) {
+            Loop.turn(-d, Band.amp(mc.player.position()));
+            say("loop.gruppa.title", Component.translatable("loop.gruppa." + Loop.name()));
+            return;
+        }
+        if (inst == Hit.VOICE) return;
+        if (mode == LICKS) {
+            tempo(d, Band.amp(mc.player.position()));
+            return;
+        }
         if (grid() && !held.isEmpty()) {
             diveTo = Math.max(-12, Math.min(0, diveTo + d * 3));            // держишь ноту — колесо работает рычагом
         } else if (mode == ALL) {
@@ -627,7 +825,8 @@ public final class Jam {
         } else if (mode == SOLO) {
             climb = Math.max(0, Math.min(3, climb + d));
             say("mode.gruppa.octave", climb + 1);
-        } else if (inst == Hit.GUITAR) {
+        } else if (!shift || inst == Hit.BASS) tempo(d, Band.amp(mc.player.position()));
+        else {
             octave = Math.max(0, Math.min(2, octave + d));
             say("mode.gruppa.octave", octave + 1);
         }

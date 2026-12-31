@@ -2,7 +2,9 @@ package com.gruppa.music;
 
 /** Одно касание инструмента, упакованное в число: так оно ходит по сети и лежит в песнях. */
 public final class Hit {
-    public static final int GUITAR = 0, BASS = 1, DRUMS = 2;
+    public static final int GUITAR = 0, BASS = 1, DRUMS = 2, VOICE = 3;
+    /** Выкрики вокалиста: value у SQUEAL. */
+    public static final int HEY = 0, GO = 1, SCREAM = 2;
     /** Аккорд вниз, вверх, заглушённый; нота, глухая нота; отпустить струну. */
     public static final int DOWN = 0, UP = 1, CHUG = 2, NOTE = 3, MUTE = 4, CUT = 5;
     /** Связно, без медиатора; подтяжка (value — высота, см. bend); визжащий флажолет. */
@@ -11,6 +13,11 @@ public final class Hit {
         KICK2 = 13, CRASH2 = 14, CHINA = 15, SPLASH = 16, TOM4 = 17, HALF = 18, DRUM_KINDS = 19;
     /** Звук как на усилителе. */
     public static final int AMP = 3;
+
+    /** Отпустить струну: резко или пусть дозвучит сама. */
+    public static int cut(int voice, boolean ring) { return of(CUT, 0, 0, voice, ring ? 12 : 0, AMP); }
+    public static int sing(int note, boolean ah, int vel) { return of(NOTE, note, ah ? 1 : 0, 0, vel, AMP); }
+    public static int shout(int what, int vel) { return of(SQUEAL, what, 0, 0, vel, AMP); }
 
     /** kind 0-15, value 0-127 (нота; у аккорда — нижняя нота), q 0-1 (мажор, минор), voice 0-7 (струна), vel 0-15, tone 0-3. */
     public static int of(int kind, int value, int q, int voice, int vel, int tone) {
@@ -34,6 +41,7 @@ public final class Hit {
     public static boolean ok(int inst, int h) {
         if (h >>> 21 != 0) return false;
         if (inst == DRUMS) return drumKind(h) < DRUM_KINDS;
+        if (inst == VOICE) return kind(h) == NOTE && value(h) >= 45 && value(h) <= 72 || kind(h) == SQUEAL && value(h) <= SCREAM || kind(h) == CUT;
         if (inst != GUITAR && inst != BASS || kind(h) > SQUEAL) return false;
         int k = kind(h), v = value(h);
         return k == CUT || k == BEND || (k <= CHUG ? inst == GUITAR && v >= 40 && v <= 51 : v >= (inst == GUITAR ? 40 : 28) && v <= 96);

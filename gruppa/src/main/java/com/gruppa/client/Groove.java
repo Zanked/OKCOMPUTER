@@ -1,0 +1,64 @@
+package com.gruppa.client;
+
+import com.gruppa.block.AmpBlockEntity;
+
+/** Ритм, который играет сам, пока держишь кнопку: рисунок — под звук усилителя, темп — из песни, из барабанного круга или свой. */
+final class Groove {
+    /** Темп без песни, ударов в минуту: общий у гитары и барабанов. */
+    static int tempo = 120;
+    /** По два такта на каждый звук усилителя (порядок Tone): D и U — удары вниз и вверх, x — глухо. */
+    private static final String[] GUITAR = {
+        "D---D-U---U-D-U-D---D-U---U-D-DU", "D---D-D-D---D-DUD---D-D-D-DUD-DU", "D---D-DUD-U-D-DUD---D-DUD-DUDUDU", "D-xxD-xxx-D-D-xxD-xxD-xxx-D-DUDU",
+        "D-D-D-D-D-D-D-D-", "D--D--D-D--D--U-D--D--D-DUDUDU-U", "D-xxD-xxD-xxD-xxDxxDxxDxxDxxDxDx"},
+        MUTED = {"x---x---x---x---", "x-x-x-x-x-x-x-x-", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-x-", "x--x--x-x--x--x-", "x-xxx-xxx-xxx-xx"},
+        /** R — основной тон, 5 — квинта, 8 — октава, m — глухо. */
+        BASS = {"R-----R-R---5---R-----R-R-5-8---", "R---R---5---8---R---R---5-5-8-5-", "R-R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-", "R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-5-", "R-R-R-R-R-R-R-R-", "R--R--R-R--R--8-R--R--R-R-8-5-8-", "R-RRR-RRR-RRR-RRR-RRR-RRR-RRR-85"},
+        BASS_MUTED = {"m-m-m-m-m-m-m-m-"};
+
+    static final int OPEN = 0, MUTE = 1;
+    private static int what = -1;
+    private static long next, since;
+
+    static boolean on() { return what >= 0; }
+
+    /** Шестнадцатая, мс. */
+    static double step(AmpBlockEntity a) {
+        double q = Show.step(a);
+        return q > 0 ? q : 15000.0 / tempo;
+    }
+
+    /** Место в такте в шестнадцатых: по песне, по барабанному кругу или по своим часам от нажатия. */
+    static double place(AmpBlockEntity a, long now, long zero) {
+        double q = Show.place(a);
+        return !Double.isNaN(q) ? q : (now - (Loop.on ? Loop.zero : zero)) / step(a);
+    }
+
+    /** Кнопку нажали (первый удар уже прозвучал) или сменили на другую. */
+    static void hold(int kind, long now, AmpBlockEntity a) {
+        if (what < 0) {
+            since = now;
+            next = (long) Math.floor(place(a, now, since) + 0.6) + 1;
+        }
+        what = kind;
+    }
+
+    static void stop() { what = -1; }
+
+    /** Какой удар пора сыграть сейчас; '-' — никакого. */
+    static char due(boolean bass, int tone, long now, AmpBlockEntity a) {
+        if (what < 0) return '-';
+        double at = place(a, now, since);
+        long n = (long) Math.floor(at);
+        if (n < next - 40 || n > next + 3) next = n + 1;                     // песню перемотали или игра подвисла
+        char c = '-';
+        for (; next <= n; next++) {
+            if (now - since < 170) continue;                                // короткий щелчок — это один удар, а не ритм
+            String[] t = bass ? what == MUTE ? BASS_MUTED : BASS : what == MUTE ? MUTED : GUITAR;
+            String p = t[tone % t.length];
+            c = p.charAt((int) Math.floorMod(next, p.length()));
+        }
+        return c;
+    }
+
+    private Groove() {}
+}

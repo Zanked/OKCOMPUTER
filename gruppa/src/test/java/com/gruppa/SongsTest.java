@@ -48,6 +48,8 @@ class SongsTest {
             sound(s, Hit.GUITAR, Hit.of(Hit.SQUEAL, v, 0, 0, 14, Hit.AMP), tone);
             sound(s, Hit.GUITAR, Hit.of(Hit.LEGATO, v, 0, 0, 14, Hit.AMP), tone);
         }
+        for (int v = 45; v <= 72; v++) for (int q = 0; q < 2; q++) sound(s, Hit.VOICE, Hit.sing(v, q == 1, 14), 0);
+        for (int w = 0; w <= Hit.SCREAM; w++) for (int t = 0; t < 4; t++) assertTrue(s.contains("\"" + Bank.pick(Hit.VOICE, Hit.shout(w, 14), 0, t).sound() + "\": {"));
         Matcher m = Pattern.compile("\"name\": \"gruppa:([^\"]+)\"").matcher(s);
         int n = 0;
         while (m.find()) {
@@ -60,7 +62,7 @@ class SongsTest {
     @Test
     void songsAreSound() {
         for (Song s : Songs.ALL) for (int p = 0; p < Song.PARTS; p++) {
-            int inst = p < 2 ? Hit.GUITAR : p == Song.BASS ? Hit.BASS : Hit.DRUMS, last = 0;
+            int inst = p < 2 ? Hit.GUITAR : p == Song.BASS ? Hit.BASS : p == Song.VOICE ? Hit.VOICE : Hit.DRUMS, last = 0;
             assertTrue(!s.parts.get(p).isEmpty(), s.id + " пустая партия " + p);
             for (Song.Ev e : s.parts.get(p)) {
                 assertTrue(Hit.ok(inst, e.hit()), s.id);
@@ -89,6 +91,20 @@ class SongsTest {
         }
         Matcher m = Pattern.compile("\"(solo\\.[a-z0-9_]+)\"").matcher(json);
         while (m.find()) assertTrue(all.contains(m.group(1)), "лишняя запись " + m.group(1));
+    }
+
+    /** Вокалист не поёт две ноты разом и не заливается без остановки всю песню. */
+    @Test
+    void singerBreathes() {
+        for (Song s : Songs.ALL) {
+            int end = 0, sung = 0;
+            for (Song.Ev e : s.parts.get(Song.VOICE)) {
+                assertTrue(e.ms() >= end - 12, s.id + " налезает на " + e.ms());
+                end = e.ms() + e.len();
+                sung += e.len() == 0 ? 500 : e.len();
+            }
+            assertTrue(sung > 1500 && sung < s.lengthMs * 0.8, s.id + " поёт " + sung + " из " + s.lengthMs);
+        }
     }
 
     @Test

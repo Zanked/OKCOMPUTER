@@ -23,6 +23,10 @@ final class Poses {
     /** На сколько градусов палочка отогнута от руки (0 — правая, 1 — левая); читает слой с палочками. */
     static final float[] BEND = new float[2];
 
+    /** Куда кисть держит микрофон и куда он смотрит (оси модели, пиксели); читает слой сразу после позы. */
+    static final Vector3f MIC = new Vector3f(), MIC_UP = new Vector3f(0, -1, 0);
+    static final float MIC_SCALE = 0.62F;
+
     private static Vector3f onGuitar(float x, float y, float z) { return FRAME.transform(new Vector3f(x, y, z).mul(SCALE)).add(GUITAR); }
 
     /** Направить руку из плеча в точку. */
@@ -47,6 +51,10 @@ final class Poses {
             m.head.xRot += nod * 0.14F;
             return;
         }
+        if (s.inst == Hit.VOICE) {
+            singer(m, e, s, now, b, nod, walk);
+            return;
+        }
         float t = now - s.strumAt, k = t < 110 ? t / 110 : Math.max(0, 1 - (t - 110) / 260), off = t < 110 ? -2.3F + 4.6F * k : 2.3F * k;
         if (s.strumUp) off = -off;
         if (s.chug || s.inst == Hit.BASS) off *= 0.45F;
@@ -65,6 +73,33 @@ final class Poses {
             m.leftLeg.xRot = 0.08F - nod * 0.16F;
             m.leftLeg.yRot = -0.18F;
             m.leftLeg.zRot = -0.09F;
+        }
+    }
+
+    /** Вокалист: правая рука с микрофоном у рта, левая живёт под музыку, на крике — вперёд, на длинной ноте — вверх. */
+    private static void singer(HumanoidModel<?> m, LivingEntity e, PlayState s, long now, double[] b, float nod, float walk) {
+        float up = s.mic, open = s.mouth, sway = b == null ? 0 : (float) Math.sin(b[0] * Math.PI), beat = b == null ? 0 : (float) Math.min(1, b[1] / 2);
+        m.head.zRot = 0;
+        m.head.xRot = Mth.lerp(up, m.head.xRot, Mth.clamp(m.head.xRot, -0.35F, 0.35F)) + nod * (0.20F - 0.10F * up) - (s.shout ? -0.16F : 0.14F) * open;
+        float near = Mth.clamp(m.head.yRot - m.body.yRot, -0.7F, 0.7F);
+        Vector3f mouth = new Vector3f(0, -1.6F, -4.2F).rotateX(m.head.xRot).rotateY(near), hand = new Vector3f(-1.4F, 2.6F, -9.4F).rotateY(near * 0.8F);
+        hand.lerp(new Vector3f(-4.6F, 8.6F, -7.0F), 1 - up);
+        aim(m.rightArm, -5, hand);
+        m.rightArm.x = -5;
+        m.leftArm.x = 5;
+        m.rightArm.y = m.leftArm.y = 2;
+        m.rightArm.z = m.leftArm.z = 0;
+        float len = 9.4F / Mth.sqrt((hand.x + 5) * (hand.x + 5) + (hand.y - 2) * (hand.y - 2) + hand.z * hand.z);
+        MIC.set(-5 + (hand.x + 5) * len, 2 + (hand.y - 2) * len, hand.z * len);
+        MIC_UP.set(mouth).sub(MIC).normalize().lerp(new Vector3f(0.15F, -0.9F, -0.4F), 1 - up).normalize();
+        float high = s.shout ? open * 0.5F : open * beat;
+        arm(m.leftArm, 1, -0.32F - 0.22F * beat * (0.5F + 0.5F * sway) - 1.9F * high * high, 0.15F * sway, -0.16F - 0.35F * high);
+        if (walk < 0.12F && !m.crouching) {
+            m.rightLeg.xRot = -0.06F + nod * 0.10F;
+            m.rightLeg.zRot = 0.09F;
+            m.leftLeg.xRot = -0.10F - nod * 0.12F;
+            m.leftLeg.yRot = -0.15F;
+            m.leftLeg.zRot = -0.08F;
         }
     }
 

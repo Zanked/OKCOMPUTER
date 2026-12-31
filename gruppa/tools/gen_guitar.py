@@ -229,17 +229,25 @@ def one(rig):
             loop(rig, d, m, loud)
     for m in range(40, 77, 4):
         write(d + f"m{m}", level(fade(amp(rig, palm(m), True), .32, .18), loud * .9, 90))
+    chords(rig)
+    if rig not in ("clean", "blues"):
+        for m in range(40, 69, 4):
+            write(d + f"q{m}", level(fade(amp(rig, pinch(m, 1.9), True), 1.8, .7), loud * .95))
+    return rig
+
+
+def chords(rig):
+    """Аккорды: звенят почти пять секунд, чтобы между ударами не было обрыва."""
+    r, d = RIGS[rig], f"guitar/{rig}/"
+    dry, loud = rig == "clean", .20 if rig == "clean" else .22
     for c in range(40, 52, 2):
         for q in ("maj", "min") if r["full"] else ("pow",):
             v = g.voicing(c, q)
             for t in (1, 2):
-                write(d + f"d{c}_{q}{t}", level(fade(amp(rig, strum(v, .010 if t == 1 else .012, 3, t)), 3.0 if t == 1 else 2.4, 1.0), loud * 1.05), 32000 if dry else 24000)
-            write(d + f"u{c}_{q}", level(fade(amp(rig, strum(v[-4:], .008, 2.4, 2, True)), 2.2, .8), loud * .9))
+                write(d + f"d{c}_{q}{t}", level(fade(amp(rig, strum(v, .010 if t == 1 else .012, 5, t)), 4.8, 2.4), loud * 1.05), 32000 if dry else 24000)
+            write(d + f"u{c}_{q}", level(fade(amp(rig, strum(v[-4:], .008, 3.8, 2, True)), 3.6, 1.8), loud * .9))
         for t in (1, 2):
             write(d + f"c{c}_{t}", level(fade(amp(rig, strum(g.voicing(c, "pow"), .003, .4, 1, get=lambda m, t=t: palm(m, t))), .34, .2), loud, 90))
-    if rig not in ("clean", "blues"):
-        for m in range(40, 69, 4):
-            write(d + f"q{m}", level(fade(amp(rig, pinch(m, 1.9), True), 1.8, .7), loud * .95))
     return rig
 
 
@@ -353,7 +361,7 @@ def main():
             jobs[-1][4].append((int(w[1]), int(w[2]), int(w[3]), w[4]))
     only = sys.argv[2:]
     with ProcessPoolExecutor(2) as pool:
-        for f in [pool.submit(one, r) for r in RIGS if not only or r in only] + [pool.submit(solo, j) for j in jobs if not only or "solo" in only or j[0] in only]:
+        for f in [pool.submit(chords if "chords" in only else one, r) for r in RIGS if not only or r in only or "chords" in only] + [pool.submit(solo, j) for j in jobs if not only or "solo" in only or j[0] in only]:
             print(f.result(), end=" ", flush=True)
     print()
     g.index()

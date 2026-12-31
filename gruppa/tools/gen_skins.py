@@ -107,6 +107,22 @@ P = [
 ]
 for p in P:
     person(*p)
+def sing(name):
+    """Открытый рот поверх готового лица: поёт и кричит. Глаза прикрыты — так поют всерьёз."""
+    base = Image.open(OUT + name + ".png").convert("RGBA")
+    dark, lip, tongue = (74, 26, 34, 255), (150, 66, 66, 255), (206, 104, 104, 255)
+    for tag, rows, src in (("_sing", {12: (7,), 13: (7,)}, ""), ("_shout", {11: (7,), 12: (6, 7), 13: (6, 7), 14: (7,)}, "_blink")):
+        im = Image.open(OUT + name + src + ".png").convert("RGBA")
+        for y, xs in rows.items():
+            for x in xs:
+                for q in (x, 15 - x):
+                    im.putpixel((16 + q, 16 + y), tongue if y == max(rows) - (tag == "_shout") and x == 7 and tag == "_shout" else dark if x == 7 or tag == "_shout" else lip)
+        im.save(OUT + name + tag + ".png", optimize=True)
+
+
+for p in P:
+    if p[0].startswith("rock"):
+        sing(p[0])
 sheet = Image.new("RGBA", (10 * 100, 2 * 200), (150, 176, 214, 255))
 for i, p in enumerate(P):                                     # проверка глазами: вид спереди
     s = Image.open(OUT + p[0] + "_joy.png" if i % 2 else OUT + p[0] + ".png")

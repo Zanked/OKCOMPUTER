@@ -46,7 +46,8 @@ final class FirstPerson {
         s.smooth();
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
-        if (s.inst == Hit.DRUMS) sticks(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        if (s.inst == Hit.VOICE) mic(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (s.inst == Hit.DRUMS) sticks(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         else guitar(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         pose.popPose();
     }
@@ -72,6 +73,18 @@ final class FirstPerson {
         pose.popPose();
         arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
         arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+    }
+
+    /** Микрофон: внизу справа, а пока поёшь — у самого рта. */
+    private static void mic(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        float up = s.mic, shake = s.shout ? s.mouth * 0.006F * Mth.sin(now * 0.05F) : 0;
+        Vector3f hand = new Vector3f(0.46F, -0.52F, -0.74F).lerp(new Vector3f(0.20F, -0.44F, -0.62F), up).add(shake, Mth.sin(now / 900F) * 0.004F + shake, 0);
+        pose.pushPose();
+        pose.translate(hand.x, hand.y + 0.02F, hand.z);
+        Baked.mic(pose, buf, light, new Vector3f(-0.10F, 0.92F, 0.10F).lerp(new Vector3f(-0.30F, 0.62F, 0.46F), up).normalize(), 0.62F);
+        pose.popPose();
+        arm(p, false, hand, new Vector3f(0.42F, -0.80F, 0.44F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
     }
 
     /** Кисть в точку, рука уходит в сторону elbow. */

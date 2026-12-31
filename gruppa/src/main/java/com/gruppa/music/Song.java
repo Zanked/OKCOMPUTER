@@ -11,7 +11,7 @@ import java.util.List;
 public final class Song {
     /** Нота партии: ms от начала, касание, сколько звучит (0 — пока само не затихнет); taken — её звук есть в цельной записи соло. */
     public record Ev(int ms, int hit, int len, boolean taken) {
-        Ev(int ms, int hit, int len) { this(ms, hit, len, false); }
+        public Ev(int ms, int hit, int len) { this(ms, hit, len, false); }
     }
 
     /** Нота соло для записи: время от начала записи, мс; how — чем сыграна (см. Builder.line). */
@@ -23,7 +23,7 @@ public final class Song {
     /** На сколько запись начинается раньше первой ноты. */
     public static final int LEAD_IN = 10;
 
-    public static final int RHYTHM = 0, LEAD = 1, BASS = 2, DRUMS = 3, PARTS = 4;
+    public static final int RHYTHM = 0, LEAD = 1, BASS = 2, DRUMS = 3, VOICE = 4, PARTS = 5;
 
     public final String id;
     public final Key key;
@@ -52,6 +52,7 @@ public final class Song {
         countMs = (int) Math.round(b.step * 16);
         chords = b.chords.stream().mapToInt(i -> i).toArray();
         power = b.power.stream().mapToInt(i -> i).toArray();
+        b.vocals();
         List<List<Ev>> p = new ArrayList<>();
         for (List<Ev> l : b.parts) {
             l.sort(Comparator.comparingInt(Ev::ms));
@@ -285,6 +286,7 @@ public final class Song {
                 took = new ArrayList<>();
                 takeAt = at(a, 0) - LEAD_IN;
                 line(LEAD, s, a, end, t, 0, up);
+                tune(s, a, end, up);
                 if (!took.isEmpty()) {
                     String k = s + "/" + (end - a) + "/" + t, name = known.computeIfAbsent(k, i -> id + "_" + (known.size() + 1));
                     takes.add(new Take(name, takeAt, (int) Math.round((end - a) * step), t, List.copyOf(took)));
@@ -354,6 +356,101 @@ public final class Song {
             chords.add(chord - 1);
             power.add(1);
             return this;
+        }
+
+        // ------------------------------------------------------------ голос: живые «о-о-о» и выкрики, слов нет
+        /** Такты, где вокалист уже поёт мелодию. */
+        private final java.util.Set<Integer> sung = new java.util.HashSet<>();
+
+        /** Простую мелодию соло-гитары поёт и вокалист: в припеве их двое. Беглое и с приёмами — только гитара. */
+        private void tune(String s, double p, double to, int up) {
+            String[] w = s.replace("|", " ").trim().split("\\s+");
+            double all = 0;
+            int n = 0, lo = 200, hi = 0;
+            List<double[]> notes = new ArrayList<>();
+            for (int i = 0; p < to - 0.01; i++) {
+                String[] a = w[i % w.length].split(":");
+                double len = length(a[1]);
+                if (!a[0].equals("r")) {
+                    if (a[0].indexOf('&') >= 0 || a[1].matches(".*[a-z].*")) return;
+                    int d = 0, oct = 1, semi = 0;
+                    for (char c : a[0].toCharArray()) {
+                        if (c >= '1' && c <= '7') d = c - '1';
+                        else if (c == '\'') oct++;
+                        else if (c == ',') oct--;
+                        else if (c == '#') semi++;
+                        else if (c == 'b') semi--;
+                    }
+                    int m = key.degree(d, oct) + semi - 12 + up;
+                    notes.add(new double[]{p, m, Math.min(len, to - p)});
+                    lo = Math.min(lo, m);
+                    hi = Math.max(hi, m);
+                    all += len;
+                    n++;
+                }
+                p += len;
+            }
+            if (n == 0 || all / n < 2.6) return;
+            int shift = 0;
+            while (hi + shift > 69) shift -= 12;
+            while (lo + shift < 47 && hi + shift + 12 <= 69) shift += 12;
+            for (double[] q : notes) {
+                int m = (int) q[1] + shift;
+                while (m < 47) m += 12;
+                put(VOICE, q[0], Hit.sing(m, q[2] < 3.5, 12 + rnd(3)), q[2] * 0.94);
+                sung.add((int) (q[0] / 16));
+            }
+        }
+
+        /** Где мелодии нет, а песня на подъёме: в тяжёлых — выкрики, в остальных — протяжное «о-о-о». */
+        private void vocals() {
+            boolean heavy = rig[2] == Tone.METAL.ordinal() || rig[2] == Tone.POST.ordinal() || rig[2] == Tone.PUNK.ordinal() && key.minor();
+            int last = 58;
+            for (int b = 0; b < bar; b++) {
+                int pow = power.get(b), run = 0;
+                while (b - run > 0 && power.get(b - run - 1) == pow) run++;
+                if (sung.contains(b) || pow == 0 || pow == 1 && run % 8 != 7 || pow == 2 && !heavy && run % 4 < 2 || pow == 3 && !heavy && run % 8 > 5) continue;
+                double s = b * 16;
+                if (heavy && pow >= 2) {
+                    if (run == 0) put(VOICE, s, Hit.shout(Hit.SCREAM, 14), 0);
+                    else if (pow == 3 && run % 4 == 3) put(VOICE, s + 12, Hit.shout(Hit.GO, 14), 0);
+                    else if (run % 2 == 1) {
+                        put(VOICE, s + 4, Hit.shout(Hit.HEY, 13), 0);
+                        put(VOICE, s + 12, Hit.shout(Hit.HEY, 14), 0);
+                    }
+                    continue;
+                }
+                int c1 = chords.get(b * 2), c2 = chords.get(b * 2 + 1);
+                if (c1 < 0 || c2 < 0) continue;
+                int a = tone(c1, last), z = tone(c2, a + (run % 2 == 0 ? 2 : -2));
+                if (run % 2 == 0) {
+                    put(VOICE, s, Hit.sing(a, false, 13), 5.6);
+                    put(VOICE, s + 6, Hit.sing(z, false, 12), 1.9);
+                    put(VOICE, s + 8, Hit.sing(z, false, 13), 7.6);
+                } else {
+                    put(VOICE, s, Hit.sing(a, true, 12), 3.8);
+                    put(VOICE, s + 4, Hit.sing(z, false, 13), 9.5);
+                }
+                last = Math.max(54, Math.min(63, z));
+            }
+            if (power.size() > bar) put(VOICE, bar * 16, heavy ? Hit.shout(Hit.SCREAM, 14) : Hit.sing(tone(chords.getLast(), 58), true, 13), 9);
+            if (parts.get(VOICE).isEmpty()) put(VOICE, 0, Hit.shout(Hit.HEY, 13), 0);
+            List<Ev> l = parts.get(VOICE);
+            l.sort(Comparator.comparingInt(Ev::ms));
+            for (int i = 0; i + 1 < l.size(); i++) {                       // между нотами — вдох
+                Ev e = l.get(i);
+                if (e.len() > 0) l.set(i, new Ev(e.ms(), e.hit(), Math.max(60, Math.min(e.len(), l.get(i + 1).ms() - e.ms() - 15))));
+            }
+        }
+
+        /** Ближайшая к near нота аккорда, удобная голосу. */
+        private int tone(int chord, int near) {
+            int best = 57, r = key.chordPitch(chord);
+            for (int m = 50; m <= 67; m++) {
+                int d = Math.floorMod(m - r, 12);
+                if ((d == 0 || d == 7 || d == (key.chordQ(chord) == 1 ? 3 : 4)) && Math.abs(m - near) < Math.abs(best - near) || best == 57 && m == 50) best = m;
+            }
+            return best;
         }
 
         Song build() { return new Song(this); }

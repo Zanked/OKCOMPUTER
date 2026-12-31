@@ -33,3 +33,7 @@ if "amp" in what:
     a = Atlas(128); r = rack(a); info("rack", r); ms.append(render([r], (440, 560), (20, 20, 38), (0, 7, 0), 32, ground=2))
     a = Atlas(64); r = sticks(a); info("sticks", r); ms.append(render([r], (300, 560), (6, 6, 38), (0, 0, 0), 26))
     Image.fromarray(np.hstack(ms)).save(OUT + "amp.png")
+
+if "mic" in what:
+    a = Atlas(64); m = microphone(a); info("mic", m)
+    Image.fromarray(render([m], (420, 620), (9, 9, 13), (0, 4.7, 0), 40)).save(OUT + "mic.png")

@@ -120,8 +120,11 @@ public final class Band {
         s.strike(k, hit, now);
         if (!sound) return;
         if (k == Hit.CUT) {
-            if (Hit.voice(hit) == 7) s.silence();
-            else s.cut(Hit.voice(hit));
+            boolean ring = Hit.vel(hit) >= 8;
+            for (int v = 0; v < s.voice.length; v++) if (Hit.voice(hit) == 7 || v == Hit.voice(hit)) {
+                if (ring) s.release(v, inst == Hit.VOICE ? 350 : inst == Hit.BASS ? 900 : 1700);
+                else s.cut(v);
+            }
             return;
         }
         AmpBlockEntity a = amp(e.position());
@@ -138,7 +141,7 @@ public final class Band {
         s.bend = 0;
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 70 * 70) return;
         // без усилителя электрогитара едва слышна — как в жизни
-        float v = Math.min(1, p.gain() * 0.95F * (a == null ? 0.35F : a.volume()));
+        float v = Math.min(1, p.gain() * 0.95F * (a == null ? inst == Hit.VOICE ? 0.9F : 0.35F : a.volume()));
         boolean held = len == HELD && inst == Hit.GUITAR && Tone.of(tone).rings() && k >= Hit.NOTE && k != Hit.MUTE;
         ToneSound t = new ToneSound(p.sound(), at, v, p.pitch(), len > 0 ? now + len : 0);
         s.voice[k <= Hit.CHUG ? 7 : Hit.voice(hit)] = new Voice(t, Hit.value(hit), tone, v, at, now, held, len == HELD && Hit.voice(hit) == Licks.VOICE);
@@ -198,7 +201,9 @@ public final class Band {
             Remote r = en.getValue();
             while (!r.queue.isEmpty() && r.queue.peek().ms() + r.offset + 45 <= now) {
                 Net.StrikeOf m = r.queue.poll();
-                if (mc.level.getEntity(m.who()) instanceof LivingEntity e && !mimed(e)) {
+                if (mc.level.getEntity(m.who()) instanceof LivingEntity e) {
+                    PlayState s = of(e);
+                    if (s != null) s.ownAt = now;
                     strike(e, m.inst(), m.hit(), HELD, true);
                     Show.live(e, m.inst(), m.hit());
                 }
@@ -225,16 +230,11 @@ public final class Band {
         STANCES.keySet().removeIf(id -> mc.player != null && id != mc.player.getId() && mc.level.getEntity(id) == null);
     }
 
-    /** Рядом играет музыка с компьютера: инструменты молчат, руки попадают в неё сами. */
-    static boolean mimed(LivingEntity e) {
-        AmpBlockEntity a = amp(e.position());
-        return a != null && a.playing() && a.pc();
-    }
-
     // ---------------------------------------------------------------- заранее загрузить звуки
     /** Первый удар не должен ждать, пока раскодируется файл. */
     static void warm(int inst, int tone) {
         if (inst == Hit.DRUMS) load("drums/");
+        else if (inst == Hit.VOICE) load("voice/");
         else if (inst == Hit.BASS) load(Tone.of(tone).dirty ? "bass/drive/" : "bass/clean/");
         else load("guitar/" + Tone.of(tone).id + "/");
     }

@@ -193,7 +193,7 @@ public class ShotsMod {
             check("инструменты при этом молчат", guitar + bass + drums == before);
         });
         step("quiet", () -> { try { Class.forName("com.retrotech.client.music.MusicPlayer").getMethod("stop").invoke(null); } catch (ReflectiveOperationException e) { LOG.warn("SHOTS stop: {}", e.toString()); } });
-        server("pc off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        server("pc off", (lv, p) -> { press(lv, p, AmpBlock.LAMP); for (int i = 0; i < 4; i++) press(lv, p, AmpBlock.SONG); });
     }
 
     private void script() {
@@ -307,7 +307,7 @@ public class ShotsMod {
             for (int i = 0; i < 9 && a.choice() != 5; i++) press(lv, p, AmpBlock.SONG);
         });
         step("hud on", () -> mc.options.hideGui = false);
-        view("amp_close", -2.5, -6.3, 180, 25, 1);
+        view("amp_close", -2.64, -6.6, 180, 17, 1);
     }
 
     // ---------------------------------------------------------------- сам играю

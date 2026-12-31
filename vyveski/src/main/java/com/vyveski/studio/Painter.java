@@ -7,7 +7,6 @@ import com.vyveski.studio.Design.*;
 public final class Painter {
     public static final int[] RAINBOW = {0xE8505B, 0xF2924A, 0xF4CB52, 0x7FBF5F, 0x4FB3B0, 0x5A8FD8, 0x9A72C8};
     public static final int GOLD = 0xE9B44C;
-    private static final int BULB = 0xFFE9B0;
 
     public static Canvas paint(Design d) {
         return paint(d, true);
@@ -95,13 +94,18 @@ public final class Painter {
         int n = path.size();
         if (n < 8) return;
         int count = Math.max(4, Math.round(n / 7F));
+        int[] m0 = {line.w, line.h, 0, 0};                                         // границы контура: у правого и нижнего края квадратик не уезжает наружу
+        for (int[] q : path) {
+            m0[0] = Math.min(m0[0], q[0]);
+            m0[1] = Math.min(m0[1], q[1]);
+            m0[2] = Math.max(m0[2], q[0]);
+            m0[3] = Math.max(m0[3], q[1]);
+        }
         for (int i = 0; i < count; i++) {
             int[] p = path.get((int) ((long) i * n / count));
-            for (int dy = -1; dy <= 1; dy++) for (int dx = -1; dx <= 1; dx++) {
-                if (Math.abs(dx) + Math.abs(dy) == 2) continue;
-                int col = dx == 0 && dy == 0 ? 0xFFFFF4 : dy < 0 || dx < 0 ? BULB : 0xFFC860;
-                c.put(p[0] + dx, p[1] + dy, c.light(col, col), z + 1);
-            }
+            int x = Math.max(m0[0], Math.min(m0[2] - 1, p[0])), y = Math.max(m0[1], Math.min(m0[3] - 1, p[1]));   // квадратик 2x2: два тона, шесть граней
+            for (int dy = 0; dy <= 1; dy++) for (int dx = 0; dx <= 1; dx++)
+                c.put(x + dx, y + dy, c.light(dy == 0 ? 0xFFFBE4 : 0xFFD070, 0xFFC860), z + 1);
         }
     }
 

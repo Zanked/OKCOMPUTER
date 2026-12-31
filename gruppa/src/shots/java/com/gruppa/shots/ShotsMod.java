@@ -192,7 +192,9 @@ public class ShotsMod {
         });
         // Shift + колесо по ручке
         view("wheel", -2.62, -7.3, 180, 0, 0.8, 1);
-        step("aim", () -> { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, knob(amp, Direction.SOUTH, AmpBlock.SONG).getLocation()); mc.options.keyShift.setDown(true); });
+        server("land", (lv, p) -> { p.getAbilities().flying = false; p.onUpdateAbilities(); });
+        step("sneak", () -> mc.options.keyShift.setDown(true));
+        wait(0.8, () -> mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, knob(amp, Direction.SOUTH, AmpBlock.SONG).getLocation()));
         wait(0.6, () -> { before = ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice(); LOG.info("SHOTS wheel: shift {}, слот {}, под прицелом {}", mc.player.isShiftKeyDown(), mc.player.getInventory().selected, mc.hitResult.getLocation()); invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, 1.0); LOG.info("SHOTS wheel: слот стал {}", mc.player.getInventory().selected); });
         wait(0.6, () -> {
             check("Shift и колесо крутят ручку", ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice() == before - 1);

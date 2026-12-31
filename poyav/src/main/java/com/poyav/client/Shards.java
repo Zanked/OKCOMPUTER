@@ -16,7 +16,6 @@ import org.joml.Matrix4f;
  */
 final class Shards implements MultiBufferSource {
     static final int FULL = 0xF000F0;
-    private static final VertexConsumer NOTHING = new Nothing();
     private static final Map<RenderType, Boolean> SKIP = new IdentityHashMap<>();
     private static final float SPREAD = 1.5F;
 
@@ -62,7 +61,7 @@ final class Shards implements MultiBufferSource {
     private static final Map<RenderType, Boolean> ITEM = new IdentityHashMap<>();
     private static boolean item(RenderType t) { return ITEM.computeIfAbsent(t, k -> k.toString().contains("textures/atlas/blocks.png") || k.toString().contains("glint")); }
     /** Рисовать, но без предметов в руках: в машине и в лифте они торчали бы сквозь стенку. */
-    static MultiBufferSource empty(MultiBufferSource b) { return t -> item(t) ? NOTHING : b.getBuffer(t); }
+    static MultiBufferSource empty(MultiBufferSource b) { return t -> item(t) ? new Nothing() : b.getBuffer(t); }
     boolean bare;
 
     static void forget() {
@@ -73,7 +72,7 @@ final class Shards implements MultiBufferSource {
     @Override
     public VertexConsumer getBuffer(RenderType t) {
         flush();
-        if (skip(t) || bare && item(t)) return NOTHING;
+        if (skip(t) || bare && item(t)) return new Nothing();               // каждый раз новый: блеск чар рисует в два места и требует, чтобы они были разные
         One o = open.computeIfAbsent(t, k -> new One());
         o.vc = out.getBuffer(t);
         return o;

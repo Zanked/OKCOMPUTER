@@ -67,7 +67,7 @@ final class FirstPerson {
         pose.popPose();
         float k = Poses.SCALE / 16;
         pose.scale(k, k, k);
-        if (Jam.mode != Jam.CHORDS) dots(pose, buf, s.inst);
+        if (Jam.mode >= Jam.SOLO) dots(pose, buf, s.inst);
         else labels(pose, buf, s.inst);
         pose.popPose();
         arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
@@ -103,6 +103,14 @@ final class FirstPerson {
     }
 
     private static void labels(PoseStack pose, MultiBufferSource buf, int inst) {
+        if (Jam.mode == Jam.LICKS) {
+            for (int i = 0; i < 8; i++) {
+                float y = Jam.labelY(i);
+                text(pose, buf, String.valueOf(i + 1), 4.1F, y, 2.2F, 0.10F, i == Jam.lick ? AMBER : 0xFFBFAF98);
+                text(pose, buf, Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString(), i % 2 == 0 ? 2.9F : 1.9F, y, 2.2F, 0.066F, i == Jam.lick ? AMBER : CREAM);
+            }
+            return;
+        }
         Key k = Jam.key();
         int hint = Jam.hint();
         float pulse = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 110F);

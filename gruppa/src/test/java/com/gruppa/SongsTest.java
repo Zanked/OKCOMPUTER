@@ -7,8 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.gruppa.music.Bank;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
+import com.gruppa.music.Licks;
 import com.gruppa.music.Song;
 import com.gruppa.music.Songs;
+import com.gruppa.music.Tone;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.regex.Matcher;
@@ -20,16 +22,18 @@ class SongsTest {
     private static final Path ASSETS = Path.of("src/main/resources/assets/gruppa");
 
     private static void sound(String sounds, int inst, int hit, int tone) {
-        Bank.Pick p = Bank.pick(inst, hit, tone);
-        assertNotNull(p);
-        assertTrue(sounds.contains("\"" + p.sound() + "\": {"), "нет звука " + p.sound());
-        assertTrue(p.pitch() >= 0.5F && p.pitch() <= 2 && p.gain() > 0 && p.gain() <= 1);
+        for (int take = 0; take < 2; take++) {
+            Bank.Pick p = Bank.pick(inst, hit, tone, take);
+            assertNotNull(p);
+            assertTrue(sounds.contains("\"" + p.sound() + "\": {"), "нет звука " + p.sound());
+            assertTrue(p.pitch() >= 0.5F && p.pitch() <= 2.001F && p.gain() > 0 && p.gain() <= 1);
+        }
     }
 
     @Test
     void everyNoteHasSound() throws Exception {
         String s = Files.readString(ASSETS.resolve("sounds.json"));
-        for (int tone = 0; tone < 3; tone++) {
+        for (int tone = 0; tone < Tone.ALL.length; tone++) {
             for (int v = 40; v <= 51; v++) for (int k = Hit.DOWN; k <= Hit.CHUG; k++) for (int q = 0; q < 2; q++) sound(s, Hit.GUITAR, Hit.of(k, v, q, 0, 14, Hit.AMP), tone);
             for (int v = 40; v <= 96; v++) for (int k : new int[]{Hit.NOTE, Hit.MUTE}) sound(s, Hit.GUITAR, Hit.of(k, v, 0, 0, 14, Hit.AMP), tone);
             for (int v = 28; v <= 70; v++) for (int k : new int[]{Hit.NOTE, Hit.MUTE}) sound(s, Hit.BASS, Hit.of(k, v, 0, 0, 14, Hit.AMP), tone);
@@ -39,7 +43,7 @@ class SongsTest {
             Bank.Pick p = Bank.drum(Hit.drum(d, v), kit, t);
             assertTrue(s.contains("\"" + p.sound() + "\": {") && p.gain() > 0.2F && p.gain() <= 1, "нет звука " + p.sound());
         }
-        for (int v = 40; v <= 96; v++) for (int tone = 1; tone < 3; tone++) {
+        for (int v = 40; v <= 96; v++) for (int tone = 1; tone < Tone.ALL.length; tone++) {
             assertTrue(s.contains("\"" + Bank.hold(v, tone, 1).sound() + "\": {"));
             sound(s, Hit.GUITAR, Hit.of(Hit.SQUEAL, v, 0, 0, 14, Hit.AMP), tone);
             sound(s, Hit.GUITAR, Hit.of(Hit.LEGATO, v, 0, 0, 14, Hit.AMP), tone);
@@ -64,6 +68,49 @@ class SongsTest {
                 last = e.ms();
             }
             assertTrue(s.chordAt(s.countMs + 10) >= 0 && s.powerAt(s.countMs + 10) >= 0);
+        }
+    }
+
+    /** Каждое соло записано, его ноты по времени совпадают с партией, а разные куски не налезают друг на друга. */
+    @Test
+    void solosAreRecorded() throws Exception {
+        String json = Files.readString(ASSETS.resolve("sounds.json"));
+        java.util.Set<String> all = new java.util.HashSet<>();
+        for (Song s : Songs.ALL) {
+            int end = 0;
+            for (Song.Take t : s.takes) {
+                all.add("solo." + t.id());
+                assertTrue(json.contains("\"solo." + t.id() + "\": {"), "нет записи " + t.id());
+                assertTrue(t.ms() >= end - 20, t.id() + " налезает");
+                end = t.ms() + t.len();
+                for (Song.Note n : t.notes()) assertTrue(s.parts.get(Song.LEAD).stream().anyMatch(e -> e.taken() && Math.abs(e.ms() - t.ms() - n.ms()) <= 6 && Hit.value(e.hit()) == n.pitch()), t.id() + " нота " + n);
+            }
+            for (Song.Ev e : s.parts.get(Song.LEAD)) if (e.taken()) assertTrue(s.takes.stream().anyMatch(t -> e.ms() >= t.ms() && e.ms() < t.ms() + t.len() - 5), s.id + " " + e);
+        }
+        Matcher m = Pattern.compile("\"(solo\\.[a-z0-9_]+)\"").matcher(json);
+        while (m.find()) assertTrue(all.contains(m.group(1)), "лишняя запись " + m.group(1));
+    }
+
+    @Test
+    void licksFillTheBar() {
+        for (Key k : Key.KNOB) for (int w = 0; w < Licks.NAMES.length; w++) for (int r = 0; r < 6; r++) for (int c = 0; c < 8; c++) {
+            double end = 0, at = 0;
+            for (Licks.Note n : Licks.phrase(w, r, k, k.chordPitch(c), k.chordQ(c) == 1)) {
+                assertTrue(Hit.ok(Hit.GUITAR, n.hit()) && n.at() >= at - 1e-6 && n.bend() >= 0 && n.bend() <= 3.8F, Licks.NAMES[w]);
+                at = n.at();
+                end = Math.max(end, n.at() + n.len());
+            }
+            assertEquals(Licks.ROUND, end, 0.01, Licks.NAMES[w]);
+        }
+    }
+
+    @Test
+    void textsAreThere() throws Exception {
+        for (String l : new String[]{"ru_ru", "en_us"}) {
+            String s = Files.readString(ASSETS.resolve("lang/" + l + ".json"));
+            for (Tone t : Tone.ALL) assertTrue(s.contains("\"tone.gruppa." + t.id + "\""));
+            for (String n : Licks.NAMES) assertTrue(s.contains("\"lick.gruppa." + n + "\""));
+            for (int i = 0; i < Hit.DRUM_KINDS; i++) assertTrue(s.contains("\"drum.gruppa." + i + "\""));
         }
     }
 

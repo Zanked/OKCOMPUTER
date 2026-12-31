@@ -11,7 +11,9 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.resources.PlayerSkin;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
@@ -22,7 +24,8 @@ import net.neoforged.neoforge.common.NeoForge;
 /** Клиентская половина мода. */
 @Mod(value = Gruppa.ID, dist = Dist.CLIENT)
 public final class ClientSetup {
-    public ClientSetup(IEventBus bus) {
+    public ClientSetup(IEventBus bus, ModContainer mod) {
+        mod.registerConfig(ModConfig.Type.CLIENT, DrumHints.CONFIG);
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(Gruppa.PERSON.get(), PersonRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
@@ -53,7 +56,6 @@ public final class ClientSetup {
             Band.tick();
             Jam.tick();
         });
-        game.addListener(Jam::keys);
         game.addListener(Jam::mouse);
         game.addListener(Jam::wheel);
         game.addListener(Jam::move);

@@ -21,9 +21,11 @@ import net.minecraft.world.phys.Vec3;
 final class Show {
     private static final class Cursor {
         List<Song.Ev> part;
-        int next;
+        int next, nextTake;
         long start = Long.MIN_VALUE;
-        boolean loud;
+        /** До какого мига (мс песни) ноты соло слышны в цельной записи. */
+        double taken;
+        boolean loud, lead;
     }
 
     static final class Stage {
@@ -97,7 +99,7 @@ final class Show {
     private static void hush(Stage s) {
         for (LivingEntity e : s.people) {
             PlayState p = Band.of(e);
-            if (p != null) p.silence();
+            if (p != null) p.quiet();
         }
     }
 
@@ -123,8 +125,10 @@ final class Show {
             Cursor c = s.cast.computeIfAbsent(e.getId(), i -> new Cursor());
             int inst = ((Person) e).playing();
             c.loud = true;
+            c.lead = false;
             List<Song.Ev> part = null;
             if (inst == Hit.GUITAR) {
+                c.lead = guitars == 1 && guests == 0 || g % 2 == 1;
                 if (song != null) part = guitars == 1 && guests == 0 ? solo(song) : song.parts.get(g % 2 == 0 ? Song.RHYTHM : Song.LEAD);
                 c.loud = g < 2;
                 g++;
@@ -136,12 +140,15 @@ final class Show {
                 c.loud = drums++ == 0;
             }
             if (c.part != part) {
+                PlayState p = Band.of(e);
+                if (p != null) p.take(null);
                 c.part = part;
                 c.start = Long.MIN_VALUE;
             }
             Band.warm(inst, s.amp.tone());
-            if (song != null && inst == Hit.GUITAR) for (int t = 0; t < 3; t++) Band.warm(inst, t);
-            if (song != null && inst == Hit.BASS) for (int t = 0; t < 2; t++) Band.warm(inst, t);
+            if (song == null) continue;
+            if (inst != Hit.DRUMS) for (int t = 0; t < 3; t++) Band.warm(inst, song.tone(t));
+            if (c.lead) Band.warm(song);
         }
         if (!s.people.isEmpty()) mc.getMusicManager().stopPlaying();
         if (s.amp.pc() && !s.warned && mc.player.position().distanceToSqr(at) < 100) {
@@ -169,12 +176,19 @@ final class Show {
             if (c == null || c.part == null || e.isRemoved()) continue;
             if (c.start != s.start || c.next > 0 && c.next <= c.part.size() && c.part.get(c.next - 1).ms() > s.ms + 400) {
                 c.start = s.start;
-                c.next = 0;
+                c.next = c.nextTake = 0;
+                c.taken = -1;
                 while (c.next < c.part.size() && c.part.get(c.next).ms() < s.ms - 40) c.next++;
+                PlayState p = Band.of(e);
+                if (p != null) p.take(null);
+            }
+            if (c.lead) while (c.nextTake < song.takes.size() && song.takes.get(c.nextTake).ms() <= s.ms) {
+                Song.Take t = song.takes.get(c.nextTake++);
+                if (c.loud && s.ms - t.ms() < 120 && Band.take(e, s.amp, t)) c.taken = t.ms() + t.len() - 5;
             }
             while (c.next < c.part.size() && c.part.get(c.next).ms() <= s.ms) {
                 Song.Ev ev = c.part.get(c.next++);
-                Band.strike(e, ((Person) e).playing(), ev.hit(), ev.len(), c.loud && s.ms - ev.ms() < 220);
+                Band.strike(e, ((Person) e).playing(), ev.hit(), ev.len(), c.loud && s.ms - ev.ms() < 220 && !(ev.taken() && ev.ms() < c.taken));
             }
         }
     }
@@ -236,6 +250,35 @@ final class Show {
         Stage s = a == null ? null : STAGES.get(a);
         Song g = s == null ? null : a.song();
         return g == null ? -1 : g.chordAt(s.ms);
+    }
+
+    /** Мс от начала шага песни до сейчас и длина шестнадцатой: {прошло, шаг}; без песни — просто шаг. */
+    static double[] grid(AmpBlockEntity a) {
+        Stage s = a == null ? null : STAGES.get(a);
+        double step = fast(a);
+        if (s == null || a.song() == null) return new double[]{0, step};
+        double in = (s.ms - a.song().countMs) % step;
+        return new double[]{in < 0 ? in + step : in, step};
+    }
+
+    /** Через сколько мс по песне ударить в каждый барабан; больше window или никогда — -1. */
+    static boolean ahead(AmpBlockEntity a, int window, float[] out) {
+        java.util.Arrays.fill(out, -1);
+        Stage s = a == null ? null : STAGES.get(a);
+        Song g = s == null ? null : a.song();
+        if (g == null) return false;
+        List<Song.Ev> l = g.parts.get(Song.DRUMS);
+        int lo = 0, hi = l.size();
+        while (lo < hi) {
+            int m = (lo + hi) >>> 1;
+            if (l.get(m).ms() < s.ms) lo = m + 1;
+            else hi = m;
+        }
+        for (; lo < l.size() && l.get(lo).ms() <= s.ms + window; lo++) {
+            int k = Hit.drumKind(l.get(lo).hit());
+            if (out[k] < 0) out[k] = (float) (l.get(lo).ms() - s.ms);
+        }
+        return true;
     }
 
     /** Характер барабанов: под песню, а если играют сами — плотный у большой установки, сырой у маленькой. */

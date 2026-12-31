@@ -113,6 +113,12 @@ public final class Stage {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(sp, new Net.StanceOf(sp.getId(), inst, real));
     }
 
+    /** Держит гитару или бас наготове. */
+    public static boolean strings(ServerPlayer sp) {
+        Player p = PLAYERS.get(sp.getUUID());
+        return p != null && p.inst >= 0;
+    }
+
     /** Удар игрока: проверить, что ему есть на чём играть, и разослать тем, кто рядом. */
     public static void strike(ServerPlayer sp, Net.Strike s) {
         if (!com.gruppa.music.Hit.ok(s.inst(), s.hit())) return;
@@ -146,8 +152,10 @@ public final class Stage {
         AmpBlockEntity best = null;
         double d = range * range;
         for (BlockPos p : AMPS.getOrDefault(l.dimension(), Set.of())) {
-            double q = at.distanceToSqr(Vec3.atCenterOf(p));
-            if (q < d && l.isLoaded(p) && l.getBlockEntity(p) instanceof AmpBlockEntity a && (!on || a.playing())) {
+            double far = at.distanceToSqr(Vec3.atCenterOf(p));
+            if (far >= range * range || !l.isLoaded(p) || !(l.getBlockEntity(p) instanceof AmpBlockEntity a) || on && !a.playing()) continue;
+            double q = far * (a.playing() ? 0.25 : 1);                     // включённый важнее — так же считает и клиент
+            if (q < d) {
                 d = q;
                 best = a;
             }

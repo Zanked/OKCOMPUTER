@@ -49,6 +49,7 @@ final class DrumKitRenderer extends EntityRenderer<DrumKit> {
             part("kit_ride", 8.8F, 20.95F, -10.2F, 14, -10, swing(now, ride, 0.12F, 600), pose, buf, light);
             part("kit_beater", 0, 5.1F, -4.4F, 22 - kick(now, e.struck[Hit.KICK]) * 34, 0, 0, pose, buf, light);
         }
+        DrumHints.letters(e, 180 - yaw, pose, buf);
         pose.popPose();
     }
 

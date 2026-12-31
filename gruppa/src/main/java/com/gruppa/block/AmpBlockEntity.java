@@ -6,6 +6,7 @@ import com.gruppa.entity.Person;
 import com.gruppa.music.Key;
 import com.gruppa.music.Song;
 import com.gruppa.music.Songs;
+import com.gruppa.music.Tone;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +39,7 @@ public class AmpBlockEntity extends BlockEntity {
     /** Загруженные усилители у клиента. */
     public static final Set<AmpBlockEntity> CLIENT = Collections.newSetFromMap(new WeakHashMap<>());
 
-    private int tone = 1, key, volume = 8, choice, song;
+    private int tone = Tone.HARD.ordinal(), key, volume = 8, choice, song;
     private long start;
     private Stage.Focus focus;
 
@@ -46,6 +47,7 @@ public class AmpBlockEntity extends BlockEntity {
 
     public boolean playing() { return getBlockState().getValue(AmpBlock.ON); }
     public boolean pc() { return choice == PC; }
+    /** Номер звука в Tone. */
     public int tone() { return tone; }
     public float volume() { return volume / 10F; }
     public long start() { return start; }
@@ -59,7 +61,7 @@ public class AmpBlockEntity extends BlockEntity {
     public Component describe(int part) {
         return switch (part) {
             case AmpBlock.SONG -> Component.translatable("amp.gruppa.song", Component.translatable(choiceName()), choice + 1, CHOICES);
-            case AmpBlock.TONE -> Component.translatable("amp.gruppa.tone", Component.translatable("tone.gruppa." + tone));
+            case AmpBlock.TONE -> Component.translatable("amp.gruppa.tone", Component.translatable("tone.gruppa." + Tone.of(tone).id));
             case AmpBlock.KEY -> Component.translatable("amp.gruppa.key", key().name());
             case AmpBlock.VOLUME -> Component.translatable("amp.gruppa.volume", volume);
             default -> playing() ? Component.translatable("amp.gruppa.lamp_on") : Component.translatable("amp.gruppa.lamp_off", Component.translatable(choiceName()));
@@ -73,7 +75,7 @@ public class AmpBlockEntity extends BlockEntity {
                 choice = Math.floorMod(choice + dir, CHOICES);
                 if (playing()) begin(false);
             }
-            case AmpBlock.TONE -> tone = Math.floorMod(tone + dir, 3);
+            case AmpBlock.TONE -> tone = Math.floorMod(tone + dir, Tone.ALL.length);
             case AmpBlock.KEY -> key = Math.floorMod(key + dir, Key.KNOB.length);
             case AmpBlock.VOLUME -> volume = volume + dir > 10 ? 1 : volume + dir < 1 ? 10 : volume + dir;
             default -> {
@@ -152,7 +154,7 @@ public class AmpBlockEntity extends BlockEntity {
     @Override
     protected void saveAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.saveAdditional(t, r);
-        t.putByte("tone", (byte) tone);
+        t.putString("sound", Tone.of(tone).id);
         t.putByte("key", (byte) key);
         t.putByte("volume", (byte) volume);
         t.putString("pick", choiceName());                                // именем, а не номером: новые песни не собьют ручку
@@ -163,7 +165,8 @@ public class AmpBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
-        tone = Mth.clamp(t.getByte("tone"), 0, 2);
+        int old = Mth.clamp(t.getByte("tone"), 0, 2);                      // до версии 1.3 звуков было три
+        tone = t.contains("sound") ? Tone.find(t.getString("sound"), Tone.HARD.ordinal()) : t.contains("tone") ? new int[]{Tone.CLEAN.ordinal(), Tone.ALT.ordinal(), Tone.METAL.ordinal()}[old] : tone;
         key = Math.floorMod(t.getByte("key"), Key.KNOB.length);
         volume = Mth.clamp(t.getByte("volume"), 1, 10);
         String pick = t.getString("pick");

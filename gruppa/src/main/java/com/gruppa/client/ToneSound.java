@@ -1,6 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
+import com.gruppa.block.AmpBlockEntity;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 final class ToneSound extends AbstractTickableSoundInstance {
     private final float base, basePitch;
     private final long end;
+    private AmpBlockEntity amp;
     private float left = 1, fade, in = 1, rise;
 
     /** @param endMs когда заглушить (мс, как у Util.getMillis), 0 — пусть дозвучит */
@@ -42,6 +44,12 @@ final class ToneSound extends AbstractTickableSoundInstance {
 
     @Override public boolean canStartSilent() { return true; }
 
+    /** Цельное соло слушается ручки громкости, пока звучит. */
+    ToneSound from(AmpBlockEntity a) {
+        amp = a;
+        return this;
+    }
+
     void cut() { fade = 0.5F; }
     /** Уйти тише, уступая место кольцу. */
     void yield() { if (fade == 0) fade = 0.2F; }
@@ -56,7 +64,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
             volume = 0;
             return;
         }
-        volume = base * left * in;
+        volume = base * left * in * (amp == null ? 1 : amp.volume());
     }
 
     void bend(float semi) {

@@ -9,8 +9,19 @@ import java.util.List;
  * поэтому по сети ходит только «какая песня и когда началась».
  */
 public final class Song {
-    /** Нота партии: ms от начала, касание, сколько звучит (0 — пока само не затихнет). */
-    public record Ev(int ms, int hit, int len) {}
+    /** Нота партии: ms от начала, касание, сколько звучит (0 — пока само не затихнет); taken — её звук есть в цельной записи соло. */
+    public record Ev(int ms, int hit, int len, boolean taken) {
+        Ev(int ms, int hit, int len) { this(ms, hit, len, false); }
+    }
+
+    /** Нота соло для записи: время от начала записи, мс; how — чем сыграна (см. Builder.line). */
+    public record Note(int ms, int len, int pitch, String how) {}
+
+    /** Соло, записанное одним куском: звук solo.<id>. Начинается чуть раньше первой ноты. */
+    public record Take(String id, int ms, int len, int tone, List<Note> notes) {}
+
+    /** На сколько запись начинается раньше первой ноты. */
+    public static final int LEAD_IN = 10;
 
     public static final int RHYTHM = 0, LEAD = 1, BASS = 2, DRUMS = 3, PARTS = 4;
 
@@ -22,6 +33,9 @@ public final class Song {
     /** Счёт палочками перед песней: четыре доли. */
     public final int countMs;
     public final List<List<Ev>> parts;
+    public final List<Take> takes;
+    /** Какие звуки усилителя стоят за чистым, лёгким и тяжёлым звуком песни. */
+    private final int[] rig;
     /** Аккорд каждого такта: номер клавиши 0-7 (две половины такта). */
     private final int[] chords;
     /** Сила такта 0-3: на ней держится, как пляшет публика. */
@@ -44,8 +58,13 @@ public final class Song {
             p.add(List.copyOf(l));
         }
         parts = List.copyOf(p);
+        rig = b.rig.clone();
+        takes = b.takes.stream().sorted(Comparator.comparingInt(Take::ms)).toList();
         lengthMs = countMs + (int) Math.round(bars * 16 * stepMs) + 2600;
     }
+
+    /** Звук усилителя для ноты песни. */
+    public int tone(int hitTone) { return rig[Math.min(hitTone, rig.length - 1)]; }
 
     public double beatMs() { return stepMs * 4; }
 
@@ -72,6 +91,19 @@ public final class Song {
         final List<Integer> chords = new ArrayList<>(), power = new ArrayList<>();
         int bar;
         private int tone, seed = 7, kit = 1;
+        private final int[] rig = {Tone.CLEAN.ordinal(), Tone.BLUES.ordinal(), Tone.HARD.ordinal()};
+        final List<Take> takes = new ArrayList<>();
+        private final java.util.Map<String, String> known = new java.util.HashMap<>();
+        /** Соло, которое сейчас записывается. */
+        private List<Note> took;
+        private int takeAt;
+
+        /** Стиль: звук лёгкого и тяжёлого перегруза. */
+        Builder rig(Tone light, Tone heavy) {
+            rig[1] = light.ordinal();
+            rig[2] = heavy.ordinal();
+            return this;
+        }
 
         /** Плотные барабаны, как в метале. */
         Builder metal() {
@@ -191,23 +223,9 @@ public final class Song {
 
         /** Мелодия ступенями: «5:4 6:2 1':2 r:4» — ступень, октава (' выше, , ниже), длина в шестнадцатых; # и b — полтона. */
         private void melody(String s, int from, int t) {
-            double p = from;
-            for (String w : s.replace("|", " ").trim().split("\\s+")) {
-                String[] a = w.split(":");
-                double len = Double.parseDouble(a[1]);
-                if (!a[0].equals("r")) {
-                    int d = 0, oct = 1, semi = 0;
-                    for (char c : a[0].toCharArray()) {
-                        if (c >= '1' && c <= '7') d = c - '1';
-                        else if (c == '\'') oct++;
-                        else if (c == ',') oct--;
-                        else if (c == '#') semi++;
-                        else if (c == 'b') semi--;
-                    }
-                    put(LEAD, p, Hit.of(Hit.NOTE, key.degree(d, oct) + semi, 0, 0, 13, t), len * 0.97);
-                }
-                p += len;
-            }
+            double to = from;
+            for (String w : s.replace("|", " ").trim().split("\\s+")) to += length(w.split(":")[1]);
+            lead(s, from, Math.min(to, bar * 16), t, 12);
         }
 
         // ------------------------------------------------------------ куски посложнее: рифы нотами, аккорды вне тональности
@@ -250,20 +268,46 @@ public final class Song {
             }
             for (String r : rows) switch (r.charAt(0)) {
                 case 'R' -> line(RHYTHM, r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', -1);
-                case 'L' -> line(LEAD, r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', 0);
+                case 'L' -> lead(r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', 0);
                 case 'N' -> line(BASS, r.substring(2), from * 16, bar * 16, tone == 2 ? 2 : 0, -1);
                 default -> {}
             }
             return this;
         }
 
-        /** Ноты по кругу до конца куска: «1:2 b3:2m 5&1':4 r:4»; m — глухо, p — квинтой, o — с октавой, & — вместе. */
-        private void line(int part, String s, double p, double to, int t, int octave) {
+        /** Соло: ноты по кругу, а каждый круг (не короче двух тактов) — ещё и цельная запись. */
+        private void lead(String s, double p, double to, int t, int up) {
+            double round = 0;
+            for (String w : s.replace("|", " ").trim().split("\\s+")) round += length(w.split(":")[1]);
+            double piece = round * Math.max(1, Math.ceil(32 / round - 0.01));
+            for (double a = p; a < to - 0.01; a += piece) {
+                double end = Math.min(a + piece, to);
+                took = new ArrayList<>();
+                takeAt = at(a, 0) - LEAD_IN;
+                line(LEAD, s, a, end, t, 0, up);
+                if (!took.isEmpty()) {
+                    String k = s + "/" + (end - a) + "/" + t, name = known.computeIfAbsent(k, i -> id + "_" + (known.size() + 1));
+                    takes.add(new Take(name, takeAt, (int) Math.round((end - a) * step), t, List.copyOf(took)));
+                }
+                took = null;
+            }
+        }
+
+        /** Длина ноты в шестнадцатых; t — триоль шестнадцатых (тэппинг). */
+        private static double length(String s) { return Double.parseDouble(s.replaceAll("[a-z]", "")) * (s.indexOf('t') >= 0 ? 2 / 3.0 : 1); }
+
+        private void line(int part, String s, double p, double to, int t, int octave) { line(part, s, p, to, t, octave, 0); }
+
+        /**
+         * Ноты по кругу до конца куска: «1:2 b3:2m 5&1':4 r:4»; m — глухо, p — квинтой, o — с октавой, & — вместе.
+         * Как сыграно: b — подтяжкой снизу, v — с вибрато, l — связно, t — тэппинг триолями, s — въехать, q — визг, d — уронить рычагом.
+         */
+        private void line(int part, String s, double p, double to, int t, int octave, int up) {
             String[] w = s.replace("|", " ").trim().split("\\s+");
             for (int i = 0; p < to - 0.01; i++) {
                 String[] a = w[i % w.length].split(":");
                 String tail = a[1].replaceAll("[0-9.]", "");
-                double len = Double.parseDouble(a[1].replaceAll("[a-z]", ""));
+                double len = length(a[1]);
                 if (!a[0].equals("r")) {
                     int v = 0;
                     for (String n : a[0].split("&")) {
@@ -275,19 +319,26 @@ public final class Song {
                             else if (c == '#') semi++;
                             else if (c == 'b') semi--;
                         }
-                        int m = key.degree(d, oct) + semi - (part == BASS ? 24 : 12), vel = 12 + rnd(3);
+                        int m = key.degree(d, oct) + semi - (part == BASS ? 24 : 12) + up, vel = 12 + rnd(3);
                         double ring = Math.min(len, to - p) * 0.97;
                         if (part == BASS) put(part, p, Hit.of(tail.contains("m") ? Hit.MUTE : Hit.NOTE, m, 0, 0, vel, t), tail.contains("m") ? 0 : ring);
                         else if (tail.contains("p")) put(part, p, Hit.of(tail.contains("m") ? Hit.CHUG : Hit.DOWN, Key.guitarRoot(m % 12), 0, 0, vel, t), tail.contains("m") ? 0 : ring);
                         else {
-                            put(part, p, Hit.of(tail.contains("m") ? Hit.MUTE : Hit.NOTE, m, 0, v, vel, t), tail.contains("m") ? 0 : ring);
-                            if (tail.contains("o")) put(part, p, Hit.of(Hit.NOTE, m + 12, 0, v + 2, vel - 1, t), ring);
+                            int kind = tail.contains("m") ? Hit.MUTE : tail.contains("q") ? Hit.SQUEAL : tail.contains("l") || tail.contains("t") ? Hit.LEGATO : Hit.NOTE;
+                            sing(part, p, Hit.of(kind, m, 0, v, vel, t), kind == Hit.MUTE ? 0 : ring, tail);
+                            if (tail.contains("o")) sing(part, p, Hit.of(Hit.NOTE, m + 12, 0, v + 2, vel - 1, t), ring, tail);
                         }
                         v++;
                     }
                 }
                 p += len;
             }
+        }
+
+        private void sing(int part, double s, int hit, double len, String how) {
+            boolean t = part == LEAD && took != null;
+            parts.get(part).add(new Ev(at(s, 5), hit, len <= 0 ? 0 : (int) Math.round(len * step), t));
+            if (t) took.add(new Note(at(s, 0) - takeAt, (int) Math.round((len <= 0 ? 0.5 : len) * step), Hit.value(hit), how.isEmpty() ? "-" : how));
         }
 
         /** Последний удар всей группы. */

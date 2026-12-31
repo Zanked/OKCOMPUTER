@@ -56,6 +56,19 @@ public final class Net {
         @Override public Type<KitSound> type() { return TYPE; }
     }
 
+    /** Сменить звук ближнего усилителя, не выпуская гитару из рук. */
+    public record Sound(int dir) implements CustomPacketPayload {
+        public static final Type<Sound> TYPE = kind("sound");
+        static final StreamCodec<ByteBuf, Sound> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Sound::dir, Sound::new);
+        @Override public Type<Sound> type() { return TYPE; }
+    }
+
+    private static void sound(ServerPlayer p, Sound m) {
+        if (Math.abs(m.dir()) != 1 || !Stage.strings(p)) return;
+        AmpBlockEntity a = Stage.amp(p.serverLevel(), p.position(), AmpBlockEntity.RANGE, false);
+        if (a != null) a.use(AmpBlock.TONE, m.dir(), p);
+    }
+
     private static void turn(ServerPlayer p, Turn m) {
         if (m.part() < AmpBlock.SONG || m.part() > AmpBlock.VOLUME || Math.abs(m.dir()) != 1 || p.isSpectator() || !p.canInteractWithBlock(m.at(), 1) || !p.level().isLoaded(m.at())) return;
         if (p.level().getBlockEntity(m.at()) instanceof AmpBlockEntity a) a.use(m.part(), m.dir(), p);
@@ -68,10 +81,11 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("3");
+        PayloadRegistrar r = e.registrar("4");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
+        r.playToServer(Sound.TYPE, Sound.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) sound(p, m); });
         r.playToServer(KitSound.TYPE, KitSound.CODEC, (m, c) -> { if (c.player().getVehicle() instanceof com.gruppa.entity.DrumKit k) k.nextSound(); });
         r.playToClient(StanceOf.TYPE, StanceOf.CODEC, (m, c) -> onStance.accept(m));
         r.playToClient(StrikeOf.TYPE, StrikeOf.CODEC, (m, c) -> onStrike.accept(m));

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Звуки «Группы»: живые записи (CC0 и CC-BY 4.0) -> примочка -> усилитель -> колонка -> короткие .ogg и sounds.json.
+"""Звуки «Группы», кроме гитар: живые записи (CC0 и CC-BY 4.0) -> короткие .ogg и sounds.json.
 
-Записи берутся из открытых библиотек (папка с ними — первый аргумент):
+Гитары — отдельно, в gen_guitar.py. Записи берутся из открытых библиотек (папка с ними — в GRUPPA_SRC):
   sfzinstruments/karoryfer.black-and-green-guitars, karoryfer.black-and-blue-basses, karoryfer.big-rusty-drums, body_percussion;
   sfzinstruments/DrumGizmo.MuldjordKit — CC-BY 4.0, Lars Muldjord
 Готовые .ogg уже лежат в моде, запускать заново нужно, только если хочется другой звук.
@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from scipy.signal import butter, sosfilt, lfilter, resample_poly
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/snd"
+SRC = os.environ.get("GRUPPA_SRC", "/home/claude/snd")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/assets/gruppa")
 SR = 44100
 G = SRC + "/karoryfer.black-and-green-guitars/Samples/black"
@@ -122,22 +122,6 @@ def cabinet(x, top):
     return lp(x, top, 4)
 
 
-def amp(x, tone):
-    """x — «прямой» звук с датчика, уже выровненный по громкости (пик около 1)."""
-    if tone == 0:
-        y = clip(squeeze(x, 0.18), 0.9, 0.08)
-        y = room(cabinet(eq(y, (220, 0.8, -1.5), (4200, 0.9, 3)), 6800), 0.16)
-    elif tone == 1:
-        y = clip(eq(hp(x, 95), (850, 0.7, 3.5)), 7.0, 0.18)
-        y = clip(y, 1.3)
-        y = room(cabinet(y, 5400), 0.10)
-    else:
-        y = clip(eq(hp(x, 130), (900, 0.6, 5)), 22.0, 0.12)
-        y = clip(lp(hp(y, 70), 7500), 2.2, 0.05)
-        y = room(cabinet(eq(y, (500, 0.8, -2.5)), 4900), 0.08)
-    return y
-
-
 def level(x, rms, ms=350, top=0.93):
     n = int(ms / 1000 * SR)
     x = x * rms / (np.sqrt((x[:n] ** 2).mean()) + 1e-9)
@@ -195,10 +179,6 @@ def strum(notes, step, kind, sec, up=False):
     return out / 2.2
 
 
-TONES = ["clean", "crunch", "lead"]
-RMS = [0.15, 0.17, 0.17]
-
-
 def voicing(root, q):
     """Аппликатура, как на настоящем грифе: от шестой струны или от пятой."""
     t = 4 if q == "maj" else 3
@@ -207,22 +187,6 @@ def voicing(root, q):
     if root < 45:
         return [root, root + 7, root + 12, root + 12 + t, root + 19, root + 24]
     return [root, root + 7, root + 12, root + 12 + t, root + 19]
-
-
-def guitar():
-    for t, tone in enumerate(TONES):
-        sr = 32000 if t == 0 else 24000
-        for m in range(40, 87, 2):
-            sec = 3.2 if m < 70 else 2.6
-            write(f"guitar/{tone}/n{m}", level(fade(amp(string(m), t), sec, 0.9), RMS[t]), sr)
-        for m in range(40, 77, 4):
-            write(f"guitar/{tone}/m{m}", level(fade(amp(string(m, "stac"), t), 0.32, 0.2), RMS[t] * 0.9, 90), sr)
-        for r in range(40, 52, 2):
-            for q in (("pow",) if t == 2 else ("maj", "min")):
-                v = voicing(r, q)
-                write(f"guitar/{tone}/d{r}_{q}", level(fade(amp(strum(v, 0.011, "ord", 3.4), t), 3.4, 1.1), RMS[t] * 1.1), sr)
-                write(f"guitar/{tone}/u{r}_{q}", level(fade(amp(strum(v[-4:], 0.008, "ord", 2.4, True), t), 2.4, 0.9), RMS[t] * 0.9), sr)
-            write(f"guitar/{tone}/c{r}_pow", level(fade(amp(strum(voicing(r, "pow"), 0.004, "stac", 0.4), t), 0.34, 0.2), RMS[t] * 1.05, 90), sr)
 
 
 def bass():
@@ -400,48 +364,6 @@ def drums():
     raw()
 
 
-def endless():
-    """Нота, которая тянется сама: кусок устоявшегося звука, склеенный в кольцо точно по периоду."""
-    for t, tone in ((1, "crunch"), (2, "lead")):
-        for m in range(40, 85, 4):
-            y = amp(string(m), t)
-            a, n = int(.45 * SR), int(1.25 * SR)
-            e = env(y, 60)
-            y = y / (e + .05 * e.max())                          # ровная громкость, как при заводке
-            per = SR / (440 * 2 ** ((m - 69) / 12))
-            best = None
-            for k in range(int((n - 900) / per), int((n + 900) / per)):
-                q = int(round(k * per))
-                c = np.corrcoef(y[a:a + 3000], y[a + q:a + q + 3000])[0, 1]
-                if best is None or c > best[0]:
-                    best = (c, q)
-            q, f = best[1], int(.09 * SR)
-            seg = y[a:a + q + f].copy()
-            w = np.linspace(0, 1, f)
-            seg[:f] = seg[:f] * np.sqrt(w) + seg[q:q + f] * np.sqrt(1 - w)
-            seg = seg[:q]
-            z = int(np.argmax((seg[:-1] <= 0) & (seg[1:] > 0) & (np.arange(q - 1) > 200)))
-            write(f"guitar/{tone}/s{m}", level(np.roll(seg, -z - 1), RMS[t] * .82), 24000)
-
-
-def squeal():
-    """Визжащий флажолет: основной тон почти убран, верхние обертоны заводятся и дрожат."""
-    for m in range(40, 69, 4):
-        x = string(m)[:int(2.4 * SR)]
-        f0 = 440 * 2 ** ((m - 69) / 12)
-        n = np.arange(len(x)) / SR
-        y = .25 * hp(x, f0 * 2.5, 4)
-        for h, g in ((4, .5), (5, 1.0), (6, .45), (8, .3)):
-            y = y + .5 * g * sosfilt(butter(2, [f0 * h * .96, f0 * h * 1.04], "band", fs=SR, output="sos"), x) * 6
-        y = y / np.abs(y).max()
-        y = amp(squeeze(y, .5) / np.abs(squeeze(y, .5)).max(), 2)
-        vib = 1 + .011 * np.clip(n / .5, 0, 1) * np.sin(2 * np.pi * 6.2 * n)
-        p = np.clip(np.cumsum(vib), 0, len(y) - 2)
-        i = p.astype(int)
-        y = y[i] + (y[i + 1] - y[i]) * (p - i)
-        write(f"guitar/lead/q{m}", level(fade(y, 2.2, .9), RMS[2] * .95), 24000)
-
-
 def crowd():
     r = np.random.default_rng(12)
     import glob
@@ -475,17 +397,24 @@ def small():
     write("amp/plug", done(lp(p + 0.2 * r.standard_normal(len(n)) * np.exp(-n * 60), 2500), 0.55, 0.45, 0.3))
 
 
-for part in (guitar, endless, squeal, bass, drums, crowd, small):
-    part()
+def index():
+    """sounds.json — по тому, что лежит в папке."""
+    ev, n, size = {}, 0, 0
+    root = OUT + "/sounds/"
+    for d, _, files in sorted(os.walk(root)):
+        for f in sorted(files):
+            p = os.path.join(d, f)[len(root):-4].replace(os.sep, "/")
+            n, size = n + 1, size + os.path.getsize(root + p + ".ogg")
+            group = p.split("/")[0]
+            m = re.fullmatch(r"(crowd)/([a-z]+)(\d)", p)
+            key = p.replace("/", ".") if not m else f"{m[1]}.{m[2]}"
+            e = ev.setdefault(key, {"sounds": [], "subtitle": f"subtitles.gruppa.{'guitar' if group == 'solo' else group}"})
+            e["sounds"].append({"name": "gruppa:" + p, "attenuation_distance": {"crowd": 24, "amp": 12}.get(group, 48)})
+    json.dump(dict(sorted(ev.items())), open(OUT + "/sounds.json", "w"), indent=1)
+    print(n, "файлов,", size // 1024, "КБ,", len(ev), "событий")
 
-ev = {}
-for p in sorted(made):
-    group = p.split("/")[0]
-    m = re.fullmatch(r"(crowd)/([a-z]+)(\d)", p)
-    key = p.replace("/", ".") if not m else f"{m[1]}.{m[2]}"
-    far = {"guitar": 48, "bass": 48, "drums": 48, "crowd": 24, "amp": 12}[group]
-    e = ev.setdefault(key, {"sounds": [], "subtitle": f"subtitles.gruppa.{group}"})
-    e["sounds"].append({"name": "gruppa:" + p, "attenuation_distance": far})
-json.dump(ev, open(OUT + "/sounds.json", "w"), indent=1)
-size = sum(os.path.getsize(f"{OUT}/sounds/{p}.ogg") for p in made)
-print(len(made), "файлов,", size // 1024, "КБ,", len(ev), "событий")
+
+if __name__ == "__main__":
+    for part in (bass, drums, crowd, small):
+        part()
+    index()

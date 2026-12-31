@@ -4,7 +4,6 @@ package com.gruppa.music;
 public final class Bank {
     public record Pick(String sound, float pitch, float gain) {}
 
-    private static final String[] TONES = {"clean", "crunch", "lead"};
     private static final String[] DRUM = {"kick", "snare", "hat", "open", "pedal", "tom1", "tom2", "tom3", "crash", "ride", "bell", "stick", "snare", "kick2", "crash2", "china", "splash", "tom4", "half"};
     /** Сколько слоёв силы у каждого барабана: от тихого к сильному. */
     private static final int[] LAYERS = {2, 3, 2, 1, 1, 2, 2, 2, 1, 2, 1, 1, 3, 2, 1, 1, 1, 2, 1};
@@ -20,35 +19,39 @@ public final class Bank {
         return new Pick("drums." + KITS[kit & 1] + "." + DRUM[k] + layer + "_" + (1 + Math.floorMod(take, TAKES[k])), 1, Math.min(1, g));
     }
 
-    public static Pick pick(int inst, int hit, int ampTone) {
-        int k = Hit.kind(hit), v = Hit.value(hit), t = Hit.tone(hit) == Hit.AMP ? ampTone : Hit.tone(hit);
-        float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
-        if (inst == Hit.DRUMS) return drum(hit, 0, 0);
+    /** @param ampTone звук усилителя (номер в Tone); take — который по счёту удар, чтобы подряд не звучала одна и та же запись */
+    public static Pick pick(int inst, int hit, int ampTone, int take) {
+        if (inst == Hit.DRUMS) return drum(hit, 0, take);
+        int k = Hit.kind(hit), v = Hit.value(hit);
         if (k == Hit.CUT || k == Hit.BEND) return null;
-        String base = inst == Hit.BASS ? "bass." + (t == 0 ? "clean" : "drive") : "guitar." + TONES[Math.min(t, 2)];
+        float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
+        Tone t = Tone.of(ampTone);
+        if (inst == Hit.BASS) {
+            String base = "bass." + (t.dirty ? "drive" : "clean");
+            return k == Hit.MUTE ? near(base + ".m", v, v, 28, 60, 4, g) : near(base + ".n", v, v, 28, 62, 2, g);
+        }
+        String base = "guitar." + t.id;
         if (k <= Hit.CHUG) {
             int r = Math.max(40, Math.min(51, v)), s = r & ~1;
-            String q = t == 2 || k == Hit.CHUG ? "pow" : Hit.q(hit) == 1 ? "min" : "maj";
-            return new Pick(base + "." + (k == Hit.DOWN ? "d" : k == Hit.UP ? "u" : "c") + s + "_" + q, semi(r - s), g);
+            String q = k == Hit.CHUG ? "_" : !t.full ? "_pow" : Hit.q(hit) == 1 ? "_min" : "_maj";
+            if (k != Hit.UP) q += 1 + (take & 1);
+            return new Pick(base + "." + (k == Hit.DOWN ? "d" : k == Hit.UP ? "u" : "c") + s + q, semi(r - s), g);
         }
-        if (k == Hit.SQUEAL && inst == Hit.GUITAR) {
-            int s = Math.max(40, Math.min(68, 40 + Math.round((v - 40) / 4F) * 4));
-            return new Pick("guitar.lead.q" + s, semi(v - s), g);
-        }
-        if (k == Hit.LEGATO && inst == Hit.GUITAR && t > 0) return hold(v, t, g);
-        if (k == Hit.NOTE || k == Hit.LEGATO || k == Hit.SQUEAL) {
-            int s = inst == Hit.BASS ? Math.max(28, Math.min(62, v & ~1)) : Math.max(40, Math.min(86, v & ~1));
-            return new Pick(base + ".n" + s, semi(v - s), g);
-        }
-        int lo = inst == Hit.BASS ? 28 : 40, hi = inst == Hit.BASS ? 60 : 76, s = Math.max(lo, Math.min(hi, lo + Math.round((v - lo) / 4F) * 4));
-        return new Pick(base + ".m" + s, semi(v - s), g);
+        if (k == Hit.SQUEAL && t.dirty) return near(base + ".q", v, v, 40, 68, 4, g);
+        if (k == Hit.MUTE) return near(base + ".m", v + (take & 1) * 3, v, 40, 76, 4, g);
+        if (k == Hit.LEGATO) return near(base + ".h", v, v, 40, 88, 4, g);
+        return near(base + ".n", v + (take & 1) * 2, v, 40, 88, 2, g);           // через раз — соседняя запись: дробь не строчит, как пулемёт
     }
 
-    /** Тянущаяся нота без атаки, по кругу: для связной игры и бесконечного сустейна. */
-    public static Pick hold(int v, int tone, float gain) {
-        int s = Math.max(40, Math.min(84, 40 + Math.round((v - 40) / 4F) * 4));
-        return new Pick("guitar." + (tone == 1 ? "crunch" : "lead") + ".s" + s, semi(v - s), gain);
+    /** Ближайшая запись к ноте like, подогнанная под ноту v. */
+    private static Pick near(String base, int like, int v, int lo, int hi, int step, float g) {
+        int s = Math.max(lo, Math.min(hi, lo + Math.floorDiv(like - lo + (step - 1) / 2, step) * step));
+        while (v - s > 12) v -= 12;                                        // выше некуда — октавой ниже, но не мимо ноты
+        return new Pick(base + s, semi(v - s), g);
     }
+
+    /** Тянущаяся нота без атаки, по кругу: для бесконечного сустейна. */
+    public static Pick hold(int v, int tone, float gain) { return near("guitar." + Tone.of(tone).id + ".s", v, v, 40, 88, 4, gain); }
 
     public static float semi(float n) { return (float) Math.pow(2, Math.max(-12, Math.min(12, n)) / 12); }
 

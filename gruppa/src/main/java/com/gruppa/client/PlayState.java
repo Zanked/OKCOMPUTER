@@ -7,7 +7,7 @@ import org.joml.Vector3f;
 /** Что сейчас делают руки одного музыканта (игрока или NPC) — для движений и для голосов его инструмента. */
 final class PlayState {
     /** Точки ударов в осях модели ударника (пиксели модели): куда приходит кончик палочки. Вторая таблица — большая установка. */
-    private static final float[][][] DRUM_AT = new float[2][Hit.DRUM_KINDS][];
+    private static final float[][][] DRUM_AT = new float[2][Hit.DRUM_KINDS][], POINT = new float[2][Hit.DRUM_KINDS][];
 
     static {
         float[][] small = {{Hit.SNARE, -4.6F, 11.4F, -2.0F}, {Hit.GHOST, -4.6F, 11.4F, -2.0F}, {Hit.STICK, -2.0F, 19F, -1.0F}, {Hit.HAT, -7.2F, 14.9F, -3.2F}, {Hit.OPEN, -7.2F, 15.3F, -3.2F}, {Hit.HALF, -7.2F, 15.2F, -3.2F}, {Hit.PEDAL, -7.2F, 16.5F, -3.2F},
@@ -19,7 +19,13 @@ final class PlayState {
         for (int t = 0; t < 2; t++) for (int k = 0; k < Hit.DRUM_KINDS; k++) if (DRUM_AT[t][k] == null) DRUM_AT[t][k] = DRUM_AT[t][com.gruppa.entity.DrumKit.fit(k)] == null ? new float[]{0, 24, 0} : DRUM_AT[t][com.gruppa.entity.DrumKit.fit(k)];
     }
 
-    private static void put(int t, float[] k) { DRUM_AT[t][(int) k[0]] = new float[]{-k[1] / 0.9375F, 24 - (k[2] + 0.6F) / 0.9375F, (k[3] - 7.2F) / 0.9375F}; }
+    /** Точка удара в осях установки (пиксели модели) или null. */
+    static float[] point(boolean big, int kind) { return POINT[big ? 1 : 0][kind]; }
+
+    private static void put(int t, float[] k) {
+        POINT[t][(int) k[0]] = new float[]{k[1], k[2], k[3]}; 
+        DRUM_AT[t][(int) k[0]] = new float[]{-k[1] / 0.9375F, 24 - (k[2] + 0.6F) / 0.9375F, (k[3] - 7.2F) / 0.9375F};
+    }
 
     /** -1 — ничего в руках. */
     int inst = -1;
@@ -40,7 +46,12 @@ final class PlayState {
     /** Какая по счёту запись каждого барабана прозвучит следующей. */
     final int[] take = new int[Hit.DRUM_KINDS];
 
+    /** То же для струн: чтобы быстрые ноты не строчили одной записью. */
+    int pickTake;
+
     final Voice[] voice = new Voice[8];
+    /** Цельное соло, которое сейчас звучит у этого музыканта. */
+    private ToneSound take;
 
     private Vector3f at(int kind) { return new Vector3f(DRUM_AT[big ? 1 : 0][kind]); }
     private static Vector3f drum(int kind) { return new Vector3f(DRUM_AT[0][kind]); }
@@ -119,6 +130,17 @@ final class PlayState {
     void bend(int which, float semi) {
         bend = semi;
         for (int i = 0; i < voice.length; i++) if (voice[i] != null && (which == 7 || which == i)) voice[i].bendTo(semi);
+    }
+
+    void take(ToneSound t) {
+        if (take != null) take.cut();
+        take = t;
+    }
+
+    /** Совсем замолчать: ушёл, убрал инструмент, выключили группу. */
+    void quiet() {
+        silence();
+        take(null);
     }
 
     void silence() {

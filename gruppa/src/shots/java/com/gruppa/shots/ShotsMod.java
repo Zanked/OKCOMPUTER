@@ -65,14 +65,24 @@ public class ShotsMod {
     private boolean measure, failed, scripted;
     private BlockPos o = BlockPos.ZERO, amp;
     /** Сколько звуков мода прозвучало: всего и по видам. */
-    private int guitar, bass, drums, before, rings, squeals;
+    private int guitar, bass, drums, before, rings, squeals, legato, takes, foreign, heardKeys;
+    private net.minecraft.client.KeyMapping otherMod;
 
     public ShotsMod(IEventBus bus) {
+        // «чужой мод»: своя клавиша на B, слушатель на M
+        bus.addListener((net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) -> e.register(otherMod = new net.minecraft.client.KeyMapping("key.shots.other", GLFW.GLFW_KEY_B, "shots")));
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ClientTickEvent.Post e) -> { while (otherMod != null && otherMod.consumeClick()) foreign++; });
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.InputEvent.Key e) -> { if (e.getKey() == GLFW.GLFW_KEY_M && e.getAction() == 1) heardKeys++; });
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
         NeoForge.EVENT_BUS.addListener(this::frame);
         NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
             String s = e.getSound() == null ? "" : e.getSound().getLocation().toString();
+            if (s.startsWith("gruppa:solo")) {
+                takes++;
+                guitar++;
+            }
             if (s.startsWith("gruppa:guitar")) {
+                if (s.matches(".*\\.h\\d+")) legato++;
                 if (s.matches(".*\\.s\\d+")) rings++;
                 if (s.matches(".*\\.q\\d+")) squeals++;
                 guitar++;
@@ -114,7 +124,7 @@ public class ShotsMod {
                 int k = GLFW.GLFW_KEY_1 + i % 4;
                 wait(0.25, () -> tap(k));
             }
-            wait(1, () -> { tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_H, 1); key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); });
+            wait(1, () -> { tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_H, 1); key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); });
             wait(0.3, () -> bendMouse(-190));
             wait(2, () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); key(GLFW.GLFW_KEY_H, 0); });
             wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
@@ -170,12 +180,12 @@ public class ShotsMod {
     /** Соло: связно, подтяжка мышью, бесконечная нота, тремоло, визг, рычаг. */
     private void solo() {
         hold(Gruppa.INSTRUMENTS.get(3).get());
-        server("solo place", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); while (a.tone() != 2) press(lv, p, AmpBlock.TONE); p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 4.4, 0, 6); });
+        server("solo place", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); while (!com.gruppa.music.Tone.of(a.tone()).id.equals("metal")) press(lv, p, AmpBlock.TONE); p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 4.4, 0, 6); });
         wait(0.6, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
-        wait(0.5, () -> { tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_F, 1); });
-        wait(0.4, () -> { rings = 0; key(GLFW.GLFW_KEY_G, 1); });
-        wait(0.2, () -> { check("связная нота без медиатора", rings == 1); key(GLFW.GLFW_KEY_G, 0); });
-        wait(0.2, () -> { check("отпустил — вернулась прежняя", rings == 2); key(GLFW.GLFW_KEY_F, 0); });
+        wait(0.5, () -> { tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_F, 1); });
+        wait(0.4, () -> { legato = 0; key(GLFW.GLFW_KEY_G, 1); });
+        wait(0.2, () -> { check("связная нота без медиатора", legato == 1); key(GLFW.GLFW_KEY_G, 0); });
+        wait(0.2, () -> { check("отпустил — вернулась прежняя", legato == 2); key(GLFW.GLFW_KEY_F, 0); });
         wait(0.4, () -> { key(GLFW.GLFW_KEY_H, 1); rings = 0; });
         wait(1.8, () -> check("нота тянется дальше сама", rings == 1));
         step("bend", () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); check("взгляд замер", bendMouse(-190) < 0); });
@@ -188,12 +198,33 @@ public class ShotsMod {
         wait(0.6, () -> { check("рычаг уронил ноту: " + bent(), bent() < -5.5); before = guitar; invoke(mc.mouseHandler, "onPress", mc.getWindow().getWindow(), 0, 1, 0); });
         wait(1, () -> { check("тремоло: " + (guitar - before), guitar - before >= 9 && guitar - before <= 13); invoke(mc.mouseHandler, "onPress", mc.getWindow().getWindow(), 0, 0, 0); squeals = 0; click(2); });
         wait(0.3, () -> { check("визг", squeals == 1); key(GLFW.GLFW_KEY_H, 0); tap(GLFW.GLFW_KEY_GRAVE_ACCENT); });
+        // готовые фразы, смена звука на ходу и клавиши чужих модов
+        wait(0.3, () -> { tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); });
+        for (int i = 0; i < 8; i++) {
+            int n = i;
+            wait(0.2, () -> { before = guitar; key(GLFW.GLFW_KEY_1 + n, 1); });
+            wait(2.2, () -> { check("фраза " + com.gruppa.music.Licks.NAMES[n] + ": нот " + (guitar - before), guitar - before >= (n == 7 ? 2 : 6)); if (n == 3) shot("licks"); });
+            step("lick up", () -> key(GLFW.GLFW_KEY_1 + n, 0));
+            wait(0.1, () -> before = guitar);
+        }
+        wait(1.5, () -> { check("отпустил — фраза встала", guitar == before); foreign = heardKeys = 0; for (int k : new int[]{GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_M, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_I, GLFW.GLFW_KEY_L, GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_F, GLFW.GLFW_KEY_9}) tap(k); });
+        wait(0.3, () -> {
+            check("чужие клавиши молчат: " + foreign + ", " + heardKeys + ", экран " + mc.screen + ", слот " + mc.player.getInventory().selected, foreign == 0 && heardKeys == 0 && mc.screen == null && mc.player.getInventory().selected == 0);
+            tap(GLFW.GLFW_KEY_M);
+            mc.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player));
+            check("окно, открытое в обход клавиш, не вылезло", mc.screen == null);
+            tap(GLFW.GLFW_KEY_T);
+        });
+        wait(0.3, () -> { check("чат по T открывается: " + mc.screen, mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen); mc.setScreen(null); tap(GLFW.GLFW_KEY_RIGHT_BRACKET); });
+        wait(0.6, () -> { check("] сменила звук: " + com.gruppa.music.Tone.of(((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone()).id, ((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone() == 0); tap(GLFW.GLFW_KEY_LEFT_BRACKET); });
+        wait(0.6, () -> { check("[ вернула", ((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone() == 6); tap(GLFW.GLFW_KEY_TAB); });
         server("solo band", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(6, () -> { tap(GLFW.GLFW_KEY_A); });
         wait(0.1, () -> shot("solo_with_band"));
         server("solo band off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         step("solo end", () -> { before = rings; tap(GLFW.GLFW_KEY_ESCAPE); });
-        wait(2, () -> check("убрал гитару — тишина", mc.screen == null && Band.instrument(mc.player) < 0 && rings == before));
+        wait(2, () -> { check("убрал гитару — тишина", mc.screen == null && Band.instrument(mc.player) < 0 && rings == before); foreign = heardKeys = 0; tap(GLFW.GLFW_KEY_B); tap(GLFW.GLFW_KEY_M); });
+        wait(0.3, () -> check("без гитары чужие клавиши снова работают", foreign == 1 && heardKeys == 1));
     }
 
     private double bendMouse(double dy) {
@@ -237,6 +268,19 @@ public class ShotsMod {
         wait(0.4, () -> { check("отпустил — дробь встала", drums == before); for (int k : new int[]{GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_W, GLFW.GLFW_KEY_E, GLFW.GLFW_KEY_N, GLFW.GLFW_KEY_V, GLFW.GLFW_KEY_R}) tap(k); });
         wait(0.1, () -> { check("чайна, краш, сплэш, том, бочка, тихий малый: " + (drums - before), drums - before == 6 && mc.screen == null); tap(GLFW.GLFW_KEY_TAB); });
         wait(0.4, () -> check("Tab сменил звук", mc.player.getVehicle() instanceof DrumKit k && k.sound() == 1));
+        server("big song", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            for (int k = 0; k < 40 && !a.choiceName().endsWith("home"); k++) press(lv, p, AmpBlock.SONG);
+            press(lv, p, AmpBlock.LAMP);
+            shift(a, 14000);
+        });
+        step("hud", () -> mc.options.hideGui = false);
+        wait(2, () -> shot("drum_hints"));
+        wait(0.13, () -> { tap(GLFW.GLFW_KEY_F); });
+        wait(0.03, () -> { shot("drum_hints2"); foreign = heardKeys = 0; for (int k : new int[]{GLFW.GLFW_KEY_B, GLFW.GLFW_KEY_M, GLFW.GLFW_KEY_I}) tap(k); });
+        wait(0.3, () -> { check("за барабанами чужие клавиши молчат", foreign == 0 && heardKeys == 0 && mc.screen == null); tap(GLFW.GLFW_KEY_GRAVE_ACCENT); });
+        wait(0.4, () -> { shot("drum_hints_letters"); tap(GLFW.GLFW_KEY_GRAVE_ACCENT); tap(GLFW.GLFW_KEY_GRAVE_ACCENT); });
+        server("big song off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         step("big stand", () -> key(GLFW.GLFW_KEY_LEFT_SHIFT, 1));
         wait(0.5, () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); check("встал с большой", mc.player.getVehicle() == null); });
         wait(13, () -> {});
@@ -267,6 +311,18 @@ public class ShotsMod {
             wait(0.5, () -> { guitar = bass = drums = 0; });
             wait(3, () -> check("песня " + com.gruppa.music.Songs.get(n).id + ": гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar > 0 && bass > 0 && drums > 0));
         }
+        server("the solo", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            if (a.playing()) press(lv, p, AmpBlock.LAMP);
+            for (int k = 0; k < 40 && a.choice() != 0; k++) press(lv, p, AmpBlock.SONG);
+            press(lv, p, AmpBlock.LAMP);
+            shift(a, a.song().takes.stream().filter(t -> t.id().equals("yard_3")).findFirst().orElseThrow().ms() - 1500);
+        });
+        wait(1, () -> { takes = legato = 0; });
+        wait(9, () -> { check("большое соло идёт одной записью: записей " + takes + ", отдельных связных нот " + legato, takes == 1 && legato == 0); });
+        server("solo off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        wait(0.6, () -> check("выключили — соло оборвалось", soundsLike("solo.") == 0));
+        server("solo on", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 15000); });
         wait(5, () -> {});
         server("ended", (lv, p) -> {
@@ -300,6 +356,13 @@ public class ShotsMod {
             mc.options.hideGui = false;
         });
         wait(0.3, () -> { shot("amp_song"); mc.options.hideGui = true; });
+    }
+
+    /** Сколько звуков с таким началом играет прямо сейчас. */
+    private int soundsLike(String s) {
+        int n = 0;
+        for (var i : mc.getSoundManager().soundEngine.instanceToChannel.keySet()) if (i.getLocation().toString().startsWith("gruppa:" + s) && mc.getSoundManager().isActive(i)) n++;
+        return n;
     }
 
     /** Промотать песню вперёд. */
@@ -450,9 +513,8 @@ public class ShotsMod {
             int c = a.choice(), t = a.tone();
             press(lv, p, AmpBlock.SONG);
             press(lv, p, AmpBlock.TONE);
-            check("ручка песни крутится", a.choice() == c + 1 && a.tone() == (t + 1) % 3);
-            press(lv, p, AmpBlock.TONE);
-            press(lv, p, AmpBlock.TONE);
+            check("ручка песни крутится", a.choice() == c + 1 && a.tone() == (t + 1) % com.gruppa.music.Tone.ALL.length);
+            while (a.tone() != t) press(lv, p, AmpBlock.TONE);
             String k = a.key().name();
             press(lv, p, AmpBlock.KEY);
             check("ручка тональности: " + k + " -> " + a.key().name(), !k.equals(a.key().name()));
@@ -498,7 +560,7 @@ public class ShotsMod {
         view("with_band", 0.5, -1.6, 180, 0, 7);
         step("strum", () -> { tap(GLFW.GLFW_KEY_1); });
         wait(0.05, () -> shot("with_band_strum"));
-        step("tab", () -> { before = guitar; tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); });
+        step("tab", () -> { before = guitar; tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); });
         wait(0.3, () -> { key(GLFW.GLFW_KEY_A, 1); key(GLFW.GLFW_KEY_E, 1); key(GLFW.GLFW_KEY_5, 1); });
         wait(0.3, () -> { check("настоящий режим: три струны, инвентарь не открылся, стою на месте", mc.screen == null && mc.player.getDeltaMovement().horizontalDistance() < 0.01 && guitar >= before + 3); shot("play_real"); });
         server("on stage", (lv, p) -> p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() - 4.6, 0, 8));

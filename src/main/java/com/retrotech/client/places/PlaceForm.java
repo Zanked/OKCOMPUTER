@@ -124,8 +124,7 @@ public final class PlaceForm {
         if (r != null && over(x, y, w, h)) rect(g, x + 1, y, w - 2, h, 3, Theme.HOVER);
         int tx = x + 6, right = x + w - 6;
         if (icon != null) {
-            rect(g, x + 4, y + 3, 10, 10, 3, color);
-            glyphCentered(g, icon, x + 9, y + 8, Theme.WHITE);
+            glyphCentered(g, icon, x + 10, y + 8, color);
             tx = x + 19;
         }
         if (arrow) {
@@ -134,7 +133,7 @@ public final class PlaceForm {
         }
         int vw = 0;
         if (value != null) {
-            vw = Math.min(width(value, false), (right - tx) / 2);
+            vw = Math.min(width(value, false), Math.max((right - tx) / 2, right - tx - width(label, false) - 5));
             textRight(g, value, right, y + 4, Theme.TEXT2, false, vw);
         }
         text(g, label, tx, y + 4, Theme.TEXT, false, right - tx - vw - 4);
@@ -242,7 +241,7 @@ public final class PlaceForm {
         int most = Math.min(4, p.songs.size()), rest = p.songs.size() - most, h = (mine ? 16 : 0) + most * 12 + (rest > 0 ? 12 : 0) + (mine && p.songs.size() > 1 ? 19 : 0) + (most > 0 ? 5 : mine ? 0 : 16);
         card(g, y, h);
         int y0 = y;
-        if (mine) y = row(g, y, OsAtlas.G_DISC7, 0xFFFA2D48, tr("os.retrotech.places.choose"), p.songs.isEmpty() ? tr("os.retrotech.places.pick_none") : String.valueOf(p.songs.size()), true, () -> {
+        if (mine) y = row(g, y, OsAtlas.G_NOTE, accent(), tr("os.retrotech.places.choose"), p.songs.isEmpty() ? tr("os.retrotech.places.pick_none") : String.valueOf(p.songs.size()), true, () -> {
             host.click(1.3F);
             host.pick(p);
         });
@@ -341,11 +340,11 @@ public final class PlaceForm {
             }
         }, tr("os.retrotech.places.circle"), tr("os.retrotech.places.room")) + 1;
         if (p.room) {
-            y = row(g, y, OsAtlas.G_WAND, 0xFF5E5CE6, tr("os.retrotech.places.find"), (p.x2 - p.x + 1) + "×" + (p.z2 - p.z + 1) + "×" + (p.y2 - p.y + 1), false, () -> {
+            y = row(g, y, OsAtlas.G_WAND, accent(), tr("os.retrotech.places.find"), (p.x2 - p.x + 1) + "×" + (p.z2 - p.z + 1) + "×" + (p.y2 - p.y + 1), false, () -> {
                 host.click(1.3F);
                 room(p);
             });
-            y = row(g, y, OsAtlas.G_EXPAND, 0xFF32ADE6, tr("os.retrotech.places.mark"), null, true, () -> {
+            y = row(g, y, OsAtlas.G_EXPAND, accent(), tr("os.retrotech.places.mark"), null, true, () -> {
                 host.click(1.3F);
                 host.mark(p);
             });
@@ -355,7 +354,7 @@ public final class PlaceForm {
                 p.r = v;
                 ClientPlaces.touch(p);
             });
-            y = row(g, y, OsAtlas.G_PIN, 0xFF32ADE6, tr("os.retrotech.places.here"), null, false, () -> {
+            y = row(g, y, OsAtlas.G_PIN, accent(), tr("os.retrotech.places.here"), null, false, () -> {
                 host.click(1.4F);
                 ClientPlaces.here(p);
                 ClientPlaces.touch(p);

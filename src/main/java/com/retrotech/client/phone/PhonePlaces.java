@@ -205,9 +205,10 @@ final class PhonePlaces implements PlaceForm.Host {
     }
 
     /** Выбрали музыку: ставим и возвращаемся к месту. */
-    void picked(int id, List<Track> list) {
+    void picked(int id, List<Track> list, boolean mix) {
         Place p = ClientPlaces.get(id);
         if (p == null) return;
+        if (list.size() > 1) p.shuffle = mix;
         ClientPlaces.pick(p, list);
         String c = list.isEmpty() ? null : list.get(0).cover();
         if (c != null) p.color = com.retrotech.client.music.Library.palette(c)[0] | 0xFF000000;

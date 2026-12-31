@@ -697,7 +697,7 @@ public class MusicApp implements OsApp {
         if (list.isEmpty()) return;
         if (picking()) {
             os.click();
-            places.picked(list);
+            places.picked(list, shuffle);
             go(View.PLACES);
             return;
         }

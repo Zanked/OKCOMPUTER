@@ -597,7 +597,7 @@ final class PhoneMusic implements PhoneApp {
         glyph(g, picking() != 0 ? OsAtlas.G_PIN : OsAtlas.G_PLAY, 6 + bw / 2 - tw / 2, y + 4, RED);
         text(g, label, 6 + bw / 2 - tw / 2 + 10, y + 3, RED, true, bw - 14);
         if (vis) hits.add(new Hit(6, y, bw, 14, () -> {
-            if (set(tracks)) return;
+            if (set(tracks, false)) return;
             Tunes.setShuffle(false);
             play(tracks, 0);
         }));
@@ -899,24 +899,24 @@ final class PhoneMusic implements PhoneApp {
     private boolean over(int x, int y) { return onPlaces() && y < H - (Tunes.current() != null ? 38 : 21) && places.form.tap(x, y); }
 
     /** Выбирают музыку для места: вместо проигрывания — поставить и вернуться. */
-    private boolean set(List<Track> list) {
+    private boolean set(List<Track> list, boolean mix) {
         int id = picking();
         if (id == 0) return false;
         click(1.4F);
-        places.picked(id, list);
+        places.picked(id, list, mix);
         while (stack.size() > 1 && page().kind != Kind.PLACE) stack.pop();
         pageAt = System.nanoTime();
         return true;
     }
 
     private void play(List<Track> list, int i) {
-        if (set(List.of(list.get(i)))) return;
+        if (set(List.of(list.get(i)), false)) return;
         click(1.3F);
         Tunes.play(list, i);
     }
 
     private void shuffle(List<Track> list) {
-        if (list.isEmpty() || set(list)) return;
+        if (list.isEmpty() || set(list, true)) return;
         click(1.3F);
         Tunes.setShuffle(true);
         Tunes.play(list, new java.util.Random().nextInt(list.size()));

@@ -216,9 +216,8 @@ final class PlacesPane implements PlaceForm.Host {
             int e = text(g, s, tx + 4, y + 6, Theme.TEXT, false, 160);
             if (System.nanoTime() / 500_000_000L % 2 == 0) fill(g, tx + 4 + e + (e > 0 ? 1 : 0), y + 6, 1, 8, Theme.ACCENT);
         } else {
-            textBig(g, PlaceForm.name(p), tx, y + 2, Theme.TEXT, 2, true, tw - 14);
+            int e = textBig(g, PlaceForm.name(p), tx, y + 2, Theme.TEXT, 2, true, tw - 14);
             if (mine) {
-                int e = Math.min(tw - 14, OsDraw.width(PlaceForm.name(p), true) * 2);
                 glyph(g, OsAtlas.G_PEN, tx + e + 5, y + 7, in(tx, y, tw, 18, mx, my) ? Theme.TEXT : Theme.TEXT3);
                 hit(tx, y, tw, 19, () -> {
                     click(1);
@@ -273,10 +272,11 @@ final class PlacesPane implements PlaceForm.Host {
     boolean picking() { return picking != 0 && ClientPlaces.get(picking) != null; }
     void cancel() { picking = 0; }
 
-    void picked(List<Track> list) {
+    void picked(List<Track> list, boolean mix) {
         Place p = ClientPlaces.get(picking);
         picking = 0;
         if (p == null) return;
+        if (list.size() > 1) p.shuffle = mix;
         ClientPlaces.pick(p, list);
         String c = list.isEmpty() ? null : list.get(0).cover();
         if (c != null) p.color = Library.palette(c)[0] | 0xFF000000;

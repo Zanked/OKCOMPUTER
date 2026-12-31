@@ -1367,7 +1367,7 @@ public class ShotsMod {
             tap(62, 78);
         });
         wait(0.8, () -> shot("pl_pick"));
-        step("pick", () -> quiet(phoneMusic(), "set", com.retrotech.client.music.Library.get().tracks.subList(0, 3)));
+        step("pick", () -> quiet(phoneMusic(), "set", com.retrotech.client.music.Library.get().tracks.subList(0, 3), false));
         wait(0.3, () -> shot("pl_sending"));
         until("plays", () -> plays("Церковь"), 40, () -> LOG.info("SHOTS places: {}", heard()));
         wait(2.5, () -> { shot("pl_place"); check(spot("Церковь").songs.size() == 3 && spot("Церковь").songs.stream().allMatch(com.retrotech.places.Place.Song::ready), "places: the songs are stored: " + spot("Церковь").songs); });

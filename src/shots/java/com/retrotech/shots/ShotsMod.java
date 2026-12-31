@@ -1353,7 +1353,7 @@ public class ShotsMod {
             p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 6.5, 180, 4);
         });
         takePhone();
-        step("music", () -> { com.retrotech.client.phone.PhoneScreen s = (com.retrotech.client.phone.PhoneScreen) mc.screen; quiet(phone(), "openById", "a:music", 52, 70, 20, 20); });
+        step("music", () -> { stat("phone.PhonePrefs", "install", quiet(phone(), "prefs"), "a:music"); quiet(phone(), "openById", "a:music", 52, 70, 20, 20); });
         wait(1.2, () -> { check(com.retrotech.client.places.ClientPlaces.can() && com.retrotech.client.places.ClientPlaces.boss(), "places: the owner may add"); tap(80, 148); });
         wait(2.0, () -> { shot("pl_empty"); tap(62, 104); });
         wait(0.8, () -> {

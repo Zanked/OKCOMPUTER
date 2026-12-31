@@ -181,8 +181,8 @@ public final class PlaceRadio {
         Minecraft mc = Minecraft.getInstance();
         if (at == null) return "silence, old " + OLD.size();
         Place.Now n = at.now(ClientPlaces.clock());
-        return String.format(java.util.Locale.ROOT, "%s: %s at %.1f s, gain %.2f of %.2f, sound %s, old %d", at.name, n == null ? "-" : n.song().title(), n == null ? 0 : n.ms() / 1000.0,
-                cur == null ? 0 : cur.gain, cur == null ? 0 : cur.goal, cur != null && cur.tune != null && mc.getSoundManager().isActive(cur.tune), OLD.size());
+        return String.format(java.util.Locale.ROOT, "%s: %s at %.1f s, gain %.2f of %.2f, sound %s, old %d, file %s", at.name, n == null ? "-" : n.song().title(), n == null ? 0 : n.ms() / 1000.0,
+                cur == null ? 0 : cur.gain, cur == null ? 0 : cur.goal, cur != null && cur.tune != null && mc.getSoundManager().isActive(cur.tune), OLD.size(), cur == null || !ClientPlaces.has(cur.song) ? "-" : ClientPlaces.file(cur.song));
     }
 
     private PlaceRadio() {}

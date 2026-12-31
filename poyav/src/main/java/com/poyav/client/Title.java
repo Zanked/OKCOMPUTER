@@ -92,6 +92,10 @@ final class Title {
                 if (a > 0.004F) g.fill(0, 0, w, h, alpha(veil(q), a));
             }
             if (of != null && of == q && of.started) words(g, w, h, t);
+            if (q != null && q.started && !Film.death() && q.s.kind() != Kind.WAKE && bar > 14) {     // подсказка в нижней полосе, первые секунды
+                float a = Glow.soft((t - 6) / 10) * (1 - Glow.soft((t - 62) / 14)) * 0.62F;
+                if (a > 0.03F) Ink.text(g, Paper.tr("ui.poyavlenie.skip"), w - 34, h - bar / 2F - 3, alpha(0xF2E6D2, a), 2);
+            }
         }
         g.pose().popPose();
         RenderSystem.enableDepthTest();

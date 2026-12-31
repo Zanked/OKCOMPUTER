@@ -71,9 +71,9 @@ public final class Tickets extends Paper {
             Ink.pic(g, "t_" + n, tx + 2, ty + 3, TW, TH, 0x48000000);
             Ink.pic(g, on ? "t_" + n : "t_" + n + "_off", tx, ty, TW, TH, on ? -1 : here ? 0xFFD8CCD4 : 0xFFB0A2AE);
             Ink.pic(g, "p_" + n, tx + 11, ty + 8, 40, 40, on ? -1 : 0xFF8C8490);
-            Ink.title(g, tr("ui.poyavlenie." + n), tx + 59, ty + 9, on ? here ? Ink.RED : Ink.INK : 0x6E5F70, 0);
+            Ink.title(g, tr("ui.poyavlenie." + n), tx + 59, ty + 11, on ? here ? Ink.RED : Ink.INK : 0x6E5F70, 0);
             var l = Ink.wrap(tr("ui.poyavlenie." + n + ".about"), TW - 59 - 14);
-            for (int j = 0; j < Math.min(2, l.size()); j++) Ink.text(g, l.get(j), tx + 59, ty + 25 + j * 12, on ? Ink.SOFT : 0x7E7080, 0);
+            for (int j = 0; j < Math.min(2, l.size()); j++) Ink.text(g, l.get(j), tx + 59, ty + 26 + j * 12, on ? Ink.SOFT : 0x7E7080, 0);
             float a = moved[i] == 0 ? 1 : Mth.clamp((now - moved[i]) / 460F, 0, 1);
             if (on || a < 1) {
                 float gone = on ? (1 - Glow.soft(a)) * 0.5F : a, show = on ? Glow.soft(a) : 1 - a;

@@ -256,8 +256,8 @@ final class City {
         // ---- игрок внутри
         float lift = 0.064F * soft(part(t, 2, 5)) * (1 - soft(part(t, 45, 48)));
         Vec3 at = p.add(0, lift, 0);
-        if (in ? a > 0 && a < n : a < n) q.pieces(pose, buf, at, in ? Float.NaN : q.s.yaw(), Math.max(0, a) / n, in, -99, 0.26F, false, pt);
-        else if (in && a >= n && !near && (t < q.length() || q.self && Film.holds(q))) q.whole(pose, buf, at, Float.NaN, 0, 0, pt);
+        if (in ? a > 0 && a < n : a < n) q.pieces(pose, buf, at, in ? Float.NaN : q.s.yaw(), Math.max(0, a) / n, in, -99, 0.26F, true, pt);
+        else if (in && a >= n && !near && (t < q.length() || q.self && Film.holds(q))) q.whole(pose, t < 40 ? Shards.empty(buf) : buf, at, Float.NaN, 0, 0, pt);
         float base = soft(part(t, 0, 3)) * (1 - soft(part(t, 45, 48)));
         if (base <= 0.001F) return;
         Mesh m = Mesh.get("booth");

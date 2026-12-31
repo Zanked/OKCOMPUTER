@@ -164,7 +164,7 @@ public class ShotsMod {
         wait(1.0, () -> {});
         server("wake", (lv, p) -> { lv.setDayTime(24000); p.stopSleepInBed(false, false); });
         until("wake scene", this::film, 10, () -> {});
-        hold("wake", 0, 12, 22, 32);
+        hold("wake", 0, 6, 12, 18);
         until("wake ended", () -> !film(), 20, () -> {});
         // ---- Незер
         server("nether", (lv, p) -> {
@@ -172,9 +172,10 @@ public class ShotsMod {
             BlockPos q = new BlockPos(8, 64, 8);
             for (int x = -6; x <= 6; x++) for (int z = -6; z <= 6; z++) for (int y = -1; y < 9; y++) n.setBlock(q.offset(x, y, z), (y < 0 ? net.minecraft.world.level.block.Blocks.NETHER_BRICKS : net.minecraft.world.level.block.Blocks.AIR).defaultBlockState(), 2);
             p.teleportTo(n, 8.5, 64, 8.5, 0, 0);
+            prefs(1, 63);
         });
         until("nether scene", () -> film() && mc.level.dimension() == Level.NETHER, 30, () -> LOG.info("SHOTS nether: {}", what()));
-        hold("nether", 34, 50);
+        hold("nether", 22, 34, 50);
         until("nether ended", () -> !film(), 30, () -> {});
         server("home", (lv, p) -> { var w = lv.getServer().overworld(); p.teleportTo(w, o.getX() + 0.5, o.getY(), o.getZ() + 4.6, 180, 0); });
         until("home scene", this::film, 30, () -> {});
@@ -230,7 +231,7 @@ public class ShotsMod {
     private void hold(String name, int... at) {
         for (int t : at) {
             step("hold", () -> { hold = t; held = 0; });
-            until("held", () -> held > 3, 20, () -> shot(name + t));
+            until("held", () -> held > 3, 60, () -> shot(name + t));
         }
         step("free", () -> hold = -1);
     }

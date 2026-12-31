@@ -30,7 +30,7 @@ public final class Album extends Paper {
 
     final Resident who;
     final Bio b;
-    private final AlbumCity city = new AlbumCity(this);
+    private final AlbumCity city;
     private int sub, frame = -1;
     private float spin = 18, spinFrom, spinMouse;
     private boolean sure, saved;
@@ -40,6 +40,7 @@ public final class Album extends Paper {
     public Album(Resident who, Bio b) {
         this.who = who;
         this.b = b;
+        city = new AlbumCity(this);
         sound("page", 0.9F);
     }
 

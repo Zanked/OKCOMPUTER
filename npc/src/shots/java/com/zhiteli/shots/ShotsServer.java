@@ -23,8 +23,8 @@ public class ShotsServer {
             BlockPos o = new BlockPos(8, lv.getMinBuildHeight() + 4, 8);
             if (r == null) {
                 lv.setDayTime(5000);
-                ShotsMod.street(lv, o);
-                r = ShotsMod.put(p, "lina", o.getX() + 0.5, o.getY(), o.getZ() + 2.5, 0, b -> {
+                Street.street(lv, o);
+                r = Street.put(p, "lina", o.getX() + 0.5, o.getY(), o.getZ() + 2.5, 0, b -> {
                     b.name = "Лина";
                     b.job = "Цветочница";
                     Quest q = new Quest();

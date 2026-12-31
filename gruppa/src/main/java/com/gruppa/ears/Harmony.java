@@ -151,6 +151,10 @@ final class Harmony {
         for (int c : used) if (out.size() < 8) out.add(c);
         for (int i = 0; i < 8 && out.size() < 8; i++) {
             int c = k.chordPitch(i) + k.chordQ(i) * 12;
+            if (out.stream().noneMatch(q -> q % 12 == c % 12)) out.add(c);
+        }
+        for (int i = 0; i < 8 && out.size() < 8; i++) {
+            int c = k.chordPitch(i) + k.chordQ(i) * 12;
             if (!out.contains(c)) out.add(c);
         }
         for (int i = 0; i < 24 && out.size() < 8; i++) if (!out.contains(i)) out.add(i);

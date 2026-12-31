@@ -107,7 +107,7 @@ final class DrumHints {
         Font f = mc.font;
         int cell = 20, count = Loop.countdown(amp);
         String n = count > 0 ? Component.translatable("loop.gruppa.count", count).getString() : Loop.recording() ? Component.translatable("loop.gruppa.rec").getString()
-            : Component.translatable("loop.gruppa." + Loop.name()).getString() + (Show.step(amp) > 0 ? "" : "  " + Groove.tempo);
+            : Component.translatable("loop.gruppa." + Loop.name()).getString() + (Show.step(amp) > 0 ? "" : " · " + Component.translatable("mode.gruppa.tempo", Groove.tempo).getString().toLowerCase(java.util.Locale.ROOT));
         int w = cell * 8 + 8 + f.width(n), x = (mc.getWindow().getGuiScaledWidth() - w) / 2, at = Loop.on ? (int) Math.floorMod((long) Math.floor(Loop.place(amp)), Loop.STEPS) : -1, bar = at < 0 ? 0 : at / 16 * 16;
         g.fill(x - 4, y - 2, x + w + 4, y + 19, Loop.recording() ? 0xC0601820 : BG);
         for (int i = 0; i < 8; i++) {

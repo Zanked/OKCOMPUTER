@@ -41,7 +41,7 @@ final class Baked {
         x.sub(new org.joml.Vector3f(y).mul(x.dot(y))).normalize();
         axes(pose, new Matrix3f(x, y, new org.joml.Vector3f(x).cross(y)));
         pose.scale(scale, scale, scale);
-        pose.translate(0, -2.6F / 16, 0);
+        pose.translate(0, -2.2F / 16, 0);
         draw("mic", pose, buf, light);
     }
 

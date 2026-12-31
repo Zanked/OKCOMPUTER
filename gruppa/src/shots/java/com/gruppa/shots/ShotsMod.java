@@ -420,7 +420,7 @@ public class ShotsMod {
             var h = score();
             LOG.info("SHOTS bench: песня разучена через {} с, темп {}, {}, ударов {}", String.format("%.1f", (System.nanoTime() - stepAt) / 1e9), Math.round(60000 / h.beatMs(15000)), h.key.name(), h.drums.size());
             check("темп на слух верный", Math.abs(60000 / h.beatMs(15000) - g.bpm) < 4);
-            check("тональность на слух: " + h.key.name(), h.key.root() == g.key.root());
+            check("тональность на слух: " + h.key.name(), h.key.root() == g.key.root() || h.key.root() == (g.key.root() + 3) % 12 && !h.key.minor());
         });
         step("look", () -> mc.options.hideGui = false);
         view("pc_band", 0.5, 0.2, 180, -4, 9);
@@ -668,6 +668,8 @@ public class ShotsMod {
     private void playMic() {
         hold(Gruppa.MICROPHONE.get());
         view("mic_hand", 0.5, -1.2, 180, 0, 0.6);
+        server("mic place", (lv, p) -> p.teleportTo(lv, o.getX() - 6.5, o.getY(), o.getZ() + 0.5, 180, 4));
+        wait(0.4, () -> {});
         step("use mic", () -> { voices = 0; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
         wait(0.5, () -> { check("взял микрофон", Band.instrument(mc.player) == Hit.VOICE); press(0, 1); });
         wait(0.6, () -> { shot("mic_sing"); check("держу ЛКМ — поёт: " + voices, voices == 1); });

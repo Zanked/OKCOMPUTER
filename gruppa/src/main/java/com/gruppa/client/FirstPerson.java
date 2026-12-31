@@ -79,10 +79,10 @@ final class FirstPerson {
     private static void mic(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
         float up = s.mic, shake = s.shout ? s.mouth * 0.006F * Mth.sin(now * 0.05F) : 0;
-        Vector3f hand = new Vector3f(0.46F, -0.52F, -0.74F).lerp(new Vector3f(0.20F, -0.44F, -0.62F), up).add(shake, Mth.sin(now / 900F) * 0.004F + shake, 0);
+        Vector3f hand = new Vector3f(0.46F, -0.52F, -0.74F).lerp(new Vector3f(0.25F, -0.45F, -0.66F), up).add(shake, Mth.sin(now / 900F) * 0.004F + shake, 0);
         pose.pushPose();
         pose.translate(hand.x, hand.y + 0.02F, hand.z);
-        Baked.mic(pose, buf, light, new Vector3f(-0.10F, 0.92F, 0.10F).lerp(new Vector3f(-0.30F, 0.62F, 0.46F), up).normalize(), 0.62F);
+        Baked.mic(pose, buf, light, new Vector3f(-0.10F, 0.92F, 0.10F).lerp(new Vector3f(-0.34F, 0.80F, 0.28F), up).normalize(), 0.62F);
         pose.popPose();
         arm(p, false, hand, new Vector3f(0.42F, -0.80F, 0.44F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
     }

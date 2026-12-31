@@ -82,18 +82,18 @@ final class Poses {
         m.head.zRot = 0;
         m.head.xRot = Mth.lerp(up, m.head.xRot, Mth.clamp(m.head.xRot, -0.35F, 0.35F)) + nod * (0.20F - 0.10F * up) - (s.shout ? -0.16F : 0.14F) * open;
         float near = Mth.clamp(m.head.yRot - m.body.yRot, -0.7F, 0.7F);
-        Vector3f mouth = new Vector3f(0, -1.6F, -4.2F).rotateX(m.head.xRot).rotateY(near), hand = new Vector3f(-1.4F, 2.6F, -9.4F).rotateY(near * 0.8F);
-        hand.lerp(new Vector3f(-4.6F, 8.6F, -7.0F), 1 - up);
+        Vector3f mouth = new Vector3f(0, -1.6F, -4.2F).rotateX(m.head.xRot).rotateY(near), hand = new Vector3f(-2.7F, 5.0F + m.head.xRot * 2, -8.2F).rotateY(near * 0.6F);
+        hand.lerp(new Vector3f(-4.8F, 9.6F, -5.4F), 1 - up);
         aim(m.rightArm, -5, hand);
         m.rightArm.x = -5;
         m.leftArm.x = 5;
         m.rightArm.y = m.leftArm.y = 2;
         m.rightArm.z = m.leftArm.z = 0;
-        float len = 9.4F / Mth.sqrt((hand.x + 5) * (hand.x + 5) + (hand.y - 2) * (hand.y - 2) + hand.z * hand.z);
+        float len = 9.0F / Mth.sqrt((hand.x + 5) * (hand.x + 5) + (hand.y - 2) * (hand.y - 2) + hand.z * hand.z);
         MIC.set(-5 + (hand.x + 5) * len, 2 + (hand.y - 2) * len, hand.z * len);
         MIC_UP.set(mouth).sub(MIC).normalize().lerp(new Vector3f(0.15F, -0.9F, -0.4F), 1 - up).normalize();
         float high = s.shout ? open * 0.5F : open * beat;
-        arm(m.leftArm, 1, -0.32F - 0.22F * beat * (0.5F + 0.5F * sway) - 1.9F * high * high, 0.15F * sway, -0.16F - 0.35F * high);
+        arm(m.leftArm, 1, -0.32F - 0.22F * beat * (0.5F + 0.5F * sway) - 1.9F * high * high, 0.15F * sway, Mth.lerp(high, -0.16F, 0.42F));
         if (walk < 0.12F && !m.crouching) {
             m.rightLeg.xRot = -0.06F + nod * 0.10F;
             m.rightLeg.zRot = 0.09F;

@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "zhiteli:item/guitar"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    -90,
+    55
+   ],
+   "translation": [
+    -2,
+    3,
+    -3.5
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    90,
+    -55
+   ],
+   "translation": [
+    -2,
+    3,
+    -3.5
+   ],
+   "scale": [
+    0.95,
+    0.95,
+    0.95
+   ]
+  }
+ }
+}

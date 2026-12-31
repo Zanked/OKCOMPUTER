@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "zhiteli:item/camera"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    4.4,
+    4,
+    1.5
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    0,
+    -180,
+    0
+   ],
+   "translation": [
+    4.4,
+    4,
+    1.5
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ }
+}

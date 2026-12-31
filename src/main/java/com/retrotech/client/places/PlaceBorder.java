@@ -8,6 +8,7 @@ import com.retrotech.RetroTech;
 import com.retrotech.places.Place;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.util.Mth;
@@ -64,7 +65,7 @@ public final class PlaceBorder extends RenderStateShard {
         var buf = mc.renderBuffers().bufferSource();
         int rgb = p.color & 0xFFFFFF;
         float t = Util.getMillis() % 100000 / 1000F;
-        if (p.room) room(buf.getBuffer(TYPE), buf.getBuffer(LINES), m, (float) (p.x - c.x), (float) (p.y - c.y), (float) (p.z - c.z), (float) (p.x2 + 1 - c.x), (float) (p.y2 + 1 - c.y), (float) (p.z2 + 1 - c.z), rgb);
+        if (p.room) room(buf, m, (float) (p.x - c.x), (float) (p.y - c.y), (float) (p.z - c.z), (float) (p.x2 + 1 - c.x), (float) (p.y2 + 1 - c.y), (float) (p.z2 + 1 - c.z), rgb);
         else {
             double feet = mc.player.getY(), dy = feet + 0.9 - p.cy(), q = radius * radius - dy * dy;
             if (q > 1) ring(buf.getBuffer(TYPE), m, (float) (p.cx() - c.x), (float) (feet - c.y), (float) (p.cz() - c.z), (float) Math.sqrt(q), rgb, t);
@@ -98,7 +99,7 @@ public final class PlaceBorder extends RenderStateShard {
         vc.addVertex(m, x0, y0 + h, z0).setColor(high);
     }
 
-    private static void room(VertexConsumer vc, VertexConsumer li, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
+    private static void room(MultiBufferSource.BufferSource buf, Matrix4f m, float x0, float y0, float z0, float x1, float y1, float z1, int rgb) {
         float e = 0.02F;
         x0 += e;
         y0 += e;
@@ -108,10 +109,12 @@ public final class PlaceBorder extends RenderStateShard {
         z1 -= e;
         int low = a(rgb, 0.30F), high = a(rgb, 0.05F), line = a(light(rgb, 0.45F), 0.85F);
         float h = y1 - y0;
+        VertexConsumer vc = buf.getBuffer(TYPE);
         quad(vc, m, x0, y0, z0, x1, y0, z0, h, low, high);
         quad(vc, m, x1, y0, z0, x1, y0, z1, h, low, high);
         quad(vc, m, x1, y0, z1, x0, y0, z1, h, low, high);
         quad(vc, m, x0, y0, z1, x0, y0, z0, h, low, high);
+        VertexConsumer li = buf.getBuffer(LINES);                               // только теперь: у обоих видов общий буфер
         float w = 0.035F;
         for (float y : new float[] {y0, y1}) {
             box(li, m, x0, y - w, z0 - w, x1, y + w, z0 + w, line);

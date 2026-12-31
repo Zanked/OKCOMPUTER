@@ -24,6 +24,7 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -74,7 +75,9 @@ public final class RouteTool {
     /** Щелчок по миру: true — съеден. */
     static void click(boolean use) {
         Minecraft mc = Minecraft.getInstance();
-        if (!(mc.hitResult instanceof BlockHitResult h) || h.getType() != HitResult.Type.BLOCK) return;
+        Vec3 eye = mc.player.getEyePosition(), far = eye.add(mc.player.getViewVector(1).scale(40));      // точку можно поставить и на той стороне улицы
+        BlockHitResult h = mc.level.clip(new ClipContext(eye, far, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+        if (h.getType() != HitResult.Type.BLOCK) return;
         if (one != null) {
             if (!use) return;
             Consumer<BlockPos> c = one;
@@ -194,23 +197,31 @@ public final class RouteTool {
         if (any) BufferUploader.drawWithShader(b.buildOrThrow());
         RenderSystem.enableCull();
         var buf = mc.renderBuffers().bufferSource();
-        for (int i = 0; i < l.size(); i++) {
-            Route.Point p = l.get(i);
-            pose.pushPose();
-            pose.translate(p.x, p.y + 0.62, p.z);
-            pose.mulPose(cam.rotation());
-            pose.scale(0.022F, -0.022F, 0.022F);
-            String s = String.valueOf(i + 1);
-            mc.font.drawInBatch(Ink.title(s), -Ink.wide(s) / 2F, -4, 0xFF000000 | Ink.INK, false, pose.last().pose(), buf, Font.DisplayMode.SEE_THROUGH, 0xF2FFF8E8, LightTexture.FULL_BRIGHT);
-            if (p.wait > 0) {
-                String t = Paper.tr("anim.zhiteli." + p.anim) + " · " + p.wait + Paper.tr("unit.zhiteli.sec");
-                pose.scale(0.62F, 0.62F, 0.62F);
-                mc.font.drawInBatch(Ink.text(t), -Ink.width(t) / 2F, 12, 0xFF000000 | Ink.INK, false, pose.last().pose(), buf, Font.DisplayMode.SEE_THROUGH, 0xD8FFF8E8, LightTexture.FULL_BRIGHT);
+        for (int pass = 0; pass < 2; pass++) {                               // сначала все бумажки, потом буквы на них
+            for (int i = 0; i < l.size(); i++) {
+                Route.Point p = l.get(i);
+                pose.pushPose();
+                pose.translate(p.x, p.y + 0.66, p.z);
+                pose.mulPose(cam.rotation());
+                float far = (float) Math.max(1, Math.sqrt(p.at().distanceToSqr(c)) / 9);
+                pose.scale(0.026F * far, -0.026F * far, 0.026F * far);
+                String s = String.valueOf(i + 1);
+                label(pose, buf, Ink.title(s), Ink.wide(s), -4, pass, Ink.RED);
+                if (p.wait > 0) {
+                    String t = Paper.tr("anim.zhiteli." + p.anim) + " · " + p.wait + " " + Paper.tr("unit.zhiteli.sec");
+                    pose.scale(0.62F, 0.62F, 0.62F);
+                    label(pose, buf, Ink.text(t), Ink.width(t), 11, pass, Ink.INK);
+                }
+                pose.popPose();
             }
-            pose.popPose();
+            buf.endBatch();
         }
-        buf.endBatch();
         pose.popPose();
+    }
+
+    private static void label(PoseStack pose, net.minecraft.client.renderer.MultiBufferSource buf, net.minecraft.network.chat.Component t, int w, int y, int pass, int color) {
+        if (pass == 0) Minecraft.getInstance().font.drawInBatch(t, -w / 2F, y, 0x01FFF8E8, false, pose.last().pose(), buf, Font.DisplayMode.SEE_THROUGH, 0xF2FFF8E8, LightTexture.FULL_BRIGHT);
+        else Minecraft.getInstance().font.drawInBatch(t, -w / 2F, y, 0xFF000000 | color, false, pose.last().pose(), buf, Font.DisplayMode.SEE_THROUGH, 0, LightTexture.FULL_BRIGHT);
     }
 
     private static void quad(BufferBuilder b, Matrix4f m, Vec3 p, Vec3 q, Vec3 n, int c) {

@@ -344,11 +344,31 @@ public class ShotsMod {
                     });
                 }
                 for (int x = -6; x < 7; x++) lv.setBlock(o.offset(x, 0, 7), Blocks.SMOOTH_STONE.defaultBlockState(), 2);
-                at(lv, p, 0.1, 2.5, 14.2, 0.1, 1.55, 8);
+                at(lv, p, 0.1, 2.3, 13.4, 0.1, 1.75, 8);
             });
             int q = part;
             wait(2.2, () -> shot("moves" + q + "a"));
             wait(1.1, () -> shot("moves" + q + "b"));
+        }
+        String[] use = {"stand", "stand", "guitar", "drink", "hold", "read", "stand", "stand", "stand", "stand", "eat", "stand", "hammer", "photo", "sweep", "write"};
+        String[] prop = {"broom", "umbrella", "guitar", "cup", "tray", "newspaper", "umbrella", "bouquet", "cup", "balloon", "baguette", "suitcase", "wrench", "camera", "broom", "newspaper"};
+        for (int part = 0; part < 2; part++) {
+            int from = part * 8;
+            server("props", (lv, p) -> {
+                clear(lv);
+                for (int i = 0; i < 8; i++) {
+                    int k = from + i;
+                    put(p, Parts.PRESETS.get(k).id(), o.getX() - 4.4 + i * 1.3, o.getY(), o.getZ() + 9.5, k % 3 == 1 ? 25 : 0, b -> {
+                        b.showName = false;
+                        b.watch = false;
+                        b.main = new ItemStack(Zhiteli.PROPS.get(Zhiteli.PROP_NAMES.indexOf(prop[k])).get());
+                        b.idle.add(Act.of(Act.Kind.ANIM, use[k], 60));
+                    });
+                }
+                at(lv, p, 0.1, 1.62, 13.6, 0.1, 1.2, 9);
+            });
+            int q = part;
+            wait(2.2, () -> shot("props" + q));
         }
         server("clean", (lv, p) -> { for (int x = -6; x < 7; x++) lv.setBlock(o.offset(x, 0, 7), Blocks.AIR.defaultBlockState(), 2); });
         // толпа

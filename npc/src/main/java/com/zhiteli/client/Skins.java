@@ -62,10 +62,10 @@ public final class Skins {
 
     /** Картинка жителя: лицо, моргание, дальняя. */
     public static ResourceLocation of(Resident e, boolean far) {
-        int f = e.face(), t = e.tickCount + e.getId() * 13;
+        int f = e.face(), t = Math.floorMod(e.tickCount + e.getId() * 13, 100000);
         if (far) f = FAR;
         else if (e.anim() == com.zhiteli.entity.Anim.SLEEP || e.anim() == com.zhiteli.entity.Anim.DOZE) f = SLEEP;
-        else if (e.flag(Resident.BLINK) && f != 1 && (t % 83 < 3 || t % 271 < 3)) f = SLEEP;
+        else if (!e.show.doll && e.flag(Resident.BLINK) && f != 1 && (t % 83 < 3 || t % 271 < 3)) f = SLEEP;
         return get(e.look(), f);
     }
 

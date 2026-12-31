@@ -334,7 +334,7 @@
  "quest.zhiteli.always": "Any number of times",
  "quest.zhiteli.prize": "Reward",
  "quest.zhiteli.money": "$%s",
- "quest.zhiteli.xp": "xp %s",
+ "quest.zhiteli.xp": "%s XP",
  "quest.zhiteli.item": "Reward item",
  "quest.zhiteli.after": "What happens after",
  "quest.zhiteli.link": "Add to the talk",

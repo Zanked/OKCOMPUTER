@@ -353,7 +353,7 @@ public abstract class Paper extends Screen {
     public boolean btn(GuiGraphics g, String s, int x, int y, int w, int h, boolean on) {
         boolean o = over(x, y, w, h);
         Ink.pic(g, on ? "btn_on" : o ? "btn_hot" : "btn", x, y, w, h);
-        Ink.text(g, Ink.fit(s, w - 6), x + w / 2F, y + h / 2F - 4, on || !o ? Ink.INK : Ink.RED, 1);
+        Ink.text(g, Ink.fit(s, w - 4), x + w / 2F, y + h / 2F - 4, on || !o ? Ink.INK : Ink.RED, 1);
         if (!tap(x, y, w, h)) return false;
         sound("pen", 1.1F);
         return true;

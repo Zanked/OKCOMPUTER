@@ -93,7 +93,7 @@ public final class Cam {
             float fov, orbit = 0;
             switch (i < 2 ? kind : Line.Cam.CLOSE) {
                 case SHOULDER -> {
-                    pos = e.subtract(d.scale(0.95)).add(s.scale(0.72)).add(0, 0.14, 0);
+                    pos = e.subtract(d.scale(1.05)).add(s.scale(0.86)).add(0, 0.14, 0);
                     look = h.add(0, -0.40, 0).add(s.scale(-0.10));
                     fov = 46;
                 }
@@ -119,8 +119,8 @@ public final class Cam {
                     orbit = i % 2 == 0 ? 3.2F : -3.2F;
                 }
                 default -> {
-                    pos = h.add(f.scale(1.42 * z)).add(s.scale(0.42 * z)).add(0, 0.04, 0);
-                    look = h.add(0, -0.17 * z, 0);
+                    pos = h.add(f.scale(1.66 * z)).add(s.scale(0.50 * z)).add(0, 0.02, 0);
+                    look = h.add(0, -0.14 * z, 0);
                     fov = 44;
                 }
             }

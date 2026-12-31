@@ -255,7 +255,7 @@ public final class Album extends Paper {
             }
             int yy = y + 154;
             Ink.text(g, tr("face.zhiteli.brow"), x, yy, Ink.INK, 0);
-            for (int i = 0; i < Parts.BROWS.size(); i++) if (btn(g, tr("brow.zhiteli." + Parts.BROWS.get(i)), x + 46 + i * 50, yy - 5, 48, 16, b.look.brow.equals(Parts.BROWS.get(i)))) b.look.brow = Parts.BROWS.get(i);
+            for (int i = 0; i < Parts.BROWS.size(); i++) if (btn(g, tr("brow.zhiteli." + Parts.BROWS.get(i)), x + 40 + i * 51, yy - 5, 50, 16, b.look.brow.equals(Parts.BROWS.get(i)))) b.look.brow = Parts.BROWS.get(i);
             Ink.text(g, tr("face.zhiteli.iris"), x, yy + 24, Ink.INK, 0);
             paint(Look.IRIS, paints(g, x + 54, yy + 20, Parts.EYE_COLORS, b.look.c[Look.IRIS], 14));
             Ink.text(g, tr("face.zhiteli.skin"), x, yy + 47, Ink.INK, 0);

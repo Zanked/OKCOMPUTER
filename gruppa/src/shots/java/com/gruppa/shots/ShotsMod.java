@@ -164,7 +164,7 @@ public class ShotsMod {
                 if (a.playing()) press(lv, p, AmpBlock.LAMP);
                 for (int k = 0; k < 40 && a.choice() != n; k++) press(lv, p, AmpBlock.SONG);
                 press(lv, p, AmpBlock.LAMP);
-                shift(a, 9000);
+                shift(a, n == 1 ? 15000 : 9000);
             });
             wait(0.5, () -> { guitar = bass = drums = 0; });
             wait(3, () -> check("песня " + com.gruppa.music.Songs.get(n).id + ": гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar > 0 && bass > 0 && drums > 0));
@@ -193,7 +193,7 @@ public class ShotsMod {
         // Shift + колесо по ручке
         view("wheel", -2.62, -7.3, 180, 0, 0.8, 1);
         step("aim", () -> { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, knob(amp, Direction.SOUTH, AmpBlock.SONG).getLocation()); mc.options.keyShift.setDown(true); });
-        wait(0.6, () -> { before = ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice(); invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, 1.0); });
+        wait(0.6, () -> { before = ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice(); LOG.info("SHOTS wheel: shift {}, слот {}, под прицелом {}", mc.player.isShiftKeyDown(), mc.player.getInventory().selected, mc.hitResult.getLocation()); invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, 1.0); LOG.info("SHOTS wheel: слот стал {}", mc.player.getInventory().selected); });
         wait(0.6, () -> {
             check("Shift и колесо крутят ручку", ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice() == before - 1);
             mc.options.keyShift.setDown(false);

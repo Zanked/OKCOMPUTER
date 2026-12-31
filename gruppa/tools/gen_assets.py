@@ -278,9 +278,9 @@ EN = {
 RU.update({"song.gruppa." + k: v for k, v in {'neighbour': 'Сосед сверху', 'clay': 'Пластилин', 'seconds': 'Сорок секунд', 'curfew': 'Комендантский час', 'stairs': 'Лестничная клетка', 'circuit': 'Короткое замыкание', 'asphalt': 'Мокрый асфальт', 'elevator': 'Ржавый лифт', 'roof': 'Каникулы на крыше', 'train': 'Последняя электричка', 'skate': 'Скейт до ларька'}.items()})
 EN.update({"song.gruppa." + k: v for k, v in {'neighbour': 'Upstairs Neighbour', 'clay': 'Plasticine', 'seconds': 'Forty Seconds', 'curfew': 'Past Curfew', 'stairs': 'Stairwell', 'circuit': 'Short Circuit', 'asphalt': 'Wet Asphalt', 'elevator': 'Rusty Elevator', 'roof': 'Rooftop Holidays', 'train': 'Last Local Train', 'skate': 'Skate to the Corner Shop'}.items()})
 for k, v in {'yard': 'рок', 'evening': 'баллада', 'home': 'панк', 'funk': 'фанк', 'blues': 'блюз', 'snow': 'поп-рок', 'neighbour': 'фанк-рок', 'clay': 'альт-рок', 'seconds': 'хардкор', 'curfew': 'хардкор', 'stairs': 'пост-хардкор', 'circuit': 'пост-хардкор', 'asphalt': 'гранж', 'elevator': 'трэш-метал', 'roof': 'сёрф', 'train': 'эмо', 'skate': 'ска-панк'}.items():
-    RU["song.gruppa." + k] += ", " + v
+    RU["song.gruppa." + k] += "" if v in RU["song.gruppa." + k].lower() else ", " + v
 for k, v in {'yard': 'rock', 'evening': 'ballad', 'home': 'punk', 'funk': 'funk', 'blues': 'blues', 'snow': 'pop rock', 'neighbour': 'funk rock', 'clay': 'alt rock', 'seconds': 'hardcore', 'curfew': 'hardcore', 'stairs': 'post-hardcore', 'circuit': 'post-hardcore', 'asphalt': 'grunge', 'elevator': 'thrash metal', 'roof': 'surf', 'train': 'emo', 'skate': 'ska punk'}.items():
-    EN["song.gruppa." + k] += ", " + v
+    EN["song.gruppa." + k] += "" if v in EN["song.gruppa." + k].lower() else ", " + v
 assert RU.keys() == EN.keys()
 js(A + "lang/ru_ru.json", RU)
 js(A + "lang/en_us.json", EN)

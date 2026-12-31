@@ -62,7 +62,7 @@ public class ShotsMod {
     private final Deque<Step> steps = new ArrayDeque<>();
     private long stepAt = System.nanoTime(), cpu0, cpuSum;
     private int shots, frames;
-    private boolean measure, failed;
+    private boolean measure, failed, scripted;
     private BlockPos o = BlockPos.ZERO, amp;
     /** Сколько звуков мода прозвучало: всего и по видам. */
     private int guitar, bass, drums, before;
@@ -76,7 +76,25 @@ public class ShotsMod {
             else if (s.startsWith("gruppa:bass")) bass++;
             else if (s.startsWith("gruppa:drums")) drums++;
         });
-        script();
+        Thread t = new Thread(this::watch, "shots-watch");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    /** Кадров нет слишком долго — показать, где стоит игра, и закончить. */
+    private volatile long alive = System.nanoTime();
+    private void watch() {
+        while (true) {
+            try { Thread.sleep(5000); } catch (InterruptedException e) { return; }
+            if (System.nanoTime() - alive < 90e9) continue;
+            Thread.getAllStackTraces().forEach((t, st) -> {
+                if (!t.getName().contains("Render thread") && !t.getName().contains("Server thread") && !t.getName().contains("Sound")) return;
+                StringBuilder b = new StringBuilder("SHOTS FAILED hang: " + t.getName() + " " + t.getState());
+                for (int i = 0; i < Math.min(40, st.length); i++) b.append(" | ").append(st[i]);
+                LOG.error(b.toString());
+            });
+            Runtime.getRuntime().halt(3);
+        }
     }
 
     private void script() {
@@ -486,6 +504,11 @@ public class ShotsMod {
     private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
 
     private void frame(RenderFrameEvent.Post e) {
+        alive = System.nanoTime();
+        if (!scripted) {                                                   // предметы уже есть только после загрузки
+            scripted = true;
+            script();
+        }
         if (measure) {
             cpuSum += cpu() - cpu0;
             frames++;
@@ -495,6 +518,7 @@ public class ShotsMod {
         try {
             if (s.when.getAsBoolean()) {
                 steps.poll();
+                if (!s.name.equals("wait")) LOG.info("SHOTS step {}", s.name);
                 stepAt = System.nanoTime();
                 s.run.run();
             } else if (System.nanoTime() - stepAt > s.max * 1e9) throw new IllegalStateException("не дождались: " + s.name + ", экран " + mc.screen);

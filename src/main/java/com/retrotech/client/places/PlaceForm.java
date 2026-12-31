@@ -165,7 +165,7 @@ public final class PlaceForm {
             int ax = sx + sw * i / names.length, bw = sx + sw * (i + 1) / names.length - ax, k = i;
             if (i == sel) rect(g, ax + 1, y + 3, bw - 2, h - 2, 3, Theme.dark ? 0xFF636366 : Theme.WHITE);
             else if (over(ax, y + 2, bw, h)) rect(g, ax + 1, y + 3, bw - 2, h - 2, 3, Theme.HOVER);
-            textCentered(g, names[i], ax + bw / 2, y + 5, i == sel ? Theme.TEXT : Theme.TEXT2, false, bw - 4);
+            textCentered(g, names[i], ax + bw / 2, y + 5, i == sel ? Theme.TEXT : Theme.TEXT2, false, bw - 2);
             hit(ax, y + 2, bw, h, () -> {
                 if (k == sel) return;
                 host.click(1.3F);
@@ -242,7 +242,7 @@ public final class PlaceForm {
         int most = Math.min(4, p.songs.size()), rest = p.songs.size() - most, h = (mine ? 16 : 0) + most * 12 + (rest > 0 ? 12 : 0) + (mine && p.songs.size() > 1 ? 19 : 0) + (most > 0 ? 5 : mine ? 0 : 16);
         card(g, y, h);
         int y0 = y;
-        if (mine) y = row(g, y, OsAtlas.G_NOTE, 0xFFFA2D48, tr("os.retrotech.places.choose"), p.songs.isEmpty() ? null : String.valueOf(p.songs.size()), true, () -> {
+        if (mine) y = row(g, y, OsAtlas.G_DISC7, 0xFFFA2D48, tr("os.retrotech.places.choose"), p.songs.isEmpty() ? tr("os.retrotech.places.pick_none") : String.valueOf(p.songs.size()), true, () -> {
             host.click(1.3F);
             host.pick(p);
         });

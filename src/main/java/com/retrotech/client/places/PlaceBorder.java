@@ -84,8 +84,8 @@ public final class PlaceBorder extends RenderStateShard {
         for (int i = 1; i <= n; i++) {
             float an = i * Mth.TWO_PI / n, c1 = Mth.cos(an), s1 = Mth.sin(an), w = 0.75F + 0.25F * Mth.sin(i * Mth.TWO_PI / n * 6 - t * 1.6F);
             float x0 = x + c0 * r, z0 = z + s0 * r, x1 = x + c1 * r, z1 = z + s1 * r;
-            quad(vc, m, x0, y - 1.2F, z0, x1, y - 1.2F, z1, 1.25F, a(rgb, 0.10F), a(rgb, 0.42F * w));
-            quad(vc, m, x0, y + 0.05F, z0, x1, y + 0.05F, z1, 2.6F, a(rgb, 0.42F * w), a(rgb, 0));
+            quad(vc, m, x0, y - 1.2F, z0, x1, y - 1.2F, z1, 1.25F, a(rgb, 0.12F), a(rgb, 0.52F * w));
+            quad(vc, m, x0, y + 0.05F, z0, x1, y + 0.05F, z1, 3.2F, a(rgb, 0.52F * w), a(rgb, 0));
             quad(vc, m, x0, y + 0.03F, z0, x1, y + 0.03F, z1, 0.06F, a(bright, 0.95F), a(bright, 0.95F));
             c0 = c1;
             s0 = s1;
@@ -107,7 +107,7 @@ public final class PlaceBorder extends RenderStateShard {
         x1 -= e;
         y1 -= e;
         z1 -= e;
-        int low = a(rgb, 0.30F), high = a(rgb, 0.05F), line = a(light(rgb, 0.45F), 0.85F);
+        int low = a(rgb, 0.17F), high = a(rgb, 0.05F), line = a(light(rgb, 0.45F), 0.85F);
         float h = y1 - y0;
         VertexConsumer vc = buf.getBuffer(TYPE);
         quad(vc, m, x0, y0, z0, x1, y0, z0, h, low, high);

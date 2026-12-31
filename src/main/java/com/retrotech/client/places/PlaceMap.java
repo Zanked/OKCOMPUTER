@@ -77,7 +77,7 @@ public final class PlaceMap {
     private static int color(Level lv, BlockPos.MutableBlockPos p, int x, int z, boolean dark) {
         int land = land(dark);
         if (!lv.hasChunk(x >> 4, z >> 4)) return land;
-        int h = lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, up = lv.hasChunk(x >> 4, z - 1 >> 4) ? lv.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z - 1) - 1 : h;
+        int h = lv.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, up = lv.hasChunk(x >> 4, z - 1 >> 4) ? lv.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z - 1) - 1 : h;
         BlockState s = null;
         MapColor m = MapColor.NONE;
         for (int d = 0; d < 6; d++) {
@@ -140,12 +140,12 @@ public final class PlaceMap {
         for (Place p : ClientPlaces.all()) if (p.dim.equals(dim) && mid == null) {
             int ax = pin(x, w, p.cx(), px, k), ay = pin(y, h, p.cz(), pz, k);
             boolean on = p.on && p.open(mc.level.getDayTime());
-            disc(g, ax - 6, ay - 5, 12, 0x33000000);
-            disc(g, ax - 6, ay - 6, 12, 0xFFFFFFFF);
-            disc(g, ax - 5, ay - 5, 10, on ? p.color : 0xFF8E8E93);
+            disc(g, ax - 8, ay - 7, 16, 0x33000000);
+            disc(g, ax - 8, ay - 8, 16, 0xFFFFFFFF);
+            disc(g, ax - 7, ay - 7, 14, on ? p.color : 0xFF8E8E93);
             glyphCentered(g, OsAtlas.G_NOTE, ax, ay, Theme.WHITE);
             double q = Math.hypot(mx - ax, my - ay);
-            if (q < 8 && q < near) {
+            if (q < 9 && q < near) {
                 near = q;
                 over = p;
             }
@@ -156,7 +156,7 @@ public final class PlaceMap {
     }
 
     /** Значок места за краем карты прижимается к краю. */
-    private static int pin(int at, int len, double v, double mid, float k) { return Mth.clamp((int) Math.round(at + len / 2.0 + (v - mid) * k), at + 8, at + len - 8); }
+    private static int pin(int at, int len, double v, double mid, float k) { return Mth.clamp((int) Math.round(at + len / 2.0 + (v - mid) * k), at + 9, at + len - 9); }
 
     private static void zone(GuiGraphics g, Place p, int x, int y, int w, int h, double px, double pz, float k, boolean own) {
         int c = p.on ? p.color : 0xFF8E8E93, in = Theme.alpha(c, own ? 0x5C : 0x40), line = Theme.alpha(c, own ? 0xFF : 0xB0);

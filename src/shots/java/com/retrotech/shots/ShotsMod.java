@@ -1392,13 +1392,13 @@ public class ShotsMod {
             com.retrotech.client.places.ClientPlaces.pick(p, com.retrotech.client.music.Library.get().tracks.subList(3, 5));
         });
         until("square plays", () -> plays("Площадь"), 40, () -> LOG.info("SHOTS places: {}", heard()));
-        go("look", o.getX() + 0.5, o.getY(), o.getZ() + 22.5, 180, 8);
+        go("look", o.getX() + 20.5, o.getY() + 1, o.getZ() + 24.5, 125, 14);
         for (int i = 0; i < 12; i++) wait(0.1, () -> com.retrotech.client.places.PlaceBorder.show(spot("Площадь")));
         step("border", () -> shot("pl_circle"));
         step("phone", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
         wait(2.0, () -> { quiet(phone(), "unlock"); });
         wait(1.0, () -> quiet(phoneMusic(), "go", field(quiet(phoneMusic(), "page"), "kind").getClass().getEnumConstants()[11], spot("Площадь").id));
-        wait(1.2, () -> { shot("pl_circle_phone"); musicTo(120); });
+        wait(1.2, () -> { shot("pl_circle_phone"); musicTo(150); });
         wait(0.5, () -> {
             shot("pl_circle_phone2");
             int before = spot("Площадь").r;
@@ -1450,7 +1450,7 @@ public class ShotsMod {
         wait(1.5, () -> {});
         sit();
         step("in", () -> key(GLFW.GLFW_KEY_ENTER));
-        wait(1.2, () -> os().openId("music"));
+        wait(1.2, () -> { for (String id : OsScreen.IDS) com.retrotech.client.os.Installed.restore(id); os().openId("music"); });
         wait(1.0, () -> quiet(app("music"), "click", 30, 34 + 5 * 15 + 4));
         wait(2.5, () -> shot("pl_pc"));
         step("open", () -> { Object pn = field(app("music"), "places"); quiet(pn, "show", spot("Площадь").id); });

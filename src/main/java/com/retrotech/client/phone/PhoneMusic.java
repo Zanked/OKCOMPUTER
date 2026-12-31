@@ -205,7 +205,7 @@ final class PhoneMusic implements PhoneApp {
             case ARTISTS -> "os.retrotech.pm.artists";
             case ALBUMS -> "os.retrotech.pm.albums";
             case PLACES -> "os.retrotech.places.title";
-            case PLACE, PICK -> "os.retrotech.places.choose";
+            case PLACE, PICK -> "os.retrotech.places.pick";
             case PEOPLE -> "os.retrotech.places.people";
             default -> "os.retrotech.pm.songs";
         });

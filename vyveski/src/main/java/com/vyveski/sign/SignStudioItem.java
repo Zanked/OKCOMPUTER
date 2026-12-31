@@ -72,12 +72,20 @@ public class SignStudioItem extends Item {
         return "";
     }
 
+    /** Во вкладке у каждой готовой вывески своё имя. */
+    @Override
+    public Component getName(ItemStack stack) {
+        Design d = design(stack);
+        String name = caption(d);
+        if (!name.isEmpty()) return Component.translatable("item.vyveski.sign_studio.named", name);
+        for (Design.Layer l : d.layers()) if (l instanceof Design.Icon i) return Component.translatable("gui.vyveski.studio.icon." + i.icon());
+        return super.getName(stack);
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext ctx, List<Component> tooltip, TooltipFlag flag) {
         Design d = design(stack);
-        String name = caption(d);
-        tooltip.add(Component.literal(name.isEmpty() ? "" : "«" + name + "» · ").withStyle(ChatFormatting.GOLD)
-                .append(Component.translatable("gui.vyveski.studio.blocks", d.w(), d.h()).withStyle(ChatFormatting.GRAY)));
+        tooltip.add(Component.translatable("gui.vyveski.studio.blocks", d.w(), d.h()).withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("item.vyveski.sign_studio.desc").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("item.vyveski.sign_studio.use").withStyle(ChatFormatting.DARK_GRAY));
     }

@@ -6,7 +6,8 @@ import com.vyveski.studio.Design.*;
 /** Рисует дизайн на холст: мягкий свет сверху-слева, кант темнее в тон, тень под буквами. */
 public final class Painter {
     public static final int[] RAINBOW = {0xE8505B, 0xF2924A, 0xF4CB52, 0x7FBF5F, 0x4FB3B0, 0x5A8FD8, 0x9A72C8};
-    private static final int GOLD = 0xE9B44C, BULB = 0xFFE9B0;
+    public static final int GOLD = 0xE9B44C;
+    private static final int BULB = 0xFFE9B0;
 
     public static Canvas paint(Design d) {
         return paint(d, true);

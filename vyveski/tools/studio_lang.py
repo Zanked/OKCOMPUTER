@@ -2,6 +2,7 @@
 G = "gui.vyveski.studio."
 LANG = {"itemGroup.vyveski.studio": ("Sign Studio", "Мастерская вывесок"), "block.vyveski.sign_panel": ("Sign", "Вывеска"),
         "item.vyveski.sign_studio": ("Sign Studio", "Мастерская вывесок"),
+        "item.vyveski.sign_studio.named": ("Sign “%s”", "Вывеска «%s»"),
         "item.vyveski.sign_studio.desc": ("Hang a ready-made sign or design your own", "Повесь готовую вывеску или сделай свою"),
         "item.vyveski.sign_studio.use": ("Right-click a wall: hang · Shift+right-click or air: design · on a sign: edit it", "ПКМ по стене — повесить · Shift+ПКМ или в воздух — редактор · по вывеске — изменить")}
 def add(d, prefix=""): LANG.update({G + prefix + k: v for k, v in d.items()})
@@ -19,14 +20,14 @@ add({"title": ("Sign Studio", "Мастерская вывесок"), "ready": (
      "glow": ("Glows", "Светится"), "drop": ("Tip: drop a PNG onto the game window", "Можно перетащить PNG в окно игры")})
 add({"board": ("Board", "Фон"), "edge": ("Frame", "Рамка"), "text": ("Letters", "Буквы"), "outline": ("Outline", "Обводка")}, "color.")
 add({"board": ("Board", "Подложка"), "pixels": ("Drawing", "Рисунок")}, "layer.")
-add({"board": ("+ Board", "+ Фон"), "text": ("+ Text", "+ Текст"), "icon": ("+ Icon", "+ Значок"), "pixels": ("+ Draw", "+ Рисун.")}, "add.")
+add({"board": ("+ Board", "+ Фон"), "text": ("+ Text", "+ Текст"), "icon": ("+ Icon", "+Значок"), "pixels": ("+ Draw", "+Рисунок")}, "add.")
 add({"brush": ("Brush", "Кисть"), "eraser": ("Eraser", "Ластик"), "fill": ("Fill", "Заливка"), "pick": ("Pick", "Пипетка")}, "tool.")
 add({"rect": ("Square", "Прямая"), "round": ("Rounded", "Мягкая"), "oval": ("Oval", "Овал"), "plaque": ("Plaque", "Табличка"), "arch": ("Arch", "Арка"), "ribbon": ("Ribbon", "Лента")}, "shape.")
 add({"paint": ("Paint", "Краска"), "wood": ("Wood", "Дерево"), "metal": ("Metal", "Металл"), "gold": ("Gold", "Золото")}, "material.")
 add({"none": ("None", "Нет"), "thin": ("Thin", "Тонкая"), "wide": ("Wide", "Широкая"), "gold": ("Gold", "Золото"), "bulbs": ("Bulbs", "Лампочки")}, "edge.")
 add({"paint": ("Painted", "Краска"), "raised": ("Raised", "Объёмные"), "gold": ("Gold", "Золото"), "neon": ("Neon", "Неон"), "lit": ("Lit", "Светятся")}, "look.")
-add({"cafe": ("Café emblem", "Эмбл. кафе"), "bakery": ("Bakery emblem", "Эмбл. пекарни"), "books": ("Books emblem", "Эмбл. книг"), "florist": ("Florist emblem", "Эмбл. цветов"),
-     "fishmarket": ("Fish emblem", "Эмбл. рыбы"), "pharmacy": ("Pharmacy emblem", "Эмбл. аптеки"), "barber": ("Barber emblem", "Эмбл. барбера"), "music": ("Music emblem", "Эмбл. музыки"),
+add({"cafe": ("Café emblem", "Эмблема кафе"), "bakery": ("Bakery emblem", "Эмблема пекарни"), "books": ("Books emblem", "Эмблема книг"), "florist": ("Florist emblem", "Эмблема цветов"),
+     "fishmarket": ("Fish emblem", "Эмблема рыбы"), "pharmacy": ("Pharmacy emblem", "Эмблема аптеки"), "barber": ("Barber emblem", "Эмблема барбера"), "music": ("Music emblem", "Эмблема музыки"),
      "cup": ("Cup", "Чашка"), "bread": ("Bread", "Хлеб"), "burger": ("Burger", "Бургер"), "pizza": ("Pizza", "Пицца"), "icecream": ("Ice cream", "Мороженое"), "beer": ("Mug", "Кружка"), "fish": ("Fish", "Рыба"),
      "tulips": ("Tulips", "Тюльпаны"), "book": ("Book", "Книга"), "mortar": ("Mortar", "Ступка"), "key": ("Key", "Ключ"), "scissors": ("Scissors", "Ножницы"), "violin": ("Violin", "Скрипка"),
      "film": ("Clapper", "Хлопушка"), "dress": ("Dress", "Платье"), "apple": ("Apple", "Яблоко"), "lantern": ("Lantern", "Фонарь")}, "icon.")

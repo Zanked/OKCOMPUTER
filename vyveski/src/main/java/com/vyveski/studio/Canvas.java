@@ -72,7 +72,7 @@ public final class Canvas {
     }
 
     private static int off(int rgb) {
-        return mul(mix(rgb, 0x8F867C, 0.42), 0.74);
+        return mul(mix(rgb, 0xBDB3A6, 0.20), 0.91);                                // днём — цветное и молочное стекло, а не серость
     }
 
     /** Наибольшая толщина под маской: слой ложится сверху целиком. */

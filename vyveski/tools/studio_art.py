@@ -210,7 +210,7 @@ def scissors(a):
 def violin(a):
     a.line([(16, 2.4), (16, 13)], 2.8, "choco", "can", tone=.6); a.poly([(13.6, .4), (18.4, .4), (18.8, 4), (13.2, 4)], "walnut", tone=.6)
     a.oval(8.8, 9, 23.2, 19.4, "crust", tone=-.2); a.oval(6.4, 17, 25.6, 31.4, "crust", tone=.1); a.poly([(11, 13.6), (21, 13.6), (20.4, 24), (11.6, 24)], "crust", "slab", tone=.1, cast=0)
-    a.rect(14, 8.6, 18, 20.4, .4, "choco", "can", tone=0, cast=1); a.rect(13.2, 26, 18.8, 29, .8, "choco", tone=0); a.rect(11.8, 22.4, 20.2, 24.2, .3, "cream", tone=.4)
+    a.rect(14, 8.6, 18, 20.4, .4, "choco", "can", tone=0, cast=1); a.rect(13.2, 26, 18.8, 29, .8, "choco", tone=0); a.rect(12.4, 22.6, 19.6, 24, .3, "choco", tone=.8)
     for x in (10.8, 21.2): a.line([(x, 19), (x + (.8 if x < 16 else -.8), 24)], 1, "choco", tone=-2.4, cast=0)
 def clapper(a):
     a.rect(3, 12.6, 29, 29.6, 1, "slate", tone=-.2); a.poly([(2.6, 8), (28.4, 2.4), (29.4, 6.6), (3.6, 12.4)], "slate", tone=.3); clip = a.on.copy()
@@ -237,7 +237,7 @@ def e_cafe(a):
     wreath(a, 16, 13, 13, 11.2, "forest", 125, 262, 17); wreath(a, 16, 13, 13, 11.2, "forest", 278, 415, 17)
     for g in (150, 185, 220, 250, 290, 320, 355, 390):
         t = math.radians(g); x, y = round(16 + 12.4 * math.cos(t)), round(13 + 10.8 * math.sin(t)); a.dot(x, y, "tomato", 5); a.dot(x + 1, y, "tomato", 3); a.dot(x, y + 1, "rust", 2.4)
-    a.at(.7, 5.2, 2.6); steam(a); cup(a, band="navy"); ribbon(a, 22.4, "walnut", "ochre", seed=3)
+    a.at(.66, 5.8, 2.8); steam(a); cup(a, band="navy"); ribbon(a, 22.4, "walnut", "ochre", seed=3)
 def e_books(a):
     a.at(); a.oval(2, .4, 30, 25.4, "forest", tone=-1.4); a.ring(2, .4, 30, 25.4, 2.2, "ochre", tone=-.4, cast=0)
     a.at(.7, 4.8, 3); book(a); ribbon(a, 22.4, "wine", "ochre", seed=7)
@@ -261,10 +261,10 @@ def e_barber(a):
     p = np.pad(m, 2); inner = m & p[4:, 2:-2] & p[:-4, 2:-2] & p[2:-2, 4:] & p[2:-2, :-4]; edge = m & ~inner
     Y, X = np.mgrid[0:32, 0:32]; c = (X + Y) // 3 % 4                      # косые полосы, как на столбике у входа
     a.ramp[edge & (c == 0)] = "tomato"; a.ramp[edge & (c == 2)] = "navy"; a.ix[edge & (c % 2 == 0)] -= .6
-    a.at(.7, 4.8, 1.8); scissors(a); ribbon(a, 22.4, "slate", "cream", seed=8)
+    a.at(.62, 6.1, 2.4); scissors(a); ribbon(a, 22.4, "slate", "cream", seed=8)
 def e_music(a):
     a.at(); a.oval(2.4, .6, 29.6, 25.4, "forest", tone=-1.8); a.ring(2.4, .6, 29.6, 25.4, 2.2, "ochre", tone=-.4, cast=0)
-    a.at(.78, 3.5, .2); violin(a); ribbon(a, 22.4, "wine", "ochre", seed=11)
+    a.at(.68, 5.1, 1.2); violin(a); ribbon(a, 22.4, "wine", "ochre", seed=11)
 
 ICONS = {"cafe": e_cafe, "bakery": e_bakery, "books": e_books, "florist": e_flowers, "fishmarket": e_fish, "pharmacy": e_pharmacy, "barber": e_barber, "music": e_music,
          "cup": lambda a: (steam(a), cup(a)), "bread": loaf, "burger": burger, "pizza": pizza, "icecream": cone, "beer": mug, "fish": fish, "tulips": tulips,

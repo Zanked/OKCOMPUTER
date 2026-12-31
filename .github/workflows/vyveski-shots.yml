@@ -57,6 +57,10 @@ jobs:
             n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
             echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
           done
+      - name: Print the jar
+        run: |
+          f=$(ls build/libs/vyveski-*.jar | head -1)
+          echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1)"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
       - name: Verdict
         run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
 

@@ -92,9 +92,9 @@ public class StudioScreen extends Screen {
         H = Math.min(height - 6, 256);
         left = (width - W) / 2;
         top = (height - H) / 2;
-        px = left + 106;
+        px = left + 118;
         py = top + 24;
-        pw = W - 114;
+        pw = W - 126;
         ph = H - 154;
         textBox = box(Design.MAX_TEXT);
         textBox.setFilter(s -> s.chars().allMatch(c -> SignFonts.has((char) c)));
@@ -188,7 +188,10 @@ public class StudioScreen extends Screen {
         if (textBox == null) return;
         syncing = true;
         String t = layer() instanceof Text x ? x.text() : "";
-        if (!textBox.getValue().equals(t)) textBox.setValue(t);
+        if (!textBox.getValue().equals(t)) {
+            textBox.setWidth(Math.min(150, pw) - 9);                                // сначала ширина: по ней поле решает, что прокрутить
+            textBox.setValue(t);
+        }
         String hex = String.format("%06X", current());
         if (!hexBox.getValue().equalsIgnoreCase(hex)) hexBox.setValue(hex);
         syncing = false;
@@ -277,7 +280,7 @@ public class StudioScreen extends Screen {
     private int current() {
         return switch (layer()) {
             case Board b -> second ? b.edgeColor() : b.color();
-            case Text t -> second && t.outline() >= 0 ? t.outline() : t.color();
+            case Text t -> second && t.outline() >= 0 ? t.outline() : t.look() == Look.GOLD ? Painter.GOLD : t.color();
             case null, default -> color;
         };
     }
@@ -490,7 +493,7 @@ public class StudioScreen extends Screen {
     }
 
     private void layers(GuiGraphics g) {
-        int x = left + 8, w = 92, y = top + 24, rows = Math.max(3, (H - 24 - 80) / 14), n = d.layers().size();
+        int x = left + 8, w = 104, y = top + 24, rows = Math.max(3, (H - 24 - 80) / 14), n = d.layers().size();
         card(g, x, y, w, rows * 14 + 4, 0xFFF3E8D8, LINE);
         scroll = Math.max(0, Math.min(scroll, n - rows));
         hot(x, y, w, rows * 14 + 4, () -> { }, by -> scroll -= Integer.signum(by));
@@ -506,16 +509,16 @@ public class StudioScreen extends Screen {
             }, by -> scroll -= Integer.signum(by));
         }
         y += rows * 14 + 7;
-        button(g, x, y, 29, Component.literal("▲"), false, () -> move(1));
-        button(g, x + 31, y, 30, Component.literal("▼"), false, () -> move(-1));
-        button(g, x + 63, y, 29, Component.literal("✕"), false, this::delete);
+        button(g, x, y, 33, Component.literal("▲"), false, () -> move(1));
+        button(g, x + 35, y, 34, Component.literal("▼"), false, () -> move(-1));
+        button(g, x + 71, y, 33, Component.literal("✕"), false, this::delete);
         y += 17;
         int cw = d.w() * 32, ch = d.h() * 32;
-        button(g, x, y, 45, Component.translatable("gui.vyveski.studio.add.board"), false, () -> add(new Board(Shape.ROUND, 2, 2, cw - 4, ch - 4, Sprite.WOOD, 0x7C4B2E, Edge.WIDE, 0x4A2A20)));
-        button(g, x + 47, y, 45, Component.translatable("gui.vyveski.studio.add.text"), false, () -> add(new Text("lobster", "Sign", cw / 2, ch / 2, Math.min(26, ch / 2), Look.RAISED, 0xF0E4CE, 0x4A2A20, 0, 0, 0, false, false)));
+        button(g, x, y, 51, Component.translatable("gui.vyveski.studio.add.board"), false, () -> add(new Board(Shape.ROUND, 2, 2, cw - 4, ch - 4, Sprite.WOOD, 0x7C4B2E, Edge.WIDE, 0x4A2A20)));
+        button(g, x + 53, y, 51, Component.translatable("gui.vyveski.studio.add.text"), false, () -> add(new Text("lobster", "Sign", cw / 2, ch / 2, Math.min(26, ch / 2), Look.RAISED, 0xF0E4CE, 0x4A2A20, 0, 0, 0, false, false)));
         y += 17;
-        button(g, x, y, 45, Component.translatable("gui.vyveski.studio.add.icon"), false, () -> add(new Icon("cup", cw / 2, ch / 2, 1)));
-        button(g, x + 47, y, 45, Component.translatable("gui.vyveski.studio.add.pixels"), false, () -> add(new Pixels(0, 0, cw, ch, new int[0], new byte[cw * ch], 1, false)));
+        button(g, x, y, 51, Component.translatable("gui.vyveski.studio.add.icon"), false, () -> add(new Icon("cup", cw / 2, ch / 2, 1)));
+        button(g, x + 53, y, 51, Component.translatable("gui.vyveski.studio.add.pixels"), false, () -> add(new Pixels(0, 0, cw, ch, new int[0], new byte[cw * ch], 1, false)));
     }
 
     private void preview(GuiGraphics g) {
@@ -579,7 +582,7 @@ public class StudioScreen extends Screen {
         card(g, x, fy, bw, 15, 0xFF3A2C28, INK);
         place(textBox, x + 5, fy + 4, bw - 9);
         int f = List.of(FONTS).indexOf(t.font());
-        cycle(g, null, t.font(), 54, n -> change(text(t, t.text(), FONTS[Math.floorMod(f + n, FONTS.length)], t.size(), t.look(), t.color(), t.outline(), t.arc(), t.spacing(), t.maxW(), t.vertical(), t.rainbow())));
+        cycle(g, null, Character.toUpperCase(t.font().charAt(0)) + t.font().substring(1), 54, n -> change(text(t, t.text(), FONTS[Math.floorMod(f + n, FONTS.length)], t.size(), t.look(), t.color(), t.outline(), t.arc(), t.spacing(), t.maxW(), t.vertical(), t.rainbow())));
         cycle(g, null, name("look", t.look()), 56, n -> change(text(t, t.text(), t.font(), t.size(), next(Look.values(), t.look(), n), t.color(), t.outline(), t.arc(), t.spacing(), t.maxW(), t.vertical(), t.rainbow())));
         stepper(g, "size", t.size(), n -> change(text(t, t.text(), t.font(), t.size() + n, t.look(), t.color(), t.outline(), t.arc(), t.spacing(), 0, t.vertical(), t.rainbow())));
         stepper(g, "arc", t.arc(), n -> change(text(t, t.text(), t.font(), t.size(), t.look(), t.color(), t.outline(), t.arc() + n, t.spacing(), t.maxW(), t.vertical(), t.rainbow())));
@@ -706,7 +709,7 @@ public class StudioScreen extends Screen {
             card(g, x, y, w, h, over(x, y, w, h) ? 0xFFD9C6AC : 0xFFCDB99E, over(x, y, w, h) ? SEL_D : LINE);
             SignPicture p = thumbs.get(i);
             double s = Math.min((w - 8) / (double) p.w, (h - 8) / (double) p.h);
-            s = Math.max(1, Math.floor(s * gs)) / gs;
+            if (s * gs >= 1) s = Math.floor(s * gs) / gs;
             p.draw(g, (float) (x + (w - p.w * s) / 2), (float) (y + (h - p.h * s) / 2), (float) s);
             hot(x, y, w, h, () -> open(thumbDesigns.get(k)), by -> scroll -= Integer.signum(by));
             if (mine) {

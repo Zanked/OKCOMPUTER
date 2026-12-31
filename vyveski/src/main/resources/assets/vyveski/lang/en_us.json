@@ -324,6 +324,7 @@
   "itemGroup.vyveski.studio": "Sign Studio",
   "block.vyveski.sign_panel": "Sign",
   "item.vyveski.sign_studio": "Sign Studio",
+  "item.vyveski.sign_studio.named": "Sign “%s”",
   "item.vyveski.sign_studio.desc": "Hang a ready-made sign or design your own",
   "item.vyveski.sign_studio.use": "Right-click a wall: hang · Shift+right-click or air: design · on a sign: edit it",
   "gui.vyveski.studio.title": "Sign Studio",

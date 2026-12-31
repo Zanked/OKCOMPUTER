@@ -103,7 +103,8 @@ public class ShotsMod {
         view("near", -9.4, -3.6, 205, -42, 1.5);
         view("side", -13.2, -5.2, 262, -44, 1.5);
         view("cinema", -8.6, -3.8, 180, -17, 1.5);
-        view("emblems", 7, -5.0, 180, -2, 1.5);
+        view("emblems", 3.4, -5.6, 180, -2, 1.5);
+        view("emblems2", 7, -5.6, 180, -2, 1.5);
         server("night", (lv, p) -> { lv.setDayTime(18000); lv.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(3000, lv.getServer()); });
         view("night", 0.5, 6.4, 180, -13, 4);
         view("night_near", -8.6, -3.8, 180, -17, 1.5);
@@ -224,6 +225,7 @@ public class ShotsMod {
             hang(lv, p, o.offset(2, 1, 26), Direction.EAST, Presets.ALL.get("bakery"));
             hang(lv, p, o.offset(-3, 1, 27), Direction.WEST, Presets.ALL.get("bakery"));
         });
+        server("yard", (lv, p) -> { for (int x = -12; x <= 12; x++) for (int z = 13; z <= 40; z++) lv.setBlock(o.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 2); });
         view("corner_nw", -6.0, 20.6, 320, 8, 1.5);
         view("corner_se", 6.0, 33.4, 140, 8, 1.5);
     }
@@ -241,7 +243,7 @@ public class ShotsMod {
         // мышью: добавить рисунок и провести линию
         step("draw", () -> {
             StudioScreen s = (StudioScreen) mc.screen;
-            int x = this.<Integer>field(s, "left") + 8 + 60, y = this.<Integer>field(s, "top") + 24;
+            int x = this.<Integer>field(s, "left") + 8 + 70, y = this.<Integer>field(s, "top") + 24;
             int rows = Math.max(3, (this.<Integer>field(s, "H") - 104) / 14);
             s.mouseClicked(x, y + rows * 14 + 7 + 17 + 17 + 5, 0);
             int px = field(s, "px"), py = field(s, "py"), pw = field(s, "pw"), ph = field(s, "ph");

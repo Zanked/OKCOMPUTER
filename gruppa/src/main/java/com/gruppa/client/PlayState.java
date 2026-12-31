@@ -51,7 +51,7 @@ final class PlayState {
 
     final Voice[] voice = new Voice[8];
     /** Цельное соло, которое сейчас звучит у этого музыканта. */
-    private ToneSound take;
+    private ToneSound whole;
 
     private Vector3f at(int kind) { return new Vector3f(DRUM_AT[big ? 1 : 0][kind]); }
     private static Vector3f drum(int kind) { return new Vector3f(DRUM_AT[0][kind]); }
@@ -133,8 +133,8 @@ final class PlayState {
     }
 
     void take(ToneSound t) {
-        if (take != null) take.cut();
-        take = t;
+        if (whole != null) whole.cut();
+        whole = t;
     }
 
     /** Совсем замолчать: ушёл, убрал инструмент, выключили группу. */

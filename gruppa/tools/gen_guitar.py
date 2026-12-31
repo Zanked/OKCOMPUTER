@@ -217,7 +217,7 @@ def pinch(m, sec):
 # ---------------------------------------------------------------- набор записей одного звука
 def one(rig):
     r, d = RIGS[rig], f"guitar/{rig}/"
-    dry, loud = rig == "clean", .15 if rig == "clean" else .17
+    dry, loud = rig == "clean", .20 if rig == "clean" else .22
     for m in range(40, 89, 2):
         sec = 3.2 if dry else 2.4
         write(d + f"n{m}", level(fade(amp(rig, sustain(string(m), r["squash"])[:int(4 * FS)], True), sec, .8), loud), 32000 if dry else 24000)
@@ -336,7 +336,7 @@ def solo(job):
     y = y + e
     k = weigh(y)[:len(y) // 2400 * 2400].reshape(-1, 2400)
     p = np.sort(np.sqrt((k ** 2).mean(1)))[::-1]
-    y = y * (.15 if rig == "clean" else .165) / np.sqrt((p[:max(4, len(p) * 2 // 5)] ** 2).mean())
+    y = y * (.24 if rig == "clean" else .26) / np.sqrt((p[:max(4, len(p) * 2 // 5)] ** 2).mean())
     m = np.abs(y).max()
     y = y if m < .93 else np.tanh(y / m * 1.3) / np.tanh(1.3) * .93
     write(f"solo/{name}", fade(y, ln / 1000 + .9, .5), 32000, 3)

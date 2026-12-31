@@ -165,8 +165,8 @@ public class AmpBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag t, HolderLookup.Provider r) {
         super.loadAdditional(t, r);
-        int old = Mth.clamp(t.getByte("tone"), 0, 2);                      // до версии 1.3 звуков было три
-        tone = t.contains("sound") ? Tone.find(t.getString("sound"), Tone.HARD.ordinal()) : t.contains("tone") ? new int[]{Tone.CLEAN.ordinal(), Tone.ALT.ordinal(), Tone.METAL.ordinal()}[old] : tone;
+        int three = Mth.clamp(t.getByte("tone"), 0, 2);                      // до версии 1.3 звуков было три
+        tone = t.contains("sound") ? Tone.find(t.getString("sound"), Tone.HARD.ordinal()) : t.contains("tone") ? new int[]{Tone.CLEAN.ordinal(), Tone.ALT.ordinal(), Tone.METAL.ordinal()}[three] : tone;
         key = Math.floorMod(t.getByte("key"), Key.KNOB.length);
         volume = Mth.clamp(t.getByte("volume"), 1, 10);
         String pick = t.getString("pick");

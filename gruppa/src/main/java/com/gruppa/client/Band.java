@@ -138,7 +138,7 @@ public final class Band {
         s.bend = 0;
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 70 * 70) return;
         // без усилителя электрогитара едва слышна — как в жизни
-        float v = Math.min(1, p.gain() * (inst == Hit.BASS ? 0.95F : 0.8F) * (a == null ? 0.35F : a.volume()));
+        float v = Math.min(1, p.gain() * 0.95F * (a == null ? 0.35F : a.volume()));
         boolean held = len == HELD && inst == Hit.GUITAR && Tone.of(tone).rings() && k >= Hit.NOTE && k != Hit.MUTE;
         ToneSound t = new ToneSound(p.sound(), at, v, p.pitch(), len > 0 ? now + len : 0);
         s.voice[k <= Hit.CHUG ? 7 : Hit.voice(hit)] = new Voice(t, Hit.value(hit), tone, v, at, now, held, len == HELD && Hit.voice(hit) == Licks.VOICE);
@@ -153,7 +153,7 @@ public final class Band {
         Vec3 at = Vec3.atCenterOf(a.getBlockPos());
         Minecraft mc = Minecraft.getInstance();
         if (s == null || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 60 * 60) return false;
-        ToneSound x = new ToneSound("solo." + t.id(), at, 0.85F, 1, 0).from(a);
+        ToneSound x = new ToneSound("solo." + t.id(), at, 0.95F, 1, 0).from(a);
         s.silence();
         s.take(x);
         mc.getSoundManager().play(x);

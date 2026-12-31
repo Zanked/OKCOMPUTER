@@ -114,7 +114,12 @@ public class ShotsMod {
             }
             wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
             wait(2, () -> give(Gruppa.KITS.get(1).get()));
-            wait(1, () -> { BlockPos b = mc.player.blockPosition().south(3).below(); mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(b.above()), Direction.UP, b, false)); });
+            for (Direction d : Direction.Plane.HORIZONTAL) wait(1, () -> {
+                if (kit() != null) return;
+                BlockPos b = mc.player.blockPosition().relative(d, 3).below();
+                LOG.info("SHOTS установка: сторона {}, до друга {}", d, String.format("%.1f", friend().position().distanceTo(Vec3.atBottomCenterOf(b.above()))));
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(b.above()), Direction.UP, b, false));
+            });
             until("kit", () -> kit() != null, 20, () -> mc.gameMode.interact(mc.player, kit(), InteractionHand.MAIN_HAND));
             until("sat", () -> mc.player.getVehicle() instanceof DrumKit, 20, () -> {});
             wait(2, () -> {});

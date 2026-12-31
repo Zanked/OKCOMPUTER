@@ -145,6 +145,11 @@ public class ShotsMod {
             finish();
             return;
         }
+        if ("places".equals(only)) {                                  // короткая проверка: музыкальные места
+            places();
+            finish();
+            return;
+        }
         if ("scroll".equals(only)) {                                  // короткая проверка: плавная прокрутка списков
             scrolls();
             finish();
@@ -1122,7 +1127,7 @@ public class ShotsMod {
             com.retrotech.client.music.Songbook.like(t.get(3));
             shot("ac_songs");
         });
-        step("new playlist", () -> quiet(app("music"), "click", 92, 34 + 5 * 15 + 3 + 2));
+        step("new playlist", () -> quiet(app("music"), "click", 92, 34 + 6 * 15 + 3 + 2));
         wait(0.4, () -> {
             for (int i = 0; i < 12; i++) key(GLFW.GLFW_KEY_BACKSPACE);
             for (char c : "Для машины".toCharArray()) os().charTyped(c, 0);
@@ -1305,6 +1310,209 @@ public class ShotsMod {
         var l = com.retrotech.client.music.Library.get().tracks;
         for (int k = 0; k < l.size(); k++) if (l.get(k).equals(c)) return k;
         return -1;
+    }
+
+    // ------------------------------------------------------------------ музыкальные места
+    private static com.retrotech.places.Place spot(String name) {
+        for (var p : com.retrotech.client.places.ClientPlaces.all()) if (p.name.equals(name)) return p;
+        return null;
+    }
+    private static String heard() { return com.retrotech.client.places.PlaceRadio.state(); }
+    private static boolean plays(String name) { return heard().startsWith(name + ":") && heard().contains("sound true") && com.retrotech.client.places.PlaceRadio.audible(); }
+    private Object phoneMusic() { return field(phone(), "music"); }
+    private void musicTo(float y) { Object pg = quiet(phoneMusic(), "page"); put(pg, "target", y); put(pg, "scroll", y); }
+    private void set(com.retrotech.places.Place p, Runnable r) { r.run(); com.retrotech.client.places.ClientPlaces.touch(p); }
+
+    /** Маленькая церковь: стены, окна, дверь, крыша. */
+    private static void church(ServerLevel lv, BlockPos o) {
+        for (int x = -7; x <= 7; x++) for (int z = -10; z <= 10; z++) for (int y = 0; y <= 9; y++) {
+            boolean wall = Math.abs(x) == 7 || Math.abs(z) == 10, roof = y == 9;
+            var s = roof ? Blocks.DARK_PRISMARINE.defaultBlockState() : wall ? (y > 1 && y < 7 && (z + 20) % 4 == 0 && Math.abs(x) == 7 ? Blocks.YELLOW_STAINED_GLASS : y == 0 ? Blocks.STONE_BRICKS : Blocks.WHITE_CONCRETE).defaultBlockState() : Blocks.AIR.defaultBlockState();
+            lv.setBlock(o.offset(x, y, z), s, 2);
+            if (y == 0) lv.setBlock(o.offset(x, -1, z), Blocks.POLISHED_ANDESITE.defaultBlockState(), 2);
+        }
+        for (int i = 0; i < 2; i++) lv.setBlock(o.offset(0, i, 10), Blocks.IRON_DOOR.defaultBlockState().setValue(net.minecraft.world.level.block.DoorBlock.HALF, i == 0 ? net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER : net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 2);
+        for (int z = -4; z <= 6; z += 2) for (int x = -5; x <= 5; x++) if (Math.abs(x) > 1) lv.setBlock(o.offset(x, 0, z), Blocks.QUARTZ_SLAB.defaultBlockState(), 2);
+        lv.setBlock(o.offset(0, 6, 0), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+        lv.setBlock(o.offset(0, 6, -6), Blocks.SEA_LANTERN.defaultBlockState(), 2);
+    }
+
+    private void go(String name, double x, double y, double z, float yaw, float pitch) { server(name, (lv, p) -> p.teleportTo(lv, x, y, z, yaw, pitch)); }
+
+    private void places() {
+        BlockPos o = new BlockPos(40, pos.getY() - 1, 20);
+        step("songs", () -> { erase(gamePath("paranoid/music")); erase(gamePath("paranoid/places")); songs(); });
+        until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 5, 60, () -> {});
+        server("church", (lv, p) -> {
+            for (int x = -20; x <= 26; x++) for (int z = -16; z <= 24; z++) for (int y = -1; y < 14; y++) lv.setBlock(o.offset(x, y, z), (y < 0 ? (Math.abs(x) < 2 || Math.abs(z - 15) < 3 ? Blocks.GRAY_CONCRETE : Blocks.GRASS_BLOCK) : Blocks.AIR).defaultBlockState(), 2);
+            church(lv, o);
+            lv.setDayTime(5000);
+            lv.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DAYLIGHT).set(false, lv.getServer());
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 6.5, 180, 4);
+        });
+        takePhone();
+        step("music", () -> { com.retrotech.client.phone.PhoneScreen s = (com.retrotech.client.phone.PhoneScreen) mc.screen; quiet(phone(), "openById", "a:music", 52, 70, 20, 20); });
+        wait(1.2, () -> { check(com.retrotech.client.places.ClientPlaces.can() && com.retrotech.client.places.ClientPlaces.boss(), "places: the owner may add"); tap(80, 148); });
+        wait(2.0, () -> { shot("pl_empty"); tap(62, 104); });
+        wait(0.8, () -> {
+            check(com.retrotech.client.places.ClientPlaces.all().size() == 1, "places: created by the button");
+            for (char c : "Церковь".toCharArray()) quiet(phone(), "typed", c);
+        });
+        wait(0.5, () -> { shot("pl_new"); quiet(phone(), "key", GLFW.GLFW_KEY_ENTER); });
+        wait(0.8, () -> {
+            var p = spot("Церковь");
+            check(p != null && p.room && p.x == o.getX() - 6 && p.x2 == o.getX() + 6 && p.z == o.getZ() - 9 && p.z2 == o.getZ() + 9, "places: the walls were found: " + (p == null ? null : p.x + ".." + p.x2 + " " + p.y + ".." + p.y2 + " " + p.z + ".." + p.z2));
+            tap(62, 78);
+        });
+        wait(0.8, () -> shot("pl_pick"));
+        step("pick", () -> quiet(phoneMusic(), "set", com.retrotech.client.music.Library.get().tracks.subList(0, 3)));
+        wait(0.3, () -> shot("pl_sending"));
+        until("plays", () -> plays("Церковь"), 40, () -> LOG.info("SHOTS places: {}", heard()));
+        wait(2.5, () -> { shot("pl_place"); check(spot("Церковь").songs.size() == 3 && spot("Церковь").songs.stream().allMatch(com.retrotech.places.Place.Song::ready), "places: the songs are stored: " + spot("Церковь").songs); });
+        step("scroll", () -> musicTo(95));
+        wait(0.4, () -> shot("pl_place2"));
+        step("scroll", () -> musicTo(400));
+        wait(0.4, () -> shot("pl_place3"));
+        step("next", () -> com.retrotech.client.places.ClientPlaces.skip(spot("Церковь"), true));
+        wait(3.0, () -> { LOG.info("SHOTS places after next: {}", heard()); check(plays("Церковь"), "places: the next song plays"); });
+        step("back to the list", () -> quiet(phone(), "back"));
+        wait(1.0, () -> shot("pl_list"));
+        // граница круга на улице
+        step("close", () -> com.retrotech.client.phone.Phone.close());
+        wait(1.0, () -> {});
+        go("street", o.getX() + 0.5, o.getY(), o.getZ() + 15.5, 0, 12);
+        wait(2.5, () -> { LOG.info("SHOTS places outside: {}", heard()); check(!com.retrotech.client.places.PlaceRadio.audible(), "places: silent outside: " + heard()); });
+        step("square", () -> {
+            var p = com.retrotech.client.places.ClientPlaces.create("Площадь");
+            check(!p.room, "places: a circle outside");
+            p.r = 14;
+            p.soft = 6;
+            com.retrotech.client.places.ClientPlaces.pick(p, com.retrotech.client.music.Library.get().tracks.subList(3, 5));
+        });
+        until("square plays", () -> plays("Площадь"), 40, () -> LOG.info("SHOTS places: {}", heard()));
+        go("look", o.getX() + 0.5, o.getY(), o.getZ() + 22.5, 180, 8);
+        for (int i = 0; i < 12; i++) wait(0.1, () -> com.retrotech.client.places.PlaceBorder.show(spot("Площадь")));
+        step("border", () -> shot("pl_circle"));
+        step("phone", () -> com.retrotech.client.phone.Phone.open(InteractionHand.MAIN_HAND));
+        wait(2.0, () -> { quiet(phone(), "unlock"); });
+        wait(1.0, () -> quiet(phoneMusic(), "go", field(quiet(phoneMusic(), "page"), "kind").getClass().getEnumConstants()[11], spot("Площадь").id));
+        wait(1.2, () -> { shot("pl_circle_phone"); musicTo(120); });
+        wait(0.5, () -> {
+            shot("pl_circle_phone2");
+            int before = spot("Площадь").r;
+            java.util.List<?> sl = (java.util.List<?>) field(field(field(phoneMusic(), "places"), "form"), "slides");
+            Object s = sl.get(0);
+            int x = (int) quiet(s, "x"), y = (int) quiet(s, "y") + 6, w = (int) quiet(s, "w");
+            quiet(phone(), "press", x + w / 4, y);
+            quiet(phone(), "drag", x + w / 3, y);
+            quiet(phone(), "release", x + w / 3, y);
+            check(spot("Площадь").r != before && Math.abs(spot("Площадь").r - 35) < 4, "places: the radius slider: " + spot("Площадь").r);
+        });
+        wait(1.0, () -> shot("pl_radius"));
+        step("close", () -> com.retrotech.client.phone.Phone.close());
+        wait(1.0, () -> {});
+        // внутри важнее меньшее место, и часы
+        go("inside", o.getX() + 0.5, o.getY(), o.getZ() + 6.5, 180, 4);
+        wait(3.5, () -> { LOG.info("SHOTS places inside: {}", heard()); check(plays("Церковь"), "places: the church is heard inside the square"); });
+        step("hours", () -> { var p = spot("Церковь"); set(p, () -> { p.from = 18; p.to = 22; }); });
+        wait(4.0, () -> { LOG.info("SHOTS places by hours: {}", heard()); check(plays("Площадь"), "places: the church is closed, the square is heard"); });
+        server("evening", (lv, p) -> lv.setDayTime(13000));
+        wait(4.0, () -> { LOG.info("SHOTS places evening: {}", heard()); check(plays("Церковь"), "places: the church is open in the evening"); });
+        step("own music", () -> { com.retrotech.client.music.MusicPlayer.phone = true; com.retrotech.client.music.MusicPlayer.play(com.retrotech.client.music.Library.get().tracks, 0); });
+        wait(2.5, () -> { check(!com.retrotech.client.places.PlaceRadio.audible(), "places: own music is more important"); com.retrotech.client.music.MusicPlayer.stop(); });
+        server("noon", (lv, p) -> lv.setDayTime(5000));
+        step("always", () -> { var p = spot("Церковь"); set(p, () -> p.from = p.to = 0); });
+        // углы вручную
+        step("mark", () -> com.retrotech.client.places.PlaceMarker.start(spot("Церковь"), null));
+        wait(1.0, () -> shot("pl_mark"));
+        step("corner", () -> net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey()));
+        wait(0.4, () -> {});
+        go("turn", o.getX() + 4.5, o.getY(), o.getZ() + 6.5, 60, 20);
+        wait(1.0, () -> { shot("pl_mark2"); net.minecraft.client.KeyMapping.click(mc.options.keyAttack.getKey()); });
+        wait(1.0, () -> { var p = spot("Церковь"); check(!com.retrotech.client.places.PlaceMarker.on() && p.y2 - p.y > 3, "places: marked by hand " + p.x + ".." + p.x2 + " " + p.y + ".." + p.y2 + " " + p.z + ".." + p.z2); });
+        step("walls again", () -> { var p = spot("Церковь"); check((boolean) statics("client.places.RoomFinder", "find", mc.level, mc.player.blockPosition(), p) && p.x2 - p.x == 12, "places: walls again"); com.retrotech.client.places.ClientPlaces.touch(p); });
+        // мир закрыли и открыли
+        wait(6.0, () -> {});
+        leaveWorld();
+        step("files", () -> {
+            var d = gamePath("saves/shots/retrotech/places");
+            check(java.nio.file.Files.exists(d.resolve("places.dat")) && java.util.Objects.requireNonNull(d.resolve("songs").toFile().list()).length == 5, "places: files in the world: " + java.util.Arrays.toString(d.resolve("songs").toFile().list()));
+            erase(gamePath("paranoid/music"));
+            com.retrotech.client.music.Library.rescan();
+        });
+        backToWorld();
+        until("plays again", () -> plays("Церковь"), 60, () -> LOG.info("SHOTS places after the restart: {}, own copies {}", heard(), java.util.Arrays.toString(gamePath("paranoid/places").toFile().list())));
+        step("songs", this::songs);
+        // компьютер
+        server("to the computer", (lv, p) -> { p.getInventory().clearContent(); p.teleportTo(lv, pos.getX() + 0.5, -60, pos.getZ() - 1.8, 0, 4); });
+        wait(1.5, () -> {});
+        sit();
+        step("in", () -> key(GLFW.GLFW_KEY_ENTER));
+        wait(1.2, () -> os().openId("music"));
+        wait(1.0, () -> quiet(app("music"), "click", 30, 34 + 5 * 15 + 4));
+        wait(2.5, () -> shot("pl_pc"));
+        step("open", () -> { Object pn = field(app("music"), "places"); quiet(pn, "show", spot("Площадь").id); });
+        wait(2.0, () -> shot("pl_pc_place"));
+        step("wide", () -> size("music", 330, 190));
+        wait(0.8, () -> shot("pl_pc_small"));
+        step("wide", () -> size("music", 416, 256));
+        step("choose", () -> quiet(field(app("music"), "places"), "pick", spot("Площадь")));
+        wait(1.0, () -> shot("pl_pc_pick"));
+        step("songs page", () -> quiet(app("music"), "click", 30, 34 + 3 * 15 + 4));
+        wait(0.8, () -> { shot("pl_pc_songs"); quiet(app("music"), "click", 200, 121 + 6); });
+        wait(2.5, () -> { shot("pl_pc_set"); check(spot("Площадь").songs.size() == 1, "places: one song picked on the computer: " + spot("Площадь").songs); });
+        step("dark", () -> com.retrotech.config.OsConfig.APPEARANCE.set(1));
+        wait(1.0, () -> shot("pl_pc_dark"));
+        step("light", () -> com.retrotech.config.OsConfig.APPEARANCE.set(0));
+        step("leave", () -> mc.setScreen(null));
+        step("speed", () -> {
+            var all = com.retrotech.client.places.ClientPlaces.all();
+            for (int i = 0; i < 98; i++) { var p = spot("Площадь").copy(); p.id = 1000 + i; p.name = "p" + i; p.x += 300 + i * 40; statics("client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.One(System.currentTimeMillis(), p)); }
+            long t = System.nanoTime();
+            for (int i = 0; i < 2000; i++) statics("client.places.PlaceRadio", "tick", mc);
+            LOG.info("SHOTS places speed: {} places, {} us per tick", all.size(), (System.nanoTime() - t) / 2000 / 1000.0);
+            for (int i = 0; i < 98; i++) statics("client.places.ClientPlaces", "on", new com.retrotech.places.PlaceNet.Gone(1000 + i));
+        });
+        step("delete", () -> { com.retrotech.client.places.ClientPlaces.delete(spot("Церковь")); com.retrotech.client.places.ClientPlaces.delete(spot("Площадь")); });
+        wait(2.0, () -> check(java.util.Objects.requireNonNull(gamePath("saves/shots/retrotech/places/songs").toFile().list()).length == 0 && !com.retrotech.client.places.PlaceRadio.audible(), "places: songs are gone with the places"));
+    }
+
+    /** Двое: первый ставит музыку, у второго файла нет; потом первый уходит, а музыка играет дальше. */
+    private void placesTogether(boolean host) {
+        if (host) {
+            step("songs", this::songs);
+            until("scanned", () -> com.retrotech.client.music.Library.get().tracks.size() == 5, 60, () -> {});
+            until("the friend is here", () -> mc.level.players().size() > 1, 300, () -> {});
+            wait(8, () -> {
+                var p = com.retrotech.client.places.ClientPlaces.create("Площадь");
+                p.room = false;
+                p.r = 30;
+                com.retrotech.client.places.ClientPlaces.pick(p, com.retrotech.client.music.Library.get().tracks.subList(0, 2));
+            });
+            until("plays", () -> plays("Площадь"), 120, () -> LOG.info("SHOTS net 1 {}", heard()));
+            for (int i = 0; i < 5; i++) wait(4, () -> LOG.info("SHOTS net 1 {} clock {}", heard(), com.retrotech.client.places.ClientPlaces.clock()));
+            step("deop", () -> mc.player.connection.sendCommand("deop " + mc.level.players().stream().filter(q -> q != mc.player).findFirst().orElseThrow().getGameProfile().getName()));
+            wait(16, () -> {
+                var f = mc.level.players().stream().filter(q -> q != mc.player).findFirst().orElseThrow();
+                check(com.retrotech.client.places.ClientPlaces.all().size() == 1, "net: a player without the right adds nothing");
+                com.retrotech.client.places.ClientPlaces.allow(new com.retrotech.places.PlaceNet.Friend(f.getUUID(), f.getGameProfile().getName()), true);
+            });
+            wait(14, () -> check(spot("Своё") != null && !spot("Своё").ownerName.equals(mc.player.getGameProfile().getName()), "net: an allowed player adds a place"));
+            wait(1, () -> LOG.info("SHOTS net 1 leaves: {}", heard()));
+        } else {
+            step("no songs", () -> { erase(gamePath("paranoid/music")); erase(gamePath("paranoid/places")); com.retrotech.client.music.Library.rescan(); });
+            until("hears", () -> plays("Площадь"), 400, () -> LOG.info("SHOTS net 2 {}, files {}", heard(), java.util.Arrays.toString(gamePath("paranoid/places").toFile().list())));
+            for (int i = 0; i < 5; i++) wait(4, () -> LOG.info("SHOTS net 2 {} clock {}", heard(), com.retrotech.client.places.ClientPlaces.clock()));
+            wait(7, () -> com.retrotech.client.places.ClientPlaces.create("Чужое"));
+            wait(4, () -> check(spot("Чужое") == null && !com.retrotech.client.places.ClientPlaces.can(), "net: refused without the right"));
+            until("allowed", com.retrotech.client.places.ClientPlaces::can, 60, () -> com.retrotech.client.places.ClientPlaces.create("Своё"));
+            wait(3, () -> check(spot("Своё") != null && !com.retrotech.client.places.ClientPlaces.mine(spot("Площадь")), "net: own place only"));
+            until("alone", () -> mc.level.players().size() == 1, 120, () -> LOG.info("SHOTS net 2 alone: {}", heard()));
+            wait(10, () -> { LOG.info("SHOTS net 2 still: {}", heard()); check(plays("Площадь"), "net: the music plays without its owner: " + heard()); });
+        }
+        finish();
     }
 
     private void scrolls() {
@@ -3572,6 +3780,11 @@ public class ShotsMod {
                 if (!(mc.screen instanceof OsScreen)) use();
             });
             wait(5, () -> loudTogether(host));
+            return;
+        }
+        if ("places".equals(System.getenv("SHOTS_GAME"))) {
+            wait(6, () -> mc.setScreen(null));
+            placesTogether(host);
             return;
         }
         if ("jigsaw".equals(System.getenv("SHOTS_GAME"))) {

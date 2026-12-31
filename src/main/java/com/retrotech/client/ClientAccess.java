@@ -33,6 +33,10 @@ public final class ClientAccess {
         com.retrotech.client.music.Loud.on(p);
     }
 
+    public static void place(net.minecraft.network.protocol.common.custom.CustomPacketPayload p) {
+        com.retrotech.client.places.ClientPlaces.on(p);
+    }
+
     public static void callState(com.retrotech.calls.CallNet.CallStateP p) {
         com.retrotech.client.phone.ClientCalls.state(p);
     }

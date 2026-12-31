@@ -47,13 +47,23 @@ public class OggSoundInstance extends AbstractTickableSoundInstance {
         this.volume = volumeSetting();
     }
 
+    /** Громкость на каждый такт; у музыки мест — своя. */
+    protected float level() {
+        return volumeSetting();
+    }
+
+    /** Полоски и переливы плеера слушают только его собственный звук. */
+    protected AudioStream meter(AudioStream s, long ms) {
+        return new Meter.Stream(s, ms);
+    }
+
     private static float volumeSetting() {
         return Math.max(0.0001F, MusicPlayer.volume() / 100F);
     }
 
     @Override
     public void tick() {
-        volume = volumeSetting();
+        volume = level();
     }
 
     /** Отменить звук: и уже играющий, и тот, что ещё открывается. */
@@ -102,7 +112,7 @@ public class OggSoundInstance extends AbstractTickableSoundInstance {
                         OggSeek.Result r = OggSeek.open(file, skipMs);
                         if (r != null) {
                             AudioStream stream = new JOrbisAudioStream(r.stream());
-                            return new Meter.Stream(r.skipMs() > 0 ? new Skipping(stream, r.skipMs(), this) : stream, skipMs);
+                            return meter(r.skipMs() > 0 ? new Skipping(stream, r.skipMs(), this) : stream, skipMs);
                         }
                     } catch (Exception e) {
                         com.mojang.logging.LogUtils.getLogger().debug("ParanoidOS: fast seek failed, decoding from start", e);
@@ -110,7 +120,7 @@ public class OggSoundInstance extends AbstractTickableSoundInstance {
                 }
                 InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16);
                 AudioStream stream = new JOrbisAudioStream(in);
-                return new Meter.Stream(skipMs > 0 ? new Skipping(stream, skipMs, this) : stream, skipMs);
+                return meter(skipMs > 0 ? new Skipping(stream, skipMs, this) : stream, skipMs);
             }
         }
     }

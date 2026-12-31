@@ -145,6 +145,7 @@ public final class ModNetwork {
         com.retrotech.account.AccountNet.register(r);
         com.retrotech.music.SpeakerNet.register(r);
         com.retrotech.cars.CarNet.register(r);
+        com.retrotech.places.PlaceNet.register(r);
         r.playToServer(Login.TYPE, Login.CODEC, (p, ctx) -> ctx.enqueueWork(() -> onLogin(p, ctx)));
     }
 

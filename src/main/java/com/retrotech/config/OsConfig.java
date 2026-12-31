@@ -9,6 +9,7 @@ public final class OsConfig {
     public static final ModConfigSpec.IntValue BRIGHTNESS;
     public static final ModConfigSpec.BooleanValue CAMERA;
     public static final ModConfigSpec.IntValue VOLUME;
+    public static final ModConfigSpec.IntValue PLACES;
     public static final ModConfigSpec.BooleanValue CLICKS;
     public static final ModConfigSpec.BooleanValue CLOCK_24H;
     public static final ModConfigSpec.IntValue APPEARANCE;
@@ -27,6 +28,7 @@ public final class OsConfig {
         BRIGHTNESS = b.comment("Screen brightness, percent").defineInRange("brightness", 100, 40, 100);
         CAMERA = b.comment("Cinematic camera move towards the monitor").define("camera", true);
         VOLUME = b.comment("Music volume, percent").defineInRange("volume", 80, 0, 100);
+        PLACES = b.comment("How loud the music of places is for me, percent (0 = off)").defineInRange("places", 100, 0, 100);
         CLICKS = b.comment("Soft click sounds in the OS").define("clicks", true);
         CLOCK_24H = b.comment("24-hour clock").define("clock24h", true);
         APPEARANCE = b.comment("Appearance: 0 light, 1 dark, 2 auto (dark at night in the world)").defineInRange("appearance", 0, 0, 2);
@@ -55,7 +57,7 @@ public final class OsConfig {
     private static volatile long guardUntil;
 
     private static java.util.List<ModConfigSpec.ConfigValue<?>> all() {
-        return java.util.List.of(CRT, BRIGHTNESS, CAMERA, VOLUME, CLICKS, CLOCK_24H, APPEARANCE, ACCENT, GLASS, GLASS_TINT, LOCK_ON_OPEN,
+        return java.util.List.of(CRT, BRIGHTNESS, CAMERA, VOLUME, PLACES, CLICKS, CLOCK_24H, APPEARANCE, ACCENT, GLASS, GLASS_TINT, LOCK_ON_OPEN,
                 LOCK_IDLE, LOCK_PIN, LOCK_NOTES);
     }
 

@@ -31,7 +31,7 @@ final class PhoneMusic implements PhoneApp {
     private static final int W = PhoneView.W, H = PhoneView.H, TOP = 13;
     private static final int RED = 0xFFFA2D48;
 
-    private enum Kind { HOME, LIBRARY, SEARCH, PLAYLISTS, ARTISTS, ALBUMS, SONGS, ALBUM, ARTIST, PLAYLIST }
+    enum Kind { HOME, LIBRARY, SEARCH, PLAYLISTS, ARTISTS, ALBUMS, SONGS, ALBUM, ARTIST, PLAYLIST, PLACES, PLACE, PICK, PEOPLE }
 
     /** Страница со своей прокруткой (data — альбом, исполнитель или плейлист). */
     private static final class Page {
@@ -69,13 +69,27 @@ final class PhoneMusic implements PhoneApp {
         return stack.peek();
     }
 
-    private void go(Kind k, Object data) {
+    /** «Места»: музыка, которая сама играет в церкви, кафе или на площади. */
+    private final PhonePlaces places = new PhonePlaces(this);
+
+    void hit(int x, int y, int w, int h, Runnable r) { hits.add(new Hit(x, y, w, h, r)); }
+
+    /** Место, для которого сейчас выбирают музыку; 0 — обычная медиатека. */
+    private int picking() {
+        for (Page p : stack) if (p.kind == Kind.PICK) return (int) p.data;
+        return 0;
+    }
+
+    private int place() { return page().kind == Kind.PLACE ? (int) page().data : 0; }
+
+    void go(Kind k, Object data) {
         stack.push(new Page(k, data));
         pageAt = System.nanoTime();
         click(1.3F);
     }
 
     private void switchTab(Kind k) {
+        places.stop(place());
         tab = k;
         stack.clear();
         stack.push(new Page(k, null));
@@ -89,6 +103,10 @@ final class PhoneMusic implements PhoneApp {
             setNp(false);
             return true;
         }
+        if (places.naming()) {
+            places.stop(place());
+            return true;
+        }
         if (stack.size() > 1) {
             stack.pop();
             pageAt = System.nanoTime();
@@ -100,7 +118,7 @@ final class PhoneMusic implements PhoneApp {
 
     @Override
     public boolean wantsText() {
-        return tab == Kind.SEARCH && stack.size() == 1 && !np;
+        return tab == Kind.SEARCH && stack.size() == 1 && !np || places.naming();
     }
 
     @Override
@@ -115,8 +133,9 @@ final class PhoneMusic implements PhoneApp {
     @Override
     public void render(GuiGraphics g, int mx, int my) {
         hits.clear();
-        fill(g, 0, 0, W, H, Theme.BG);
         Page p = page();
+        int bg = p.kind == Kind.PLACE || p.kind == Kind.PEOPLE ? Theme.BG2 : Theme.BG;
+        fill(g, 0, 0, W, H, bg);
         p.scroll += (p.target - p.scroll) * 0.35F;
         if (Math.abs(p.target - p.scroll) < 0.05F) p.scroll = p.target;
         boolean npOpen = npValue() > 0.99F;
@@ -143,6 +162,10 @@ final class PhoneMusic implements PhoneApp {
                 case ALBUM -> album(g, y0, cmx, cmy, bottom);
                 case ARTIST -> artist(g, y0, cmx, cmy, bottom);
                 case PLAYLIST -> playlist(g, y0, cmx, cmy, bottom);
+                case PLACES -> places.list(g, y0, p.scroll, cmx, cmy, bottom);
+                case PLACE -> places.place(g, (int) p.data, y0, p.scroll, cmx, cmy, bottom);
+                case PICK -> pick(g, y0, cmx, cmy, bottom);
+                case PEOPLE -> places.people(g, y0, p.scroll, cmx, cmy, bottom);
             };
         } finally {
             fade = baseFade;
@@ -151,11 +174,11 @@ final class PhoneMusic implements PhoneApp {
         p.max = Math.max(0, contentH - (bottom - y0) + 6);
         p.target = Math.max(0, Math.min(p.max, p.target));
         // верх: фон под строкой состояния и кнопка «назад»
-        fill(g, 0, 0, W, TOP, Theme.BG);
+        fill(g, 0, 0, W, TOP, bg);
         if (stack.size() > 1) {
-            fill(g, 0, TOP, W, 11, Theme.BG);
+            fill(g, 0, TOP, W, 11, bg);
             Page parent = stack.stream().skip(1).findFirst().orElse(null);
-            String back = parent != null ? title(parent.kind) : "";
+            String back = parent != null ? parent.kind == Kind.PLACE ? pageTitle(parent) : title(parent.kind) : "";
             boolean ob = in(2, TOP, 70, 11, cmx, cmy);
             glyph(g, OsAtlas.G_CHEV_L, 5, TOP + 2, RED);
             text(g, back, 12, TOP + 2, ob ? Theme.mix(RED, Theme.BG, 0.35F) : RED, false, 76);
@@ -181,6 +204,9 @@ final class PhoneMusic implements PhoneApp {
             case PLAYLISTS -> "os.retrotech.pm.playlists";
             case ARTISTS -> "os.retrotech.pm.artists";
             case ALBUMS -> "os.retrotech.pm.albums";
+            case PLACES -> "os.retrotech.places.title";
+            case PLACE, PICK -> "os.retrotech.places.choose";
+            case PEOPLE -> "os.retrotech.places.people";
             default -> "os.retrotech.pm.songs";
         });
     }
@@ -190,12 +216,16 @@ final class PhoneMusic implements PhoneApp {
             case ALBUM -> albumName(((Album) p.data).title());
             case ARTIST -> artistName(((Artist) p.data).name());
             case PLAYLIST -> ((Playlist) p.data).name();
+            case PLACE -> {
+                var o = com.retrotech.client.places.ClientPlaces.get((int) p.data);
+                yield o == null ? "" : com.retrotech.client.places.PlaceForm.name(o);
+            }
             default -> title(p.kind);
         };
     }
 
     /** Заголовок страницы (крупный жирный, одной высоты на всех страницах). Возвращает высоту. */
-    private int bigTitle(GuiGraphics g, String s, int y) {
+    int bigTitle(GuiGraphics g, String s, int y) {
         text(g, s, 7, y + 3, Theme.TEXT, true, W - 30);
         fill(g, 7, y + 13, Math.min(width(s, true), W - 30), 1, Theme.alpha(RED, 0x99));
         return 18;
@@ -233,6 +263,29 @@ final class PhoneMusic implements PhoneApp {
             List<Album> recent = new ArrayList<>(lib.albums);
             java.util.Collections.reverse(recent);
             y = coverGrid(g, recent.subList(0, Math.min(4, recent.size())), y, mx, my, bottom, 2);
+        }
+        return y - start;
+    }
+
+    /** С чего начать выбор музыки для места. */
+    private int pick(GuiGraphics g, int y0, int mx, int my, int bottom) {
+        int y = y0 - Math.round(page().scroll), start = y;
+        y += bigTitle(g, title(Kind.PICK), y);
+        for (String s : com.retrotech.client.places.PlaceForm.wrap(tr("os.retrotech.places.pick_hint"), W - 14)) {
+            text(g, s, 7, y, Theme.TEXT2, false, W - 12);
+            y += 9;
+        }
+        y += 5;
+        y = navRow(g, y, OsAtlas.G_DISC, title(Kind.ALBUMS), mx, my, bottom, () -> go(Kind.ALBUMS, null));
+        y = navRow(g, y, OsAtlas.G_NOTE, title(Kind.SONGS), mx, my, bottom, () -> go(Kind.SONGS, null));
+        y = navRow(g, y, OsAtlas.G_PERSON, title(Kind.ARTISTS), mx, my, bottom, () -> go(Kind.ARTISTS, null));
+        y += 8;
+        List<Playlist> pls = new ArrayList<>(Songbook.playlists());
+        pls.removeIf(p -> p.tracks().isEmpty());
+        if (!pls.isEmpty()) {
+            text(g, title(Kind.PLAYLISTS), 7, y, Theme.TEXT, true, W - 14);
+            y += 12;
+            for (Playlist pl : pls) y = playlistRow(g, y, pl, mx, my, bottom);
         }
         return y - start;
     }
@@ -443,7 +496,7 @@ final class PhoneMusic implements PhoneApp {
     }
 
     // ------------------------------------------------------------------ элементы
-    private boolean visible(int y, int h, int bottom) {
+    boolean visible(int y, int h, int bottom) {
         int top = TOP + (stack.size() > 1 ? 12 : 1);
         return y + h > top && y < H;                          // под полупрозрачной полосой вкладок содержимое тоже видно
     }
@@ -470,7 +523,7 @@ final class PhoneMusic implements PhoneApp {
         return y + (list.size() + cols - 1) / cols * rowH;
     }
 
-    private int navRow(GuiGraphics g, int y, Sprite icon, String label, int mx, int my, int bottom, Runnable r) {
+    int navRow(GuiGraphics g, int y, Sprite icon, String label, int mx, int my, int bottom, Runnable r) {
         int rh = 15;
         if (visible(y, rh, bottom)) {
             boolean over = in(0, y, W, rh, mx, my);
@@ -539,11 +592,12 @@ final class PhoneMusic implements PhoneApp {
         int bw = W - 12 - 18;
         boolean over = vis && in(6, y, bw, 14, mx, my);
         rect(g, 6, y, bw, 14, 5, over ? Theme.HOVER : Theme.CONTROL);
-        String label = tr("os.retrotech.pm.play");
+        String label = tr(picking() != 0 ? "os.retrotech.places.set" : "os.retrotech.pm.play");
         int tw = width(label, true) + 10;
-        glyph(g, OsAtlas.G_PLAY, 6 + bw / 2 - tw / 2, y + 4, RED);
+        glyph(g, picking() != 0 ? OsAtlas.G_PIN : OsAtlas.G_PLAY, 6 + bw / 2 - tw / 2, y + 4, RED);
         text(g, label, 6 + bw / 2 - tw / 2 + 10, y + 3, RED, true, bw - 14);
         if (vis) hits.add(new Hit(6, y, bw, 14, () -> {
+            if (set(tracks)) return;
             Tunes.setShuffle(false);
             play(tracks, 0);
         }));
@@ -608,10 +662,10 @@ final class PhoneMusic implements PhoneApp {
         rect(g, 6, y + 1, pw, h, 8, 0x1A000000);
         rect(g, 6, y, pw, h, 8, Theme.dark ? 0xF02C2C30 : 0xF2FFFFFF);
         outline(g, 6, y, pw, h, 8, Theme.dark ? 0x22FFFFFF : 0x14000000);
-        Kind[] tabs = {Kind.HOME, Kind.LIBRARY};
-        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID};
-        int tw = (pw - 4) / 2;
-        for (int i = 0; i < 2; i++) {
+        Kind[] tabs = {Kind.HOME, Kind.LIBRARY, Kind.PLACES};
+        Sprite[] icons = {OsAtlas.G_HOME, OsAtlas.G_GRID, OsAtlas.G_PIN};
+        int tw = (pw - 4) / 3;
+        for (int i = 0; i < 3; i++) {
             int x = 8 + i * tw;
             boolean sel = tab == tabs[i];
             if (sel) rect(g, x, y + 2, tw, h - 4, 6, Theme.alpha(RED, 0x26));
@@ -740,6 +794,7 @@ final class PhoneMusic implements PhoneApp {
         pressed = true;
         moved = false;
         scrollStart = page().target;
+        if (npValue() <= 0 && y < H - (Tunes.current() != null ? 38 : 21) && onPlaces() && places.form.press(x, y)) return;
         if (npValue() > 0.99F) {
             if (npSeek != null && in(npSeek[0] - 3, npSeek[1], npSeek[2] + 6, npSeek[3], x, y)) {
                 seeking = true;
@@ -754,6 +809,10 @@ final class PhoneMusic implements PhoneApp {
     @Override
     public void drag(int x, int y) {
         if (!pressed) return;
+        if (places.form.dragging()) {
+            places.form.drag(x);
+            return;
+        }
         if (seeking) {
             seekFrac = Math.max(0, Math.min(1, (x - npSeek[0]) / (float) npSeek[2]));
             return;
@@ -775,13 +834,20 @@ final class PhoneMusic implements PhoneApp {
 
     @Override
     public void release(int x, int y) {
-        if (seeking) {
+        if (places.form.dragging()) places.form.release();
+        else if (seeking) {
             seeking = false;
             Tunes.seek(seekFrac);
         } else if (volume) {
             volume = false;
             PhonePrefs.save();
         } else if (pressed && !moved) {
+            if (places.naming() && y < H - 21) {
+                places.stop(place());
+                pressed = false;
+                return;
+            }
+            if (np || !over(x, y))
             for (int i = hits.size() - 1; i >= 0; i--) {
                 Hit h = hits.get(i);
                 if (in(h.x, h.y, h.w, h.h, x, y)) {
@@ -808,6 +874,7 @@ final class PhoneMusic implements PhoneApp {
 
     @Override
     public boolean key(int key) {
+        if (places.key(place(), key)) return true;
         if (tab == Kind.SEARCH && stack.size() == 1 && key == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE) {
             if (query.length() > 0) query.setLength(query.length() - 1);
             return true;
@@ -817,18 +884,39 @@ final class PhoneMusic implements PhoneApp {
 
     @Override
     public void typed(char c) {
+        if (places.naming()) {
+            places.typed(c);
+            return;
+        }
         if (tab != Kind.SEARCH || stack.size() != 1 || np) return;
         if (c >= ' ' && query.length() < 40) query.append(c);
     }
 
     // ------------------------------------------------------------------ разное
+    private boolean onPlaces() { return page().kind == Kind.PLACES || page().kind == Kind.PLACE || page().kind == Kind.PEOPLE; }
+
+    /** Нажали на строку настройки; вкладки и мини-плеер поверх неё — важнее. */
+    private boolean over(int x, int y) { return onPlaces() && y < H - (Tunes.current() != null ? 38 : 21) && places.form.tap(x, y); }
+
+    /** Выбирают музыку для места: вместо проигрывания — поставить и вернуться. */
+    private boolean set(List<Track> list) {
+        int id = picking();
+        if (id == 0) return false;
+        click(1.4F);
+        places.picked(id, list);
+        while (stack.size() > 1 && page().kind != Kind.PLACE) stack.pop();
+        pageAt = System.nanoTime();
+        return true;
+    }
+
     private void play(List<Track> list, int i) {
+        if (set(List.of(list.get(i)))) return;
         click(1.3F);
         Tunes.play(list, i);
     }
 
     private void shuffle(List<Track> list) {
-        if (list.isEmpty()) return;
+        if (list.isEmpty() || set(list)) return;
         click(1.3F);
         Tunes.setShuffle(true);
         Tunes.play(list, new java.util.Random().nextInt(list.size()));

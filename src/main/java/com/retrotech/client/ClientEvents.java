@@ -24,6 +24,7 @@ public final class ClientEvents {
         MusicPlayer.tick();
         com.retrotech.client.music.Songbook.tick();
         com.retrotech.client.music.Loud.tick();
+        com.retrotech.client.places.ClientPlaces.tick();
         com.retrotech.client.phone.TaxiLink.tick();
         com.retrotech.client.cars.CarLink.tick();
         com.retrotech.client.os.apps.Events.tick();
@@ -196,6 +197,7 @@ public final class ClientEvents {
     @SubscribeEvent
     public static void onLogout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
         com.retrotech.client.music.Loud.reset();
+        com.retrotech.client.places.ClientPlaces.reset();
         Account.leave();
         com.retrotech.client.chat.ClientChat.reset();
         com.retrotech.client.apps.ClientApps.reset();

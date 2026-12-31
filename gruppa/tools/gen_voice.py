@@ -87,7 +87,7 @@ def note(midi, vowel, sec=2.5):
     out = g.clip(out / np.abs(out).max(), 1.9, .06)
     out = g.room(out[:int(sec * SR)], .22)
     at = np.minimum(1, np.arange(len(out)) / (.018 * SR))
-    return g.level(g.fade(out * at, sec, .5), .19, 1200)
+    return g.level(g.fade(out * at, sec, .5), .245, 1200)
 
 
 def shouts():
@@ -107,7 +107,7 @@ def shouts():
                 out[at:at + n] += x[:n]
             out = g.clip(out / np.abs(out).max(), 2.2, .05)
             out = g.room(g.eq(g.hp(out, 130), (1500, .8, 3), (3200, .8, 3)), .25)
-            g.write(f"voice/{name}{i + 1}", g.level(g.fade(out, sec, .3), .2, 400), 32000)
+            g.write(f"voice/{name}{i + 1}", g.level(g.fade(out, sec, .3), .25, 400), 32000)
 
 
 if __name__ == "__main__":

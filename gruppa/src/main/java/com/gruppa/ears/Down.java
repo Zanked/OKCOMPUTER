@@ -61,7 +61,7 @@ public final class Down {
             float[] w = taps[(int) Math.round((at - i) * PHASES)];
             float s = 0;
             for (int k = 0; k < w.length; k++) s += w[k] * buf[from + k];
-            if (n == out.length) out = Arrays.copyOf(out, out.length * 2);
+            if (n == out.length) out = Arrays.copyOf(out, out.length * 3 / 2);
             out[n++] = s;
         }
     }

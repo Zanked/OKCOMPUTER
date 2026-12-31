@@ -30,7 +30,7 @@ import net.minecraft.client.sounds.JOrbisAudioStream;
 /** Группа разучивает песни игрока: каждый .ogg один раз прослушивается целиком в фоне, разбор остаётся на диске. */
 final class Learn {
     /** Длиннее — не песня, а сборник: столько в память не кладём. */
-    private static final int MAX_SECONDS = 15 * 60, KEEP = 400;
+    private static final int MAX_SECONDS = 12 * 60, KEEP = 400;
     /** Пусто — разучить не вышло. */
     private static final Map<Path, Optional<Score>> KNOWN = new ConcurrentHashMap<>();
     private static final Map<Path, Boolean> BUSY = new ConcurrentHashMap<>();

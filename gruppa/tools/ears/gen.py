@@ -26,11 +26,11 @@ def verb(r,x):
 P=[dict(k="k-----k-k-------",s="----s-------s---",h="h-h-h-h-h-h-h-h-"),dict(k="k-k-----k-k-----",s="----s-------s---",h="h-h-h-h-h-h-h-h-"),dict(k="k---k---k---k---",s="----s-------s---",h="--h---h---h---h-"),
  dict(k="k-------k-k-----",s="--s---s---s---s-",h="h-h-h-h-h-h-h-h-"),dict(k="k-k-k-k-k-k-k-k-",s="--s---s---s---s-",h="h-h-h-h-h-h-h-h-"),dict(k="kkkkkkkkkkkkkkkk",s="----s-------s---",h="h---h---h---h---"),dict(k="k-k-k-k-k-k-k-k-",s="-s-s-s-s-s-s-s-s",h="h-h-h-h-h-h-h-h-"),
  dict(k="k--k--k---k-k---",s="----s-------s---",h="hhhhhhhhhhhhhhhh"),dict(k="k-------------k-",s="--------s-------",h="h---h---h---h---"),dict(k="k--k--k-k--k--k-",s="--------s-------",h="h---h---h---h---"),dict(k="k-kk--k-k-kk--k-",s="----s-------s---",h="h---h---h---h---"),
- dict(k="k-------k-------",s="----s-------s---",h="h-h-h-h-h-h-h-h-"),dict(k="kkk-kkk-kkk-kkk-",s="----s-------s---",h="h---h---h---h---"),dict(k="k-----k---k--k--",s="----s--s-s--s---",h="h-h-h-hhh-h-h-h-"),dict(k="k--k--k-k--k--k-",s="----s-------s---",h="h-hhh-hhh-hhh-hh"),dict(k="",s="",h="h-h-h-h-h-h-h-h-"),dict(k="",s="",h=""),dict(k="k---k---k---k---",s="s-s-s-s-s-s-s-s-",h=""),dict(k="k-------k-------",s="----s-------s---",h="")]
+ dict(k="k-------k-------",s="----s-------s---",h="h-h-h-h-h-h-h-h-"),dict(k="kkk-kkk-kkk-kkk-",s="----s-------s---",h="h---h---h---h---"),dict(k="k-----k---k--k--",s="----s--s-s--s---",h="h-h-h-hhh-h-h-h-"),dict(k="k--k--k-k--k--k-",s="----s-------s---",h="h-hhh-hhh-hhh-hh"),dict(k="",s="",h="h-h-h-h-h-h-h-h-"),dict(k="",s="",h=""),dict(k="k---k---k---k---",s="s-s-s-s-s-s-s-s-",h=""),dict(k="k-------k-------",s="----s-------s---",h=""),dict(k="k-----k-k-------",s="----s-------s---",h="",t="t-t-t-t-t-t-t-t-"),dict(k="k-------k-------",s="",h="",t="t--t--t-t--t--t-"),dict(k="k---k---k---k---",s="",h="",t="tttttttttttttttt"),dict(k="k-----k-----k---",s="----s-------s---",h="",t="--t---t---t---t-")]
 def clip(a):
     seed,val=a; r=np.random.default_rng(seed); random.seed(int(seed)); n=SEC*SR; T=int(np.ceil(n/H)); Y=np.zeros((T,len(K)),np.float32)
     ch=lambda l:l[int(r.integers(len(l)))]
-    kits=[k for k in KITS if (k in VAL)==val]; kit=BANK[ch(kits)]; full=BANK["smd"] if val else BANK[ch(["rk","rkoh","swd","mj_close"])]
+    kits=[k for k in KITS if val==0 or k in VAL] if seed>=400000 and not val else [k for k in KITS if (k in VAL)==val]; kit=BANK[ch(kits)]; full=BANK["smd"] if val else BANK[ch(["rk","rkoh","swd","mj_close"])]
     def lab(t,k,v=1):
         i=int(round(t*SR/H))
         for d,q in ((0,1.),(-1,.6),(1,.6)):
@@ -51,12 +51,13 @@ def clip(a):
     if not nodr:
       for b in range(bars):
         if b%4==0 and r.random()<.6: pat=ch(P); cym=ch(["hat","hat","ride","open","crash"])
-        fill=r.random()<.18
+        fill=r.random()<.27
         for s in range(16):
             if fill and s>=8: continue
             if pat["k"] and pat["k"][s]=="k" or r.random()<.02: hit(b,s,"kick",r.uniform(.75,1))
             if pat["s"] and pat["s"][s]=="s": hit(b,s,"snare",r.uniform(.8,1))
             elif r.random()<.02: hit(b,s,"snare",r.uniform(.12,.3))
+            if pat.get("t") and pat["t"][s]=="t": hit(b,s,"tom",r.uniform(.55,1))
             if pat["h"] and pat["h"][s]=="h" and st*2>.08: hit(b,s,cym,r.uniform(.55,1) if cym!="crash" else r.uniform(.5,.8))
         if b%4==0 and r.random()<.6: hit(b,0,"crash",1)
         if fill:

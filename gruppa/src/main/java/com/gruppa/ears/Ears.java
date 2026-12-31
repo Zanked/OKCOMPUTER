@@ -17,7 +17,7 @@ public final class Ears {
     /** Кадр слуха, мс. */
     private static final double FRAME = 1000.0 * HOP / RATE;
     /** С какой уверенности удар считается ударом. */
-    private static final float[] SURE = {0.60F, 0.62F, 0.72F, 0.55F, 0.66F, 0.72F, 0.62F, 0.5F, 0.55F};
+    private static final float[] SURE = {0.72F, 0.68F, 0.72F, 0.62F, 0.66F, 0.72F, 0.62F, 0.5F, 0.55F};
 
     private static Net net;
 

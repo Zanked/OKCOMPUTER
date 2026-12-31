@@ -323,9 +323,10 @@ public class ShotsMod {
         wait(9, () -> { check("большое соло идёт одной записью: записей " + takes + ", отдельных связных нот " + legato, takes == 1 && legato == 0); });
         server("solo off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(0.6, () -> check("выключили — соло оборвалось", soundsLike("solo.") == 0));
+        wait(8, () -> {});                                                 // дать публике дохлопать
         server("solo on", (lv, p) -> press(lv, p, AmpBlock.LAMP));
-        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 2500); });
-        wait(5, () -> {});
+        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 6500); });
+        wait(9, () -> {});
         server("ended", (lv, p) -> {
             check("песня доиграла и выключилась сама", !lv.getBlockState(amp).getValue(AmpBlock.ON));
             check("после неё хлопают", fans(lv).stream().filter(f -> f.mood() == Person.APPLAUD).count() >= 6);

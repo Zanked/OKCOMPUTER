@@ -15,26 +15,26 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class Net {
     /** Встал в стойку, убрал инструмент, переключил режим. */
     public record Stance(boolean on, boolean real) implements CustomPacketPayload {
-        public static final Type<Stance> TYPE = type("stance");
+        public static final Type<Stance> TYPE = kind("stance");
         static final StreamCodec<ByteBuf, Stance> CODEC = StreamCodec.composite(ByteBufCodecs.BOOL, Stance::on, ByteBufCodecs.BOOL, Stance::real, Stance::new);
         @Override public Type<Stance> type() { return TYPE; }
     }
 
     /** Удар: чем, что и когда по часам играющего (мс) — чтобы у других сохранился его ритм. */
     public record Strike(int inst, int hit, int ms) implements CustomPacketPayload {
-        public static final Type<Strike> TYPE = type("strike");
+        public static final Type<Strike> TYPE = kind("strike");
         static final StreamCodec<ByteBuf, Strike> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Strike::inst, ByteBufCodecs.VAR_INT, Strike::hit, ByteBufCodecs.INT, Strike::ms, Strike::new);
         @Override public Type<Strike> type() { return TYPE; }
     }
 
     public record StanceOf(int who, int inst, boolean real) implements CustomPacketPayload {
-        public static final Type<StanceOf> TYPE = type("stance_of");
+        public static final Type<StanceOf> TYPE = kind("stance_of");
         static final StreamCodec<ByteBuf, StanceOf> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, StanceOf::who, ByteBufCodecs.VAR_INT, StanceOf::inst, ByteBufCodecs.BOOL, StanceOf::real, StanceOf::new);
         @Override public Type<StanceOf> type() { return TYPE; }
     }
 
     public record StrikeOf(int who, int inst, int hit, int ms) implements CustomPacketPayload {
-        public static final Type<StrikeOf> TYPE = type("strike_of");
+        public static final Type<StrikeOf> TYPE = kind("strike_of");
         static final StreamCodec<ByteBuf, StrikeOf> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, StrikeOf::who, ByteBufCodecs.VAR_INT, StrikeOf::inst, ByteBufCodecs.VAR_INT, StrikeOf::hit, ByteBufCodecs.INT, StrikeOf::ms, StrikeOf::new);
         @Override public Type<StrikeOf> type() { return TYPE; }
     }
@@ -43,7 +43,7 @@ public final class Net {
     public static Consumer<StanceOf> onStance = s -> {};
     public static Consumer<StrikeOf> onStrike = s -> {};
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> type(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
+    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
         PayloadRegistrar r = e.registrar("1");

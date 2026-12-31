@@ -171,7 +171,7 @@ public final class Jam {
     static float labelY(int i) { return 21.2F - i * 1.95F; }
 
     // ---------------------------------------------------------------- клавиши
-    public static void key(InputEvent.Key e) {
+    public static void keys(InputEvent.Key e) {
         Minecraft mc = Minecraft.getInstance();
         if (!on && !drums || mc.screen != null || mc.player == null) return;
         boolean down = e.getAction() == GLFW.GLFW_PRESS, up = e.getAction() == GLFW.GLFW_RELEASE;

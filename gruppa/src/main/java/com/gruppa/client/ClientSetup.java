@@ -51,7 +51,7 @@ public final class ClientSetup {
             Band.tick();
             Jam.tick();
         });
-        game.addListener(Jam::key);
+        game.addListener(Jam::keys);
         game.addListener(Jam::mouse);
         game.addListener(Jam::wheel);
         game.addListener(Jam::move);

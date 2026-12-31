@@ -1,0 +1,68 @@
+package com.gruppa.client;
+
+import com.gruppa.Gruppa;
+import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.item.InstrumentItem;
+import com.gruppa.net.Net;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.ModelEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
+
+/** Клиентская половина мода. */
+@Mod(value = Gruppa.ID, dist = Dist.CLIENT)
+public final class ClientSetup {
+    public ClientSetup(IEventBus bus) {
+        bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
+            e.registerEntityRenderer(Gruppa.PERSON.get(), PersonRenderer::new);
+            e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
+            e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
+        });
+        bus.addListener((EntityRenderersEvent.AddLayers e) -> {
+            for (PlayerSkin.Model m : e.getSkins()) if (e.getSkin(m) instanceof PlayerRenderer r) r.addLayer(new InstrumentLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(r));
+        });
+        bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
+
+        InstrumentItem.pickUp = Jam::pickUp;
+        Net.onStance = s -> {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.player != null && s.who() == mc.player.getId()) {
+                if (s.inst() < 0) Jam.refused();
+            } else Band.stance(s.who(), s.inst(), s.real());
+        };
+        Net.onStrike = Band::remote;
+
+        var game = NeoForge.EVENT_BUS;
+        game.addListener((RenderFrameEvent.Pre e) -> {
+            Band.frame();
+            Show.frame(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+        });
+        game.addListener((ClientTickEvent.Post e) -> {
+            Band.tick();
+            Jam.tick();
+        });
+        game.addListener(Jam::key);
+        game.addListener(Jam::mouse);
+        game.addListener(Jam::wheel);
+        game.addListener(Jam::move);
+        game.addListener(Jam::screen);
+        game.addListener(FirstPerson::render);
+        game.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
+            Jam.clear();
+            Show.clear();
+            Band.clear();
+            AmpBlockEntity.CLIENT.clear();
+        });
+        game.addListener((ClientPlayerNetworkEvent.Clone e) -> Jam.clear());
+    }
+}

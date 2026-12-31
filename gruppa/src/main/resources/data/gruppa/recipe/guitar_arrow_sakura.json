@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "  S",
+  "TS ",
+  "DP "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:pink_dye"
+  }
+ },
+ "result": {
+  "id": "gruppa:guitar_arrow_sakura",
+  "count": 1
+ }
+}

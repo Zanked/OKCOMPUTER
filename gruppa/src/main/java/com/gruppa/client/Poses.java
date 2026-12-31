@@ -1,0 +1,155 @@
+package com.gruppa.client;
+
+import com.gruppa.entity.Person;
+import com.gruppa.music.Hit;
+import net.minecraft.Util;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+
+/** Движения считаются по месту: кисть ставится точно на гриф, на струны или на барабан. Оси модели: y вниз, перёд — -z, единица — пиксель. */
+final class Poses {
+    /** Гитара на корпусе: середина деки, наклон грифа, масштаб модели. */
+    static final Vector3f GUITAR = new Vector3f(-2.0F, 12.0F, -3.4F);
+    static final float NECK = 0.44F, TURN = -0.10F, SCALE = 0.56F;
+    /** Середина гитары по длине в файле модели. */
+    static final float MID = 11.5F;
+    static final Matrix3f FRAME = new Matrix3f().rotateY(TURN).mul(new Matrix3f(Mth.sin(NECK), Mth.cos(NECK), 0, Mth.cos(NECK), -Mth.sin(NECK), 0, 0, 0, -1));
+    /** Руки рисуются от первого лица: позу не трогать. */
+    static boolean off;
+    /** На сколько градусов палочка отогнута от руки (0 — правая, 1 — левая); читает слой с палочками. */
+    static final float[] BEND = new float[2];
+
+    private static Vector3f onGuitar(float x, float y, float z) { return FRAME.transform(new Vector3f(x, y, z).mul(SCALE)).add(GUITAR); }
+
+    /** Направить руку из плеча в точку. */
+    private static float aim(ModelPart arm, float sx, Vector3f t) {
+        float dx = t.x - sx, dy = t.y - 2, dz = t.z, d = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        arm.xRot = -(float) Math.acos(Mth.clamp(dy / d, -1, 1));
+        arm.yRot = (float) Mth.atan2(-dx, -dz);
+        arm.zRot = 0;
+        return d;
+    }
+
+    static void apply(HumanoidModel<?> m, LivingEntity e, float walk) {
+        if (off) return;
+        PlayState s = Band.of(e);
+        if (s == null) return;
+        s.smooth();
+        long now = Util.getMillis();
+        double[] b = Show.beat(e.position());
+        float nod = b == null ? 0 : (float) Math.max(0, Math.cos(b[0] * Math.PI * 2)) * s.heat;
+        if (s.inst == Hit.DRUMS) {
+            drums(m, s, now);
+            m.head.xRot += nod * 0.14F;
+            return;
+        }
+        float t = now - s.strumAt, k = t < 110 ? t / 110 : Math.max(0, 1 - (t - 110) / 260), off = t < 110 ? -2.3F + 4.6F * k : 2.3F * k;
+        if (s.strumUp) off = -off;
+        if (s.chug || s.inst == Hit.BASS) off *= 0.45F;
+        aim(m.rightArm, -5, onGuitar(-1.2F + off, -1.2F, 3.4F));
+        float shake = s.noteFret >= 0 && now - s.strumAt < 500 ? Mth.sin(now * 0.03F) * 0.25F : 0;
+        aim(m.leftArm, 5, onGuitar(0, s.neck + shake, 0.9F));
+        m.rightArm.x = -5;
+        m.leftArm.x = 5;
+        m.rightArm.y = m.leftArm.y = 2;
+        m.rightArm.z = m.leftArm.z = 0;
+        m.head.xRot += 0.10F + nod * 0.24F;
+        if (walk < 0.12F && !m.crouching) {
+            m.rightLeg.xRot = -0.10F;
+            m.rightLeg.yRot = 0.14F;
+            m.rightLeg.zRot = 0.09F;
+            m.leftLeg.xRot = 0.08F - nod * 0.16F;
+            m.leftLeg.yRot = -0.18F;
+            m.leftLeg.zRot = -0.09F;
+        }
+    }
+
+    private static void drums(HumanoidModel<?> m, PlayState s, long now) {
+        for (int h = 0; h < 2; h++) {
+            ModelPart arm = h == 0 ? m.rightArm : m.leftArm;
+            float d = aim(arm, h == 0 ? -5 : 5, s.tip[h]), c = Mth.clamp((d * d - 181) / 180, -0.35F, 0.98F);
+            BEND[h] = (float) Math.acos(c);
+            arm.xRot += (float) Math.atan2(10 * Math.sin(BEND[h]), 9 + 10 * c);
+            arm.x = h == 0 ? -5 : 5;
+            arm.y = 2;
+            arm.z = 0;
+        }
+        float kick = Math.max(0, 1 - (now - s.kickAt) / 170F), hat = Math.max(0, 1 - (now - s.hatAt) / 200F);
+        m.rightLeg.xRot = -1.32F + kick * 0.16F;
+        m.rightLeg.yRot = 0.30F;
+        m.rightLeg.zRot = 0.05F;
+        m.leftLeg.xRot = -1.28F + hat * 0.14F;
+        m.leftLeg.yRot = -0.42F;
+        m.leftLeg.zRot = -0.05F;
+        m.head.xRot += 0.12F;
+    }
+
+    // ---------------------------------------------------------------- публика
+    /** Что делает зритель под эти доли: движение меняется каждые восемь долей, у каждого своё. */
+    private static int move(Person p, double beats, double power) {
+        int r = Math.floorMod((int) Math.floor(beats / 8) * 31 + p.getId() * 17 + p.getId() / 3, 10);
+        if (power < 1.5) return r < 6 ? 0 : 3;                             // спокойно: кивают и качают руками
+        if (power < 2.5) return r < 4 ? 0 : r < 7 ? 1 : r < 9 ? 3 : 4;
+        return r < 2 ? 0 : r < 4 ? 1 : r < 8 ? 2 : 4;                      // припев: прыгают
+    }
+
+    static float hop(Person p, float pt) {
+        float d = Mth.lerp(pt, p.danceO, p.dance);
+        double[] b = d < 0.01F ? null : Show.beat(p.position());
+        if (b == null || b[1] <= 0) return 0;
+        float s = (float) Math.abs(Math.sin(b[0] * Math.PI));
+        return d * (move(p, b[0], b[1]) == 2 ? 0.26F * s : 0.025F * s);
+    }
+
+    static void fan(HumanoidModel<?> m, Person p, float age, float pt) {
+        float d = Mth.lerp(pt, p.danceO, p.dance), c = Mth.lerp(pt, p.clapO, p.clap);
+        if (d > 0.01F) {
+            double[] b = Show.beat(p.position());
+            if (b != null) {
+                double x = b[0];
+                float w = (float) Math.cos(x * Math.PI * 2), sway = (float) Math.sin(x * Math.PI), up = Math.max(0, w);
+                int k = b[1] <= 0 ? 0 : move(p, x, b[1]);
+                m.head.xRot += d * up * 0.20F;
+                m.head.zRot += d * sway * 0.07F;
+                switch (k) {
+                    case 1 -> clap(m, d, (float) Math.abs(Math.sin(x * Math.PI)), 0.0F);
+                    case 2 -> {
+                        arm(m.rightArm, d, -2.75F + up * 0.25F, 0, 0.22F);
+                        arm(m.leftArm, d, -2.75F + up * 0.25F, 0, -0.22F);
+                    }
+                    case 3 -> {
+                        arm(m.rightArm, d, -2.7F, 0, 0.12F + sway * 0.32F);
+                        arm(m.leftArm, d, -2.7F, 0, -0.12F + sway * 0.32F);
+                    }
+                    case 4 -> arm(m.rightArm, d, -2.35F - up * 0.55F, 0, 0.05F);
+                    default -> {
+                        arm(m.rightArm, d, -0.28F - up * 0.22F, -0.1F, 0.08F);
+                        arm(m.leftArm, d, -0.28F - up * 0.22F, 0.1F, -0.08F);
+                    }
+                }
+                m.rightLeg.xRot += d * Math.max(0, sway) * -0.12F;
+                m.leftLeg.xRot += d * Math.max(0, -sway) * -0.12F;
+            }
+        }
+        if (c > 0.01F) clap(m, c, (float) Math.abs(Math.sin((age + p.getId() * 7 % 9) * (0.72F + p.getId() % 5 * 0.05F))), 0.35F);
+    }
+
+    private static void arm(ModelPart a, float k, float x, float y, float z) {
+        a.xRot = Mth.lerp(k, a.xRot, x);
+        a.yRot = Mth.lerp(k, a.yRot, y);
+        a.zRot = Mth.lerp(k, a.zRot, z);
+    }
+
+    /** Ладони сходятся перед грудью. open: 0 — вместе, 1 — разведены. */
+    private static void clap(HumanoidModel<?> m, float k, float open, float higher) {
+        float in = 0.62F - open * 0.34F;
+        arm(m.rightArm, k, -1.32F - higher, -in, 0);
+        arm(m.leftArm, k, -1.32F - higher, in, 0);
+    }
+
+    private Poses() {}
+}

@@ -1,0 +1,149 @@
+package com.gruppa.client;
+
+import com.gruppa.music.Hit;
+import com.gruppa.music.Key;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+
+/** Инструмент глазами игрока: гриф уходит влево, видны обе руки, аккорды подписаны прямо над грифом. */
+final class FirstPerson {
+    private static final Vector3f POS = new Vector3f(0.27F, -0.40F, -0.78F);
+    /** Оси гитары перед камерой: поперёк, вдоль грифа, лицом к игроку. */
+    private static final Matrix3f F = axes(new Vector3f(-0.93F, 0.20F, -0.24F), new Vector3f(0.10F, 0.52F, 0.84F));
+    private static final int CREAM = 0xFFF5E9CE, AMBER = 0xFFFFC44A, GREEN = 0xFFA6F08C, DARK = 0xFF2A1C1A;
+
+    private static Matrix3f axes(Vector3f y, Vector3f hint) {
+        y = new Vector3f(y).normalize();
+        Vector3f z = new Vector3f(hint).sub(new Vector3f(y).mul(hint.dot(y))).normalize(), x = new Vector3f(y).cross(z);
+        return new Matrix3f(x, y, z);
+    }
+
+    private static Vector3f at(float x, float y, float z) { return F.transform(new Vector3f(x, y, z).mul(Poses.SCALE / 16)).add(POS); }
+
+    static void render(RenderHandEvent e) {
+        if (!Jam.strings() && !Jam.drums()) return;
+        LocalPlayer p = Minecraft.getInstance().player;
+        PlayState s = p == null ? null : Band.of(p);
+        if (s == null || p.isInvisible()) return;
+        e.setCanceled(true);
+        if (e.getHand() != InteractionHand.MAIN_HAND) return;
+        s.smooth();
+        PoseStack pose = e.getPoseStack();
+        pose.pushPose();
+        if (s.inst == Hit.DRUMS) sticks(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else guitar(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        pose.popPose();
+    }
+
+    private static void guitar(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        float t = now - s.strumAt, off = t < 100 ? -2.4F + 4.8F * t / 100 : 2.4F * Math.max(0, 1 - (t - 100) / 240);
+        if (s.strumUp) off = -off;
+        if (s.chug || s.inst == Hit.BASS) off *= 0.5F;
+        float jolt = Math.max(0, 1 - t / 160) * 0.008F;
+        pose.translate(0, -jolt + Mth.sin(now / 900F) * 0.004F, 0);
+        pose.pushPose();
+        pose.translate(POS.x, POS.y, POS.z);
+        Baked.axes(pose, F);
+        pose.pushPose();
+        pose.translate(0, Poses.MID * Poses.SCALE / 16, 0);
+        Minecraft.getInstance().getItemRenderer().renderStatic(p.getMainHandItem(), ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buf, p.level(), p.getId());
+        pose.popPose();
+        float k = Poses.SCALE / 16;
+        pose.scale(k, k, k);
+        if (Jam.real) dots(pose, buf, s.inst);
+        else labels(pose, buf, s.inst);
+        pose.popPose();
+        arm(p, true, at(0, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
+        arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+    }
+
+    /** Кисть в точку, рука уходит в сторону elbow. */
+    private static void arm(LocalPlayer p, boolean left, Vector3f hand, Vector3f elbow, Vector3f roll, PoseStack pose, MultiBufferSource buf, int light) {
+        PlayerRenderer r = (PlayerRenderer) Minecraft.getInstance().getEntityRenderDispatcher().<net.minecraft.client.player.AbstractClientPlayer>getRenderer(p);
+        pose.pushPose();
+        pose.translate(hand.x, hand.y, hand.z);
+        Baked.axes(pose, axes(new Vector3f(elbow).negate(), roll));
+        pose.translate((left ? -6 : 6) / 16F, -12 / 16F, 0);
+        Poses.off = true;
+        try {
+            if (left) r.renderLeftHand(pose, buf, light, p);
+            else r.renderRightHand(pose, buf, light, p);
+        } finally {
+            Poses.off = false;
+        }
+        pose.popPose();
+    }
+
+    // ---------------------------------------------------------------- подписи на грифе (оси и единицы гитары)
+    private static void text(PoseStack pose, MultiBufferSource buf, String s, float x, float y, float z, float size, int color) {
+        Font f = Minecraft.getInstance().font;
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.ZP.rotationDegrees(-90));                        // читается вдоль грифа, от головы к деке
+        pose.scale(size, -size, size);
+        f.drawInBatch8xOutline(Component.literal(s).getVisualOrderText(), -f.width(s) / 2F, -4, color, DARK, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    private static void labels(PoseStack pose, MultiBufferSource buf, int inst) {
+        Key k = Jam.key();
+        int hint = Jam.hint();
+        float pulse = 0.5F + 0.5F * Mth.sin(Util.getMillis() / 110F);
+        for (int i = 0; i < 8; i++) {
+            boolean now = i == Jam.chord, next = i == hint;
+            String n = k.chordName(i);
+            if (inst == Hit.BASS) n = n.replace("m", "");
+            float y = Jam.labelY(i), up = next ? 0.35F + pulse * 0.25F : 0;
+            text(pose, buf, String.valueOf(i + 1), 3.9F + up, y, 2.2F, 0.085F, next ? GREEN : now ? AMBER : 0xFFBFAF98);
+            text(pose, buf, n, 2.6F + up, y, 2.2F, next ? 0.125F : 0.105F, next ? GREEN : now ? AMBER : CREAM);
+        }
+    }
+
+    /** Настоящий режим: светятся прижатые лады. */
+    private static void dots(PoseStack pose, MultiBufferSource buf, int inst) {
+        int[] low = inst == Hit.BASS ? new int[]{28, 33, 38, 43} : new int[]{40, 45, 50, 55};
+        for (int h : Jam.held.values()) {
+            int v = Hit.voice(h) & 3, fret = Hit.value(h) - low[v];
+            text(pose, buf, "●", -0.75F + v * 0.5F, PlayState.fretY(Math.min(18, fret)) + 0.4F, 2.35F, 0.12F, AMBER);
+        }
+        text(pose, buf, String.valueOf(Jam.neck), 2.4F, PlayState.fretY(Math.min(16, Jam.neck)), 2.2F, 0.11F, CREAM);
+    }
+
+    // ---------------------------------------------------------------- палочки
+    private static void sticks(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        for (int h = 0; h < 2; h++) {
+            int d = h == 0 ? 1 : -1;
+            float t = now - s.handAt[h], down = t < 0 ? 0 : t < 35 ? t / 35 : Math.max(0, 1 - (t - 35) / 190);
+            float side = Mth.clamp(-s.aim[h].x * 0.012F, -0.16F, 0.16F), high = Mth.clamp((9 - s.aim[h].y) * 0.012F, -0.05F, 0.12F);
+            Vector3f hand = new Vector3f(d * 0.40F + side, -0.44F + high * 0.8F - down * 0.10F, -0.72F - down * 0.05F);
+            Vector3f to = new Vector3f(-d * 0.34F + side * 1.4F, 0.62F - down * 0.72F + high, -0.80F).normalize();
+            pose.pushPose();
+            pose.translate(hand.x, hand.y + 0.05F, hand.z - 0.02F);
+            Baked.axes(pose, axes(to, new Vector3f(0, 0, 1)));
+            pose.scale(0.9F, 0.9F, 0.9F);
+            pose.translate(0, -2.2F / 16, 0);
+            Baked.draw("stick", pose, buf, light);
+            pose.popPose();
+            arm(p, h == 1, hand, new Vector3f(d * 0.42F, -0.75F, 0.52F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
+        }
+    }
+
+    private FirstPerson() {}
+}

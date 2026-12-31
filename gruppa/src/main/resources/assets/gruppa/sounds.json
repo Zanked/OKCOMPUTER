@@ -1,0 +1,2293 @@
+{
+ "amp.knob": {
+  "sounds": [
+   {
+    "name": "gruppa:amp/knob",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.gruppa.amp"
+ },
+ "amp.plug": {
+  "sounds": [
+   {
+    "name": "gruppa:amp/plug",
+    "attenuation_distance": 12
+   }
+  ],
+  "subtitle": "subtitles.gruppa.amp"
+ },
+ "bass.clean.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m32": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m32",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m48": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m56": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n30": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n30",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n32": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n32",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n38": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n38",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n42": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n48": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n50": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n50",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n54": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n56": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.clean.n62": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/clean/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m32": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m32",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m48": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m56": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n30": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n30",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n32": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n32",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n38": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n38",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n42": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n48": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n50": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n50",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n54": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n56": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.drive.n62": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/drive/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "crowd.applause": {
+  "sounds": [
+   {
+    "name": "gruppa:crowd/applause1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "gruppa:crowd/applause2",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.gruppa.crowd"
+ },
+ "crowd.clap": {
+  "sounds": [
+   {
+    "name": "gruppa:crowd/clap1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "gruppa:crowd/clap2",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "gruppa:crowd/clap3",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.gruppa.crowd"
+ },
+ "drums.bell": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/bell1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.crash": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/crash1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "gruppa:drums/crash2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.ghost": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/ghost1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.hat": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/hat1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "gruppa:drums/hat2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.kick": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/kick1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "gruppa:drums/kick2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.open": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/open1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "gruppa:drums/open2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.pedal": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/pedal1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.ride": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/ride1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.snare": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/snare1",
+    "attenuation_distance": 48
+   },
+   {
+    "name": "gruppa:drums/snare2",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.stick": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/stick1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.tom1": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/tom11",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.tom2": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/tom21",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "drums.tom3": {
+  "sounds": [
+   {
+    "name": "gruppa:drums/tom31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.drums"
+ },
+ "guitar.clean.c40_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c40_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.c42_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c42_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.c44_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c44_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.c46_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c46_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.c48_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c48_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.c50_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/c50_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d40_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d40_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d40_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d40_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d42_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d42_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d42_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d42_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d44_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d44_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d44_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d44_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d46_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d46_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d46_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d46_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d48_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d48_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d48_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d48_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d50_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d50_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.d50_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/d50_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.m76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/m76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n42": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n50": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n50",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n54": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n62": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n66": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n70": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n70",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n74": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n74",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n78": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n80": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n80",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n82": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n82",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n84": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.n86": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/n86",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u40_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u40_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u40_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u40_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u42_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u42_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u42_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u42_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u44_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u44_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u44_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u44_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u46_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u46_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u46_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u46_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u48_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u48_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u48_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u48_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u50_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u50_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.clean.u50_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/clean/u50_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c40_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c40_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c42_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c42_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c44_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c44_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c46_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c46_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c48_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c48_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.c50_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/c50_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d40_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d40_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d40_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d40_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d42_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d42_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d42_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d42_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d44_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d44_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d44_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d44_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d46_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d46_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d46_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d46_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d48_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d48_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d48_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d48_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d50_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d50_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.d50_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/d50_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.m76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/m76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n42": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n50": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n50",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n54": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n62": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n66": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n70": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n70",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n74": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n74",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n78": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n80": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n80",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n82": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n82",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n84": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.n86": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/n86",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u40_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u40_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u40_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u40_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u42_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u42_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u42_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u42_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u44_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u44_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u44_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u44_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u46_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u46_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u46_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u46_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u48_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u48_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u48_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u48_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u50_maj": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u50_maj",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.crunch.u50_min": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/crunch/u50_min",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c40_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c40_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c42_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c42_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c44_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c44_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c46_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c46_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c48_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c48_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.c50_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/c50_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d40_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d40_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d42_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d42_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d44_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d44_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d46_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d46_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d48_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d48_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.d50_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/d50_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.m76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/m76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n42": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n44": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n48": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n50": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n50",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n54": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n56": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n60": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n62": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n66": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n68": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n70": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n70",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n72": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n74": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n74",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n76": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n78": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n80": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n80",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n82": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n82",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n84": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.n86": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/n86",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u40_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u40_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u42_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u42_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u44_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u44_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u46_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u46_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u48_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u48_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
+ "guitar.lead.u50_pow": {
+  "sounds": [
+   {
+    "name": "gruppa:guitar/lead/u50_pow",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ }
+}

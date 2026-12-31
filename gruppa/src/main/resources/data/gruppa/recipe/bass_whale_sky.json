@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " TS",
+  "TS ",
+  "PD "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:light_blue_dye"
+  }
+ },
+ "result": {
+  "id": "gruppa:bass_whale_sky",
+  "count": 1
+ }
+}

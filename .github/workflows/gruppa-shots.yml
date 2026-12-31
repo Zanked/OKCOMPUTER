@@ -1,0 +1,87 @@
+name: Gruppa Shots
+
+# «Группа» в настоящей игре: только для ветки gruppa. Сборка, тесты песен, сценарий со снимками и запуск сервера.
+on:
+  push:
+    branches: [gruppa]
+
+concurrency:
+  group: gruppa-shots
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: gruppa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        run: ./gradlew -Pshots build shotsClasses --no-configuration-cache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gruppa-jar
+          path: gruppa/build/libs/*.jar
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 1500 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|Exception|Caused by|\tat com.gruppa|/ERROR\]|issing (model|texture)" shots.log | cut -c1-400 | head -300 || true
+          tail -15 shots.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gruppa-shots
+          path: |
+            gruppa/run-shots/shots/*.png
+            gruppa/shots.log
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Print the jar
+        run: |
+          f=$(ls build/libs/gruppa-*.jar | head -1)
+          echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1)"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: gruppa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Dedicated server starts
+        shell: bash
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt && printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > run/server.properties
+          ./gradlew runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 100); do sleep 5; grep -qE "Done \(|BUILD FAILED|crash report" server.log && break; done
+          grep -nE "Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED" server.log | cut -c1-300 | head -40 || true
+          grep -q "Done (" server.log

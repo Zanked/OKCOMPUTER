@@ -1,0 +1,100 @@
+package com.gruppa;
+
+import com.gruppa.block.AmpBlock;
+import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.RackBlock;
+import com.gruppa.block.RackBlockEntity;
+import com.gruppa.entity.DrumKit;
+import com.gruppa.entity.Person;
+import com.gruppa.item.DrumKitItem;
+import com.gruppa.item.InstrumentItem;
+import com.gruppa.item.PersonItem;
+import com.gruppa.item.TipBlockItem;
+import com.gruppa.item.TipItem;
+import com.gruppa.music.Hit;
+import com.gruppa.net.Net;
+import com.mojang.logging.LogUtils;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import org.slf4j.Logger;
+
+/** «Группа»: электрогитары, бас и барабаны, на которых играют без экранов, музыканты и зрители. */
+@Mod(Gruppa.ID)
+public final class Gruppa {
+    public static final String ID = "gruppa";
+    public static final Logger LOG = LogUtils.getLogger();
+
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(BuiltInRegistries.SOUND_EVENT, ID);
+    public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ID);
+
+    public static final Supplier<EntityType<DrumKit>> DRUM_KIT = ENTITIES.register("drum_kit", () -> EntityType.Builder.<DrumKit>of(DrumKit::new, MobCategory.MISC).sized(1.7F, 1.1F).clientTrackingRange(8).updateInterval(20).build(ID + ":drum_kit"));
+    public static final Supplier<EntityType<Person>> PERSON = ENTITIES.register("person", () -> EntityType.Builder.<Person>of(Person::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(8).updateInterval(3).build(ID + ":person"));
+
+    public static final DeferredBlock<AmpBlock> AMP_CREAM = amp("cream", MapColor.SAND), AMP_GRAPHITE = amp("graphite", MapColor.COLOR_BLACK);
+    public static final DeferredBlock<RackBlock> RACK = BLOCKS.register("guitar_rack", () -> new RackBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.6F).sound(SoundType.METAL).noOcclusion()));
+
+    public static final Supplier<BlockEntityType<AmpBlockEntity>> AMP_BE = BLOCK_ENTITIES.register("amp", () -> BlockEntityType.Builder.of(AmpBlockEntity::new, AMP_CREAM.get(), AMP_GRAPHITE.get()).build(null));
+    public static final Supplier<BlockEntityType<RackBlockEntity>> RACK_BE = BLOCK_ENTITIES.register("guitar_rack", () -> BlockEntityType.Builder.of(RackBlockEntity::new, RACK.get()).build(null));
+
+    public static final List<DeferredItem<InstrumentItem>> INSTRUMENTS = List.of(
+        instrument("guitar_comet_cherry", Hit.GUITAR), instrument("guitar_comet_mint", Hit.GUITAR), instrument("guitar_comet_honey", Hit.GUITAR),
+        instrument("guitar_arrow_graphite", Hit.GUITAR), instrument("guitar_arrow_sakura", Hit.GUITAR), instrument("bass_whale_sky", Hit.BASS), instrument("bass_whale_walnut", Hit.BASS));
+    public static final List<DeferredItem<DrumKitItem>> KITS = List.of(kit("cherry", 0), kit("mint", 1), kit("honey", 2));
+    public static final DeferredItem<Item> DRUMSTICKS = ITEMS.register("drumsticks", () -> new TipItem(new Item.Properties().stacksTo(1), "tip.gruppa.sticks"));
+    public static final DeferredItem<Item> AMP_CREAM_ITEM = ITEMS.register("amp_cream", () -> new TipBlockItem(AMP_CREAM.get(), "tip.gruppa.amp")), AMP_GRAPHITE_ITEM = ITEMS.register("amp_graphite", () -> new TipBlockItem(AMP_GRAPHITE.get(), "tip.gruppa.amp"));
+    public static final DeferredItem<Item> RACK_ITEM = ITEMS.register("guitar_rack", () -> new TipBlockItem(RACK.get()));
+    public static final DeferredItem<Item> PASS = ITEMS.register("musician_pass", () -> new PersonItem(true, "tip.gruppa.pass")), TICKET = ITEMS.register("concert_ticket", () -> new PersonItem(false, "tip.gruppa.ticket"));
+
+    public static final Supplier<SoundEvent> APPLAUSE = sound("crowd.applause"), KNOB = sound("amp.knob"), PLUG = sound("amp.plug");
+
+    public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.gruppa")).icon(() -> INSTRUMENTS.getFirst().toStack()).displayItems((p, out) -> {
+        INSTRUMENTS.forEach(out::accept);
+        KITS.forEach(out::accept);
+        for (DeferredItem<Item> i : List.of(DRUMSTICKS, AMP_CREAM_ITEM, AMP_GRAPHITE_ITEM, RACK_ITEM, PASS, TICKET)) out.accept(i);
+    }).build());
+
+    public Gruppa(IEventBus bus) {
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ENTITIES.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        SOUNDS.register(bus);
+        TABS.register(bus);
+        bus.addListener((EntityAttributeCreationEvent e) -> e.put(PERSON.get(), Person.attributes().build()));
+        bus.addListener(Net::register);
+        Stage.listen(NeoForge.EVENT_BUS);
+    }
+
+    private static DeferredBlock<AmpBlock> amp(String c, MapColor m) {
+        return BLOCKS.register("amp_" + c, () -> new AmpBlock(BlockBehaviour.Properties.of().mapColor(m).strength(1.2F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> s.getValue(AmpBlock.ON) ? 4 : 0)));
+    }
+
+    private static DeferredItem<InstrumentItem> instrument(String n, int kind) { return ITEMS.register(n, () -> new InstrumentItem(kind)); }
+    private static DeferredItem<DrumKitItem> kit(String c, int color) { return ITEMS.register("drum_kit_" + c, () -> new DrumKitItem(color)); }
+    private static Supplier<SoundEvent> sound(String n) { return SOUNDS.register(n, () -> SoundEvent.createVariableRangeEvent(id(n))); }
+    public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
+}

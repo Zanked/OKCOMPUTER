@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=south,on=false": {
+   "model": "gruppa:block/amp_graphite",
+   "y": 0
+  },
+  "facing=south,on=true": {
+   "model": "gruppa:block/amp_graphite_on",
+   "y": 0
+  },
+  "facing=west,on=false": {
+   "model": "gruppa:block/amp_graphite",
+   "y": 90
+  },
+  "facing=west,on=true": {
+   "model": "gruppa:block/amp_graphite_on",
+   "y": 90
+  },
+  "facing=north,on=false": {
+   "model": "gruppa:block/amp_graphite",
+   "y": 180
+  },
+  "facing=north,on=true": {
+   "model": "gruppa:block/amp_graphite_on",
+   "y": 180
+  },
+  "facing=east,on=false": {
+   "model": "gruppa:block/amp_graphite",
+   "y": 270
+  },
+  "facing=east,on=true": {
+   "model": "gruppa:block/amp_graphite_on",
+   "y": 270
+  }
+ }
+}

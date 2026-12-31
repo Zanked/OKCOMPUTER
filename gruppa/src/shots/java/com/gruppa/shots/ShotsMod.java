@@ -1,0 +1,519 @@
+package com.gruppa.shots;
+
+import com.gruppa.Gruppa;
+import com.gruppa.block.AmpBlock;
+import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.RackBlockEntity;
+import com.gruppa.client.Band;
+import com.gruppa.entity.DrumKit;
+import com.gruppa.entity.Person;
+import com.gruppa.music.Hit;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.logging.LogUtils;
+import java.io.File;
+import java.lang.management.ManagementFactory;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.sound.PlaySoundEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+
+/** Сам ставит сцену, зовёт музыкантов и публику, играет на всём. Каждая проверка пишет «SHOTS ok» или «SHOTS FAILED». */
+@Mod(value = "gruppa_shots", dist = Dist.CLIENT)
+public class ShotsMod {
+    private static final Logger LOG = LogUtils.getLogger();
+    private record Step(String name, BooleanSupplier when, double max, Runnable run) {}
+    private interface OnServer { void run(ServerLevel lv, ServerPlayer p); }
+
+    private final Minecraft mc = Minecraft.getInstance();
+    private final Deque<Step> steps = new ArrayDeque<>();
+    private long stepAt = System.nanoTime(), cpu0, cpuSum;
+    private int shots, frames;
+    private boolean measure, failed;
+    private BlockPos o = BlockPos.ZERO, amp;
+    /** Сколько звуков мода прозвучало: всего и по видам. */
+    private int guitar, bass, drums, before;
+
+    public ShotsMod(IEventBus bus) {
+        NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> cpu0 = cpu());
+        NeoForge.EVENT_BUS.addListener(this::frame);
+        NeoForge.EVENT_BUS.addListener((PlaySoundEvent e) -> {
+            String s = e.getSound() == null ? "" : e.getSound().getLocation().toString();
+            if (s.startsWith("gruppa:guitar")) guitar++;
+            else if (s.startsWith("gruppa:bass")) bass++;
+            else if (s.startsWith("gruppa:drums")) drums++;
+        });
+        script();
+    }
+
+    private void script() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        inWorld();
+        stage();
+        concert();
+        knobs();
+        playGuitar();
+        playBass();
+        playDrums();
+        leave();
+        reload();
+        items();
+        bench();
+        step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
+    }
+
+    // ---------------------------------------------------------------- сцена (лицом на юг, +z)
+    private void stage() {
+        server("stage", (lv, p) -> {
+            var srv = lv.getServer();
+            lv.setDayTime(5500);
+            lv.getGameRules().getRule(GameRules.RULE_DAYLIGHT).set(false, srv);
+            lv.getGameRules().getRule(GameRules.RULE_WEATHER_CYCLE).set(false, srv);
+            lv.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, srv);
+            o = p.blockPosition();
+            for (int x = -9; x <= 9; x++) for (int z = -12; z <= 14; z++) lv.setBlock(o.offset(x, -1, z), Blocks.STONE_BRICKS.defaultBlockState(), 2);
+            for (int x = -6; x <= 6; x++) for (int z = -11; z <= -4; z++) lv.setBlock(o.offset(x, 0, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            for (int x = -6; x <= 6; x++) for (int y = 1; y <= 6; y++) lv.setBlock(o.offset(x, y, -12), (x + 6) % 4 < 2 ? Blocks.RED_WOOL.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState(), 2);
+            amp = o.offset(-3, 1, -9);
+            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), amp, 180);
+            place(lv, p, Gruppa.AMP_GRAPHITE_ITEM.get(), o.offset(3, 1, -10), 180);
+            place(lv, p, Gruppa.RACK_ITEM.get(), o.offset(-5, 1, -8), 180);
+            place(lv, p, Gruppa.RACK_ITEM.get(), o.offset(5, 1, -8), 180);
+            check("усилитель стоит лицом в зал", lv.getBlockState(amp).getBlock() instanceof AmpBlock && lv.getBlockState(amp).getValue(AmpBlock.FACING) == Direction.SOUTH);
+            use(lv, p, Gruppa.INSTRUMENTS.get(1).get(), o.offset(-5, 1, -8));
+            use(lv, p, Gruppa.INSTRUMENTS.get(6).get(), o.offset(5, 1, -8));
+            check("гитара встала на стойку", lv.getBlockEntity(o.offset(-5, 1, -8)) instanceof RackBlockEntity r && r.get().is(Gruppa.INSTRUMENTS.get(1).get()));
+            place(lv, p, Gruppa.KITS.get(0).get(), o.offset(0, 1, -8), 180);
+            check("установка стоит", kits(lv).size() == 1 && Math.abs(net.minecraft.util.Mth.wrapDegrees(kits(lv).getFirst().getYRot())) < 1);
+            person(lv, p, true, -2.5, 1, -5.5, Gruppa.INSTRUMENTS.get(0).get());
+            person(lv, p, true, 2.6, 1, -5.3, Gruppa.INSTRUMENTS.get(5).get());
+            person(lv, p, true, 4.2, 1, -6.6, Gruppa.INSTRUMENTS.get(3).get());
+            person(lv, p, true, 1.8, 1, -9.5, Gruppa.DRUMSTICKS.get());
+            for (int i = 0; i < 12; i++) person(lv, p, false, -7 + i * 1.2, 0, 8 + i % 3, null);
+        });
+        step("hud", () -> mc.options.hideGui = true);
+        wait(5, () -> {});
+        server("drummer sat", (lv, p) -> check("барабанщик сам сел за установку", kits(lv).getFirst().getFirstPassenger() instanceof Person));
+        view("idle", 0.5, 4, 180, 2, 1);
+        step("still silent", () -> { check("без песни тихо", guitar + bass + drums == 0); before = 0; });
+    }
+
+    private void concert() {
+        server("lamp", (lv, p) -> {
+            press(lv, p, AmpBlock.LAMP);
+            check("лампа горит", lv.getBlockState(amp).getValue(AmpBlock.ON));
+        });
+        view("c0_start", 0.5, 4.5, 180, 0, 6);
+        view("c1_band", 0.5, 0.2, 180, -4, 5);
+        view("c2_guitar", -3.6, -3.4, 205, 2, 1.5);
+        view("c3_bass", 3.4, -3.2, 160, 4, 1.5);
+        view("c4_drums", 2.6, -6.2, 122, 18, 1.5);
+        view("c5_drums_back", -2.4, -10.4, -52, 22, 1.5);
+        step("sounds", () -> check("играют гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar > 20 && bass > 20 && drums > 60));
+        server("crowd", (lv, p) -> {
+            int near = 0, watch = 0;
+            for (Person f : fans(lv)) {
+                if (f.mood() == Person.WATCH) watch++;
+                if (f.distanceToSqr(Vec3.atBottomCenterOf(o.offset(0, 0, -6))) < 11 * 11) near++;
+            }
+            check("зрители смотрят: " + watch + ", подошли: " + near, watch == 12 && near >= 10);
+        });
+        view("c6_crowd", 0.5, -5, 0, 14, 3);
+        view("c7_crowd2", -6.6, -3.2, -40, 10, 3);
+        view("c8_behind", 0.5, 7.5, 180, -4, 3);
+        server("stop", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        wait(1.6, () -> before = guitar + bass + drums);
+        view("c9_applause", 0.5, -5, 0, 14, 1.2);
+        server("clap", (lv, p) -> check("после песни хлопают", fans(lv).stream().filter(f -> f.mood() == Person.APPLAUD).count() >= 8));
+        step("silent", () -> check("после выключения тихо", guitar + bass + drums == before));
+    }
+
+    private void knobs() {
+        server("knobs", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            int c = a.choice(), t = a.tone();
+            press(lv, p, AmpBlock.SONG);
+            press(lv, p, AmpBlock.TONE);
+            check("ручка песни крутится", a.choice() == c + 1 && a.tone() == (t + 1) % 3);
+            press(lv, p, AmpBlock.TONE);
+            press(lv, p, AmpBlock.TONE);
+            String k = a.key().name();
+            press(lv, p, AmpBlock.KEY);
+            check("ручка тональности: " + k + " -> " + a.key().name(), !k.equals(a.key().name()));
+            float v = a.volume();
+            press(lv, p, AmpBlock.VOLUME);
+            check("громкость: " + v + " -> " + a.volume(), a.volume() > v);
+            for (Direction d : Direction.Plane.HORIZONTAL) for (int i = 0; i < 5; i++) if (AmpBlock.part(lv.getBlockState(amp).setValue(AmpBlock.FACING, d), amp, knob(amp, d, i)) != i) check("ручка " + i + " при повороте " + d, false);
+            for (int i = 0; i < 9 && a.choice() != 5; i++) press(lv, p, AmpBlock.SONG);
+        });
+        step("hud on", () -> mc.options.hideGui = false);
+        view("amp_close", -2.5, -6.3, 180, 42, 1);
+    }
+
+    // ---------------------------------------------------------------- сам играю
+    private void hold(Item i) {
+        server("hold", (lv, p) -> {
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.getInventory().clearContent();
+            p.getInventory().selected = 0;
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i));
+        });
+        wait(0.6, () -> mc.player.getInventory().selected = 0);
+    }
+
+    private void playGuitar() {
+        hold(Gruppa.INSTRUMENTS.get(0).get());
+        view("hand", -0.5, 0.5, 180, 0, 0.6);
+        step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        wait(0.5, () -> shot("hand_third"));
+        step("first", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); before = guitar; });
+        step("use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.5, () -> check("встал в стойку", Band.instrument(mc.player) == Hit.GUITAR));
+        step("chord", () -> tap(GLFW.GLFW_KEY_3));
+        wait(0.4, () -> { check("аккорд прозвучал, слот не сменился", guitar == before + 1 && mc.player.getInventory().selected == 0); shot("play_light"); });
+        step("mouse", () -> { before = guitar; click(0); });
+        wait(0.2, () -> click(1));
+        wait(0.2, () -> { check("ЛКМ и ПКМ бьют по струнам", guitar == before + 2); check("блоки целы", mc.level.getBlockState(o.offset(0, -1, -2)).is(Blocks.STONE_BRICKS)); });
+        step("solo", () -> { before = guitar; key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); tap(GLFW.GLFW_KEY_5); });
+        wait(0.2, () -> { check("соло звучит, не присел", guitar == before + 1 && !mc.player.isShiftKeyDown()); key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); });
+        // с группой: подсказка аккорда на грифе
+        server("with band", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        view("with_band", 0.5, -1.6, 180, 0, 7);
+        step("strum", () -> { tap(GLFW.GLFW_KEY_1); });
+        wait(0.05, () -> shot("with_band_strum"));
+        step("tab", () -> { before = guitar; tap(GLFW.GLFW_KEY_TAB); });
+        wait(0.3, () -> { key(GLFW.GLFW_KEY_A, 1); key(GLFW.GLFW_KEY_E, 1); key(GLFW.GLFW_KEY_5, 1); });
+        wait(0.3, () -> { check("настоящий режим: три струны, инвентарь не открылся, стою на месте", mc.screen == null && mc.player.getDeltaMovement().horizontalDistance() < 0.01 && guitar >= before + 3); shot("play_real"); });
+        step("release", () -> { key(GLFW.GLFW_KEY_A, 0); key(GLFW.GLFW_KEY_E, 0); key(GLFW.GLFW_KEY_5, 0); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); });
+        wait(0.3, () -> { tap(GLFW.GLFW_KEY_Z); });
+        wait(0.2, () -> shot("play_third"));
+        step("back", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); });
+        server("stop band", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        step("walk", () -> { tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_S, 1); before = (int) (mc.player.getZ() * 100); });
+        wait(0.6, () -> { key(GLFW.GLFW_KEY_S, 0); check("в лёгком режиме можно ходить", Math.abs(mc.player.getZ() * 100 - before) > 60); });
+        step("esc", () -> tap(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> check("Esc убрал гитару, меню нет: " + mc.screen, mc.screen == null && Band.instrument(mc.player) < 0));
+    }
+
+    private void playBass() {
+        hold(Gruppa.INSTRUMENTS.get(5).get());
+        step("use bass", () -> { before = bass; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
+        wait(0.4, () -> { tap(GLFW.GLFW_KEY_2); });
+        wait(0.2, () -> { click(1); });
+        wait(0.2, () -> { check("бас звучит", bass == before + 2); shot("play_bass"); });
+        step("swap", () -> mc.player.getInventory().selected = 4);
+        wait(0.6, () -> check("сменил предмет — стойка снята", Band.instrument(mc.player) < 0));
+    }
+
+    private void playDrums() {
+        server("free kit", (lv, p) -> {
+            DrumKit k = kits(lv).getFirst();
+            if (k.getFirstPassenger() instanceof Person m) m.standUp();
+            check("музыкант встал и не застрял", k.getPassengers().isEmpty());
+            p.getInventory().clearContent();
+            p.teleportTo(lv, k.getX(), k.getY(), k.getZ() - 1.6, 0, 10);
+            check("сел за барабаны", k.interact(p, InteractionHand.MAIN_HAND).consumesAction() && p.getVehicle() == k);
+        });
+        wait(1.2, () -> { before = drums; shot("drums_first"); });
+        step("hits", () -> { key(GLFW.GLFW_KEY_SPACE, 1); key(GLFW.GLFW_KEY_SPACE, 0); click(0); click(1); tap(GLFW.GLFW_KEY_A); tap(GLFW.GLFW_KEY_J); });
+        wait(0.05, () -> shot("drums_hit"));
+        wait(0.3, () -> { check("пять ударов: " + (drums - before), drums - before == 5); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); mc.player.setXRot(20); });
+        wait(0.3, () -> tap(GLFW.GLFW_KEY_K));
+        wait(0.03, () -> shot("drums_third"));
+        step("stand", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); });
+        wait(0.5, () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); check("Shift — встал", mc.player.getVehicle() == null); });
+        wait(12, () -> {});
+        server("back to drums", (lv, p) -> check("барабанщик вернулся за установку", kits(lv).getFirst().getFirstPassenger() instanceof Person));
+    }
+
+    private void leave() {
+        server("leave", (lv, p) -> {
+            Person f = fans(lv).getFirst();
+            int n = fans(lv).size(), look = f.look();
+            p.getInventory().clearContent();
+            f.interact(p, InteractionHand.MAIN_HAND);
+            check("пустой рукой меняется вид", f.look() != look);
+            f.hurt(lv.damageSources().playerAttack(p), 5);
+            check("просто удар не вредит", f.isAlive() && f.getHealth() == f.getMaxHealth());
+            p.setShiftKeyDown(true);
+            f.hurt(lv.damageSources().playerAttack(p), 5);
+            p.setShiftKeyDown(false);
+            check("присев и ударив — попрощались", fans(lv).size() == n - 1);
+            ItemStack g = new ItemStack(Gruppa.INSTRUMENTS.get(4).get());
+            p.setItemInHand(InteractionHand.MAIN_HAND, g);
+            Person m = lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(30), q -> q.playing() == Hit.GUITAR).getFirst();
+            m.interact(p, InteractionHand.MAIN_HAND);
+            check("музыканту сменили гитару", m.getMainHandItem().is(Gruppa.INSTRUMENTS.get(4).get()));
+            p.getInventory().clearContent();
+        });
+    }
+
+    private void reload() {
+        server("play on", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        wait(3, () -> {});
+        step("quit", () -> { mc.level.disconnect(); mc.disconnect(new TitleScreen()); });
+        until("title again", () -> mc.screen instanceof TitleScreen && mc.getSingleplayerServer() == null, 90, () -> { before = drums; mc.createWorldOpenFlows().openWorld("shots", () -> {}); });
+        inWorld();
+        wait(6, () -> {});
+        server("after reload", (lv, p) -> {
+            check("после перезахода все на месте: " + fans(lv).size(), fans(lv).size() == 11);
+            check("барабанщик сидит", kits(lv).size() == 1 && kits(lv).getFirst().getFirstPassenger() instanceof Person);
+            check("на стойке гитара", lv.getBlockEntity(o.offset(-5, 1, -8)) instanceof RackBlockEntity r && !r.get().isEmpty());
+        });
+        step("still plays", () -> check("песня продолжилась", drums > before));
+        step("no hud", () -> mc.options.hideGui = true);
+        view("after_reload", 0.5, 2.5, 180, -2, 3);
+        server("night", (lv, p) -> { lv.setDayTime(18000); for (int x = -5; x <= 5; x += 5) lv.setBlock(o.offset(x, 6, -5), Blocks.SEA_LANTERN.defaultBlockState(), 2); });
+        view("night", 0.5, 4.5, 180, -4, 3);
+        server("off", (lv, p) -> { press(lv, p, AmpBlock.LAMP); lv.setDayTime(5500); });
+    }
+
+    private void items() {
+        step("tab", () -> {
+            mc.options.hideGui = false;
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+            for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (t.getDisplayName().getString().equals(Component.translatable("itemGroup.gruppa").getString())) invoke(mc.screen, "selectTab", t);
+        });
+        wait(1, () -> shot("tab"));
+        step("close", () -> { mc.setScreen(null); mc.options.hideGui = true; });
+        server("kinds", (lv, p) -> {
+            p.getAbilities().flying = false;
+            int n = 0;
+            for (Item i : List.of(Gruppa.KITS.get(1).get(), Gruppa.KITS.get(2).get())) place(lv, p, i, o.offset(-3 + 6 * n++, 0, 30), 0);
+            n = 0;
+            for (var i : Gruppa.INSTRUMENTS) {
+                lv.setBlock(o.offset(-3 + n, 0, 26), Gruppa.RACK.get().defaultBlockState().setValue(com.gruppa.block.RackBlock.FACING, Direction.NORTH), 2);
+                use(lv, p, i.get(), o.offset(-3 + n++, 0, 26));
+            }
+            place(lv, p, Gruppa.AMP_GRAPHITE_ITEM.get(), o.offset(5, 0, 26), 0);
+            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), o.offset(-5, 0, 26), 0);
+        });
+        view("kinds", 0.5, 22, 0, 12, 1.5);
+    }
+
+    /** Сколько стоят десятки людей и полный концерт. */
+    private void bench() {
+        server("far", (lv, p) -> p.teleportTo(lv, o.getX() + 0.5, o.getY() + 4, o.getZ() + 6, 0, -20));
+        wait(3, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(4, () -> report("пусто"));
+        server("more", (lv, p) -> {
+            for (int i = 0; i < 20; i++) person(lv, p, false, -8 + i * 0.8, 0, 4 + i % 4 * 1.3, null);
+            press(lv, p, AmpBlock.LAMP);
+            p.teleportTo(lv, o.getX() + 0.5, o.getY() + 3, o.getZ() + 9, 180, 14);
+        });
+        wait(8, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(5, () -> { report("группа и 31 зритель"); shot("bench"); });
+        server("server time", (lv, p) -> LOG.info("SHOTS bench: такт сервера {} мс", String.format("%.2f", lv.getServer().getAverageTickTimeNanos() / 1e6)));
+    }
+
+    private void report(String what) {
+        measure = false;
+        LOG.info("SHOTS bench {}: {} мс процессора на кадр, кадров {}, fps {}", what, String.format("%.2f", cpuSum / 1e6 / Math.max(1, frames)), frames, mc.getFps());
+    }
+
+    // ------------------------------------------------------------------ руки
+    private List<DrumKit> kits(ServerLevel lv) { return lv.getEntitiesOfClass(DrumKit.class, new AABB(o).inflate(20)); }
+    private List<Person> fans(ServerLevel lv) { return lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(40), f -> !f.artist()); }
+
+    /** Поставить предмет на пол, стоя лицом к месту. */
+    private void place(ServerLevel lv, ServerPlayer p, Item i, BlockPos at, float yaw) {
+        p.setYRot(yaw + 0.01F);
+        p.setYHeadRot(yaw);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i));
+        p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false));
+        p.getInventory().clearContent();
+    }
+
+    private void use(ServerLevel lv, ServerPlayer p, Item i, BlockPos at) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i));
+        p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        p.getInventory().clearContent();
+    }
+
+    private void person(ServerLevel lv, ServerPlayer p, boolean artist, double x, int y, double z, Item tool) {
+        BlockPos under = BlockPos.containing(o.getX() + 0.5 + x, o.getY() + y - 1, o.getZ() + 0.5 + z);
+        Vec3 at = new Vec3(o.getX() + 0.5 + x, o.getY() + y, o.getZ() + 0.5 + z);
+        p.setYRot(180.01F);
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack((artist ? Gruppa.PASS : Gruppa.TICKET).get()));
+        int n = lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(40)).size();
+        p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(at, Direction.UP, under, false));
+        List<Person> all = lv.getEntitiesOfClass(Person.class, new AABB(at, at).inflate(0.6));
+        if (all.isEmpty() || lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(40)).size() != n + 1) {
+            check("человек пришёл на " + at, false);
+            return;
+        }
+        if (tool != null) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+            all.getFirst().interact(p, InteractionHand.MAIN_HAND);
+            check("дали инструмент: " + tool, all.getFirst().getMainHandItem().is(tool));
+        }
+        p.getInventory().clearContent();
+    }
+
+    private static final double[] KNOB = {-5.3, -2.6, -0.2, 2.2, 4.6};
+
+    private static BlockHitResult knob(BlockPos p, Direction d, int part) {
+        double x = KNOB[part] / 16;
+        return new BlockHitResult(Vec3.atBottomCenterOf(p).add(x * d.getStepZ() + d.getStepX() * 0.28, 11.9 / 16, -x * d.getStepX() + d.getStepZ() * 0.28), d, p, false);
+    }
+
+    private void press(ServerLevel lv, ServerPlayer p, int part) {
+        p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, part));
+    }
+
+    private void key(int k, int action) { mc.keyboardHandler.keyPress(mc.getWindow().getWindow(), k, GLFW.glfwGetKeyScancode(k), action, 0); }
+
+    private void tap(int k) {
+        key(k, 1);
+        key(k, 0);
+    }
+
+    private void click(int button) {
+        invoke(mc.mouseHandler, "onPress", mc.getWindow().getWindow(), button, 1, 0);
+        invoke(mc.mouseHandler, "onPress", mc.getWindow().getWindow(), button, 0, 0);
+    }
+
+    // ------------------------------------------------------------------ помощники
+    private void check(String what, boolean ok) {
+        if (ok) LOG.info("SHOTS ok: {}", what);
+        else LOG.error("SHOTS FAILED check: {}", what);
+    }
+
+    private void inWorld() {
+        until("world", () -> mc.level != null && mc.player != null && mc.screen == null && mc.getSingleplayerServer() != null, 300, () -> {});
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> T field(Object on, String name) {
+        try {
+            var f = on.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return (T) f.get(on);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void set(Object on, String name, Object v) {
+        try {
+            var f = on.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(on, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void invoke(Object on, String name, Object... args) {
+        try {
+            for (var m : on.getClass().getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+                m.setAccessible(true);
+                m.invoke(on, args);
+                return;
+            }
+            throw new IllegalStateException(name);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private void view(String name, double x, double z, float yaw, float pitch, double sec) {
+        server(name, (lv, p) -> p.teleportTo(lv, o.getX() + x, o.getY(), o.getZ() + z, yaw, pitch));
+        wait(sec, () -> shot(name));
+    }
+
+    private void until(String name, BooleanSupplier when, double max, Runnable run) { steps.add(new Step(name, when, max, run)); }
+    private void step(String name, Runnable run) { until(name, () -> true, 10, run); }
+    private void wait(double sec, Runnable run) {
+        long[] at = {0};
+        until("wait", () -> {
+            if (at[0] == 0) at[0] = System.nanoTime();
+            return System.nanoTime() - at[0] > sec * 1e9;
+        }, sec + 60, run);
+    }
+
+    private void server(String name, OnServer job) {
+        boolean[] done = {false};
+        step(name, () -> {
+            var srv = mc.getSingleplayerServer();
+            srv.execute(() -> {
+                try {
+                    job.run(srv.getPlayerList().getPlayers().get(0).serverLevel(), srv.getPlayerList().getPlayers().get(0));
+                } catch (Throwable t) {
+                    LOG.error("SHOTS FAILED on server: " + name, t);
+                }
+                done[0] = true;
+            });
+        });
+        until(name + " done", () -> done[0], 60, () -> {});
+    }
+
+    private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
+
+    private void frame(RenderFrameEvent.Post e) {
+        if (measure) {
+            cpuSum += cpu() - cpu0;
+            frames++;
+        }
+        if (failed || steps.isEmpty()) return;
+        Step s = steps.peek();
+        try {
+            if (s.when.getAsBoolean()) {
+                steps.poll();
+                stepAt = System.nanoTime();
+                s.run.run();
+            } else if (System.nanoTime() - stepAt > s.max * 1e9) throw new IllegalStateException("не дождались: " + s.name + ", экран " + mc.screen);
+        } catch (Throwable t) {
+            failed = true;
+            LOG.error("SHOTS FAILED at " + s.name, t);
+            try { shot("failed"); } catch (Throwable ignored) { }
+            mc.stop();
+        }
+    }
+
+    private void shot(String name) {
+        File f = new File(mc.gameDirectory, String.format("shots/%02d_%s.png", ++shots, name));
+        f.getParentFile().mkdirs();
+        try (NativeImage im = Screenshot.takeScreenshot(mc.getMainRenderTarget())) {
+            im.writeToFile(f);
+            LOG.info("SHOTS saved {}", f.getName());
+        } catch (Exception ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+}

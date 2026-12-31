@@ -1,0 +1,9 @@
+# Только для проверки (-Pshots): сам вешает вывески и делает снимки. Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="gruppa_shots"
+version="1.0.0"
+displayName="Gruppa Shots"

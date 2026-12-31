@@ -1,0 +1,44 @@
+package com.gruppa.music;
+
+/** Тональность: восемь аккордов и ноты соло, которые в ней всегда звучат верно. */
+public record Key(int root, boolean minor) {
+    private static final String[] NAMES = {"C", "C#", "D", "Eb", "E", "F", "F#", "G", "G#", "A", "Bb", "B"};
+    private static final int[] MAJ = {0, 2, 4, 5, 7, 9, 10, 4}, MIN = {0, 3, 5, 7, 8, 10, 7, 5};
+    private static final int[] MAJ_Q = {0, 1, 1, 0, 0, 1, 0, 0}, MIN_Q = {1, 0, 1, 1, 0, 0, 0, 0};
+    private static final int[] SCALE_MAJ = {0, 2, 4, 5, 7, 9, 11}, SCALE_MIN = {0, 2, 3, 5, 7, 8, 10};
+    private static final int[] PENTA_MAJ = {0, 2, 4, 7, 9}, PENTA_MIN = {0, 3, 5, 7, 10};
+
+    /** Тональности на ручке усилителя. */
+    public static final Key[] KNOB = {new Key(4, true), new Key(9, true), new Key(2, true), new Key(11, true), new Key(4, false), new Key(9, false), new Key(2, false), new Key(7, false), new Key(0, false), new Key(5, false)};
+
+    public int chordPitch(int i) { return (root + (minor ? MIN : MAJ)[i & 7]) % 12; }
+    public int chordQ(int i) { return (minor ? MIN_Q : MAJ_Q)[i & 7]; }
+    public String chordName(int i) { return NAMES[chordPitch(i)] + (chordQ(i) == 1 ? "m" : ""); }
+    public String name() { return NAMES[root] + (minor ? "m" : ""); }
+
+    /** Нижняя нота аккорда на гитаре: от открытой шестой струны (ми) и выше. */
+    public static int guitarRoot(int pitch) { return 40 + Math.floorMod(pitch - 4, 12); }
+    public static int bassRoot(int pitch) { return 28 + Math.floorMod(pitch - 4, 12); }
+
+    /** Ступень пентатоники (0-7) с октавой: соло без фальшивых нот. */
+    public int solo(int i, int octave) {
+        int[] p = minor ? PENTA_MIN : PENTA_MAJ;
+        return 52 + Math.floorMod(root - 4, 12) + octave * 12 + p[i % 5] + 12 * (i / 5);
+    }
+
+    /** Ступень обычной гаммы: 0 — тоника. */
+    public int degree(int i, int octave) {
+        int[] s = minor ? SCALE_MIN : SCALE_MAJ;
+        return 52 + Math.floorMod(root - 4, 12) + octave * 12 + s[Math.floorMod(i, 7)] + 12 * Math.floorDiv(i, 7);
+    }
+
+    /** Номер клавиши для аккорда или -1. */
+    public int find(int pitch, int q) {
+        int any = -1;
+        for (int i = 7; i >= 0; i--) if (chordPitch(i) == pitch) {
+            if (chordQ(i) == q) return i;
+            any = i;
+        }
+        return any;
+    }
+}

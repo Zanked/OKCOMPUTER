@@ -169,7 +169,6 @@ public final class Resident extends LivingEntity {
     @Override public boolean canBeSeenAsEnemy() { return false; }
     @Override public boolean attackable() { return false; }
     @Override public boolean isPushedByFluid() { return false; }
-    @Override public boolean canBreatheUnderwater() { return true; }
     @Override public boolean ignoreExplosion(net.minecraft.world.level.Explosion e) { return true; }
     @Override public boolean isInvulnerableTo(DamageSource s) { return !s.is(DamageTypeTags.BYPASSES_INVULNERABILITY); }
     @Override public boolean isInvisible() { return flag(HIDDEN) || super.isInvisible(); }

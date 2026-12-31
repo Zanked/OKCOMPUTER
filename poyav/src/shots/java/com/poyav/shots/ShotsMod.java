@@ -140,7 +140,7 @@ public class ShotsMod {
         // ---- настоящая смерть
         server("die", (lv, p) -> p.hurt(lv.damageSources().fall(), 100));
         wait(1.0, () -> { shot("dying"); if (!(mc.screen instanceof DeathCard)) bad("no ticket after death: " + mc.screen); });
-        wait(3.0, () -> { shot("dead"); int[] c = card(); point(c[0], c[1]); });
+        wait(3.0, () -> { shot("dead"); if (!film()) bad("no camera after death"); if (String.valueOf(get(mc.screen, "cause")).isEmpty()) bad("no cause on the ticket"); int[] c = card(); point(c[0], c[1]); });
         wait(0.3, () -> { shot("dead_hover"); mc.screen.mouseClicked(0, 0, 0); });
         wait(0.3, () -> shot("dead_tear"));
         until("alive", () -> mc.player != null && !mc.player.isDeadOrDying() && film(), 20, () -> LOG.info("SHOTS after death: {}", what()));
@@ -175,7 +175,7 @@ public class ShotsMod {
             prefs(1, 63);
         });
         until("nether scene", () -> film() && mc.level.dimension() == Level.NETHER, 30, () -> LOG.info("SHOTS nether: {}", what()));
-        hold("nether", 22, 34, 50);
+        hold("nether", 22, 34);
         until("nether ended", () -> !film(), 30, () -> {});
         server("home", (lv, p) -> { var w = lv.getServer().overworld(); p.teleportTo(w, o.getX() + 0.5, o.getY(), o.getZ() + 4.6, 180, 0); });
         until("home scene", this::film, 30, () -> {});
@@ -214,7 +214,7 @@ public class ShotsMod {
                 until("friend scene ends" + i, () -> (int) call(Scenes.class, "count") == 0, 60, () -> {});
             }
             wait(2, () -> shot("friend_last"));
-        } else wait(56, () -> { shot("last"); if (mc.screen instanceof DeathCard) { mc.player.respawn(); } });
+        } else wait(56, () -> { shot("last"); if (!film()) bad("no camera after death"); if (mc.screen instanceof DeathCard c && String.valueOf(get(c, "cause")).isEmpty()) bad("no cause on the ticket"); if (mc.screen instanceof DeathCard) { mc.player.respawn(); } });
         wait(5, () -> { if (!m) shot("respawned"); finish(); });
     }
 

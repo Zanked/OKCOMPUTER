@@ -71,8 +71,10 @@ public final class ClientSetup {
             if (!(e.getNewScreen() instanceof DeathScreen d) || !Settings.on(Kind.DEATH)) return;
             Minecraft mc = Minecraft.getInstance();
             if (mc.level == null || mc.level.getLevelData().isHardcore()) return;                  // в хардкоре — обычный экран
-            if (e.getCurrentScreen() instanceof DeathCard) e.setCanceled(true);
-            else e.setNewScreen(new DeathCard(((DeathAccessor) d).poyavlenie$cause()));
+            if (e.getCurrentScreen() instanceof DeathCard c) {
+                c.cause(((DeathAccessor) d).poyavlenie$cause());
+                e.setCanceled(true);
+            } else e.setNewScreen(new DeathCard(((DeathAccessor) d).poyavlenie$cause()));
         });
     }
 

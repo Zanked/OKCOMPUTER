@@ -30,7 +30,7 @@ public final class Film {
     private static View last;
     private static double lastFov = 60;
     private static long over = -1, began;
-    private static boolean jump;
+    private static boolean jump, dead;
 
     /** Сценка идёт: управление и худ спрятаны. */
     static boolean on() { return scene != null; }
@@ -49,6 +49,7 @@ public final class Film {
         over = -1;
         last = null;
         jump = true;
+        dead = false;
         began = Util.getMillis();
         plan(mc.player);
     }
@@ -78,7 +79,8 @@ public final class Film {
             return;
         }
         if (death()) {
-            if (!mc.player.isDeadOrDying() && !scene.preview()) end(false);
+            if (mc.player.isDeadOrDying()) dead = true;                      // весть о смерти приходит чуть раньше, чем кончается здоровье
+            if (!scene.preview() && !mc.player.isDeadOrDying() && (dead || scene.age > 60)) end(false);
             else if (scene.preview() && scene.time(0) > 62) end(true);
             return;
         }

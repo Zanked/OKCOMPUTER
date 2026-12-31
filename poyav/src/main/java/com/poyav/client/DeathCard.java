@@ -15,11 +15,11 @@ import com.mojang.math.Axis;
 /** Билет вместо экрана смерти: что случилось, где лежат вещи; оторвал корешок — вернулся. */
 public final class DeathCard extends Paper {
     private static final int W0 = 318, H0 = 142, STUB = 96, LATE = 1500;
-    private final String cause;
+    private String cause;
     private final BlockPos at;
     private final long born = Util.getMillis();
     private long torn = -1;
-    private boolean asked, sure;
+    private boolean asked, sure, dead;
 
     public DeathCard(Component cause) {
         Minecraft mc = Minecraft.getInstance();
@@ -27,12 +27,15 @@ public final class DeathCard extends Paper {
         at = mc.player == null ? BlockPos.ZERO : mc.player.blockPosition();
     }
 
+    void cause(Component c) { if (cause.isEmpty() && c != null) cause = c.getString(); }
+
     @Override public boolean shouldCloseOnEsc() { return false; }
 
     @Override
     public void tick() {
         if (minecraft.player == null) return;
-        if (!minecraft.player.isDeadOrDying()) {
+        if (minecraft.player.isDeadOrDying()) dead = true;
+        else if (dead || Util.getMillis() - born > 3000) {                   // билет может открыться чуть раньше, чем здоровье дойдёт до нуля
             minecraft.setScreen(null);
             return;
         }

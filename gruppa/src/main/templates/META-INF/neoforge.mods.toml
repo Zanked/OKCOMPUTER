@@ -39,7 +39,7 @@ displayName="${mod_name}" #mandatory
 #logoFile="examplemod.png" #optional
 
 # A text field displayed in the mod UI
-#credits="" #optional
+credits="Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, CC BY 4.0 (creativecommons.org/licenses/by/4.0), mixed and shortened. Big Rusty Drums, Black And Green Guitars, Black And Blue Basses by Karoryfer Samples and Body Percussion, CC0."
 
 # The authors of the mod, displayed in the mod UI (optional)
 #authors=""

@@ -124,11 +124,11 @@ final class FirstPerson {
             int n = Jam.note(r, c), fret = n - Jam.open(r), up = hint < 0 ? -1 : Math.floorMod(n - k.chordPitch(hint), 12);
             if (fret < 0 || fret > 19) continue;
             boolean chord = up == 0 || up == 7 || up >= 0 && up == (k.chordQ(hint) == 1 ? 3 : 4);
-            dot(pose, buf, r, fret, 0.055F, chord ? GREEN : k.tonic(n) ? AMBER : 0xFFE9DCC4);
+            dot(pose, buf, r, fret, chord ? 0.10F : 0.08F, chord ? GREEN : k.tonic(n) ? AMBER : 0xFFE9DCC4);
         }
         for (Map.Entry<Integer, Integer> e : Jam.held.entrySet()) {
             int r = Jam.place(e.getKey()) / 10;
-            dot(pose, buf, r, Hit.value(e.getValue()) - Jam.open(r), 0.12F, AMBER);
+            dot(pose, buf, r, Hit.value(e.getValue()) - Jam.open(r), 0.17F, AMBER);
         }
         String s = Jam.mode == Jam.SOLO ? k.name() + "  " + Component.translatable("scale.gruppa." + Key.SCALES[Jam.scale]).getString() : String.valueOf(Jam.neck);
         text(pose, buf, s, 3.0F, Jam.mode == Jam.SOLO ? 14 : PlayState.fretY(Math.min(16, Jam.neck)), 2.2F, 0.12F, CREAM);

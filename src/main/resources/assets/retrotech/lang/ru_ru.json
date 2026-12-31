@@ -1732,7 +1732,7 @@
   "os.retrotech.places.people": "Кому можно",
   "os.retrotech.places.people_hint": "Кто может ставить свою музыку в мире. Чужие места они не тронут.",
   "os.retrotech.places.alone": "Пока никого нет",
-  "os.retrotech.places.mine": "Громкость для меня",
+  "os.retrotech.places.mine": "Моя громкость",
   "os.retrotech.places.mute": "не слышу",
   "os.retrotech.places.deleted": "Этого места больше нет",
   "os.retrotech.places.by": "Сделал(а) %s",

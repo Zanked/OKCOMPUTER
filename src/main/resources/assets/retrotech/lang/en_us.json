@@ -1732,7 +1732,7 @@
   "os.retrotech.places.people": "Who can add",
   "os.retrotech.places.people_hint": "Who may add places with music. They cannot touch other people's places.",
   "os.retrotech.places.alone": "Nobody here yet",
-  "os.retrotech.places.mine": "Volume for me",
+  "os.retrotech.places.mine": "My volume",
   "os.retrotech.places.mute": "muted",
   "os.retrotech.places.deleted": "This place is gone",
   "os.retrotech.places.by": "Made by %s",

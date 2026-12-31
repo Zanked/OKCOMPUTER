@@ -1456,7 +1456,7 @@ S("os.retrotech.places.empty_guest", "Здесь пока нет мест с м�
 S("os.retrotech.places.people", "Кому можно", "Who can add", 80)
 S("os.retrotech.places.people_hint", "Кто может ставить свою музыку в мире. Чужие места они не тронут.", "Who may add places with music. They cannot touch other people's places.", 999)
 S("os.retrotech.places.alone", "Пока никого нет", "Nobody here yet", 100)
-S("os.retrotech.places.mine", "Громкость для меня", "Volume for me", 100)
+S("os.retrotech.places.mine", "Моя громкость", "My volume", 100)
 S("os.retrotech.places.mute", "не слышу", "muted", 50)
 S("os.retrotech.places.deleted", "Этого места больше нет", "This place is gone", 110)
 S("os.retrotech.places.by", "Сделал(а) %s", "Made by %s", 110)

@@ -2,7 +2,7 @@ package com.gruppa.music;
 
 /** Звуки усилителя под стили. Порядок — порядок на ручке. */
 public enum Tone {
-    CLEAN("clean", true, false), BLUES("blues", true, false), ALT("alt", true, true), HARD("hard", false, true), PUNK("punk", false, true), POST("post", true, true), METAL("metal", false, true);
+    CLEAN("clean", true, false), BLUES("blues", true, false), ALT("alt", false, true), HARD("hard", false, true), PUNK("punk", false, true), POST("post", true, true), METAL("metal", false, true);
 
     public static final Tone[] ALL = values();
 

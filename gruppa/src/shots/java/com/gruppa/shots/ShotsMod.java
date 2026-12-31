@@ -215,8 +215,9 @@ public class ShotsMod {
             check("окно, открытое в обход клавиш, не вылезло", mc.screen == null);
             tap(GLFW.GLFW_KEY_T);
         });
-        wait(0.3, () -> { check("чат по T открывается: " + mc.screen, mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen); mc.setScreen(null); tap(GLFW.GLFW_KEY_RIGHT_BRACKET); });
-        wait(0.6, () -> { check("] сменила звук: " + com.gruppa.music.Tone.of(((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone()).id, ((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone() == 0); tap(GLFW.GLFW_KEY_LEFT_BRACKET); });
+        wait(0.3, () -> { check("чат по T открывается: " + mc.screen, mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen); mc.setScreen(null); worst = 0; });
+        wait(1, () -> { LOG.info("SHOTS bench: самый долгий кадр просто так {} мс", String.format("%.0f", worst)); worst = 0; tap(GLFW.GLFW_KEY_RIGHT_BRACKET); });
+        wait(0.6, () -> { check("] сменила звук: " + com.gruppa.music.Tone.of(((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone()).id, ((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone() == 0); LOG.info("SHOTS bench: самый долгий кадр при смене звука {} мс", String.format("%.0f", worst)); tap(GLFW.GLFW_KEY_LEFT_BRACKET); });
         wait(0.6, () -> { check("[ вернула", ((AmpBlockEntity) mc.level.getBlockEntity(amp)).tone() == 6); tap(GLFW.GLFW_KEY_TAB); });
         server("solo band", (lv, p) -> press(lv, p, AmpBlock.LAMP));
         wait(6, () -> { tap(GLFW.GLFW_KEY_A); });
@@ -843,7 +844,9 @@ public class ShotsMod {
 
     private static long cpu() { return ManagementFactory.getThreadMXBean().getCurrentThreadCpuTime(); }
 
+    private double worst;
     private void frame(RenderFrameEvent.Post e) {
+        worst = Math.max(worst, (System.nanoTime() - alive) / 1e6);
         alive = System.nanoTime();
         if (!scripted) {                                                   // предметы уже есть только после загрузки
             scripted = true;

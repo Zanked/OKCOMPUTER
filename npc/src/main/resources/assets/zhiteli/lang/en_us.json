@@ -197,7 +197,7 @@
  "route.zhiteli.name": "Name",
  "route.zhiteli.none": "No routes",
  "route.zhiteli.hint": "Press “+” and place points right on the street: the resident walks around corners, opens doors and sits where there is a bench.",
- "route.zhiteli.draw": "POINTS ON THE STREET",
+ "route.zhiteli.draw": "PLACE POINTS",
  "route.zhiteli.empty": "No points yet",
  "route.zhiteli.always": "All day",
  "route.zhiteli.hours": "At certain hours",

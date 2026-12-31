@@ -378,6 +378,56 @@ public class ShotsMod {
             wait(2.2, () -> shot("props" + q));
         }
         server("clean", (lv, p) -> { for (int x = -6; x < 7; x++) lv.setBlock(o.offset(x, 0, 7), Blocks.AIR.defaultBlockState(), 2); });
+        // всё то же мышкой, как это делает игрок
+        server("by hand", (lv, p) -> {
+            clear(lv);
+            p.getInventory().clearContent();
+            p.getInventory().setItem(0, new ItemStack(Zhiteli.ALBUM.get()));
+            at(lv, p, 0, 1.62, 6, 0, 0, 3);
+        });
+        wait(1.0, this::use);
+        until("opened again", () -> mc.screen instanceof Album, 10, () -> {});
+        wait(0.6, () -> { setPage(0); set("sub", 0); });
+        press("preset", 211 + 2 * 49 + 20, 18 + 26 + 40, b -> b.look.top.equals("shirt") && b.name.equals("Тома"));
+        press("tab cloth", 541, 16 + 34 + 14, b -> true);
+        press("hoodie", 211 + 5, 18 + 26 + 66 + 30, b -> b.look.top.equals("hoodie"));
+        press("paint", 211 + 46 + 4 * 14 + 6, 18 + 229 + 6, b -> b.look.c[3] == Parts.CLOTH[4]);
+        press("size", 18 + 128 + 10, 18 + 100, b -> b.size < 0.95F);
+        press("tab route", 541, 16 + 3 * 34 + 14, b -> true);
+        press("new route", 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.route")) + 19, 18 + 8, b -> b.routes.size() == 1);
+        press("doors", 211 + 142 + 6, 18 + 42 + 120, b -> !b.routes.get(0).doors);
+        press("gait", 211 + 142 + 90, 18 + 42 + 59, b -> true);
+        wait(0.2, () -> { Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - (6 * 17 + 18)) / 2 + 9 + 3 * 17 + 8); q.mouseClicked(0, 0, 0); });
+        wait(0.3, () -> { if (bioOf((Album) mc.screen).routes.get(0).gait != Route.Gait.RUN) bad("gait " + bioOf((Album) mc.screen).routes.get(0).gait); });
+        press("tab quest", 541, 16 + 5 * 34 + 14, b -> true);
+        press("new errand", 211 + com.zhiteli.client.ui.Ink.wide(Paper.tr("page.zhiteli.quest")) + 19, 18 + 8, b -> true);
+        wait(0.4, () -> { shot("hand_ideas"); Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - (7 * 17 + 18)) / 2 + 9 + 17 + 8); q.mouseClicked(0, 0, 0); });
+        wait(0.4, () -> { shot("hand_errand"); Bio b = bioOf((Album) mc.screen); if (b.quests.size() != 1 || b.quests.get(0).steps.get(0).kind != Quest.Step.Kind.CARRY) bad("the idea did not work"); });
+        press("into the talk", 211 + 154 + 60, 18 + 40 + 56 + 44 + 24 + 24 + 26 + 36 + 8, b -> b.lines.size() == 1 && b.lines.get(0).when.kind == Cond.Kind.NEW && b.lines.get(0).answers.get(0).quest() == 1);
+        press("tab talk", 541, 16 + 4 * 34 + 14, b -> true);
+        press("new line", 211 + 250, 18 + 8, b -> b.lines.size() == 2);
+        wait(0.4, () -> { shot("hand_talk"); });
+        press("tab rule", 541, 16 + 6 * 34 + 14, b -> true);
+        press("new event", 211 + 250, 18 + 8, b -> true);
+        wait(0.4, () -> { Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - (13 * 17 + 18)) / 2 + 9 + 2 * 17 + 8); q.mouseClicked(0, 0, 0); });
+        wait(0.4, () -> { Bio b = bioOf((Album) mc.screen); if (b.rules.size() != 1 || b.rules.get(0).when != Rule.When.CLICK) bad("no event"); });
+        press("what to do", 211 + 60, 18 + 28 + 50, b -> true);
+        wait(0.4, () -> { Paper q = (Paper) mc.screen; point((q.W - 392) / 2 + 60, (q.H - 236) / 2 + 236 - 18); q.mouseClicked(0, 0, 0); });
+        wait(0.4, () -> { Paper q = (Paper) mc.screen; point(q.W / 2.0, (q.H - Math.min(290, 17 * 17 + 18)) / 2 + 9 + 3 * 17 + 8); q.mouseClicked(0, 0, 0); });
+        wait(0.4, () -> { shot("hand_event"); Bio b = bioOf((Album) mc.screen); if (b.rules.get(0).acts.size() != 1 || b.rules.get(0).acts.get(0).kind != Act.Kind.SOUND) bad("no action"); key(256); });
+        wait(0.4, () -> { if (!(mc.screen instanceof Album)) bad("esc closed the whole album"); });
+        step("done", () -> { int[] c = corner(); point(c[0] + 18 + 40, c[1] + 18 + 226 + 14); mc.screen.mouseClicked(0, 0, 0); });
+        wait(1.0, () -> { if (mc.screen != null) bad("the stamp did not close the album"); });
+        server("by hand saved", (lv, p) -> {
+            Resident r = lv.getEntitiesOfClass(Resident.class, p.getBoundingBox().inflate(60)).get(0);
+            if (!r.title().equals("Тома") || r.bio.lines.size() != 2 || r.bio.rules.size() != 1 || r.bio.quests.size() != 1 || r.getBbHeight() > 1.75) bad("by hand: " + r.title() + " " + r.bio.lines.size() + " " + r.bio.rules.size() + " " + r.getBbHeight());
+            at(lv, p, 0, 1.62, 5.5, r.getX() - o.getX(), 1.2, r.getZ() - o.getZ());
+        });
+        wait(0.8, this::use);
+        until("opened a page", () -> mc.screen instanceof Album, 10, () -> {});
+        for (int i = 0; i < 2; i++) wait(0.5, () -> { int[] c = corner(); point(c[0] + 18 + 147, c[1] + 18 + 241); mc.screen.mouseClicked(0, 0, 0); });
+        wait(1, () -> { if (mc.screen != null) bad("the bin did not close the album"); });
+        server("gone", (lv, p) -> { if (!lv.getEntitiesOfClass(Resident.class, p.getBoundingBox().inflate(60)).isEmpty()) bad("the resident is still here"); if (!Journal.get(lv.getServer()).town().isEmpty()) bad("the list still has " + Journal.get(lv.getServer()).town().size()); });
         // толпа
         server("crowd", (lv, p) -> {
             clear(lv);
@@ -534,6 +584,11 @@ public class ShotsMod {
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
     private void tap(double lx, double ly) { point(lx, ly); }
+    private int[] corner() { Paper q = (Paper) mc.screen; return new int[]{(q.W - 558) / 2, (q.H - 308) / 2}; }
+    private void press(String name, int dx, int dy, java.util.function.Predicate<Bio> ok) {
+        wait(0.3, () -> { int[] c = corner(); point(c[0] + dx, c[1] + dy); mc.screen.mouseClicked(0, 0, 0); });
+        wait(0.3, () -> { if (!ok.test(bioOf((Album) mc.screen))) { bad("pressed " + name); shot("bad_" + name.replace(' ', '_')); } });
+    }
 
     private void use() { KeyMapping.click(mc.options.keyUse.getKey()); }
     private void key(int code) { if (mc.screen != null) mc.screen.keyPressed(code, 0, 0); }

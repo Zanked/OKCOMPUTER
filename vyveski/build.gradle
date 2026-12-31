@@ -116,6 +116,11 @@ configurations {
 }
 
 dependencies {
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'com.google.guava:guava:32.1.2-jre'
+
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
@@ -186,5 +191,29 @@ idea {
     module {
         downloadSources = true
         downloadJavadoc = true
+    }
+}
+
+// Ядро мастерской вывесок проверяется без игры.
+tasks.named('test', Test).configure { useJUnitPlatform() }
+
+// Проверка в настоящей игре (./gradlew -Pshots runShots): мод из src/shots сам вешает вывески, правит, ломает и делает снимки. В jar не входит.
+if (project.hasProperty('shots')) {
+    def shotsSet = sourceSets.create('shots')
+    neoForge {
+        mods {
+            vyveski_shots { sourceSet(shotsSet) }
+        }
+        addModdingDependenciesTo(shotsSet)
+        runs {
+            create('shots') {
+                client()
+                gameDirectory = project.file('run-shots')
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
+        }
+    }
+    dependencies {
+        shotsImplementation sourceSets.main.output
     }
 }

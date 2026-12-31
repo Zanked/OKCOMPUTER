@@ -38,6 +38,7 @@ public final class KitPreview {
         if (mc.player == null || mc.level == null || mc.screen != null || mc.options.hideGui) return;
         if (!(mc.hitResult instanceof BlockHitResult hit) || hit.getType() != HitResult.Type.BLOCK) return;
         if (paintingPreview(event, mc, hit)) return;
+        if (studioPreview(event, mc, hit)) return;
         ItemStack stack = mc.player.getMainHandItem();
         if (!(stack.getItem() instanceof SignKitItem)) {
             stack = mc.player.getOffhandItem();
@@ -107,6 +108,40 @@ public final class KitPreview {
         float pulse = 0.6F + 0.4F * (float) Math.sin(now * 0.25);
         LevelRenderer.renderLineBox(event.getPoseStack(), vc, pBox.inflate(0.01).move(-cam.x, -cam.y, -cam.z),
                 pOk ? 1F : 1F, pOk ? 0.9F : 0.25F, pOk ? 0.6F : 0.3F, pOk ? pulse : 1F);
+        buf.endBatch(RenderType.lines());
+        return true;
+    }
+
+    // ------------------------------------------------------------------ мастерская: рамка будущей вывески
+    private static Object sKey;
+    private static com.vyveski.sign.SignPlacement.Plan sPlan;
+
+    private static boolean studioPreview(RenderLevelStageEvent event, Minecraft mc, BlockHitResult hit) {
+        ItemStack stack = mc.player.getMainHandItem();
+        if (!(stack.getItem() instanceof com.vyveski.sign.SignStudioItem)) {
+            stack = mc.player.getOffhandItem();
+            if (!(stack.getItem() instanceof com.vyveski.sign.SignStudioItem)) return false;
+        }
+        if (mc.player.isSecondaryUseActive() || !hit.getDirection().getAxis().isHorizontal()
+                || mc.level.getBlockEntity(hit.getBlockPos()) instanceof com.vyveski.sign.SignPanelBlockEntity) return true;
+        long now = mc.level.getGameTime();
+        Object k = java.util.List.of(hit.getBlockPos(), hit.getDirection(), now / 4, System.identityHashCode(com.vyveski.sign.SignStudioItem.design(stack)));
+        if (!k.equals(sKey)) {                                                     // пересчёт не чаще раза в 4 тика
+            sKey = k;
+            sPlan = com.vyveski.sign.SignPlacement.plan(mc.level, mc.player, hit.getBlockPos(), hit.getDirection(), com.vyveski.sign.SignStudioItem.design(stack));
+        }
+        if (sPlan == null) return true;
+        AABB box = null;
+        for (com.vyveski.sign.SignPlacement.Cell c : sPlan.cells()) {
+            AABB b = Vyveski.SIGN_PANEL.get().defaultBlockState().setValue(LetterBlock.FACING, sPlan.facing()).getShape(mc.level, c.pos()).bounds().move(c.pos());
+            box = box == null ? b : box.minmax(b);
+        }
+        if (box == null) return true;
+        Vec3 cam = event.getCamera().getPosition();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        float pulse = 0.6F + 0.4F * (float) Math.sin(now * 0.25);
+        LevelRenderer.renderLineBox(event.getPoseStack(), buf.getBuffer(RenderType.lines()), box.inflate(0.01).move(-cam.x, -cam.y, -cam.z),
+                1F, sPlan.ok() ? 0.9F : 0.25F, sPlan.ok() ? 0.6F : 0.3F, sPlan.ok() ? pulse : 1F);
         buf.endBatch(RenderType.lines());
         return true;
     }

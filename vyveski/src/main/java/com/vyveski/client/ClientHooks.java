@@ -15,5 +15,13 @@ public final class ClientHooks {
         if (mc.screen == null) mc.setScreen(new ArtistBoxScreen(hand));
     }
 
+    /** sign — висящая вывеска, которую правим, или null. */
+    public static void openStudio(InteractionHand hand, net.minecraft.core.BlockPos sign) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen != null || mc.level == null || mc.player == null) return;
+        if (sign != null && mc.level.getBlockEntity(sign) instanceof com.vyveski.sign.SignPanelBlockEntity be) mc.setScreen(new com.vyveski.client.studio.StudioScreen(hand, sign, be.design()));
+        else mc.setScreen(new com.vyveski.client.studio.StudioScreen(hand, null, com.vyveski.sign.SignStudioItem.design(mc.player.getItemInHand(hand))));
+    }
+
     private ClientHooks() {}
 }

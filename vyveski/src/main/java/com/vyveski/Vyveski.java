@@ -66,6 +66,18 @@ public class Vyveski {
 
     public static final DeferredItem<SignKitItem> SIGN_KIT = ITEMS.register("sign_kit", () -> new SignKitItem(new Item.Properties().stacksTo(1)));
 
+    // ------------------------------------------------------------------ мастерская вывесок
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.vyveski.studio.Design>> DESIGN = COMPONENTS.registerComponentType("sign_design",
+            b -> b.persistent(com.vyveski.sign.StudioNet.CODEC).networkSynchronized(com.vyveski.sign.StudioNet.STREAM_CODEC).cacheEncoding());
+    public static final DeferredBlock<com.vyveski.sign.SignPanelBlock> SIGN_PANEL = BLOCKS.register("sign_panel",
+            () -> new com.vyveski.sign.SignPanelBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(0.8F, 3.0F).sound(SoundType.WOOD)
+                    .noOcclusion().noCollission().noLootTable().pushReaction(net.minecraft.world.level.material.PushReaction.BLOCK)
+                    .lightLevel(s -> s.getValue(com.vyveski.sign.SignPanelBlock.GLOWS) && s.getValue(com.vyveski.sign.SignPanelBlock.LIT) ? 10 : 0)));
+    public static final DeferredHolder<net.minecraft.world.level.block.entity.BlockEntityType<?>, net.minecraft.world.level.block.entity.BlockEntityType<com.vyveski.sign.SignPanelBlockEntity>> SIGN_PANEL_BE =
+            BE_TYPES.register("sign_panel", () -> net.minecraft.world.level.block.entity.BlockEntityType.Builder.of(com.vyveski.sign.SignPanelBlockEntity::new, SIGN_PANEL.get()).build(null));
+    public static final DeferredItem<com.vyveski.sign.SignStudioItem> SIGN_STUDIO = ITEMS.register("sign_studio",
+            () -> new com.vyveski.sign.SignStudioItem(new Item.Properties().stacksTo(1)));
+
     static {
         for (SignSpecs.Spec spec : SignSpecs.ITEMS) {
             String style = spec.style();
@@ -88,6 +100,11 @@ public class Vyveski {
             STYLE.put(spec.name(), style);
             TINTED.add(block);
         }
+        TABS.register("studio", () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.vyveski.studio"))
+                .icon(() -> com.vyveski.sign.SignStudioItem.of(com.vyveski.studio.Presets.ALL.get("emblem_cafe")))
+                .displayItems((params, out) -> com.vyveski.studio.Presets.ALL.values().forEach(d -> out.accept(com.vyveski.sign.SignStudioItem.of(d))))
+                .build());
         TABS.register("signs", () -> CreativeModeTab.builder()
                 .title(Component.translatable("itemGroup.vyveski.signs"))
                 .icon(() -> new ItemStack(SIGN_KIT.get()))

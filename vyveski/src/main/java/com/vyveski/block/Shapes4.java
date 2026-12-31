@@ -7,8 +7,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Хитбокс, заданный для facing=north, — для всех четырёх сторон (поворот как y в blockstate). */
-final class Shapes4 {
-    static Map<Direction, VoxelShape> of(VoxelShape north) {
+public final class Shapes4 {
+    public static Map<Direction, VoxelShape> of(VoxelShape north) {
         Map<Direction, VoxelShape> m = new EnumMap<>(Direction.class);
         for (Direction d : Direction.Plane.HORIZONTAL) {
             int times = Math.floorMod(d.get2DDataValue() - Direction.NORTH.get2DDataValue(), 4);

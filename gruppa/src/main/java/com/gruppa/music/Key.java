@@ -23,7 +23,7 @@ public record Key(int root, boolean minor) {
     /** Ступень пентатоники (0-7) с октавой: соло без фальшивых нот. */
     public int solo(int i, int octave) {
         int[] p = minor ? PENTA_MIN : PENTA_MAJ;
-        return 52 + Math.floorMod(root - 4, 12) + octave * 12 + p[i % 5] + 12 * (i / 5);
+        return 40 + Math.floorMod(root - 4, 12) + octave * 12 + p[i % 5] + 12 * (i / 5);
     }
 
     /** Ступень обычной гаммы: 0 — тоника. */

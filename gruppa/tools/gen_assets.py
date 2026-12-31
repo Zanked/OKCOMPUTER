@@ -91,6 +91,11 @@ for w, *_ in HUNG:
     assert not PARTS[w].check(), w
     obj("kit_" + w, [(PARTS[w], 128)])
     model("item", "kit_" + w, "item/kit_parts")
+for w in ("china", "splash"):
+    q = kit_part(b, w)
+    assert not q.check(), w
+    obj("kit_" + w, [(q, 128)])
+    model("item", "kit_" + w, "item/kit_parts")
 tex("item/kit_parts", b)
 for c in ("cherry", "mint", "honey"):
     a = Atlas(256)
@@ -113,6 +118,27 @@ for c in ("cherry", "mint", "honey"):
     obj("drum_kit_" + c, [(m, 256), (full, 256)], 1, (.5, 0, .5 + 3 / 16))
     model("item", "drum_kit_" + c, "item/kit_" + c, {"gui": T((25, 215, 0), (0, -3.2, 0), .48), "ground": T((0, 0, 0), (0, 2, 0), .3), "fixed": T((0, 0, 0), (0, -4, 0), .5), "head": T((0, 0, 0), (0, 14, 0), .6),
           "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .28), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .28), "firstperson_righthand": T((0, 200, 0), (0, 1, 0), .3), "firstperson_lefthand": T((0, 200, 0), (0, 1, 0), .3)})
+
+BIG_HANG = dict(hat=(0, 0), crash=(14, 9), crash2=(16, -6), ride=(16, -14), china=(20, -16), splash=(18, 0))
+for c in ("graphite", "cherry", "sky"):
+    a = Atlas(512)
+    m = big_base(a, c)
+    assert not m.check(), c
+    obj("kit_big_" + c, [(m, 512)])
+    model("item", "kit_big_" + c, "item/kit_big_" + c)
+    full = Mesh(a)
+    for w, (rx, rz) in BIG_HANG.items():
+        x, y, z = BIG[w]
+        p = kit_part(a, w.replace("2", ""))
+        with full.at(x, y + .35, z, rx=rx, rz=rz):
+            for nm, fs in p.parts:
+                full.solid(nm)
+                for pts, uv in fs:
+                    full.quad(pts, uv)
+    tex("item/kit_big_" + c, a)
+    obj("drum_kit_big_" + c, [(m, 512), (full, 512)], 1, (.5, 0, .5 + 4.25 / 16))
+    model("item", "drum_kit_big_" + c, "item/kit_big_" + c, {"gui": T((25, 215, 0), (0, -3, 0), .37), "ground": T((0, 0, 0), (0, 2, 0), .25), "fixed": T((0, 0, 0), (0, -4, 0), .4), "head": T((0, 0, 0), (0, 14, 0), .5),
+          "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .22), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .22), "firstperson_righthand": T((0, 200, 0), (0, 1, 0), .24), "firstperson_lefthand": T((0, 200, 0), (0, 1, 0), .24)})
 
 # ---------------------------------------------------------------- палочки
 a = Atlas(64)
@@ -228,6 +254,8 @@ for n, dye in (("bass_whale_sky", "light_blue_dye"), ("bass_whale_walnut", "brow
     craft(n, [" TS", "TS ", "PD "], S="stick", T="string", P=W, D=dye)
 for c, dye in (("cherry", "red_dye"), ("mint", "lime_dye"), ("honey", "orange_dye")):
     craft("drum_kit_" + c, ["G G", "LDL", "PIP"], G="gold_ingot", L="leather", D=dye, P=W, I="iron_ingot")
+for c, dye in (("graphite", "black_dye"), ("cherry", "red_dye"), ("sky", "light_blue_dye")):
+    craft("drum_kit_big_" + c, ["GGG", "LDL", "PIP"], G="gold_ingot", L="leather", D=dye, P=W, I="iron_block")
 craft("drumsticks", ["S S", " S "], S="stick")
 craft("amp_cream", ["PPP", "WNR", "PPP"], P=W, W="white_wool", N="note_block", R="redstone")
 craft("amp_graphite", ["PPP", "WNR", "PPP"], P=W, W="black_wool", N="note_block", R="redstone")
@@ -281,6 +309,26 @@ for k, v in {'yard': 'рок', 'evening': 'баллада', 'home': 'панк', 
     RU["song.gruppa." + k] += "" if v in RU["song.gruppa." + k].lower() else ", " + v
 for k, v in {'yard': 'rock', 'evening': 'ballad', 'home': 'punk', 'funk': 'funk', 'blues': 'blues', 'snow': 'pop rock', 'neighbour': 'funk rock', 'clay': 'alt rock', 'seconds': 'hardcore', 'curfew': 'hardcore', 'stairs': 'post-hardcore', 'circuit': 'post-hardcore', 'asphalt': 'grunge', 'elevator': 'thrash metal', 'roof': 'surf', 'train': 'emo', 'skate': 'ska punk'}.items():
     EN["song.gruppa." + k] += "" if v in EN["song.gruppa." + k].lower() else ", " + v
+RU.update({
+    "item.gruppa.drum_kit_big_graphite": "Большая установка, чёрная", "item.gruppa.drum_kit_big_cherry": "Большая установка, вишнёвая", "item.gruppa.drum_kit_big_sky": "Большая установка, голубая", "entity.gruppa.drum_kit_big": "Большая установка",
+    "tip.gruppa.kit_big": "Две бочки, четыре тома, чайна и сплэш", "hint.gruppa.guitar": "1–8 аккорды · ЛКМ вниз · ПКМ вверх · Shift+1–8 быстрые ноты · Tab режим соло · Esc убрать",
+    "hint.gruppa.bass": "1–8 ноты · ЛКМ громко · ПКМ коротко · Shift — октавой выше · Tab режим соло · Esc убрать",
+    "hint.gruppa.solo": "Ряды Z A Q 1 — ноты гаммы, мимо не попасть · держи ноту и Shift, веди мышь — подтяжка · зажми ЛКМ — тремоло · средняя кнопка — визг · колесо — рычаг · ПКМ глушить · Ё сменить гамму · Tab все ноты",
+    "hint.gruppa.real": "Ряды Z A Q 1 — четыре струны, вправо по ладам · Shift и мышь — подтяжка · ЛКМ тремоло · колесо — выше по грифу или рычаг · ПКМ глушить · Tab аккорды · Esc убрать",
+    "hint.gruppa.drums": "Пробел бочка · ЛКМ малый · ПКМ хэт · A краш · S открытый хэт · D хэт · F малый · R тихий малый · G H J томы · K райд · Tab звук · Shift встать",
+    "hint.gruppa.drums_big": "Пробел и V — две бочки, держи пробел — дробь · ЛКМ малый · ПКМ хэт · A W краши · Q чайна · E сплэш · S X хэт · F малый · R тихо · G H N J томы · K L райд · Tab звук · Shift встать",
+    "mode.gruppa.scale": "Гамма: %s", "scale.gruppa.penta": "пентатоника", "scale.gruppa.blues": "блюз", "scale.gruppa.natural": "натуральная", "scale.gruppa.harmonic": "гармоническая", "scale.gruppa.phrygian": "фригийская, для метала", "scale.gruppa.crooked": "кривая, для хардкора",
+    "mode.gruppa.kit0": "Барабаны: звук сам под песню", "mode.gruppa.kit1": "Барабаны: плотный звук", "mode.gruppa.kit2": "Барабаны: сырой звук"})
+EN.update({
+    "item.gruppa.drum_kit_big_graphite": "Big Drum Kit, Black", "item.gruppa.drum_kit_big_cherry": "Big Drum Kit, Cherry", "item.gruppa.drum_kit_big_sky": "Big Drum Kit, Sky", "entity.gruppa.drum_kit_big": "Big Drum Kit",
+    "tip.gruppa.kit_big": "Two kicks, four toms, a china and a splash", "hint.gruppa.guitar": "1–8 chords · LMB down · RMB up · Shift+1–8 quick notes · Tab solo mode · Esc put away",
+    "hint.gruppa.bass": "1–8 notes · LMB ring · RMB short · Shift: octave up · Tab solo mode · Esc put away",
+    "hint.gruppa.solo": "Rows Z A Q 1 are scale notes, no wrong ones · hold a note and Shift, move the mouse to bend · hold LMB: tremolo · middle button: squeal · wheel: whammy · RMB mute · ` next scale · Tab all notes",
+    "hint.gruppa.real": "Rows Z A Q 1 are four strings, frets go right · Shift and mouse: bend · LMB tremolo · wheel: up the neck or whammy · RMB mute · Tab chords · Esc put away",
+    "hint.gruppa.drums": "Space kick · LMB snare · RMB hat · A crash · S open hat · D hat · F snare · R soft snare · G H J toms · K ride · Tab sound · Shift stand up",
+    "hint.gruppa.drums_big": "Space and V: two kicks, hold Space to roll · LMB snare · RMB hat · A W crashes · Q china · E splash · S X hat · F snare · R soft · G H N J toms · K L ride · Tab sound · Shift stand up",
+    "mode.gruppa.scale": "Scale: %s", "scale.gruppa.penta": "pentatonic", "scale.gruppa.blues": "blues", "scale.gruppa.natural": "natural", "scale.gruppa.harmonic": "harmonic", "scale.gruppa.phrygian": "phrygian, for metal", "scale.gruppa.crooked": "crooked, for hardcore",
+    "mode.gruppa.kit0": "Drums: sound follows the song", "mode.gruppa.kit1": "Drums: tight sound", "mode.gruppa.kit2": "Drums: raw sound"})
 assert RU.keys() == EN.keys()
 js(A + "lang/ru_ru.json", RU)
 js(A + "lang/en_us.json", EN)

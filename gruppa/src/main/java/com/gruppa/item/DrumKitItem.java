@@ -16,10 +16,12 @@ import net.minecraft.world.phys.Vec3;
 /** Барабанная установка: ставится на пол котом к игроку. */
 public class DrumKitItem extends TipItem {
     public final int color;
+    private final boolean big;
 
-    public DrumKitItem(int color) {
-        super(new Properties().stacksTo(1), "tip.gruppa.kit");
+    public DrumKitItem(int color, boolean big) {
+        super(new Properties().stacksTo(1), big ? new String[]{"tip.gruppa.kit_big", "tip.gruppa.kit"} : new String[]{"tip.gruppa.kit"});
         this.color = color;
+        this.big = big;
     }
 
     @Override
@@ -27,7 +29,7 @@ public class DrumKitItem extends TipItem {
         if (c.getClickedFace() != Direction.UP) return InteractionResult.FAIL;
         Level l = c.getLevel();
         BlockPos p = new BlockPlaceContext(c).getClickedPos();
-        DrumKit k = new DrumKit(Gruppa.DRUM_KIT.get(), l);
+        DrumKit k = new DrumKit((big ? Gruppa.DRUM_KIT_BIG : Gruppa.DRUM_KIT).get(), l);
         k.setColor(color);
         Vec3 at = Vec3.atBottomCenterOf(p);
         float yaw = Math.round((c.getRotation() + 180) / 22.5F) * 22.5F;

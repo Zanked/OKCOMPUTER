@@ -204,7 +204,7 @@ public class Person extends PathfinderMob {
                 wait = 15 + random.nextInt(10);
                 to = hasSticks() && stoodUp <= 0 ? kit() : null;
                 if (to != null) {
-                    if (distanceToSqr(to) < 2.9 * 2.9) {
+                    if (distanceToSqr(to) < (to.big() ? 3.3 * 3.3 : 2.9 * 2.9)) {
                         getNavigation().stop();
                         if (startRiding(to)) to = null;
                         return;

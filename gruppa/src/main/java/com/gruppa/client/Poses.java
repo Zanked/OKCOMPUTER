@@ -51,8 +51,8 @@ final class Poses {
         if (s.strumUp) off = -off;
         if (s.chug || s.inst == Hit.BASS) off *= 0.45F;
         aim(m.rightArm, -5, onGuitar(-1.2F + off, -1.2F, 3.4F));
-        float shake = s.noteFret >= 0 && now - s.strumAt < 500 ? Mth.sin(now * 0.03F) * 0.25F : 0;
-        aim(m.leftArm, 5, onGuitar(0, s.neck + shake, 0.9F));
+        float bent = s.bend * 0.55F, shake = s.noteFret >= 0 && now - s.strumAt < 500 ? Mth.sin(now * 0.03F) * 0.25F : 0;
+        aim(m.leftArm, 5, onGuitar(-bent, s.neck + shake, 0.9F));
         m.rightArm.x = -5;
         m.leftArm.x = 5;
         m.rightArm.y = m.leftArm.y = 2;
@@ -78,12 +78,12 @@ final class Poses {
             arm.y = 2;
             arm.z = 0;
         }
-        float kick = Math.max(0, 1 - (now - s.kickAt) / 170F), hat = Math.max(0, 1 - (now - s.hatAt) / 200F);
+        float kick = Math.max(0, 1 - (now - s.kickAt) / 170F), hat = Math.max(Math.max(0, 1 - (now - s.hatAt) / 200F), Math.max(0, 1 - (now - s.kick2At) / 170F));
         m.rightLeg.xRot = -1.32F + kick * 0.16F;
         m.rightLeg.yRot = 0.30F;
         m.rightLeg.zRot = 0.05F;
         m.leftLeg.xRot = -1.28F + hat * 0.14F;
-        m.leftLeg.yRot = -0.42F;
+        m.leftLeg.yRot = s.big && now - s.kick2At < 1500 ? -0.20F : -0.42F;
         m.leftLeg.zRot = -0.05F;
         m.head.xRot += 0.12F;
     }

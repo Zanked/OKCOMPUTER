@@ -34,7 +34,16 @@ class SongsTest {
             for (int v = 40; v <= 96; v++) for (int k : new int[]{Hit.NOTE, Hit.MUTE}) sound(s, Hit.GUITAR, Hit.of(k, v, 0, 0, 14, Hit.AMP), tone);
             for (int v = 28; v <= 70; v++) for (int k : new int[]{Hit.NOTE, Hit.MUTE}) sound(s, Hit.BASS, Hit.of(k, v, 0, 0, 14, Hit.AMP), tone);
         }
-        for (int d = 0; d < Hit.DRUM_KINDS; d++) sound(s, Hit.DRUMS, Hit.drum(d, 10), 0);
+        for (int d = 0; d < Hit.DRUM_KINDS; d++) for (int v = 0; v < 16; v++) for (int kit = 0; kit < 2; kit++) for (int t = 0; t < 8; t++) {
+            assertEquals(d, Hit.drumKind(Hit.drum(d, v)));
+            Bank.Pick p = Bank.drum(Hit.drum(d, v), kit, t);
+            assertTrue(s.contains("\"" + p.sound() + "\": {") && p.gain() > 0.2F && p.gain() <= 1, "нет звука " + p.sound());
+        }
+        for (int v = 40; v <= 96; v++) for (int tone = 1; tone < 3; tone++) {
+            assertTrue(s.contains("\"" + Bank.hold(v, tone, 1).sound() + "\": {"));
+            sound(s, Hit.GUITAR, Hit.of(Hit.SQUEAL, v, 0, 0, 14, Hit.AMP), tone);
+            sound(s, Hit.GUITAR, Hit.of(Hit.LEGATO, v, 0, 0, 14, Hit.AMP), tone);
+        }
         Matcher m = Pattern.compile("\"name\": \"gruppa:([^\"]+)\"").matcher(s);
         int n = 0;
         while (m.find()) {
@@ -79,7 +88,24 @@ class SongsTest {
     }
 
     @Test
+    void soloStaysInScale() {
+        for (Key k : Key.KNOB) for (int s = 0; s < Key.SCALES.length; s++) {
+            java.util.Set<Integer> pitches = new java.util.HashSet<>();
+            int last = 0;
+            for (int i = 0; i < 24; i++) {
+                int n = k.step(s, i, 40);
+                assertTrue(n > last, "гамма идёт вверх");
+                last = n;
+                pitches.add(n % 12);
+            }
+            assertTrue(pitches.contains(k.root()) && pitches.size() <= 8);
+            assertTrue(k.step(s, 21, 40) <= 96 + 12);
+        }
+        for (float b = -12; b <= 3.8F; b += 0.1F) assertTrue(Math.abs(Hit.bend(Hit.bend(6, b)) - b) < 0.07F && Hit.ok(Hit.GUITAR, Hit.bend(6, b)));
+    }
+
+    @Test
     void foreignNumbersAreRejected() {
-        assertTrue(!Hit.ok(5, 0) && !Hit.ok(Hit.DRUMS, 15) && !Hit.ok(Hit.GUITAR, 1 << 25) && !Hit.ok(Hit.GUITAR, Hit.of(Hit.NOTE, 5, 0, 0, 1, 0)) && !Hit.ok(Hit.BASS, Hit.of(Hit.DOWN, 42, 0, 0, 1, 0)));
+        assertTrue(!Hit.ok(5, 0) && !Hit.ok(Hit.DRUMS, Hit.of(4, 0, 1, 0, 9, 3)) && !Hit.ok(Hit.GUITAR, 1 << 25) && !Hit.ok(Hit.GUITAR, Hit.of(Hit.NOTE, 5, 0, 0, 1, 0)) && !Hit.ok(Hit.BASS, Hit.of(Hit.DOWN, 42, 0, 0, 1, 0)));
     }
 }

@@ -4,6 +4,7 @@ import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -66,10 +67,10 @@ final class FirstPerson {
         pose.popPose();
         float k = Poses.SCALE / 16;
         pose.scale(k, k, k);
-        if (Jam.real) dots(pose, buf, s.inst);
+        if (Jam.mode != Jam.CHORDS) dots(pose, buf, s.inst);
         else labels(pose, buf, s.inst);
         pose.popPose();
-        arm(p, true, at(0, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
+        arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
         arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
     }
 
@@ -115,14 +116,26 @@ final class FirstPerson {
         }
     }
 
-    /** Настоящий режим: светятся прижатые лады. */
+    /** Ноты под клавишами: в соло — точки гаммы (тоника янтарная, ноты звучащего аккорда зелёные); прижатые светятся. */
     private static void dots(PoseStack pose, MultiBufferSource buf, int inst) {
-        int[] low = inst == Hit.BASS ? new int[]{28, 33, 38, 43} : new int[]{40, 45, 50, 55};
-        for (int h : Jam.held.values()) {
-            int v = Hit.voice(h) & 3, fret = Hit.value(h) - low[v];
-            text(pose, buf, "●", -0.75F + v * 0.5F, PlayState.fretY(Math.min(18, fret)) + 0.4F, 2.35F, 0.12F, AMBER);
+        Key k = Jam.key();
+        int hint = Jam.hint();
+        if (Jam.mode == Jam.SOLO) for (int r = 0; r < 4; r++) for (int c = 0; c < 10; c++) {
+            int n = Jam.note(r, c), fret = n - Jam.open(r), up = hint < 0 ? -1 : Math.floorMod(n - k.chordPitch(hint), 12);
+            if (fret < 0 || fret > 19) continue;
+            boolean chord = up == 0 || up == 7 || up >= 0 && up == (k.chordQ(hint) == 1 ? 3 : 4);
+            dot(pose, buf, r, fret, 0.055F, chord ? GREEN : k.tonic(n) ? AMBER : 0xFFE9DCC4);
         }
-        text(pose, buf, String.valueOf(Jam.neck), 2.4F, PlayState.fretY(Math.min(16, Jam.neck)), 2.2F, 0.11F, CREAM);
+        for (Map.Entry<Integer, Integer> e : Jam.held.entrySet()) {
+            int r = Jam.place(e.getKey()) / 10;
+            dot(pose, buf, r, Hit.value(e.getValue()) - Jam.open(r), 0.12F, AMBER);
+        }
+        String s = Jam.mode == Jam.SOLO ? k.name() + "  " + Component.translatable("scale.gruppa." + Key.SCALES[Jam.scale]).getString() : String.valueOf(Jam.neck);
+        text(pose, buf, s, 3.0F, Jam.mode == Jam.SOLO ? 14 : PlayState.fretY(Math.min(16, Jam.neck)), 2.2F, 0.12F, CREAM);
+    }
+
+    private static void dot(PoseStack pose, MultiBufferSource buf, int string, int fret, float size, int color) {
+        text(pose, buf, "\u25CF", -0.75F + string * 0.5F, PlayState.fretY(Math.max(0, Math.min(19, fret))) + 0.4F, 2.35F + size, size, color);
     }
 
     // ---------------------------------------------------------------- палочки

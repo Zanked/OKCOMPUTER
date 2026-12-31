@@ -26,6 +26,7 @@ public final class ClientSetup {
         bus.addListener((EntityRenderersEvent.RegisterRenderers e) -> {
             e.registerEntityRenderer(Gruppa.PERSON.get(), PersonRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
+            e.registerEntityRenderer(Gruppa.DRUM_KIT_BIG.get(), DrumKitRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
         });
         bus.addListener((EntityRenderersEvent.AddLayers e) -> {
@@ -44,6 +45,7 @@ public final class ClientSetup {
 
         var game = NeoForge.EVENT_BUS;
         game.addListener((RenderFrameEvent.Pre e) -> {
+            Jam.frame();
             Band.frame();
             Show.frame(e.getPartialTick().getGameTimeDeltaPartialTick(false));
         });
@@ -55,6 +57,7 @@ public final class ClientSetup {
         game.addListener(Jam::mouse);
         game.addListener(Jam::wheel);
         game.addListener(Jam::move);
+        game.addListener(Jam::turn);
         game.addListener(Jam::screen);
         game.addListener(Jam::hud);
         game.addListener(FirstPerson::render);

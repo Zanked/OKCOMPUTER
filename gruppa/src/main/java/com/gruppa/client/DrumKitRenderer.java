@@ -14,7 +14,7 @@ import net.minecraft.util.Mth;
 
 /** Установка: неподвижная часть одним куском, тарелки и колотушка качаются от ударов. */
 final class DrumKitRenderer extends EntityRenderer<DrumKit> {
-    private static final String[] BASE = {"kit_cherry", "kit_mint", "kit_honey"};
+    private static final String[] BASE = {"kit_cherry", "kit_mint", "kit_honey"}, BIG = {"kit_big_graphite", "kit_big_cherry", "kit_big_sky"};
 
     DrumKitRenderer(EntityRendererProvider.Context c) {
         super(c);
@@ -29,16 +29,32 @@ final class DrumKitRenderer extends EntityRenderer<DrumKit> {
         pose.mulPose(Axis.YP.rotationDegrees(180 - yaw));
         float hurt = e.getHurtTime() - pt;
         if (hurt > 0) pose.mulPose(Axis.XP.rotationDegrees(Mth.sin(hurt) * hurt * Math.max(0, e.getDamage() - pt) / 40 * e.getHurtDir()));
-        pose.translate(0, 0.002F, 3 / 16F);
-        Baked.draw(BASE[e.color()], pose, buf, light);
-        float open = Mth.clamp((now - e.struck[Hit.OPEN]) / 900F, 0, 1);
-        if (Math.max(Math.max(e.struck[Hit.HAT], e.struck[Hit.PEDAL]), 0) >= e.struck[Hit.OPEN]) open = 1;
-        part("kit_hat", -9.0F, 13.2F + 0.35F + 0.7F * (1 - open), -4.2F, 0, 0, swing(now, Math.max(e.struck[Hit.HAT], e.struck[Hit.OPEN]), 0.05F, 160), pose, buf, light);
-        part("kit_crash", -7.0F, 23.35F, -10.8F, 14, 8, swing(now, e.struck[Hit.CRASH], 0.30F, 900), pose, buf, light);
-        part("kit_ride", 8.8F, 20.95F, -10.2F, 14, -10, swing(now, Math.max(e.struck[Hit.RIDE], e.struck[Hit.BELL]), 0.12F, 600), pose, buf, light);
-        float k = (now - e.struck[Hit.KICK]) / 150F, kick = k < 0 || k > 1 ? 0 : k < 0.2F ? k / 0.2F : 1 - (k - 0.2F) / 0.8F;
-        part("kit_beater", 0, 4.75F + 0.35F, -4.4F, 22 - kick * 34, 0, 0, pose, buf, light);
+        boolean big = e.big();
+        pose.translate(0, 0.002F, (big ? 4.25F : 3) / 16F);
+        Baked.draw((big ? BIG : BASE)[e.color()], pose, buf, light);
+        long hat = Math.max(e.struck[Hit.HAT], e.struck[Hit.PEDAL]), loose = Math.max(e.struck[Hit.OPEN], e.struck[Hit.HALF]);
+        float open = hat >= loose ? 1 : Mth.clamp((now - loose) / 900F, 0, 1);
+        part("kit_hat", big ? -10.8F : -9.0F, 13.2F + 0.35F + 0.7F * (1 - open), big ? -2.6F : -4.2F, 0, 0, swing(now, Math.max(e.struck[Hit.HAT], loose), 0.05F, 160), pose, buf, light);
+        long ride = Math.max(e.struck[Hit.RIDE], e.struck[Hit.BELL]);
+        if (big) {
+            part("kit_crash", -9.4F, 24.35F, -13.0F, 14, 9, swing(now, e.struck[Hit.CRASH], 0.30F, 900), pose, buf, light);
+            part("kit_crash", 7.4F, 24.95F, -14.0F, 16, -6, swing(now, e.struck[Hit.CRASH2], 0.30F, 900), pose, buf, light);
+            part("kit_ride", 12.6F, 20.15F, -8.4F, 16, -14, swing(now, ride, 0.12F, 600), pose, buf, light);
+            part("kit_china", 16.0F, 23.75F, -9.6F, 20, -16, swing(now, e.struck[Hit.CHINA], 0.34F, 700), pose, buf, light);
+            part("kit_splash", -0.6F, 24.75F, -14.6F, 18, 0, swing(now, e.struck[Hit.SPLASH], 0.36F, 420), pose, buf, light);
+            part("kit_beater", 5.0F, 5.1F, -6.2F, 22 - kick(now, e.struck[Hit.KICK]) * 34, 0, 0, pose, buf, light);
+            part("kit_beater", -5.0F, 5.1F, -6.2F, 22 - kick(now, e.struck[Hit.KICK2]) * 34, 0, 0, pose, buf, light);
+        } else {
+            part("kit_crash", -7.0F, 23.35F, -10.8F, 14, 8, swing(now, e.struck[Hit.CRASH], 0.30F, 900), pose, buf, light);
+            part("kit_ride", 8.8F, 20.95F, -10.2F, 14, -10, swing(now, ride, 0.12F, 600), pose, buf, light);
+            part("kit_beater", 0, 5.1F, -4.4F, 22 - kick(now, e.struck[Hit.KICK]) * 34, 0, 0, pose, buf, light);
+        }
         pose.popPose();
+    }
+
+    private static float kick(long now, long at) {
+        float k = (now - at) / 150F;
+        return k < 0 || k > 1 ? 0 : k < 0.2F ? k / 0.2F : 1 - (k - 0.2F) / 0.8F;
     }
 
     private static float swing(long now, long at, float a, float decay) {

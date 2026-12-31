@@ -16,7 +16,7 @@ public final class Songs {
         String[] loud = {"k:X-----x- X-x-----", "s:----X--- ----X---", "o:x---x--- x---x---", "^c:X------- --------", "!s:----X-X- ----XX--", "!m:-------- X-X-----", "!f:-------- ------XX", "!o:x---x--- --------"};
         String hook = "1':3 7:1 5:4 4:2 5:2 7:4 | 2':3 7:1 5:8 r:4 | 4:3 5:1 7:4 1':4 2':4 | 1':12 r:4";
         String solo = "3':6 1':2 7:4 5:4 | 7:2 1':2 2':4 3':4 2':4 | 1':6 7:2 5:4 4:4 | 5:12 r:4 | 5':4 4':2 3':2 1':4 3':4 | 2':4 3':2 2':2 7:4 5:4 | 1':2 7:2 5:2 4:2 5:4 7:4 | 1':12 r:4";
-        return new Song.Builder("yard", new Key(4, true), 138, 0)
+        return new Song.Builder("yard", new Key(4, true), 138, 0).metal()
             .part(1, "1 2 6 1", 1, 2, riff, "", "", 2, "h:x---x--- x---x---", "k:X------- X-------", "!s:-------- X-X-XXXX")
             .part(1, "1 2 6 1", 2, 2, riff, bass, hook, 2, main)
             .part(2, "1 5 2 6", 2, 2, "x-x-x-x- x-x-x-x-", bass, "", 2, main)
@@ -48,7 +48,7 @@ public final class Songs {
         String[] fast = {"k:X---X-X- --X-X---", "s:----X--- ----X---", "h:x-x-x-x- x-x-x-x-", "^c:X------- --------", "!s:X-X-X-X- XXXXXXXX", "!k:-------- --------", "!h:-------- --------"};
         String[] run = {"k:X-----X- X-----X-", "s:----X--- ----X---", "o:x---x--- x---x---", "^c:X------- --------", "!s:----X-X- X-X-XXXX", "!o:x---x--- --------"};
         String sing = "3':4 3':2 2':2 1':4 5:4 | 7:4 7:2 1':2 2':8 | 1':4 1':2 7:2 6:4 1':4 | 4:4 6:4 1':8 | 3':4 3':2 2':2 1':4 5:4 | 7:4 2':4 5':4 2':4 | 3':4 1':4 6:4 1':4 | 1':12 r:4";
-        return new Song.Builder("home", new Key(9, false), 172, 0)
+        return new Song.Builder("home", new Key(9, false), 172, 0).metal()
             .part(1, "1 5 6 4", 2, 2, "D------- --------", "", "", 2, "c:X------- --------", "k:X------- --------", "h:----x--- x---x---", "!s:-------- X-X-XXXX")
             .part(2, "1 5 6 4", 3, 2, g, b, "", 2, fast)
             .part(2, "1 5 6 4", 3, 2, "D---D-D- D---D-D-", b, sing, 2, run)
@@ -143,9 +143,9 @@ public final class Songs {
             .sec(1, "1 1 s3 s5", 2, "G2 D------- --------", "B R------- --------", "c:X------- --------", "k:X------- --------", "!s:-------- XXXXXXXX")
             .sec(2, "1 s3 s5 s10", 3, gang, b, run[0], run[1], run[2], run[3], run[4], run[5])
             .sec(2, "4/5 1 4/5 s3/s10", 3, gang, b, run[0], run[1], run[2], run[3], run[4], run[5])
-            .sec(1, "1 1", 3, "G2 D---D--- D-D-D---", "B R---R--- R-R-R---", "k:X---X--- X-X-X---", "s:X---X--- X-X-X---", "c:X---X--- X-X-X---")
+            .sec(1, "1 1", 3, "G2 D---D--- D-D-D---", "B R---R--- R-R-R---", "k:X---X--- X-X-X---", "s:X---X--- X-X-X---", "c:X------- --------", "a:----X--- X-X-X---")
             .sec(2, "1 s3 s5 s10", 3, gang, b, run[0], run[1], run[2], run[3], run[4], run[5])
-            .sec(2, "1 1/s1 1 s3/s1", 3, "G2 D--D--xx D---x-x-", "B R--R--RR R---R-R-", "k:X--X--XX X-------", "s:-------- X-------", "c:X---X--- X---X---", "!s:-------- X-XXXXXX")
+            .sec(2, "1 1/s1 1 s3/s1", 3, "G2 D--D--xx D---x-x-", "B R--R--RR R---R-R-", "k:X--X--XX X-------", "s:-------- X-------", "n:X---X--- X---X---", "!s:-------- X-XXXXXX")
             .sec(1, "4/5 1 4/5 1", 3, gang, b, run[0], run[1], run[2], run[3], run[4], run[5])
             .end(1).build();
     }
@@ -160,7 +160,7 @@ public final class Songs {
             .sec(3, "1 1", 3, riff, bass, run[0], run[1], run[2], run[3], run[4], run[5])
             .sec(2, "s0 s3 s5 s6", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-R-", run[0], run[1], run[2], run[3], run[4], run[5])
             .sec(2, "1 1", 3, riff, bass, mad, run[0], run[1], run[2], run[3], run[4], run[5])
-            .sec(2, "s0 s1 s0 s6", 2, "G2 D-----D- ----D---", "B R-----R- ----R-R-", "L2 1'&b2':16 | r:16 | b5':12 4':4 | r:16", "k:X-----X- --------", "s:-------- X-------", "c:X------- X-------", "!s:-------- XXXXXXXX")
+            .sec(2, "s0 s1 s0 s6", 2, "G2 D-----D- ----D---", "B R-----R- ----R-R-", "L2 1'&b2':16 | r:16 | b5':12 4':4 | r:16", "k:X-----X- --------", "s:-------- X-------", "n:X------- X-------", "!s:-------- XXXXXXXX")
             .sec(2, "1 1", 3, riff, bass, mad, run[0], run[1], run[2], run[3], run[4], run[5])
             .end(1).build();
     }
@@ -169,17 +169,17 @@ public final class Songs {
     private static Song stairs() {
         String dub = "N 1:3 1:1 r:2 5:2 7:2 5:2 r:4 | 1:3 1:1 r:2 4:2 b3:2 1:2 r:4";
         String[] step = {"k:X--X---- --X-----", "s:----x--- ----X---", "h:x-xxx-x- x-xxx-x-", "!s:----x--X --X-X-X-"};
-        String[] burst = {"k:X-X---X- X-X---X-", "s:----X--- ----X---", "c:X---X--- X---X---", "!s:----X-X- XXXXXXXX", "!c:X---X--- --------"};
+        String[] burst = {"k:X-X---X- X-X---X-", "s:----X--- ----X---", "c:X---X--- --------", "a:-------- X---X---", "!s:----X-X- XXXXXXXX", "!a:-------- --------"};
         String left = "R1 r:4 5':2m 5':2m r:8 | r:4 5'&1'':2 r:2 4'&1'':2 r:6", right = "L1 r:8 1':2o r:2 b3':2o r:2 | r:12 5:2o r:2";
         return new Song.Builder("stairs", new Key(9, true), 112, 0)
             .sec(2, "1 1", 0, dub, "h:x---x--- x---x---")
             .sec(2, "1 1", 1, dub, left, step[0], step[1], step[2], step[3])
             .sec(2, "1 1", 2, dub, left, right, step[0], step[1], step[2], step[3])
-            .sec(1, "s0 s3 s5 s3", 3, "G2 D-D---D- --D-D---", "B R-R---R- --R-R---", "L2 1':2o 1':2o r:2 b3':4o 4':2o b3':4o | 3':2o 3':2o r:2 5':4o 4':2o 3':4o | 4':2o 4':2o r:2 5':4o 4':2o b3':4o | 5':2o 4':2o 3':4o 1':8o", burst[0], burst[1], burst[2], burst[3], burst[4])
+            .sec(1, "s0 s3 s5 s3", 3, "G2 D-D---D- --D-D---", "B R-R---R- --R-R---", "L2 1':2o 1':2o r:2 b3':4o 4':2o b3':4o | 3':2o 3':2o r:2 5':4o 4':2o 3':4o | 4':2o 4':2o r:2 5':4o 4':2o b3':4o | 5':2o 4':2o 3':4o 1':8o", burst[0], burst[1], burst[2], burst[3], burst[4], burst[5])
             .sec(1, "1", 0, "G2 D------- --------", "B R------- --------", "k:X------- --------", "c:X------- --------")
             .sec(2, "1 1", 1, dub, left, right, step[0], step[1], step[2], step[3])
             .sec(1, "1 1 1 1", 2, "N 1:2 1:2 1:2 1:2 1:2 1:2 1:2 1:2", "G1 x-x-x-x- x-x-x-x-", "L1 1':16o | b3':16o | 4':16o | 5':8o 4':8o", "k:X---X--- X---X---", "f:x-x-x-x- x-x-x-x-", "!s:XXXXXXXX XXXXXXXX")
-            .sec(2, "s0 s3 s5 s3", 3, "G2 D-D---D- --D-D---", "B R-R---R- --R-R---", "L2 1':2o 1':2o r:2 b3':4o 4':2o b3':4o | 3':2o 3':2o r:2 5':4o 4':2o 3':4o | 4':2o 4':2o r:2 5':4o 4':2o b3':4o | 5':2o 4':2o 3':4o 1':8o", burst[0], burst[1], burst[2], burst[3], burst[4])
+            .sec(2, "s0 s3 s5 s3", 3, "G2 D-D---D- --D-D---", "B R-R---R- --R-R---", "L2 1':2o 1':2o r:2 b3':4o 4':2o b3':4o | 3':2o 3':2o r:2 5':4o 4':2o 3':4o | 4':2o 4':2o r:2 5':4o 4':2o b3':4o | 5':2o 4':2o 3':4o 1':8o", burst[0], burst[1], burst[2], burst[3], burst[4], burst[5])
             .end(1).build();
     }
 
@@ -193,7 +193,7 @@ public final class Songs {
             .sec(2, "1 1", 1, wire, "h:x---x--- x---x---", "!s:-------- XXXXXXXX")
             .sec(2, "1 1 6 5", 2, wire, "G1 D--D--D- --D--D--", "B R--R--R- --R--R--", nerve[0], nerve[1], nerve[2], nerve[3], nerve[4], nerve[5])
             .sec(2, "1 2 6 3", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-5-", cry, snap[0], snap[1], snap[2], snap[3], snap[4], snap[5], snap[6], snap[7])
-            .sec(1, "1 1 s1 s1", 2, "R2 1:1p r:2 1:1p r:2 1:2p r:4 b5:2p 4:2p | 1:1p r:2 1:1p r:2 1:2p r:4 4:2p b3:2p", "N 1:1 r:2 1:1 r:2 1:2 r:4 b5:2 4:2 | 1:1 r:2 1:1 r:2 1:2 r:4 4:2 b3:2", "k:X--X--X- ----X-X-", "s:X--X--X- ----X-X-", "c:X--X--X- ----X-X-")
+            .sec(1, "1 1 s1 s1", 2, "R2 1:1p r:2 1:1p r:2 1:2p r:4 b5:2p 4:2p | 1:1p r:2 1:1p r:2 1:2p r:4 4:2p b3:2p", "N 1:1 r:2 1:1 r:2 1:2 r:4 b5:2 4:2 | 1:1 r:2 1:1 r:2 1:2 r:4 4:2 b3:2", "k:X--X--X- ----X-X-", "s:X--X--X- ----X-X-", "l:X--X--X- --------", "a:-------- ----X-X-")
             .sec(2, "1 1 6 5", 1, "L0 1':4 5':4 b3':4 2':4 | 1':4 5':4 7':8", "B R------- ----5---", "h:x---x--- x---x---", "k:X------- --------", "!s:XXXXXXXX XXXXXXXX")
             .sec(3, "1 2 6 3", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-5-", cry, snap[0], snap[1], snap[2], snap[3], snap[4], snap[5], snap[6], snap[7])
             .end(1).build();
@@ -203,7 +203,7 @@ public final class Songs {
     private static Song asphalt() {
         String[] slow = {"k:X-----X- --X-----", "s:----X--- ----X---", "o:x---x--- x---x---", "^c:X------- --------", "!s:----X--- X-X-XXXX"};
         String mud = "R2 1:4p 1:2pm b3:2p 4:4p b5:2p 4:2p | 1:4p 1:2pm b3:2p b2:4p 1:4p", low = "N 1:4 1:2 b3:2 4:4 b5:2 4:2 | 1:4 1:2 b3:2 b2:4 1:4";
-        return new Song.Builder("asphalt", new Key(4, true), 92, 0)
+        return new Song.Builder("asphalt", new Key(4, true), 92, 0).metal()
             .sec(1, "1 1", 1, mud, "k:X------- --------", "!s:-------- X-X-XXXX")
             .sec(2, "1 1", 2, mud, low, slow[0], slow[1], slow[2], slow[3], slow[4])
             .sec(1, "1 5 2 6", 1, "G0 1--3-4-- 5--4-3--", "B R-----R- R---5---", "L1 r:8 5:4 7:4 | 1':8 7:4 5:4 | r:8 1':4 2':4 | 3':8 2':8", "k:X-----x- X-------", "s:----x--- ----x---", "h:x---x--- x---x---", "!s:----x--- X-X-XXXX")
@@ -215,15 +215,15 @@ public final class Songs {
     /** Трэш-метал «Ржавый лифт»: галоп на глухих струнах. */
     private static Song elevator() {
         String gallop = "R2 1:2pm 1:1pm 1:1pm 1:2pm 1:1pm 1:1pm b2:2p 1:1pm 1:1pm b3:2p b2:2p | 1:2pm 1:1pm 1:1pm 1:2pm 1:1pm 1:1pm b5:2p 4:2p b3:2p b2:2p", low = "N 1:2 1:1 1:1 1:2 1:1 1:1 b2:2 1:1 1:1 b3:2 b2:2 | 1:2 1:1 1:1 1:2 1:1 1:1 b5:2 4:2 b3:2 b2:2";
-        String[] thrash = {"k:X-XXX-XX X-XXX-XX", "s:----X--- ----X---", "h:x---x--- x---x---", "^c:X------- --------", "!s:----X--- XXXXXXXX", "!k:X-XXX-XX --------"};
+        String[] thrash = {"k:X-XdX-Xd X-XdX-Xd", "s:----X--- ----X---", "h:x---x--- x---x---", "^c:X------- --------", "!s:----X--- XXXXXXXX", "!k:X-XdX-Xd XdXdXdXd"};
         String[] fast = {"k:X---X--- X---X---", "s:--X---X- --X---X-", "f:-------- --------", "h:x-x-x-x- x-x-x-x-", "^c:X------- --------", "!s:--X---X- XXXXXXXX"};
         String shred = "L2 1':1 2':1 3':1 1':1 2':1 3':1 4':1 2':1 3':1 4':1 5':1 3':1 4':1 5':1 7':1 5':1 | 1'':2 7':1 5':1 b5':1 5':1 4':1 3':1 4':2 3':2 1':4 | 3':1 1':1 5:1 1':1 3':1 5':1 3':1 1':1 4':1 1':1 6:1 1':1 4':1 6':1 4':1 1':1 | 5':4 7':4 1'':8";
-        return new Song.Builder("elevator", new Key(4, true), 164, 0)
+        return new Song.Builder("elevator", new Key(4, true), 164, 0).metal()
             .sec(1, "s0 s1 s0 s6", 1, "G2 D------- --------", "B R------- --------", "c:X------- --------", "k:X------- --------", "!t:-------- XX------", "!m:-------- --XX----", "!f:-------- ----XXXX")
             .sec(3, "1 1", 3, gallop, low, thrash[0], thrash[1], thrash[2], thrash[3], thrash[4], thrash[5])
             .sec(2, "s0 s3 s1 s5", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-R-", fast[0], fast[1], fast[3], fast[4], fast[5])
-            .sec(2, "1 6 7 1", 3, "G2 xxxxxxxx xxxxxxxx", "B R-R-R-R- R-R-R-R-", shred, thrash[0], thrash[1], thrash[2], thrash[3], thrash[4], thrash[5])
-            .sec(2, "1 1", 2, "R2 1:4p 1:2pm 1:2pm b2:4p 1:2pm 1:2pm | 1:4p 1:2pm 1:2pm b5:4p 4:4p", "N 1:4 1:2 1:2 b2:4 1:2 1:2 | 1:4 1:2 1:2 b5:4 4:4", "k:X---X-X- X---X-X-", "s:-------- X-------", "c:X------- X-------", "!s:-------- XXXXXXXX")
+            .sec(2, "1 6 7 1", 3, "G2 xxxxxxxx xxxxxxxx", "B R-R-R-R- R-R-R-R-", shred, "k:XdXdXdXd XdXdXdXd", thrash[1], "r:x---x--- x---x---", "^a:X------- --------", thrash[4], thrash[5])
+            .sec(2, "1 1", 2, "R2 1:4p 1:2pm 1:2pm b2:4p 1:2pm 1:2pm | 1:4p 1:2pm 1:2pm b5:4p 4:4p", "N 1:4 1:2 1:2 b2:4 1:2 1:2 | 1:4 1:2 1:2 b5:4 4:4", "k:X---X-Xd X---X-Xd", "s:-------- X-------", "n:X---X--- X---X---", "!s:-------- XXXXXXXX")
             .sec(2, "1 1", 3, gallop, low, thrash[0], thrash[1], thrash[2], thrash[3], thrash[4], thrash[5])
             .end(1).build();
     }
@@ -244,7 +244,7 @@ public final class Songs {
     private static Song train() {
         String tap = "L0 3':1 5':1 1'':1 5':1 3':1 5':1 2'':1 5':1 3':1 5':1 1'':1 7':1 5':2 3':2 | 4':1 6':1 1'':1 6':1 4':1 6':1 3'':1 1'':1 6':1 4':1 6':1 1'':1 5':2 4':2";
         String[] light = {"k:X--x--x- --x-----", "s:----x--g -g--x--g", "r:x-x-x-x- x-x-x-x-", "!s:----x--X --X-XXXX"};
-        String[] all = {"k:X-----X- X-X---X-", "s:----X--- ----X---", "o:x---x--- x---x---", "^c:X------- --------", "!s:----X-X- X-XXXXXX"};
+        String[] all = {"k:X-----X- X-X---X-", "s:----X--- ----X---", "w:x---x--- x---x---", "^c:X------- --------", "!s:----X-X- X-XXXXXX"};
         return new Song.Builder("train", new Key(2, false), 138, 0)
             .sec(1, "1 4 1 4", 0, tap)
             .sec(2, "1 4 1 4", 1, tap, "G0 D---U--- --U---U-", "B R-----5- ----R---", light[0], light[1], light[2], light[3])

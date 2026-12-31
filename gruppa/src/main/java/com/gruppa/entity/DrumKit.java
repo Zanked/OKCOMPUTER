@@ -23,8 +23,9 @@ import net.minecraft.world.phys.Vec3;
 /** Барабанная установка: сел — и играешь. Лицом (yRot) смотрит в зал, ударник сидит сзади. */
 public class DrumKit extends VehicleEntity {
     private static final EntityDataAccessor<Integer> COLOR = SynchedEntityData.defineId(DrumKit.class, EntityDataSerializers.INT);
-    /** Где сидит ударник: назад от середины и вниз (ноги ниже пола стула). */
-    public static final double SEAT_BACK = 0.6375, SEAT_DOWN = 0.0375;
+    private static final EntityDataAccessor<Integer> SOUND = SynchedEntityData.defineId(DrumKit.class, EntityDataSerializers.INT);
+    /** Ноги ударника чуть ниже пола стула. */
+    private static final double SEAT_DOWN = 0.0375;
     /** Когда по чему били (мс, только у клиента): от этого качаются тарелки. */
     public final long[] struck = new long[Hit.DRUM_KINDS];
 
@@ -37,14 +38,37 @@ public class DrumKit extends VehicleEntity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         super.defineSynchedData(b);
         b.define(COLOR, 0);
+        b.define(SOUND, 0);
     }
 
     public int color() { return Mth.clamp(entityData.get(COLOR), 0, 2); }
     public void setColor(int c) { entityData.set(COLOR, c); }
+    public boolean big() { return getType() == Gruppa.DRUM_KIT_BIG.get(); }
+    /** 0 — звук сам под песню, 1 — плотный, 2 — сырой. */
+    public int sound() { return Mth.clamp(entityData.get(SOUND), 0, 2); }
+    public void nextSound() { entityData.set(SOUND, (sound() + 1) % 3); }
+    /** Сколько блоков от середины до стула. */
+    private double seat() { return big() ? 0.7156 : 0.6375; }
 
-    @Override protected void readAdditionalSaveData(CompoundTag t) { setColor(t.getInt("color")); }
-    @Override protected void addAdditionalSaveData(CompoundTag t) { t.putInt("color", color()); }
-    @Override protected Item getDropItem() { return Gruppa.KITS.get(color()).get(); }
+    /** Чем на маленькой установке заменить то, чего на ней нет. */
+    public static int fit(int kind) {
+        return switch (kind) {
+            case Hit.KICK2 -> Hit.KICK;
+            case Hit.CRASH2, Hit.CHINA, Hit.SPLASH -> Hit.CRASH;
+            case Hit.TOM4 -> Hit.TOM3;
+            default -> kind;
+        };
+    }
+
+    @Override protected void readAdditionalSaveData(CompoundTag t) {
+        setColor(t.getInt("color"));
+        entityData.set(SOUND, t.getInt("sound"));
+    }
+    @Override protected void addAdditionalSaveData(CompoundTag t) {
+        t.putInt("color", color());
+        t.putInt("sound", sound());
+    }
+    @Override protected Item getDropItem() { return Gruppa.KITS.get(color() + (big() ? 3 : 0)).get(); }
     @Override public ItemStack getPickResult() { return new ItemStack(getDropItem()); }
     @Override protected Entity.MovementEmission getMovementEmission() { return MovementEmission.NONE; }
     @Override protected double getDefaultGravity() { return 0.04; }
@@ -85,7 +109,7 @@ public class DrumKit extends VehicleEntity {
     protected void positionRider(Entity e, Entity.MoveFunction move) {
         if (!hasPassenger(e)) return;
         float r = getYRot() * Mth.DEG_TO_RAD;
-        move.accept(e, getX() + Mth.sin(r) * SEAT_BACK, getY() - SEAT_DOWN, getZ() - Mth.cos(r) * SEAT_BACK);
+        move.accept(e, getX() + Mth.sin(r) * seat(), getY() - SEAT_DOWN, getZ() - Mth.cos(r) * seat());
         if (e instanceof Person p) {
             p.setYRot(getYRot());
             p.setYBodyRot(getYRot());
@@ -117,7 +141,8 @@ public class DrumKit extends VehicleEntity {
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
         float r = getYRot() * Mth.DEG_TO_RAD;
-        for (double[] o : new double[][]{{0, 1.45}, {0.9, 1.3}, {-0.9, 1.3}, {1.4, 0}, {-1.4, 0}, {0, -1.6}}) {
+        double w = big() ? 0.35 : 0;
+        for (double[] o : new double[][]{{0, 1.45 + w}, {0.9, 1.3 + w}, {-0.9, 1.3 + w}, {1.4 + w, 0}, {-1.4 - w, 0}, {0, -1.6 - w}}) {
             double x = getX() + Mth.sin(r) * o[1] + Mth.cos(r) * o[0], z = getZ() - Mth.cos(r) * o[1] + Mth.sin(r) * o[0];
             for (double y : new double[]{0.02, 0.6, 1.02, -0.5, -1}) {
                 Vec3 v = new Vec3(x, getY() + y, z);

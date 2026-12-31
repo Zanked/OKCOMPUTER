@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/kit_big_graphite.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/kit_big_graphite",
+  "particle": "gruppa:item/kit_big_graphite"
+ }
+}

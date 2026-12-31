@@ -361,14 +361,79 @@ def kit_base(a, color):
     return m
 
 
+BIG = dict(hat=(-10.8, 13.2, -2.6), crash=(-9.4, 24.0, -13.0), crash2=(7.4, 24.6, -14.0), ride=(12.6, 19.8, -8.4), china=(16.0, 23.4, -9.6), splash=(-.6, 24.4, -14.6))
+
+
+def big_base(a, color):
+    """Большая установка: две бочки, три подвесных тома и напольный, шесть тарелок."""
+    m = Mesh(a)
+    mat, r1, r2 = {"cherry": ("cherry", "navy", "cream"), "graphite": ("graphite", "rug", "cream"), "sky": ("sky", "plum", "sakura")}[color]
+    m.box((-18, .0, -20), (18, .35, 11.5), rug(r1, r2), "rug")
+    hoop = "steel" if color != "graphite" else "brass"
+    with m.at(y=.35):
+        for s in (-1, 1):
+            with m.at(s * 6.8, 6.6, -7.0, rx=-90):
+                drum(m, 5.7, 9.0, mat, 16, 8, bottom=skin(), top=cat_head, hoop=hoop)
+            m.tube((s * 12.2, 4.4, -14.2), (s * 14.6, .3, -15.2), .3, "steel")
+            m.box((s * 14.6 - .45, 0, -15.65), (s * 14.6 + .45, .7, -14.75), "rubber", "foot")
+            m.tube((s * 3.4, 12.0, -10.8), (s * 3.4, 18.0, -10.8), .45, "steel")
+            # педали
+            x = s * 5.0
+            m.box((x - .9, .1, -6.4), (x + .9, .5, -2.4), "steel", "pedal")
+            for q in (-1.3, 1.3):
+                m.tube((x + q, .3, -6.2), (x + q, 4.6, -6.2), .22, "steel")
+            m.tube((x - 1.3, 4.4, -6.2), (x + 1.3, 4.4, -6.2), .22, "steel")
+        m.tube((-3.4, 17.0, -10.8), (3.4, 17.0, -10.8), .32, "steel")
+        for x, r, hh, rz, side in ((-6.9, 3.1, 4.2, 6, -1), (0, 3.3, 4.5, 0, 0), (6.9, 3.6, 5.0, -6, 1)):
+            if side:
+                m.tube((side * 3.4, 16.4, -10.8), (side * 4.4, 16.0, -10.2), .3, "steel")
+            with m.at(x, 13.6 if side else 13.3, -9.6, rx=16, rz=rz):
+                drum(m, r, hh, mat, 12, 5, hoop=hoop)
+        stand(m, -4.6, -2.6, 7.6, 3.0, 4.2)
+        with m.at(-4.6, 7.4, -2.6, rx=4):
+            drum(m, 3.7, 3.4, "steel" if color != "sky" else "brass", 14, 7)
+        for i in range(3):
+            t = 2 * math.pi * i / 3 + .6
+            x, z = 9.6 + math.sin(t) * 4.7, -1.2 + math.cos(t) * 4.7
+            m.tube((x, .4, z), (x, 8.5, z), .28, "steel")
+            m.box((x - .45, 0, z - .45), (x + .45, .7, z + .45), "rubber", "foot")
+        with m.at(9.6, 3.4, -1.2):
+            drum(m, 4.4, 6.8, mat, 14, 6, hoop=hoop)
+        hx, hy, hz = BIG["hat"]
+        stand(m, hx, hz, 14.6, 3.0, 4.4)
+        with m.at(hx, 13.0, hz, rx=180):
+            cymbal(m, 3.7, .8, 14)
+        m.box((hx - .6, .2, hz + 2.6), (hx + .6, .6, hz + 5.8), "steel", "hatpedal")
+        for n, sx, sz, top in (("crash", -10.6, -15.6, 18.6), ("crash2", 1.5, -17.2, 18.8), ("ride", 14.6, -10.4, 15.6), ("china", 16.6, -13.4, 18.4), ("splash", -1.5, -17.2, 19.4)):
+            x, y, z = BIG[n]
+            stand(m, sx, sz, top, 3.0, 5.4)
+            m.tube((sx, top - .2, sz), (x, y, z), .28, "steel")
+        m.tube((0, 1, 7.0), (0, 7.4, 7.0), .4, "steel")
+        for i in range(3):
+            t = 2 * math.pi * i / 3
+            p = (math.sin(t) * 3.4, .35, 7.0 + math.cos(t) * 3.4)
+            m.tube((0, 4.4, 7.0), p, .28, "steel")
+            m.box((p[0] - .45, 0, p[2] - .45), (p[0] + .45, .7, p[2] + .45), "rubber", "foot")
+        with m.at(0, 7.4, 7.0):
+            m.lathe([(3.0, 0, "graphite"), (3.4, .5, "graphite"), (3.4, 1.4, "graphite"), (2.9, 1.8, "graphite")], 12, {"down": flat("graphite", 2), "up": flat("graphite", 4)}, "seat")
+    return m
+
+
 def kit_part(a, what):
     """Подвижные части: начало координат — точка, вокруг которой качаются."""
     m = Mesh(a)
     if what == "hat":
         cymbal(m, 3.7, .8, 14)
         m.box((-.3, .7, -.3), (.3, 1.4, .3), "graphite", "felt")
-    elif what in ("crash", "ride"):
-        cymbal(m, 5.0 if what == "crash" else 5.6, 1.1, 16)
+    elif what == "china":                                     # края загнуты вверх, висит чашкой вниз
+        n = 16
+        t = lambda k: (lambda i, w, h: tone("brass", 3.2 + k + .8 * (np.mgrid[0:h, 0:w][0] % 2) + 1.4 * (i % 8 == 1) - .9 * (i % 8 == 5) + .5 * noise(53, 2, w, h, i * 3)))
+        c = {"down": flat("brass", 2.2), "up": flat("brass", 2.4)}
+        m.lathe([(.7, -1.0, t(-.6)), (1.4, -.5, t(-.5)), (3.7, -.1, t(-.4)), (5.0, .62, t(.4)), (5.0, .78, t(.6)), (3.7, .06, t(.2)), (1.4, -.3, t(0)), (.7, -.7, t(-.3))], n, c, "china")
+        m.box((-.35, -.8, -.35), (.35, .5, .35), "graphite", "felt")
+        m.box((-.14, .4, -.14), (.14, 1.1, .14), "steel", "tip")
+    elif what in ("crash", "ride", "splash"):
+        cymbal(m, {"crash": 5.0, "ride": 5.6, "splash": 2.9}[what], {"crash": 1.1, "ride": 1.1, "splash": .8}[what], 16 if what != "splash" else 12)
         m.box((-.35, .9, -.35), (.35, 1.6, .35), "graphite", "felt")
         m.box((-.14, 1.5, -.14), (.14, 2.2, .14), "steel", "tip")
     else:                                                     # колотушка бочки

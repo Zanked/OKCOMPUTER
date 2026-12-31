@@ -49,6 +49,13 @@ public final class Net {
         @Override public Type<Turn> type() { return TYPE; }
     }
 
+    /** Сменить характер барабанов, сидя за установкой. */
+    public record KitSound() implements CustomPacketPayload {
+        public static final Type<KitSound> TYPE = kind("kit_sound");
+        static final StreamCodec<ByteBuf, KitSound> CODEC = StreamCodec.unit(new KitSound());
+        @Override public Type<KitSound> type() { return TYPE; }
+    }
+
     private static void turn(ServerPlayer p, Turn m) {
         if (m.part() < AmpBlock.SONG || m.part() > AmpBlock.VOLUME || Math.abs(m.dir()) != 1 || p.isSpectator() || !p.canInteractWithBlock(m.at(), 1) || !p.level().isLoaded(m.at())) return;
         if (p.level().getBlockEntity(m.at()) instanceof AmpBlockEntity a) a.use(m.part(), m.dir(), p);
@@ -61,10 +68,11 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("2");
+        PayloadRegistrar r = e.registrar("3");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
+        r.playToServer(KitSound.TYPE, KitSound.CODEC, (m, c) -> { if (c.player().getVehicle() instanceof com.gruppa.entity.DrumKit k) k.nextSound(); });
         r.playToClient(StanceOf.TYPE, StanceOf.CODEC, (m, c) -> onStance.accept(m));
         r.playToClient(StrikeOf.TYPE, StrikeOf.CODEC, (m, c) -> onStrike.accept(m));
     }

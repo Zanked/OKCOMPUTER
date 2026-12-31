@@ -17,6 +17,8 @@ public final class Song {
     public final String id;
     public final Key key;
     public final int bpm, bars, lengthMs;
+    /** Характер барабанов: 0 — плотный, 1 — сырой. */
+    public final int kit;
     /** Счёт палочками перед песней: четыре доли. */
     public final int countMs;
     public final List<List<Ev>> parts;
@@ -30,6 +32,7 @@ public final class Song {
         id = b.id;
         key = b.key;
         bpm = b.bpm;
+        kit = b.kit;
         bars = b.bar;
         stepMs = b.step;
         countMs = (int) Math.round(b.step * 16);
@@ -68,7 +71,13 @@ public final class Song {
         final List<List<Ev>> parts = new ArrayList<>();
         final List<Integer> chords = new ArrayList<>(), power = new ArrayList<>();
         int bar;
-        private int tone, seed = 7;
+        private int tone, seed = 7, kit = 1;
+
+        /** Плотные барабаны, как в метале. */
+        Builder metal() {
+            kit = 0;
+            return this;
+        }
 
         Builder(String id, Key key, int bpm, double swing) {
             this.id = id;
@@ -158,7 +167,7 @@ public final class Song {
             }
         }
 
-        private static final String DRUM = "ksho" + "ptmfcrb" + "|g";
+        private static final String DRUM = "ksho" + "ptmfcrb" + "|gdanluw";
 
         private void beat(String[] lines, int n, boolean last) {
             for (String l : lines) {
@@ -174,6 +183,7 @@ public final class Song {
                     char c = step(pat, fill || first ? 0 : n, i);
                     if (c == '-' || c == '.') continue;
                     int k = kind == 1 && c == 'g' ? Hit.GHOST : kind;
+                    if (kind == Hit.KICK && c == 'd') k = Hit.KICK2;              // вторая бочка
                     put(DRUMS, bar * 16 + i, Hit.drum(k, c == 'X' ? 15 : c == 'g' ? 7 : 10 + rnd(3) - (i % 4 == 0 || kind != 2 ? 0 : 3)), 0);
                 }
             }

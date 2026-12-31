@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 
 /** Готовые модели деталей: установка, тарелки, палочка. */
 final class Baked {
-    static final List<String> PARTS = List.of("kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "stick");
+    static final List<String> PARTS = List.of("kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick");
 
     static ModelResourceLocation id(String n) { return ModelResourceLocation.standalone(Gruppa.id("item/" + n)); }
 

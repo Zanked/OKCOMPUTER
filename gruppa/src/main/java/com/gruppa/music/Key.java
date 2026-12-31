@@ -32,6 +32,23 @@ public record Key(int root, boolean minor) {
         return 52 + Math.floorMod(root - 4, 12) + octave * 12 + s[Math.floorMod(i, 7)] + 12 * Math.floorDiv(i, 7);
     }
 
+    // ---------------------------------------------------------------- гаммы для соло
+    public static final String[] SCALES = {"penta", "blues", "natural", "harmonic", "phrygian", "crooked"};
+    private static final int[][] MIN_SCALES = {{0, 3, 5, 7, 10}, {0, 3, 5, 6, 7, 10}, {0, 2, 3, 5, 7, 8, 10}, {0, 2, 3, 5, 7, 8, 11}, {0, 1, 4, 5, 7, 8, 10}, {0, 1, 3, 4, 6, 7, 9, 10}},
+        MAJ_SCALES = {{0, 2, 4, 7, 9}, {0, 2, 3, 4, 7, 9}, {0, 2, 4, 5, 7, 9, 11}, {0, 2, 4, 5, 7, 8, 11}, {0, 1, 4, 5, 7, 8, 10}, {0, 1, 3, 4, 6, 7, 9, 10}};
+
+    private int[] scale(int s) { return (minor ? MIN_SCALES : MAJ_SCALES)[Math.floorMod(s, SCALES.length)]; }
+
+    /** Нота гаммы: step — ступень от нижней тоники, open — низ инструмента (40 у гитары, 28 у баса). */
+    public int step(int s, int step, int open) {
+        int[] a = scale(s);
+        return open + Math.floorMod(root - 4, 12) + a[Math.floorMod(step, a.length)] + 12 * Math.floorDiv(step, a.length);
+    }
+
+    /** На сколько ступеней следующая струна выше предыдущей: рука остаётся на месте. */
+    public int perString(int s) { return scale(s).length <= 5 ? 2 : 3; }
+    public boolean tonic(int note) { return Math.floorMod(note - root, 12) == 0; }
+
     /** Номер клавиши для аккорда или -1. */
     public int find(int pitch, int q) {
         int any = -1;

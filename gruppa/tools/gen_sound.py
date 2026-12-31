@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Звуки «Группы»: живые записи (CC0) -> примочка -> усилитель -> колонка -> короткие .ogg и sounds.json.
+"""Звуки «Группы»: живые записи (CC0 и CC-BY 4.0) -> примочка -> усилитель -> колонка -> короткие .ogg и sounds.json.
 
-Записи берутся из открытых библиотек с лицензией CC0 (папка с ними — первый аргумент):
-  sfzinstruments/karoryfer.black-and-green-guitars, karoryfer.black-and-blue-basses, virtuosity_drums, body_percussion
+Записи берутся из открытых библиотек (папка с ними — первый аргумент):
+  sfzinstruments/karoryfer.black-and-green-guitars, karoryfer.black-and-blue-basses, karoryfer.big-rusty-drums, body_percussion;
+  sfzinstruments/DrumGizmo.MuldjordKit — CC-BY 4.0, Lars Muldjord
 Готовые .ogg уже лежат в моде, запускать заново нужно, только если хочется другой звук.
 """
 import json, os, re, subprocess, sys
@@ -15,7 +16,6 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/r
 SR = 44100
 G = SRC + "/karoryfer.black-and-green-guitars/Samples/black"
 B = SRC + "/karoryfer.black-and-blue-basses/Samples/darkblack"
-D = SRC + "/virtuosity_drums/Samples"
 C = SRC + "/body_percussion/Samples/body"
 NAMES = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"]
 
@@ -24,6 +24,10 @@ def name(midi):
     return "%s%d" % (NAMES[midi % 12], midi // 12)
 
 
+import functools
+
+
+@functools.lru_cache(maxsize=4000)
 def load(f, sr=SR):
     r = subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ac", "1", "-ar", str(sr), "-f", "f32le", "-"], capture_output=True, check=True).stdout
     return np.frombuffer(r, np.float32).astype(np.float64)
@@ -239,16 +243,6 @@ def bass():
             write(f"bass/{tone}/m{m}", level(fade(run(x / np.abs(x).max()), 0.3, 0.15), 0.23, 120), 24000)
 
 
-def mix(kind, file, **w):
-    """Свести микрофоны: ближний, общий, над тарелками."""
-    out = None
-    for mic, k in w.items():
-        x = load(f"{D}/{mic}/{kind}/{mic}_{file}.flac")
-        x = x / np.abs(x).max() * k
-        out = x.copy() if out is None else out[:min(len(out), len(x))] + x[:min(len(out), len(x))]
-    return cut(out, 0.001, 0.05)
-
-
 def punch(x, drive=1.6):
     x = x / np.abs(x).max()
     return clip(x, drive)
@@ -259,32 +253,193 @@ def done(x, sec, top, tail=0.3):
     return x / np.abs(x).max() * top
 
 
+MK = SRC + "/DrumGizmo.MuldjordKit/DrumGizmo/MuldjordKit/Samples"
+RK = SRC + "/karoryfer.big-rusty-drums/Samples"
+
+
+def gather(files, **w):
+    """Свести микрофоны одного удара: files — {микрофон: файл}, w — громкость каждого; время общее, фаза не едет."""
+    out = np.zeros(6 * SR)
+    for mic, k in w.items():
+        x = load(files[mic])[:len(out)]
+        out[:len(x)] += x * k
+    return out
+
+
+def takes(main):
+    """Все удары, от тихого к сильному, по главному микрофону."""
+    p = {f: np.abs(load(f)[:SR]).max() for f in main}
+    return sorted(main, key=p.get)
+
+
+def pick(lst, lo, hi, n):
+    """n разных ударов из части списка, без самых крайних."""
+    a, b = int(len(lst) * lo), max(int(len(lst) * hi), int(len(lst) * lo) + 1)
+    return [lst[min(len(lst) - 1, a + int((i + .5) * (b - a) / n))] for i in range(n)]
+
+
+def tail(x, sec, tau):
+    n = np.arange(len(x)) / SR
+    return x * np.where(n < sec, 1, np.exp(-(n - sec) / tau))
+
+
+def gated(x, wet, sec=0.16):
+    """Комната, которая резко обрывается: малый звучит больше, но не мажет."""
+    y = room(x, 1.0) - x
+    y = y * np.exp(-np.maximum(0, np.arange(len(y)) / SR - sec) * 28)
+    return x + wet * y / (np.abs(y).max() + 1e-9) * np.abs(x).max()
+
+
+def metal():
+    import glob
+    def files(d, mics):
+        out = {}
+        for f in glob.glob(f"{MK}/{d}/*.flac"):
+            n, _, mic = os.path.basename(f)[:-5].split("-", 2)
+            out.setdefault(int(n), {})[mic] = f
+        return [v for v in out.values() if all(m in v for m in mics)]
+
+    def layers(d, main, lo_hi, n, mics):
+        fs = files(d, mics)
+        order = takes([f[main] for f in fs])
+        by = {f[main]: f for f in fs}
+        return [[by[q] for q in pick(order, lo, hi, n)] for lo, hi in lo_hi]
+
+    for name_, d, mic, amb in (("kick", "KdrumR", "KdrumR", "AmbR"), ("kick2", "KdrumL", "KdrumL", "AmbL")):
+        oh = "OHR" if d == "KdrumR" else "OHL"
+        for l, group in enumerate(layers(d, mic, ((.15, .45), (.6, .97)), 4, (mic, "Trigger", oh, amb))):
+            for i, f in enumerate(group):
+                k = cut(gather(f, **{mic: 1.0, "Trigger": .45, oh: .22, amb: .30}), 0.001, 0.06)
+                k = k / np.abs(k).max()
+                n = np.arange(len(k)) / SR
+                sub = np.sin(2 * np.pi * (54 * n + 4.2 * (1 - np.exp(-n * 34)))) * np.exp(-n * 13)
+                k = tail(eq(hp(k, 32), (60, 1.0, 5), (330, .8, -9), (2600, 1.0, 3), (5200, .8, 9 if l else 5)), .09, .07) + .55 * sub
+                write(f"drums/metal/{name_}{l + 1}_{i + 1}", done(punch(k, 2.0), .38, .95, .15))
+    sm = ("Snare_top", "Snare_bottom", "OHL", "OHR", "AmbL")
+    for l, group in enumerate(layers("Snare", "Snare_top", ((.03, .2), (.4, .62), (.78, .99)), 4, sm)):
+        for i, f in enumerate(group):
+            x = cut(gather(f, Snare_top=1.0, Snare_bottom=-.45, OHL=.45, OHR=.45, AmbL=.8), .001, .06)
+            x = eq(hp(x, 90), (195, 1.0, 5), (480, .9, -5), (1100, 1.0, 2), (5200, .7, 6))
+            x = gated(punch(x, 2.4 if l == 2 else 1.7), .30 if l else .12)
+            write(f"drums/metal/snare{l + 1}_{i + 1}", done(tail(x, .16, .11), .6, .88))
+    for out, d in (("tom1", "Tom1"), ("tom2", "Tom2"), ("tom4", "Tom3"), ("tom3", "Tom4")):
+        for l, group in enumerate(layers(d, d, ((.2, .5), (.65, .99)), 2, (d, "OHL", "OHR", "AmbL"))):
+            for i, f in enumerate(group):
+                x = cut(gather(f, **{d: 1.0, "OHL": .3, "OHR": .3, "AmbL": .5}), .001, .06)
+                x = gated(punch(eq(hp(x, 50), (95 if out in ("tom3", "tom4") else 130, 1.0, 5), (420, .8, -8), (3800, .8, 7)), 1.9), .18, .24)
+                write(f"drums/metal/{out}{l + 1}_{i + 1}", done(tail(x, .3, .22), 1.1, .9, .5))
+    for out, d, sec, top, sp in (("crash", "CrashL", 3.0, .60, 1), ("crash2", "CrashR", 3.0, .60, 1.06), ("china", "China", 2.2, .60, 1), ("splash", "CrashR", .95, .5, 1.55)):
+        for i, f in enumerate(layers(d, "OHL", ((.6, .99),), 2, ("OHL", "OHR", "AmbL"))[0]):
+            x = shift(cut(gather(f, OHL=1.0, OHR=1.0, AmbL=.35), .001, .05), sp)
+            x = eq(hp(x, 260 if sp < 1.5 else 500), (3500, .8, 2), (9000, .8, 3))
+            write(f"drums/metal/{out}1_{i + 1}", done(np.tanh(x / np.abs(x).max() * 1.7), sec, top, sec * .6))
+    for l, group in enumerate(layers("HihatClosed", "Hihat", ((.2, .5), (.65, .98)), 4, ("Hihat", "OHL"))):
+        for i, f in enumerate(group):
+            write(f"drums/metal/hat{l + 1}_{i + 1}", done(eq(hp(cut(gather(f, Hihat=.8, OHL=.6), .001, .05), 420), (8000, .8, 3)), .2, .46, .12))
+    for i, f in enumerate(layers("HihatOpen", "Hihat", ((.65, .98),), 2, ("Hihat", "OHL"))[0]):
+        x = hp(cut(gather(f, Hihat=.8, OHL=.6), .001, .05), 380)
+        write(f"drums/metal/open1_{i + 1}", done(x, 1.3, .5, .8))
+        write(f"drums/metal/half1_{i + 1}", done(tail(np.tanh(x / np.abs(x).max() * 1.5), .12, .16), .6, .5, .3))
+    for i, f in enumerate(layers("HihatClosed", "Hihat", ((.0, .15),), 2, ("Hihat", "OHL"))[0]):
+        write(f"drums/metal/pedal1_{i + 1}", done(lp(hp(cut(gather(f, Hihat=.9, OHL=.3), .001, .05), 300), 7000), .16, .34, .1))
+    for out, d, lv in (("ride", "RideR", ((.2, .5), (.65, .98))), ("bell", "RideRBell", ((.5, .98),))):
+        for l, group in enumerate(layers(d, "RideR", lv, 2, ("RideR", "OHR"))):
+            for i, f in enumerate(group):
+                write(f"drums/metal/{out}{l + 1}_{i + 1}", done(eq(hp(cut(gather(f, RideR=.7, OHR=.8), .001, .05), 320), (5000, .8, 3)), 1.7, .44, 1.1))
+
+
+def raw():
+    def files(d, mics):
+        names = sorted(set.intersection(*(set(os.listdir(f"{RK}/{d}/{m}")) for m in mics)))
+        return [{m: f"{RK}/{d}/{m}/{n}" for m in mics} for n in names]
+
+    def layers(d, lo_hi, n, mics):
+        fs = files(d, mics)
+        by = {f[mics[0]]: f for f in fs}
+        order = takes(list(by))
+        return [[by[q] for q in pick(order, lo, hi, n)] for lo, hi in lo_hi]
+
+    grit = lambda x, g: lp(clip(x / np.abs(x).max(), g, .1), 11000)
+    for name_, a, sp in (("kick", 0, 1.0), ("kick2", 1, 1.03)):
+        for l, group in enumerate(layers("kick_24/kick", ((.25, .5), (.65, .99)), 8, ("kick", "oh", "sn"))):
+            for i, f in enumerate(group[a::2]):
+                k = shift(cut(gather(f, kick=1.0, oh=.8, sn=.35), .001, .06), sp)
+                k = tail(eq(hp(k, 34), (68, 1.0, 5), (260, .8, -5), (3000, .9, 5)), .12, .09)
+                write(f"drums/raw/{name_}{l + 1}_{i + 1}", done(grit(k, 2.2), .42, .93, .18))
+    for l, (d, r) in enumerate((("center", (.05, .25)), ("center", (.5, .75)), ("rimshot", (.55, .99)))):
+        for i, f in enumerate(layers("snare_14/" + d, (r,), 4, ("top", "btm", "oh"))[0]):
+            x = cut(gather(f, top=1.0, btm=.5, oh=1.1), .001, .06)
+            x = eq(hp(x, 110), (230, 1.0, 4), (600, .9, -3), (2200, .9, 3), (6000, .8, 3))
+            write(f"drums/raw/snare{l + 1}_{i + 1}", done(tail(room(grit(x, 2.8 if l == 2 else 2.0), .22 if l else .1), .2, .13), .55, .86))
+    for out, d in (("tom1", "tom_14"), ("tom2", "tom_15"), ("tom4", "tom_18"), ("tom3", "tom_22")):
+        for l, group in enumerate(layers(d + "/center", ((.2, .5), (.65, .99)), 2, ("cl", "oh", "sn"))):
+            for i, f in enumerate(group):
+                x = cut(gather(f, cl=1.0, oh=.7, sn=.2), .001, .06)
+                write(f"drums/raw/{out}{l + 1}_{i + 1}", done(tail(room(grit(eq(hp(x, 45), (110, 1.0, 3), (400, .8, -5), (3000, .8, 4)), 2.0), .12), .35, .25), 1.1, .88, .5))
+    for out, d, sec, top, sp in (("crash", "crash_17/cr", 2.8, .6, 1), ("crash2", "crash_sizzle_17/cr", 3.0, .6, 1), ("china", "china_18/cn", 2.2, .6, 1), ("splash", "stack_3_layer/ed", .7, .55, 1.1)):
+        for i, f in enumerate(layers(d, ((.6, .99),), 2, ("oh", "cl"))[0]):
+            x = hp(shift(cut(gather(f, oh=1.0, cl=.5), .001, .05), sp), 240)
+            write(f"drums/raw/{out}1_{i + 1}", done(np.tanh(x / np.abs(x).max() * 2.0), sec, top, sec * .6))
+    for l, group in enumerate(layers("hihat_14/cl", ((.2, .5), (.6, .98)), 4, ("cl", "oh"))):
+        for i, f in enumerate(group):
+            write(f"drums/raw/hat{l + 1}_{i + 1}", done(hp(cut(gather(f, cl=.8, oh=.7), .001, .05), 350), .24, .46, .14))
+    for out, d, sec, top in (("open", "open", 1.3, .52), ("half", "ho", .8, .52), ("pedal", "chik", .2, .36)):
+        for i, f in enumerate(layers("hihat_14/" + d, ((.6, .98),), 2, ("cl", "oh"))[0]):
+            write(f"drums/raw/{out}1_{i + 1}", done(hp(cut(gather(f, cl=.8, oh=.7), .001, .05), 330), sec, top, sec * .6))
+    for out, d, lv in (("ride", "rd", ((.2, .5), (.65, .98))), ("bell", "bl", ((.5, .98),))):
+        for l, group in enumerate(layers("ride_22/" + d, lv, 2, ("cl", "oh"))):
+            for i, f in enumerate(group):
+                write(f"drums/raw/{out}{l + 1}_{i + 1}", done(hp(cut(gather(f, cl=.7, oh=.8), .001, .05), 300), 1.7, .44, 1.1))
+    x = cut(gather(layers("snare_14/sidestick", ((.6, .98),), 1, ("top", "btm", "oh"))[0][0], top=1.0, oh=.6), .001, .06)
+    for kit in ("raw", "metal"):
+        write(f"drums/{kit}/stick1_1", done(hp(x, 200), .22, .7, .12))
+
+
 def drums():
-    for i in (1, 2):
-        k = mix("kick", f"kick_snoff_vl4_rr{i}", kickmic=1.0, mid=0.25)
-        k = shift(k, 0.86)
-        n = np.arange(len(k)) / SR
-        k = k / np.abs(k).max()
-        body = np.sin(2 * np.pi * (52 * n + 5.5 * (1 - np.exp(-n * 26)) / 1.0)) * np.exp(-n * 11)
-        k = punch(eq(k * np.exp(-n * 6), (60, 1.0, 4), (300, 0.9, -7), (3200, 0.9, 7)) + 0.75 * body, 1.7)
-        write(f"drums/kick{i}", done(k, 0.5, 0.95))
-        s = mix("snare", f"snare_center_vl{29 + i - 1}", snaremic=1.0, oh=0.35, mid=0.3)
-        s = room(punch(eq(s, (190, 1.0, 4), (500, 1.0, -3), (4500, 0.8, 4)), 2.0), 0.18)
-        write(f"drums/snare{i}", done(s, 0.55, 0.85))
-        h = mix("hh", f"hh_closed_vl{i + 2}_rr{i}", mid=0.6, oh=1.0)
-        write(f"drums/hat{i}", done(hp(h, 350), 0.28, 0.5, 0.15))
-        o = mix("hh", f"hh_open_vl3_rr{i}", mid=0.6, oh=1.0)
-        write(f"drums/open{i}", done(hp(o, 300), 1.3, 0.52, 0.8))
-        c = mix("crash", f"crash_crash_vl3_rr{i}", mid=0.6, oh=1.0)
-        write(f"drums/crash{i}", done(hp(c, 220), 2.8, 0.62, 1.6))
-    write("drums/ghost1", done(mix("snare", "snare_center_vl12", snaremic=1.0, oh=0.3), 0.3, 0.5))
-    write("drums/pedal1", done(hp(mix("hh", "hh_pedal_vl3_rr1", mid=0.6, oh=1.0), 300), 0.25, 0.4, 0.15))
-    write("drums/stick1", done(mix("snare", "snare_crossstick_vl9", snaremic=1.0, oh=0.4), 0.22, 0.7, 0.12))
-    for n, kind, file, k in (("tom1", "htom", "htom_center_vl14", 1.0), ("tom2", "ltom", "ltom_center_vl14", 1.12), ("tom3", "ltom", "ltom_center_vl15", 0.84)):
-        x = shift(mix(kind, file, mid=1.0, oh=0.4), k)
-        write(f"drums/{n}1", done(room(punch(eq(x, (110, 0.9, 3), (400, 0.9, -4), (3500, 0.9, 4)), 1.7), 0.1), 0.9, 0.85, 0.5))
-    write("drums/ride1", done(hp(mix("ride", "ride_ride_vl3_rr1", mid=0.6, oh=1.0), 300), 1.8, 0.45, 1.2))
-    write("drums/bell1", done(hp(mix("ride", "ride_bell_vl3_rr1", mid=0.6, oh=1.0), 300), 1.5, 0.45, 1.0))
+    metal()
+    raw()
+
+
+def endless():
+    """Нота, которая тянется сама: кусок устоявшегося звука, склеенный в кольцо точно по периоду."""
+    for t, tone in ((1, "crunch"), (2, "lead")):
+        for m in range(40, 85, 4):
+            y = amp(string(m), t)
+            a, n = int(.45 * SR), int(1.25 * SR)
+            e = env(y, 60)
+            y = y / (e + .05 * e.max())                          # ровная громкость, как при заводке
+            per = SR / (440 * 2 ** ((m - 69) / 12))
+            best = None
+            for k in range(int((n - 900) / per), int((n + 900) / per)):
+                q = int(round(k * per))
+                c = np.corrcoef(y[a:a + 3000], y[a + q:a + q + 3000])[0, 1]
+                if best is None or c > best[0]:
+                    best = (c, q)
+            q, f = best[1], int(.09 * SR)
+            seg = y[a:a + q + f].copy()
+            w = np.linspace(0, 1, f)
+            seg[:f] = seg[:f] * np.sqrt(w) + seg[q:q + f] * np.sqrt(1 - w)
+            seg = seg[:q]
+            z = int(np.argmax((seg[:-1] <= 0) & (seg[1:] > 0) & (np.arange(q - 1) > 200)))
+            write(f"guitar/{tone}/s{m}", level(np.roll(seg, -z - 1), RMS[t] * .82), 24000)
+
+
+def squeal():
+    """Визжащий флажолет: основной тон почти убран, верхние обертоны заводятся и дрожат."""
+    for m in range(40, 69, 4):
+        x = string(m)[:int(2.4 * SR)]
+        f0 = 440 * 2 ** ((m - 69) / 12)
+        n = np.arange(len(x)) / SR
+        y = .25 * hp(x, f0 * 2.5, 4)
+        for h, g in ((4, .5), (5, 1.0), (6, .45), (8, .3)):
+            y = y + .5 * g * sosfilt(butter(2, [f0 * h * .96, f0 * h * 1.04], "band", fs=SR, output="sos"), x) * 6
+        y = y / np.abs(y).max()
+        y = amp(squeeze(y, .5) / np.abs(squeeze(y, .5)).max(), 2)
+        vib = 1 + .011 * np.clip(n / .5, 0, 1) * np.sin(2 * np.pi * 6.2 * n)
+        p = np.clip(np.cumsum(vib), 0, len(y) - 2)
+        i = p.astype(int)
+        y = y[i] + (y[i + 1] - y[i]) * (p - i)
+        write(f"guitar/lead/q{m}", level(fade(y, 2.2, .9), RMS[2] * .95), 24000)
 
 
 def crowd():
@@ -320,13 +475,13 @@ def small():
     write("amp/plug", done(lp(p + 0.2 * r.standard_normal(len(n)) * np.exp(-n * 60), 2500), 0.55, 0.45, 0.3))
 
 
-for part in (guitar, bass, drums, crowd, small):
+for part in (guitar, endless, squeal, bass, drums, crowd, small):
     part()
 
 ev = {}
 for p in sorted(made):
     group = p.split("/")[0]
-    m = re.fullmatch(r"(drums|crowd)/([a-z]+\d?)(\d)", p)
+    m = re.fullmatch(r"(crowd)/([a-z]+)(\d)", p)
     key = p.replace("/", ".") if not m else f"{m[1]}.{m[2]}"
     far = {"guitar": 48, "bass": 48, "drums": 48, "crowd": 24, "amp": 12}[group]
     e = ev.setdefault(key, {"sounds": [], "subtitle": f"subtitles.gruppa.{group}"})

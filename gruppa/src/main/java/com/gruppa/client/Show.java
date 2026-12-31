@@ -207,9 +207,9 @@ final class Show {
 
     // ---------------------------------------------------------------- для публики и подсказок
     static void live(LivingEntity e, int inst, int hit) {
-        int k = Hit.kind(hit);
-        if (inst != Hit.DRUMS && k == Hit.CUT) return;
-        LIVE.computeIfAbsent(e.getId(), i -> new Beat()).onset(Util.getMillis(), inst != Hit.DRUMS || k == Hit.KICK || k == Hit.SNARE ? 1 : 0.4F);
+        int k = inst == Hit.DRUMS ? Hit.drumKind(hit) : Hit.kind(hit);
+        if (inst != Hit.DRUMS && (k == Hit.CUT || k == Hit.BEND)) return;
+        LIVE.computeIfAbsent(e.getId(), i -> new Beat()).onset(Util.getMillis(), inst != Hit.DRUMS || k == Hit.KICK || k == Hit.SNARE || k == Hit.CHINA ? 1 : 0.4F);
     }
 
     /** Доли и сила музыки в этом месте: {доли, сила 0..3}; null — музыки нет. */
@@ -236,6 +236,29 @@ final class Show {
         Stage s = a == null ? null : STAGES.get(a);
         Song g = s == null ? null : a.song();
         return g == null ? -1 : g.chordAt(s.ms);
+    }
+
+    /** Характер барабанов: под песню, а если играют сами — плотный у большой установки, сырой у маленькой. */
+    static int kit(AmpBlockEntity a, boolean big) {
+        Song g = a == null ? null : a.song();
+        return g != null ? g.kit : big ? 0 : 1;
+    }
+
+    /** Шаг дроби, мс: шестнадцатые песни или просто быстро. */
+    static double fast(AmpBlockEntity a) {
+        Song g = a == null || !STAGES.containsKey(a) ? null : a.song();
+        if (g == null) return 92;
+        double q = g.beatMs() / 4;
+        while (q > 130) q /= 2;
+        return q;
+    }
+
+    /** Сколько ждать до ближайшей доли такого шага, чтобы дробь легла в песню. */
+    static double untilGrid(AmpBlockEntity a, double step) {
+        Stage s = a == null ? null : STAGES.get(a);
+        if (s == null || a.song() == null) return step;
+        double r = step - (s.ms - a.song().countMs) % step;
+        return r < step * 0.35 ? r + step : r;
     }
 
     static Key key(AmpBlockEntity a) { return a == null ? Key.KNOB[0] : a.key(); }

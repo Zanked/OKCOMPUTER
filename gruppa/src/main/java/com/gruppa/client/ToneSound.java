@@ -1,21 +1,21 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
+import com.mojang.blaze3d.audio.Channel;
+import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
+import net.minecraft.client.sounds.ChannelAccess;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Одна звучащая нота: её можно мягко заглушить и покачать по высоте. */
+/** Один звук инструмента: его можно мягко заглушить, ввести и тянуть по высоте плавно, каждый кадр. */
 final class ToneSound extends AbstractTickableSoundInstance {
     private final float base, basePitch;
     private final long end;
-    private float left = 1;
-    private boolean cut;
-    /** Дрожание струны: 0 — нет. */
-    float vibrato;
+    private float left = 1, fade, in = 1, rise;
 
     /** @param endMs когда заглушить (мс, как у Util.getMillis), 0 — пусть дозвучит */
     ToneSound(String sound, Vec3 at, float volume, float pitch, long endMs) {
@@ -28,21 +28,42 @@ final class ToneSound extends AbstractTickableSoundInstance {
         end = endMs;
     }
 
-    void cut() { cut = true; }
+    /** Звучит по кругу, пока не заглушат; steps — за сколько тактов набирает громкость (0 — сразу). */
+    ToneSound endless(int steps) {
+        looping = true;
+        delay = 0;
+        if (steps > 0) {
+            in = 0;
+            rise = 1F / steps;
+            volume = 0.0001F;
+        }
+        return this;
+    }
+
+    @Override public boolean canStartSilent() { return true; }
+
+    void cut() { fade = 0.5F; }
+    /** Уйти тише, уступая место кольцу. */
+    void yield() { if (fade == 0) fade = 0.2F; }
 
     @Override
     public void tick() {
-        long now = net.minecraft.Util.getMillis();
-        if (end > 0 && now + 25 >= end) cut = true;
-        if (cut) {
-            left -= 0.5F;
-            if (left <= 0) {
-                stop();
-                volume = 0;
-                return;
-            }
-            volume = base * left;
+        if (end > 0 && Util.getMillis() + 25 >= end) cut();
+        in = Math.min(1, in + rise);
+        left -= fade;
+        if (left <= 0) {
+            stop();
+            volume = 0;
+            return;
         }
-        pitch = vibrato > 0 ? basePitch * (1 + Mth.sin(now * 0.036F) * 0.018F * vibrato) : basePitch;
+        volume = base * left * in;
+    }
+
+    void bend(float semi) {
+        float p = basePitch * (float) Math.pow(2, semi / 12);
+        if (Math.abs(p - pitch) < 0.0004F) return;
+        pitch = p;
+        ChannelAccess.ChannelHandle h = Minecraft.getInstance().getSoundManager().soundEngine.instanceToChannel.get(this);
+        if (h != null) h.execute((Channel c) -> c.setPitch(p));           // не ждать такта игры: иначе подтяжка шла бы ступеньками
     }
 }

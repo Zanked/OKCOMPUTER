@@ -6,21 +6,27 @@ import org.joml.Vector3f;
 
 /** Что сейчас делают руки одного музыканта (игрока или NPC) — для движений и для голосов его инструмента. */
 final class PlayState {
-    /** Точки ударов в осях модели ударника (пиксели модели): куда приходит кончик палочки. */
-    private static final float[][] DRUM_AT = new float[Hit.DRUM_KINDS][];
+    /** Точки ударов в осях модели ударника (пиксели модели): куда приходит кончик палочки. Вторая таблица — большая установка. */
+    private static final float[][][] DRUM_AT = new float[2][Hit.DRUM_KINDS][];
 
     static {
-        float[][] kit = {{Hit.SNARE, -4.6F, 11.4F, -2.0F}, {Hit.GHOST, -4.6F, 11.4F, -2.0F}, {Hit.STICK, -2.0F, 19F, -1.0F}, {Hit.HAT, -7.2F, 14.9F, -3.2F}, {Hit.OPEN, -7.2F, 15.3F, -3.2F}, {Hit.PEDAL, -7.2F, 16.5F, -3.2F},
-            {Hit.TOM1, -4.0F, 18.6F, -7.6F}, {Hit.TOM2, 4.0F, 18.4F, -7.4F}, {Hit.TOM3, 7.4F, 10.9F, -2.2F}, {Hit.CRASH, -5.4F, 23.0F, -8.4F}, {Hit.RIDE, 7.0F, 20.4F, -7.6F}, {Hit.BELL, 7.6F, 21.6F, -9.2F}, {Hit.KICK, 0, 0, 0}};
-        for (float[] k : kit) DRUM_AT[(int) k[0]] = new float[]{-k[1] / 0.9375F, 24 - (k[2] + 0.6F) / 0.9375F, (k[3] - 7.2F) / 0.9375F};
+        float[][] small = {{Hit.SNARE, -4.6F, 11.4F, -2.0F}, {Hit.GHOST, -4.6F, 11.4F, -2.0F}, {Hit.STICK, -2.0F, 19F, -1.0F}, {Hit.HAT, -7.2F, 14.9F, -3.2F}, {Hit.OPEN, -7.2F, 15.3F, -3.2F}, {Hit.HALF, -7.2F, 15.2F, -3.2F}, {Hit.PEDAL, -7.2F, 16.5F, -3.2F},
+            {Hit.TOM1, -4.0F, 18.6F, -7.6F}, {Hit.TOM2, 4.0F, 18.4F, -7.4F}, {Hit.TOM3, 7.4F, 10.9F, -2.2F}, {Hit.CRASH, -5.4F, 23.0F, -8.4F}, {Hit.RIDE, 7.0F, 20.4F, -7.6F}, {Hit.BELL, 7.6F, 21.6F, -9.2F}},
+            big = {{Hit.HAT, -8.8F, 14.9F, -1.8F}, {Hit.OPEN, -8.8F, 15.3F, -1.8F}, {Hit.HALF, -8.8F, 15.2F, -1.8F}, {Hit.PEDAL, -8.8F, 16.5F, -1.8F}, {Hit.TOM1, -6.2F, 18.4F, -7.6F}, {Hit.TOM2, 0, 18.4F, -7.6F}, {Hit.TOM4, 6.2F, 18.8F, -7.4F}, {Hit.TOM3, 8.6F, 10.8F, -1.2F},
+                {Hit.CRASH, -7.4F, 24.4F, -9.4F}, {Hit.CRASH2, 5.6F, 25.0F, -10.0F}, {Hit.SPLASH, -0.4F, 24.9F, -12.4F}, {Hit.RIDE, 9.6F, 20.6F, -6.0F}, {Hit.BELL, 11.0F, 22.2F, -7.6F}, {Hit.CHINA, 12.6F, 23.6F, -6.6F}};
+        for (float[] k : small) for (int t = 0; t < 2; t++) put(t, k);
+        for (float[] k : big) put(1, k);
+        for (int t = 0; t < 2; t++) for (int k = 0; k < Hit.DRUM_KINDS; k++) if (DRUM_AT[t][k] == null) DRUM_AT[t][k] = DRUM_AT[t][com.gruppa.entity.DrumKit.fit(k)] == null ? new float[]{0, 24, 0} : DRUM_AT[t][com.gruppa.entity.DrumKit.fit(k)];
     }
+
+    private static void put(int t, float[] k) { DRUM_AT[t][(int) k[0]] = new float[]{-k[1] / 0.9375F, 24 - (k[2] + 0.6F) / 0.9375F, (k[3] - 7.2F) / 0.9375F}; }
 
     /** -1 — ничего в руках. */
     int inst = -1;
-    boolean real;
+    boolean real, big;
     /** Где левая рука на грифе (единицы модели гитары) и куда едет. */
     float neck = 17, neckTo = 17;
-    long strumAt = -10000, lastHit = -10000, kickAt = -10000, hatAt = -10000, smoothedAt = Util.getMillis();
+    long strumAt = -10000, lastHit = -10000, kickAt = -10000, kick2At = -10000, hatAt = -10000, smoothedAt = Util.getMillis();
     boolean strumUp, chug;
     /** Палочки: куда бьёт каждая, когда ударила, и сглаженное положение. 0 — правая, 1 — левая. */
     final Vector3f[] aim = {drum(Hit.HAT), drum(Hit.SNARE)}, tip = {drum(Hit.HAT), drum(Hit.SNARE)};
@@ -29,10 +35,15 @@ final class PlayState {
     /** Как бурно играет, 0..1 — от этого качает корпус. */
     float heat;
     int noteFret = -1, noteString = -1;
+    /** Подтяжка сейчас, полутона: пальцы её показывают. */
+    float bend;
+    /** Какая по счёту запись каждого барабана прозвучит следующей. */
+    final int[] take = new int[Hit.DRUM_KINDS];
 
-    final ToneSound[] voice = new ToneSound[8];
+    final Voice[] voice = new Voice[8];
 
-    static Vector3f drum(int kind) { return new Vector3f(DRUM_AT[kind]); }
+    private Vector3f at(int kind) { return new Vector3f(DRUM_AT[big ? 1 : 0][kind]); }
+    private static Vector3f drum(int kind) { return new Vector3f(DRUM_AT[0][kind]); }
 
     void strike(int kind, int hit, long now) {
         lastHit = now;
@@ -42,25 +53,29 @@ final class PlayState {
                 kickAt = now;
                 return;
             }
+            if (kind == Hit.KICK2) {
+                kick2At = now;
+                return;
+            }
             if (kind == Hit.PEDAL) {
                 hatAt = now;
                 return;
             }
             int hand = switch (kind) {
-                case Hit.HAT, Hit.OPEN, Hit.RIDE, Hit.BELL, Hit.TOM2, Hit.TOM3 -> 0;
+                case Hit.HAT, Hit.OPEN, Hit.HALF, Hit.RIDE, Hit.BELL, Hit.TOM2, Hit.TOM3, Hit.TOM4, Hit.CHINA, Hit.CRASH2 -> 0;
                 case Hit.CRASH -> now - handAt[1] < 90 ? 0 : 1;
                 default -> 1;
             };
             // дробь — двумя руками по очереди
-            if ((kind == Hit.SNARE || kind == Hit.TOM1 || kind == Hit.TOM2 || kind == Hit.TOM3) && kind == lastKind && now - handAt[lastHand] < 190) hand = 1 - lastHand;
+            if ((kind == Hit.SNARE || kind == Hit.TOM1 || kind == Hit.TOM2 || kind == Hit.TOM3 || kind == Hit.TOM4) && kind == lastKind && now - handAt[lastHand] < 190) hand = 1 - lastHand;
             if (now - handAt[hand] < 40 && now - handAt[1 - hand] >= 40) hand = 1 - hand;
-            aim[hand].set(DRUM_AT[kind][0], DRUM_AT[kind][1], DRUM_AT[kind][2]);
+            aim[hand].set(at(kind));
             handAt[hand] = now;
             lastHand = hand;
             lastKind = kind;
             if (kind == Hit.STICK) {
-                aim[0].set(drum(Hit.STICK));
-                aim[1].set(drum(Hit.STICK));
+                aim[0].set(at(Hit.STICK));
+                aim[1].set(at(Hit.STICK));
                 handAt[0] = handAt[1] = now;
             }
             return;
@@ -90,10 +105,20 @@ final class PlayState {
         for (int h = 0; h < 2; h++) {
             long since = now - handAt[h];
             // после удара палочка отскакивает и зависает над барабаном; давно не били — отдыхает над малым
-            if (since > 1400) aim[h].lerp(h == 0 ? drum(Hit.HAT) : drum(Hit.SNARE), 1 - (float) Math.exp(-dt / 300));
+            if (since > 1400) aim[h].lerp(h == 0 ? at(Hit.HAT) : at(Hit.SNARE), 1 - (float) Math.exp(-dt / 300));
             float up = since < 30 ? 0 : 5.5F * (1 - (float) Math.exp(-(since - 30) / 80F));
             tip[h].lerp(new Vector3f(aim[h].x, aim[h].y - up, aim[h].z + up * 0.25F), k);
         }
+    }
+
+    /** Каждый кадр: подтяжки и кольца. */
+    void sound(long now) {
+        for (Voice v : voice) if (v != null) v.frame(now);
+    }
+
+    void bend(int which, float semi) {
+        bend = semi;
+        for (int i = 0; i < voice.length; i++) if (voice[i] != null && (which == 7 || which == i)) voice[i].bendTo(semi);
     }
 
     void silence() {

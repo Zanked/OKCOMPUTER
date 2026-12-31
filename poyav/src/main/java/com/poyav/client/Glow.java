@@ -56,7 +56,7 @@ final class Glow extends RenderStateShard {
         int no = tint(color, 0.2F, 0);
         for (int i = 0; i < 2; i++) {
             float k = i == 0 ? 1 : 0.30F, y1 = y + h * (i == 0 ? 1 : 0.7F);
-            int mid = tint(color, i == 0 ? 0.1F : 0.7F, a * (i == 0 ? 0.42F : 0.55F));
+            int mid = tint(color, i == 0 ? 0.1F : 0.7F, a * (i == 0 ? 0.26F : 0.30F));
             for (int s = -1; s <= 1; s += 2) {
                 put(vc, m, x, y, z, mid);
                 put(vc, m, x + sx * k * s, y, z + sz * k * s, no);

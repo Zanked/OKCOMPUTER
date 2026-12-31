@@ -52,6 +52,11 @@ final class Title {
         return I18n.get("time.poyavlenie." + (t < 5000 ? "morning" : t < 11000 ? "day" : t < 13800 ? "evening" : t < 22500 ? "night" : "dawn"));
     }
 
+    static String clock() {
+        long t = Math.floorMod(Minecraft.getInstance().level.getDayTime() + 6000, 24000L);
+        return String.format("%02d:%02d", t / 1000, t % 1000 * 60 / 1000);
+    }
+
     // ---------------------------------------------------------------- кадр
     static void draw(GuiGraphics g, float pt) {
         Minecraft mc = Minecraft.getInstance();
@@ -105,14 +110,14 @@ final class Title {
         float end = of.shown() + 2, in = Glow.soft((t - 9) / 20), out = 1 - Glow.soft((t - end) / 12);
         if (in <= 0 || out <= 0.02F) return;
         boolean large = Ink.font().width(Ink.big(big)) < w * 0.7F;
-        int x = 34, y = h - Math.round(h * 0.075F) - 62, wide = Math.max(large ? Ink.font().width(Ink.big(big)) : Ink.wide(big), Ink.width(small)) + 6;
+        int x = 34, y = Math.round(h * 0.075F) + 16, wide = Math.max(large ? Ink.font().width(Ink.big(big)) : Ink.wide(big), Ink.width(small)) + 6;
         int a = Math.max(5, (int) (out * 255)) << 24, col = of.s.color();
         var win = Minecraft.getInstance().getWindow();
         double k = Paper.pixel() / win.getGuiScale();
         g.enableScissor(0, 0, (int) Math.ceil((x + wide * in) * k), win.getGuiScaledHeight());
         if (large) {
-            Ink.big(g, big, x + 1, y + 2, a / 2 & 0xFF000000 | 0x1A1420, 0);
-            Ink.big(g, big, x, y, a | 0xFFF8EA, 0);
+            Ink.big(g, big, x + 1, y + 23, a / 2 & 0xFF000000 | 0x1A1420, 0);
+            Ink.big(g, big, x, y + 21, a | 0xFFF8EA, 0);
         } else Ink.title(g, big, x, y + 14, a | 0xFFF8EA, 0);
         Ink.text(g, small, x + 2, y + 44, a / 2 & 0xFF000000 | 0x1A1420, 0);
         Ink.text(g, small, x + 1, y + 43, a | 0xF2E6D2, 0);

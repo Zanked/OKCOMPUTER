@@ -185,7 +185,7 @@ final class City {
 
     /** Сидит в машине: ноги ниже сиденья не рисуются. */
     private static void seated(Scene q, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 at, float yaw, float legs, float pt) {
-        q.pieces(pose, buf, at, yaw, 1, true, legs, pt);
+        q.pieces(pose, buf, at, yaw, 1, true, legs, 1, true, pt);
     }
 
     // ---------------------------------------------------------------- лифт
@@ -198,7 +198,7 @@ final class City {
             Vec3 in = at.add(0, y + 0.10, 0), way = p.subtract(in), w = in.add(way.x * step, way.y * soft(part(k, 0.35F, 0.5F)), way.z * step);
             float own = q.actor.getViewYRot(pt), face = Mth.rotLerp(soft(part(t, 45, 53)), yaw, own), speed = k > 0 && k < 1 ? 0.75F * Mth.sin(k * Mth.PI) : 0;
             if (k > 0.45F) foot(pose, buf, w, 1);
-            q.whole(pose, buf, w, t > 53 ? Float.NaN : face, (float) (way.horizontalDistance() * step), speed, pt);
+            q.whole(pose, t < 36 ? Shards.empty(buf) : buf, w, t > 53 ? Float.NaN : face, (float) (way.horizontalDistance() * step), speed, pt);
         }
         if (t <= 0 || hatch <= 0.001F) return;
         Mesh m = Mesh.get("lift");
@@ -256,7 +256,7 @@ final class City {
         // ---- игрок внутри
         float lift = 0.064F * soft(part(t, 2, 5)) * (1 - soft(part(t, 45, 48)));
         Vec3 at = p.add(0, lift, 0);
-        if (in ? a > 0 && a < n : a < n) q.pieces(pose, buf, at, in ? Float.NaN : q.s.yaw(), Math.max(0, a) / n, in, -99, pt);
+        if (in ? a > 0 && a < n : a < n) q.pieces(pose, buf, at, in ? Float.NaN : q.s.yaw(), Math.max(0, a) / n, in, -99, 0.26F, false, pt);
         else if (in && a >= n && !near && (t < q.length() || q.self && Film.holds(q))) q.whole(pose, buf, at, Float.NaN, 0, 0, pt);
         float base = soft(part(t, 0, 3)) * (1 - soft(part(t, 45, 48)));
         if (base <= 0.001F) return;

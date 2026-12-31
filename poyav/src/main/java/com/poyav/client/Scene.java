@@ -124,9 +124,12 @@ final class Scene {
     }
 
     /** Игрок из кусочков: k — ход 0..1. */
-    void pieces(PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 p, float yaw, float k, boolean in, float floor, float pt) {
+    void pieces(PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 p, float yaw, float k, boolean in, float floor, float pt) { pieces(pose, buf, p, yaw, k, in, floor, 1, false, pt); }
+    void pieces(PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 p, float yaw, float k, boolean in, float floor, float wide, boolean bare, float pt) {
         Vec3 c = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         double far = p.distanceToSqr(c);
+        shards.wide = wide;
+        shards.bare = bare;
         shards.begin(buf, p.x - c.x, p.y - c.y, p.z - c.z, in, k, floor, far < 14 * 14 ? 0.12F : far < 34 * 34 ? 0.24F : 0.5F);
         Puppet.draw(actor, p, yaw, 0, 0, pt, pose, shards, Puppet.light(actor, p));
         shards.end(new Matrix4f(), buf.getBuffer(Glow.TYPE), s.color());

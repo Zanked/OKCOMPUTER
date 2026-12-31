@@ -61,7 +61,7 @@ public final class DeathCard extends Paper {
         Ink.icon(g, "pin", tx + 4, y + 104, 0xFFE28A72);
         Ink.text(g, tr("death.poyavlenie.where", at.getX(), at.getY(), at.getZ()), tx + 14, y + 101, 0xFFF4DE, 0);
         Ink.icon(g, "clock", tx + 4, y + 119, 0xFF9DB6EA);
-        Ink.text(g, tr("death.poyavlenie.when", minecraft.level.getDayTime() / 24000 + 1, Title.time()), tx + 14, y + 116, 0xD6E0F6, 0);
+        Ink.text(g, tr("death.poyavlenie.when", minecraft.level.getDayTime() / 24000 + 1, Title.clock()), tx + 14, y + 116, 0xD6E0F6, 0);
         // ---- корешок
         int sx = x + W0;
         boolean hot = ready && torn < 0 && over(sx, y, STUB, H0);

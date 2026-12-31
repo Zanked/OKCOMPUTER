@@ -25,6 +25,8 @@ final class Shards implements MultiBufferSource {
     private float bx, by, bz;
     private float p, floor, cell;
     private boolean gather;
+    /** Насколько широко разлетаются. */
+    float wide = 1;
     private int count;
     private final Map<RenderType, One> open = new IdentityHashMap<>();
 
@@ -56,12 +58,22 @@ final class Shards implements MultiBufferSource {
             return k.mode() != VertexFormat.Mode.QUADS || s.contains("glint") || s.contains("text") || s.contains("shadow");
         });
     }
-    static void forget() { SKIP.clear(); }
+    /** Предметы (и блоки) рисуются общей картинкой блоков — так их и узнаём. */
+    private static final Map<RenderType, Boolean> ITEM = new IdentityHashMap<>();
+    private static boolean item(RenderType t) { return ITEM.computeIfAbsent(t, k -> k.toString().contains("textures/atlas/blocks.png") || k.toString().contains("glint")); }
+    /** Рисовать, но без предметов в руках: в машине и в лифте они торчали бы сквозь стенку. */
+    static MultiBufferSource empty(MultiBufferSource b) { return t -> item(t) ? NOTHING : b.getBuffer(t); }
+    boolean bare;
+
+    static void forget() {
+        SKIP.clear();
+        ITEM.clear();
+    }
 
     @Override
     public VertexConsumer getBuffer(RenderType t) {
         flush();
-        if (skip(t)) return NOTHING;
+        if (skip(t) || bare && item(t)) return NOTHING;
         One o = open.computeIfAbsent(t, k -> new One());
         o.vc = out.getBuffer(t);
         return o;
@@ -136,24 +148,24 @@ final class Shards implements MultiBufferSource {
             float h = Mth.clamp(cy / 1.9F, 0, 1), order = gather ? h * 0.72F + n1 * 0.28F : (1 - h) * 0.55F + n1 * 0.45F, t = p - order * SPREAD;
             float e = gather ? 1 - Mth.clamp(t, 0, 1) : Mth.clamp(t, 0, 1), k = gather ? e * e * (1.6F - 0.6F * e) : e * e * (3 - 2 * e) * 0.5F + e * 0.5F;
             if (e >= 1) return;
-            float light = e > 0 ? Math.min(1, 0.45F + e * 3) : gather ? Math.max(0, 1 - (t - 1) / 0.3F) * 0.8F : Math.max(0, 1 + t / 0.25F) * 0.45F;
+            float light = e > 0 ? 0.55F + 0.45F * Math.min(1, e * 1.6F) : gather ? Math.max(0, 1 - (t - 1) / 0.3F) * 0.55F : Math.max(0, 1 + t / 0.25F) * 0.55F;
             float ox = cx, oy = cy, oz = cz, size = 1;
             if (e > 0) {
                 if (gather) {
-                    float turn = k * (2.6F + n1 * 1.4F), sin = Mth.sin(turn), cos = Mth.cos(turn), away = 1 + k * (0.8F + 2.6F * n2), px = cx + (n1 - 0.5F) * 0.5F * k, pz = cz + (n3 - 0.5F) * 0.5F * k;
+                    float turn = k * (2.6F + n1 * 1.4F), sin = Mth.sin(turn), cos = Mth.cos(turn), away = 1 + k * (0.8F + 2.6F * n2) * wide, px = cx + (n1 - 0.5F) * 0.5F * k, pz = cz + (n3 - 0.5F) * 0.5F * k;
                     ox = (px * cos - pz * sin) * away;
                     oz = (px * sin + pz * cos) * away;
-                    oy = cy + k * (0.5F + 2.4F * n3) * (n2 < 0.3F ? -0.35F : 1);
+                    oy = cy + k * (0.5F + 2.4F * n3) * (n2 < 0.3F ? -0.35F : 1) * wide;
                     oy = Math.max(oy, 0.03F);
                 } else {
-                    float turn = k * (0.8F + n2 * 1.8F), sin = Mth.sin(turn), cos = Mth.cos(turn), away = 1 + k * (0.7F + 1.8F * n1);
-                    ox = (cx * cos - cz * sin) * away + k * (n3 - 0.35F) * 0.8F;
-                    oz = (cx * sin + cz * cos) * away + k * (n2 - 0.35F) * 0.8F;
-                    oy = cy + k * k * (1.5F + 2.2F * n3) + k * 0.12F;
+                    float turn = k * (0.8F + n2 * 1.8F), sin = Mth.sin(turn), cos = Mth.cos(turn), away = 1 + k * (0.7F + 1.8F * n1) * wide;
+                    ox = (cx * cos - cz * sin) * away + k * (n3 - 0.35F) * 0.8F * wide;
+                    oz = (cx * sin + cz * cos) * away + k * (n2 - 0.35F) * 0.8F * wide;
+                    oy = cy + (k * k * (1.5F + 2.2F * n3) + k * 0.12F) * wide;
                 }
                 size = Math.min(1, (1 - e) * 4) * (1 - 0.30F * k);
             }
-            int white = Math.round(light * 15), over = white == 0 ? ov[0] : white | 10 << 16;
+            int white = Math.round(light * light * 7), over = white == 0 ? ov[0] : white | 10 << 16;
             float ax = 0, ay = 1, az = 0, sin = 0, cos = 1;
             if (e > 0) {
                 ax = n1 - 0.5F;
@@ -181,14 +193,14 @@ final class Shards implements MultiBufferSource {
                 if (light > 0) l = (int) Mth.lerp(light, l & 65535, 240) | (int) Mth.lerp(light, l >>> 16, 240) << 16;
                 vc.addVertex(bx + ox + dx, by + oy + dy, bz + oz + dz, c[q], at(u, s, tt), at(v, s, tt), over, l, nx, ny, nz);
                 if (shine) {                                                 // накладка чуть больше самой клетки и чуть над ней
-                    float w = 1.25F + 0.5F * e;
+                    float w = 1.15F + 0.9F * e;
                     glow[g + q * 3] = bx + ox + dx * w + nx * 0.004F;
                     glow[g + q * 3 + 1] = by + oy + dy * w + ny * 0.004F;
                     glow[g + q * 3 + 2] = bz + oz + dz * w + nz * 0.004F;
                 }
             }
             if (shine) {
-                glow[g + 12] = light * (e > 0 ? 0.55F * Math.min(1, size * 1.5F) : 0.35F);
+                glow[g + 12] = light * (e > 0 ? (0.07F + 0.20F * Math.min(1, e * 1.4F)) * Math.min(1, size * 1.5F) : 0.13F);
                 glows++;
             }
         }

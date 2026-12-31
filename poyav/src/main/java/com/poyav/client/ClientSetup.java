@@ -21,6 +21,7 @@ import net.neoforged.neoforge.client.event.RenderBlockScreenEffectEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.neoforged.neoforge.client.event.RenderHighlightEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderNameTagEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
@@ -55,6 +56,7 @@ public final class ClientSetup {
         b.addListener((RenderLevelStageEvent e) -> { if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES) Scenes.draw(e); });
         b.addListener((ViewportEvent.ComputeFov e) -> { if (e.usedConfiguredFov()) e.setFOV(Film.fov(e.getFOV())); });
         b.addListener((RenderHandEvent e) -> { if (Film.busy()) e.setCanceled(true); });
+        b.addListener((RenderHighlightEvent.Block e) -> { if (Film.busy()) e.setCanceled(true); });
         b.addListener((RenderBlockScreenEffectEvent e) -> { if (Film.busy()) e.setCanceled(true); });
         b.addListener((RenderNameTagEvent e) -> { if (Puppet.busy) e.setCanRender(TriState.FALSE); });
         b.addListener((RenderGuiLayerEvent.Pre e) -> { if (Film.on() && !KEEP.contains(e.getName().getPath())) e.setCanceled(true); });

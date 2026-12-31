@@ -56,9 +56,10 @@ public class ShotsMod {
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> {
             cpu0 = cpu();
             if (hold >= 0 && scene() != null) {
-                set(scene(), "age", hold);
-                set(scene(), "started", true);
-                held++;
+                if ((boolean) get(scene(), "started")) {
+                    set(scene(), "age", hold);
+                    held++;
+                }
             }
         });
         NeoForge.EVENT_BUS.addListener(this::frame);
@@ -88,10 +89,14 @@ public class ShotsMod {
             p.getInventory().setItem(0, sword);
             p.getInventory().selected = 0;
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(0));
-            go(lv, p, 0.5, 0, 4.6, 180, 0);
+            go(lv, p, 20.5, 0, 4.6, 180, 0);
         });
         until("teleport shown", this::film, 20, () -> LOG.info("SHOTS after the first teleport: {}", what()));
         until("teleport ended", () -> !film(), 30, () -> {});
+        server("place", (lv, p) -> { p.getInventory().armor.clear(); for (var a : lv.getServer().getAdvancements().getAllAdvancements()) for (String c : a.value().criteria().keySet()) p.getAdvancements().award(a, c); go(lv, p, 12, 0, 4.6, 180, 0); });
+        wait(1, () -> {});
+        server("place", (lv, p) -> go(lv, p, 0.5, 0, 4.6, 180, 0));
+        wait(14, () -> { mc.getToasts().clear(); mc.gui.getChat().clearMessages(true); });
         wait(1, () -> {});
         // ---- по кадрам
         play("join", Kind.JOIN, 0, 0, 24, 52, 74, 86, 98);
@@ -154,6 +159,7 @@ public class ShotsMod {
         until("bed tp", this::film, 10, () -> {});
         wait(1.4, () -> shot("indoor"));
         until("bed tp ended", () -> !film(), 30, () -> {});
+        server("turn", (lv, p) -> go(lv, p, 42.5, 0, 4.5, -60, 5));
         server("sleep", (lv, p) -> { lv.setDayTime(15000); p.startSleeping(o.offset(42, 0, 1)); });
         wait(1.0, () -> {});
         server("wake", (lv, p) -> { lv.setDayTime(24000); p.stopSleepInBed(false, false); });
@@ -224,7 +230,7 @@ public class ShotsMod {
     private void hold(String name, int... at) {
         for (int t : at) {
             step("hold", () -> { hold = t; held = 0; });
-            until("held", () -> held > 3, 10, () -> shot(name + t));
+            until("held", () -> held > 3, 20, () -> shot(name + t));
         }
         step("free", () -> hold = -1);
     }

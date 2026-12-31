@@ -29,7 +29,7 @@ public final class Tickets extends Paper {
         g.fill(0, 0, W, H, 0x8C140E18);
         g.fill(x + 4, y + 5, x + BW + 4, y + BH + 5, 0x60000000);
         Ink.pic(g, "felt", x, y, BW, BH);
-        Ink.big(g, tr("ui.poyavlenie.title"), x + 20, y + 6, 0xFFF4DE, 0);
+        Ink.big(g, tr("ui.poyavlenie.title"), x + 20, y + 27, 0xFFF4DE, 0);
         Ink.text(g, tr("ui.poyavlenie.hint"), x + BW - 22, y + 24, 0xC9A9B8, 2);
         // ---- афиши
         for (int i = 0; i < 3; i++) {

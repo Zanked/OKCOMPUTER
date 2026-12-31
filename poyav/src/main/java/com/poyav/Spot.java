@@ -72,13 +72,28 @@ public final class Spot {
             if (a <= NEAR) continue;
             while (b <= FAR && row(lv, q, c, d, left, b)) b++;
             if (b <= NEAR) continue;
-            int s = (a + b) * 4 + ((face & 1) != (i & 1) ? 3 : 0);          // красивее, когда улица идёт поперёк взгляда
+            int s = a + b + ((face & 1) != (i & 1) ? 3 : 0) + road(lv, at, c, d, left) * 3;   // красивее поперёк взгляда и на дороге, а не на тротуаре
             if (s > score) {
                 score = s;
                 best = i | a - 1 << 2 | b - 1 << 6;
             }
         }
         return best;
+    }
+
+    /** Похоже ли это на дорогу: другой пол, чем под игроком, тёмный бетон или асфальт, и простор с той стороны. */
+    private static int road(Level lv, Vec3 at, Vec3 c, Vec3 d, Vec3 left) {
+        var q = new BlockPos.MutableBlockPos();
+        BlockState own = lv.getBlockState(q.set(Mth.floor(at.x), Mth.floor(at.y - 0.4), Mth.floor(at.z)));
+        int n = 0;
+        for (int k = -9; k <= 9; k += 3) {
+            BlockState s = lv.getBlockState(q.set(Mth.floor(c.x + d.x * k), Mth.floor(c.y - 0.4), Mth.floor(c.z + d.z * k)));
+            String name = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath();
+            if (s.getBlock() != own.getBlock()) n++;
+            if (name.contains("asphalt") || name.contains("road") || name.contains("concrete") || name.contains("tarmac")) n++;
+            if (flat(lv, q, c.x + d.x * k + left.x * 2.4, c.y, c.z + d.z * k + left.z * 2.4, 2)) n++;
+        }
+        return n;
     }
 
     private static boolean row(Level lv, BlockPos.MutableBlockPos q, Vec3 c, Vec3 d, Vec3 left, int k) {

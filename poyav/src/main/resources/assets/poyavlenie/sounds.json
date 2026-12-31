@@ -1,0 +1,179 @@
+{
+ "gather": {
+  "sounds": [
+   {
+    "name": "poyavlenie:gather",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.gather"
+ },
+ "scatter": {
+  "sounds": [
+   {
+    "name": "poyavlenie:scatter",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.scatter"
+ },
+ "land": {
+  "sounds": [
+   {
+    "name": "poyavlenie:land",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "farewell": {
+  "sounds": [
+   {
+    "name": "poyavlenie:farewell",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.scatter"
+ },
+ "fold": {
+  "sounds": [
+   {
+    "name": "poyavlenie:fold",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.fold"
+ },
+ "ring": {
+  "sounds": [
+   {
+    "name": "poyavlenie:ring",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.ring"
+ },
+ "lift": {
+  "sounds": [
+   {
+    "name": "poyavlenie:lift",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.lift"
+ },
+ "ding": {
+  "sounds": [
+   {
+    "name": "poyavlenie:ding",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.lift"
+ },
+ "slide_open": {
+  "sounds": [
+   {
+    "name": "poyavlenie:slide_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "slide_close": {
+  "sounds": [
+   {
+    "name": "poyavlenie:slide_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "car_open": {
+  "sounds": [
+   {
+    "name": "poyavlenie:car_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "car_close": {
+  "sounds": [
+   {
+    "name": "poyavlenie:car_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "taxi_in": {
+  "sounds": [
+   {
+    "name": "poyavlenie:taxi_in",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.taxi"
+ },
+ "taxi_out": {
+  "sounds": [
+   {
+    "name": "poyavlenie:taxi_out",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.taxi"
+ },
+ "veil": {
+  "sounds": [
+   {
+    "name": "poyavlenie:veil",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "descend": {
+  "sounds": [
+   {
+    "name": "poyavlenie:descend",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "wake": {
+  "sounds": [
+   {
+    "name": "poyavlenie:wake",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "page": {
+  "sounds": [
+   {
+    "name": "poyavlenie:page",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "tick": {
+  "sounds": [
+   {
+    "name": "poyavlenie:tick",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "stamp": {
+  "sounds": [
+   {
+    "name": "poyavlenie:stamp",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "tear": {
+  "sounds": [
+   {
+    "name": "poyavlenie:tear",
+    "attenuation_distance": 24
+   }
+  ]
+ }
+}

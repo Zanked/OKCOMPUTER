@@ -155,6 +155,59 @@ public class ShotsMod {
 
     private final List<Long> heard = new java.util.ArrayList<>();
 
+    /** Каждая песня звучит, доигрывается сама, концерт переходит дальше, красный камень включает. */
+    private void songs() {
+        for (int i = 0; i < com.gruppa.music.Songs.ALL.size(); i++) {
+            int n = i;
+            server("song " + i, (lv, p) -> {
+                AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+                if (a.playing()) press(lv, p, AmpBlock.LAMP);
+                for (int k = 0; k < 40 && a.choice() != n; k++) press(lv, p, AmpBlock.SONG);
+                press(lv, p, AmpBlock.LAMP);
+                shift(a, 9000);
+            });
+            wait(0.5, () -> { guitar = bass = drums = 0; });
+            wait(3, () -> check("песня " + com.gruppa.music.Songs.get(n).id + ": гитара " + guitar + ", бас " + bass + ", барабаны " + drums, guitar > 0 && bass > 0 && drums > 0));
+        }
+        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.song().lengthMs - 15000); });
+        wait(5, () -> {});
+        server("ended", (lv, p) -> {
+            check("песня доиграла и выключилась сама", !lv.getBlockState(amp).getValue(AmpBlock.ON));
+            check("после неё хлопают", fans(lv).stream().filter(f -> f.mood() == Person.APPLAUD).count() >= 6);
+        });
+        server("concert", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            for (int k = 0; k < 40 && a.choice() != AmpBlockEntity.CONCERT; k++) press(lv, p, AmpBlock.SONG);
+            lv.setBlock(amp.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), 3);
+            check("красный камень включил концерт", lv.getBlockState(amp).getValue(AmpBlock.ON) && a.song().id.equals("yard"));
+            shift(a, a.song().lengthMs - 1500);
+        });
+        wait(9, () -> {});
+        server("next song", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            check("концерт перешёл к следующей: " + (a.song() == null ? "нет" : a.song().id), a.song() != null && a.song().id.equals("evening"));
+            press(lv, p, AmpBlock.LAMP);
+            lv.setBlock(amp.above(), Blocks.AIR.defaultBlockState(), 3);
+            check("камень убрали — само не включилось", !lv.getBlockState(amp).getValue(AmpBlock.ON));
+        });
+        // Shift + колесо по ручке
+        view("wheel", -2.62, -7.3, 180, 0, 0.8, 1);
+        step("aim", () -> { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, knob(amp, Direction.SOUTH, AmpBlock.SONG).getLocation()); mc.options.keyShift.setDown(true); });
+        wait(0.6, () -> { before = ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice(); invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, 1.0); });
+        wait(0.6, () -> {
+            check("Shift и колесо крутят ручку", ((AmpBlockEntity) mc.level.getBlockEntity(amp)).choice() == before - 1);
+            mc.options.keyShift.setDown(false);
+            mc.options.hideGui = false;
+        });
+        wait(0.3, () -> { shot("amp_song"); mc.options.hideGui = true; });
+    }
+
+    /** Промотать песню вперёд. */
+    private void shift(AmpBlockEntity a, int ms) {
+        set(a, "start", a.start() - ms / 50);
+        invoke(a, "sync");
+    }
+
     /** Музыка с компьютера: настоящий плеер RetroTech играет .ogg, группа подхватывает ритм. */
     private void computer() {
         boolean there;
@@ -168,7 +221,7 @@ public class ShotsMod {
         if (!there) return;
         server("pc", (lv, p) -> {
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
-            for (int i = 0; i < 9 && a.choice() != AmpBlockEntity.PC; i++) press(lv, p, AmpBlock.SONG);
+            for (int i = 0; i < 40 && a.choice() != AmpBlockEntity.PC; i++) press(lv, p, AmpBlock.SONG);
             check("ручка песни дошла до компьютера", a.choice() == AmpBlockEntity.PC);
             press(lv, p, AmpBlock.LAMP);
         });
@@ -212,6 +265,7 @@ public class ShotsMod {
         playBass();
         playDrums();
         leave();
+        songs();
         computer();
         reload();
         items();

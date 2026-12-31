@@ -59,6 +59,15 @@ class SongsTest {
     }
 
     @Test
+    void songsHaveNames() throws Exception {
+        for (String l : new String[]{"ru_ru", "en_us"}) {
+            String s = Files.readString(ASSETS.resolve("lang/" + l + ".json"));
+            for (Song g : Songs.ALL) assertTrue(s.contains("\"song.gruppa." + g.id + "\""), l + " " + g.id);
+        }
+        assertEquals(Songs.ALL.size(), Songs.ALL.stream().map(g -> g.id).distinct().count());
+    }
+
+    @Test
     void keysAreRight() {
         for (Key k : Key.KNOB) for (int i = 0; i < 8; i++) {
             int r = Key.guitarRoot(k.chordPitch(i)), b = Key.bassRoot(k.chordPitch(i));

@@ -54,11 +54,11 @@ public class AmpBlockEntity extends BlockEntity {
     public Song song() { return playing() && !pc() ? Songs.get(song) : null; }
     /** Тональность, в которой играть рядом: песни или с ручки. */
     public Key key() { return playing() && !pc() ? Songs.get(song).key : Key.KNOB[key]; }
-    public String choiceName() { return choice == CONCERT ? "song.gruppa.concert" : choice == PC ? "song.gruppa.pc" : "song.gruppa." + Songs.get(choice).id; }
+    public String choiceName() { return choice >= CHOICES ? "" : choice == CONCERT ? "song.gruppa.concert" : choice == PC ? "song.gruppa.pc" : "song.gruppa." + Songs.get(choice).id; }
 
     public Component describe(int part) {
         return switch (part) {
-            case AmpBlock.SONG -> Component.translatable("amp.gruppa.song", Component.translatable(choiceName()));
+            case AmpBlock.SONG -> Component.translatable("amp.gruppa.song", Component.translatable(choiceName()), choice + 1, CHOICES);
             case AmpBlock.TONE -> Component.translatable("amp.gruppa.tone", Component.translatable("tone.gruppa." + tone));
             case AmpBlock.KEY -> Component.translatable("amp.gruppa.key", key().name());
             case AmpBlock.VOLUME -> Component.translatable("amp.gruppa.volume", volume);
@@ -155,7 +155,7 @@ public class AmpBlockEntity extends BlockEntity {
         t.putByte("tone", (byte) tone);
         t.putByte("key", (byte) key);
         t.putByte("volume", (byte) volume);
-        t.putByte("choice", (byte) choice);
+        t.putString("pick", choiceName());                                // именем, а не номером: новые песни не собьют ручку
         t.putByte("song", (byte) song);
         t.putLong("start", start);
     }
@@ -166,7 +166,15 @@ public class AmpBlockEntity extends BlockEntity {
         tone = Mth.clamp(t.getByte("tone"), 0, 2);
         key = Math.floorMod(t.getByte("key"), Key.KNOB.length);
         volume = Mth.clamp(t.getByte("volume"), 1, 10);
-        choice = Math.floorMod(t.getByte("choice"), CHOICES);
+        String pick = t.getString("pick");
+        if (pick.isEmpty()) {                                              // мир версии 1.0: было шесть песен, потом концерт и компьютер
+            int old = t.getByte("choice");
+            choice = old == 6 ? CONCERT : old == 7 ? PC : Math.floorMod(old, 6);
+        } else {
+            int now = choice;
+            for (choice = 0; choice < CHOICES && !choiceName().equals(pick); choice++) { }
+            if (choice >= CHOICES) choice = now;
+        }
         song = Math.floorMod(t.getByte("song"), Songs.ALL.size());
         start = t.getLong("start");
     }

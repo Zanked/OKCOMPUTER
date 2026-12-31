@@ -314,7 +314,14 @@ public final class Jam {
 
     public static void wheel(InputEvent.MouseScrollingEvent e) {
         Minecraft mc = Minecraft.getInstance();
-        if (!on && !drums || mc.screen != null) return;
+        if (mc.screen != null || mc.player == null) return;
+        if (!on && !drums) {                                               // Shift + колесо крутит ручку, на которую смотришь
+            if (!mc.player.isShiftKeyDown() || !(mc.hitResult instanceof BlockHitResult h) || h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !(mc.level.getBlockEntity(h.getBlockPos()) instanceof AmpBlockEntity a)) return;
+            int part = AmpBlock.part(a.getBlockState(), h.getBlockPos(), h), dir = (int) Math.signum(e.getScrollDeltaY());
+            e.setCanceled(true);
+            if (part != AmpBlock.LAMP && dir != 0) PacketDistributor.sendToServer(new Net.Turn(h.getBlockPos(), part, -dir));
+            return;
+        }
         e.setCanceled(true);
         int d = (int) Math.signum(e.getScrollDeltaY());
         if (!on || d == 0) return;

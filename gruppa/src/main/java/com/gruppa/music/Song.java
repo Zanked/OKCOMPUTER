@@ -127,6 +127,10 @@ public final class Song {
         }
 
         private void strings(int part, String pat, int n, int c1, int c2) {
+            strings(part, pat, n, new int[]{key.chordPitch(c1), key.chordQ(c1)}, new int[]{key.chordPitch(c2), key.chordQ(c2)});
+        }
+
+        private void strings(int part, String pat, int n, int[] c1, int[] c2) {
             if (pat.isEmpty()) return;
             for (int i = 0; i < 16; i++) {
                 char c = step(pat, n, i);
@@ -134,7 +138,7 @@ public final class Song {
                 int len = 1;
                 while (i + len < 16 && step(pat, n, i + len) == '-') len++;
                 if (i + len == 16) len += 0;
-                int ch = i < 8 ? c1 : c2, p = key.chordPitch(ch), q = key.chordQ(ch), v = (i % 4 == 0 ? 13 : 10) + rnd(3);
+                int p = (i < 8 ? c1 : c2)[0], q = (i < 8 ? c1 : c2)[1], v = (i % 4 == 0 ? 13 : 10) + rnd(3);
                 double s = bar * 16 + i;
                 if (part == RHYTHM) {
                     int r = Key.guitarRoot(p);
@@ -191,6 +195,86 @@ public final class Song {
                         else if (c == 'b') semi--;
                     }
                     put(LEAD, p, Hit.of(Hit.NOTE, key.degree(d, oct) + semi, 0, 0, 13, t), len * 0.97);
+                }
+                p += len;
+            }
+        }
+
+        // ------------------------------------------------------------ куски посложнее: рифы нотами, аккорды вне тональности
+        /** Аккорд куска: 1-8 — клавиша, s3 — на три полутона выше тоники (квинта, вне тональности). */
+        private int[] chord(String c) {
+            boolean min = c.endsWith("m");
+            if (min) c = c.substring(0, c.length() - 1);
+            if (c.charAt(0) != 's') {
+                int i = Integer.parseInt(c) - 1;
+                return new int[]{key.chordPitch(i), min ? 1 : key.chordQ(i)};
+            }
+            return new int[]{Math.floorMod(key.root() + Integer.parseInt(c.substring(1)), 12), min ? 1 : 0};
+        }
+
+        /**
+         * Кусок песни строками. chords — аккорды по тактам, rows:
+         * «G2 рисунок» — ритм-гитара (цифра — звук: 0 чистый, 1 хруст, 2 перегруз), «R2 ноты» — риф нотами вместо аккордов,
+         * «L2 ноты» — вторая гитара, «B рисунок» и «N ноты» — бас, остальное — барабаны, как в part.
+         * Ноты и рисунки короче куска повторяются по кругу.
+         */
+        Builder sec(int times, String chordLine, int pow, String... rows) {
+            String[] ch = chordLine.trim().split("\\s+");
+            int from = bar, total = ch.length * times;
+            List<String> drums = new ArrayList<>();
+            for (String r : rows) if (r.charAt(1) == ':' || r.charAt(0) == '!' || r.charAt(0) == '^') drums.add(r);
+            for (int n = 0; n < total; n++, bar++) {
+                String[] h = ch[n % ch.length].split("/");
+                int[] a = chord(h[0]), b = h.length > 1 ? chord(h[1]) : a;
+                chords.add(key.find(a[0], a[1]));
+                chords.add(key.find(b[0], b[1]));
+                power.add(pow);
+                for (String r : rows) {
+                    char k = r.charAt(0);
+                    if (k == 'G' && r.charAt(1) != ':') {
+                        tone = r.charAt(1) - '0';
+                        strings(RHYTHM, r.substring(3), n, a, b);
+                    } else if (k == 'B') strings(BASS, r.substring(2), n, a, b);
+                }
+                beat(drums.toArray(String[]::new), n, n == total - 1);
+            }
+            for (String r : rows) switch (r.charAt(0)) {
+                case 'R' -> line(RHYTHM, r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', -1);
+                case 'L' -> line(LEAD, r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', 0);
+                case 'N' -> line(BASS, r.substring(2), from * 16, bar * 16, tone == 2 ? 2 : 0, -1);
+                default -> {}
+            }
+            return this;
+        }
+
+        /** Ноты по кругу до конца куска: «1:2 b3:2m 5&1':4 r:4»; m — глухо, p — квинтой, o — с октавой, & — вместе. */
+        private void line(int part, String s, double p, double to, int t, int octave) {
+            String[] w = s.replace("|", " ").trim().split("\\s+");
+            for (int i = 0; p < to - 0.01; i++) {
+                String[] a = w[i % w.length].split(":");
+                String tail = a[1].replaceAll("[0-9.]", "");
+                double len = Double.parseDouble(a[1].replaceAll("[a-z]", ""));
+                if (!a[0].equals("r")) {
+                    int v = 0;
+                    for (String n : a[0].split("&")) {
+                        int d = 0, oct = octave + 1, semi = 0;
+                        for (char c : n.toCharArray()) {
+                            if (c >= '1' && c <= '7') d = c - '1';
+                            else if (c == '\'') oct++;
+                            else if (c == ',') oct--;
+                            else if (c == '#') semi++;
+                            else if (c == 'b') semi--;
+                        }
+                        int m = key.degree(d, oct) + semi - (part == BASS ? 24 : 12), vel = 12 + rnd(3);
+                        double ring = Math.min(len, to - p) * 0.97;
+                        if (part == BASS) put(part, p, Hit.of(tail.contains("m") ? Hit.MUTE : Hit.NOTE, m, 0, 0, vel, t), tail.contains("m") ? 0 : ring);
+                        else if (tail.contains("p")) put(part, p, Hit.of(tail.contains("m") ? Hit.CHUG : Hit.DOWN, Key.guitarRoot(m % 12), 0, 0, vel, t), tail.contains("m") ? 0 : ring);
+                        else {
+                            put(part, p, Hit.of(tail.contains("m") ? Hit.MUTE : Hit.NOTE, m, 0, v, vel, t), tail.contains("m") ? 0 : ring);
+                            if (tail.contains("o")) put(part, p, Hit.of(Hit.NOTE, m + 12, 0, v + 2, vel - 1, t), ring);
+                        }
+                        v++;
+                    }
                 }
                 p += len;
             }

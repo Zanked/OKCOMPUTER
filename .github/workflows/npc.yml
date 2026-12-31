@@ -58,7 +58,9 @@ jobs:
         if: contains(matrix.with, 'plain')
         run: |
           (cd ../cash && ./gradlew build -q 2>&1 | tail -5)
-          mkdir -p run-shots/mods && cp ../cash/build/libs/cash-*.jar run-shots/mods/ && ls -la run-shots/mods
+          mkdir -p run-shots/mods && cp ../cash/build/libs/cash-*.jar run-shots/mods/
+          for q in "cars cars garage" "cloth cloth garderob" "marshrut marshrut marshrut"; do set -- $q; git clone -q --depth 1 -b $1 "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" /tmp/$1 && (cd /tmp/$1/$2 && ./gradlew build -q 2>&1 | tail -3) && cp /tmp/$1/$2/build/libs/$3-[0-9]*[0-9].jar run-shots/mods/; done
+          ls -la run-shots/mods
       - name: Sodium, as many players have
         if: contains(matrix.with, 'sodium')
         run: |

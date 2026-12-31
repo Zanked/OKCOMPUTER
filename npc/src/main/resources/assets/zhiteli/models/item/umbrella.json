@@ -1,6 +1,42 @@
 {
- "parent": "minecraft:item/handheld",
+ "parent": "minecraft:item/generated",
  "textures": {
   "layer0": "zhiteli:item/umbrella"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    72,
+    180,
+    -135
+   ],
+   "translation": [
+    0,
+    1,
+    -5.5
+   ],
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    72,
+    -180,
+    135
+   ],
+   "translation": [
+    0,
+    1,
+    -5.5
+   ],
+   "scale": [
+    1.1,
+    1.1,
+    1.1
+   ]
+  }
  }
 }

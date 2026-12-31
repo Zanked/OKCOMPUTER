@@ -120,7 +120,7 @@ public class ShotsMod {
         wait(1.0, this::use);
         until("opened", () -> mc.screen instanceof Album, 10, () -> {});
         wait(1.2, () -> shot("album_presets"));
-        step("lina", () -> bio(b -> { b.look.set(preset("lina")); b.name = "Лина"; b.job = "Цветочница"; }));
+        step("lina", () -> bio(b -> { b.look.set(preset("lina")); b.size = 1; b.name = "Лина"; b.job = "Цветочница"; }));
         for (int s = 1; s < 4; s++) page(0, s, "album_face" + s);
         for (int s = 0; s < 5; s++) page(1, s, "album_cloth" + s);
         step("moves", () -> bio(b -> {
@@ -186,6 +186,10 @@ public class ShotsMod {
             hero.addAdditionalSaveData(t);
             Bio c = Bio.load(t.getCompound("Bio"), lv.registryAccess());
             if (!c.save(lv.registryAccess()).equals(b.save(lv.registryAccess()))) bad("save and load differ");
+            CompoundTag all = hero.saveWithoutId(new CompoundTag());
+            Resident two = Zhiteli.RESIDENT.get().create(lv);
+            two.load(all);
+            if (!two.title().equals("Лина") || two.mind.home.distanceTo(hero.mind.home) > 0.01 || !two.look().key().equals(hero.look().key()) || two.getMainHandItem().isEmpty()) bad("a resident is not the same after loading");
         });
         // ---- маршрут: дверь, дом, лавка
         look("route", 9.5, 4.2, 9.5, 1, 0.5, -1);
@@ -244,6 +248,8 @@ public class ShotsMod {
             });
             wait(2.6, () -> shot("cam_" + c.name().toLowerCase(Locale.ROOT)));
         }
+        wait(8, () -> { shot("talk_page1"); key(32); });
+        wait(5, () -> shot("talk_page2"));
         step("leave", () -> mc.screen.keyPressed(256, 0, 0));
         wait(0.8, () -> { if (mc.screen != null) mc.screen.keyPressed(256, 0, 0); if (com.zhiteli.client.Cam.on()) bad("the camera is stuck"); shot("after_talk"); });
         // записки и город
@@ -259,7 +265,8 @@ public class ShotsMod {
         for (int i = 0; i < aim.length; i++) {
             double[] q = aim[i];
             look("aim" + i, i == 2 ? 0.5 : 4, 1.62, i == 2 ? 0.5 : 6.5, q[0], q[1], q[2]);
-            wait(0.6, this::use);
+            wait(1.2, this::use);
+            wait(0.4, () -> {});
         }
         look("see", 6, 5.2, 9, 1.5, 0, 0);
         wait(0.8, () -> { shot("route_tool"); LOG.info("SHOTS points {}", tool.points.stream().map(q -> String.format(Locale.ROOT, "%.1f %.1f %.1f %s", q.x - o.getX(), q.y - o.getY(), q.z - o.getZ(), q.anim)).toList()); if (tool.points.size() != 5 || !tool.points.get(3).anim.equals("sit")) bad("points on the street"); });

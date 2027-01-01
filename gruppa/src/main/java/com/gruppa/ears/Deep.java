@@ -15,7 +15,7 @@ import java.util.function.DoubleConsumer;
  */
 public final class Deep {
     /** С какой уверенности удар — удар, после сверки тактов. */
-    static float[] SURE = {0.90F, 0.75F, 0.79F, 0.35F, 0.45F, 0.58F, 0.50F, 0.5F, 0.55F};
+    static float[] SURE = {0.90F, 0.79F, 0.80F, 0.35F, 0.45F, 0.60F, 0.50F, 0.5F, 0.55F};
     /** Насколько верить привычке песни. */
     static float[] HABIT = {0.3F, 0.3F, 0, 0.3F, 0.3F, 0, 0.3F, 0, 0.3F};
     private static final int[] GAP = {5, 5, 5, 6, 6, 14, 6, 5, 6};
@@ -72,6 +72,7 @@ public final class Deep {
             int slots = 0;
             for (int b = 0; b + 1 < n; b++) for (int q = 0; q < 4; q++, slots++) base += near(now, (beats[b] + (beats[b + 1] - beats[b]) * q / 4.0) / Ears.FRAME);
             float usual = logit((float) (base / slots + 0.02));
+            boolean[] spine = spine(now, beats, k);
             float[] next = new float[t];
             for (Hint q : c) {
                 double at = where(beats, q.frame * Ears.FRAME), sum = 0.06, all = 0.5;
@@ -82,7 +83,7 @@ public final class Deep {
                     sum += w * near(now, time(beats, o) / Ears.FRAME);
                     all += w;
                 }
-                float shift = HABIT[k] * (logit((float) (sum / all)) - usual);
+                float shift = (spine[Math.floorMod(Math.round(at * 4), 16)] ? SPINE : HABIT[k]) * (logit((float) (sum / all)) - usual);
                 next[q.frame] = sig(logit(q.raw) + Math.max(-2, Math.min(3, shift)));
             }
             now = next;
@@ -96,6 +97,22 @@ public final class Deep {
             if (!out.isEmpty() && at - out.getLast().frame() < GAP[k]) {
                 if (v > out.getLast().sure()) out.set(out.size() - 1, new Ears.Peak(at, v));
             } else out.add(new Ears.Peak(at, v));
+        }
+        return out;
+    }
+
+    static float SPINE = 0.8F, CLEAR = 0.4F;
+
+    /** Костяк ритма: места такта, куда малый бьёт почти всегда. Там его легко заслоняет бочка или гитара, поэтому верим привычке больше. */
+    private static boolean[] spine(float[] now, int[] beats, int k) {
+        boolean[] out = new boolean[16];
+        if (k != Net.SNARE) return out;
+        int bars = (beats.length - 1) / 4;
+        for (int q = 0; q < 16; q++) {
+            float[] v = new float[bars];
+            for (int b = 0; b < bars; b++) v[b] = near(now, time(beats, b * 4 + q / 4.0) / Ears.FRAME);
+            java.util.Arrays.sort(v);
+            out[q] = bars >= 6 && v[bars / 2] > CLEAR && v[bars / 4] > CLEAR / 3;
         }
         return out;
     }
@@ -173,7 +190,7 @@ public final class Deep {
         return out;
     }
 
-    static double PAY = 3;
+    static double PAY = 3, BASS = 0.22, ODD = 0.5;
 
     /** Бас: когда взята нота, говорит ритм, какая — ноты. Слышна не всегда: тогда — основной тон аккорда. */
     private static List<Song.Ev> bass(Minds.Notes n, List<Ears.Peak> hits, int[] beats, Harmony h) {
@@ -193,7 +210,10 @@ public final class Deep {
             double[] sum = new double[p[0].length];
             for (int i = a; i < Math.min(z, a + 40); i++) for (int k = 1; k < sum.length; k++) sum[k] += p[i][k];
             for (int k = 1; k < sum.length; k++) if (sum[k] > sum[best]) best = k;
-            int ms = (int) Math.round(at.get(j) * NOTE), note = sum[best] / Math.min(40, z - a) > 0.22 ? best + Spectra.LOW - 1 : Key.bassRoot(Ears.chord(h, beats, ms) % 12), e = a + 1;
+            int ms = (int) Math.round(at.get(j) * NOTE), c = Ears.chord(h, beats, ms), note = best + Spectra.LOW - 1, e = a + 1;
+            double sure = sum[best] / Math.min(40, z - a);
+            boolean fits = h.key.fits(2, note) || Math.floorMod(note - c % 12 - 7, 12) == 0 || Math.floorMod(note - c % 12 - (c >= 12 ? 3 : 4), 12) == 0;
+            if (sure < (fits ? BASS : ODD)) note = Key.bassRoot(c % 12);   // чужая для песни нота должна быть слышна отчётливо
             while (e < z && way[e] > 0) e++;
             while (note < 28) note += 12;
             while (note > 55) note -= 12;
@@ -221,7 +241,7 @@ public final class Deep {
         boolean[] used = new boolean[strums.size()];
         for (int i = 0; i < got.size(); ) {
             int j = i, a = got.get(i)[0];
-            while (j < got.size() && got.get(j)[0] - a <= 2) j++;
+            while (j < got.size() && got.get(j)[0] - a <= 3) j++;
             List<int[]> now = got.subList(i, j);
             i = j;
             int ms = (int) Math.round(a * NOTE), close = -1;
@@ -272,7 +292,17 @@ public final class Deep {
             if (way[i] > 0 && j - i >= 4 && sung / (j - i) > 0.3F) out.add(new Song.Ev((int) Math.round(i * NOTE), Hit.of(Hit.NOTE, Math.max(40, way[i] + 35), 0, 0, 13, Hit.AMP), (int) Math.min(4000, (j - i) * NOTE), false));
             i = j;
         }
-        return out;
+        // голос скользит от ноты к ноте: короткие промежуточные — не ноты, их время достаётся соседке
+        List<Song.Ev> clean = new ArrayList<>();
+        for (int i = 0; i < out.size(); i++) {
+            Song.Ev e = out.get(i), last = clean.isEmpty() ? null : clean.getLast();
+            boolean led = last != null && e.ms() - last.ms() - last.len() < 60, leads = i + 1 < out.size() && out.get(i + 1).ms() - e.ms() - e.len() < 60;
+            if (e.len() < 125 && (led || leads)) {
+                if (led) clean.set(clean.size() - 1, new Song.Ev(last.ms(), last.hit(), Math.min(4000, e.ms() + e.len() - last.ms()), false));
+            } else if (led && Hit.value(last.hit()) == Hit.value(e.hit()) && e.ms() - last.ms() + e.len() < 4000) clean.set(clean.size() - 1, new Song.Ev(last.ms(), last.hit(), e.ms() + e.len() - last.ms(), false));
+            else clean.add(e);
+        }
+        return clean;
     }
 
     private Deep() {}

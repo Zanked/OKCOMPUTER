@@ -1163,7 +1163,8 @@ public class ShotsMod {
         wait(2.5, () -> { beatWas = score().beatMs(8000); shot("ear_row"); check("список и строка слуха на экране", mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf")); ear(2); });
         wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + beatWas + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - beatWas) < 3); ear(10); });
         wait(0.4, () -> { check("сброс вернул темп", Math.abs(score().beatMs(8000) - beatWas) < 1); first = score().first; ear(5); });
-        wait(0.4, () -> { check("«раз» переехал на третий огонёк", score().first == (first + 2) % 4); ear(8); shot("ear_fixed"); });
+        wait(0.4, () -> { check("«раз» переехал на третий огонёк", score().first == (first + 2) % 4); ear(8); });
+        wait(0.3, () -> shot("ear_fixed"));
         wait(0.4, () -> { ear(10); });
         wait(0.3, () -> { check("всё вернулось", score().first == first); if (mc.screen != null) mc.screen.onClose(); });
         for (int inst : new int[]{0, 5}) {
@@ -1418,8 +1419,10 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
-                own();
-                if (Orchestra.here) items();
+                if (Orchestra.here) {
+                    own();
+                    items();
+                } else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;

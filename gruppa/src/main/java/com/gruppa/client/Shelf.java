@@ -260,13 +260,13 @@ final class Shelf extends Screen {
                 case KEY -> Key.note(s.key.root());
                 case MINOR -> Component.translatable(s.key.minor() ? "shelf.gruppa.minor" : "shelf.gruppa.major").getString();
                 case PART -> deep >= 0 ? Component.translatable("shelf.gruppa.deep", Math.round(deep * 100)).getString() : Component.translatable(f.beat() ? "shelf.gruppa.part_beat" : "shelf.gruppa.part_song").getString();
-                case RESET -> f.equals(Learn.Fix.NONE) ? "" : "↺";
+                case RESET -> f.equals(Learn.Fix.NONE) ? "" : Component.translatable("shelf.gruppa.undo").getString();
                 default -> "";
             };
             if (id == RESET && t.isEmpty()) continue;
             boolean lamp = id >= BEAT && id < KEY;
             int w = lamp ? 11 : id == TEMPO ? font.width("000") + 4 : id == KEY ? font.width("G#") + 8 : font.width(t) + 8;
-            if (id == PART) w = Math.min(w, left + wide - 6 - x - (f.equals(Learn.Fix.NONE) ? 0 : 18));
+            if (id == PART) w = Math.min(w, left + wide - 6 - x - (f.equals(Learn.Fix.NONE) ? 0 : font.width(Component.translatable("shelf.gruppa.undo")) + 13));
             l.add(new Cell(id, x, w, t));
             x += w + (id == TEMPO || id == SLOWER ? 1 : lamp && id < KEY - 1 ? 1 : 5);
         }

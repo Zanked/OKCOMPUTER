@@ -10,7 +10,7 @@ final class Harmony {
     private static final int N = 8192, HOP = 2048;
     private static final double[] MAJOR = {6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88}, MINOR = {6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
 
-    static double OWN = 0.6, NET = 0.55;
+    static double OWN = 1, NET = 0.3;
     byte[] chords;
     final Key key;
 

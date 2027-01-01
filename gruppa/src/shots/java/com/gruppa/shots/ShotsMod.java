@@ -161,7 +161,21 @@ public class ShotsMod {
                 int k = i % 2 == 0 ? GLFW.GLFW_KEY_SPACE : GLFW.GLFW_KEY_F;
                 wait(0.25, () -> tap(k));
             }
-            wait(12, () -> {});
+            wait(6, () -> mc.options.keyShift.setDown(true));
+            until("stood up", () -> mc.player.getVehicle() == null, 20, () -> mc.options.keyShift.setDown(false));
+            wait(1, () -> give(Gruppa.AMP_CREAM_ITEM.get()));
+            for (Direction d : Direction.Plane.HORIZONTAL) wait(1, () -> {
+                if (!com.gruppa.block.DeskBlockEntity.CLIENT.isEmpty()) return;
+                BlockPos b = mc.player.blockPosition().relative(d, 2).below();
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atBottomCenterOf(b.above()), Direction.UP, b, false));
+            });
+            until("amp", () -> !com.gruppa.block.DeskBlockEntity.CLIENT.isEmpty(), 20, () -> drop(mc.gameDirectory.toPath().resolve("drop/yard.ogg")));
+            until("on the amp", () -> com.gruppa.block.DeskBlockEntity.CLIENT.iterator().next().tune() != null, 20, () -> {
+                BlockPos b = com.gruppa.block.DeskBlockEntity.CLIENT.iterator().next().getBlockPos();
+                LOG.info("SHOTS ok: моя запись на усилителе");
+                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(b).add(0, 0.5, 0), Direction.UP, b, false));
+            });
+            wait(25, () -> {});
         } else {
             step("clear", () -> { guitar = drums = 0; heard.clear(); });
             until("friend took the guitar", () -> Band.instrument(friend()) == Hit.GUITAR, 60, () -> LOG.info("SHOTS ok: вижу, что друг взял гитару"));
@@ -183,6 +197,10 @@ public class ShotsMod {
             until("friend sat", () -> Band.instrument(friend()) == Hit.DRUMS, 60, () -> look(friend()));
             until("drums", () -> drums >= 8, 60, () -> shot("duet_drums"));
             wait(3, () -> check("слышны все барабаны друга: " + drums, drums == 12));
+            until("friend's record", () -> soundsLike("disc") == 1, 90, () -> {
+                var t = com.gruppa.block.DeskBlockEntity.CLIENT.iterator().next().tune();
+                check("запись друга дошла файлом и звучит: " + t, java.nio.file.Files.exists(mc.gameDirectory.toPath().resolve("gruppa/shared/" + t.id() + ".ogg")));
+            });
         }
         step("done", () -> { LOG.info("SHOTS finished: {}", role); mc.stop(); });
     }
@@ -620,8 +638,19 @@ public class ShotsMod {
     private com.gruppa.block.DeskBlockEntity desk(BlockPos p) { return (com.gruppa.block.DeskBlockEntity) mc.level.getBlockEntity(p); }
     private void drop(java.nio.file.Path... f) { invoke(mc.mouseHandler, "onDrop", mc.getWindow().getWindow(), List.of(f), 0); }
 
+    private java.nio.file.Path waltz() {
+        java.nio.file.Path mid = mc.gameDirectory.toPath().resolve("drop/Мой вальс.mid");
+        try (var in = Gruppa.class.getResourceAsStream("/gruppa_pieces/rag.mid")) {
+            java.nio.file.Files.createDirectories(mid.getParent());
+            java.nio.file.Files.write(mid, in.readAllBytes());
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return mid;
+    }
+
     private void own() {
-        java.nio.file.Path ogg = mc.gameDirectory.toPath().resolve("paranoid/music/yard.ogg"), mid = mc.gameDirectory.toPath().resolve("drop/Мой вальс.mid");
+        java.nio.file.Path ogg = mc.gameDirectory.toPath().resolve("paranoid/music/yard.ogg");
         server("near the amp", (lv, p) -> {
             p.teleportTo(lv, amp.getX() + 2.5, amp.getY(), amp.getZ() + 3.5, 130, 20);
             if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP);
@@ -636,7 +665,6 @@ public class ShotsMod {
             LOG.info("SHOTS bench: песня разучена через {} с, темп {}, {}, ударов {}", String.format("%.1f", (System.nanoTime() - stepAt) / 1e9), Math.round(60000 / h.beatMs(15000)), h.key.name(), h.drums.size());
             check("темп на слух верный", Math.abs(60000 / h.beatMs(15000) - g.bpm) < 4);
             check("тональность на слух: " + h.key.name(), h.key.root() == g.key.root() || h.key.root() == (g.key.root() + 3) % 12 && !h.key.minor());
-            check("запись звучит из самой игры", soundsLike("disc") == 1);
         });
         view("own_ogg", 0.5, 0.2, 180, -4, 9);
         step("mime", () -> {
@@ -644,6 +672,7 @@ public class ShotsMod {
             long now = net.minecraft.Util.getMillis();
             int parts = 0;
             for (int d : new int[]{Hit.KICK, Hit.SNARE, Hit.HAT}) if (k != null && now - k.struck[d] < 4000) parts++;
+            check("запись звучит из самой игры", soundsLike("disc") == 1);
             check("руки попадают в запись, видов ударов: " + parts, parts == 3);
             check("инструменты при этом молчат", guitar + bass + drums + voices == before);
         });
@@ -654,13 +683,7 @@ public class ShotsMod {
         step("own song", () -> { shot("own_song_guitar"); press(0, 0); check("поверх своей песни слышно мою гитару: " + (guitar - before) + ", аккорды " + chords, guitar - before >= 10 && chords.size() >= 2); tap(GLFW.GLFW_KEY_ESCAPE); });
         // ноты .mid рок-группе
         step("midi", () -> {
-            try (var in = Gruppa.class.getResourceAsStream("/gruppa_pieces/rag.mid")) {
-                java.nio.file.Files.createDirectories(mid.getParent());
-                java.nio.file.Files.write(mid, in.readAllBytes());
-            } catch (java.io.IOException e) {
-                throw new IllegalStateException(e);
-            }
-            drop(mid);
+            drop(waltz());
         });
         until("midi on the amp", () -> desk(amp).tune() != null && desk(amp).tune().notes(), 15, () -> check("ноты на усилителе: " + desk(amp).tune().title(), desk(amp).tune().title().equals("Мой вальс") && desk(amp).playing()));
         step("zero", () -> before = guitar + bass);
@@ -779,7 +802,8 @@ public class ShotsMod {
         // играем сами, вместе с оркестром
         server("king again", (lv, p) -> {
             var a = (com.gruppa.block.PultBlockEntity) lv.getBlockEntity(pult);
-            for (int i = 0; i < 30 && !a.choiceId().equals("king"); i++) pult(lv, p, com.gruppa.block.PultBlock.NEXT);
+            for (int i = 0; i < 30 && !a.choiceId().equals("king"); i++) pult(lv, p, com.gruppa.block.PultBlock.BACK);
+            check("листается и назад: " + a.choiceId(), a.choiceId().equals("king"));
             rewind(lv, 40000);
         });
         for (int i = 0; i < 12; i++) mine(Gruppa.ORCHESTRA.get(i).get(), Hit.VIOLIN + i, i == 0);
@@ -803,7 +827,7 @@ public class ShotsMod {
         for (int i = 0; i < 5; i++) sit(i);
         // свои ноты на пульт
         server("close to the pult", (lv, p) -> p.teleportTo(lv, o.getX() + HALL + 0.5, o.getY(), o.getZ() + 2.5, 180, 20));
-        wait(1, () -> drop(mc.gameDirectory.toPath().resolve("drop/Мой вальс.mid")));
+        wait(1, () -> drop(waltz()));
         until("own notes", () -> desk(pult).tune() != null, 15, () -> check("свои ноты на пульте: " + desk(pult).title().getString(), desk(pult).tune().notes()));
         server("play own", (lv, p) -> { orch = pianos = 0; pult(lv, p, com.gruppa.block.PultBlock.PLAY); });
         wait(5, () -> { check("оркестр играет мои ноты: " + orch + " и рояль " + pianos, orch + pianos > 20); shot("own_midi"); });

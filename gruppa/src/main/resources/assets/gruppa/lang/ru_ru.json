@@ -305,5 +305,6 @@
  "entity.gruppa.upright_piano": "Пианино",
  "entity.gruppa.harp": "Арфа",
  "entity.gruppa.timpani": "Литавры",
- "entity.gruppa.orchestra_drums": "Ударные оркестра"
+ "entity.gruppa.orchestra_drums": "Ударные оркестра",
+ "hint.gruppa.harp": "Держи ЛКМ — играешь свою партию с оркестром, а без него мелодия льётся сама · держи 1–8 — ноты гаммы · колесо — октава · Tab — все ноты · Shift встать"
 }

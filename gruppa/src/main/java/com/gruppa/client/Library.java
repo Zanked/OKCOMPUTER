@@ -190,7 +190,7 @@ public final class Library {
         if (mc.level == null || mc.player == null) return null;
         if (mc.hitResult instanceof BlockHitResult h && mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity d) return d;
         DeskBlockEntity best = null;
-        double far = 9 * 9;
+        double far = 16 * 16;
         for (DeskBlockEntity d : DeskBlockEntity.CLIENT) {
             double q = Vec3.atCenterOf(d.getBlockPos()).distanceToSqr(mc.player.position());
             if (!d.isRemoved() && d.getLevel() == mc.level && q < far) {

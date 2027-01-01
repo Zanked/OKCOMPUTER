@@ -118,6 +118,7 @@ jobs:
           ALSOFT_DRIVERS: 'null'
         run: |
           mkdir -p run && echo "eula=true" > run/eula.txt && printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngamemode=creative\nspawn-monsters=false\nspawn-protection=0\nview-distance=5\nmax-tick-time=-1\n' > run/server.properties
+          mkdir -p run-duetA/drop && cp src/shots/music/yard.ogg run-duetA/drop/
           for r in A B; do mkdir -p run-duet$r; printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-duet$r/options.txt; done
           ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
           for i in $(seq 1 60); do sleep 3; grep -q "Done (" server.log && break; done

@@ -305,5 +305,6 @@
  "entity.gruppa.upright_piano": "Upright piano",
  "entity.gruppa.harp": "Harp",
  "entity.gruppa.timpani": "Timpani",
- "entity.gruppa.orchestra_drums": "Orchestral percussion"
+ "entity.gruppa.orchestra_drums": "Orchestral percussion",
+ "hint.gruppa.harp": "Hold LMB to play your part with the orchestra, or a melody of its own · hold 1–8: scale notes · wheel: octave · Tab: all notes · Shift: leave"
 }

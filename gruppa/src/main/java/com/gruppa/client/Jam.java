@@ -219,7 +219,7 @@ public final class Jam {
         return 0;
     }
 
-    private static String orchHint() { return inst == Hit.BATON ? "hint.gruppa.baton" : inst == Hit.OPERA ? "hint.gruppa.opera" : inst == Hit.TIMPANI || inst == Hit.PERCUSSION ? "hint.gruppa." + Hit.KIND_NAMES[inst] : "hint.gruppa.orch"; }
+    private static String orchHint() { return inst == Hit.BATON ? "hint.gruppa.baton" : inst == Hit.OPERA ? "hint.gruppa.opera" : inst == Hit.TIMPANI || inst == Hit.PERCUSSION || inst == Hit.HARP ? "hint.gruppa." + Hit.KIND_NAMES[inst] : "hint.gruppa.orch"; }
 
     /** Сел за рояль, арфу, встал к литаврам. */
     private static void sit(Stand t) {

@@ -175,7 +175,7 @@ public final class Stage {
         if (p.focus == null || now - p.lastHit > 120 || p.focus.center.distanceToSqr(sp.position()) > 9) {
             // рядом усилитель — зал с той стороны, куда он смотрит; иначе — куда смотрит сам игрок
             DeskBlockEntity a = desk(sp.serverLevel(), sp.position(), false, false);
-            p.focus = new Focus(sp.position(), sp.getVehicle() instanceof Furniture k ? k.hall() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot(), com.gruppa.music.Hit.orchestra(s.inst()) || sp.getVehicle() instanceof com.gruppa.entity.Stand);
+            p.focus = a != null && a.classic() ? a.focus() : new Focus(sp.position(), sp.getVehicle() instanceof Furniture k ? k.hall() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot(), com.gruppa.music.Hit.orchestra(s.inst()) || sp.getVehicle() instanceof com.gruppa.entity.Stand);
         }
         p.lastHit = now;
     }

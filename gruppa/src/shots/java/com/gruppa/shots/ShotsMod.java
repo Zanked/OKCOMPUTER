@@ -1174,7 +1174,7 @@ public class ShotsMod {
             wait(6, () -> {
                 press(0, 0);
                 double to = time();
-                var l = InstrumentItem.kind(mc.player.getMainHandItem()) == Hit.BASS ? score().bass : score().guitar;
+                var l = com.gruppa.item.InstrumentItem.kind(mc.player.getMainHandItem()) == Hit.BASS ? score().bass : score().guitar;
                 long want = l.stream().filter(e -> e.ms() > partFrom && e.ms() <= to).count();
                 check("своя партия из песни: сыграно " + (guitar + bass - before) + ", в песне " + want, want > 4 && guitar + bass - before >= want * 0.8);
                 tap(GLFW.GLFW_KEY_ESCAPE);

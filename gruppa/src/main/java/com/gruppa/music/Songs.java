@@ -5,7 +5,7 @@ import java.util.List;
 /** Репертуар группы. Все песни сочинены для этого мода. */
 public final class Songs {
     public static final List<Song> ALL = List.of(yard(), evening(), home(), funk(), blues(), snow(),
-        neighbour(), clay(), seconds(), curfew(), stairs(), circuit(), asphalt(), elevator(), roof(), train(), skate());
+        neighbour(), clay(), seconds(), curfew(), stairs(), circuit(), asphalt(), elevator(), roof(), train(), skate(), basement());
 
     public static Song get(int i) { return ALL.get(Math.floorMod(i, ALL.size())); }
 
@@ -273,6 +273,26 @@ public final class Songs {
             .sec(2, "4 5 1 6", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-R-", "L2 6':4 5':2 4':6 1':4 | 2':4 5':4 7':8 | 1'':4 7':2 5':6 3':4 | 1':8 3':8", punk[0], punk[1], punk[2], punk[3], punk[4], punk[5])
             .sec(1, "1 5 6 4", 2, "G0 --U---U- --U---U-", walk, brass, ska[0], ska[1], ska[2], ska[3])
             .sec(2, "4 5 1 6", 3, "G2 D-D-D-D- D-D-D-D-", "B R-R-R-R- R-R-R-R-", "L2 6':4 5':2 4':6 1':4 | 2':4 5':4 7':8 | 1'':4 7':2 5':6 3':4 | 1':8 3':8", punk[0], punk[1], punk[2], punk[3], punk[4], punk[5])
+            .end(1).build();
+    }
+
+    /** Бас-фанк «Подвал»: бас здесь главный — и ритм, и мелодия, и соло. */
+    private static Song basement() {
+        String sing = "N 1:2 r:2 1':1 3':1l 1':1 7:1 r:1 5:1 7:1 1':1 r:2 7:1m 1':1 | 1:2 r:2 1':1 3':1l 4':1 3':1 r:1 1':1l 7:1 5:1 4:1 b5:1l 5:2 | 4:2 r:2 4':1 #6':1l 4':1 3':1 r:1 1':1 3':1 4':1 r:2 3':1m 4':1 | 4:2 r:1 #6:1l 1':1 2':1 3':1 4':1 #6':2 4':1 3':1 1':1 #6:1l 4:2",
+            jump = "N 6:1 6:1m 6:1 r:1 6':1q r:1 3':1 1':1l 6:1 6:1m 3':1 r:1 6':1q 5':1l 3':1 1':1 | 7:1 7:1m 7:1 r:1 7':1q r:1 4':1 2':1l 7:1 7:1m 4':1 r:1 7':1q 6':1l 4':1 2':1 | 1:1 1:1m 1:1 r:1 1':1q r:1 7:1 1':1 3':1q 1':1l 7:1 5:1 r:1 4:1 b5:1l 5:1 | 1:1 1:1m 1:1 r:1 1':1q r:1 7:1 1':1 5':2q 4':1 3':1l 1':2 7:1 1':1",
+            high = "N 1:2 r:1 5:1l 1':3 7:1 1':1 3':1l 5':2 3':1 1':1 7:2 | 1:2 r:1 5:1l 7:3 5:1 4:1 5:1l 7:2 1':2 r:2 | 4:2 r:1 1':1l 4':3 3':1 4':1 #6':1l 1'':2 #6':1 4':1 3':2 | 4:2 r:1 1':1l #6':3 5':1 4':1 3':1l 1':2 4:4",
+            fly = "N 1'':1 7':1l 5':1 4':1 5':1 4':1l 3':1 1':1 r:1 5':1 7':1 1'':1l 3'':2 1'':2 | 7':1 5':1l 4':1 3':1 4':1 3':1l 1':1 7:1 r:1 5:1 7:1 1':1l 3':2 1':2 | #6':1 1'':1l #6':1 4':1 3':1 4':1l #6':1 1'':1 r:1 #6':1 4':1 3':1l 1':2 3':2 | 4':2 #6':1 4':1l 3':1 1':1 #6:1l 4:1 4:1 4:1m 4:1 r:1 4':2q r:2";
+        String[] pocket = {"k:X--X--x- --X--x--", "s:----X--g -g--X--g", "h:x-xxx-xx x-xxx-x-", "!s:----X--X -gXgX-XX", "!o:-------- ------x-"};
+        String[] party = {"k:X--X--X- -XX--X--", "s:----X--g -g--X--g", "h:x-x-x-x- x-x-x-x-", "o:--x---x- --x---x-", "^c:X------- --------", "!s:----X--X X-XXXXXX", "!o:-------- --------"};
+        String chop = "G1 ..xUx.DU .xxU.xD.";
+        return new Song.Builder("basement", new Key(4, true), 102, 0).bass(BassTone.FINGER, BassTone.SLAP).rig(Tone.CLEAN, Tone.BLUES)
+            .sec(1, "1 1 8 8", 1, sing, "h:x---x--- x---x-x-", "k:X------- --------", "!s:-------- --X-XXXX")
+            .sec(2, "1 1 8 8", 2, chop, sing, pocket[0], pocket[1], pocket[2], pocket[3], pocket[4])
+            .sec(2, "5 6 1 1", 3, "G2 D--U--D- --U-D-xx", jump, "L1 5':2 r:1 5':1 7':2 5':2 3':2 4':2 5':4 | 4':2 r:1 4':1 5':2 4':2 2':2 3':2 4':4 | 1'':3 7':1 5':2 3':2 4':4 3':2 1':2 | 1':10 r:6", party[0], party[1], party[2], party[3], party[4], party[5], party[6])
+            .sec(1, "1 1 8 8", 1, high, "k:X-----x- --X-----", "s:----x--g -g--x--g", "r:x-x-x-x- x-x-x-x-")
+            .sec(1, "1 1 8 8", 2, chop, fly, pocket[0], pocket[1], pocket[2], pocket[3], pocket[4])
+            .sec(1, "1 1 8 8", 2, chop, sing, pocket[0], pocket[1], pocket[2], pocket[3], pocket[4])
+            .sec(2, "5 6 1 1", 3, "G2 D--U--D- --U-D-xx", jump, "L1 5':2 r:1 5':1 7':2 5':2 3':2 4':2 5':4 | 4':2 r:1 4':1 5':2 4':2 2':2 3':2 4':4 | 1'':3 7':1 5':2 3':2 4':4 3':2 1':2 | 1':10 r:6", party[0], party[1], party[2], party[3], party[4], party[5], party[6])
             .end(1).build();
     }
 

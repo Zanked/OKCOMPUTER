@@ -23,7 +23,7 @@ final class SpotRenderer implements BlockEntityRenderer<GearBlockEntity> {
             case GearBlock.SPOT -> spot(e, pose, buf, light);
             case GearBlock.LASER -> {
                 Lights.Laser l = Lights.frameLaser(e);
-                clamp(e, l.truss, pose, buf, light);
+                clamp(Lights.support(e), l.truss, pose, buf, light);
                 if (l.power > 0.02F) Glow.see(e);
             }
             case GearBlock.LED -> LedWall.draw(e, pose, buf);
@@ -33,7 +33,7 @@ final class SpotRenderer implements BlockEntityRenderer<GearBlockEntity> {
 
     private static void spot(GearBlockEntity e, PoseStack pose, MultiBufferSource buf, int light) {
         Lights.Spot s = Lights.frame(e);
-        clamp(e, s.truss, pose, buf, light);
+        clamp(Lights.support(e), s.truss, pose, buf, light);
         pose.pushPose();
         pose.translate(0.5, 0.5, 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(-s.yaw));
@@ -50,9 +50,8 @@ final class SpotRenderer implements BlockEntityRenderer<GearBlockEntity> {
     }
 
     /** Струбцина обнимает две трубы фермы: вдоль балки — за пояса, с торца — за рамку. */
-    private static void clamp(GearBlockEntity e, Direction.Axis truss, PoseStack pose, MultiBufferSource buf, int light) {
+    static void clamp(Direction to, Direction.Axis truss, PoseStack pose, MultiBufferSource buf, int light) {
         if (truss == null) return;
-        Direction to = Lights.support(e);
         boolean end = to.getAxis() == truss;
         Vector3f y = to.step(), along = end ? (to.getAxis() == Direction.Axis.X ? new Vector3f(0, 0, 1) : new Vector3f(1, 0, 0)) : Direction.fromAxisAndDirection(truss, Direction.AxisDirection.POSITIVE).step(), z = new Vector3f(along).cross(y);
         pose.pushPose();

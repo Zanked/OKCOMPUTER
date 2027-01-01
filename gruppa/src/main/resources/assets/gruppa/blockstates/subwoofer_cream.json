@@ -1,0 +1,68 @@
+{
+ "variants": {
+  "facing=south,lit=false,wall=false": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 0
+  },
+  "facing=south,lit=false,wall=true": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 0
+  },
+  "facing=south,lit=true,wall=false": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 0
+  },
+  "facing=south,lit=true,wall=true": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 0
+  },
+  "facing=west,lit=false,wall=false": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 90
+  },
+  "facing=west,lit=false,wall=true": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 90
+  },
+  "facing=west,lit=true,wall=false": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 90
+  },
+  "facing=west,lit=true,wall=true": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 90
+  },
+  "facing=north,lit=false,wall=false": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 180
+  },
+  "facing=north,lit=false,wall=true": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 180
+  },
+  "facing=north,lit=true,wall=false": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 180
+  },
+  "facing=north,lit=true,wall=true": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 180
+  },
+  "facing=east,lit=false,wall=false": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 270
+  },
+  "facing=east,lit=false,wall=true": {
+   "model": "gruppa:block/subwoofer_cream",
+   "y": 270
+  },
+  "facing=east,lit=true,wall=false": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 270
+  },
+  "facing=east,lit=true,wall=true": {
+   "model": "gruppa:block/subwoofer_cream_on",
+   "y": 270
+  }
+ }
+}

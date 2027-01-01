@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/speaker_cream_on.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_cream",
+  "particle": "gruppa:block/speaker_cream"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

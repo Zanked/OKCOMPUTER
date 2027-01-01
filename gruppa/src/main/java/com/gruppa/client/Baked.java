@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 
 /** Готовые модели деталей: установка, тарелки, палочка. */
 final class Baked {
-    static final List<String> PARTS = java.util.stream.Stream.concat(java.util.stream.Stream.of("violin", "cello", "contrabass", "flute", "oboe", "clarinet", "bassoon", "sax", "trumpet", "horn", "trombone", "tuba", "opera_rose", "baton", "bow", "mallet", "slide").map(n -> "held_" + n), java.util.stream.Stream.of("chair", "big_grand_piano", "big_upright_piano", "big_harp", "big_timpani", "big_orchestra_drums", "kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick", "mic", "spot_yoke", "spot_clamp", "spot_head", "spot_lens", "phone")).toList();
+    static final List<String> PARTS = java.util.stream.Stream.concat(java.util.stream.Stream.of("violin", "cello", "contrabass", "flute", "oboe", "clarinet", "bassoon", "sax", "trumpet", "horn", "trombone", "tuba", "opera_rose", "baton", "bow", "mallet", "slide").map(n -> "held_" + n), java.util.stream.Stream.of("chair", "big_grand_piano", "big_upright_piano", "big_harp", "big_timpani", "big_orchestra_drums", "kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick", "mic", "spot_yoke", "spot_clamp", "spot_head", "spot_lens", "phone", "cone_speaker_cream", "cone_speaker_graphite", "cone_speaker_walnut", "cone_subwoofer_cream", "cone_subwoofer_graphite", "cone_speaker_small_cherry", "cone_speaker_small_mint", "cone_speaker_small_walnut")).toList();
 
     static ModelResourceLocation id(String n) { return ModelResourceLocation.standalone(Gruppa.id("item/" + n)); }
 

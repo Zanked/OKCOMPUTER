@@ -12610,6 +12610,15 @@
   ],
   "subtitle": "subtitles.gruppa.guitar"
  },
+ "solo.basement_1": {
+  "sounds": [
+   {
+    "name": "gruppa:solo/basement_1",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.guitar"
+ },
  "solo.blues_1": {
   "sounds": [
    {

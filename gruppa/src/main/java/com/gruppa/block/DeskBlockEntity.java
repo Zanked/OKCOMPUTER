@@ -141,7 +141,7 @@ public abstract class DeskBlockEntity extends BlockEntity {
             tune = what == own() ? t : tune;
             boolean on = playing();
             begin(!on);
-            if (!on && musicians().isEmpty() && (tune() == null || tune.notes())) who.displayClientMessage(Component.translatable(classic() ? "msg.gruppa.no_orchestra" : "amp.gruppa.none"), true);
+            if (!on && nobody()) who.displayClientMessage(Component.translatable(classic() ? "msg.gruppa.no_orchestra" : "amp.gruppa.none"), true);
         }
         sync();
     }
@@ -152,7 +152,7 @@ public abstract class DeskBlockEntity extends BlockEntity {
             if (who != null) who.displayClientMessage(Component.translatable("msg.gruppa.drop"), true);
         } else {
             begin(true);
-            if (who != null && musicians().isEmpty() && (tune() == null || tune.notes())) who.displayClientMessage(Component.translatable(classic() ? "msg.gruppa.no_orchestra" : "amp.gruppa.none"), true);
+            if (who != null && nobody()) who.displayClientMessage(Component.translatable(classic() ? "msg.gruppa.no_orchestra" : "amp.gruppa.none"), true);
         }
     }
 
@@ -165,9 +165,12 @@ public abstract class DeskBlockEntity extends BlockEntity {
         if (plug && !classic()) Stage.cheer((ServerLevel) level, Vec3.atCenterOf(worldPosition));
     }
 
+    /** Играть некому: ни музыкантов, ни колонок, которые сыграют за них. */
+    private boolean nobody() { return (tune() == null || tune.notes()) && !(this instanceof SpeakerBlockEntity) && musicians().isEmpty() && !Stage.speakers((ServerLevel) level, worldPosition.getCenter(), SpeakerBlockEntity.LINK); }
+
     protected void begun() {}
 
-    private void stop() {
+    protected void stop() {
         level.playSound(null, worldPosition, Gruppa.KNOB.get(), SoundSource.BLOCKS, 0.8F, 0.8F);
         level.setBlock(worldPosition, getBlockState().setValue(ON, false), 3);
         focus = null;

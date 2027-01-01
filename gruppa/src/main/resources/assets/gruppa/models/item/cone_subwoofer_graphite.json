@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/cone_subwoofer_graphite.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/subwoofer_graphite",
+  "particle": "gruppa:block/subwoofer_graphite"
+ }
+}

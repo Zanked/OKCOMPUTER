@@ -88,7 +88,7 @@ final class Voice {
         if (Math.abs(bendTo - bend) < 0.004F) bend = bendTo;
         if (held && loop == null && now - born > RING) {
             Bank.Pick p = Bank.hold(note, tone, 1);
-            loop = new ToneSound(p.sound(), at, gain, p.pitch(), 0).endless(5).wah(wah);
+            loop = new ToneSound(p.sound(), at, gain, p.pitch(), 0).endless(5).wah(wah).pan(hit.pan());
             Minecraft.getInstance().getSoundManager().play(loop);
             hit.yield();
         }

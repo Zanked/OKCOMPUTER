@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/speaker_graphite_wall.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_graphite",
+  "particle": "gruppa:block/speaker_graphite"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

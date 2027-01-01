@@ -294,7 +294,7 @@ public final class Library {
     /** Пульт или усилитель, на который смотрит игрок, иначе ближайший рядом. */
     private static DeskBlockEntity target(Minecraft mc) {
         if (mc.level == null || mc.player == null) return null;
-        if (mc.hitResult instanceof BlockHitResult h && mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity d) return d;
+        if (mc.hitResult instanceof BlockHitResult h && mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity d) return d instanceof com.gruppa.block.SpeakerBlockEntity s ? s.host() : d;
         DeskBlockEntity best = null;
         double far = 16 * 16;
         for (DeskBlockEntity d : DeskBlockEntity.CLIENT) {
@@ -304,7 +304,7 @@ public final class Library {
                 best = d;
             }
         }
-        return best;
+        return best instanceof com.gruppa.block.SpeakerBlockEntity s ? s.host() : best;
     }
 
     private static void tell(Component c) {

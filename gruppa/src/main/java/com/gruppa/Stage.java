@@ -3,6 +3,7 @@ package com.gruppa;
 import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.block.PedalBlock;
+import com.gruppa.block.SpeakerBlockEntity;
 import com.gruppa.block.StudioBlockEntity;
 import com.gruppa.entity.Furniture;
 import com.gruppa.entity.Person;
@@ -217,6 +218,31 @@ public final class Stage {
     /** Включённый усилитель ближе всего к месту. */
     public static AmpBlockEntity amp(ServerLevel l, Vec3 at, double range, boolean on) { return find(l, at, range, on, AmpBlockEntity.class); }
 
+    /** Все загруженные усилители, пульты и колонки вокруг места. */
+    public static java.util.List<DeskBlockEntity> desks(ServerLevel l, Vec3 at, double range) {
+        java.util.List<DeskBlockEntity> out = new java.util.ArrayList<>();
+        for (BlockPos p : DESKS.getOrDefault(l.dimension(), Set.of())) if (at.distanceToSqr(Vec3.atCenterOf(p)) <= range * range && l.isLoaded(p) && l.getBlockEntity(p) instanceof DeskBlockEntity d) out.add(d);
+        return out;
+    }
+
+    /** Есть ли рядом колонки. */
+    public static boolean speakers(ServerLevel l, Vec3 at, double range) {
+        for (DeskBlockEntity d : desks(l, at, range)) if (d instanceof SpeakerBlockEntity) return true;
+        return false;
+    }
+
+    /** Звучит ли что-нибудь, к чему подключилась бы колонка в этом месте. */
+    public static boolean sounding(ServerLevel l, Vec3 at, double range) {
+        for (DeskBlockEntity d : desks(l, at, range)) if (d.playing()) return true;
+        return studio(l, at, range) != null;
+    }
+
+    /** Дотягивается ли игрок до колонки, подключённой к этому месту: через неё управляют усилителем издалека. */
+    public static boolean remote(ServerPlayer p, BlockPos desk) {
+        for (DeskBlockEntity d : desks(p.serverLevel(), p.position(), 12)) if (d instanceof SpeakerBlockEntity s && s.getBlockPos().closerThan(desk, SpeakerBlockEntity.LINK + 1)) return true;
+        return false;
+    }
+
     private static <T extends DeskBlockEntity> T find(ServerLevel l, Vec3 at, double range, boolean on, Class<T> what) {
         T best = null;
         double d = 1e9;
@@ -225,8 +251,8 @@ public final class Stage {
             if (far >= 40 * 40 || !l.isLoaded(p) || !what.isInstance(l.getBlockEntity(p))) continue;
             T a = what.cast(l.getBlockEntity(p));
             double r = range > 0 ? range : a.range();
-            if (far >= r * r || on && !a.playing()) continue;
-            double q = far * (a.playing() ? 0.25 : 1);                     // включённый важнее — так же считает и клиент
+            if (far >= r * r || (on || a instanceof SpeakerBlockEntity) && !a.playing()) continue;
+            double q = far * (a instanceof SpeakerBlockEntity ? 0.5 : a.playing() ? 0.25 : 1);                     // включённый важнее — так же считает и клиент
             if (q < d) {
                 d = q;
                 best = a;

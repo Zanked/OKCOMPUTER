@@ -93,6 +93,8 @@ final class PlayState {
     /** -1 — ничего в руках. */
     int inst = -1;
     boolean real, big;
+    /** Где его слышно между колонками: -1 — слева, 1 — справа. */
+    float pan;
     /** Где левая рука на грифе (единицы модели гитары) и куда едет. */
     float neck = 17, neckTo = 17;
     long strumAt = -10000, lastHit = -10000, kickAt = -10000, kick2At = -10000, hatAt = -10000, smoothedAt = Util.getMillis();

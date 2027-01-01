@@ -3,6 +3,7 @@ package com.gruppa.client;
 import com.gruppa.Gruppa;
 import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.block.DeskBlockEntity;
+import com.gruppa.block.SpeakerBlockEntity;
 import com.gruppa.entity.DrumKit;
 import com.gruppa.entity.Furniture;
 import com.gruppa.entity.Person;
@@ -109,6 +110,12 @@ public final class Band {
     /** Ближайший усилитель, через который слышно это место. */
     static AmpBlockEntity amp(Vec3 at) { return near(at, AmpBlockEntity.class); }
 
+    /** Во что воткнута гитара: в усилитель, а без него — в колонку. */
+    private static DeskBlockEntity plug(Vec3 at) {
+        AmpBlockEntity a = amp(at);
+        return a != null ? a : Speakers.plug(at);
+    }
+
     /** Усилитель или пульт, который ведёт музыку в этом месте. */
     static DeskBlockEntity desk(Vec3 at) { return near(at, DeskBlockEntity.class); }
 
@@ -116,8 +123,8 @@ public final class Band {
         T best = null;
         double d = 1e9;
         for (DeskBlockEntity a : DeskBlockEntity.CLIENT) {
-            if (!what.isInstance(a) || a.isRemoved() || a.getLevel() != Minecraft.getInstance().level) continue;
-            double far = Vec3.atCenterOf(a.getBlockPos()).distanceToSqr(at), q = far * (a.playing() ? 0.25 : 1);
+            if (!what.isInstance(a) || a.isRemoved() || a.getLevel() != Minecraft.getInstance().level || a instanceof SpeakerBlockEntity && !a.playing()) continue;
+            double far = Vec3.atCenterOf(a.getBlockPos()).distanceToSqr(at), q = far * (a instanceof SpeakerBlockEntity ? 0.5 : a.playing() ? 0.25 : 1);
             if (far < a.range() * a.range() && q < d) {
                 d = q;
                 best = what.cast(a);
@@ -138,7 +145,9 @@ public final class Band {
      * Касание живого инструмента: звучит от самого музыканта, без усилителя.
      * @param gain громкость, 0 — только движение; tune — насколько расстроен (полутоны); slot — свой голос партии или -1
      */
-    static void orchestra(LivingEntity e, PlayState s, int hit, int len, float gain, float tune, int slot) {
+    static void orchestra(LivingEntity e, PlayState s, int hit, int len, float gain, float tune, int slot) { orchestra(e.position(), e.getVehicle() instanceof Stand t ? t : null, s, hit, len, gain, tune, slot); }
+
+    static void orchestra(Vec3 from, Stand stand, PlayState s, int hit, int len, float gain, float tune, int slot) {
         long now = Util.getMillis();
         int k = Hit.kind(hit), inst = s.inst;
         if (k == Hit.BEND) return;
@@ -149,11 +158,11 @@ public final class Band {
         }
         s.till = k == Hit.MUTE || k == Hit.PLUCK ? now + 200 : len > 0 ? now + len : len == HELD ? now + 3600 : now + 900;
         s.strike(k, hit, now);
-        if (e.getVehicle() instanceof Stand t) t.struck[inst == Hit.PERCUSSION ? Hit.value(hit) & 7 : inst == Hit.TIMPANI ? PlayState.kettle(Hit.value(hit)) : 0] = now;
-        if (inst == Hit.PERCUSSION && Hit.value(hit) != Hit.TRIANGLE) Lights.drum(e.position(), Hit.value(hit) == Hit.BIG_DRUM ? Hit.KICK : Hit.value(hit) == Hit.CYMBALS ? Hit.CRASH : Hit.SNARE, now);
-        Vec3 at = e.position().add(0, 1.2, 0);
+        if (stand != null) stand.struck[inst == Hit.PERCUSSION ? Hit.value(hit) & 7 : inst == Hit.TIMPANI ? PlayState.kettle(Hit.value(hit)) : 0] = now;
+        if (inst == Hit.PERCUSSION && Hit.value(hit) != Hit.TRIANGLE) Lights.drum(from, Hit.value(hit) == Hit.BIG_DRUM ? Hit.KICK : Hit.value(hit) == Hit.CYMBALS ? Hit.CRASH : Hit.SNARE, now);
+        Vec3 at = from.add(0, 1.2, 0);
         Minecraft mc = Minecraft.getInstance();
-        if (gain <= 0 || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 60 * 60) return;
+        if (gain <= 0 || Speakers.mute(at, 60)) return;
         float pitch = tune == 0 ? 1 : Bank.semi(tune);
         List<ToneSound> all = new ArrayList<>(3);
         if (inst == Hit.KEYS) {
@@ -168,22 +177,36 @@ public final class Band {
         int v = slot >= 0 ? slot : k <= Hit.CHUG ? 7 : Hit.voice(hit);
         if (k <= Hit.CHUG) s.silence();
         s.release(v, 90);                                                  // прежняя нота этого голоса уходит под новую
+        float side = inst == Hit.KEYS ? 0.3F : SEATS[inst - Hit.VIOLIN];
+        for (ToneSound t : all) t.pan(side);
+        Speakers.pulse(at, inst == Hit.TIMPANI || inst == Hit.PERCUSSION && Hit.value(hit) == Hit.BIG_DRUM ? 0.9F : inst == Hit.CONTRABASS || inst == Hit.TUBA ? 0.5F : 0.22F);
         ToneSound first = all.getFirst();
         s.voice[v] = new Voice(first, Hit.value(hit), 0, gain, at, now, false, false).with(all.subList(1, all.size()));
         if (len > 0 && inst != Hit.PERCUSSION && inst != Hit.TIMPANI) for (ToneSound t : all) t.till(now + len, tail(inst));
         all.forEach(mc.getSoundManager()::play);
     }
 
+    /** Кто где сидит, если слушать через колонки: скрипки слева, виолончели справа. По порядку от Hit.VIOLIN. */
+    private static final float[] SEATS = new float[32];
+
+    static {
+        float[][] l = {{Hit.VIOLIN, -0.6F}, {Hit.CELLO, 0.5F}, {Hit.CONTRABASS, 0.7F}, {Hit.FLUTE, -0.2F}, {Hit.OBOE, 0.1F}, {Hit.CLARINET, -0.1F}, {Hit.BASSOON, 0.2F}, {Hit.SAX, 0.3F}, {Hit.TRUMPET, 0.3F}, {Hit.HORN, -0.4F}, {Hit.TROMBONE, 0.5F}, {Hit.TUBA, 0.6F}, {Hit.HARP, -0.7F}};
+        for (float[] k : l) SEATS[(int) k[0] - Hit.VIOLIN] = k[1];
+    }
+
     /** Сколько инструмент дозванивает, когда ноту отпустили, мс. */
     private static int tail(int inst) { return inst == Hit.KEYS ? 380 : inst == Hit.HARP ? 1500 : inst == Hit.OPERA ? 260 : Hit.bowed(inst) ? 240 : inst == Hit.TIMPANI || inst == Hit.PERCUSSION ? 1200 : 170; }
 
     /** То же без человека: так звучит портастудия, когда на дорожку нет музыканта. */
-    static void play(PlayState s, Vec3 from, DrumKit kit, int hit, int len, boolean sound) {
+    static void play(PlayState s, Vec3 from, DrumKit kit, int hit, int len, boolean sound) { play(s, from, kit, hit, len, sound, null); }
+
+    /** through — через что звучит; null — через то, что рядом. */
+    static void play(PlayState s, Vec3 from, DrumKit kit, int hit, int len, boolean sound, DeskBlockEntity through) {
         long now = Util.getMillis();
         Minecraft mc = Minecraft.getInstance();
         int inst = s.inst;
         if (inst == Hit.DRUMS) {
-            drum(from, kit, s, hit, now, sound);
+            drum(from, kit, s, hit, now, sound, through);
             return;
         }
         int k = Hit.kind(hit);
@@ -196,13 +219,13 @@ public final class Band {
         if (!sound) return;
         if (inst == Hit.KEYS && k == Hit.DOWN) {                           // бас и аккорд — две руки: следующий аккорд баса не глушит
             s.silence();
-            voice(s, from, Hit.of(Hit.NOTE, Hit.value(hit), 0, 4, Math.max(0, Hit.vel(hit) - 4), Hit.tone(hit)), len, now);
-            voice(s, from, Hit.of(Hit.UP, Hit.value(hit), Hit.q(hit), 0, Hit.vel(hit), Hit.tone(hit)), len, now);
-        } else voice(s, from, hit, len, now);
+            voice(s, from, Hit.of(Hit.NOTE, Hit.value(hit), 0, 4, Math.max(0, Hit.vel(hit) - 4), Hit.tone(hit)), len, now, through);
+            voice(s, from, Hit.of(Hit.UP, Hit.value(hit), Hit.q(hit), 0, Hit.vel(hit), Hit.tone(hit)), len, now, through);
+        } else voice(s, from, hit, len, now, through);
     }
 
     /** Звук касания струны, клавиши или голоса. */
-    private static void voice(PlayState s, Vec3 from, int hit, int len, long now) {
+    private static void voice(PlayState s, Vec3 from, int hit, int len, long now, DeskBlockEntity through) {
         int inst = s.inst, k = Hit.kind(hit);
         Minecraft mc = Minecraft.getInstance();
         if (k == Hit.CUT) {
@@ -213,7 +236,7 @@ public final class Band {
             }
             return;
         }
-        AmpBlockEntity a = amp(from);
+        DeskBlockEntity a = through != null ? through : plug(from);
         Song song = a == null ? null : a.song();
         int tone = Hit.tone(hit) == Hit.AMP ? a == null ? 0 : a.tone() : song == null ? Hit.tone(hit) == 0 ? 0 : Tone.HARD.ordinal() : song.tone(Hit.tone(hit));
         if (Hit.sound(hit) > 0) {                                          // сыграно не как на усилителе, а своим звуком
@@ -231,9 +254,10 @@ public final class Band {
             s.cut(7);                                                      // новая нота глушит прошлый аккорд
         }
         s.bend = 0;
-        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 70 * 70) return;
+        if (Speakers.mute(at, 70)) return;
         // без усилителя электрогитара едва слышна — как в жизни
-        float v = Math.min(1, p.gain() * 0.95F * (a == null ? inst == Hit.VOICE ? 0.9F : inst == Hit.KEYS ? 0.65F : 0.35F : a.volume()));
+        float v = Math.min(1, p.gain() * 0.95F * (a == null ? inst == Hit.VOICE ? 0.9F : inst == Hit.KEYS ? 0.65F : 0.35F : a.volume()) * (inst == Hit.BASS ? Speakers.low(at) : 1));
+        Speakers.pulse(at, inst == Hit.BASS ? 0.4F + 0.4F * v : 0.22F * v + 0.05F);
         boolean held = len == HELD && inst == Hit.GUITAR && Tone.of(tone).rings() && k >= Hit.NOTE && k != Hit.MUTE;
         long end = len > 0 ? now + len : 0;
         int fx = s.fx(from, now) | Hit.fx(hit);
@@ -259,6 +283,10 @@ public final class Band {
         Voice voice = new Voice(t, Hit.value(hit), tone, v, at, now, held, len == HELD && Hit.voice(hit) == Licks.VOICE && inst != Hit.KEYS).with(also).wah(wah);
         if ((fx & Fx.ECHO) != 0) voice.echo(Fx.delay());
         s.voice[k <= Hit.CHUG ? 7 : Hit.voice(hit)] = voice;
+        if (s.pan != 0) {
+            t.pan(s.pan);
+            also.forEach(q -> q.pan(s.pan));
+        }
         mc.getSoundManager().play(t);
         also.forEach(mc.getSoundManager()::play);
     }
@@ -268,19 +296,29 @@ public final class Band {
     static final int UPRIGHT = 9;
 
     /** Соло одной записью. false — отсюда его не слышно, пусть звучат отдельные ноты. */
-    static boolean take(LivingEntity e, AmpBlockEntity a, Song.Take t) {
-        PlayState s = of(e);
+    static boolean take(PlayState s, Vec3 from, DeskBlockEntity a, Song.Take t) {
         Vec3 at = Vec3.atCenterOf(a.getBlockPos());
         Minecraft mc = Minecraft.getInstance();
-        if (s == null || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 60 * 60 || s.fx(e.position(), Util.getMillis()) != 0) return false;   // с педалями — по нотам
-        ToneSound x = new ToneSound("solo." + t.id(), at, 0.95F, 1, 0).from(a);
+        if (s == null || Speakers.mute(at, 60) || s.fx(from, Util.getMillis()) != 0) return false;   // с педалями — по нотам
+        ToneSound x = new ToneSound("solo." + t.id(), at, 0.95F, 1, 0).from(a).pan(s.pan);
         s.silence();
         s.take(x);
         mc.getSoundManager().play(x);
         return true;
     }
 
-    private static void drum(Vec3 from, DrumKit kit, PlayState s, int hit, long now, boolean sound) {
+    /** Барабаны между колонками: хэт правее, райд левее, бочка и малый посередине. */
+    private static float side(int k) {
+        return switch (k) {
+            case Hit.HAT, Hit.OPEN, Hit.HALF, Hit.PEDAL -> 0.4F;
+            case Hit.CRASH, Hit.TOM1 -> 0.5F;
+            case Hit.RIDE, Hit.BELL, Hit.TOM3 -> -0.5F;
+            case Hit.CRASH2, Hit.CHINA, Hit.TOM4 -> -0.7F;
+            default -> 0;
+        };
+    }
+
+    private static void drum(Vec3 from, DrumKit kit, PlayState s, int hit, long now, boolean sound, DeskBlockEntity through) {
         boolean big = kit == null || kit.big();
         int k = big ? Hit.drumKind(hit) : DrumKit.fit(Hit.drumKind(hit));
         hit = Hit.drum(k, Hit.vel(hit));
@@ -289,11 +327,13 @@ public final class Band {
         Lights.drum(from, k, now);
         Vec3 at = from.add(0, 1, 0);
         Minecraft mc = Minecraft.getInstance();
-        if (!sound || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 70 * 70) return;
-        AmpBlockEntity a = amp(from);
+        if (!sound || Speakers.mute(at, 70)) return;
+        DeskBlockEntity a = through != null ? through : plug(from);
         int kind = kit == null || kit.sound() == 0 ? Show.kit(a, big) : kit.sound() - 1;
         Bank.Pick p = Bank.drum(hit, kind, s.take[k]++);
-        mc.getSoundManager().play(new ToneSound(p.sound(), at, p.gain() * 0.85F * (a == null ? 1 : 0.5F + 0.5F * a.volume()), 1, 0));
+        Speakers.pulse(at, Speakers.drum(k) * (0.4F + 0.6F * Hit.vel(hit) / 15F));
+        float low = k == Hit.KICK || k == Hit.KICK2 || k == Hit.TOM3 ? Speakers.low(at) : 1, loud = a == null ? 1 : through != null ? a.volume() : 0.5F + 0.5F * a.volume();
+        mc.getSoundManager().play(new ToneSound(p.sound(), at, Math.min(1, p.gain() * 0.85F * loud * low), 1, 0).pan(side(k)));
     }
 
     // ---------------------------------------------------------------- чужие удары
@@ -344,7 +384,7 @@ public final class Band {
         });
         for (Map.Entry<Integer, PlayState> en : STATES.entrySet()) {       // друг взял гитару — его звук уже наготове
             Entity e = mc.level.getEntity(en.getKey());
-            AmpBlockEntity a = e == null ? null : amp(e.position());
+            DeskBlockEntity a = e == null ? null : plug(e.position());
             warm(en.getValue().inst, en.getValue().inst == Hit.KEYS ? en.getValue().stand == Stand.UPRIGHT ? UPRIGHT : en.getValue().keys : en.getValue().inst == Hit.BASS ? bass(a) : a == null ? 0 : a.tone());
         }
         STANCES.keySet().removeIf(id -> mc.player != null && id != mc.player.getId() && mc.level.getEntity(id) == null);
@@ -352,7 +392,7 @@ public final class Band {
 
     // ---------------------------------------------------------------- заранее загрузить звуки
     /** Какой бас подходит к этому усилителю: к его песне, а без неё — к звуку гитар. */
-    static int bass(DeskBlockEntity a) { return a instanceof AmpBlockEntity b && b.song() != null ? b.song().bass : BassTone.of(a == null ? 0 : a.tone()); }
+    static int bass(DeskBlockEntity a) { return a != null && a.song() != null ? a.song().bass : BassTone.of(a == null ? 0 : a.tone()); }
 
     /** Первый удар не должен ждать, пока раскодируется файл. inst BASS — tone из BassTone. */
     static void warm(int inst, int tone) {

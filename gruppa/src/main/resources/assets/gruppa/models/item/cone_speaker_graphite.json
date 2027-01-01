@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/cone_speaker_graphite.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_graphite",
+  "particle": "gruppa:block/speaker_graphite"
+ }
+}

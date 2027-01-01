@@ -56,6 +56,9 @@ public class AmpBlockEntity extends DeskBlockEntity {
         sync();
     }
 
+    /** Колесом — до упора, а не по кругу: после самого громкого вдруг не станет тихо. */
+    public void loud(int dir, Player who) { if (volume + dir >= 1 && volume + dir <= 10) use(AmpBlock.VOLUME, dir, who); }
+
     @Override protected void begun() { level.playSound(null, worldPosition, Gruppa.PLUG.get(), SoundSource.BLOCKS, 0.8F, 1); }
 
     @Override

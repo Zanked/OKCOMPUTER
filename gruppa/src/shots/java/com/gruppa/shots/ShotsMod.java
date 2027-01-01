@@ -522,6 +522,158 @@ public class ShotsMod {
         view("r_day", 0.5, 4.5, 180, -4, 1.5, 1.2);
     }
 
+    // ---------------------------------------------------------------- колонки: своя площадка в шестидесяти блоках
+    private static final int CLUB = -60;
+    private BlockPos club(int x, int y, int z) { return o.offset(CLUB + x, y, z); }
+    private com.gruppa.block.SpeakerBlockEntity speaker(net.minecraft.world.level.Level lv, int x, int y, int z) { return (com.gruppa.block.SpeakerBlockEntity) lv.getBlockEntity(club(x, y, z)); }
+    private Item box(int i) { return Gruppa.SPEAKER_ITEMS.get(i).get(); }
+    private static final int[][] BOXES = {{-4, 0, -4}, {-4, 1, -4}, {4, 0, -4}, {4, 1, -4}, {-2, 4, -4}, {2, 4, -4}, {-3, 3, -7}, {3, 3, -7}, {0, 0, -5}};
+
+    private void speakers() {
+        server("club", (lv, p) -> {
+            lv.setDayTime(5500);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, o.getX() + CLUB + 0.5, o.getY() + 0.5, o.getZ() + 3.5, 180, 0);
+            for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) lv.setBlock(club(x, -1, z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            for (int x = -7; x <= 7; x++) for (int y = 0; y <= 5; y++) lv.setBlock(club(x, y, -8), (y < 1 ? Blocks.DARK_OAK_PLANKS : Blocks.WHITE_TERRACOTTA).defaultBlockState(), 2);
+            for (int x = -5; x <= 5; x++) lv.setBlock(club(x, 5, -4), Gruppa.TRUSS.get().defaultBlockState().setValue(com.gruppa.block.TrussBlock.AXIS, Direction.Axis.X), 3);
+            for (int s : new int[]{-4, 4}) {
+                place(lv, p, box(4), club(s, 0, -4), 180);
+                hang(lv, p, box(1), club(s, 0, -4), Direction.UP);
+            }
+            hang(lv, p, box(0), club(-2, 5, -4), Direction.DOWN);
+            hang(lv, p, box(2), club(2, 5, -4), Direction.DOWN);
+            hang(lv, p, box(5), club(-3, 3, -8), Direction.SOUTH);
+            hang(lv, p, box(6), club(3, 3, -8), Direction.SOUTH);
+            place(lv, p, box(7), club(0, 0, -5), 180);
+            int n = 0;
+            for (int[] b : BOXES) if (lv.getBlockState(club(b[0], b[1], b[2])).getBlock() instanceof com.gruppa.block.SpeakerBlock && lv.getBlockState(club(b[0], b[1], b[2])).getValue(com.gruppa.block.SpeakerBlock.FACING) == Direction.SOUTH) n++;
+            check("колонки стоят, висят и смотрят в зал: " + n, n == BOXES.length);
+            check("висят под фермой и на стене", lv.getBlockState(club(-2, 4, -4)).getValue(com.gruppa.block.SpeakerBlock.HANGING) && lv.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.WALL) && !lv.getBlockState(club(4, 1, -4)).getValue(com.gruppa.block.SpeakerBlock.WALL));
+            for (int i = 0; i < 9; i++) {
+                Person f = new Person(Gruppa.PERSON.get(), lv);
+                f.moveTo(o.getX() + CLUB - 5 + i * 1.3, o.getY(), o.getZ() + 5.5 + i % 3, 180, 0);
+                f.arrive(Person.FAN, 180);
+                lv.addFreshEntity(f);
+            }
+        });
+        step("no hud", () -> mc.options.hideGui = true);
+        view("k_all", CLUB + 0.5, 3.4, 180, -4, 2, 1.0);
+        view("k_left", CLUB - 1.6, -0.6, 150, 6, 1, 0.6);
+        view("k_hung", CLUB + 0.2, -1.4, 142, -22, 1, 2.2);
+        view("k_wall", CLUB - 1.0, -4.6, 135, -4, 1, 1.9);
+        view("k_back", CLUB - 6.5, -7.2, 300, 10, 1, 1.0);
+        // без усилителя: щёлкнул по колонке, нашёл песню — играет
+        server("near", (lv, p) -> p.teleportTo(lv, o.getX() + CLUB + 0.5, o.getY(), o.getZ() - 2.0, 180, 30));
+        wait(1, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(club(0, 0, -5)), Direction.SOUTH, club(0, 0, -5), false)));
+        until("shelf of a speaker", () -> mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf"), 10, () -> {
+            check("полка открылась у самой колонки", this.<com.gruppa.block.DeskBlockEntity>field(mc.screen, "desk") == speaker(mc.level, 0, 0, -5));
+            for (char c : "подвал".toCharArray()) mc.screen.charTyped(c, 0);
+            guitar = bass = drums = pianos = voices = 0;
+        });
+        wait(0.5, () -> { shot("k_shelf"); mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0); });
+        wait(0.5, () -> { if (mc.screen != null) mc.screen.onClose(); });
+        until("speaker plays", () -> speaker(mc.level, 0, 0, -5).playing(), 10, () -> check("играет " + speaker(mc.level, 0, 0, -5).now().getString(), speaker(mc.level, 0, 0, -5).song() != null && speaker(mc.level, 0, 0, -5).song().id.equals("basement")));
+        float[] most = new float[BOXES.length];
+        int[] over = {0, 0};
+        wait(10, () -> {});
+        for (int i = 0; i < 60; i++) wait(0.05, () -> {
+            for (int k = 0; k < BOXES.length; k++) most[k] = Math.max(most[k], (Float) ask(still2("com.gruppa.client.Speakers", "cone", speaker(mc.level, BOXES[k][0], BOXES[k][1], BOXES[k][2])), "out", net.minecraft.Util.getMillis()));
+            over[0] = Math.max(over[0], mc.getSoundManager().soundEngine.instanceToChannel.size());
+        });
+        step("ghosts", () -> {
+            check("без единого музыканта звучит вся группа: гитара " + guitar + ", бас " + bass + ", барабаны " + drums + ", клавиши " + pianos + ", голос " + voices, guitar > 5 && bass > 20 && drums > 40 && pianos > 5);
+            int on = 0, move = 0;
+            for (int k = 0; k < BOXES.length; k++) {
+                if (mc.level.getBlockState(club(BOXES[k][0], BOXES[k][1], BOXES[k][2])).getValue(com.gruppa.block.SpeakerBlock.LIT)) on++;
+                if (most[k] > 0.3F) move++;
+            }
+            check("все колонки включились: " + on + ", диффузоры ходят: " + move, on == BOXES.length && move == BOXES.length);
+            check("звуков разом " + over[0] + " — колонки их не размножают", over[0] < 70);
+            Vec3 ear = mc.gameRenderer.getMainCamera().getPosition(), from = club(0, 0, -5).getCenter();
+            Vec3 l = where(from, -1F), c = where(from, 0F), r = where(from, 1F);
+            check(String.format("слева направо: %.1f, %.1f, %.1f; до звука %.1f", l.x - ear.x, c.x - ear.x, r.x - ear.x, c.distanceTo(ear)), l.x < c.x - 0.2 && r.x > c.x + 0.2);
+        });
+        view("k_play", CLUB + 0.5, 3.4, 180, -4, 1.2, 1.0);
+        view("k_play_close", CLUB - 2.4, -1.4, 148, 8, 1, 0.5);
+        view("k_crowd", CLUB + 7.5, 7.5, 138, 12, 5, 3.2);
+        server("crowd", (lv, p) -> check("на колонки пришли зрители", clubbers(lv).stream().filter(f -> f.mood() != Person.IDLE).count() >= 5));
+        step("bench", () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(5, () -> { measure = false; LOG.info("SHOTS bench девять колонок и зал: {} мс процессора на кадр, кадров {}", String.format("%.2f", cpuSum / 1e6 / Math.max(1, frames)), frames); });
+        server("stop", (lv, p) -> {
+            p.teleportTo(lv, o.getX() + CLUB + 0.5, o.getY(), o.getZ() - 2.0, 180, 30);
+            p.setShiftKeyDown(true);
+            p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(club(-4, 0, -4)), Direction.SOUTH, club(-4, 0, -4), false));
+            p.setShiftKeyDown(false);
+            check("другая колонка остановила ту же песню", !speaker(lv, 0, 0, -5).playing());
+        });
+        // рядом усилитель: колонки слушаются его
+        BlockPos amp2 = club(8, 0, 2);
+        server("amp", (lv, p) -> {
+            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), amp2, 180);
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp2);
+            songTo(a, com.gruppa.music.Songs.ALL.stream().map(s -> s.id).toList().indexOf("funk"));
+            p.setShiftKeyDown(true);
+            p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(club(4, 1, -4)), Direction.SOUTH, club(4, 1, -4), false));
+            p.setShiftKeyDown(false);
+            check("колонка включила усилитель", a.playing() && !speaker(lv, 4, 1, -4).playing());
+            shift(a, 9000);
+            drums = 0;
+        });
+        wait(5, () -> check("усилитель звучит через колонки: ударов " + drums, drums > 15 && mc.level.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.LIT)));
+        server("louder", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp2); float v = a.volume(); speaker(lv, 0, 0, -5).loud(-1, p); check("громкость с колонки: " + v + " -> " + a.volume(), a.volume() < v); lv.destroyBlock(amp2, false); });
+        // пульт без оркестра: классику играют сами колонки
+        server("pult", (lv, p) -> {
+            place(lv, p, Gruppa.PULT_ITEM.get(), amp2, 180);
+            orch = 0;
+            pianos = 0;
+            com.gruppa.block.DeskBlockEntity d = (com.gruppa.block.DeskBlockEntity) lv.getBlockEntity(amp2);
+            d.choose(1, null, 0, p);
+            check("пульт играет без оркестра", d.playing());
+        });
+        wait(9, () -> check("классика из колонок: оркестр " + orch + ", рояль " + pianos, orch + pianos > 20));
+        server("clean", (lv, p) -> {
+            lv.destroyBlock(amp2, false);
+            clubbers(lv).forEach(net.minecraft.world.entity.Entity::discard);
+            p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 2.5, 180, 0);
+        });
+        wait(2, () -> {});
+    }
+
+    private List<Person> clubbers(ServerLevel lv) { return lv.getEntitiesOfClass(Person.class, new AABB(club(0, 0, 0)).inflate(22)); }
+
+    private Object ask(Object on, String name, Object... a) {
+        try {
+            for (var m : on.getClass().getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == a.length) {
+                m.setAccessible(true);
+                return m.invoke(on, a);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException(name);
+    }
+
+    private Vec3 where(Vec3 from, float pan) { return (Vec3) still2("com.gruppa.client.Speakers", "place", from, pan); }
+
+    /** Позвать статический метод клиентской части. */
+    private Object still2(String cls, String name, Object... a) {
+        try {
+            for (var m : Class.forName(cls).getDeclaredMethods()) {
+                if (!m.getName().equals(name) || m.getParameterCount() != a.length) continue;
+                boolean fits = true;
+                for (int i = 0; i < a.length; i++) fits &= m.getParameterTypes()[i].isInstance(a[i]) || m.getParameterTypes()[i] == float.class && a[i] instanceof Float;
+                if (!fits) continue;
+                m.setAccessible(true);
+                return m.invoke(null, a);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        throw new IllegalStateException(name);
+    }
+
     /** Полка с музыкой: много файлов, поиск, любимое, игра по порядку; и подсказки на самом крупном интерфейсе. */
     private void shelf() {
         step("files", () -> {
@@ -1111,9 +1263,7 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
-                rig22();
-                shelf();
-                orchestra();
+                speakers();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
@@ -1132,6 +1282,7 @@ public class ShotsMod {
         lights();
         rig22();
         shelf();
+        speakers();
         pedals();
         piano();
         studio();

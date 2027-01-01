@@ -31,7 +31,25 @@ final class Show {
         boolean loud, lead;
     }
 
+    /** Чего не хватает группе, играют колонки: партия без музыканта. */
+    private static final class Ghost {
+        final Cursor c = new Cursor();
+        final PlayState s = new PlayState();
+
+        Ghost(int part) {
+            s.inst = INST[part];
+            s.big = true;
+            s.pan = part == Song.RHYTHM ? -0.7F : part == Song.LEAD ? 0.6F : part == Song.KEYS ? 0.35F : 0;
+            c.loud = true;
+            c.lead = part == Song.LEAD;
+        }
+    }
+
+    /** Чем играют каждую партию песни. */
+    private static final int[] INST = {Hit.GUITAR, Hit.GUITAR, Hit.BASS, Hit.DRUMS, Hit.VOICE, Hit.KEYS};
+
     static final class Stage {
+        private final Ghost[] ghosts = new Ghost[Song.PARTS];
         final DeskBlockEntity desk;
         /** Время песни, мс; идёт по настоящим часам и мягко подтягивается к игровым. */
         double ms;
@@ -51,7 +69,7 @@ final class Show {
         private java.nio.file.Path file;
         /** Идёт ли запись прямо сейчас и докуда сыграны барабаны, гитара и бас. */
         private boolean going, told;
-        private long again;
+        private long again, thump;
         private final int[] next = new int[3];
 
         Stage(DeskBlockEntity a) { desk = a; }
@@ -97,6 +115,10 @@ final class Show {
             }
             return gone;
         });
+        for (Stage s : STAGES.values()) {
+            for (Ghost g : s.ghosts) if (g != null) g.s.sound(now);
+            if (s.pit != null) s.pit.sound(now);
+        }
         if (mc.isPaused()) return;
         Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
         for (DeskBlockEntity a : DeskBlockEntity.CLIENT) {
@@ -108,7 +130,7 @@ final class Show {
             }
             Tune t = a.tune();
             if (t != null && !t.notes()) {
-                s.pit = null;
+                unpit(s);
                 record(s, t, now, pt);
                 continue;
             }
@@ -117,7 +139,7 @@ final class Show {
             Piece piece = t == null ? a.piece() : own == null ? null : own.orElse(null);
             if (t != null && piece == null) wait(s, t, own != null);
             if (piece == null) {
-                s.pit = null;
+                unpit(s);
                 song(s, now, pt);
             } else {
                 if (s.pit == null || s.pit.piece != piece) {
@@ -150,11 +172,33 @@ final class Show {
         } else if (p > 0) mc.player.displayClientMessage(Component.translatable("msg.gruppa.loading", t.title(), Math.round(p * 100)), true);
     }
 
+    private static void unpit(Stage s) {
+        if (s.pit != null) s.pit.quiet();
+        s.pit = null;
+    }
+
     private static void hush(Stage s) {
         for (LivingEntity e : s.people) {
             PlayState p = Band.of(e);
             if (p != null) p.quiet();
         }
+        for (int i = 0; i < s.ghosts.length; i++) ghost(s, i, null);
+        if (s.pit != null) s.pit.quiet();
+    }
+
+    /** Партию без музыканта — колонкам; null — больше не нужно. */
+    private static void ghost(Stage s, int part, List<Song.Ev> line) {
+        Ghost g = s.ghosts[part];
+        if (line == null) {
+            if (g != null) g.s.quiet();
+            s.ghosts[part] = null;
+            return;
+        }
+        if (g == null) s.ghosts[part] = g = new Ghost(part);
+        if (g.c.part == line) return;
+        g.s.quiet();
+        g.c.part = line;
+        g.c.start = Long.MIN_VALUE;
     }
 
     /** Кто что играет. Живой гитарист у того же усилителя занимает место соло. */
@@ -164,18 +208,21 @@ final class Show {
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof Person p && p.playing() >= 0 && p.position().distanceToSqr(at) < s.desk.range() * s.desk.range() && Band.desk(p.position()) == s.desk) s.people.add(p);
         s.people.sort(Comparator.comparingInt(LivingEntity::getId));
         if (s.pit != null) {
+            for (int i = 0; i < s.ghosts.length; i++) ghost(s, i, null);
             s.pit.cast(s);
             s.cast.clear();
             if (!s.people.isEmpty()) mc.getMusicManager().stopPlaying();
             return;
         }
         int guests = 0, guitars = 0, bass = 0, drums = 0, voices = 0, keys = 0;
-        boolean guestBass = false, guestDrums = false;
+        boolean guestBass = false, guestDrums = false, guestVoice = false, guestKeys = false;
         for (AbstractClientPlayer p : mc.level.players()) if (p.position().distanceToSqr(at) < s.desk.range() * s.desk.range()) {
             int i = Band.instrument(p);
             if (i == Hit.GUITAR) guests++;
             guestBass |= i == Hit.BASS;
             guestDrums |= i == Hit.DRUMS;
+            guestVoice |= i == Hit.VOICE;
+            guestKeys |= i == Hit.KEYS;
         }
         for (LivingEntity e : s.people) if (((Person) e).playing() == Hit.GUITAR) guitars++;
         s.cast.keySet().removeIf(id -> s.people.stream().noneMatch(e -> e.getId() == id));
@@ -191,6 +238,8 @@ final class Show {
             if (inst == Hit.GUITAR) {
                 c.lead = guitars == 1 && guests == 0 || g % 2 == 1;
                 if (song != null) part = guitars == 1 && guests == 0 ? solo(song) : song.parts.get(g % 2 == 0 ? Song.RHYTHM : Song.LEAD);
+                PlayState q = Band.of(e);
+                if (q != null) q.pan = guitars == 1 ? 0 : g % 2 == 0 ? -0.6F : 0.6F;
                 c.loud = g < 2;
                 g++;
             } else if (inst == Hit.BASS) {
@@ -218,6 +267,18 @@ final class Show {
             if (inst == Hit.BASS) Band.warm(inst, song.loudBass);
             if (c.lead) Band.warm(song);
         }
+        boolean full = song != null && Speakers.linked(s.desk);             // с колонками песня звучит целиком, даже если музыкантов мало
+        boolean[] busy = {guitars > 0, guitars > 0 || guests > 0, bass > 0 || guestBass, drums > 0 || guestDrums, voices > 0 || guestVoice, keys > 0 || guestKeys};
+        for (int i = 0; i < Song.PARTS; i++) {
+            boolean on = full && !busy[i];
+            ghost(s, i, on ? song.parts.get(i) : null);
+            if (!on) continue;
+            int k = INST[i];
+            if (k != Hit.GUITAR) Band.warm(k, k == Hit.KEYS ? song.keys : k == Hit.BASS ? song.bass : 0);
+            else for (int t = 0; t < 3; t++) Band.warm(k, song.tone(t));
+            if (k == Hit.BASS) Band.warm(k, song.loudBass);
+            if (i == Song.LEAD) Band.warm(song);
+        }
         if (!s.people.isEmpty()) mc.getMusicManager().stopPlaying();
     }
 
@@ -241,23 +302,30 @@ final class Show {
         clock(s, now, pt);
         for (LivingEntity e : s.people) {
             Cursor c = s.cast.get(e.getId());
-            if (c == null || c.part == null || e.isRemoved()) continue;
-            if (c.start != s.start || c.next > 0 && c.next <= c.part.size() && c.part.get(c.next - 1).ms() > s.ms + 400) {
-                c.start = s.start;
-                c.next = c.nextTake = 0;
-                c.taken = -1;
-                while (c.next < c.part.size() && c.part.get(c.next).ms() < s.ms - 40) c.next++;
-                PlayState p = Band.of(e);
-                if (p != null) p.take(null);
-            }
-            if (c.lead) while (c.nextTake < song.takes.size() && song.takes.get(c.nextTake).ms() <= s.ms) {
-                Song.Take t = song.takes.get(c.nextTake++);
-                if (c.loud && s.ms - t.ms() < 120 && s.desk instanceof com.gruppa.block.AmpBlockEntity amp && Band.take(e, amp, t)) c.taken = t.ms() + t.len() - 5;
-            }
-            while (c.next < c.part.size() && c.part.get(c.next).ms() <= s.ms) {
-                Song.Ev ev = c.part.get(c.next++);
-                Band.strike(e, ((Person) e).playing(), ev.hit(), ev.len(), c.loud && s.ms - ev.ms() < 220 && !(ev.taken() && ev.ms() < c.taken));
-            }
+            if (c != null && c.part != null && !e.isRemoved()) line(s, song, c, e, Band.of(e));
+        }
+        for (Ghost g : s.ghosts) if (g != null) line(s, song, g.c, null, g.s);
+    }
+
+    /** Сыграть всё, чему пора: музыкантом или, если его нет, колонками. */
+    private static void line(Stage s, Song song, Cursor c, LivingEntity e, PlayState p) {
+        if (c.start != s.start || c.next > 0 && c.next <= c.part.size() && c.part.get(c.next - 1).ms() > s.ms + 400) {
+            c.start = s.start;
+            c.next = c.nextTake = 0;
+            c.taken = -1;
+            while (c.next < c.part.size() && c.part.get(c.next).ms() < s.ms - 40) c.next++;
+            if (p != null) p.take(null);
+        }
+        Vec3 at = Vec3.atCenterOf(s.desk.getBlockPos());
+        if (c.lead) while (c.nextTake < song.takes.size() && song.takes.get(c.nextTake).ms() <= s.ms) {
+            Song.Take t = song.takes.get(c.nextTake++);
+            if (c.loud && s.ms - t.ms() < 120 && Band.take(p, e == null ? at : e.position(), s.desk, t)) c.taken = t.ms() + t.len() - 5;
+        }
+        while (c.next < c.part.size() && c.part.get(c.next).ms() <= s.ms) {
+            Song.Ev ev = c.part.get(c.next++);
+            boolean loud = c.loud && s.ms - ev.ms() < 220 && !(ev.taken() && ev.ms() < c.taken);
+            if (e != null) Band.strike(e, ((Person) e).playing(), ev.hit(), ev.len(), loud);
+            else if (loud) Band.play(p, at, null, ev.hit(), ev.len(), true, s.desk);
         }
     }
 
@@ -312,6 +380,10 @@ final class Show {
             }
         }
         s.going = at >= 0;
+        if (s.going && s.score == null && t - s.thump > 480 && Speakers.linked(s.desk)) {   // ещё не расслышали — диффузоры просто дышат
+            s.thump = t;
+            Speakers.pulse(s.desk.getBlockPos().getCenter(), 0.5F);
+        }
         if (!s.going || s.score == null) return;
         double last = s.ms;
         s.ms = at;
@@ -345,6 +417,7 @@ final class Show {
     /** Один удар разученной песни — всем, кто на этом инструменте. Вторая гитара в проигрышах уходит вверх по грифу. */
     private static void play(Stage s, int inst, Song.Ev ev, float voice) {
         int n = 0;
+        Speakers.pulse(s.desk.getBlockPos().getCenter(), inst == Hit.DRUMS ? Speakers.drum(Hit.drumKind(ev.hit())) : inst == Hit.BASS ? 0.6F : 0.15F);
         if (inst == Hit.DRUMS && s.people.stream().noneMatch(e -> Band.instrument(e) == Hit.DRUMS)) Lights.drum(Vec3.atCenterOf(s.desk.getBlockPos()), Hit.drumKind(ev.hit()), Util.getMillis());   // барабанщика нет, а свет тарелки видит
         if (inst == Hit.GUITAR) keys(s, ev);
         orchestra(s, inst, ev);

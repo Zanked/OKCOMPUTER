@@ -9,6 +9,8 @@ import com.gruppa.block.PultBlock;
 import com.gruppa.block.PultBlockEntity;
 import com.gruppa.block.RackBlock;
 import com.gruppa.block.RackBlockEntity;
+import com.gruppa.block.SpeakerBlock;
+import com.gruppa.block.SpeakerBlockEntity;
 import com.gruppa.block.StudioBlock;
 import com.gruppa.block.StudioBlockEntity;
 import com.gruppa.block.TrussBlock;
@@ -80,6 +82,12 @@ public final class Gruppa {
     public static final DeferredBlock<TrussBlock> TRUSS = BLOCKS.register("truss", () -> new TrussBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.8F).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<StudioBlock> STUDIO = BLOCKS.register("studio", () -> new StudioBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.WOOD).noOcclusion()));
 
+    /** Колонки: имя — вид. */
+    public static final List<DeferredBlock<SpeakerBlock>> SPEAKERS = List.of(speaker("speaker_cream", SpeakerBlock.BIG, MapColor.SAND), speaker("speaker_graphite", SpeakerBlock.BIG, MapColor.COLOR_BLACK), speaker("speaker_walnut", SpeakerBlock.BIG, MapColor.WOOD),
+        speaker("subwoofer_cream", SpeakerBlock.SUB, MapColor.SAND), speaker("subwoofer_graphite", SpeakerBlock.SUB, MapColor.COLOR_BLACK),
+        speaker("speaker_small_cherry", SpeakerBlock.SMALL, MapColor.COLOR_RED), speaker("speaker_small_mint", SpeakerBlock.SMALL, MapColor.COLOR_LIGHT_GREEN), speaker("speaker_small_walnut", SpeakerBlock.SMALL, MapColor.WOOD));
+    public static final Supplier<BlockEntityType<SpeakerBlockEntity>> SPEAKER_BE = BLOCK_ENTITIES.register("speaker", () -> BlockEntityType.Builder.of(SpeakerBlockEntity::new, SPEAKERS.stream().map(Supplier::get).toArray(net.minecraft.world.level.block.Block[]::new)).build(null));
+
     public static final Supplier<BlockEntityType<GearBlockEntity>> GEAR_BE = BLOCK_ENTITIES.register("stage_gear", () -> BlockEntityType.Builder.of(GearBlockEntity::new, SPOTLIGHT.get(), FOG_MACHINE.get(), SPARK_FOUNTAIN.get(), LASER.get(), CONFETTI.get(), FLAME.get(), LED.get(), CONSOLE.get()).build(null));
     public static final Supplier<BlockEntityType<StudioBlockEntity>> STUDIO_BE = BLOCK_ENTITIES.register("studio", () -> BlockEntityType.Builder.of(StudioBlockEntity::new, STUDIO.get()).build(null));
     public static final Supplier<BlockEntityType<AmpBlockEntity>> AMP_BE = BLOCK_ENTITIES.register("amp", () -> BlockEntityType.Builder.of(AmpBlockEntity::new, AMP_CREAM.get(), AMP_GRAPHITE.get()).build(null));
@@ -99,6 +107,7 @@ public final class Gruppa {
     public static final List<DeferredItem<DrumKitItem>> KITS = List.of(kit("cherry", 0, false), kit("mint", 1, false), kit("honey", 2, false), kit("big_graphite", 0, true), kit("big_cherry", 1, true), kit("big_sky", 2, true));
     public static final DeferredItem<Item> DRUMSTICKS = ITEMS.register("drumsticks", () -> new TipItem(new Item.Properties().stacksTo(1), "tip.gruppa.sticks"));
     public static final DeferredItem<Item> AMP_CREAM_ITEM = ITEMS.register("amp_cream", () -> new TipBlockItem(AMP_CREAM.get(), "tip.gruppa.amp")), AMP_GRAPHITE_ITEM = ITEMS.register("amp_graphite", () -> new TipBlockItem(AMP_GRAPHITE.get(), "tip.gruppa.amp"));
+    public static final List<DeferredItem<Item>> SPEAKER_ITEMS = SPEAKERS.stream().map(b -> ITEMS.<Item>register(b.getId().getPath(), () -> new TipBlockItem(b.get(), b.get().kind == SpeakerBlock.SUB ? "tip.gruppa.subwoofer" : "tip.gruppa.speaker", "tip.gruppa.speaker2"))).toList();
     public static final DeferredItem<Item> RACK_ITEM = ITEMS.register("guitar_rack", () -> new TipBlockItem(RACK.get()));
     public static final List<DeferredItem<Item>> PEDAL_ITEMS = IntStream.range(0, 3).mapToObj(k -> ITEMS.<Item>register("pedal_" + PedalBlock.NAMES[k], () -> new TipBlockItem(PEDALS.get(k).get(), "tip.gruppa.pedal_" + PedalBlock.NAMES[k], "tip.gruppa.pedal"))).toList();
     public static final List<DeferredItem<Item>> STAGE_ITEMS = List.of(
@@ -119,6 +128,7 @@ public final class Gruppa {
         out.accept(MICROPHONE);
         KITS.forEach(out::accept);
         for (DeferredItem<Item> i : List.of(DRUMSTICKS, AMP_CREAM_ITEM, AMP_GRAPHITE_ITEM, RACK_ITEM)) out.accept(i);
+        SPEAKER_ITEMS.forEach(out::accept);
         PEDAL_ITEMS.forEach(out::accept);
         STAGE_ITEMS.forEach(out::accept);
         ORCHESTRA.forEach(out::accept);
@@ -147,6 +157,8 @@ public final class Gruppa {
     private static DeferredBlock<AmpBlock> amp(String c, MapColor m) {
         return BLOCKS.register("amp_" + c, () -> new AmpBlock(BlockBehaviour.Properties.of().mapColor(m).strength(1.2F).sound(SoundType.WOOD).noOcclusion().lightLevel(s -> s.getValue(AmpBlock.ON) ? 4 : 0)));
     }
+
+    private static DeferredBlock<SpeakerBlock> speaker(String n, int kind, MapColor m) { return BLOCKS.register(n, () -> new SpeakerBlock(kind, BlockBehaviour.Properties.of().mapColor(m).strength(1).sound(SoundType.WOOD).noOcclusion())); }
 
     private static DeferredBlock<GearBlock> gear(String n, int kind) {
         return BLOCKS.register(n, () -> new GearBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> !s.getValue(GearBlock.LIT) ? kind == GearBlock.CONSOLE ? 3 : 0 : kind == GearBlock.SPOT ? 11 : kind == GearBlock.LED ? 6 : 0)));

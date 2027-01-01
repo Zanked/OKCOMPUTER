@@ -5,7 +5,7 @@ import java.util.List;
 
 /** Готовые соло: держишь клавишу — персонаж играет сам, в тональности и темпе песни. Наборы разные по настроению и звуку. */
 public final class Licks {
-    /** at, len — шестнадцатые; bend — на сколько полутонов дотянуть после удара; fast — въехать, а не подтянуть; dive — уронить рычагом. */
+    /** at, len — шестнадцатые; bend — на сколько полутонов дотянуть после удара (буква p у ноты — тихо); fast — въехать, а не подтянуть; dive — уронить рычагом. */
     public record Note(double at, double len, int hit, float bend, boolean fast, boolean dive) {}
 
     /**
@@ -20,6 +20,9 @@ public final class Licks {
             int[] p = k.minor() ? minorProg : majorProg;
             return p[Math.floorMod(bar / hold, p.length)];
         }
+
+        /** Ленивые шестнадцатые: каждая вторая чуть позже, на столько её доли. */
+        double lazy() { return id.equals("funk") ? 0.16 : id.equals("disco") ? 0.05 : 0; }
 
         public int rounds(int which) { return lines[which].length; }
     }
@@ -52,7 +55,8 @@ public final class Licks {
     }
 
     /** С подтяжкой внутри доли: вторая восьмая чуть позже. */
-    private static double swing(double p, boolean on) {
+    private static double swing(double p, boolean on, double lazy) {
+        if (lazy > 0 && p == Math.rint(p) && Math.floorMod((long) p, 2L) == 1) return p + lazy;
         double beat = Math.floor(p / 4) * 4, in = p - beat;
         return !on ? p : in < 2 ? beat + in * 1.33 : beat + 2.66 + (in - 2) * 0.67;
     }
@@ -70,7 +74,7 @@ public final class Licks {
         for (String w : v[Math.floorMod(bar, v.length)].split(" ")) {
             String[] a = w.split(":");
             String how = a[1].replaceAll("[0-9]", "");
-            double len = Integer.parseInt(a[1].replaceAll("[a-z]", "")) * (how.indexOf('t') >= 0 ? 2 / 3.0 : 1), at = swing(p, m.swing), end = swing(p + len, m.swing);
+            double len = Integer.parseInt(a[1].replaceAll("[a-z]", "")) * (how.indexOf('t') >= 0 ? 2 / 3.0 : 1), at = swing(p, m.swing, m.lazy()), end = swing(p + len, m.swing, m.lazy());
             p += len;
             if (a[0].equals("r")) {
                 out.add(new Note(at, end - at, Hit.cut(7, m.ring), 0, false, false));
@@ -104,7 +108,7 @@ public final class Licks {
                 if (note - bend < lo) bend = 0;
                 int kind = how.indexOf('m') >= 0 ? Hit.MUTE : how.indexOf('q') >= 0 ? Hit.SQUEAL : how.indexOf('l') >= 0 ? Hit.LEGATO : Hit.NOTE;
                 int fx = m.fx | (how.indexOf('w') >= 0 ? WAH : 0);
-                out.add(new Note(at, end - at, Hit.with(Hit.of(kind, note - (int) bend, 0, voice, kind == Hit.MUTE ? 11 : i == 0 ? 14 : 12, Hit.AMP), inst, m.sound, fx), bend, how.indexOf('s') >= 0, how.indexOf('d') >= 0));
+                out.add(new Note(at, end - at, Hit.with(Hit.of(kind, note - (int) bend, 0, voice, how.indexOf('p') >= 0 ? 9 : kind == Hit.MUTE ? 11 : i == 0 ? 14 : 12, Hit.AMP), inst, m.sound, fx), bend, how.indexOf('s') >= 0, how.indexOf('d') >= 0));
                 if (i > 0) now |= 1 << voice;
             }
             for (int i = 1; i < VOICE; i++) if ((extra & ~now & 1 << i) != 0) out.add(new Note(at, 0, Hit.cut(i, false), 0, false, false));

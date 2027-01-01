@@ -34,6 +34,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(Gruppa.PULT_BE.get(), PultRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.GEAR_BE.get(), SpotRenderer::new);
+            e.registerBlockEntityRenderer(Gruppa.SPEAKER_BE.get(), SpeakerRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.STUDIO_BE.get(), StudioRenderer::new);
         });
         bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> e.registerLayerDefinition(Knees.LAYER, Knees::mesh));
@@ -70,6 +71,7 @@ public final class ClientSetup {
             Crowd.frame();
         });
         game.addListener((ClientTickEvent.Post e) -> {
+            Speakers.tick();
             Band.tick();
             Jam.tick();
             Crowd.tick();
@@ -96,6 +98,7 @@ public final class ClientSetup {
             Tape.clear();
             Lights.clear();
             Glow.clear();
+            Speakers.clear();
             Crowd.clear();
             Puffs.clear();
             Library.clear();

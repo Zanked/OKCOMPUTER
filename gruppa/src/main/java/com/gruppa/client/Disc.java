@@ -43,11 +43,15 @@ final class Disc extends AbstractTickableSoundInstance {
         this.file = file;
         this.from = from;
         desk = d;
-        var at = d.getBlockPos().getCenter();
-        x = at.x;
-        y = at.y + 0.5;
-        z = at.z;
+        move();
         volume = d.volume();
+    }
+
+    private void move() {
+        var at = Speakers.place(desk.getBlockPos().getCenter().add(0, 0.5, 0), 64.0);
+        x = at.x;
+        y = at.y;
+        z = at.z;
     }
 
     @Override
@@ -87,6 +91,7 @@ final class Disc extends AbstractTickableSoundInstance {
     @Override
     public void tick() {
         volume = desk.volume();
+        move();
         if (desk.isRemoved() || !desk.playing()) stop();
     }
 

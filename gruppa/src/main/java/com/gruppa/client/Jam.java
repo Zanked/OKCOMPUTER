@@ -5,6 +5,7 @@ import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.block.PultBlock;
 import com.gruppa.block.PultBlockEntity;
+import com.gruppa.block.SpeakerBlockEntity;
 import com.gruppa.entity.DrumKit;
 import com.gruppa.entity.Stand;
 import com.gruppa.item.InstrumentItem;
@@ -478,7 +479,7 @@ public final class Jam {
                 lastFx = fx;
             }
         } else if (!on) lastFx = -1;
-        if (!on && mc.screen == null && mc.hitResult instanceof BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity d) p.displayClientMessage(d instanceof PultBlockEntity a ? a.describe(PultBlock.part(a.getBlockState(), h.getBlockPos(), h)) : ((AmpBlockEntity) d).describe(AmpBlock.part(d.getBlockState(), h.getBlockPos(), h)), true);
+        if (!on && mc.screen == null && mc.hitResult instanceof BlockHitResult h && h.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK && mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity d) p.displayClientMessage(d instanceof PultBlockEntity a ? a.describe(PultBlock.part(a.getBlockState(), h.getBlockPos(), h)) : d instanceof SpeakerBlockEntity s ? s.describe() : ((AmpBlockEntity) d).describe(AmpBlock.part(d.getBlockState(), h.getBlockPos(), h)), true);
     }
 
     // ---------------------------------------------------------------- каждый кадр: подтяжка, рычаг, тремоло, дробь
@@ -567,7 +568,7 @@ public final class Jam {
     static int lick = -1;
     /** Настроение соло: [гитара и клавиши, бас]. К нему — свой звук, если его поменяли клавишами [ ]. */
     private static final int[] MOOD = new int[2];
-    private static final int[][] SOUND = new int[2][8];
+    private static final int[][] SOUND = new int[2][16];
     /** Звук баса, 0 — сам под песню и усилитель. */
     static int bassTone;
 
@@ -1310,9 +1311,9 @@ public final class Jam {
         if (mc.screen != null || mc.player == null) return;
         if (!on && !drums) {                                               // Shift + колесо крутит ручку, на которую смотришь
             if (!mc.player.isShiftKeyDown() || !(mc.hitResult instanceof BlockHitResult h) || h.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !(mc.level.getBlockEntity(h.getBlockPos()) instanceof DeskBlockEntity a)) return;
-            int part = a instanceof PultBlockEntity ? PultBlock.NEXT : AmpBlock.part(a.getBlockState(), h.getBlockPos(), h), dir = (int) Math.signum(e.getScrollDeltaY());
+            int part = a instanceof PultBlockEntity ? PultBlock.NEXT : a instanceof SpeakerBlockEntity ? AmpBlock.VOLUME : AmpBlock.part(a.getBlockState(), h.getBlockPos(), h), dir = (int) Math.signum(e.getScrollDeltaY());
             e.setCanceled(true);
-            if (part != AmpBlock.LAMP && dir != 0) PacketDistributor.sendToServer(new Net.Turn(h.getBlockPos(), part, -dir));
+            if (part != AmpBlock.LAMP && dir != 0) PacketDistributor.sendToServer(new Net.Turn(h.getBlockPos(), part, !(a instanceof PultBlockEntity) && part == AmpBlock.VOLUME ? dir : -dir));
             return;
         }
         e.setCanceled(true);

@@ -438,6 +438,35 @@ craft("led_panel", ["GGG", "RLR", "III"], 6, G="glass_pane", R="redstone", L="gl
 craft("light_console", ["RYB", "ILI", "S S"], R="red_dye", Y="yellow_dye", B="blue_dye", I="iron_ingot", L="redstone_lamp", S="stick")
 craft("studio", ["SNS", "RPR"], S="string", N="note_block", R="redstone", P=W)
 
+# ================================================================ версия 2.3: колонки
+from speaker_models import *
+
+SPEAKERS = [(k, c) for k, cs in (("speaker", ("cream", "graphite", "walnut")), ("subwoofer", ("cream", "graphite")), ("speaker_small", ("cherry", "mint", "walnut"))) for c in cs]
+for k, c in SPEAKERS:
+    n, R = f"{k}_{c}", 256
+    a = Atlas(R)
+    walls = (False, True) if k != "subwoofer" else (False,)
+    look = {(on, w): ok(speaker(a, k, c, on, w), n) for on in (False, True) for w in walls}
+    part = ok(moving(a, k, c), n)
+    tex("block/" + n, a)
+    for (on, w), m in look.items():
+        q = n + ("_wall" if w else "") + ("_on" if on else "")
+        obj(q, [(m, R)], 1, (.5, 0, .5))
+        s, dy = {"speaker": (.72, 0), "subwoofer": (.64, 0), "speaker_small": (.92, .6)}[k]
+        model("block", q, "block/" + n, {"gui": T((22, 215 - 180, 0), (0, dy, 0), s), "ground": T((0, 0, 0), (0, 3, 0), .35), "fixed": T((0, 0, 0), (0, 0, 0), .7), **HELD} if not w and not on else None, render_type="minecraft:solid")
+    obj("cone_" + n, [(part, R)])
+    model("item", "cone_" + n, "block/" + n)
+    js(A + f"blockstates/{n}.json", {"variants": {f"facing={f},lit={str(on).lower()},wall={str(w).lower()}": {"model": f"gruppa:block/{n}" + ("_wall" if w and w in walls else "") + ("_on" if on else ""), "y": y} for f, y in Y4 for on in (False, True) for w in (False, True)}})
+    js(A + f"models/item/{n}.json", {"parent": "gruppa:block/" + n})
+    js(D + f"loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:" + n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio"] + [f"gruppa:{k}_{c}" for k, c in SPEAKERS]})
+for c, wool in (("cream", "white_wool"), ("graphite", "black_wool"), ("walnut", "brown_wool")):
+    craft("speaker_" + c, ["PWP", "PNP", "PRP"], 2, P=W, W=wool, N="note_block", R="redstone")
+for c, wool in (("cream", "white_wool"), ("graphite", "black_wool")):
+    craft("subwoofer_" + c, ["PWP", "NIN", "PRP"], P=W, W=wool, N="note_block", I="iron_ingot", R="redstone")
+for c, dye in (("cherry", "red_dye"), ("mint", "lime_dye"), ("walnut", "brown_dye")):
+    craft("speaker_small_" + c, ["PD", "PN", "PR"], 2, P=W, D=dye, N="note_block", R="redstone")
+
 # ================================================================ версия 2.0: оркестр
 from orch_models import *
 
@@ -498,7 +527,7 @@ for on in (False, True):
 js(A + "blockstates/pult.json", {"variants": {f"facing={f},on={str(o).lower()}": {"model": "gruppa:block/pult" + ("_on" if o else ""), "y": y} for f, y in Y4 for o in (False, True)}})
 js(A + "models/item/pult.json", {"parent": "gruppa:block/pult_on"})
 js(D + "loot_table/blocks/pult.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:pult"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio", "gruppa:pult"]})
+js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio", "gruppa:pult"] + [f"gruppa:{k}_{c}" for k, c in SPEAKERS]})
 
 
 def invite():

@@ -147,13 +147,15 @@ public final class Net {
 
     /** Усилитель или пульт, до которого игрок дотягивается. */
     private static DeskBlockEntity desk(ServerPlayer p, BlockPos at, double more) {
-        return !p.isSpectator() && p.canInteractWithBlock(at, more) && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof DeskBlockEntity d ? d : null;
+        return !p.isSpectator() && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof DeskBlockEntity d && (p.canInteractWithBlock(at, more) || more > 1 && Stage.remote(p, at)) ? d : null;
     }
 
     private static void turn(ServerPlayer p, Turn m) {
         if (Math.abs(m.dir()) != 1) return;
         DeskBlockEntity d = desk(p, m.at(), 1);
-        if (d instanceof AmpBlockEntity a && m.part() >= AmpBlock.SONG && m.part() <= AmpBlock.VOLUME) a.use(m.part(), m.dir(), p);
+        if (d instanceof AmpBlockEntity a && m.part() == AmpBlock.VOLUME) a.loud(m.dir(), p);
+        else if (d instanceof AmpBlockEntity a && m.part() >= AmpBlock.SONG && m.part() < AmpBlock.VOLUME) a.use(m.part(), m.dir(), p);
+        else if (d instanceof com.gruppa.block.SpeakerBlockEntity s && m.part() == AmpBlock.VOLUME) s.loud(m.dir(), p);
         else if (d instanceof PultBlockEntity a && m.part() == PultBlock.NEXT) a.use(PultBlock.NEXT, m.dir(), p);
     }
 
@@ -190,7 +192,7 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("9");
+        PayloadRegistrar r = e.registrar("10");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });

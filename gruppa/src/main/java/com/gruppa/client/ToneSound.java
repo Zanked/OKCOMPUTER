@@ -1,7 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
-import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.mojang.blaze3d.audio.Channel;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -22,7 +22,8 @@ final class ToneSound extends AbstractTickableSoundInstance {
     private long end;
     final long born = Util.getMillis();
     private boolean wah;
-    private AmpBlockEntity amp;
+    private DeskBlockEntity amp;
+    private float pan;
     private float left = 1, fade, in = 1, rise;
     /** Струну отпустили, и она затихает сама. */
     private boolean ringing;
@@ -32,13 +33,28 @@ final class ToneSound extends AbstractTickableSoundInstance {
         super(SoundEvent.createVariableRangeEvent(Gruppa.id(sound)), SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         name = sound;
         this.at = at;
-        x = at.x;
-        y = at.y;
-        z = at.z;
+        move();
         base = this.volume = volume;
         basePitch = this.pitch = pitch;
         end = endMs;
     }
+
+    /** Встать туда, откуда звук слышно от всех колонок; колонок нет — там, где играют. */
+    private void move() {
+        Vec3 p = Speakers.place(at, pan);
+        x = p.x;
+        y = p.y;
+        z = p.z;
+    }
+
+    /** Левее (-1) или правее (1), если колонок хотя бы две. */
+    ToneSound pan(float p) {
+        pan = p;
+        move();
+        return this;
+    }
+
+    float pan() { return pan; }
 
     /** Звучит по кругу, пока не заглушат; steps — за сколько тактов набирает громкость (0 — сразу). */
     ToneSound endless(int steps) {
@@ -68,7 +84,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
 
     /** Повтор эха: то же самое, но тише. */
     ToneSound again(float quieter, int delay) {
-        ToneSound t = new ToneSound(name, at, base * quieter, basePitch, end == 0 ? 0 : end + delay).wah(wah);
+        ToneSound t = new ToneSound(name, at, base * quieter, basePitch, end == 0 ? 0 : end + delay).wah(wah).pan(pan);
         if (looping) t.endless(0);
         return t;
     }
@@ -84,7 +100,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
     @Override public boolean canStartSilent() { return true; }
 
     /** Цельное соло слушается ручки громкости, пока звучит. */
-    ToneSound from(AmpBlockEntity a) {
+    ToneSound from(DeskBlockEntity a) {
         amp = a;
         return this;
     }
@@ -107,6 +123,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
             else cut();
         }
         in = Math.min(1, in + rise);
+        move();
         left -= fade;
         if (left <= 0) {
             stop();

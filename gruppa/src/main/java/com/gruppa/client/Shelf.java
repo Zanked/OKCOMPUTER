@@ -36,21 +36,24 @@ final class Shelf extends Screen {
     private static int tab;
     private static String looked = "";
     private final DeskBlockEntity desk;
+    /** До чего дотянулись: усилитель, пульт или колонка, которая к ним подключена. */
+    private final DeskBlockEntity from;
     private final List<Item> all = new ArrayList<>(), shown = new ArrayList<>();
     private EditBox search;
     private int left, top, wide, high, listTop, rows, order, seen = -1, hot = -1, mine;
     private double scroll;
     private boolean drag;
 
-    private Shelf(DeskBlockEntity d) {
+    private Shelf(DeskBlockEntity d, DeskBlockEntity at) {
         super(Component.translatable("shelf.gruppa.title"));
         desk = d;
+        from = at;
         order = d.order();
     }
 
     static void open(DeskBlockEntity d) {
         Library.refresh();
-        Minecraft.getInstance().setScreen(new Shelf(d));
+        Minecraft.getInstance().setScreen(new Shelf(d instanceof com.gruppa.block.SpeakerBlockEntity s ? s.host() : d, d));
     }
 
     private static int count(DeskBlockEntity d) { return d.concert(); }
@@ -128,7 +131,7 @@ final class Shelf extends Screen {
 
     @Override
     public void tick() {
-        if (desk.isRemoved() || minecraft.player == null || minecraft.player.distanceToSqr(desk.getBlockPos().getCenter()) > 10 * 10) {
+        if (desk.isRemoved() || from.isRemoved() || minecraft.player == null || minecraft.player.distanceToSqr(from.getBlockPos().getCenter()) > 10 * 10) {
             onClose();
             return;
         }

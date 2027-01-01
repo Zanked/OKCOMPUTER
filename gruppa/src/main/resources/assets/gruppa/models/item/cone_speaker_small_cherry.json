@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/cone_speaker_small_cherry.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_small_cherry",
+  "particle": "gruppa:block/speaker_small_cherry"
+ }
+}

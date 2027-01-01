@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "#s#",
+    "# #"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:red_wool"
+    },
+    "s": {
+      "item": "minecraft:rose_bush"
+    }
+  },
+  "result": {
+    "id": "garderob:rose_bottom",
+    "count": 1
+  }
+}

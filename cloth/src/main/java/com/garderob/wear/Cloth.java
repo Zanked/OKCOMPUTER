@@ -15,14 +15,15 @@ public record Cloth(int set, int kind) {
     /** Комплекты; так же называются их модели в meshes. */
     public static final String[] SETS = {"sweater", "ginger", "tux", "green", "lilac", "pinstripe", "velvet", "retro",
             "sailor", "gakuran", "prep", "hoodie", "bomber", "denim", "biker", "aviator", "pajama", "gothic", "yukata", "kpanda", "kshark", "kfrog", "kcapy",
-            "basic", "noir", "stripes", "flannel", "cozy", "zipper", "forest", "peach"};
+            "basic", "noir", "stripes", "flannel", "cozy", "zipper", "forest", "peach",
+            "riot", "rose", "doll", "leo", "grunge", "thunder", "parade", "volt"};
     private static final String[] NAMES = {"head", "top", "bottom"};
     /** Рюкзаки: у них своя нумерация комплектов сразу после нарядов. Первые шесть — обычные, дальше зверята. */
     public static final String[] BAGS = {"lilac", "navy", "skull", "sand", "mint", "cherry", "kitty", "shadow", "bear", "panda", "bunny", "frog", "capy"};
     /** Ценовая группа каждого комплекта: 0 — свитер, 1 — звери и пижама, 2 — костюмы, 3 — форма, 4 — каждый день, 5 — кожа, 6 — повседневное. */
-    private static final int[] GROUP = {0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 1, 2, 2, 1, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6};
+    private static final int[] GROUP = {0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 1, 2, 2, 1, 1, 1, 1, 6, 6, 6, 6, 6, 6, 6, 6, 5, 2, 2, 5, 4, 4, 2, 4};
     /** Очки, наушники, маски: волосы под ними остаются видны. */
-    private static final java.util.Set<String> LIGHT = java.util.Set.of("denim", "biker", "pajama", "gothic", "yukata", "stripes", "zipper");
+    private static final java.util.Set<String> LIGHT = java.util.Set.of("denim", "biker", "pajama", "gothic", "yukata", "stripes", "zipper", "riot", "rose", "doll", "leo", "volt");
     /** Цены в центах: шапка или капюшон, верх, низ. И в изумрудах, когда мода на деньги нет. */
     private static final int[][] CENTS = {{999, 2499, 1999}, {1499, 2499, 1499}, {1999, 3999, 2499}, {1499, 2999, 2499}, {1499, 3499, 2499}, {1999, 5999, 2999}, {999, 1999, 2999}}, EMERALDS = {{1, 3, 2}, {2, 3, 2}, {2, 5, 3}, {2, 4, 3}, {2, 4, 3}, {2, 7, 4}, {1, 2, 3}};
     public static final List<Cloth> ALL;
@@ -51,6 +52,6 @@ public record Cloth(int set, int kind) {
     public static Cloth of(int index) { return index >= 0 && index < ALL.size() ? ALL.get(index) : null; }
     public static int index(ItemStack s) { return s.getItem() instanceof ClothItem c ? c.cloth.index() : -1; }
 
-    /** Наряд дня: свой на каждый игровой день. */
-    public static int today(long dayTime) { return (int) Math.floorMod(dayTime / 24000 * 3 + 1, SETS.length); }
+    /** Наряд дня: свой на каждый игровой день. Шаг не делит число комплектов, поэтому очередь доходит до каждого. */
+    public static int today(long dayTime) { return (int) Math.floorMod(dayTime / 24000 * 5 + 1, SETS.length); }
 }

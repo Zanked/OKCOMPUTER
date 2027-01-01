@@ -21,8 +21,8 @@ public final class Net {
         static final StreamCodec<RegistryFriendlyByteBuf, Act> CODEC = StreamCodec.of((b, v) -> {
             b.writeByte(v.what);
             b.writeBlockPos(v.pos);
-            b.writeByte(v.arg);
-        }, b -> new Act(b.readByte(), b.readBlockPos(), b.readByte()));
+            b.writeShort(v.arg);
+        }, b -> new Act(b.readByte(), b.readBlockPos(), b.readShort()));
         @Override public Type<Act> type() { return TYPE; }
     }
 
@@ -31,10 +31,10 @@ public final class Net {
         public static final Type<Wear> TYPE = new Type<>(Garderob.id("wear"));
         static final StreamCodec<RegistryFriendlyByteBuf, Wear> CODEC = StreamCodec.of((b, v) -> {
             b.writeVarInt(v.entity);
-            for (int i : v.worn) b.writeByte(i);
-            for (int i : v.trial) b.writeByte(i);
+            for (int i : v.worn) b.writeShort(i);                          // вещей больше, чем влезает в байт
+            for (int i : v.trial) b.writeShort(i);
             b.writeBoolean(v.hood);
-        }, b -> new Wear(b.readVarInt(), new int[]{b.readByte(), b.readByte(), b.readByte(), b.readByte()}, new int[]{b.readByte(), b.readByte(), b.readByte(), b.readByte()}, b.readBoolean()));
+        }, b -> new Wear(b.readVarInt(), new int[]{b.readShort(), b.readShort(), b.readShort(), b.readShort()}, new int[]{b.readShort(), b.readShort(), b.readShort(), b.readShort()}, b.readBoolean()));
         @Override public Type<Wear> type() { return TYPE; }
     }
 
@@ -46,7 +46,7 @@ public final class Net {
     }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("1");
+        var r = e.registrar("2");
         r.playToServer(Act.TYPE, Act.CODEC, (v, c) -> { if (c.player() instanceof ServerPlayer p) Wardrobe.act(p, v); });
         r.playToClient(Wear.TYPE, Wear.CODEC, (v, c) -> ClientHooks.wear(v));
         r.playToClient(Bag.TYPE, Bag.CODEC, (v, c) -> ClientHooks.bag(v.items()));

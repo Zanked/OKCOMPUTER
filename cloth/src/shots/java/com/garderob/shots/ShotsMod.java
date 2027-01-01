@@ -82,8 +82,8 @@ public class ShotsMod {
             p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 5.5, 180, 8);
             int own = 0;
             for (var r : lv.getServer().getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("garderob")) own++;
-            LOG.info("SHOTS recipes {} of 109, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
-            if (own != 109) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 133, cash {}, today {}", own, Money.cash(), Cloth.today(lv.getDayTime()));
+            if (own != 133) LOG.error("SHOTS FAILED recipes");
         });
         wait(4, () -> shot("shop"));
         // вешалка: издалека, рядом, каждое место
@@ -150,7 +150,7 @@ public class ShotsMod {
         server("creative", (lv, p) -> { p.setGameMode(GameType.CREATIVE); p.getInventory().clearContent(); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(Items.DIAMOND_HELMET)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(Items.DIAMOND_LEGGINGS)); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.FEET, new ItemStack(Items.DIAMOND_BOOTS)); });
         look(3, 1.62, 4, 3, 1.4, 0, s -> s.counter);
         wait(0.6, () -> shot("sleeve"));
-        for (int set = 0; set < 31; set++) {
+        for (int set = 0; set < Cloth.SETS.length; set++) {
             int k = set;
             server("wear " + set, (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(k, i).stack(); com.garderob.wear.Wardrobe.send(p); });
             wait(0.4, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
@@ -295,7 +295,7 @@ public class ShotsMod {
 
     /** Юбки и подолы на бегу, прокрутка вешалки. */
     private void skirts() {
-        for (int set : new int[]{8, 17, 18, 20}) {
+        for (int set : new int[]{8, 17, 18, 20, 32, 33, 35}) {
             server("run " + set, (lv, p) -> { Outfit o = p.getData(Garderob.OUTFIT); for (int i = 0; i < 3; i++) o.worn[i] = new Cloth(set, i).stack(); com.garderob.wear.Wardrobe.send(p); p.teleportTo(lv, s.o.getX() + 0.5, s.o.getY(), s.o.getZ() + 5, 180, 12); });
             wait(0.5, () -> { mc.options.setCameraType(CameraType.THIRD_PERSON_BACK); mc.options.keyUp.setDown(true); });
             wait(0.55, () -> shot("run_back" + set));
@@ -367,7 +367,7 @@ public class ShotsMod {
         wait(0.4, () -> { shot("bag_self"); click(); });
         wait(0.8, () -> { if (mc.screen != null || wear().worn()[3] >= 0) LOG.error("SHOTS FAILED bag did not come off"); shot("bag_off"); });
         server("count again", (lv, p) -> {
-            for (int i = 0; i < 36; i++) if (Cloth.index(p.getInventory().getItem(i)) == 93) {
+            for (int i = 0; i < 36; i++) if (Cloth.index(p.getInventory().getItem(i)) == Cloth.bag(0).index()) {
                 var in = p.getInventory().getItem(i).get(net.minecraft.core.component.DataComponents.CONTAINER);
                 if (in == null || in.nonEmptyStream().filter(t -> t.is(Items.APPLE)).count() != 2) LOG.error("SHOTS FAILED the bag came off empty");
             }

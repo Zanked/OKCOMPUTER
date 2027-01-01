@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "# #",
+    "#s#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:green_wool"
+    },
+    "s": {
+      "item": "minecraft:fern"
+    }
+  },
+  "result": {
+    "id": "garderob:grunge_top",
+    "count": 1
+  }
+}

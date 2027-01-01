@@ -5,3 +5,4 @@ runs/
 run-shots/
 run-net/
 run-net-*/
+__pycache__/

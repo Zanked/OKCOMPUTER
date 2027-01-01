@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "#s#",
+    "# #"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:white_wool"
+    },
+    "s": {
+      "item": "minecraft:pink_petals"
+    }
+  },
+  "result": {
+    "id": "garderob:doll_bottom",
+    "count": 1
+  }
+}

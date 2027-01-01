@@ -110,16 +110,25 @@ final class Beams {
             side.normalize();
             float k = l.power * l.seen, len = l.length[i];
             Vector3f to = new Vector3f(d).mul(len).add(from);
-            for (int q = 0; q < 2; q++) {
-                float wide = q == 0 ? 0.055F : 0.011F, a = k * (q == 0 ? 0.22F : 0.95F), end = a * (q == 0 ? 0.25F : 0.55F), m = q == 0 ? 0 : 0.55F;
-                for (int s = -1; s <= 1; s += 2) {                         // от середины к краю гаснет
-                    Glow.put(v, p, from.x, from.y, from.z, r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, a);
-                    Glow.put(v, p, to.x, to.y, to.z, r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, end);
-                    Glow.put(v, p, to.x + side.x * wide * s, to.y + side.y * wide * s, to.z + side.z * wide * s, r, g, b, q == 0 ? 0 : end * 0.5F);
-                    Glow.put(v, p, from.x + side.x * wide * s, from.y + side.y * wide * s, from.z + side.z * wide * s, r, g, b, q == 0 ? 0 : a * 0.5F);
-                }
+            // полосы стык в стык, а не друг на друге: в одной плоскости они бы рябили
+            float a = k * 0.95F, c = a * 0.55F, R = r + (1 - r) * 0.55F, G = g + (1 - g) * 0.55F, B = b + (1 - b) * 0.55F;
+            for (int s = -1; s <= 1; s += 2) {
+                Glow.put(v, p, from.x, from.y, from.z, R, G, B, a);
+                Glow.put(v, p, to.x, to.y, to.z, R, G, B, c);
+                edge(v, p, to, side, CORE * s, l, c * 0.62F);
+                edge(v, p, from, side, CORE * s, l, a * 0.62F);
+                edge(v, p, from, side, CORE * s, l, k * 0.24F);
+                edge(v, p, to, side, CORE * s, l, k * 0.08F);
+                edge(v, p, to, side, HALO * s, l, 0);
+                edge(v, p, from, side, HALO * s, l, 0);
             }
         }
+    }
+
+    private static final float CORE = 0.014F, HALO = 0.06F;
+
+    private static void edge(VertexConsumer v, PoseStack.Pose p, Vector3f at, Vector3f side, float w, Lights.Laser l, float a) {
+        Glow.put(v, p, at.x + side.x * w, at.y + side.y * w, at.z + side.z * w, l.r, l.g, l.b, a);
     }
 
     private Beams() {}

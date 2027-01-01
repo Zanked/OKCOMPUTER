@@ -22,35 +22,30 @@ import org.joml.Vector3f;
 
 /**
  * Весь свет сцены — лучи, лазеры, пятна, фонарики — рисуется одним проходом, когда мир уже готов. Так он ложится поверх воды и неба,
- * и шейдеры его не перекрашивают: они берут его как молнию — светится сам, тени не отбрасывает.
+ * и шейдеры его не перекрашивают: светится сам, тени не отбрасывает.
  */
 final class Glow {
-    /** Свет складывается с тем, что под ним, и ничего собой не загораживает. Чем рисовать — зависит от шейдеров: см. mode. */
+    /** Свет складывается с тем, что под ним, и ничего собой не загораживает. */
     private static final class Shine extends RenderStateShard {
-        private static final net.minecraft.resources.ResourceLocation WHITE = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
-        static final RenderType[] TYPE = {
-            RenderType.create("gruppa_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false, all().setShaderState(RENDERTYPE_LIGHTNING_SHADER).createCompositeState(false)),
-            RenderType.create("gruppa_shine_basic", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false, all().setShaderState(POSITION_COLOR_SHADER).createCompositeState(false)),
-            RenderType.create("gruppa_shine_eyes", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 18, false, false, all().setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new TextureStateShard(WHITE, false, false)).setTransparencyState(ADDITIVE_TRANSPARENCY).createCompositeState(false)),
-            RenderType.create("gruppa_shine_beam", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 18, false, false, all().setShaderState(RENDERTYPE_BEACON_BEAM_SHADER).setTextureState(new TextureStateShard(WHITE, false, false)).createCompositeState(false))};
+        /** Обычная игра: как молния, с туманом вдали. */
+        static final RenderType PLAIN = of("gruppa_shine", RENDERTYPE_LIGHTNING_SHADER);
+        /** С шейдерами: простая заливка. Молнию многие паки красят по-своему и слепят ею, а заливку не трогает никто. */
+        static final RenderType PACK = of("gruppa_shine_pack", POSITION_COLOR_SHADER);
 
-        private static RenderType.CompositeState.CompositeStateBuilder all() { return RenderType.CompositeState.builder().setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE); }
+        private static RenderType of(String name, ShaderStateShard shader) {
+            return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false,
+                RenderType.CompositeState.builder().setShaderState(shader).setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+        }
 
         private Shine() { super("", () -> {}, () -> {}); }
     }
 
-    /** 0 — как молния, 1 — простая заливка, 2 — как глаза паука, 3 — как луч маяка. */
-    static int mode;
+    /** Во сколько раз поднять свет: шейдеры приглушают его вместе со всем кадром. */
+    private static float gain = 1;
 
     /** Одна вершина света. */
     static void put(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float r, float g, float b, float a) {
-        a = Math.max(0, Math.min(1, a));
-        if (mode < 2) {
-            v.addVertex(p, x, y, z).setColor(r, g, b, a);
-            return;
-        }
-        if (mode == 2) v.addVertex(p, x, y, z).setColor(r * a, g * a, b * a, 1).setUv(0.5F, 0.5F).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, 0, 1, 0);
-        else v.addVertex(p, x, y, z).setColor(r, g, b, a).setUv(0.5F, 0.5F).setLight(0xF000F0).setNormal(p, 0, 1, 0);
+        v.addVertex(p, x, y, z).setColor(r, g, b, Math.max(0, Math.min(1, a * gain)));
     }
 
     private record Torch(Vector3f at, float power) {}
@@ -75,7 +70,10 @@ final class Glow {
             Minecraft mc = Minecraft.getInstance();
             Vec3 cam = e.getCamera().getPosition();
             MultiBufferSource.BufferSource all = mc.renderBuffers().bufferSource();
-            VertexConsumer v = all.getBuffer(Shine.TYPE[mode]);
+            boolean pack = pack();
+            RenderType type = pack ? Shine.PACK : Shine.PLAIN;
+            gain = pack ? 1.5F : 1;
+            VertexConsumer v = all.getBuffer(type);
             PoseStack pose = new PoseStack();
             for (GearBlockEntity g : GEAR) {
                 Vec3 at = g.getBlockPos().getCenter().subtract(cam);
@@ -92,7 +90,7 @@ final class Glow {
                 disc(v, pose.last(), 0.34F, 0.30F * t.power, 8);
                 pose.popPose();
             }
-            all.endBatch(Shine.TYPE[mode]);
+            all.endBatch(type);
         }
         clear();
     }
@@ -109,24 +107,38 @@ final class Glow {
 
     // ---------------------------------------------------------------- шейдеры
     private static boolean asked;
-    private static MethodHandle inShadow;
+    private static MethodHandle inShadow, inUse;
 
     /** Iris сейчас рисует карту теней: свету в ней делать нечего. Без Iris — всегда нет. */
     static boolean shadow() {
-        if (!asked) {
-            asked = true;
-            try {
-                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
-                Object it = api.getMethod("getInstance").invoke(null);
-                inShadow = MethodHandles.publicLookup().findVirtual(api, "isRenderingShadowPass", MethodType.methodType(boolean.class)).bindTo(it);
-            } catch (ReflectiveOperationException | LinkageError x) {
-                inShadow = null;
-            }
-        }
+        find();
+        return ask(inShadow);
+    }
+
+    /** Включён ли шейдер-пак. */
+    static boolean pack() {
+        find();
+        return ask(inUse);
+    }
+
+    private static void find() {
+        if (asked) return;
+        asked = true;
         try {
-            return inShadow != null && (boolean) inShadow.invoke();
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            Object it = api.getMethod("getInstance").invoke(null);
+            MethodType yes = MethodType.methodType(boolean.class);
+            inShadow = MethodHandles.publicLookup().findVirtual(api, "isRenderingShadowPass", yes).bindTo(it);
+            inUse = MethodHandles.publicLookup().findVirtual(api, "isShaderPackInUse", yes).bindTo(it);
+        } catch (ReflectiveOperationException | LinkageError x) {
+            // Iris не стоит
+        }
+    }
+
+    private static boolean ask(MethodHandle h) {
+        try {
+            return h != null && (boolean) h.invoke();
         } catch (Throwable x) {
-            inShadow = null;
             return false;
         }
     }

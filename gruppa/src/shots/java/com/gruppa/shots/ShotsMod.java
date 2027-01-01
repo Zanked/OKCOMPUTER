@@ -589,22 +589,11 @@ public class ShotsMod {
         }
         server("shade modes", (lv, p) -> { lv.setDayTime(18000); song(lv, p, "elevator", 3, 300); });
         view("s_wide", 0.5, 7.5, 180, -4, 6, 1.4);
-        for (int i = 0; i < 4; i++) {
-            int n = i;
-            step("mode", () -> set2("com.gruppa.client.Glow", "mode", n));
-            wait(5, () -> shot("s_mode" + n));
-        }
+        wait(4, () -> shot("s_song0"));
+        wait(5, () -> shot("s_song1"));
+        view("s_hall", 3.5, -3, 20, -6, 3, 1.4);
+        wait(4, () -> shot("s_hall"));
         step("iris", () -> check("Iris включён: " + iris(), iris()));
-    }
-
-    private static void set2(String cls, String name, Object v) {
-        try {
-            var f = Class.forName(cls).getDeclaredField(name);
-            f.setAccessible(true);
-            f.set(null, v);
-        } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static boolean iris() {

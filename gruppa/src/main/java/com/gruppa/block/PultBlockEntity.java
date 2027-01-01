@@ -1,6 +1,6 @@
 package com.gruppa.block;
 
-import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.music.Classics;
 import com.gruppa.music.Key;
 import com.gruppa.music.Piece;
@@ -15,7 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class PultBlockEntity extends DeskBlockEntity {
     public static final double RANGE = 22;
 
-    public PultBlockEntity(BlockPos p, BlockState s) { super(Gruppa.PULT_BE.get(), p, s); }
+    public PultBlockEntity(BlockPos p, BlockState s) { super(Orchestra.PULT_BE.get(), p, s); }
 
     @Override protected int count() { return Classics.ALL.size(); }
     @Override protected String id(int i) { return Classics.ALL.get(i); }
@@ -40,5 +40,5 @@ public class PultBlockEntity extends DeskBlockEntity {
     }
 
     /** Две палочки по пюпитру: внимание. */
-    @Override protected void begun() { level.playSound(null, worldPosition, Gruppa.BATON_TAP.get(), SoundSource.BLOCKS, 0.9F, 1); }
+    @Override protected void begun() { level.playSound(null, worldPosition, Orchestra.BATON_TAP.get(), SoundSource.BLOCKS, 0.9F, 1); }
 }

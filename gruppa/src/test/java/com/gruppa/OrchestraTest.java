@@ -19,11 +19,11 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 class OrchestraTest {
-    private static final Path ASSETS = Path.of("src/main/resources/assets/gruppa");
+    private static final Path ASSETS = Path.of("src/main/resources/assets/gruppa"), ADDON = Path.of("src/orkestr/resources/assets/gruppa");
 
     private static void heard(int inst, int hit) {
         for (int t = 0; t < 2; t++) for (Bank.Pick p : inst == Hit.KEYS ? Bank.keys(hit, true) : new Bank.Pick[]{Bank.orch(inst, hit, t)}) {
-            assertTrue(Files.exists(ASSETS.resolve("sounds/" + p.sound().replace('.', '/') + ".ogg")), Hit.KIND_NAMES[inst] + " " + Hit.value(hit) + " " + p.sound());
+            assertTrue(Files.exists(ADDON.resolve("sounds/" + p.sound().replace('.', '/') + ".ogg")), Hit.KIND_NAMES[inst] + " " + Hit.value(hit) + " " + p.sound());
             assertTrue(p.pitch() > 0.6 && p.pitch() < 2.01, p.sound() + " " + Hit.value(hit) + " " + p.pitch());
         }
     }
@@ -87,7 +87,7 @@ class OrchestraTest {
         assertThrows(IOException.class, () -> Piece.read(new byte[64]));
         byte[] half;
         try {
-            half = java.util.Arrays.copyOf(Files.readAllBytes(Path.of("src/main/resources/gruppa_pieces/king.mid")), 500);
+            half = java.util.Arrays.copyOf(Files.readAllBytes(Path.of("src/orkestr/resources/gruppa_pieces/king.mid")), 500);
         } catch (IOException e) {
             throw new AssertionError(e);
         }

@@ -1,151 +1,156 @@
-"""Колонки 2.3: большая, сабвуфер и полочная. Лицом к +z. Диффузор — отдельная деталь: под музыку он ходит вперёд."""
+"""Колонки: большая, сабвуфер и полочная. Лицом к +z. Корпус — одно тело со скошенными углами, кантом и утопленной доской; мелочи нарисованы.
+Диффузор — ещё и отдельная деталь: под музыку он ходит вперёд."""
 from stage_models import *
 
 # вид: ширина, высота, глубина корпуса; басовик (x, y, радиус)
 SPEAKER = {"speaker": (11.6, 16, 11), "subwoofer": (15.6, 16, 13), "speaker_small": (8.4, 12.4, 7.6)}
-WOOFER = {"speaker": (0, 5.9, 4.3), "subwoofer": (0, 7.9, 6.0), "speaker_small": (0, 4.75, 2.75)}
+WOOFER = {"speaker": (0, 5.9, 3.95), "subwoofer": (0, 8.0, 5.8), "speaker_small": (0, 4.95, 2.35)}
+SINK = .55                                                               # доска утоплена: её z = глубина / 2 - SINK
 #          корпус     перед       кант     диффузор  пуговка
 STYLE = {"cream": ("cream", "cloth", "brass", "ivory", "brass"), "graphite": ("graphite", "ebony", "steel", "graphite", "silver"), "walnut": ("walnut", "ivory", "brass", "graphite", "gold"),
          "cherry": ("cherry", "ivory", "gold", "graphite", "gold"), "mint": ("mint", "ivory", "gold", "graphite", "gold")}
 
 
-def shell_tex(mat):
-    """Обивка в крупинку, а у орехового корпуса — дерево."""
-    def f(side, w, h):
+def skin_(mat, trim, metal):
+    """Бока: обивка в крупинку или дерево. metal — на скошенных углах, у самых концов, нарисованы металлические накладки."""
+    def f(i, w, h, lift):
+        Y, X = np.mgrid[0:h, 0:w]                                        # строка 0 — у передней кромки
         if mat == "walnut":
-            return wood("walnut", w, h, {"up": 4.0, "down": 2.4}.get(side, 3.4), "x" if side in ("up", "down") else "y")
-        Y, X = np.mgrid[0:h, 0:w]
-        t = 3.4 + .8 * noise(71, 2, w, h, w) + .8 * noise(72, 8, w, h) + {"up": .7, "down": -.8}.get(side, 0)
-        if side not in ("up", "down"):
-            t = t + .9 * (Y == 0) - .8 * (Y == h - 1)
-        return tone(mat, t)
+            c = wood("walnut", w, h, 3.3 + .9 * lift, "x" if i % 4 == 0 else "y", i % 3)
+        else:
+            c = tone(mat, 3.3 + .8 * lift + .8 * noise(71, 2, w, h, w + i * 7) + .7 * noise(72, 8, w, h, i * 5))
+        if metal and i % 2 == 1 and h > 9:
+            k = (Y < 4) | (Y >= h - 4)
+            c[k] = tone(trim, 4.0 + .8 * lift + .8 * (Y % 4 == 0) - .9 * ((Y == 3) | (Y == h - 4)) + 0 * X)[k]
+        if metal and i in (2, 6) and h > 14 and w > 14:                  # утопленная ручка: тёмный карман под скобой
+            k = (abs(Y - h / 2 + .5) < 5) & (abs(X - w / 2 + .5) < 3.2)
+            c[k] = tone("rubber", 1.4 + .8 * (abs(X - w / 2 + .5) > 2.4) + 0 * Y)[k]
+        return c
     return f
 
 
-def face_z(kind):
-    return SPEAKER[kind][2] / 2
+def board_(kind, mat, trim, y0):
+    """Доска под динамиками: ткань ёлочкой или шпон, мягкие тени вокруг динамиков, винты."""
+    cx, cy, r = WOOFER[kind]
+    spots = [(cx, cy, r + .8)] + ([(0, 9.6, 1.6)] if kind == "speaker_small" else [])
+
+    def f(X, Y):
+        h, w = X.shape
+        i, j = np.mgrid[0:h, 0:w]
+        t = 3.3 + .5 * noise(75, 8, w, h)
+        if mat in ("cloth", "ebony"):
+            t = t + .75 * ((j + i // 2) % 4 < 2) - .55 * (i % 2)
+        else:
+            t = t + .5 * noise(76, 2, w, h)
+        for x, y, q in spots:
+            d = np.hypot(X - x, Y - y + .35) - q
+            t = t - 1.5 * (d < .55) - .7 * ((d >= .55) & (d < 1.1))
+        c = tone(mat, t)
+        if kind == "subwoofer":                                          # решётка-жалюзи внизу
+            for yy in (.95,):
+                k = (abs(Y - y0 - yy - .25) < .5) & (abs(X) < 4.4)
+                c[k] = RAMP["rubber"][0]
+        for sx in (-1, 1) if kind != "speaker_small" else ():             # винты по углам доски
+            for yy in (Y.min() + 1.45, Y.max() - 1.45):
+                k = (abs(X - sx * (X.max() - 1.45)) < .3) & (abs(Y - yy) < .3)
+                c[k] = RAMP[trim][5]
+        return c
+    return f
 
 
-def driver(m, x, y, z, r, rim, n=14):
-    """Корзина и резиновый подвес динамика: кольцо с впадиной, в ней живёт диффузор."""
+def rear_(mat, h0):
+    """Сзади: пластина с клеммами."""
+    def f(X, Y):
+        h, w = X.shape
+        c = tone(mat, 2.7 + .8 * noise(71, 2, w, h) + .5 * noise(72, 8, w, h)) if mat != "walnut" else wood("walnut", w, h, 2.6)
+        k = (abs(X) < 2.2) & (abs(Y - h0) < 1.8)
+        c[k] = tone("rubber", 2.2 + .8 * (Y > h0 + 1.2))[k]
+        for s, q in ((-1, "cherry"), (1, "steel")):
+            d = np.hypot(X - s * .95, Y - h0)
+            c[d < .75] = RAMP[q][3]
+            c[d < .36] = RAMP[q][5]
+        return c
+    return f
+
+
+def woofer(m, x, y, z, r, rim, mat, cap, n=12):
+    """Динамик одним телом: кольцо, резиновый подвес, воронка и пуговка."""
     with m.at(x, y, z, rx=90):
-        m.lathe([(r + .95, -.35, rim), (r + .95, .3, rim), (r + .55, .5, rim), (r + .3, .5, "rubber"), (r + .05, .75, "rubber"), (r - .35, .55, "rubber"), (r - .6, .1, "rubber")], n,
-                {"down": flat("rubber", 1), "up": flat("rubber", 1)}, "basket")
+        m.lathe([(r + .85, -.15, rim), (r + .7, .62, rim), (r + .25, .72, "rubber"), (r - .5, .5, paper(mat)), (r * .36, .06, cap), (r * .22, .5, cap)], n, {"down": flat("rubber", 1), "up": flat(cap, 5.2)}, "woofer")
 
 
-def cone(m, r, mat, cap, n=14):
-    """Диффузор с пуговкой: y — вперёд, 0 — на уровне передней стенки."""
-    def paper(i, w, h):
+def paper(mat):
+    def f(i, w, h):
         Y, X = np.mgrid[0:h, 0:w]
-        return tone(mat, 3.6 - 1.5 * (Y + .5) / h * (1 if mat != "graphite" else -.5) + .25 * (i % 2) - .5 * (Y % 3 == 1))
-    c = r * .36
-    m.lathe([(r - .45, -.1, mat), (r - .45, .42, paper), (c, -.0 + .12, cap), (c * .9, .55, cap), (c * .5, .85, cap)], n, {"down": flat(mat, 1), "up": flat(cap, 5)}, "cone")
+        return tone(mat, (4.0 if mat == "graphite" else 4.3) - 1.7 * (1 - (Y + .5) / h) * (1 if mat != "graphite" else -.35) + .3 * (i % 2) - .45 * (Y % 3 == 1))
+    return f
 
 
 def horn(m, x, y, z, w, h, mat, rim):
-    """Рупор пищалки: прямоугольный раструб, внутри темно."""
+    """Рупор пищалки: широкий раструб с кантом, в глубине темно."""
     with m.at(x, y, z, rx=90):
-        k = w / h
-        m.m = m.m @ np.diag([k, 1, 1, 1])
+        m.m = m.m @ np.diag([w / h, 1, 1, 1])
         s = h / 2 * math.sqrt(2)
-        m.lathe([(s + .75, -.3, rim), (s + .75, .75, rim), (s + .2, .95, mat), (s * .66, .3, mat), (s * .42, .06, mat)], 4, {"down": flat(mat, 1), "up": flat("rubber", .8)}, "horn", .5)
+        m.lathe([(s + .5, -.15, rim), (s + .35, .85, rim), (s - .05, .9, mat), (s * .45, .12, mat)], 4, {"down": flat(mat, 1), "up": flat("rubber", .6)}, "horn", .5)
 
 
-def note_badge(m, x, y, z, mat):
-    """Латунная табличка с ноткой."""
-    ART = ["..##", "..##", "..#.", "..#.", "###.", "##.."]
-
-    def f(side, w, h):
-        c = paint(mat, w, h, 4.4, edge=False)
-        return c
-    m.box((x - 1.1, y - .55, z), (x + 1.1, y + .55, z + .22), f, "badge")
+def dot(m, x, y, z, r, mat, on):
+    """Огонёк."""
+    with m.at(x, y, z, rx=90):
+        m.lathe([(r * 1.2, -.05, (lambda i, w, h: tone(mat, np.full((h, w), 4.6 if on else 1.3)))), (r * .8, .4, mat)], 5, {"down": flat(mat, 1), "up": lit(mat, on)}, "lamp" + ("_lit" if on else ""))
 
 
 def cabinet(m, kind, style, feet=True):
-    """Корпус: рама вокруг утопленной лицевой доски, собрана из брусков без щелей и пересечений."""
     W, H, D = SPEAKER[kind]
     body, front, trim, _, _ = STYLE[style]
-    t = shell_tex(body)
-    w, z0, z1 = W / 2, -D / 2, D / 2
-    b = .8 if kind != "speaker_small" else .7                            # толщина рамы
-    y0 = .7 if feet else 0
-    y1 = H if kind != "speaker_small" else H - .4
-    m.box((-w, y0, z0), (w, y1, z1 - .8), t, "case")
-    m.box((-w, y0, z1 - .8), (w, y0 + b, z1 + .25), t, "frame")
-    m.box((-w, y1 - b, z1 - .8), (w, y1, z1 + .25), t, "frame")
-    for s in (-1, 1):
-        m.box((min(s * w, s * (w - b)), y0 + b, z1 - .8), (max(s * w, s * (w - b)), y1 - b, z1 + .25), t, "frame")
-
-    def board(side, W_, H_):
-        Y, X = np.mgrid[0:H_, 0:W_]
-        q = 3.2 + .6 * noise(75, 8, W_, H_) - 1.2 * (Y == 0) - .5 * (X == 0)
-        if front == "cloth":
-            q = q + .8 * ((X + Y) % 2) - .4
-        return tone(front, q)
-    m.box((-w + b, y0 + b, z1 - .85), (w - b, y1 - b, z1 - .25), board, "board")
-    if feet:
+    w, z0, z1 = W / 2, -D / 2, D / 2 + .25
+    y0, y1 = .8 if feet else 0, H if kind != "speaker_small" else H - .4
+    c = 1.3 if kind != "speaker_small" else 1.0
+    out = [(w - c, y0), (w, y0 + c), (w, y1 - c), (w - c, y1), (c - w, y1), (-w, y1 - c), (-w, y0 + c), (c - w, y0)]
+    out = np.array(out[-1:] + out[:-1], float)                           # сторона 0 — низ, 1, 3, 5, 7 — скосы, 2 и 6 — бока
+    metal = kind != "speaker_small"
+    b = D / 2 - SINK
+    m.tiers(out, [(.45, z0, body), (0, z0 + .45, skin_(body, trim, metal)), (0, z1 - .35, body), (.3, z1, body), (.62, z1, trim), (.95, z1 - .05, trim), (1.0, b, body)], board_(kind, front, trim, y0), rear_(body, 4.4), "cabinet")
+    if feet:                                                             # полозья
         for s in (-1, 1):
-            for z in (z0 + 1.3, z1 - 1.5):
-                m.box((s * (w - 1.3) - .7, 0, z - .7), (s * (w - 1.3) + .7, .7, z + .7), "rubber", "foot")
-    return w, y0, y1, z0, z1, b
-
-
-def corners(m, w, y0, y1, z0, z1, trim, s0=1.5):
-    for s in (-1, 1):
-        for y in (y0 - .12, y1 - s0 + .12):
-            for z in (z0 - .12, z1 + .37 - s0):
-                m.box((min(s * (w - s0 + .12), s * (w + .12)), y, z), (max(s * (w - s0 + .12), s * (w + .12)), y + s0, z + s0), trim, "corner")
+            m.box((s * (w - 2.0) - .8, 0, z0 + .9), (s * (w - 2.0) + .8, .8, D / 2 - .9), "rubber" if body != "walnut" else "rosewood", "foot")
+    return w, y0, y1, z0, b
 
 
 def speaker(a, kind, style, on, wall=False, hung=False):
     """Колонка. wall — висит на стене (она за спиной, z=-8): корпус придвинут к ней на кронштейне."""
     m = Mesh(a)
     W, H, D = SPEAKER[kind]
-    body, front, trim, paper, cap = STYLE[style]
+    body, front, trim, mat, cap = STYLE[style]
     dz, dy = (-8 + 1.1 + D / 2, 1.6 if kind == "speaker_small" else 0) if wall else (0, 0)
     with m.at(0, dy, dz):
-        w, y0, y1, z0, z1, b = cabinet(m, kind, style, not wall and not hung)
-        f = z1 - .25
+        w, y0, y1, z0, f = cabinet(m, kind, style, not wall and not hung)
         x, y, r = WOOFER[kind]
-        y += 0 if not wall else -.35
-        driver(m, x, y, f, r, trim)
-        with m.at(x, y, f, rx=90):
-            cone(m, r, paper, cap)
+        y -= .35 if wall else 0
+        woofer(m, x, y, f, r, trim, mat, cap)
+        if kind != "speaker_small":                                      # скобы ручек
+            for s in (-1, 1):
+                m.box((min(s * (w - .1), s * (w + .55)), (y0 + y1) / 2 - .4, -2.3), (max(s * (w - .1), s * (w + .55)), (y0 + y1) / 2 + .4, 2.3), trim, "grip")
         if kind == "speaker":
-            corners(m, w, y0, y1, z0, z1, trim)
-            horn(m, 0, 13.0 + (0 if not wall else -.3), f, 6.6, 2.5, body if style != "cream" else "walnut", trim)
-            lamp(m, 4.0, 15.15 - 4.2, f, .26, "mint", on, rx=90)
-            for s in (-1, 1):                                            # ручки по бокам
-                m.box((min(s * w, s * (w + .25)), 8.2, -1.9), (max(s * w, s * (w + .25)), 10.6, 1.9), "rubber", "cup")
-                m.box((min(s * (w + .25), s * (w + .7)), 9.1, -1.5), (max(s * (w + .25), s * (w + .7)), 9.8, 1.5), trim, "grip")
+            horn(m, 0, 13.0 - (.3 if wall else 0), f, 6.4, 2.5, body if style != "cream" else "walnut", trim)
+            dot(m, 4.1, 10.9, f, .32, "mint", on)
         elif kind == "subwoofer":
-            corners(m, w, y0, y1, z0, z1, trim, 1.9)
-            for s in (-1, 1):                                            # фазоинверторы
-                for yy in (2.65, 13.2):
-                    with m.at(s * 5.95, yy, f, rx=90):
-                        m.lathe([(1.0, -.2, trim), (1.0, .5, trim), (.72, .5, "rubber"), (.6, .05, "rubber")], 8, {"down": flat("rubber", 1), "up": flat("rubber", .4)}, "port")
-                m.box((min(s * w, s * (w + .22)), 6.6, -2.2), (max(s * w, s * (w + .22)), 9.6, 2.2), "rubber", "cup")
-                m.box((min(s * (w + .22), s * (w + .6)), 7.7, -1.8), (max(s * (w + .22), s * (w + .6)), 8.5, 1.8), trim, "grip")
-            lamp(m, 0, .7 + b / 2, z1 + .2, .22, "mint", on, rx=90)
+            dot(m, 5.9, y0 + 1.6, f, .32, "mint", on)
         else:
-            with m.at(0, 9.55 + (0 if not wall else -.35), f, rx=90):    # шёлковый купол
-                m.lathe([(1.75, -.3, trim), (1.75, .25, trim), (1.35, .4, "rubber"), (1.0, .3, cap), (.85, .75, cap), (.45, 1.0, cap)], 12, {"down": flat("rubber", 1), "up": flat(cap, 5.4)}, "dome")
-            lamp(m, 2.75, 1.95 - (0 if not wall else .5), f, .22, "mint", on, rx=90)
-        # сзади: клеммы
-        m.box((-1.6, 3, z0 - .2), (1.6, 5.4, z0), "rubber", "terminal")
-        for s, c in ((-1, "cherry"), (1, "graphite")):
-            m.box((s * .7 - .3, 3.9, z0 - .55), (s * .7 + .3, 4.5, z0 - .2), c, "plug")
+            with m.at(0, 9.6 - (.35 if wall else 0), f, rx=90):         # шёлковый купол
+                m.lathe([(1.55, -.15, trim), (1.42, .5, trim), (1.0, .42, cap), (.55, .95, cap)], 9, {"down": flat("rubber", 1), "up": flat(cap, 5.4)}, "dome")
+            dot(m, 2.6, 1.95 + (.35 if not wall and not hung else -.1), f, .26, "mint", on)
     if wall:
-        back = -8 + 1.1
         yy = dy + H / 2 + 1.5
         m.box((-2.2, yy - 2.2, -8), (2.2, yy + 2.2, -7.5), "graphite", "plate")
-        m.box((-.9, yy - .9, -7.5), (.9, yy + .9, back), "graphite", "arm")
+        m.box((-.9, yy - .9, -7.5), (.9, yy + .9, -8 + 1.1), "graphite", "arm")
     return m
 
 
 def moving(a, kind, style):
-    """Ходячая часть: та же воронка, что и в корпусе, начало — в центре динамика на лицевой доске, z — вперёд."""
+    """Ходячая часть: та же воронка, начало — в центре динамика на доске, z — вперёд."""
     m = Mesh(a)
+    r, mat, cap = WOOFER[kind][2], STYLE[style][3], STYLE[style][4]
     with m.at(0, 0, 0, rx=90):
-        cone(m, WOOFER[kind][2], STYLE[style][3], STYLE[style][4])
+        m.lathe([(r - .42, .42, paper(mat)), (r * .36, .04, cap), (r * .22, .5, cap)], 12, {"down": flat(mat, 1), "up": flat(cap, 5.2)}, "cone")
     return m

@@ -4,6 +4,11 @@ import math, zlib
 import numpy as np
 
 PX = 2
+FAR = [False]                                                 # рисуем упрощённую копию для дальних
+
+
+def far():
+    return FAR[0]
 
 
 def hx(s):
@@ -88,6 +93,10 @@ class Atlas:
             return s.cache[key]
         c = np.asarray(c, float)
         h, w = c.shape[:2]
+        if key is None:                                       # одинаковые картинки кладём один раз
+            key = (w, h, zlib.crc32(c.tobytes()), zlib.adler32(c.tobytes()))
+            if key in s.cache:
+                return s.cache[key]
         if c.shape[2] == 3:
             c = np.dstack([c, np.full((h, w), 255.)])
         p = np.pad(c, ((1, 1), (1, 1), (0, 0)), mode="edge")
@@ -212,10 +221,44 @@ class Mesh:
                 r = Mesh.rect(s.a.add(paint(side, ln, 1, 2.2 + 0.6 * lift, edge=False, grain=.3), (side, "bb", ln, round(lift * 2))))
                 s.quad([(*a, z0 + bb), (*bi[i], z0), (*bi[j], z0), (*b, z0 + bb)], r)
 
+    def tiers(s, out, steps, front, back, name="tiers"):
+        """Плита со ступенями одним телом: steps — [(отступ от контура, z, материал полосы до следующей ступени)] сзади вперёд. Скрытых крышек внутри нет."""
+        s.solid(name)
+        out = np.asarray(out, float)
+        n = len(out)
+        R = [inset(out, d) for d, _, _ in steps]
+        lo, hi = out.min(0), out.max(0)
+        w, h = int(math.ceil((hi[0] - lo[0]) * PX)), int(math.ceil((hi[1] - lo[1]) * PX))
+        X, Y = np.meshgrid(lo[0] + (np.arange(w) + .5) / PX, hi[1] - (np.arange(h) + .5) / PX)
+        for p, z, f, turn in ((R[-1], steps[-1][1], front, 1), (R[0], steps[0][1], back, -1)):
+            r = s.a.add(f(X, Y))
+            for t in triangles(p):
+                q = p[list(t)][::turn]
+                s.quad([(x, y, z) for x, y in q], [(r[0] + min(r[2], max(0, (v[0] - lo[0]) * PX)), r[1] + min(r[3], max(0, (hi[1] - v[1]) * PX))) for v in q])
+        for k in range(len(steps) - 1):
+            a, b, z0, z1, paint_ = R[k], R[k + 1], steps[k][1], steps[k + 1][1], steps[k][2]
+            flatness = abs(steps[k + 1][0] - steps[k][0]) / (abs(z1 - z0) + abs(steps[k + 1][0] - steps[k][0]) + 1e-9)
+            for i in range(n):
+                j = (i + 1) % n
+                e = out[j] - out[i]
+                L = np.linalg.norm(e)
+                lift = 0.9 * -e[0] / L - 0.5 * e[1] / L
+                ln, th = max(1, int(round(L * PX))), max(1, int(round(math.hypot(z1 - z0, steps[k + 1][0] - steps[k][0]) * PX)))
+                if callable(paint_):                          # свой рисунок полосы: (номер стороны, ширина, высота, свет)
+                    rs = s.a.add(paint_(i, ln, th, lift), (paint_, i, ln, th))
+                    s.quad([(*b[i], z1), (*a[i], z0), (*a[j], z0), (*b[j], z1)], Mesh.rect(rs))
+                    continue
+                mt, base = paint_ if isinstance(paint_, tuple) else (paint_, 3.0 + 1.5 * flatness)
+                t = base + (.7 + .2 * flatness) * lift
+                rs = s.a.add(paint(mt, ln, th, t, edge=False, grain=.3 if flatness else .5, seed=i % 5), (mt, "ti", ln, th, round(t * 2)))
+                s.quad([(*b[i], z1), (*a[i], z0), (*a[j], z0), (*b[j], z1)], Mesh.rect(rs))
+
     def lathe(s, prof, n, tex, name="lathe", turn=0.0):
         """Тело вращения вокруг y. prof — [(радиус, высота, материал-или-картинка полосы до следующей точки)] снизу вверх по наружной стороне;
         первая и последняя точки закрываются крышками (tex: 'down', 'up' — функция(X, Y в единицах) -> цвет)."""
         s.solid(name)
+        if far():
+            n = max(min(n, 5), int(n * .62 + .5))
         ang = [2 * math.pi * (i + turn) / n for i in range(n)]
         ring = lambda r, y: [(r * math.sin(t), y, r * math.cos(t)) for t in ang]
         for (r0, y0, m), (r1, y1, _) in zip(prof, prof[1:]):
@@ -248,6 +291,7 @@ class Mesh:
 
     def tube(s, a, b, r, mat="steel", n=4, name="tube"):
         """Трубка от точки к точке."""
+        n = 3 if far() else n
         a, b = np.asarray(a, float), np.asarray(b, float)
         d = b - a
         L = np.linalg.norm(d)
@@ -268,6 +312,11 @@ class Mesh:
         for t in fan(list(range(n))):
             s.quad([b + off[i] for i in t], c[:len(t)])
             s.quad([a + off[i] for i in t][::-1], c[:len(t)])
+
+    def foot(s, p, r, h, mat):
+        """Пятка-пирамидка на полу: p — примерно где, низ всегда на нуле."""
+        with s.at(p[0], 0, p[2]):
+            s.lathe([(r * 1.1, 0, mat), (r * .55, h, mat)], 3, {"down": lambda X, Y: paint(mat, X.shape[1], X.shape[0], 2, edge=False), "up": lambda X, Y: paint(mat, X.shape[1], X.shape[0], 4.4, edge=False)}, "foot")
 
     # --------------------------------------------------------------- проверка и запись
     def check(s):

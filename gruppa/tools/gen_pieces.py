@@ -8,7 +8,7 @@ import os, sys
 import mido
 
 SRC = os.environ.get("GRUPPA_MIDI", "/home/claude/snd4/midi") + "/"
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/gruppa_pieces/")
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/orkestr/resources/gruppa_pieces/")
 VL, VA, VC, CB, PIZZ, HARP, TIMP, CHOIR, TRP, TRB, TUBA, HORN, OB, FAG, CL, FL, PIANO = 40, 41, 42, 43, 45, 46, 47, 52, 56, 57, 58, 60, 68, 70, 71, 73, 0
 PERC = -1
 BD, SN, CYM, TRI, TAM = 36, 38, 49, 81, 54

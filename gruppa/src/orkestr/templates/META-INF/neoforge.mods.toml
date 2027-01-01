@@ -1,0 +1,26 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="gruppa_orkestr"
+version="${mod_version}"
+displayName="\u0413\u0440\u0443\u043f\u043f\u0430: \u041e\u0440\u043a\u0435\u0441\u0442\u0440 (The Band: Orchestra)"
+credits="Upright piano samples and orchestra: VSCO 2 Community Edition and VCSL by Versilian Studios, CC0; upright piano: Upright Piano KW by the FreePats project, CC0. Opera voices: VocalSet by Julia Wilkins, Prem Seetharaman, Alison Wahl and Bryan Pardo (2018), CC BY 4.0, cut into single notes and resynthesised. Scores: Mutopia Project, public domain, except Canon in D typeset by Michael Fischer v. Mollard and Night on Bald Mountain typeset by Robert Clausecker, both CC BY 4.0, converted to MIDI and shortened."
+description='''
+Add-on for The Band: a whole symphony orchestra. Strings, winds, brass, a grand piano, a harp, timpani and opera singers, and a conductor's stand with nineteen classical pieces. Needs The Band of the same version.
+'''
+
+[[dependencies.gruppa_orkestr]]
+    modId="gruppa"
+    type="required"
+    versionRange="[${mod_version}]"
+    ordering="AFTER"
+    side="BOTH"
+
+[[dependencies.gruppa_orkestr]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

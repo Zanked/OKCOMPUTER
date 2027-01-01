@@ -17,7 +17,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Колонка нарисована блоком; здесь только то, что движется: диффузор, пока звучит музыка, и хомут на ферме. */
 final class SpeakerRenderer implements BlockEntityRenderer<SpeakerBlockEntity> {
     /** Середина басовика: высота, насколько вперёд от середины блока лицевая доска; то же на стене. Как в speaker_models.py. */
-    private static final float[][] FLOOR = {{5.9F, 5.25F}, {7.9F, 6.25F}, {4.75F, 3.55F}}, WALL = {{5.55F, 3.85F}, {7.9F, 6.25F}, {6.0F, 0.45F}};
+    private static final float[][] FLOOR = {{5.9F, 4.95F}, {8.0F, 5.95F}, {4.95F, 3.25F}}, WALL = {{5.55F, 3.55F}, {8.0F, 5.95F}, {6.2F, 0.15F}};
 
     SpeakerRenderer(BlockEntityRendererProvider.Context c) {}
 

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/far_held_trumpet.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/trumpet",
+  "particle": "gruppa:item/trumpet"
+ }
+}

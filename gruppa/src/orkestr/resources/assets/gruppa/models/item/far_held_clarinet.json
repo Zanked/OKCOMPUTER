@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/far_held_clarinet.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/clarinet",
+  "particle": "gruppa:item/clarinet"
+ }
+}

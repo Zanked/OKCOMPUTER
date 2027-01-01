@@ -10,9 +10,9 @@ final class PlayState {
     private static final float[][][] DRUM_AT = new float[2][Hit.DRUM_KINDS][], POINT = new float[2][Hit.DRUM_KINDS][];
 
     static {
-        float[][] small = {{Hit.SNARE, -4.6F, 11.4F, -2.0F}, {Hit.GHOST, -4.6F, 11.4F, -2.0F}, {Hit.STICK, -2.0F, 19F, -1.0F}, {Hit.HAT, -7.2F, 14.9F, -3.2F}, {Hit.OPEN, -7.2F, 15.3F, -3.2F}, {Hit.HALF, -7.2F, 15.2F, -3.2F}, {Hit.PEDAL, -7.2F, 16.5F, -3.2F},
+        float[][] small = {{Hit.SNARE, -4.6F, 11.4F, -2.0F}, {Hit.GHOST, -4.6F, 11.4F, -2.0F}, {Hit.STICK, -2.0F, 19F, -1.0F}, {Hit.HAT, -7.6F, 14.9F, -3.0F}, {Hit.OPEN, -7.6F, 15.3F, -3.0F}, {Hit.HALF, -7.6F, 15.2F, -3.0F}, {Hit.PEDAL, -7.6F, 16.5F, -3.0F},
             {Hit.TOM1, -4.0F, 18.6F, -7.6F}, {Hit.TOM2, 4.0F, 18.4F, -7.4F}, {Hit.TOM3, 7.4F, 10.9F, -2.2F}, {Hit.CRASH, -5.4F, 23.0F, -8.4F}, {Hit.RIDE, 7.0F, 20.4F, -7.6F}, {Hit.BELL, 7.6F, 21.6F, -9.2F}},
-            big = {{Hit.HAT, -8.8F, 14.9F, -1.8F}, {Hit.OPEN, -8.8F, 15.3F, -1.8F}, {Hit.HALF, -8.8F, 15.2F, -1.8F}, {Hit.PEDAL, -8.8F, 16.5F, -1.8F}, {Hit.TOM1, -6.2F, 18.4F, -7.6F}, {Hit.TOM2, 0, 18.4F, -7.6F}, {Hit.TOM4, 6.2F, 18.8F, -7.4F}, {Hit.TOM3, 8.6F, 10.8F, -1.2F},
+            big = {{Hit.HAT, -8.8F, 14.9F, -1.8F}, {Hit.OPEN, -8.8F, 15.3F, -1.8F}, {Hit.HALF, -8.8F, 15.2F, -1.8F}, {Hit.PEDAL, -8.8F, 16.5F, -1.8F}, {Hit.TOM1, -6.5F, 18.4F, -7.6F}, {Hit.TOM2, 0, 18.4F, -7.6F}, {Hit.TOM4, 6.8F, 18.8F, -7.4F}, {Hit.TOM3, 8.6F, 10.8F, -1.2F},
                 {Hit.CRASH, -7.4F, 24.4F, -9.4F}, {Hit.CRASH2, 5.6F, 25.0F, -10.0F}, {Hit.SPLASH, -0.4F, 24.9F, -12.4F}, {Hit.RIDE, 9.6F, 20.6F, -6.0F}, {Hit.BELL, 11.0F, 22.2F, -7.6F}, {Hit.CHINA, 12.6F, 23.6F, -6.6F}};
         for (float[] k : small) for (int t = 0; t < 2; t++) put(t, k);
         for (float[] k : big) put(1, k);

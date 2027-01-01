@@ -5,12 +5,31 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from models import *
 from PIL import Image
 
-RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources")
-A = RES + "/assets/gruppa/"
-D = RES + "/data/gruppa/"
-for d in ("models", "blockstates", "textures/item", "textures/block"):
-    shutil.rmtree(A + d, ignore_errors=True)
-shutil.rmtree(RES + "/data", ignore_errors=True)
+HOME = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+
+
+def into(where):
+    """Куда пишем дальше: в сам мод (main) или в аддон (orkestr)."""
+    global RES, A, D
+    RES = f"{HOME}/src/{where}/resources"
+    A, D = RES + "/assets/gruppa/", RES + "/data/gruppa/"
+
+
+for where in ("orkestr", "main"):
+    into(where)
+    for d in ("models", "blockstates", "textures/item", "textures/block"):
+        shutil.rmtree(A + d, ignore_errors=True)
+    shutil.rmtree(RES + "/data", ignore_errors=True)
+
+
+def lod(name, make, tx, size, **k):
+    """Упрощённая копия детали для дальних: тот же атлас, мелочи выброшены."""
+    FAR[0] = True
+    m = make()
+    FAR[0] = False
+    assert not m.check(), name
+    obj("far_" + name, [(m, size)], **k)
+    model("item", "far_" + name, tx)
 
 
 def js(path, o):
@@ -83,7 +102,7 @@ for n, f, c in STRINGED:
         "firstperson_righthand": T((-10, 20, 25), (-1.5, 1.5, 0), .75), "firstperson_lefthand": T((-10, 20, 25), (-1.5, 1.5, 0), .75), "head": T((0, 0, 0), (0, 12, 0), 1)})
 
 # ---------------------------------------------------------------- установка
-HUNG = (("hat", KIT["hat"], 0, 0), ("crash", (-7.0, 23.0, -10.8), 14, 8), ("ride", (8.8, 20.6, -10.2), 14, -10), ("beater", (0, 4.75, -4.4), -8, 0))
+HUNG = (("hat", KIT["hat"], 0, 0), ("crash", (-7.0, 23.0, -10.8), 14, 8), ("ride", (8.8, 20.6, -10.2), 14, -10), ("beater", (0, 4.75, -5.95), -8, 0))
 b = Atlas(128)
 PARTS = {}
 for w, *_ in HUNG:
@@ -91,11 +110,13 @@ for w, *_ in HUNG:
     assert not PARTS[w].check(), w
     obj("kit_" + w, [(PARTS[w], 128)])
     model("item", "kit_" + w, "item/kit_parts")
+    lod("kit_" + w, lambda: kit_part(b, w), "item/kit_parts", 128)
 for w in ("china", "splash"):
     q = kit_part(b, w)
     assert not q.check(), w
     obj("kit_" + w, [(q, 128)])
     model("item", "kit_" + w, "item/kit_parts")
+    lod("kit_" + w, lambda: kit_part(b, w), "item/kit_parts", 128)
 tex("item/kit_parts", b)
 for c in ("cherry", "mint", "honey"):
     a = Atlas(256)
@@ -104,6 +125,7 @@ for c in ("cherry", "mint", "honey"):
     obj("kit_" + c, [(m, 256)])
     tex("item/kit_" + c, a)
     model("item", "kit_" + c, "item/kit_" + c)
+    lod("kit_" + c, lambda: kit_base(a, c), "item/kit_" + c, 256)
     # предмет: установка целиком, уже с тарелками
     full = Mesh(a)
     parts2 = []
@@ -126,6 +148,7 @@ for c in ("graphite", "cherry", "sky"):
     assert not m.check(), c
     obj("kit_big_" + c, [(m, 512)])
     model("item", "kit_big_" + c, "item/kit_big_" + c)
+    lod("kit_big_" + c, lambda: big_base(a, c), "item/kit_big_" + c, 512)
     full = Mesh(a)
     for w, (rx, rz) in BIG_HANG.items():
         x, y, z = BIG[w]
@@ -470,6 +493,7 @@ for c, dye in (("cherry", "red_dye"), ("mint", "lime_dye"), ("walnut", "brown_dy
 # ================================================================ версия 2.0: оркестр
 from orch_models import *
 
+into("orkestr")
 HAND = {  # имя: (модель, масштаб в руках, середина для предмета, масштаб предмета, наклон в окне)
     "violin": (lambda a: fiddle(a, "amber", "mahogany"), .5, 6.5, .56, (0, 0, -45)),
     "cello": (lambda a: fiddle(a, "mahogany", "walnut", 2.0, 4.5, False), .62, 3, .50, (0, -18, -45)),
@@ -487,9 +511,13 @@ for n, (f, held, mid, size, tilt) in HAND.items():
         obj("held_trombone", [(body, R)])
         obj("held_slide", [(slide, R)])
         model("item", "held_slide", "item/" + n)
+        lod("held_trombone", lambda: trombone(a, "body"), "item/" + n, R)
+        lod("held_slide", lambda: trombone(a, "slide"), "item/" + n, R)
     else:
         m = ok(f(a), n)
         obj("held_" + n, [(m, R)])
+        if n not in ("opera_rose", "baton"):
+            lod("held_" + n, lambda: f(a), "item/" + n, R)
     model("item", "held_" + n, "item/" + n)
     k = size
     obj(n, [(m, R)], k, (.5, .5 - mid * k / 16, .5 - Z0.get(n, 0) * k / 16))
@@ -502,9 +530,16 @@ for n, f, s in (("bow", bow, .62), ("mallet", mallet, .7)):
     tex("item/" + n, a)
     model("item", "held_" + n, "item/" + n)
 a = Atlas(128)
-m = Mesh(a)
-orch_chair(m)
-obj("chair", [(ok(m, "chair"), 128)])
+
+
+def chair():
+    m = Mesh(a)
+    orch_chair(m)
+    return m
+
+
+obj("chair", [(ok(chair(), "chair"), 128)])
+lod("chair", chair, "item/chair", 128)
 tex("item/chair", a)
 model("item", "chair", "item/chair")
 
@@ -512,6 +547,7 @@ for n, f, size, dy, z in (("grand_piano", grand, .44, -4.5, 0), ("upright_piano"
     a = Atlas(256)
     m = ok(f(a), n)
     obj("big_" + n, [(m, 256)])
+    lod("big_" + n, lambda: f(a), "item/" + n, 256)
     obj(n, [(m, 256)], 1, (.5, 0, .5 - z / 16))
     tex("item/" + n, a)
     model("item", "big_" + n, "item/" + n)
@@ -527,7 +563,7 @@ for on in (False, True):
 js(A + "blockstates/pult.json", {"variants": {f"facing={f},on={str(o).lower()}": {"model": "gruppa:block/pult" + ("_on" if o else ""), "y": y} for f, y in Y4 for o in (False, True)}})
 js(A + "models/item/pult.json", {"parent": "gruppa:block/pult_on"})
 js(D + "loot_table/blocks/pult.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:pult"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
-js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio", "gruppa:pult"] + [f"gruppa:{k}_{c}" for k, c in SPEAKERS]})
+js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:pult"]})
 
 
 def invite():

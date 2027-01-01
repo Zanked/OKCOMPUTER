@@ -34,7 +34,7 @@ final class DrumKitRenderer extends EntityRenderer<DrumKit> {
         Baked.draw((big ? BIG : BASE)[e.color()], pose, buf, light);
         long hat = Math.max(e.struck[Hit.HAT], e.struck[Hit.PEDAL]), loose = Math.max(e.struck[Hit.OPEN], e.struck[Hit.HALF]);
         float open = hat >= loose ? 1 : Mth.clamp((now - loose) / 900F, 0, 1);
-        part("kit_hat", big ? -10.8F : -9.0F, 13.2F + 0.35F + 0.7F * (1 - open), big ? -2.6F : -4.2F, 0, 0, swing(now, Math.max(e.struck[Hit.HAT], loose), 0.05F, 160), pose, buf, light);
+        part("kit_hat", big ? -10.8F : -9.5F, 13.2F + 0.35F + 0.7F * (1 - open), big ? -2.6F : -3.9F, 0, 0, swing(now, Math.max(e.struck[Hit.HAT], loose), 0.05F, 160), pose, buf, light);
         long ride = Math.max(e.struck[Hit.RIDE], e.struck[Hit.BELL]);
         if (big) {
             part("kit_crash", -9.4F, 24.35F, -13.0F, 14, 9, swing(now, e.struck[Hit.CRASH], 0.30F, 900), pose, buf, light);
@@ -47,7 +47,7 @@ final class DrumKitRenderer extends EntityRenderer<DrumKit> {
         } else {
             part("kit_crash", -7.0F, 23.35F, -10.8F, 14, 8, swing(now, e.struck[Hit.CRASH], 0.30F, 900), pose, buf, light);
             part("kit_ride", 8.8F, 20.95F, -10.2F, 14, -10, swing(now, ride, 0.12F, 600), pose, buf, light);
-            part("kit_beater", 0, 5.1F, -4.4F, 22 - kick(now, e.struck[Hit.KICK]) * 34, 0, 0, pose, buf, light);
+            part("kit_beater", 0, 5.1F, -5.95F, 22 - kick(now, e.struck[Hit.KICK]) * 34, 0, 0, pose, buf, light);
         }
         DrumHints.letters(e, 180 - yaw, pose, buf);
         pose.popPose();

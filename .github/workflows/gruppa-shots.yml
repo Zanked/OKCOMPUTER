@@ -67,8 +67,9 @@ jobs:
           done
       - name: Print the jar
         run: |
-          f=$(ls build/libs/gruppa-*.jar | head -1)
-          echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1)"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+          for f in build/libs/gruppa-*.jar; do
+            echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1)"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+          done
       - name: Verdict
         run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
 
@@ -93,6 +94,44 @@ jobs:
           for i in $(seq 1 100); do sleep 5; grep -qE "Done \(|BUILD FAILED|crash report" server.log && break; done
           grep -nE "Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED" server.log | cut -c1-300 | head -40 || true
           grep -q "Done (" server.log
+
+  # основной мод без аддона с оркестром
+  solo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: gruppa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          touch quick; mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Psolo runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|Exception|Caused by|\tat com.gruppa|/ERROR\]|issing (model|texture)" shots.log | cut -c1-400 | head -400 || true
+          tail -15 shots.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=solo_$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
 
   shaders:
     runs-on: ubuntu-latest

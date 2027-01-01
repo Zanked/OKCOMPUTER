@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/far_kit_big_sky.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/kit_big_sky",
+  "particle": "gruppa:item/kit_big_sky"
+ }
+}

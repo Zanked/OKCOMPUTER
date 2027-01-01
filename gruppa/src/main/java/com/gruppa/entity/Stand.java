@@ -1,6 +1,6 @@
 package com.gruppa.entity;
 
-import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.music.Hit;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
@@ -21,7 +21,7 @@ public class Stand extends Furniture {
     public Stand(EntityType<?> t, Level l) { super(t, l); }
 
     public int kind() {
-        for (int i = 0; i < NAMES.length; i++) if (getType() == Gruppa.STANDS.get(i).get()) return i;
+        for (int i = 0; i < NAMES.length; i++) if (getType() == Orchestra.STANDS.get(i).get()) return i;
         return 0;
     }
 
@@ -31,5 +31,5 @@ public class Stand extends Furniture {
     @Override protected double seat() { return (SHIFT[kind()] + SEAT[kind()]) / 16; }
     /** Пианист сидит к залу правым боком: крышка рояля открыта туда же. */
     @Override public float hall() { return piano() ? getYRot() + 90 : getYRot(); }
-    @Override protected Item getDropItem() { return Gruppa.STAND_ITEMS.get(kind()).get(); }
+    @Override protected Item getDropItem() { return Orchestra.STAND_ITEMS.get(kind()).get(); }
 }

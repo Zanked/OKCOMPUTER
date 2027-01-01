@@ -1,6 +1,7 @@
 package com.gruppa.shots;
 
 import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.block.AmpBlock;
 import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.block.RackBlockEntity;
@@ -537,7 +538,10 @@ public class ShotsMod {
     /** Быстрая отрисовка деталей против обычной: те же вершины, а пропущено только то, что смотрит от глаз. */
     private void same() {
         step("same vertices", () -> {
-            List<String> parts = still("com.gruppa.client.Baked", "PARTS");
+            @SuppressWarnings("unchecked") List<String> parts = (List<String>) still2("com.gruppa.client.Baked", "parts");
+            List<String> none = new java.util.ArrayList<>();
+            for (String n : parts) if (mc.getModelManager().getModel(net.minecraft.client.resources.model.ModelResourceLocation.standalone(Gruppa.id("item/" + n))) == mc.getModelManager().getMissingModel()) none.add(n);
+            check("все модели деталей на месте: " + parts.size() + ", нет " + none, none.isEmpty());
             var rnd = new java.util.Random(5);
             int all = 0, sent = 0, wrong = 0, lost = 0, told = 0;
             long slow = 0, fast = 0;
@@ -707,8 +711,8 @@ public class ShotsMod {
         });
         wait(5, () -> check("усилитель звучит через колонки: ударов " + drums, drums > 15 && mc.level.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.LIT)));
         server("louder", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(club(8, 0, 2)); float v = a.volume(); speaker(lv, 0, 0, -5).loud(-1, p); check("громкость с колонки: " + v + " -> " + a.volume(), a.volume() < v); lv.destroyBlock(club(8, 0, 2), false); });
-        // пульт без оркестра: классику играют сами колонки
-        server("pult stands", (lv, p) -> place(lv, p, Gruppa.PULT_ITEM.get(), club(8, 0, 2), 180));
+        if (Orchestra.here) {                                              // пульт без оркестра: классику играют сами колонки
+        server("pult stands", (lv, p) -> place(lv, p, Orchestra.PULT_ITEM.get(), club(8, 0, 2), 180));
         wait(0.5, () -> {});
         server("pult", (lv, p) -> {
             orch = 0;
@@ -718,6 +722,7 @@ public class ShotsMod {
             check("пульт играет без оркестра", d.playing());
         });
         wait(9, () -> check("классика из колонок: оркестр " + orch + ", рояль " + pianos, orch + pianos > 20));
+        }
         server("clean", (lv, p) -> {
             lv.destroyBlock(club(8, 0, 2), false);
             clubbers(lv).forEach(net.minecraft.world.entity.Entity::discard);
@@ -762,7 +767,7 @@ public class ShotsMod {
     /** Полка с музыкой: много файлов, поиск, любимое, игра по порядку; и подсказки на самом крупном интерфейсе. */
     private void shelf() {
         step("files", () -> {
-            try (var in = Gruppa.class.getResourceAsStream("/gruppa_pieces/rag.mid")) {
+            try (var in = com.gruppa.music.Classics.home.getResourceAsStream("/gruppa_pieces/rag.mid")) {
                 byte[] b = in.readAllBytes();
                 String[] who = {"Ветер", "Дождь", "Полночь", "Трамвай", "Лампа", "Осень", "Кофе", "Берег", "Ёлка", "Очень длинное название песни, которое никуда не влезает целиком"};
                 for (int i = 0; i < 120; i++) {
@@ -1073,7 +1078,7 @@ public class ShotsMod {
 
     private java.nio.file.Path waltz() {
         java.nio.file.Path mid = mc.gameDirectory.toPath().resolve("drop/Мой вальс.mid");
-        try (var in = Gruppa.class.getResourceAsStream("/gruppa_pieces/rag.mid")) {
+        try (var in = com.gruppa.music.Classics.home.getResourceAsStream("/gruppa_pieces/rag.mid")) {
             java.nio.file.Files.createDirectories(mid.getParent());
             java.nio.file.Files.write(mid, in.readAllBytes());
         } catch (java.io.IOException e) {
@@ -1163,18 +1168,18 @@ public class ShotsMod {
             for (int x = -12; x <= 12; x++) for (int z = -15; z <= 14; z++) lv.setBlock(o.offset(HALL + x, -1, z), (z < 1 ? Blocks.SPRUCE_PLANKS : Blocks.STONE_BRICKS).defaultBlockState(), 2);
             for (int x = -12; x <= 12; x++) for (int y = 0; y <= 6; y++) lv.setBlock(o.offset(HALL + x, y, -16), (x + 12) % 4 < 2 ? Blocks.RED_WOOL.defaultBlockState() : Blocks.RED_TERRACOTTA.defaultBlockState(), 2);
             pult = o.offset(HALL, 0, -2);
-            place(lv, p, Gruppa.PULT_ITEM.get(), pult, 180);
+            place(lv, p, Orchestra.PULT_ITEM.get(), pult, 180);
             check("пульт стоит страницами к дирижёру", lv.getBlockState(pult).getBlock() instanceof com.gruppa.block.PultBlock && lv.getBlockState(pult).getValue(AmpBlock.FACING) == Direction.SOUTH);
-            place(lv, p, Gruppa.STAND_ITEMS.get(0).get(), o.offset(HALL - 9, 0, -3), -90);
-            place(lv, p, Gruppa.STAND_ITEMS.get(2).get(), o.offset(HALL - 7, 0, -8), 180);
-            place(lv, p, Gruppa.STAND_ITEMS.get(3).get(), o.offset(HALL - 3, 0, -12), 180);
-            place(lv, p, Gruppa.STAND_ITEMS.get(4).get(), o.offset(HALL + 3, 0, -12), 180);
-            place(lv, p, Gruppa.STAND_ITEMS.get(1).get(), o.offset(HALL + 9, 0, -6), 90);
+            place(lv, p, Orchestra.STAND_ITEMS.get(0).get(), o.offset(HALL - 9, 0, -3), -90);
+            place(lv, p, Orchestra.STAND_ITEMS.get(2).get(), o.offset(HALL - 7, 0, -8), 180);
+            place(lv, p, Orchestra.STAND_ITEMS.get(3).get(), o.offset(HALL - 3, 0, -12), 180);
+            place(lv, p, Orchestra.STAND_ITEMS.get(4).get(), o.offset(HALL + 3, 0, -12), 180);
+            place(lv, p, Orchestra.STAND_ITEMS.get(1).get(), o.offset(HALL + 9, 0, -6), 90);
             check("пять больших инструментов встали", lv.getEntitiesOfClass(com.gruppa.entity.Stand.class, new AABB(pult).inflate(20)).size() == 5);
             double[][] at = {{-2.8, -4.4}, {2.8, -4.4}, {6.4, -5.6}, {-1.7, -6.6}, {0, -6.9}, {1.7, -6.6}, {3.4, -6.4}, {5.2, -7.8}, {-1.2, -8.8}, {-3.2, -8.6}, {1.0, -8.8}, {3.1, -8.8}};
-            for (int i = 0; i < at.length; i++) musician(lv, at[i][0], at[i][1], to(at[i][0], at[i][1], 0, -1), Gruppa.ORCHESTRA.get(i).get());
-            for (double[] v : new double[][]{{-4.5, -3.8}, {-3.7, -5.9}, {-5.4, -5.3}}) musician(lv, v[0], v[1], to(v[0], v[1], 0, -1), Gruppa.ORCHESTRA.get(0).get());
-            musician(lv, 4.5, -4.0, to(4.5, -4.0, 0, -1), Gruppa.ORCHESTRA.get(1).get());
+            for (int i = 0; i < at.length; i++) musician(lv, at[i][0], at[i][1], to(at[i][0], at[i][1], 0, -1), Orchestra.ORCHESTRA.get(i).get());
+            for (double[] v : new double[][]{{-4.5, -3.8}, {-3.7, -5.9}, {-5.4, -5.3}}) musician(lv, v[0], v[1], to(v[0], v[1], 0, -1), Orchestra.ORCHESTRA.get(0).get());
+            musician(lv, 4.5, -4.0, to(4.5, -4.0, 0, -1), Orchestra.ORCHESTRA.get(1).get());
             musician(lv, -9, -1, 0, null);
             musician(lv, -7, -5.6, 0, null);
             musician(lv, -3, -14.2, 0, null);
@@ -1183,12 +1188,12 @@ public class ShotsMod {
             Person lady = musician(lv, -2.3, -1.2, -12, null), sir = musician(lv, 2.3, -1.2, 12, null);
             for (Person q : new Person[]{lady, sir}) {
                 for (int i = 0; i < 20 && (q.look() >= 30 || q.lady() != (q == lady)); i++) q.arrive(Person.ORCHESTRA, q.getYRot());
-                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Gruppa.ROSE.get()));
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Orchestra.ROSE.get()));
                 p.interactOn(q, InteractionHand.MAIN_HAND);
                 check("с розой вышли на сцену: " + q.lookName(), q.playing() == Hit.OPERA && q.lookName().startsWith("star"));
             }
             p.getInventory().clearContent();
-            musician(lv, 1.5, 0.2, 180, Gruppa.BATON.get());
+            musician(lv, 1.5, 0.2, 180, Orchestra.BATON.get());
             for (int i = 0; i < 12; i++) {
                 Person f = new Person(Gruppa.PERSON.get(), lv);
                 f.moveTo(o.getX() + HALL - 6 + i * 1.1, o.getY(), o.getZ() + 7 + i % 3, 180, 0);
@@ -1252,8 +1257,8 @@ public class ShotsMod {
             check("листается и назад: " + a.choiceId(), a.choiceId().equals("king"));
             rewind(lv, 40000);
         });
-        for (int i = 0; i < 12; i++) mine(Gruppa.ORCHESTRA.get(i).get(), Hit.VIOLIN + i, i == 0);
-        mine(Gruppa.ROSE.get(), Hit.OPERA, false);
+        for (int i = 0; i < 12; i++) mine(Orchestra.ORCHESTRA.get(i).get(), Hit.VIOLIN + i, i == 0);
+        mine(Orchestra.ROSE.get(), Hit.OPERA, false);
         server("still on", (lv, p) -> { if (!lv.getBlockState(pult).getValue(AmpBlock.ON)) pult(lv, p, com.gruppa.block.PultBlock.PLAY); p.getInventory().clearContent(); });
         wait(4, () -> {});
         server("stop", (lv, p) -> pult(lv, p, com.gruppa.block.PultBlock.PLAY));
@@ -1263,7 +1268,7 @@ public class ShotsMod {
         until("bravo", () -> mc.level.getEntitiesOfClass(Person.class, new AABB(pult).inflate(20), f -> f.mood() == Person.BRAVO).size() >= 6, 25, () -> LOG.info("SHOTS ok: кричат «браво»"));
         wait(0.8, () -> shot("o19_bravo"));
         // дирижёр — я
-        hold(Gruppa.BATON.get());
+        hold(Orchestra.BATON.get());
         server("to the pult", (lv, p) -> p.teleportTo(lv, o.getX() + HALL + 1.6, o.getY(), o.getZ() + 0.4, 168, 12));
         wait(1, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         wait(0.6, () -> { mc.options.hideGui = false; click(0); });
@@ -1349,7 +1354,11 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
+                if (!Orchestra.here) alone();
                 same();
+                sets();
+                speakers();
+                if (Orchestra.here) items();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
@@ -1367,6 +1376,7 @@ public class ShotsMod {
         songs();
         lights();
         same();
+        sets();
         rig22();
         shelf();
         speakers();
@@ -1746,6 +1756,13 @@ public class ShotsMod {
         wait(1, () -> shot("tab"));
         step("scroll", () -> invoke(((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen).getMenu(), "scrollTo", 0.5F));
         wait(0.6, () -> shot("tab2"));
+        step("orchestra tab", () -> {
+            for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (t.getDisplayName().getString().equals(Component.translatable("itemGroup.gruppa_orkestr").getString())) {
+                check("у оркестра своя вкладка: " + t.getDisplayItems().size(), t.getDisplayItems().size() == 21);
+                invoke(mc.screen, "selectTab", t);
+            }
+        });
+        wait(1, () -> shot("tab_orchestra"));
         step("close", () -> { mc.setScreen(null); mc.options.hideGui = true; });
         server("kinds", (lv, p) -> {
             p.getAbilities().flying = false;
@@ -1760,6 +1777,30 @@ public class ShotsMod {
             place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), o.offset(-5, 0, 26), 0);
         });
         view("kinds", 0.5, 22, 0, 12, 1.5);
+    }
+
+    /** Мод без аддона: ни одного оркестрового предмета, а рокеры и зрители на месте; приглашённый в оркестр гость не роняет игру. */
+    private void alone() {
+        server("alone", (lv, p) -> {
+            for (String n : new String[]{"violin", "pult", "grand_piano", "orchestra_pass"}) check("без аддона нет gruppa:" + n, !BuiltInRegistries.ITEM.containsKey(Gruppa.id(n)));
+            Person g = new Person(Gruppa.PERSON.get(), lv);
+            g.moveTo(o.getX() + 3, o.getY(), o.getZ() + 3, 180, 0);
+            g.arrive(Person.ORCHESTRA, 180);
+            lv.addFreshEntity(g);
+        });
+        wait(2, () -> shot("alone"));
+        server("gone", (lv, p) -> {
+            for (Person g : lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(20))) if (g.formal()) g.hurt(lv.damageSources().playerAttack(p), 1);
+        });
+        step("tab", () -> {
+            mc.options.hideGui = false;
+            mc.setScreen(new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(), true));
+            int n = 0;
+            for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (BuiltInRegistries.CREATIVE_MODE_TAB.getKey(t).getNamespace().equals("gruppa")) { invoke(mc.screen, "selectTab", t); n++; }
+            check("вкладка одна: " + n, n == 1);
+        });
+        wait(1, () -> shot("alone_tab"));
+        step("close", () -> { mc.setScreen(null); mc.options.hideGui = true; });
     }
 
     /** Сколько стоят десятки людей и полный концерт. */
@@ -1789,11 +1830,45 @@ public class ShotsMod {
         int[] n = new int[2];
         for (int i = 0; i < 12; i++) {
             int k = i % 2;
-            step("way", () -> { flag("com.gruppa.client.Baked", "old", k == 0); });
+            step("way", () -> reach(k == 0 ? 1e6F : 16));
             wait(0.3, () -> { cpuSum = 0; frames = 0; measure = true; });
             wait(1.5, () -> { measure = false; sum[k] += cpuSum; n[k] += frames; });
         }
-        step("compare", () -> { flag("com.gruppa.client.Baked", "old", false); LOG.info("SHOTS bench {}: было {} мс на кадр, стало {} мс", what, String.format("%.2f", sum[0] / 1e6 / Math.max(1, n[0])), String.format("%.2f", sum[1] / 1e6 / Math.max(1, n[1]))); });
+        step("compare", () -> { reach(16); LOG.info("SHOTS bench {}: без дальних копий {} мс на кадр, с ними {} мс", what, String.format("%.2f", sum[0] / 1e6 / Math.max(1, n[0])), String.format("%.2f", sum[1] / 1e6 / Math.max(1, n[1]))); });
+    }
+
+    private void reach(float r) {
+        try {
+            var f = Class.forName("com.gruppa.client.Baked").getDeclaredField("reach");
+            f.setAccessible(true);
+            f.setFloat(null, r);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Малая и большая установки рядом, с четырёх сторон: барабаны не должны заходить друг в друга. */
+    private void sets() {
+        server("sets", (lv, p) -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            for (int x = -6; x <= 6; x++) for (int z = -5; z <= 6; z++) lv.setBlock(o.offset(x, -1, 46 + z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            place(lv, p, Gruppa.KITS.get(0).get(), o.offset(-2, 0, 46), 0);
+            place(lv, p, Gruppa.KITS.get(3).get(), o.offset(3, 0, 46), 0);
+            p.teleportTo(lv, o.getX() + 0.5, o.getY() + 1, o.getZ() + 50, 180, 20);
+        });
+        step("no hud", () -> mc.options.hideGui = true);
+        view("set_small", -1.5, 43.4, 0, 28, 1.5, 1.2);
+        view("set_small_back", -1.5, 48.9, 180, 34, 1, 1.4);
+        view("set_small_side", -4.4, 46.2, 270, 14, 1, 0.3);
+        view("set_big_back", 3.5, 49.2, 180, 34, 1, 1.5);
+        // та же установка вблизи и упрощённая издалека, через подзорную трубу
+        for (int k = 0; k < 2; k++) {
+            int f = k;
+            step("way", () -> reach(f == 0 ? 1e6F : 1));
+            view("set_far" + k, 0.9, 52.5, 180, 14, 1, 1.6);
+        }
+        step("way back", () -> reach(16));
     }
 
     private void flag(String cls, String name, boolean v) {

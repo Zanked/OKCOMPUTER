@@ -159,6 +159,7 @@ final class Puffs {
     private static final class Haze extends TextureSheetParticle {
         private static final float[] LIGHT = new float[4];
         private final float big, turn;
+        private final double floor;
 
         Haze(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet s) {
             super(l, x, y, z);
@@ -175,6 +176,7 @@ final class Puffs {
             alpha = 0;
             roll = oRoll = random.nextFloat() * 6.28F;
             turn = (random.nextFloat() - 0.5F) * 0.014F;
+            floor = Math.floor(y + 0.01);
         }
 
         @Override
@@ -196,6 +198,24 @@ final class Puffs {
         }
 
         private int lit;
+
+        /** Вплотную к глазам клуб тает, а у самого пола сходит на нет: ни квадратов во весь экран, ни резких срезов. */
+        @Override
+        public void render(com.mojang.blaze3d.vertex.VertexConsumer v, net.minecraft.client.Camera c, float pt) {
+            Vec3 eye = c.getPosition();
+            float px = (float) (Mth.lerp(pt, xo, x) - eye.x), py = (float) (Mth.lerp(pt, yo, y) - eye.y), pz = (float) (Mth.lerp(pt, zo, z) - eye.z), size = getQuadSize(pt);
+            float away = Mth.sqrt(px * px + py * py + pz * pz), a = alpha * Mth.clamp((away - 0.9F) / 2.4F, 0, 1), ground = (float) (floor - eye.y);
+            if (a < 0.004F) return;
+            org.joml.Quaternionf q = new org.joml.Quaternionf(c.rotation()).rotateZ(Mth.lerp(pt, oRoll, roll));
+            org.joml.Vector3f right = q.transform(new org.joml.Vector3f(size, 0, 0)), up = q.transform(new org.joml.Vector3f(0, size, 0));
+            int n = py - size * 1.42F < ground + 0.1F && away < 20 ? 4 : 1, light = getLightColor(pt);
+            float soft = size * 0.7F;
+            for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) for (int k = 0; k < 4; k++) {
+                float s = 2F * (i + (k < 2 ? 1 : 0)) / n - 1, t = 2F * (j + (k == 1 || k == 2 ? 1 : 0)) / n - 1;
+                float vy = py + right.y * s + up.y * t, fade = n == 1 ? 1 : Mth.clamp((vy - ground) / soft, 0, 1);
+                v.addVertex(px + right.x * s + up.x * t, vy, pz + right.z * s + up.z * t).setUv(Mth.lerp((s + 1) / 2, getU0(), getU1()), Mth.lerp((t + 1) / 2, getV1(), getV0())).setColor(rCol, gCol, bCol, a * fade).setLight(light);
+            }
+        }
 
         /** Дым в луче виден и в полной темноте. */
         @Override

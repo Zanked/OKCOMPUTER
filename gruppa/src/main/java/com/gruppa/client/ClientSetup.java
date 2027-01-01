@@ -1,6 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.net.Net;
@@ -30,8 +31,10 @@ public final class ClientSetup {
             e.registerEntityRenderer(Gruppa.PERSON.get(), PersonRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT_BIG.get(), DrumKitRenderer::new);
-            Gruppa.STANDS.forEach(t -> e.registerEntityRenderer(t.get(), StandRenderer::new));
-            e.registerBlockEntityRenderer(Gruppa.PULT_BE.get(), PultRenderer::new);
+            if (Orchestra.here) {
+                Orchestra.STANDS.forEach(t -> e.registerEntityRenderer(t.get(), StandRenderer::new));
+                e.registerBlockEntityRenderer(Orchestra.PULT_BE.get(), PultRenderer::new);
+            }
             e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.GEAR_BE.get(), SpotRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.SPEAKER_BE.get(), SpeakerRenderer::new);
@@ -42,7 +45,7 @@ public final class ClientSetup {
             Knees.bake(e.getEntityModels().bakeLayer(Knees.LAYER));
             for (PlayerSkin.Model m : e.getSkins()) if (e.getSkin(m) instanceof PlayerRenderer r) r.addLayer(new InstrumentLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(r));
         });
-        bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
+        bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.parts().forEach(n -> e.register(Baked.id(n))));
 
         bus.addListener((ModelEvent.BakingCompleted e) -> Baked.clear());
         bus.addListener(Puffs::register);

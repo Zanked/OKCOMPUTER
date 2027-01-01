@@ -30,7 +30,41 @@ import org.joml.Vector3f;
  * видеокарта их всё равно выбросит, так что картинка та же, а работы вдвое меньше.
  */
 final class Baked {
-    static final List<String> PARTS = java.util.stream.Stream.concat(java.util.stream.Stream.of("violin", "cello", "contrabass", "flute", "oboe", "clarinet", "bassoon", "sax", "trumpet", "horn", "trombone", "tuba", "opera_rose", "baton", "bow", "mallet", "slide").map(n -> "held_" + n), java.util.stream.Stream.of("chair", "big_grand_piano", "big_upright_piano", "big_harp", "big_timpani", "big_orchestra_drums", "kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick", "mic", "spot_yoke", "spot_clamp", "spot_head", "spot_lens", "phone", "cone_speaker_cream", "cone_speaker_graphite", "cone_speaker_walnut", "cone_subwoofer_cream", "cone_subwoofer_graphite", "cone_speaker_small_cherry", "cone_speaker_small_mint", "cone_speaker_small_walnut")).toList();
+    private static final List<String> BAND = List.of("kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky"),
+        SMALL = List.of("stick", "mic", "spot_yoke", "spot_clamp", "spot_head", "spot_lens", "phone", "cone_speaker_cream", "cone_speaker_graphite", "cone_speaker_walnut", "cone_subwoofer_cream", "cone_subwoofer_graphite", "cone_speaker_small_cherry", "cone_speaker_small_mint", "cone_speaker_small_walnut"),
+        ORCH = List.of("held_violin", "held_cello", "held_contrabass", "held_flute", "held_oboe", "held_clarinet", "held_bassoon", "held_sax", "held_trumpet", "held_horn", "held_trombone", "held_slide", "held_tuba", "chair", "big_grand_piano", "big_upright_piano", "big_harp", "big_timpani", "big_orchestra_drums"),
+        ORCH_SMALL = List.of("held_opera_rose", "held_baton", "held_bow", "held_mallet");
+    /** У кого есть упрощённая копия для дальних: имя — имя копии. */
+    private static final Map<String, String> FAR = new HashMap<>();
+    /** С какого расстояния рисуем копию, блоки (при обычном угле обзора). */
+    static float reach = 16;
+
+    static {
+        for (List<String> l : List.of(BAND, ORCH)) for (String n : l) FAR.put(n, "far_" + n);
+    }
+
+    /** Все модели деталей; оркестр — только вместе с аддоном. */
+    static List<String> parts() {
+        List<String> l = new ArrayList<>(BAND);
+        l.addAll(SMALL);
+        if (com.gruppa.Orchestra.here) {
+            l.addAll(ORCH);
+            l.addAll(ORCH_SMALL);
+        }
+        for (String n : List.copyOf(l)) if (FAR.containsKey(n)) l.add(FAR.get(n));
+        return l;
+    }
+
+    /** Далеко — значит, хватит и упрощённой. В подзорную трубу «далеко» начинается дальше, а в окнах игры его нет. */
+    private static String pick(String name, PoseStack pose) {
+        String f = FAR.get(name);
+        if (f == null) return name;
+        Matrix4f p = RenderSystem.getProjectionMatrix(), m = pose.last().pose();
+        boolean shadow = Glow.shadow();
+        if (Math.abs(p.m23()) <= 0.5F && !shadow) return name;
+        float r = reach * (shadow ? 1 : Math.max(1, p.m11() / 1.4281F));
+        return m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32() > r * r ? f : name;
+    }
 
     static ModelResourceLocation id(String n) { return ModelResourceLocation.standalone(Gruppa.id("item/" + n)); }
 
@@ -138,13 +172,13 @@ final class Baked {
             mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), null, mc.getModelManager().getModel(id(name)), 1, 1, 1, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
             return;
         }
-        write(shape(name), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, -1, eyes());
+        write(shape(pick(name, pose)), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, -1, eyes());
     }
 
     /** Деталь, подкрашенная цветом. */
     static void draw(String name, PoseStack pose, MultiBufferSource buf, int light, float r, float g, float b) {
         int c = 0xFF000000 | byte_(r) << 16 | byte_(g) << 8 | byte_(b);
-        write(shape(name), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, c, eyes());
+        write(shape(pick(name, pose)), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, c, eyes());
     }
 
     private static int byte_(float f) { return Math.max(0, Math.min(255, (int) (f * 255))); }

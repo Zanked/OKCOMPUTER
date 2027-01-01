@@ -1,6 +1,7 @@
 package com.gruppa.entity;
 
 import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.Stage;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Hit;
@@ -192,7 +193,7 @@ public class Person extends PathfinderMob {
     }
 
     // ---------------------------------------------------------------- поведение
-    private net.minecraft.world.item.Item pass() { return (group() == ROCK ? Gruppa.PASS : group() == FAN ? Gruppa.TICKET : Gruppa.INVITE).get(); }
+    private net.minecraft.world.item.Item pass() { return (group() == ROCK ? Gruppa.PASS : group() == FAN || !Orchestra.here ? Gruppa.TICKET : Orchestra.INVITE).get(); }
 
     /** Ближайшее свободное место: с палочками — за барабаны, с пустыми руками — за рояль, арфу или литавры. */
     private Furniture place() {

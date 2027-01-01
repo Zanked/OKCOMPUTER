@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/far_held_horn.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/horn",
+  "particle": "gruppa:item/horn"
+ }
+}

@@ -1,6 +1,6 @@
 package com.gruppa.item;
 
-import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.gruppa.entity.Stand;
 import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
@@ -18,6 +18,6 @@ public class StandItem extends TipItem {
     @Override
     public InteractionResult useOn(UseOnContext c) {
         if (c.getClickedFace() != Direction.UP) return InteractionResult.FAIL;
-        return DrumKitItem.put(c, new Stand(Gruppa.STANDS.get(kind).get(), c.getLevel()), c.getRotation() + (kind <= Stand.UPRIGHT ? 0 : 180));
+        return DrumKitItem.put(c, new Stand(Orchestra.STANDS.get(kind).get(), c.getLevel()), c.getRotation() + (kind <= Stand.UPRIGHT ? 0 : 180));
     }
 }

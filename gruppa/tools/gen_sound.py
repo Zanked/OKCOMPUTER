@@ -13,6 +13,7 @@ from scipy.signal import butter, sosfilt, lfilter, resample_poly
 
 SRC = os.environ.get("GRUPPA_SRC", "/home/claude/snd")
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/assets/gruppa")
+ORK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/orkestr/resources/assets/gruppa")      # звуки оркестра лежат в аддоне
 SR = 44100
 G = SRC + "/karoryfer.black-and-green-guitars/Samples/black"
 B = SRC + "/karoryfer.black-and-blue-basses/Samples/darkblack"
@@ -130,7 +131,7 @@ def level(x, rms, ms=350, top=0.93):
 
 
 def write(path, x, sr=SR, q=3, rate=SR):
-    f = os.path.join(OUT, "sounds", path + ".ogg")
+    f = os.path.join(ORK if path.startswith(("orch/", "keys/upright/", "stage/baton")) else OUT, "sounds", path + ".ogg")
     os.makedirs(os.path.dirname(f), exist_ok=True)
     x = np.clip(x, -1, 1).astype(np.float32)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-ar", str(sr), "-map_metadata", "-1",
@@ -394,10 +395,13 @@ def small():
     write("amp/plug", done(lp(p + 0.2 * r.standard_normal(len(n)) * np.exp(-n * 60), 2500), 0.55, 0.45, 0.3))
 
 
-def index():
-    """sounds.json — по тому, что лежит в папке."""
+def index(out=None):
+    """sounds.json — по тому, что лежит в папке; сначала мод, потом аддон."""
+    if out is None:
+        index(OUT)
+        return index(ORK)
     ev, n, size = {}, 0, 0
-    root = OUT + "/sounds/"
+    root = out + "/sounds/"
     for d, _, files in sorted(os.walk(root)):
         for f in sorted(files):
             p = os.path.join(d, f)[len(root):-4].replace(os.sep, "/")
@@ -407,7 +411,7 @@ def index():
             key = p.replace("/", ".") if not m else f"{m[1]}.{m[2]}"
             e = ev.setdefault(key, {"sounds": [], "subtitle": f"subtitles.gruppa.{'guitar' if group == 'solo' else group}"})
             e["sounds"].append({"name": "gruppa:" + p, "attenuation_distance": {"crowd": 24, "amp": 12}.get(group, 48)})
-    json.dump(dict(sorted(ev.items())), open(OUT + "/sounds.json", "w"), indent=1)
+    json.dump(dict(sorted(ev.items())), open(out + "/sounds.json", "w"), indent=1)
     print(n, "файлов,", size // 1024, "КБ,", len(ev), "событий")
 
 

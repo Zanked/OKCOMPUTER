@@ -37,6 +37,9 @@ base {
 // Mojang ships Java 21 to end users in 1.21.1, so mods should target Java 21.
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// Аддон с оркестром: свой jar из src/orkestr. С -Psolo игра запускается без него.
+sourceSets { orkestr }
+
 neoForge {
     // Specify the version of NeoForge to use.
     version = project.neo_version
@@ -104,7 +107,11 @@ neoForge {
         "${mod_id}" {
             sourceSet(sourceSets.main)
         }
+        if (!project.hasProperty('solo')) {
+            gruppa_orkestr { sourceSet(sourceSets.orkestr) }
+        }
     }
+    addModdingDependenciesTo(sourceSets.orkestr)
 }
 
 // Sets up a dependency configuration called 'localRuntime'.
@@ -116,6 +123,8 @@ configurations {
 }
 
 dependencies {
+    orkestrImplementation sourceSets.main.output
+    testRuntimeOnly files('src/orkestr/resources')
     testImplementation platform('org.junit:junit-bom:5.11.4')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -162,11 +171,25 @@ var generateModMetadata = tasks.register("generateModMetadata", ProcessResources
     from "src/main/templates"
     into "build/generated/sources/modMetadata"
 }
+var generateOrkestrMetadata = tasks.register("generateOrkestrMetadata", ProcessResources) {
+    var replaceProperties = [minecraft_version_range: minecraft_version_range, loader_version_range: loader_version_range, mod_license: mod_license, mod_version: mod_version]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/orkestr/templates"
+    into "build/generated/sources/orkestrMetadata"
+}
+sourceSets.orkestr.resources.srcDir generateOrkestrMetadata
+var orkestrJar = tasks.register('orkestrJar', Jar) {
+    archiveBaseName = 'gruppa-orkestr'
+    from sourceSets.orkestr.output
+}
+tasks.named('assemble').configure { dependsOn orkestrJar }
 // Include the output of "generateModMetadata" as an input directory for the build
 // this works with both building through Gradle and the IDE.
 sourceSets.main.resources.srcDir generateModMetadata
 // To avoid having to run "generateModMetadata" manually, make it run on every project reload
 neoForge.ideSyncTask generateModMetadata
+neoForge.ideSyncTask generateOrkestrMetadata
 
 // Example configuration to allow publishing using the maven-publish plugin
 publishing {

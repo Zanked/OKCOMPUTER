@@ -1,6 +1,6 @@
 package com.gruppa.block;
 
-import com.gruppa.Gruppa;
+import com.gruppa.Orchestra;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -52,7 +52,7 @@ public class PultBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide || !s.getValue(DeskBlockEntity.ON) ? null : createTickerHelper(t, Gruppa.PULT_BE.get(), DeskBlockEntity::tick);
+        return l.isClientSide || !s.getValue(DeskBlockEntity.ON) ? null : createTickerHelper(t, Orchestra.PULT_BE.get(), DeskBlockEntity::tick);
     }
 
     /** Страница под прицелом; ниже нот — сам пульт. */

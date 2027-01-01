@@ -22,35 +22,29 @@ public final class Deep {
     private static final double NOTE = 1000.0 * Spectra.NOTE_HOP / Ears.RATE;
 
     /** x — вся песня: моно, 22050 Гц. */
-    public static Score listen(float[] x) throws IOException { return listen(x, d -> {}); }
+    public static Score listen(float[] x) throws IOException { return listen(x, Singer.hear(x, d -> {}), d -> {}); }
 
-    /** how — сколько уже сделано, 0..1: зовётся между кусками, там же можно передохнуть. */
-    public static Score listen(float[] x, DoubleConsumer how) throws IOException {
+    /** sung — где поют; how — сколько уже сделано, 0..1: зовётся между кусками, там же можно передохнуть. */
+    public static Score listen(float[] x, Singer.Heard sung, DoubleConsumer how) throws IOException {
         float gain = 0.1F / Ears.loudness(x);
-        float[][] fresh = Minds.rhythm(Spectra.beat(x, gain), d -> how.accept(0.1 + d * 0.25)), p = mix(Ears.net().run(Ears.mel(x, gain)), fresh, 0.5F);
-        boolean sings = Ears.sung(Ears.voice(fresh)) > Ears.SINGS;          // поёт ли кто-то вообще, знает новая сеть, а где именно — лучше слышат обе
+        float[][] p = mix(Ears.net().run(Ears.mel(x, gain)), sung.rhythm, 0.5F);
+        how.accept(0.2);
         int[] beats = Beats.track(Ears.pulse(p), p, Ears.FRAME);
         List<List<Ears.Peak>> hits = new ArrayList<>();
         for (int k = 0; k < Net.OUTS; k++) hits.add(k == Net.VOICE ? List.of() : settle(p, k, beats));
-        Minds.Notes n = Minds.notes(Spectra.note(x, gain), d -> how.accept(0.4 + d * 0.55));
+        Minds.Notes n = Minds.notes(Spectra.note(x, gain), d -> how.accept(Math.min(1, 0.25 + d * 0.7)));
         double[][] c = chords(n, beats);
         int first = Beats.first(beats, p, Ears.FRAME, turns(c));
         Harmony h = new Harmony(x, gain, beats, first, c);
-        byte[] voice = sings ? Ears.voice(p, 0.5F, 0.35F) : Ears.voice(p);
-        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), voice, melody(n, p), sings, true);
+        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), sung.voice, melody(n, sung.voice), sung.sings, true);
     }
 
-    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. Голосу новая сеть верит больше: она училась отличать его от гитары и саксофона. */
+    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. */
     static float[][] mix(float[][] a, float[][] b, float old) {
         float[][] p = new float[b.length][Net.OUTS];
-        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) {
-            float w = k == Net.VOICE ? VOICE : old;
-            p[i][k] = sig(w * (i < a.length ? a[i][k] : -6) + (1 - w) * logit(b[i][k]));
-        }
+        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) p[i][k] = sig(old * (i < a.length ? a[i][k] : -6) + (1 - old) * logit(b[i][k]));
         return p;
     }
-
-    static float VOICE = 0.4F;
 
     private static float sig(float v) { return (float) (1 / (1 + Math.exp(-v))); }
     private static float logit(float p) {
@@ -288,15 +282,18 @@ public final class Deep {
     }
 
     /** Мелодия голоса: ровные куски высоты, только там, где поют. */
-    private static List<Song.Ev> melody(Minds.Notes n, float[][] p) {
+    private static List<Song.Ev> melody(Minds.Notes n, byte[] voice) {
         int[] way = path(n.voice(), 4);
         List<Song.Ev> out = new ArrayList<>();
         for (int i = 0; i < way.length; ) {
             int j = i;
             while (j < way.length && way[j] == way[i]) j++;
-            float sung = 0;
-            for (int k = i; k < j; k++) sung += k * 2 < p.length ? p[k * 2][Net.VOICE] : 0;
-            if (way[i] > 0 && j - i >= 4 && sung / (j - i) > 0.3F) out.add(new Song.Ev((int) Math.round(i * NOTE), Hit.of(Hit.NOTE, Math.max(40, way[i] + 35), 0, 0, 13, Hit.AMP), (int) Math.min(4000, (j - i) * NOTE), false));
+            int sung = 0;
+            for (int k = i; k < j; k++) {
+                int b = (int) (k * NOTE / Score.VOICE_MS);
+                if (b < voice.length && voice[b] > 0) sung++;
+            }
+            if (way[i] > 0 && j - i >= 4 && sung * 2 > j - i) out.add(new Song.Ev((int) Math.round(i * NOTE), Hit.of(Hit.NOTE, Math.max(40, way[i] + 35), 0, 0, 13, Hit.AMP), (int) Math.min(4000, (j - i) * NOTE), false));
             i = j;
         }
         // голос скользит от ноты к ноте: короткие промежуточные — не ноты, их время достаётся соседке

@@ -17,13 +17,15 @@ final class Minds {
     }
 
     /** Кто когда ударил: [время][9], вероятности. */
-    static float[][] rhythm(float[][] m, DoubleConsumer how) throws IOException {
+    static final int PIECE = 1024;
+
+    /** Кусок номер at: ответы ложатся в out. */
+    static void rhythm(float[][] m, int at, float[][] out) throws IOException {
         Weights n = weights();
-        int t = m.length, piece = 1024, pad = 72, c1 = n.get("r.a.bias").length, c2 = n.get("r.b.bias").length, c3 = n.get("r.e.bias").length;
+        int t = m.length, piece = PIECE, pad = 72, c1 = n.get("r.a.bias").length, c2 = n.get("r.b.bias").length, c3 = n.get("r.e.bias").length;
         float[] mean = n.get("r.mean");
-        float[][] out = new float[t][];
-        for (int from = 0; from < t; from += piece) {
-            how.accept((double) from / t);
+        int from = at * piece;
+        if (from < t) {
             int lo = Math.max(0, from - pad), hi = Math.min(t, from + piece + pad);
             float[][] x = less(m, lo, hi, mean);
             x = Weights.pool(Weights.image(n.get("r.a.weight"), n.get("r.a.bias"), x, 2, c1, 64, 3, 3, 1, 1, 1, true), c1, 64);
@@ -37,7 +39,6 @@ final class Minds {
                 out[i] = x[i - lo];
             }
         }
-        return out;
     }
 
     static Notes notes(float[][] s, DoubleConsumer how) throws IOException {

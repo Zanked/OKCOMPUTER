@@ -5,6 +5,7 @@ import com.gruppa.ears.Deep;
 import com.gruppa.ears.Down;
 import com.gruppa.ears.Ears;
 import com.gruppa.ears.Score;
+import com.gruppa.ears.Singer;
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
 import java.io.DataInputStream;
@@ -39,9 +40,9 @@ final class Learn {
     /** Длиннее — не песня, а сборник: столько в память не кладём. */
     private static final int MAX_SECONDS = 12 * 60, KEEP = 400;
 
-    /** Что поправил игрок: долей вдвое больше или меньше, сдвиг сильной доли, тональность (-1 — как расслышали), вместо нот из песни — ритм; вокал: 0 — как расслышали, 1 — молчит, 2 — поёт. */
-    record Fix(int twice, int shift, int key, boolean beat, int vocal) {
-        static final Fix NONE = new Fix(0, 0, -1, false, 0);
+    /** Что поправил игрок: долей вдвое больше или меньше, сдвиг сильной доли, тональность (-1 — как расслышали), вместо нот из песни — ритм; вокал: 0 — как расслышали, 1 — молчит, 2 — поёт; hush — где певец молчит: начало и конец, мс, парами. */
+    record Fix(int twice, int shift, int key, boolean beat, int vocal, List<Integer> hush) {
+        static final Fix NONE = new Fix(0, 0, -1, false, 0, List.of());
     }
 
     private static final class Known {
@@ -55,7 +56,7 @@ final class Learn {
 
         synchronized void take(Score s) {
             raw = s;
-            now = Optional.of(s.fix(fix.twice, fix.shift, fix.key, fix.vocal));
+            now = Optional.of(s.fix(fix.twice, fix.shift, fix.key, fix.vocal, fix.hush));
         }
     }
 
@@ -124,7 +125,7 @@ final class Learn {
             try {
                 Path p = notes(k.saved);
                 if (k.fix.equals(Fix.NONE)) Files.deleteIfExists(p);
-                else Files.writeString(p, k.fix.twice + " " + k.fix.shift + " " + k.fix.key + " " + (k.fix.beat ? 1 : 0) + " " + k.fix.vocal);
+                else Files.writeString(p, k.fix.twice + " " + k.fix.shift + " " + k.fix.key + " " + (k.fix.beat ? 1 : 0) + " " + k.fix.vocal + k.fix.hush.stream().map(v -> " " + v).collect(java.util.stream.Collectors.joining()));
             } catch (IOException e) {
                 Gruppa.LOG.warn("Gruppa: cannot save the correction", e);
             }
@@ -139,7 +140,8 @@ final class Learn {
         Files.createDirectories(dir);
         if (Files.exists(notes(saved))) try {
             String[] a = Files.readString(notes(saved)).strip().split(" ");
-            k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"), a.length < 5 ? 0 : Math.floorMod(Integer.parseInt(a[4]), 3));
+            k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"), a.length < 5 ? 0 : Math.floorMod(Integer.parseInt(a[4]), 3),
+                java.util.Arrays.stream(a).skip(5).limit(200).map(Integer::parseInt).toList());
         } catch (IOException | RuntimeException e) {
             Gruppa.LOG.debug("Gruppa: broken correction", e);
         }
@@ -186,7 +188,17 @@ final class Learn {
                 long t = System.nanoTime();
                 float[] x = load(next);
                 if (x == null) return;
-                Score s = Deep.listen(x, pace(n));
+                DoubleConsumer pace = pace(n);
+                Singer.Heard sung = new Singer.Heard(x);                   // сперва голос: он впереди песни в двадцать раз, и певец вступает сразу
+                for (int i = 0; sung.next(); i++) {
+                    pace.accept(sung.part() * 0.4);
+                    if (i != 0 && i % 4 != 3) continue;
+                    sung.decide();
+                    n.take(n.raw.sung(sung));
+                }
+                sung.decide();
+                n.take(n.raw.sung(sung));
+                Score s = Deep.listen(x, sung, d -> pace.accept(0.4 + d * 0.6));
                 n.take(s);
                 save(s, n.saved);
                 Gruppa.LOG.info("Gruppa: listened closely to {} in {} ms, {} guitar, {} bass and {} sung notes", next.getFileName(), (System.nanoTime() - t) / 1_000_000, s.guitar.size(), s.bass.size(), s.melody.size());

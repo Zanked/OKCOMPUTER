@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Песня игрока, разобранная на слух: доли, удары, аккорды и где поют. По ней группа играет так же, как по своим нотам. */
 public final class Score {
-    private static final int FORMAT = 0x47525034;
+    private static final int FORMAT = 0x47525035;
     /** Один отсчёт голоса, мс. */
     public static final int VOICE_MS = 50;
 
@@ -113,9 +113,9 @@ public final class Score {
     }
 
     // ---------------------------------------------------------------- поправить руками
-    /** Та же песня, но долей вдвое больше (1) или вдвое меньше (-1), сильная доля сдвинута на shift, а тональность — своя (высота + 12, если минор; -1 — как расслышали). Голос: 0 — как расслышали, 1 — молчит, 2 — поёт всё, что похоже на голос. */
-    public Score fix(int twice, int shift, int tone, int vocal) {
-        if (twice == 0 && shift == 0 && tone < 0 && vocal == 0) return this;
+    /** Та же песня, но долей вдвое больше (1) или вдвое меньше (-1), сильная доля сдвинута на shift, а тональность — своя (высота + 12, если минор; -1 — как расслышали). Голос: 0 — как расслышали, 1 — молчит, 2 — поёт всё, что похоже на голос; hush — где он молчит по просьбе игрока: начало и конец, мс, парами. */
+    public Score fix(int twice, int shift, int tone, int vocal, List<Integer> hush) {
+        if (twice == 0 && shift == 0 && tone < 0 && vocal == 0 && hush.isEmpty()) return this;
         int[] b = beats;
         byte[] c = chords, p = power;
         int f = first;
@@ -135,7 +135,42 @@ public final class Score {
             p = np;
             f = twice > 0 ? f * 2 % 4 : (f - from) / 2 % 4;
         }
-        return new Score(b, Math.floorMod(f + shift, 4), c, p, tone < 0 ? key : Harmony.key(tone % 12, tone >= 12, c), drums, guitar, bass, heard, tune, sings, deep, vocal == 0 ? sings : vocal == 2);
+        Score s = new Score(b, Math.floorMod(f + shift, 4), c, p, tone < 0 ? key : Harmony.key(tone % 12, tone >= 12, c), drums, guitar, bass, heard, tune, sings, deep, vocal == 0 ? sings : vocal == 2);
+        return hush.isEmpty() ? s : s.hush(hush);
+    }
+
+    private Score hush(List<Integer> spans) {
+        byte[] v = heard.clone();
+        List<Song.Ev> t = new ArrayList<>(tune);
+        for (int i = 0; i + 1 < spans.size(); i += 2) {
+            int a = spans.get(i), z = spans.get(i + 1);
+            for (int k = Math.max(0, a / VOICE_MS); k < Math.min(v.length, z / VOICE_MS + 1); k++) v[k] = 0;
+            t.removeIf(e -> e.ms() >= a - 60 && e.ms() < z);
+        }
+        return new Score(beats, first, chords, power, key, drums, guitar, bass, v, t, sings, deep, voice == heard);
+    }
+
+    /** Та же песня, но теперь известно, где поют. */
+    public Score sung(Singer.Heard h) { return new Score(beats, first, chords, power, key, drums, guitar, bass, h.voice, tune, h.sings, deep); }
+
+    /** Фраза певца в этом месте или только что спетая: {начало, конец}, мс; null — тут и так молчат. */
+    public int[] phrase(double ms) {
+        int i = (int) (ms / VOICE_MS), back = 0;
+        while (i >= 0 && (i >= voice.length || voice[i] == 0) && back < 80) {
+            i--;
+            back++;
+        }
+        if (i < 0 || i >= voice.length || voice[i] == 0) return null;
+        int a = i, z = i;
+        for (int hole = 0, k = i; k >= 0 && hole < 24; k--) if (voice[k] > 0) {
+            a = k;
+            hole = 0;
+        } else hole++;
+        for (int hole = 0, k = i; k < voice.length && hole < 24; k++) if (voice[k] > 0) {
+            z = k;
+            hole = 0;
+        } else hole++;
+        return new int[]{a * VOICE_MS, (z + 1) * VOICE_MS};
     }
 
     // ---------------------------------------------------------------- хранение

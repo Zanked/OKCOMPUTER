@@ -8,6 +8,7 @@ import com.gruppa.ears.Deep;
 import com.gruppa.ears.Down;
 import com.gruppa.ears.Ears;
 import com.gruppa.ears.Score;
+import com.gruppa.ears.Singer;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.gruppa.music.Song;
@@ -87,7 +88,7 @@ class EarsTest {
         }
         double[] last = {0};
         long t = System.nanoTime();
-        Score s = Deep.listen(x, d -> {
+        Score s = Deep.listen(x, hear(x), d -> {
             assertTrue(d >= last[0] - 1e-9 && d <= 1, "ход работы " + d);
             last[0] = d;
         });
@@ -113,7 +114,7 @@ class EarsTest {
     @Test
     void playerCorrectsIt() throws Exception {
         Score s = Ears.listen(rock());
-        Score fast = s.fix(1, 0, -1, 0), slow = s.fix(-1, 0, -1, 0), moved = s.fix(0, 3, 16, 0), back = s.fix(1, 0, -1, 0).fix(-1, 0, -1, 0);
+        Score fast = s.fix(1, 0, -1, 0, List.of()), slow = s.fix(-1, 0, -1, 0, List.of()), moved = s.fix(0, 3, 16, 0, List.of()), back = s.fix(1, 0, -1, 0, List.of()).fix(-1, 0, -1, 0, List.of());
         assertEquals(s.beatMs(15000) / 2, fast.beatMs(15000), 3);
         assertEquals(s.beatMs(15000) * 2, slow.beatMs(15000), 5);
         assertEquals(0, Math.floorMod(fast.first - s.first * 2, 4));
@@ -125,7 +126,7 @@ class EarsTest {
         assertArrayEquals(s.chords, back.chords);
         assertEquals(s.first, back.first);
         Score tiny = Ears.listen(new float[0]);
-        for (int a = -1; a < 2; a++) for (int b = 0; b < 4; b++) assertTrue(tiny.fix(a, b, 5, 0).beats.length >= 2);
+        for (int a = -1; a < 2; a++) for (int b = 0; b < 4; b++) assertTrue(tiny.fix(a, b, 5, 0, List.of()).beats.length >= 2);
     }
 
     @Test
@@ -190,5 +191,55 @@ class EarsTest {
         assertEquals(3, k.find(2, 0));
         assertEquals(6, k.find(6, 1));
         assertEquals(new Key(9, false), new Key(9, false, List.of()));
+    }
+
+    /** Рок и поверх него тягучая пила с вибрато и скольжением: так играют синтезатор и гитара с перегрузом, и так легко ошибиться. */
+    private static float[] lead() {
+        float[] x = rock();
+        double ph = 0;
+        int[] notes = {57, 60, 62, 64, 62, 60, 59, 57};
+        for (int i = 4 * Ears.RATE; i < Math.min(x.length, 26 * Ears.RATE); i++) {
+            double t = i / (double) Ears.RATE, in = t % 0.5;
+            ph = (ph + 440 * Math.pow(2, (notes[(int) (t / 0.5) % 8] - 69 + (in < 0.08 ? (in / 0.08 - 1) * 1.5 : 0.35 * Math.sin(2 * Math.PI * 5.4 * t) * Math.min(1, in * 4))) / 12) / Ears.RATE) % 1;
+            x[i] += (float) ((ph * 2 - 1) * 0.13);
+        }
+        return x;
+    }
+
+    private static Singer.Heard hear(float[] x) throws Exception {
+        Singer.Heard h = new Singer.Heard(x);
+        while (h.next()) { }
+        h.decide();
+        return h;
+    }
+
+    /** Гитара, синтезатор и барабаны — не певец. */
+    @Test
+    void leadIsNotASinger() throws Exception {
+        long t = System.nanoTime();
+        Singer.Heard none = hear(rock()), lead = hear(lead());
+        System.out.println("певец: " + (System.nanoTime() - t) / 1_000_000 + " мс на минуту музыки");
+        assertTrue(!none.sings && !lead.sings, "гитару принял за певца");
+        for (Singer.Heard h : List.of(none, lead)) for (byte v : h.voice) assertEquals(0, v);
+    }
+
+    /** «Тут не поют»: молчит только эта фраза; снял — вернулась; выключил вокал совсем — тишина. */
+    @Test
+    void hushesOnePhrase() throws Exception {
+        float[] x = rock();
+        Singer.Heard h = hear(x);
+        h.sings = true;
+        for (int i = 100; i < 220; i++) if (i % 30 > 4) h.voice[i] = 80;    // 5-11 с и 14-20 с
+        for (int i = 280; i < 400; i++) h.voice[i] = 70;
+        Score s = Ears.listen(x).sung(h);
+        int[] p = s.phrase(7000), late = s.phrase(12500), q = s.phrase(15000);
+        assertTrue(p[0] >= 5000 && p[0] < 5400 && p[1] > 10500 && p[1] <= 11100, p[0] + " " + p[1]);
+        assertTrue(late[0] == p[0] && q[0] == 14000 && q[1] == 20000 && s.phrase(2000) == null && s.phrase(28000) == null && s.phrase(-1e9) == null);
+        Score one = s.fix(0, 0, -1, 0, List.of(p[0], p[1]));
+        assertTrue(one.voice(8000) == 0 && one.voice(16000) > 0 && s.voice(8000) > 0 && s.fix(0, 0, -1, 0, List.of()) == s);
+        assertTrue(one.phrase(8000) == null, "замолчал");
+        for (byte v : s.fix(0, 0, -1, 1, List.of()).voice) assertEquals(0, v);
+        for (byte v : s.fix(0, 0, -1, 1, List.of(100, 200)).voice) assertEquals(0, v);
+        assertTrue(s.fix(1, 2, 5, 2, List.of(p[0], p[1])).voice(16000) > 0);
     }
 }

@@ -49,6 +49,7 @@ public class StudioBlock extends BaseEntityBlock {
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(FACING).getAxis() == Direction.Axis.Z ? NS : WE; }
     @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
     @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
+    @Override protected boolean isPathfindable(BlockState s, net.minecraft.world.level.pathfinder.PathComputationType t) { return false; }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new StudioBlockEntity(p, s); }
 
     /** Что под точкой попадания: правая половина крышки — дорожки, слева внизу — запись, остальное — пуск. */

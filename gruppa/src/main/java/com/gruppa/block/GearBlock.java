@@ -55,6 +55,7 @@ public class GearBlock extends BaseEntityBlock {
     @Override protected BlockState rotate(BlockState s, Rotation r) { return s.setValue(FACING, r.rotate(s.getValue(FACING))); }
     @Override protected BlockState mirror(BlockState s, Mirror m) { return s.rotate(m.getRotation(s.getValue(FACING))); }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return kind == FOG ? FOG_SHAPE : kind == SPARK ? SPARK_SHAPE : s.getValue(HANGING) ? HUNG_SHAPE : SPOT_SHAPE; }
+    @Override protected boolean isPathfindable(BlockState s, net.minecraft.world.level.pathfinder.PathComputationType t) { return false; }
     @Override public BlockEntity newBlockEntity(BlockPos p, BlockState s) { return new GearBlockEntity(p, s); }
 
     @Override

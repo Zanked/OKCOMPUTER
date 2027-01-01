@@ -1100,7 +1100,9 @@ public class ShotsMod {
     }
 
     /** Нажать кнопку в строке слуха: номера — как в Shelf. */
-    private void ear(int id) {
+    private void ear(int id) { ear(id, 0); }
+
+    private void ear(int id, int button) {
         try {
             var f = Class.forName("com.gruppa.client.Show").getDeclaredMethod("file", com.gruppa.block.DeskBlockEntity.class);
             f.setAccessible(true);
@@ -1110,7 +1112,7 @@ public class ShotsMod {
             var m = mc.screen.getClass().getDeclaredMethod("cells", com.gruppa.ears.Score.class, fix.getClass());
             m.setAccessible(true);
             for (Object c : (List<?>) m.invoke(mc.screen, score(), fix)) if (this.<Integer>field(c, "id") == id) {
-                mc.screen.mouseClicked(this.<Integer>field(c, "x") + 3, this.<Integer>field(mc.screen, "top") + this.<Integer>field(mc.screen, "high") - 32, 0);
+                mc.screen.mouseClicked(this.<Integer>field(c, "x") + 3, this.<Integer>field(mc.screen, "top") + this.<Integer>field(mc.screen, "high") - 32, button);
                 return;
             }
             check("кнопка слуха " + id + " на месте", false);
@@ -1120,6 +1122,50 @@ public class ShotsMod {
     }
 
     private boolean sung;
+
+    /** Рот вокалиста на сцене: открыт ли. */
+    private float mouth() {
+        try {
+            var of = Class.forName("com.gruppa.client.Band").getDeclaredMethod("of", net.minecraft.world.entity.LivingEntity.class);
+            of.setAccessible(true);
+            for (Person q : mc.level.getEntitiesOfClass(Person.class, new AABB(amp).inflate(20))) if (q.playing() == Hit.VOICE) {
+                Object st = of.invoke(null, q);
+                if (st == null) continue;
+                var f = st.getClass().getDeclaredField("mouth");
+                f.setAccessible(true);
+                return f.getFloat(st);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+        return -1;
+    }
+
+    /** Песня с настоящим голосом с 12-й по 20-ю секунду: певец молчит до него, поёт с ним и слушается «тут не поют». */
+    private void singer() {
+        server("near the amp", (lv, p) -> {
+            p.teleportTo(lv, amp.getX() + 2.5, amp.getY(), amp.getZ() + 3.5, 130, 20);
+            if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP);
+        });
+        wait(1, () -> { mc.options.hideGui = false; drop(mc.gameDirectory.toPath().resolve("paranoid/music/sung.ogg")); });
+        until("sung on the amp", () -> desk(amp).tune() != null && desk(amp).tune().title().equals("sung"), 15, () -> {});
+        server("play it", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        until("voice found", () -> score() != null && score().sings, 60, () -> LOG.info("SHOTS bench: голос найден через {} с после пуска", String.format("%.1f", (System.nanoTime() - stepAt) / 1e9)));
+        until("listened", () -> score() != null && score().deep, 240, () -> {
+            var h = score();
+            check("голос расслышан на своём месте", h.sings && h.voice(5000) == 0 && h.voice(9000) == 0 && h.voice(15000) > 0 && h.voice(18500) > 0 && h.voice(27000) == 0);
+        });
+        server("from start", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "start", lv.getGameTime() - 100); invoke(a, "sync"); });
+        wait(1.5, () -> check("пока голоса нет, вокалист молчит: " + mouth(), mouth() >= 0 && mouth() < 0.1F));
+        until("sings", () -> time() > 14500, 40, () -> { check("запел голос — запел и вокалист: " + mouth(), mouth() > 0.3F); shot("singer_sings"); });
+        step("shelf", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)));
+        wait(0.6, () -> { check("список открыт", mc.screen != null); shot("ear_sung"); ear(10, 1); });
+        wait(0.8, () -> check("«тут не поют» — замолчал: " + mouth(), score().voice(15000) == 0 && score().voice(time()) == 0 && mouth() < 0.15F));
+        step("again", () -> ear(10, 1));
+        wait(0.3, () -> { check("нажал ещё раз — вернулся", score().voice(15000) > 0); ear(11); if (mc.screen != null) mc.screen.onClose(); });
+        server("off", (lv, p) -> { if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); press(lv, p, AmpBlock.SONG); });
+        wait(1, () -> {});
+    }
 
     /** Движения и ноги вблизи: барабанщик за обеими установками, вокалист в проигрыше, зал. */
     private void motion() {
@@ -1474,8 +1520,7 @@ public class ShotsMod {
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
                 if (Orchestra.here) {
-                    crew();
-                    motion();
+                    singer();
                 } else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
@@ -1505,6 +1550,7 @@ public class ShotsMod {
         piano();
         studio();
         own();
+        singer();
         orchestra();
         orchestraBench();
         reload();

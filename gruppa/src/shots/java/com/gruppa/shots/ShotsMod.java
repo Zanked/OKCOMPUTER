@@ -299,7 +299,7 @@ public class ShotsMod {
         wait(0.4, () -> check("Tab сменил звук", mc.player.getVehicle() instanceof DrumKit k && k.sound() == 1));
         server("big song", (lv, p) -> {
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
-            for (int k = 0; k < 40 && !a.choiceName().endsWith("home"); k++) press(lv, p, AmpBlock.SONG);
+            for (int k = 0; k < 40 && !a.choiceId().endsWith("home"); k++) press(lv, p, AmpBlock.SONG);
             press(lv, p, AmpBlock.LAMP);
             shift(a, 14000);
         });
@@ -316,7 +316,7 @@ public class ShotsMod {
         server("big drummer", (lv, p) -> {
             check("музыкант сел за большую", big(lv).getFirstPassenger() instanceof Person);
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
-            for (int k = 0; k < 40 && !a.choiceName().endsWith("elevator"); k++) press(lv, p, AmpBlock.SONG);
+            for (int k = 0; k < 40 && !a.choiceId().endsWith("elevator"); k++) press(lv, p, AmpBlock.SONG);
             press(lv, p, AmpBlock.LAMP);
             shift(a, 24000);
         });
@@ -334,7 +334,7 @@ public class ShotsMod {
 
     private void song(ServerLevel lv, ServerPlayer p, String id, int power, int before) {
         AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
-        for (int k = 0; k < 40 && !a.choiceName().endsWith(id); k++) press(lv, p, AmpBlock.SONG);
+        for (int k = 0; k < 40 && !a.choiceId().endsWith(id); k++) press(lv, p, AmpBlock.SONG);
         if (!a.playing()) press(lv, p, AmpBlock.LAMP);
         else {
             press(lv, p, AmpBlock.LAMP);

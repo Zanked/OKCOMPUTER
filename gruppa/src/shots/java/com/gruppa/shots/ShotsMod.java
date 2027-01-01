@@ -1128,7 +1128,7 @@ public class ShotsMod {
         view("m1_right", -1.5, -9.1, -88, 24, 1.5, 0.9);
         for (int i = 2; i < 5; i++) { int n = i; wait(0.14, () -> shot("m1_right" + n)); }
         view("m2_left", 2.5, -9.1, 88, 24, 1.5, 0.9);
-        for (int i = 2; i < 4; i++) { int n = i; wait(0.14, () -> shot("m2_left" + n)); }
+        for (int i = 2; i < 8; i++) { int n = i; wait(0.11, () -> shot("m2_left" + n)); }
         view("m3_top", 0.5, -8.1, 180, 62, 1.5, 2.2);
         view("m4_back", 1.9, -11.3, 38, 26, 1.5, 1.2);
         server("to the break", (lv, p) -> {

@@ -20,7 +20,8 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         M m = getParentModel();
         boolean chair = Hit.orchestra(s.inst) && Play.sits(e, s, amount);
         if (Knees.bent()) {
-            float floor = chair ? 24 - Knees.DROP : 24 + (float) (e.getY(pt) - e.getVehicle().getY(pt)) * 16 / 0.9375F;
+            // getY(pt) — это не «где сейчас», а «на какой доле роста»: от него ноги каждый кадр меняли длину
+            float floor = chair ? 24 - Knees.DROP : 24 + (float) (e.getPosition(pt).y - e.getVehicle().getPosition(pt).y) * 16 / 0.9375F;
             Knees.draw(m, e, s, pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e))), light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0), floor);
         }
         pose.pushPose();

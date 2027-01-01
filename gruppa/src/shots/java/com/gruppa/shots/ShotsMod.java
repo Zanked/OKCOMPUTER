@@ -1167,7 +1167,11 @@ public class ShotsMod {
         step("again", () -> ear(10, 1));
         wait(0.3, () -> { check("нажал ещё раз — вернулся", score().voice(15000) > 0); if (mc.screen != null) mc.screen.onClose(); });
         server("off", (lv, p) -> { if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); press(lv, p, AmpBlock.SONG); });
-        wait(1, () -> {});
+        for (int i = 0; i < 2; i++) {
+            wait(1, () -> {});
+            server("flip", (lv, p) -> press(lv, p, AmpBlock.SONG));
+        }
+        wait(1, () -> check("после записи ручка вернулась к песням", !desk(amp).isOwn()));
     }
 
     /** Движения и ноги вблизи: барабанщик за обеими установками, вокалист в проигрыше, зал. */
@@ -1524,6 +1528,8 @@ public class ShotsMod {
             else {
                 if (Orchestra.here) {
                     singer();
+                    bigKit();
+                    reload();
                 } else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });

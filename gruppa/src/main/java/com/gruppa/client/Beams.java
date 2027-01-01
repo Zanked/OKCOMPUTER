@@ -75,7 +75,7 @@ final class Beams {
         }
     }
 
-    private static void put(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, Lights.Spot s, float a) { v.addVertex(p, x, y, z).setColor(s.r, s.g, s.b, Math.min(1, a)); }
+    private static void put(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, Lights.Spot s, float a) { Glow.put(v, p, x, y, z, s.r, s.g, s.b, a); }
 
     /** Пятно там, куда луч упёрся. */
     private static void pool(VertexConsumer v, PoseStack.Pose p, Lights.Spot s, int step) {
@@ -113,10 +113,10 @@ final class Beams {
             for (int q = 0; q < 2; q++) {
                 float wide = q == 0 ? 0.055F : 0.011F, a = k * (q == 0 ? 0.22F : 0.95F), end = a * (q == 0 ? 0.25F : 0.55F), m = q == 0 ? 0 : 0.55F;
                 for (int s = -1; s <= 1; s += 2) {                         // от середины к краю гаснет
-                    v.addVertex(p, from.x, from.y, from.z).setColor(r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, a);
-                    v.addVertex(p, to.x, to.y, to.z).setColor(r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, end);
-                    v.addVertex(p, to.x + side.x * wide * s, to.y + side.y * wide * s, to.z + side.z * wide * s).setColor(r, g, b, q == 0 ? 0 : end * 0.5F);
-                    v.addVertex(p, from.x + side.x * wide * s, from.y + side.y * wide * s, from.z + side.z * wide * s).setColor(r, g, b, q == 0 ? 0 : a * 0.5F);
+                    Glow.put(v, p, from.x, from.y, from.z, r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, a);
+                    Glow.put(v, p, to.x, to.y, to.z, r + (1 - r) * m, g + (1 - g) * m, b + (1 - b) * m, end);
+                    Glow.put(v, p, to.x + side.x * wide * s, to.y + side.y * wide * s, to.z + side.z * wide * s, r, g, b, q == 0 ? 0 : end * 0.5F);
+                    Glow.put(v, p, from.x + side.x * wide * s, from.y + side.y * wide * s, from.z + side.z * wide * s, r, g, b, q == 0 ? 0 : a * 0.5F);
                 }
             }
         }

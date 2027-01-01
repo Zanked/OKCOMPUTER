@@ -25,12 +25,32 @@ import org.joml.Vector3f;
  * и шейдеры его не перекрашивают: они берут его как молнию — светится сам, тени не отбрасывает.
  */
 final class Glow {
-    /** Свет складывается с тем, что под ним, и ничего собой не загораживает. */
+    /** Свет складывается с тем, что под ним, и ничего собой не загораживает. Чем рисовать — зависит от шейдеров: см. mode. */
     private static final class Shine extends RenderStateShard {
-        static final RenderType TYPE = RenderType.create("gruppa_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false,
-            RenderType.CompositeState.builder().setShaderState(RENDERTYPE_LIGHTNING_SHADER).setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
+        private static final net.minecraft.resources.ResourceLocation WHITE = net.minecraft.resources.ResourceLocation.withDefaultNamespace("textures/misc/white.png");
+        static final RenderType[] TYPE = {
+            RenderType.create("gruppa_shine", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false, all().setShaderState(RENDERTYPE_LIGHTNING_SHADER).createCompositeState(false)),
+            RenderType.create("gruppa_shine_basic", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1 << 17, false, false, all().setShaderState(POSITION_COLOR_SHADER).createCompositeState(false)),
+            RenderType.create("gruppa_shine_eyes", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1 << 18, false, false, all().setShaderState(RENDERTYPE_EYES_SHADER).setTextureState(new TextureStateShard(WHITE, false, false)).setTransparencyState(ADDITIVE_TRANSPARENCY).createCompositeState(false)),
+            RenderType.create("gruppa_shine_beam", DefaultVertexFormat.BLOCK, VertexFormat.Mode.QUADS, 1 << 18, false, false, all().setShaderState(RENDERTYPE_BEACON_BEAM_SHADER).setTextureState(new TextureStateShard(WHITE, false, false)).createCompositeState(false))};
+
+        private static RenderType.CompositeState.CompositeStateBuilder all() { return RenderType.CompositeState.builder().setTransparencyState(LIGHTNING_TRANSPARENCY).setCullState(NO_CULL).setWriteMaskState(COLOR_WRITE); }
 
         private Shine() { super("", () -> {}, () -> {}); }
+    }
+
+    /** 0 — как молния, 1 — простая заливка, 2 — как глаза паука, 3 — как луч маяка. */
+    static int mode;
+
+    /** Одна вершина света. */
+    static void put(VertexConsumer v, PoseStack.Pose p, float x, float y, float z, float r, float g, float b, float a) {
+        a = Math.max(0, Math.min(1, a));
+        if (mode < 2) {
+            v.addVertex(p, x, y, z).setColor(r, g, b, a);
+            return;
+        }
+        if (mode == 2) v.addVertex(p, x, y, z).setColor(r * a, g * a, b * a, 1).setUv(0.5F, 0.5F).setOverlay(net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(p, 0, 1, 0);
+        else v.addVertex(p, x, y, z).setColor(r, g, b, a).setUv(0.5F, 0.5F).setLight(0xF000F0).setNormal(p, 0, 1, 0);
     }
 
     private record Torch(Vector3f at, float power) {}
@@ -50,12 +70,12 @@ final class Glow {
     }
 
     static void render(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES) return;
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER) return;
         if (!GEAR.isEmpty() || !TORCHES.isEmpty()) {
             Minecraft mc = Minecraft.getInstance();
             Vec3 cam = e.getCamera().getPosition();
             MultiBufferSource.BufferSource all = mc.renderBuffers().bufferSource();
-            VertexConsumer v = all.getBuffer(Shine.TYPE);
+            VertexConsumer v = all.getBuffer(Shine.TYPE[mode]);
             PoseStack pose = new PoseStack();
             for (GearBlockEntity g : GEAR) {
                 Vec3 at = g.getBlockPos().getCenter().subtract(cam);
@@ -72,7 +92,7 @@ final class Glow {
                 disc(v, pose.last(), 0.34F, 0.30F * t.power, 8);
                 pose.popPose();
             }
-            all.endBatch(Shine.TYPE);
+            all.endBatch(Shine.TYPE[mode]);
         }
         clear();
     }
@@ -80,10 +100,10 @@ final class Glow {
     private static void disc(VertexConsumer v, PoseStack.Pose p, float r, float a, int n) {
         for (int i = 0; i < n; i++) {
             double x = Math.PI * 2 * i / n, y = Math.PI * 2 * (i + 1) / n;
-            v.addVertex(p, 0, 0, 0).setColor(1, 0.97F, 0.88F, Math.min(1, a));
-            v.addVertex(p, 0, 0, 0).setColor(1, 0.97F, 0.88F, Math.min(1, a));
-            v.addVertex(p, (float) Math.cos(y) * r, (float) Math.sin(y) * r, 0).setColor(1, 0.97F, 0.88F, 0);
-            v.addVertex(p, (float) Math.cos(x) * r, (float) Math.sin(x) * r, 0).setColor(1, 0.97F, 0.88F, 0);
+            put(v, p, 0, 0, 0, 1, 0.97F, 0.88F, a);
+            put(v, p, 0, 0, 0, 1, 0.97F, 0.88F, a);
+            put(v, p, (float) Math.cos(y) * r, (float) Math.sin(y) * r, 0, 1, 0.97F, 0.88F, 0);
+            put(v, p, (float) Math.cos(x) * r, (float) Math.sin(x) * r, 0, 1, 0.97F, 0.88F, 0);
         }
     }
 

@@ -88,7 +88,7 @@ final class FirstPerson {
         q.draw(s, pose, buf, light);
         for (int i = 0; i < 2; i++) {
             Vector3f to = (i == 0 ? q.right : q.left).add(0, -size, -0.6F * size);
-            float k = Mth.clamp(-to.z * 0.046F, 0.42F, 0.85F);
+            float k = i == 1 && q.hold.bow() > 0 ? Mth.clamp(-to.z * 0.062F, 0.42F, 1.3F) : Mth.clamp(-to.z * 0.046F, 0.42F, 0.85F);
             pose.pushPose();
             pose.translate(to.x / 16, to.y / 16, to.z / 16);
             pose.scale(k, k, k);

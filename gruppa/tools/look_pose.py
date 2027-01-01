@@ -156,7 +156,8 @@ def java():
     """Те же числа — в игру."""
     f = lambda v: "v(" + ", ".join(f"{float(x):.3f}F" for x in v) + ")"
     rows = []
-    for n, (s, o, y, h, L, R, sit, touch) in HOLD.items():
+    for n in ("violin", "cello", "contrabass", "flute", "oboe", "clarinet", "bassoon", "sax", "trumpet", "horn", "trombone", "tuba"):   # порядок как в Hit
+        s, o, y, h, L, R, sit, touch = HOLD[n]
         if o is None:
             o = MOUTH - frame(y, h) @ V(-4.9, 5.2, 3.7) * s
         t, p, a, b = OWN[n]

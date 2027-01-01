@@ -461,9 +461,9 @@ public class ShotsMod {
             for (int x : new int[]{-5, 5}) hang(lv, p, Gruppa.LASER.get().asItem(), o.offset(x, 6, -4), Direction.DOWN);
             for (int x = -4; x <= 4; x++) for (int y = 2; y <= 5; y++) lv.setBlock(o.offset(x, y, -11), Gruppa.LED.get().defaultBlockState().setValue(com.gruppa.block.GearBlock.FACING, Direction.SOUTH), 3);
             for (int x : new int[]{-5, 5}) place(lv, p, Gruppa.CONFETTI.get().asItem(), o.offset(x, 1, -5), 180);
-            for (int x : new int[]{-3, 3}) place(lv, p, Gruppa.FLAME.get().asItem(), o.offset(x, 1, -10), 180);
+            for (int x : new int[]{-5, 5}) lv.setBlock(o.offset(x, 1, -9), Gruppa.FLAME.get().defaultBlockState(), 3);
             place(lv, p, Gruppa.CONSOLE.get().asItem(), o.offset(CONSOLE_X, 0, 3), 180);
-            check("пульт, пушки и огонь стоят", lv.getBlockState(o.offset(CONSOLE_X, 0, 3)).is(Gruppa.CONSOLE.get()) && lv.getBlockState(o.offset(5, 1, -5)).is(Gruppa.CONFETTI.get()) && lv.getBlockState(o.offset(3, 1, -10)).is(Gruppa.FLAME.get()));
+            check("пульт, пушки и огонь стоят", lv.getBlockState(o.offset(CONSOLE_X, 0, 3)).is(Gruppa.CONSOLE.get()) && lv.getBlockState(o.offset(5, 1, -5)).is(Gruppa.CONFETTI.get()) && lv.getBlockState(o.offset(5, 1, -9)).is(Gruppa.FLAME.get()));
             if (day) lv.setDayTime(5500);
         });
     }
@@ -504,6 +504,8 @@ public class ShotsMod {
             });
             wait(0.9, () -> shot("r_led_" + id));
         }
+        server("stars", (lv, p) -> { set(gear(lv, CONSOLE_X, 0, 3), "color", 1); lv.sendBlockUpdated(o.offset(CONSOLE_X, 0, 3), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), 2); });
+        wait(2.5, () -> shot("r_everyone"));
         step("who is lit", () -> {
             int all = 0, lit = 0;
             for (var en : this.<java.util.Map<Integer, ?>>still("com.gruppa.client.Band", "STATES").entrySet()) if (mc.level.getEntity(en.getKey()) instanceof Person) {
@@ -585,7 +587,24 @@ public class ShotsMod {
             server("fire", (lv, p) -> { for (int x : new int[]{-5, 5}) p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(x, 1, -5)), Direction.SOUTH, o.offset(x, 1, -5), false)); });
             view("s_low" + n, -4.5, 3.0, 205, -14, 5, 0.2);
         }
+        server("shade modes", (lv, p) -> { lv.setDayTime(18000); song(lv, p, "elevator", 3, 300); });
+        view("s_wide", 0.5, 7.5, 180, -4, 6, 1.4);
+        for (int i = 0; i < 4; i++) {
+            int n = i;
+            step("mode", () -> set2("com.gruppa.client.Glow", "mode", n));
+            wait(5, () -> shot("s_mode" + n));
+        }
         step("iris", () -> check("Iris включён: " + iris(), iris()));
+    }
+
+    private static void set2(String cls, String name, Object v) {
+        try {
+            var f = Class.forName(cls).getDeclaredField(name);
+            f.setAccessible(true);
+            f.set(null, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static boolean iris() {

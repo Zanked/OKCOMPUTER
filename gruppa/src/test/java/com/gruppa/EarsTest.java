@@ -113,7 +113,7 @@ class EarsTest {
     @Test
     void playerCorrectsIt() throws Exception {
         Score s = Ears.listen(rock());
-        Score fast = s.fix(1, 0, -1), slow = s.fix(-1, 0, -1), moved = s.fix(0, 3, 16), back = s.fix(1, 0, -1).fix(-1, 0, -1);
+        Score fast = s.fix(1, 0, -1, 0), slow = s.fix(-1, 0, -1, 0), moved = s.fix(0, 3, 16, 0), back = s.fix(1, 0, -1, 0).fix(-1, 0, -1, 0);
         assertEquals(s.beatMs(15000) / 2, fast.beatMs(15000), 3);
         assertEquals(s.beatMs(15000) * 2, slow.beatMs(15000), 5);
         assertEquals(0, Math.floorMod(fast.first - s.first * 2, 4));
@@ -125,7 +125,7 @@ class EarsTest {
         assertArrayEquals(s.chords, back.chords);
         assertEquals(s.first, back.first);
         Score tiny = Ears.listen(new float[0]);
-        for (int a = -1; a < 2; a++) for (int b = 0; b < 4; b++) assertTrue(tiny.fix(a, b, 5).beats.length >= 2);
+        for (int a = -1; a < 2; a++) for (int b = 0; b < 4; b++) assertTrue(tiny.fix(a, b, 5, 0).beats.length >= 2);
     }
 
     @Test

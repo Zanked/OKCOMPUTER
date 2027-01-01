@@ -56,10 +56,7 @@ final class FirstPerson {
 
     private static void guitar(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
-        float t = now - s.strumAt, off = t < 100 ? -2.4F + 4.8F * t / 100 : 2.4F * Math.max(0, 1 - (t - 100) / 240);
-        if (s.strumUp) off = -off;
-        if (s.chug || s.inst == Hit.BASS) off *= 0.5F;
-        float jolt = Math.max(0, 1 - t / 160) * 0.008F;
+        float off = 2.4F * s.strum, jolt = 0.006F * s.strum;
         pose.translate(0, -jolt + Mth.sin(now / 900F) * 0.004F, 0);
         pose.pushPose();
         pose.translate(POS.x, POS.y, POS.z);
@@ -148,7 +145,7 @@ final class FirstPerson {
         } else if (Jam.mode == Jam.SOLO) for (int n = 36; n <= 83; n++) if (k.fits(Jam.scale, n)) dotAt(pose, buf, s, n, z, 0.24F, k.tonic(n) ? AMBER : 0xFFE0D2BA);
         pose.popPose();
         for (int h = 0; h < 2; h++) {
-            float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F);
+            float down = s.dip[h].down();
             arm(p, h == 1, new Vector3f(-s.keyX[h] * 0.9375F, 15.9F + 1.0F * (1 - down), z + 1.2F).div(16), new Vector3f(h == 0 ? 0.42F : -0.42F, -0.42F, 0.80F), new Vector3f(0, 1, 0), pose, buf, light);
         }
     }
@@ -211,7 +208,7 @@ final class FirstPerson {
             key(pose, buf, n, chord ? 0.27F : 0.22F, chord ? 0xFF6FD45C : k.tonic(n) ? AMBER : 0xFFE0D2BA);
         }
         for (int h = 0; h < 2; h++) {
-            float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F), x = -s.keyX[h];
+            float down = s.dip[h].down(), x = -s.keyX[h];
             pose.pushPose();
             pose.scale(16, 16, 16);
             arm(p, h == 1, new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F).div(16), new Vector3f(h == 0 ? 0.52F : -0.52F, -0.50F, 0.72F), new Vector3f(0, 1, 0), pose, buf, light);
@@ -338,8 +335,8 @@ final class FirstPerson {
         long now = Util.getMillis();
         for (int h = 0; h < 2; h++) {
             int d = h == 0 ? 1 : -1;
-            float t = now - s.handAt[h], down = t < 0 ? 0 : t < 35 ? t / 35 : Math.max(0, 1 - (t - 35) / 190);
-            float side = Mth.clamp(-s.aim[h].x * 0.012F, -0.16F, 0.16F), high = Mth.clamp((9 - s.aim[h].y) * 0.012F, -0.05F, 0.12F);
+            float down = s.sticks.low(h), lift = (1 - down) * 4;              // tip уже поднят замахом: высоту самого барабана берём без него
+            float side = Mth.clamp(-s.tip[h].x * 0.012F, -0.16F, 0.16F), high = Mth.clamp((9 - s.tip[h].y - lift) * 0.012F, -0.05F, 0.12F);
             Vector3f hand = new Vector3f(d * 0.40F + side, -0.44F + high * 0.8F - down * 0.10F, -0.72F - down * 0.05F);
             Vector3f to = new Vector3f(-d * 0.34F + side * 1.4F, 0.62F - down * 0.72F + high, -0.80F).normalize();
             pose.pushPose();

@@ -1,0 +1,67 @@
+package com.gruppa.motion;
+
+/**
+ * Согнутая нога одним куском: бедро и голень сходятся в колене по косому срезу, поэтому ничего не накладывается и не мигает.
+ * Кольца по четыре угла: таз, колено, ступня. Оси модели: y вниз, перёд — -z, единица — пиксель.
+ */
+public final class Leg {
+    /** [кольцо][угол][xyz]; углы: перёд-право, перёд-лево, зад-лево, зад-право (со стороны самого человека право — меньший x). */
+    public final float[][][] ring = new float[3][4][3];
+    private final float[] hip = new float[3], knee = new float[3], foot = new float[3], a = new float[3], b = new float[3], side = new float[3];
+
+    /** @param fat половина толщины */
+    public void set(float hx, float hy, float hz, float kx, float ky, float kz, float fx, float fy, float fz, float fat) {
+        put(hip, hx, hy, hz);
+        put(knee, kx, ky, kz);
+        put(foot, fx, fy, fz);
+        dir(hip, knee, a);
+        dir(knee, foot, b);
+        // ось сгиба: поперёк обеих костей, от правой стороны к левой
+        cross(a, b, side);
+        float n = len(side);
+        if (n < 0.02F) put(side, 1, 0, 0);
+        else for (int i = 0; i < 3; i++) side[i] /= n;
+        if (side[0] < 0) for (int i = 0; i < 3; i++) side[i] = -side[i];
+        float[] top = new float[3], front = new float[3], cut = new float[3];
+        cross(side, a, top);                                               // у бедра «перёд» смотрит вверх, у голени — вперёд
+        cross(side, b, front);
+        if (top[1] > 0) for (int i = 0; i < 3; i++) {                     // обе кости поворачиваются вокруг одной оси — и знак у них общий
+            top[i] = -top[i];
+            front[i] = -front[i];
+        }
+        for (int i = 0; i < 3; i++) cut[i] = top[i] + front[i];
+        float c = Math.max(0.35F, len(cut)), half = Math.min(1.5F, 2 / c);  // срез длиннее толщины: тело в колене не худеет
+        for (int i = 0; i < 3; i++) cut[i] = cut[i] / c * half;
+        corners(0, hip, top, fat);
+        corners(1, knee, cut, fat);
+        corners(2, foot, front, fat);
+    }
+
+    private void corners(int r, float[] at, float[] front, float fat) {
+        for (int i = 0; i < 3; i++) {
+            ring[r][0][i] = at[i] + (front[i] - side[i]) * fat;
+            ring[r][1][i] = at[i] + (front[i] + side[i]) * fat;
+            ring[r][2][i] = at[i] + (-front[i] + side[i]) * fat;
+            ring[r][3][i] = at[i] + (-front[i] - side[i]) * fat;
+        }
+    }
+
+    private static void put(float[] v, float x, float y, float z) {
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+    }
+
+    private static void dir(float[] from, float[] to, float[] out) {
+        for (int i = 0; i < 3; i++) out[i] = to[i] - from[i];
+        float n = Math.max(1e-4F, len(out));
+        for (int i = 0; i < 3; i++) out[i] /= n;
+    }
+
+    private static void cross(float[] p, float[] q, float[] out) {
+        float x = p[1] * q[2] - p[2] * q[1], y = p[2] * q[0] - p[0] * q[2], z = p[0] * q[1] - p[1] * q[0];
+        put(out, x, y, z);
+    }
+
+    private static float len(float[] v) { return (float) Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
+}

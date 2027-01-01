@@ -403,17 +403,18 @@ model("item", "phone", "item/phone")
 
 # ---------------------------------------------------------------- частицы: мягкий дым и искра
 def puff(seed):
-    """Клуб дыма: крупные пиксели, без острых краёв."""
+    """Клуб дыма: мягкие комки, к краю сходит на нет — ни ступенек, ни квадратов."""
     r = np.random.default_rng(seed)
-    y, x = np.mgrid[0:32, 0:32] + .5
-    d = np.zeros((32, 32))
-    for _ in range(9):
-        q, s = r.uniform(0, 6.28), r.uniform(0, 6.5)
-        d = np.maximum(d, 1 - np.hypot(x - 16 - np.cos(q) * s, y - 16 - np.sin(q) * s) / r.uniform(6, 9.2))
-    d = np.clip(d, 0, 1) ** .8
-    im = np.zeros((32, 32, 4))
-    im[..., :3] = (225 + 30 * np.clip(d, 0, 1))[..., None]
-    im[..., 3] = np.round(d * 7) / 7 * 235                         # ступеньками: так дым остаётся пиксельным
+    y, x = np.mgrid[0:64, 0:64] + .5
+    d = np.zeros((64, 64))
+    for _ in range(14):
+        q, s, w = r.uniform(0, 6.28), r.uniform(0, 13), r.uniform(7, 11)
+        d += r.uniform(.5, 1) * np.exp(-((x - 32 - np.cos(q) * s) ** 2 + (y - 32 - np.sin(q) * s) ** 2) / (2 * w * w))
+    far = np.hypot(x - 32, y - 32) / 31
+    d = d / d.max() * np.clip(1 - far ** 2, 0, 1) ** 1.3
+    im = np.zeros((64, 64, 4))
+    im[..., :3] = (222 + 33 * d)[..., None]
+    im[..., 3] = d * 235
     return im
 
 

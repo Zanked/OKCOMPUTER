@@ -39,9 +39,9 @@ final class Learn {
     /** Длиннее — не песня, а сборник: столько в память не кладём. */
     private static final int MAX_SECONDS = 12 * 60, KEEP = 400;
 
-    /** Что поправил игрок: долей вдвое больше или меньше, сдвиг сильной доли, тональность (-1 — как расслышали), вместо нот из песни — ритм. */
-    record Fix(int twice, int shift, int key, boolean beat) {
-        static final Fix NONE = new Fix(0, 0, -1, false);
+    /** Что поправил игрок: долей вдвое больше или меньше, сдвиг сильной доли, тональность (-1 — как расслышали), вместо нот из песни — ритм; вокал: 0 — как расслышали, 1 — молчит, 2 — поёт. */
+    record Fix(int twice, int shift, int key, boolean beat, int vocal) {
+        static final Fix NONE = new Fix(0, 0, -1, false, 0);
     }
 
     private static final class Known {
@@ -55,7 +55,7 @@ final class Learn {
 
         synchronized void take(Score s) {
             raw = s;
-            now = Optional.of(s.fix(fix.twice, fix.shift, fix.key));
+            now = Optional.of(s.fix(fix.twice, fix.shift, fix.key, fix.vocal));
         }
     }
 
@@ -124,7 +124,7 @@ final class Learn {
             try {
                 Path p = notes(k.saved);
                 if (k.fix.equals(Fix.NONE)) Files.deleteIfExists(p);
-                else Files.writeString(p, k.fix.twice + " " + k.fix.shift + " " + k.fix.key + " " + (k.fix.beat ? 1 : 0));
+                else Files.writeString(p, k.fix.twice + " " + k.fix.shift + " " + k.fix.key + " " + (k.fix.beat ? 1 : 0) + " " + k.fix.vocal);
             } catch (IOException e) {
                 Gruppa.LOG.warn("Gruppa: cannot save the correction", e);
             }
@@ -139,7 +139,7 @@ final class Learn {
         Files.createDirectories(dir);
         if (Files.exists(notes(saved))) try {
             String[] a = Files.readString(notes(saved)).strip().split(" ");
-            k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"));
+            k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"), a.length < 5 ? 0 : Math.floorMod(Integer.parseInt(a[4]), 3));
         } catch (IOException | RuntimeException e) {
             Gruppa.LOG.debug("Gruppa: broken correction", e);
         }

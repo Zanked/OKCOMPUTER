@@ -36,7 +36,8 @@ public final class Ears {
         int first = Beats.first(beats, p, FRAME);
         Harmony h = new Harmony(x, gain, beats, first);
         List<Song.Ev> drums = drums(p, beats, first);
-        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice(p), List.of(), false);
+        byte[] voice = voice(p);
+        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice, List.of(), sings(voice), false);
     }
 
     /** Громкость песни: среднее по громкой половине. Так же считалось при обучении. */
@@ -252,6 +253,25 @@ public final class Ears {
         for (int j = 0; j < n; j++) if (on[j]) out[j] = (byte) Math.max(25, Math.min(100, Math.round(v[j] * 100)));
         return out;
     }
+
+    /** Есть ли в песне певец вообще. Обрывки и неуверенный «голос» — это гитара, саксофон или скрипка: тогда вокалист молчит. */
+    static boolean sings(byte[] voice) {
+        int all = 0, sure = 0, phrase = 0, run = 0, hole = 0;
+        for (byte v : voice) {
+            if (v > 0) {
+                all++;
+                if (v >= SUNG) sure++;
+                run += hole + 1;
+                hole = 0;
+            } else if (run > 0 && ++hole > 12) run = hole = 0;             // вдох не рвёт фразу
+            phrase = Math.max(phrase, run);
+        }
+        return all >= voice.length * PART && sure >= all * FIRM && phrase * Score.VOICE_MS >= PHRASE;
+    }
+
+    /** Какая часть песни спета, какая часть спетого слышна уверенно (от SUNG), и самая длинная фраза, мс. */
+    static double PART = 0.05, FIRM = 0.5, PHRASE = 1500;
+    static int SUNG = 85;
 
     /** Сила каждой доли, 0-3: насколько громко и густо играют по сравнению со всей песней. */
     static byte[] power(float[] x, float gain, float[][] p, int[] beats) {

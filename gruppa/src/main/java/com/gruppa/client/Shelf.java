@@ -239,7 +239,7 @@ final class Shelf extends Screen {
     }
 
     // ---------------------------------------------------------------- как группа расслышала эту запись
-    private static final int SLOWER = 0, TEMPO = 1, FASTER = 2, BEAT = 3, KEY = 7, MINOR = 8, PART = 9, RESET = 10;
+    private static final int SLOWER = 0, TEMPO = 1, FASTER = 2, BEAT = 3, KEY = 7, MINOR = 8, PART = 9, VOCAL = 10, RESET = 11;
     private boolean ear;
 
     private record Cell(int id, int x, int w, String s) {}
@@ -260,15 +260,16 @@ final class Shelf extends Screen {
                 case KEY -> Key.note(s.key.root());
                 case MINOR -> Component.translatable(s.key.minor() ? "shelf.gruppa.minor" : "shelf.gruppa.major").getString();
                 case PART -> deep >= 0 ? Component.translatable("shelf.gruppa.deep", Math.round(deep * 100)).getString() : Component.translatable(f.beat() ? "shelf.gruppa.part_beat" : "shelf.gruppa.part_song").getString();
-                case RESET -> f.equals(Learn.Fix.NONE) ? "" : Component.translatable("shelf.gruppa.undo").getString();
+                case VOCAL -> Component.translatable("shelf.gruppa.vocal", Component.translatable(f.vocal() == 1 ? "shelf.gruppa.vocal_off" : f.vocal() == 2 ? "shelf.gruppa.vocal_on" : s.sings ? "shelf.gruppa.vocal_auto" : "shelf.gruppa.vocal_none")).getString();
+                case RESET -> f.equals(Learn.Fix.NONE) ? "" : "↺";
                 default -> "";
             };
             if (id == RESET && t.isEmpty()) continue;
             boolean lamp = id >= BEAT && id < KEY;
             int w = lamp ? 11 : id == TEMPO ? font.width("000") + 4 : id == KEY ? font.width("G#") + 8 : font.width(t) + 8;
-            if (id == PART) w = Math.min(w, left + wide - 6 - x - (f.equals(Learn.Fix.NONE) ? 0 : font.width(Component.translatable("shelf.gruppa.undo")) + 13));
+            if (id == PART) w = Math.min(w, left + wide - 6 - x - font.width(Component.translatable("shelf.gruppa.vocal", Component.translatable("shelf.gruppa.vocal_off"))) - 11 - (f.equals(Learn.Fix.NONE) ? 0 : font.width("↺") + 11));
             l.add(new Cell(id, x, w, t));
-            x += w + (id == TEMPO || id == SLOWER ? 1 : lamp && id < KEY - 1 ? 1 : 5);
+            x += w + (id == TEMPO || id == SLOWER ? 1 : lamp && id < KEY - 1 ? 1 : 3);
         }
         return l;
     }
@@ -298,7 +299,7 @@ final class Shelf extends Screen {
             }
             boolean plain = c.id == TEMPO || c.id == PART && Learn.progress(Show.file(desk)) >= 0;
             if (!plain) g.fill(c.x, y, c.x + c.w, y + 14, here ? 0xFF5A464A : LINE);
-            boolean own = c.id == SLOWER && f.twice() < 0 || c.id == FASTER && f.twice() > 0 || (c.id == KEY || c.id == MINOR) && f.key() >= 0 || c.id == PART && f.beat();
+            boolean own = c.id == SLOWER && f.twice() < 0 || c.id == FASTER && f.twice() > 0 || (c.id == KEY || c.id == MINOR) && f.key() >= 0 || c.id == PART && f.beat() || c.id == VOCAL && f.vocal() > 0;
             line(g, c.s, c.x + (plain ? 2 : 4), y + 3, c.w - (plain ? 2 : 7), own ? AMBER : plain ? DIM : CREAM, here);
         }
         if (over == null) return;
@@ -309,6 +310,7 @@ final class Shelf extends Screen {
             case KEY -> "key";
             case MINOR -> "mode";
             case PART -> Learn.progress(Show.file(desk)) >= 0 ? "deep" : "part";
+            case VOCAL -> f.vocal() == 0 && !s.sings ? "vocal_none" : "vocal";
             case RESET -> "reset";
             default -> "beat";
         };
@@ -330,14 +332,15 @@ final class Shelf extends Screen {
         for (Cell c : cells(s, f)) if (in(mx, my, c.x, earTop(), c.w, 14)) {
             int key = s.key.root() + (s.key.minor() ? 12 : 0);
             Learn.Fix n = switch (c.id) {
-                case SLOWER -> new Learn.Fix(Math.max(-1, f.twice() - 1), 0, f.key(), f.beat());
-                case FASTER -> new Learn.Fix(Math.min(1, f.twice() + 1), 0, f.key(), f.beat());
-                case KEY -> new Learn.Fix(f.twice(), f.shift(), key / 12 * 12 + Math.floorMod(key + (b == 1 ? -1 : 1), 12), f.beat());
-                case MINOR -> new Learn.Fix(f.twice(), f.shift(), (key + 12) % 24, f.beat());
-                case PART -> Learn.progress(file) >= 0 ? f : new Learn.Fix(f.twice(), f.shift(), f.key(), !f.beat());
+                case SLOWER -> new Learn.Fix(Math.max(-1, f.twice() - 1), 0, f.key(), f.beat(), f.vocal());
+                case FASTER -> new Learn.Fix(Math.min(1, f.twice() + 1), 0, f.key(), f.beat(), f.vocal());
+                case KEY -> new Learn.Fix(f.twice(), f.shift(), key / 12 * 12 + Math.floorMod(key + (b == 1 ? -1 : 1), 12), f.beat(), f.vocal());
+                case MINOR -> new Learn.Fix(f.twice(), f.shift(), (key + 12) % 24, f.beat(), f.vocal());
+                case PART -> Learn.progress(file) >= 0 ? f : new Learn.Fix(f.twice(), f.shift(), f.key(), !f.beat(), f.vocal());
+                case VOCAL -> new Learn.Fix(f.twice(), f.shift(), f.key(), f.beat(), f.vocal() == 0 ? s.sings ? 1 : 2 : 0);
                 case RESET -> Learn.Fix.NONE;
                 case TEMPO -> f;
-                default -> new Learn.Fix(f.twice(), Math.floorMod(f.shift() + c.id - BEAT, 4), f.key(), f.beat());
+                default -> new Learn.Fix(f.twice(), Math.floorMod(f.shift() + c.id - BEAT, 4), f.key(), f.beat(), f.vocal());
             };
             if (!n.equals(f)) {
                 Learn.fix(file, n);

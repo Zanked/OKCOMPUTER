@@ -40,9 +40,7 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(Gruppa.SPEAKER_BE.get(), SpeakerRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.STUDIO_BE.get(), StudioRenderer::new);
         });
-        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> e.registerLayerDefinition(Knees.LAYER, Knees::mesh));
         bus.addListener((EntityRenderersEvent.AddLayers e) -> {
-            Knees.bake(e.getEntityModels().bakeLayer(Knees.LAYER));
             for (PlayerSkin.Model m : e.getSkins()) if (e.getSkin(m) instanceof PlayerRenderer r) r.addLayer(new InstrumentLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(r));
         });
         bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.parts().forEach(n -> e.register(Baked.id(n))));

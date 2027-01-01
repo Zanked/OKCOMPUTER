@@ -23,7 +23,7 @@ final class Play {
     static Play of(PlayState s, long now, boolean own) {
         Play p = new Play();
         Holds.Hold h = p.hold = Holds.of(s.inst);
-        float since = now - s.strumAt, jolt = Math.max(0, 1 - since / 170F);
+        float jolt = s.pinch.down();
         if (h == null) {
             p.free(s, now, jolt);
             return p;
@@ -44,10 +44,10 @@ final class Play {
             z.negate();
             p.bowFrame = new Matrix3f(new Vector3f(x).cross(z), x, z);
         } else {
-            float press = (now / 90 % 2 == 0 ? 0.25F : 0) * s.blow;
+            float press = (0.14F + 0.14F * Mth.sin(now * 0.034F)) * s.blow;
             float[] r = h.right().clone();
             r[2] += s.slide;
-            p.right.set(h.point(p.frame, r, s.slide > 0 ? 0 : press, own));
+            p.right.set(h.point(p.frame, r, s.inst == Hit.TROMBONE ? 0 : press, own));
             p.left.add(0, press * 0.5F, 0);
         }
         return p;
@@ -56,32 +56,37 @@ final class Play {
     /** Без инструмента в руках: арфа, литавры, певец. */
     private void free(PlayState s, long now, float jolt) {
         if (s.inst == Hit.HARP) for (int i = 0; i < 2; i++) {
-            float k = s.keyX[i], j = Math.max(0, 1 - (now - s.handAt[i]) / 240F);
+            float k = s.keyX[i], j = s.dip[i].down();
             (i == 0 ? right : left).set((i == 0 ? -1 : 1) * (2.1F + j * 1.3F), 3.5F + 5.5F * k, -9.2F - 3.4F * (1 - k) + j * 1.2F);
         }
     }
 
-    static void pose(HumanoidModel<?> m, net.minecraft.world.entity.LivingEntity e, PlayState s, long now, double[] b, float nod, float walk) {
+    static void pose(HumanoidModel<?> m, net.minecraft.world.entity.LivingEntity e, PlayState s, long now, double[] b, float nod, float walk, float swing, float slow) {
         if (s.inst == Hit.TIMPANI || s.inst == Hit.PERCUSSION) return;      // это барабанщик, его считает Poses
         Play p = of(s, now);
         boolean npc = e instanceof com.gruppa.entity.Person;
         if (s.inst == Hit.OPERA) {
+            Poses.torso(m, -0.04F * s.mouth, 0.06F * slow, 0.03F * swing);
             opera(m, s, now, b, nod);
             return;
         }
         if (s.inst == Hit.BATON) {
-            conduct(m, s, b);
+            Poses.torso(m, 0.04F, 0, 0);
+            conduct(m, s, b, now);
             return;
         }
-        Poses.reach(m.rightArm, -5, p.right);
-        Poses.reach(m.leftArm, 5, p.left);
+        // смычковые ведут корпусом за смычком, духовые дышат
+        boolean strings = h(s) && s.inst != Hit.CONTRABASS;
+        Poses.torso(m, strings ? 0.02F + 0.03F * s.blow : -0.03F * s.blow, strings ? 0.05F * (s.bow - 0.5F) * s.blow : 0.03F * slow, 0.03F * swing * (s.inst == Hit.CONTRABASS || s.inst == Hit.HARP ? 0.3F : 1));
+        Poses.reach(m.rightArm, Poses.lean(p.right));
+        Poses.reach(m.leftArm, Poses.lean(p.left));
         boolean blows = s.inst >= Hit.FLUTE && s.inst <= Hit.TUBA;          // мундштук у губ: голова от него не отворачивается
         float near = blows ? 0 : Mth.clamp(Mth.wrapDegrees((m.head.yRot - m.body.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, -0.25F, 0.25F);
         m.head.yRot = m.body.yRot + near;
-        m.head.xRot = blows ? 0 : Mth.clamp(m.head.xRot, -0.2F, 0.3F) + nod * 0.05F;
-        m.head.zRot = 0;
+        m.head.xRot = blows ? m.body.xRot : Mth.clamp(m.head.xRot, -0.2F, 0.3F) + nod * 0.05F;
+        m.head.zRot = m.body.zRot;
         if (s.inst == Hit.VIOLIN) {
-            m.head.zRot = 0.16F;
+            m.head.zRot += 0.16F;
             m.head.yRot += 0.22F;
             m.head.xRot += 0.08F;
         } else if (s.inst == Hit.CELLO || s.inst == Hit.HARP || s.inst == Hit.CONTRABASS) m.head.xRot += 0.16F;
@@ -98,6 +103,8 @@ final class Play {
             m.leftLeg.zRot = -0.07F;
         }
     }
+
+    private static boolean h(PlayState s) { return s.inst >= Hit.VIOLIN && s.inst <= Hit.CONTRABASS; }
 
     /** Играет сидя на стуле: виолончель — всегда, остальной оркестр — пока музыкант на месте. Контрабас, певцы и дирижёр стоят. */
     static boolean sits(net.minecraft.world.entity.LivingEntity e, PlayState s, float walk) {
@@ -117,8 +124,8 @@ final class Play {
         float open = s.mouth, sway = (float) Math.sin(now / 1700.0);
         m.head.zRot = sway * 0.05F;
         m.head.xRot = Mth.clamp(m.head.xRot, -0.3F, 0.25F) - 0.18F * open + nod * 0.04F;
-        Poses.hand(m.leftArm, 5, new Vector3f(1.2F, 6.0F + 0.4F * sway, -5.2F));
-        Poses.hand(m.rightArm, -5, new Vector3f(-9.5F - 2.5F * open, 9.0F - 7.5F * open + sway, -4.5F - 3.5F * open));
+        Poses.aim(m.leftArm, Poses.lean(new Vector3f(1.2F, 6.0F + 0.4F * sway, -5.2F)));
+        Poses.aim(m.rightArm, new Vector3f(-9.5F - 2.5F * open, 9.0F - 7.5F * open + sway, -4.5F - 3.5F * open));
         m.rightLeg.xRot *= 0.5F;
         m.leftLeg.xRot *= 0.5F;
     }
@@ -140,13 +147,15 @@ final class Play {
         return b == null ? rest : rest.lerp(beat(b[0], b.length > 4 ? (int) b[4] : 4), on ? 1 : 0);
     }
 
-    private static void conduct(HumanoidModel<?> m, PlayState s, double[] b) {
+    private static void conduct(HumanoidModel<?> m, PlayState s, double[] b, long now) {
         Vector3f r = baton(b);
-        Poses.hand(m.rightArm, -5, r);
+        s.soft(0, r, now, 45);
+        Poses.aim(m.rightArm, r);
         boolean on = b != null && b[1] > 0;
         float k = on ? (float) Math.min(1, b[1] / 2.6) : 0;
         Vector3f l = on ? new Vector3f(-r.x, r.y, r.z).lerp(new Vector3f(5.5F, 10.5F, -5.5F), 1 - k) : new Vector3f(5.5F, 11.5F, -2);
-        Poses.hand(m.leftArm, 5, l);
+        s.soft(1, l, now, 120);
+        Poses.aim(m.leftArm, l);
         m.head.xRot = Mth.clamp(m.head.xRot, -0.2F, 0.3F) + (on ? 0.06F : 0.16F);
         m.head.zRot = 0;
         m.rightLeg.xRot *= 0.4F;

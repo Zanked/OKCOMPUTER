@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Песня игрока, разобранная на слух: доли, удары, аккорды и где поют. По ней группа играет так же, как по своим нотам. */
 public final class Score {
-    private static final int FORMAT = 0x47525033;
+    private static final int FORMAT = 0x47525034;
     /** Один отсчёт голоса, мс. */
     public static final int VOICE_MS = 50;
 
@@ -31,10 +31,17 @@ public final class Score {
     public final byte[] voice;
     /** Мелодия, которую поют: ноты с длинами. Пусто — не расслышали. */
     public final List<Song.Ev> melody;
+    /** Всё, что похоже на голос, и есть ли в песне певец на самом деле: соло-гитару и саксофон легко спутать с ним. */
+    private final byte[] heard;
+    private final List<Song.Ev> tune;
+    public final boolean sings;
     /** Прослушано как следует: в guitar и bass лежат настоящие ноты, а не только основной тон аккорда. */
     public final boolean deep;
 
-    Score(int[] beats, int first, byte[] chords, byte[] power, Key key, List<Song.Ev> drums, List<Song.Ev> guitar, List<Song.Ev> bass, byte[] voice, List<Song.Ev> melody, boolean deep) {
+    Score(int[] beats, int first, byte[] chords, byte[] power, Key key, List<Song.Ev> drums, List<Song.Ev> guitar, List<Song.Ev> bass, byte[] heard, List<Song.Ev> tune, boolean sings, boolean deep) { this(beats, first, chords, power, key, drums, guitar, bass, heard, tune, sings, deep, sings); }
+
+    /** loud — слышен ли певец: как расслышали или как решил игрок. */
+    private Score(int[] beats, int first, byte[] chords, byte[] power, Key key, List<Song.Ev> drums, List<Song.Ev> guitar, List<Song.Ev> bass, byte[] heard, List<Song.Ev> tune, boolean sings, boolean deep, boolean loud) {
         this.beats = beats;
         this.first = first;
         this.chords = chords;
@@ -43,8 +50,11 @@ public final class Score {
         this.drums = List.copyOf(drums);
         this.guitar = List.copyOf(guitar);
         this.bass = List.copyOf(bass);
-        this.voice = voice;
-        this.melody = List.copyOf(melody);
+        this.heard = heard;
+        this.tune = List.copyOf(tune);
+        this.sings = sings;
+        voice = loud ? heard : new byte[heard.length];
+        melody = loud ? this.tune : List.of();
         this.deep = deep;
     }
 
@@ -103,9 +113,9 @@ public final class Score {
     }
 
     // ---------------------------------------------------------------- поправить руками
-    /** Та же песня, но долей вдвое больше (1) или вдвое меньше (-1), сильная доля сдвинута на shift, а тональность — своя (высота + 12, если минор; -1 — как расслышали). */
-    public Score fix(int twice, int shift, int tone) {
-        if (twice == 0 && shift == 0 && tone < 0) return this;
+    /** Та же песня, но долей вдвое больше (1) или вдвое меньше (-1), сильная доля сдвинута на shift, а тональность — своя (высота + 12, если минор; -1 — как расслышали). Голос: 0 — как расслышали, 1 — молчит, 2 — поёт всё, что похоже на голос. */
+    public Score fix(int twice, int shift, int tone, int vocal) {
+        if (twice == 0 && shift == 0 && tone < 0 && vocal == 0) return this;
         int[] b = beats;
         byte[] c = chords, p = power;
         int f = first;
@@ -125,7 +135,7 @@ public final class Score {
             p = np;
             f = twice > 0 ? f * 2 % 4 : (f - from) / 2 % 4;
         }
-        return new Score(b, Math.floorMod(f + shift, 4), c, p, tone < 0 ? key : Harmony.key(tone % 12, tone >= 12, c), drums, guitar, bass, voice, melody, deep);
+        return new Score(b, Math.floorMod(f + shift, 4), c, p, tone < 0 ? key : Harmony.key(tone % 12, tone >= 12, c), drums, guitar, bass, heard, tune, sings, deep, vocal == 0 ? sings : vocal == 2);
     }
 
     // ---------------------------------------------------------------- хранение
@@ -143,7 +153,8 @@ public final class Score {
         o.writeByte(key.set().size());
         for (int c : key.set()) o.writeByte(c);
         o.writeBoolean(deep);
-        for (List<Song.Ev> l : List.of(drums, guitar, bass, melody)) {
+        o.writeBoolean(sings);
+        for (List<Song.Ev> l : List.of(drums, guitar, bass, tune)) {
             o.writeInt(l.size());
             for (Song.Ev e : l) {
                 o.writeInt(e.ms());
@@ -151,8 +162,8 @@ public final class Score {
                 o.writeShort(e.len());
             }
         }
-        o.writeInt(voice.length);
-        o.write(voice);
+        o.writeInt(heard.length);
+        o.write(heard);
     }
 
     /** null — записано другой версией. */
@@ -166,7 +177,7 @@ public final class Score {
         boolean minor = in.readBoolean();
         List<Integer> set = new ArrayList<>();
         for (int n = in.readByte(); n > 0; n--) set.add((int) in.readByte());
-        boolean deep = in.readBoolean();
+        boolean deep = in.readBoolean(), sings = in.readBoolean();
         List<List<Song.Ev>> parts = new ArrayList<>();
         for (int inst : new int[]{Hit.DRUMS, Hit.GUITAR, Hit.BASS, Hit.GUITAR}) {
             List<Song.Ev> l = new ArrayList<>();
@@ -177,8 +188,8 @@ public final class Score {
             }
             parts.add(l);
         }
-        byte[] voice = in.readNBytes(size(in));
-        return new Score(beats, first, chords, power, new Key(Math.floorMod(root, 12), minor, set), parts.get(0), parts.get(1), parts.get(2), voice, parts.get(3), deep);
+        byte[] heard = in.readNBytes(size(in));
+        return new Score(beats, first, chords, power, new Key(Math.floorMod(root, 12), minor, set), parts.get(0), parts.get(1), parts.get(2), heard, parts.get(3), sings, deep);
     }
 
     private static int size(DataInputStream in) throws IOException {

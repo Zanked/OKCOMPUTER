@@ -342,6 +342,8 @@ public class ShotsMod {
         view("big_front", 0.5, -4.6, 180, 6, 3, 1.4);
         view("big_side", 3.6, -7.2, 118, 20, 1.5, 2.2);
         view("big_back", -2.6, -11.2, -42, 24, 1.5, 2.2);
+        view("big_feet", -1.9, -9.1, -88, 24, 1.5, 0.9);
+        view("big_feet2", 2.9, -9.1, 88, 24, 1.5, 0.9);
         server("big off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
     }
 
@@ -1117,6 +1119,35 @@ public class ShotsMod {
         }
     }
 
+    private boolean sung;
+
+    /** Движения и ноги вблизи: барабанщик за обеими установками, вокалист в проигрыше, зал. */
+    private void motion() {
+        server("play", (lv, p) -> { if (!lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); });
+        wait(6, () -> {});
+        view("m1_right", -1.5, -9.1, -88, 24, 1.5, 0.9);
+        for (int i = 2; i < 5; i++) { int n = i; wait(0.14, () -> shot("m1_right" + n)); }
+        view("m2_left", 2.5, -9.1, 88, 24, 1.5, 0.9);
+        for (int i = 2; i < 4; i++) { int n = i; wait(0.14, () -> shot("m2_left" + n)); }
+        view("m3_top", 0.5, -8.1, 180, 62, 1.5, 2.2);
+        view("m4_back", 1.9, -11.3, 38, 26, 1.5, 1.2);
+        server("to the break", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            var v = a.song().parts.get(com.gruppa.music.Song.VOICE);
+            int from = 0, best = 0;                                        // самый длинный проигрыш
+            for (int i = 1; i < v.size(); i++) if (v.get(i).ms() - v.get(i - 1).ms() > best) { best = v.get(i).ms() - v.get(i - 1).ms(); from = v.get(i - 1).ms(); }
+            LOG.info("SHOTS проигрыш {} мс с {}", best, from);
+            shift(a, Math.max(0, from + 2600 - (int) (lv.getGameTime() - a.start()) * 50));
+        });
+        view("m5_break", 0.1, -1.6, 180, 2, 1.2, 1.2);
+        for (int i = 2; i < 6; i++) { int n = i; wait(2.4, () -> shot("m5_break" + n)); }
+        view("m6_guitar", -2.5, -3.6, 180, 6, 1.2, 1.0);
+        for (int i = 2; i < 4; i++) { int n = i; wait(0.14, () -> shot("m6_guitar" + n)); }
+        view("m7_crowd", 0.5, -5, 0, 14, 2);
+        view("m8_smoke", 2.8, -5.8, 150, 14, 2, 1.2);
+        bigKit();
+    }
+
     private void own() {
         java.nio.file.Path ogg = mc.gameDirectory.toPath().resolve("paranoid/music/yard.ogg");
         server("near the amp", (lv, p) -> {
@@ -1161,11 +1192,19 @@ public class ShotsMod {
         });
         server("again from start", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "start", lv.getGameTime()); invoke(a, "sync"); });
         wait(2.5, () -> { beatWas = score().beatMs(8000); shot("ear_row"); check("список и строка слуха на экране", mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf")); ear(2); });
-        wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + beatWas + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - beatWas) < 3); ear(10); });
+        wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + beatWas + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - beatWas) < 3); ear(11); });
         wait(0.4, () -> { check("сброс вернул темп", Math.abs(score().beatMs(8000) - beatWas) < 1); first = score().first; ear(5); });
         wait(0.4, () -> { check("«раз» переехал на третий огонёк", score().first == (first + 2) % 4); ear(8); });
         wait(0.3, () -> shot("ear_fixed"));
-        wait(0.4, () -> { ear(10); });
+        wait(0.4, () -> { ear(11); });
+        wait(0.3, () -> { sung = score().sings; ear(10); });
+        wait(0.4, () -> {
+            boolean now = false;
+            for (byte b : score().voice) now |= b > 0;
+            check("кнопка «Вокал» работает: было " + sung + ", стало " + now, sung ? !now : score().sings == sung);
+            shot("ear_vocal");
+            ear(11);
+        });
         wait(0.3, () -> { check("всё вернулось", score().first == first); if (mc.screen != null) mc.screen.onClose(); });
         for (int inst : new int[]{0, 5}) {
             hold(Gruppa.INSTRUMENTS.get(inst).get());
@@ -1420,8 +1459,8 @@ public class ShotsMod {
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
                 if (Orchestra.here) {
+                    motion();
                     own();
-                    items();
                 } else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });

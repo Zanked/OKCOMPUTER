@@ -35,13 +35,14 @@ public final class Deep {
         double[][] c = chords(n, beats);
         int first = Beats.first(beats, p, Ears.FRAME, turns(c));
         Harmony h = new Harmony(x, gain, beats, first, c);
-        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), Ears.voice(p), melody(n, p), true);
+        byte[] voice = Ears.voice(p);
+        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), voice, melody(n, p), Ears.sings(voice), true);
     }
 
-    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. */
+    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. Голос знает только вторая: она училась отличать его от гитары и саксофона. */
     static float[][] mix(float[][] a, float[][] b, float old) {
         float[][] p = new float[b.length][Net.OUTS];
-        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) p[i][k] = sig(old * (i < a.length ? a[i][k] : -6) + (1 - old) * logit(b[i][k]));
+        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) p[i][k] = k == Net.VOICE ? b[i][k] : sig(old * (i < a.length ? a[i][k] : -6) + (1 - old) * logit(b[i][k]));
         return p;
     }
 

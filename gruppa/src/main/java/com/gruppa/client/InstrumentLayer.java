@@ -18,10 +18,10 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         PlayState s = Band.of(e);
         if (s == null || e.isInvisible()) return;
         M m = getParentModel();
-        boolean chair = Hit.orchestra(s.inst) && Play.sits(e, s, amount), ride = e.getVehicle() instanceof com.gruppa.entity.Furniture f && f.sits();
-        if ((chair || ride) && Knees.fits(e)) {
+        boolean chair = Hit.orchestra(s.inst) && Play.sits(e, s, amount);
+        if (Knees.bent()) {
             float floor = chair ? 24 - Knees.DROP : 24 + (float) (e.getY(pt) - e.getVehicle().getY(pt)) * 16 / 0.9375F;
-            Knees.draw(m, pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e))), light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0), floor);
+            Knees.draw(m, e, s, pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e))), light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0), floor);
         }
         pose.pushPose();
         if (s.inst == Hit.TIMPANI || s.inst == Hit.PERCUSSION) {
@@ -37,6 +37,7 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
                 Baked.draw("chair", pose, buf, light);
                 pose.popPose();
             }
+            if (!m.crouching) m.body.translateAndRotate(pose);             // инструмент качается вместе с музыкантом
             Play.of(s, net.minecraft.Util.getMillis()).draw(s, pose, buf, light);
         } else if (s.inst == Hit.DRUMS) {
             float r = Poses.BEND[0], l = Poses.BEND[1];

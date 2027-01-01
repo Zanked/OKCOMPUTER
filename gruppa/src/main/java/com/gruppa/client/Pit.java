@@ -147,6 +147,14 @@ final class Pit {
                 if (t.ev.ms + late > ms) break;
                 if (ms - t.ev.ms < 260) play(s, t);
             }
+            PlayState p = s.who == null ? null : s.state();
+            if (p == null || Hit.orchestra(p.inst) && p.inst != Hit.HARP && p.inst != Hit.TIMPANI && p.inst != Hit.PERCUSSION) continue;
+            long now = net.minecraft.Util.getMillis();
+            for (int i = s.next; i < l.size() && l.get(i).ev.ms <= ms + PlayState.AHEAD; i++) {
+                Turn t = l.get(i);
+                int h = Piece.hit(piece.parts.get(t.part), t.ev.note, p.inst, t.ev.slot, s.male);
+                if (h >= 0) p.soon(h, now + Math.round(t.ev.ms + t.rank * 11 - ms), now);
+            }
         }
         if (mine.isEmpty()) return;
         if (jump || mineNext < 0) mineNext = first(mine, ms - 40);

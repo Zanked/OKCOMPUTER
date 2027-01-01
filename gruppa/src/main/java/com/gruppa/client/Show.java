@@ -207,6 +207,9 @@ final class Show {
         s.people.clear();
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof Person p && p.playing() >= 0 && p.position().distanceToSqr(at) < s.desk.range() * s.desk.range() && Band.desk(p.position()) == s.desk) s.people.add(p);
         s.people.sort(Comparator.comparingInt(LivingEntity::getId));
+        Vec3 mate = null;
+        for (LivingEntity e : s.people) if (Band.instrument(e) == Hit.GUITAR) mate = e.position();
+        for (LivingEntity e : s.people) if (Band.instrument(e) == Hit.VOICE && Band.of(e) != null) Band.of(e).mate = mate;
         if (s.pit != null) {
             for (int i = 0; i < s.ghosts.length; i++) ghost(s, i, null);
             s.pit.cast(s);
@@ -327,10 +330,18 @@ final class Show {
             if (e != null) Band.strike(e, ((Person) e).playing(), ev.hit(), ev.len(), loud);
             else if (loud) Band.play(p, at, null, ev.hit(), ev.len(), true, s.desk);
         }
+        if (e == null || p == null) return;
+        // что играть дальше, музыкант знает заранее: руки уже едут туда
+        long now = Util.getMillis();
+        if (p.inst == Hit.VOICE) {
+            int i = c.next;
+            while (i < c.part.size() && Hit.kind(c.part.get(i).hit()) == Hit.CUT) i++;
+            p.singAt = i < c.part.size() ? now + (long) (c.part.get(i).ms() - s.ms) : Long.MAX_VALUE;
+        } else for (int i = c.next; i < c.part.size() && c.part.get(i).ms() <= s.ms + PlayState.AHEAD; i++) p.soon(c.part.get(i).hit(), now + Math.round(c.part.get(i).ms() - s.ms), now);
     }
 
-    /** Насколько раньше звука рука идёт к струне или барабану, мс. */
-    private static final double REACH = 45;
+    /** Насколько раньше звука рука касается струны или барабана, мс: картинка на экране чуть запаздывает. */
+    private static final double REACH = 16;
 
     /** Группа под запись игрока: играет сам файл, а музыканты его сначала разучивают и ведут руками по памяти. */
     private static void record(Stage s, Tune tune, long t, float pt) {
@@ -401,13 +412,33 @@ final class Show {
             if (jump) s.next[p] = first(l, at + REACH);
             for (; s.next[p] < l.size() && l.get(s.next[p]).ms() <= at + REACH; s.next[p]++) play(s, p == 0 ? Hit.DRUMS : p == 1 ? Hit.GUITAR : Hit.BASS, l.get(s.next[p]), voice);
         }
-        for (LivingEntity e : s.people) if (Band.instrument(e) == Hit.VOICE || Band.instrument(e) == Hit.OPERA) sing(e, voice, t);
-        for (AbstractClientPlayer p : mc.level.players()) if (idle(s, p, Hit.VOICE, t)) sing(p, voice, t);
+        int guitar = 0;
+        for (LivingEntity e : s.people) {
+            int i = Band.instrument(e);
+            if (i == Hit.VOICE || i == Hit.OPERA) sing(s, e, voice, t);
+            else soon(s, e, i, parts, t, i == Hit.GUITAR && guitar++ % 2 == 1 && !g.deep);
+        }
+        for (AbstractClientPlayer p : mc.level.players()) {
+            int i = Band.instrument(p);
+            if (i < 0 || !idle(s, p, i, t)) continue;
+            if (i == Hit.VOICE) sing(s, p, voice, t);
+            else soon(s, p, i, parts, t, false);
+        }
     }
 
-    private static void sing(LivingEntity e, float voice, long t) {
+    /** Показать рукам ближайшие ноты разученной песни. Вторая гитара играет своё: о нём заранее не узнать. */
+    private static void soon(Stage s, LivingEntity e, int inst, List<List<Song.Ev>> parts, long t, boolean own) {
+        int k = inst == Hit.DRUMS ? 0 : inst == Hit.GUITAR ? 1 : inst == Hit.BASS ? 2 : -1;
+        PlayState p = k < 0 || own ? null : Band.of(e);
+        if (p == null) return;
+        List<Song.Ev> l = parts.get(k);
+        for (int i = s.next[k]; i < l.size() && l.get(i).ms() <= s.ms + REACH + PlayState.AHEAD; i++) p.soon(l.get(i).hit(), t + Math.round(l.get(i).ms() - s.ms - REACH), t);
+    }
+
+    private static void sing(Stage s, LivingEntity e, float voice, long t) {
         PlayState p = Band.of(e);
         if (p == null) return;
+        p.singAt = voice == 0 && s.score.voice(s.ms + 800) > 0 ? t + 800 : Long.MAX_VALUE;
         p.shout = voice > 0.93F;
         if (voice > 0) p.sing(0.45F + 0.55F * voice, t + 90);
     }

@@ -60,6 +60,8 @@ public class Person extends PathfinderMob {
     public float dance, danceO, clap, clapO, chant, chantO, bravo;
     /** Только у клиента: насколько разошёлся в слэме — чтобы вход и выход были плавными. */
     public float wild;
+    /** Плавность движений — дело клиента: он хранит здесь свои пружины. */
+    public Object joints;
     /** Только у клиента: едет по рукам, далеко от своего места. */
     public boolean far;
 

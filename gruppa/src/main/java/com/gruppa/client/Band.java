@@ -93,11 +93,7 @@ public final class Band {
         if (s.inst != i) {
             s.quiet();
             s.inst = i;
-            if (Hit.orchestra(i)) {                                        // рука — на место этого инструмента
-                s.neck = s.neckTo = s.slide = s.slideTo = 0;
-                s.keyTo[0] = s.keyX[0] = 0.6F;
-                s.keyTo[1] = s.keyX[1] = 0.4F;
-            } else if (i == Hit.GUITAR || i == Hit.BASS) s.neck = s.neckTo = 17;
+            s.reset(i == Hit.GUITAR || i == Hit.BASS ? 17 : 0, Hit.orchestra(i) ? 0.6F : -3, Hit.orchestra(i) ? 0.4F : 4);
         }
         Stance st = STANCES.get(e.getId());
         s.real = st != null && st.real;

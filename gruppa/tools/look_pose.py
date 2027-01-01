@@ -122,7 +122,7 @@ def java():
         if o is None:
             o = MOUTH - frame(y, h) @ V(-4.9, 5.2, 3.7) * s
         look, turn_, off = EYES[n]
-        rows.append(f"        new Hold({s:.3f}F, {{{f(o)}}}, {{{f(y)}}}, {{{f(h)}}}, {{{f(L)}}}, {{{f(R if R is not None else (0, 0, 0))}}}, {str(bool(sit)).lower()}, {touch if touch is not None else 0:.2f}F, { {'violin': 2.2, 'cello': 3.2, 'contrabass': 3.5}.get(n, 0) }F, { {'violin': .62, 'cello': .72, 'contrabass': .72}.get(n, 0) }F, {look}, {turn_}, {{{f(off)}}})")
+        rows.append(f"        new Hold({s:.3f}F, v({f(o)}), v({f(y)}), v({f(h)}), v({f(L)}), v({f(R if R is not None else (0, 0, 0))}), {str(bool(sit)).lower()}, {touch if touch is not None else 0:.2f}F, { {'violin': 2.2, 'cello': 3.2, 'contrabass': 3.5}.get(n, 0) }F, { {'violin': .62, 'cello': .72, 'contrabass': .72}.get(n, 0) }F, {look}, {turn_}, v({f(off)}))")
     src = """package com.gruppa.client;
 
 import com.gruppa.music.Hit;
@@ -143,6 +143,8 @@ final class Holds {
         Vector3f z = new Vector3f(hint).sub(new Vector3f(y).mul(hint.dot(y))).normalize();
         return new Matrix3f(new Vector3f(y).cross(z), y, z);
     }
+
+    private static float[] v(float... x) { return x; }
 
     private static final Hold[] ALL = {
 """ + ",\n".join(rows) + """

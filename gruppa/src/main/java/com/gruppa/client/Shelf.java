@@ -315,7 +315,7 @@ final class Shelf extends Screen {
 
     @Override
     public boolean mouseDragged(double mx, double my, int b, double dx, double dy) {
-        if (!drag) return super.mouseDragged(mx, my, b, dx, dy);
+        if (!drag || most() <= 0) return super.mouseDragged(mx, my, b, dx, dy);
         int all = rows * ROW, h = Math.max(14, all * all / (shown.size() * ROW));
         scroll = Mth.clamp((my - listTop - h / 2.0) / (all - h) * most(), 0, most());
         return true;

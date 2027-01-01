@@ -568,6 +568,13 @@ public class ShotsMod {
         server("end it", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.tune().ms() - 1000); });
         until("next one", () -> desk(amp).tune() != null && !desk(amp).tune().title().startsWith("Ёлка 7"), 20, () -> check("следующая пошла сама: " + desk(amp).tune().title(), desk(amp).playing()));
         server("quiet", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "order", 0); if (a.playing()) press(lv, p, AmpBlock.LAMP); songTo(a, 0); });
+        step("clean shelf", () -> {                                         // пробные песни дальше только мешают
+            try (var s = java.nio.file.Files.walk(mc.gameDirectory.toPath().resolve("gruppa/music"))) {
+                for (var f : s.filter(java.nio.file.Files::isRegularFile).toList()) java.nio.file.Files.delete(f);
+            } catch (java.io.IOException e) {
+                throw new java.io.UncheckedIOException(e);
+            }
+        });
         // огромный интерфейс
         hold(Gruppa.INSTRUMENTS.get(0).get());
         step("big gui", () -> { mc.options.guiScale().set(3); mc.resizeDisplay(); mc.options.hideGui = false; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });

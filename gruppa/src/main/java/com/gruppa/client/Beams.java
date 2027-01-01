@@ -39,7 +39,7 @@ final class Beams {
     private static final float RAD = (float) Math.PI / 180;
 
     private static float fade(float z) {
-        float t = Math.max(0, 1 - z / ((float) Lights.LENGTH + 1.5F));
+        float t = Math.max(0, 1 - z / ((float) Lights.LENGTH + 0.1F));
         return t * t * 0.75F + t * 0.25F;
     }
 
@@ -110,22 +110,26 @@ final class Beams {
             side.normalize();
             float k = l.power * l.seen, len = l.length[i];
             Vector3f to = new Vector3f(d).mul(len).add(from);
+            float wf = core(from, eye), wt = core(to, eye);
             // полосы стык в стык, а не друг на друге: в одной плоскости они бы рябили
             float a = k * 0.95F, c = a * 0.55F, R = r + (1 - r) * 0.55F, G = g + (1 - g) * 0.55F, B = b + (1 - b) * 0.55F;
             for (int s = -1; s <= 1; s += 2) {
                 Glow.put(v, p, from.x, from.y, from.z, R, G, B, a);
                 Glow.put(v, p, to.x, to.y, to.z, R, G, B, c);
-                edge(v, p, to, side, CORE * s, l, c * 0.62F);
-                edge(v, p, from, side, CORE * s, l, a * 0.62F);
-                edge(v, p, from, side, CORE * s, l, k * 0.24F);
-                edge(v, p, to, side, CORE * s, l, k * 0.08F);
-                edge(v, p, to, side, HALO * s, l, 0);
-                edge(v, p, from, side, HALO * s, l, 0);
+                edge(v, p, to, side, wt * s, l, c * 0.62F);
+                edge(v, p, from, side, wf * s, l, a * 0.62F);
+                edge(v, p, from, side, wf * s, l, k * 0.24F);
+                edge(v, p, to, side, wt * s, l, k * 0.08F);
+                edge(v, p, to, side, (HALO + wt * 2) * s, l, 0);
+                edge(v, p, from, side, (HALO + wf * 2) * s, l, 0);
             }
         }
     }
 
-    private static final float CORE = 0.014F, HALO = 0.06F;
+    private static final float CORE = 0.014F, HALO = 0.04F;
+
+    /** Нить не тоньше полутора точек экрана, иначе вдали она рассыпается в пунктир. */
+    private static float core(Vector3f at, Vector3f eye) { return Math.max(CORE, at.distance(eye) * 0.0016F); }
 
     private static void edge(VertexConsumer v, PoseStack.Pose p, Vector3f at, Vector3f side, float w, Lights.Laser l, float a) {
         Glow.put(v, p, at.x + side.x * w, at.y + side.y * w, at.z + side.z * w, l.r, l.g, l.b, a);

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " SB",
+  "PS ",
+  "DP "
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:stick"
+  },
+  "D": {
+   "item": "minecraft:orange_dye"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "gruppa:violin",
+  "count": 1
+ }
+}

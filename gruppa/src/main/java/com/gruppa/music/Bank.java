@@ -56,10 +56,13 @@ public final class Bank {
     public static final String[] KEYS = {"piano", "rhodes", "organ", "synth"};
 
     /** Звуки одного касания клавиш: нота или аккорд — бас левой рукой и трезвучие правой. */
-    public static Pick[] keys(int hit) {
-        int k = Hit.kind(hit), v = Hit.value(hit), t = Hit.tone(hit), step = t == Hit.RHODES ? 4 : 3;
+    public static Pick[] keys(int hit) { return keys(hit, false); }
+
+    /** upright — звучит пианино, а не рояль. */
+    public static Pick[] keys(int hit, boolean upright) {
+        int k = Hit.kind(hit), v = Hit.value(hit), t = Hit.tone(hit), step = t == Hit.RHODES || upright ? 4 : 3;
         if (k == Hit.CUT || k == Hit.BEND) return new Pick[0];
-        String b = "keys." + KEYS[t] + ".";
+        String b = "keys." + (upright ? "upright" : KEYS[t]) + ".";
         float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
         if (k > Hit.CHUG) return new Pick[]{near(b, v, v, 36, 84, step, g * 0.9F)};
         int[] notes = Key.triad(v % 12, Hit.q(hit));
@@ -84,6 +87,40 @@ public final class Bank {
         String base = "bass." + (Tone.of(ampTone).dirty ? "drive" : "clean");
         return k == Hit.CHUG || k == Hit.MUTE ? near(base + ".m", v, v, 28, 60, 4, g * 0.8F) : near(base + ".n", v, v, 28, 62, 2, g * 0.8F);
     }
+
+    // ---------------------------------------------------------------- оркестр
+    /** Записи инструмента: протяжные, короткие и щипком — от какой ноты, до какой и через сколько. */
+    private record Set(String id, int lo, int hi, int step, int shortHi, boolean pluck, float gain) {}
+
+    private static final Set[] ORCH = {
+        new Set("violin", 55, 103, 4, 103, true, 0.72F), new Set("cello", 36, 76, 4, 72, true, 0.80F), new Set("contrabass", 28, 56, 4, 52, true, 0.80F),
+        new Set("flute", 60, 96, 4, 96, false, 0.74F), new Set("oboe", 58, 90, 4, 88, false, 0.66F), new Set("clarinet", 50, 90, 4, 86, false, 0.72F), new Set("bassoon", 34, 70, 4, 70, false, 0.74F), new Set("sax", 44, 80, 4, 80, false, 0.78F),
+        new Set("trumpet", 53, 85, 4, 83, false, 0.84F), new Set("horn", 40, 76, 4, 76, false, 0.80F), new Set("trombone", 36, 72, 4, 72, false, 0.84F), new Set("tuba", 28, 60, 4, 58, false, 0.86F), new Set("harp", 28, 100, 6, 100, false, 0.86F)};
+    private static final String[] PERC = {"bd", "sn", "cym", "sus", "tri", "tam", "gong"};
+    public static final String VOWELS = "aeo";
+    /** Дольше этого запись не тянется: нота возьмётся заново, мс. */
+    public static final int LONGEST = 3300;
+
+    public static Pick orch(int inst, int hit, int take) {
+        int k = Hit.kind(hit), v = Hit.value(hit);
+        if (k == Hit.CUT || k == Hit.BEND) return null;
+        float g = 0.25F + 0.75F * Hit.vel(hit) / 15F;
+        if (inst == Hit.PERCUSSION) return new Pick("orch.perc." + PERC[Math.min(v, PERC.length - 1)] + (v == Hit.GONG ? 1 : 1 + (take & 1)), 1, g);
+        if (inst == Hit.TIMPANI) return near("orch.timpani.s", v, v, 40, 55, 3, g);
+        if (inst == Hit.OPERA) {
+            boolean male = Hit.q(hit) == 1;
+            return near("orch.opera." + (male ? "m" : "f") + VOWELS.charAt(Math.min(2, Hit.tone(hit))), v, v, male ? 43 : 57, male ? 71 : 89, 4, Math.min(1, g * 1.15F));
+        }
+        Set s = ORCH[inst - Hit.VIOLIN];
+        g *= s.gain;
+        if (k == Hit.PLUCK && s.pluck) return near("orch." + s.id + ".p", v, v, s.lo, inst == Hit.VIOLIN ? 97 : s.shortHi, 6, Math.min(1, g * 1.1F));
+        if (k == Hit.MUTE && inst != Hit.HARP) return near("orch." + s.id + ".t", v, v, s.lo, s.shortHi, 6, g);
+        return near("orch." + s.id + ".s", v, v, s.lo, s.hi, s.step, g);
+    }
+
+    /** Крайние ноты инструмента. */
+    public static int low(int inst, boolean male) { return inst == Hit.OPERA ? male ? 41 : 57 : inst == Hit.TIMPANI ? 38 : inst == Hit.PERCUSSION ? 0 : ORCH[inst - Hit.VIOLIN].lo; }
+    public static int high(int inst, boolean male) { return inst == Hit.OPERA ? male ? 72 : 91 : inst == Hit.TIMPANI ? 57 : inst == Hit.PERCUSSION ? 6 : ORCH[inst - Hit.VIOLIN].hi + 2; }
 
     /** Ближайшая запись к ноте like, подогнанная под ноту v. */
     private static Pick near(String base, int like, int v, int lo, int hi, int step, float g) {

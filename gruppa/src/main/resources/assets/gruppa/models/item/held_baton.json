@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_baton.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/baton",
+  "particle": "gruppa:item/baton"
+ }
+}

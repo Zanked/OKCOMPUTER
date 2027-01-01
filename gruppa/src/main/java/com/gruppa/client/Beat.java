@@ -5,6 +5,8 @@ final class Beat {
     private double phase, period = 500;
     private long at, lastOnset = -10000;
     float power;
+    /** Играет инструмент оркестра. */
+    boolean classic;
     /** Где играют. */
     net.minecraft.world.phys.Vec3 where = net.minecraft.world.phys.Vec3.ZERO;
 

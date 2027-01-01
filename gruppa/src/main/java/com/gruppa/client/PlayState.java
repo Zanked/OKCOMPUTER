@@ -27,6 +27,69 @@ final class PlayState {
         DRUM_AT[t][(int) k[0]] = new float[]{-k[1] / 0.9375F, 24 - (k[2] + 0.6F) / 0.9375F, (k[3] - 7.2F) / 0.9375F};
     }
 
+    // ---------------------------------------------------------------- большие инструменты оркестра
+    /** Куда бьют литаврист и ударник (пиксели их моделей): литавры — по номеру, ударные — по виду. */
+    private static final float[][] KETTLES = {{-9.2F, 12.4F, .6F}, {0, 12.9F, -2.8F}, {8.8F, 13.3F, 0}},
+        PERCS = {{-4.2F, 12.5F, -3.0F}, {3.4F, 14.6F, -3.6F}, {7.4F, 18.6F, -1.4F}, {7.6F, 18.8F, -1.0F}, {4.3F, 13.4F, 3.0F}, {2.4F, 14.6F, -2.4F}, {-3.6F, 15.0F, -3.0F}};
+
+    private static Vector3f far(int stand, float[] p) { return new Vector3f(-p[0] / 0.9375F, 24 - (p[1] + 0.6F) / 0.9375F, (p[2] - com.gruppa.entity.Stand.SEAT[stand]) / 0.9375F); }
+
+    static int kettle(int note) { return note < 45 ? 0 : note < 51 ? 1 : 2; }
+
+    /** Место удара в осях музыканта. */
+    private Vector3f place(int value) { return far(Math.max(com.gruppa.entity.Stand.TIMPANI, stand), inst == Hit.TIMPANI ? KETTLES[kettle(value)] : PERCS[Math.min(value, PERCS.length - 1)]); }
+
+    /** За каким большим инструментом сидит (Stand) или -1. */
+    int stand = -1;
+    /** Смычок: где он касается струн (0 — у руки, 1 — у конца) и куда ведут; звучит ли нота ещё. */
+    float bow = 0.3F, slide, slideTo, blow;
+    private int way = 1;
+    long till = -10000;
+    boolean pluck;
+
+    /** Оркестр: рука, смычок и кулиса знают, какая нота звучит. */
+    private void orchestra(int kind, int hit, long now) {
+        if (kind == Hit.CUT) {
+            till = Math.min(till, now);
+            wantTill = Math.min(wantTill, now);
+            return;
+        }
+        int v = Hit.value(hit);
+        strumAt = now;
+        pluck = kind == Hit.PLUCK;
+        if (inst == Hit.TIMPANI || inst == Hit.PERCUSSION) {
+            Vector3f p = place(v);
+            int h = now - handAt[lastHand] < 260 ? 1 - lastHand : p.x < 0 ? 0 : 1;
+            aim[h].set(p);
+            handAt[h] = now;
+            lastHand = h;
+            return;
+        }
+        if (inst == Hit.HARP) {
+            int h = v < 60 ? 1 : 0;
+            keyTo[h] = (v - 28) / 73F;
+            handAt[h] = now;
+            return;
+        }
+        if (inst == Hit.OPERA) {
+            sing(0.55F + 0.45F * Hit.vel(hit) / 15F, till);
+            return;
+        }
+        way = -way;
+        int low = inst == Hit.VIOLIN ? 55 : inst == Hit.CELLO ? 36 : inst == Hit.CONTRABASS ? 28 : 0;
+        neckTo = low == 0 ? v % 3 * 0.35F : -(Math.floorMod(v - low, 7) + (v - low > 28 ? 6 : 0)) * 0.62F;
+        slideTo = inst == Hit.TROMBONE ? Math.floorMod(58 - v, 7) * 1.15F : 0;
+    }
+
+    /** Где клавиша рояля: пиксели музыканта от середины, вправо — минус. */
+    float keyX(int note) {
+        if (stand < 0) return keyAt(note);
+        while (note < 36) note += 12;
+        while (note > 83) note -= 12;
+        float w = stand == com.gruppa.entity.Stand.GRAND ? 21.6F : 21.8F;
+        return (w / 2 - ((note - 36) / 12 * 7 + WHITE[note % 12] + 0.5F) * w / 28) / 0.9375F;
+    }
+
     /** -1 — ничего в руках. */
     int inst = -1;
     boolean real, big;
@@ -78,7 +141,7 @@ final class PlayState {
     long glowAt = -10000;
     float glow;
 
-    final Voice[] voice = new Voice[8];
+    final Voice[] voice = new Voice[28];
     /** Цельное соло, которое сейчас звучит у этого музыканта. */
     private ToneSound whole;
 
@@ -120,6 +183,10 @@ final class PlayState {
             }
             return;
         }
+        if (Hit.orchestra(inst)) {
+            orchestra(kind, hit, now);
+            return;
+        }
         if (inst == Hit.VOICE) {
             if (kind == Hit.CUT) wantTill = now;
             else {
@@ -139,14 +206,14 @@ final class PlayState {
                 pressed.clear();
                 int[] t = com.gruppa.music.Key.triad(v % 12, Hit.q(hit));
                 for (int n : t) press(n, now);
-                hand(0, keyAt(t[1]), now);
+                hand(0, keyX(t[1] + (stand < 0 ? 0 : 12)), now);
                 if (kind != Hit.UP) {
                     press(v + 12, now);
-                    hand(1, keyAt(v + 12), now);
+                    hand(1, keyX(v + (stand < 0 ? 12 : 0)), now);
                 }
             } else {
                 press(v, now);
-                hand(v < 55 ? 1 : 0, keyAt(v), now);
+                hand(v < (stand < 0 ? 55 : 59) ? 1 : 0, keyX(v), now);
             }
             return;
         }
@@ -160,7 +227,7 @@ final class PlayState {
         neckTo = fretY(Math.min(16, noteFret));
     }
 
-    private void press(int note, long now) { pressed.put(shown(note), now); }
+    private void press(int note, long now) { pressed.put(stand < 0 ? shown(note) : note, now); }
 
     private void hand(int h, float x, long now) {
         keyTo[h] = x;
@@ -203,12 +270,19 @@ final class PlayState {
         smoothedAt = now;
         neck += (neckTo - neck) * (1 - (float) Math.exp(-dt / 55));
         heat *= (float) Math.exp(-dt / 2600);
-        if (inst == Hit.VOICE) {
+        if (inst == Hit.VOICE || inst == Hit.OPERA) {
             boolean on = now < wantTill && want > 0;
             mouth += ((on ? want : 0) - mouth) * (1 - (float) Math.exp(-dt / (on ? 35F : 70F)));
             mic += ((now - wantTill < 1300 ? 1 : 0) - mic) * (1 - (float) Math.exp(-dt / 160F));
         }
-        if (inst == Hit.KEYS) {
+        blow += ((now < till ? 1 : 0) - blow) * (1 - (float) Math.exp(-dt / 90));
+        slide += (slideTo - slide) * (1 - (float) Math.exp(-dt / 45));
+        if (now < till && !pluck) {
+            bow += way * dt / 1100;
+            if (bow > 1 || bow < 0) way = -way;
+            bow = Math.max(0, Math.min(1, bow));
+        }
+        if (inst == Hit.KEYS || inst == Hit.HARP) {
             for (int h = 0; h < 2; h++) keyX[h] += (keyTo[h] - keyX[h]) * (1 - (float) Math.exp(-dt / 42));
             if (!pressed.isEmpty()) pressed.values().removeIf(t -> now - t > 1800);
             return;
@@ -217,8 +291,8 @@ final class PlayState {
         for (int h = 0; h < 2; h++) {
             long since = now - handAt[h];
             // после удара палочка отскакивает и зависает над барабаном; давно не били — отдыхает над малым
-            if (since > 1400) aim[h].lerp(h == 0 ? at(Hit.HAT) : at(Hit.SNARE), 1 - (float) Math.exp(-dt / 300));
-            float up = since < 30 ? 0 : 5.5F * (1 - (float) Math.exp(-(since - 30) / 80F));
+            if (since > 1400) aim[h].lerp(inst == Hit.TIMPANI ? place(h == 0 ? 53 : 47) : inst == Hit.PERCUSSION ? place(h == 0 ? Hit.SMALL_DRUM : Hit.TAMBOURINE) : h == 0 ? at(Hit.HAT) : at(Hit.SNARE), 1 - (float) Math.exp(-dt / 300));
+            float up = since < 30 ? 0 : (inst == Hit.DRUMS ? 5.5F : 4) * (1 - (float) Math.exp(-(since - 30) / 80F));
             tip[h].lerp(new Vector3f(aim[h].x, aim[h].y - up, aim[h].z + up * 0.25F), k);
         }
     }
@@ -230,7 +304,7 @@ final class PlayState {
 
     void bend(int which, float semi) {
         bend = semi;
-        for (int i = 0; i < voice.length; i++) if (voice[i] != null && (which == 7 || which == i)) voice[i].bendTo(semi);
+        for (int i = 0; i < voice.length; i++) if (voice[i] != null && (which == 7 && i < 8 || which == i)) voice[i].bendTo(semi);
     }
 
     void take(ToneSound t) {
@@ -240,12 +314,12 @@ final class PlayState {
 
     /** Совсем замолчать: ушёл, убрал инструмент, выключили группу. */
     void quiet() {
-        silence();
+        for (int i = 0; i < voice.length; i++) cut(i);
         take(null);
     }
 
     void silence() {
-        for (int i = 0; i < voice.length; i++) cut(i);
+        for (int i = 0; i < 8; i++) cut(i);
     }
 
     /** Отпустить: дозвучит само. */

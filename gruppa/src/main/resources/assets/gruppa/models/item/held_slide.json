@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_slide.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/trombone",
+  "particle": "gruppa:item/trombone"
+ }
+}

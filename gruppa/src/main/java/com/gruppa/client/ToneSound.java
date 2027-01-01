@@ -58,6 +58,14 @@ final class ToneSound extends AbstractTickableSoundInstance {
         return this;
     }
 
+    private int tail;
+
+    /** Держать до этого мига, а потом мягко отпустить. */
+    void till(long ms, int release) {
+        end = ms;
+        tail = release;
+    }
+
     /** Повтор эха: то же самое, но тише. */
     ToneSound again(float quieter, int delay) {
         ToneSound t = new ToneSound(name, at, base * quieter, basePitch, end == 0 ? 0 : end + delay).wah(wah);
@@ -93,7 +101,10 @@ final class ToneSound extends AbstractTickableSoundInstance {
 
     @Override
     public void tick() {
-        if (end > 0 && Util.getMillis() + 25 >= end) cut();
+        if (end > 0 && Util.getMillis() + 25 >= end) {
+            if (tail > 0) release(tail);
+            else cut();
+        }
         in = Math.min(1, in + rise);
         left -= fade;
         if (left <= 0) {

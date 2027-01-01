@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_opera_rose.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/opera_rose",
+  "particle": "gruppa:item/opera_rose"
+ }
+}

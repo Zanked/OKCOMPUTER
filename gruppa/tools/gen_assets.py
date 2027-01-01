@@ -402,3 +402,95 @@ craft("fog_machine", ["III", "ICI", "IRI"], I="iron_ingot", C="campfire", R="red
 craft("spark_fountain", [" F ", "IRI"], I="iron_ingot", F="firework_rocket", R="redstone")
 craft("truss", ["BB", "BB"], 4, B="iron_bars")
 craft("studio", ["SNS", "RPR"], S="string", N="note_block", R="redstone", P=W)
+
+# ================================================================ версия 2.0: оркестр
+from orch_models import *
+
+HAND = {  # имя: (модель, масштаб в руках, середина для предмета, масштаб предмета, наклон в окне)
+    "violin": (lambda a: fiddle(a, "honey", "walnut"), .5, 6.5, .56, (0, 0, -45)),
+    "cello": (lambda a: fiddle(a, "cherry", "rosewood", 2.0, 8.0, False), .62, 3, .50, (0, -18, -45)),
+    "contrabass": (lambda a: fiddle(a, "walnut", "rosewood", 2.3, 5.0, False), 1.0, 4, .50, (0, -18, -45)),
+    "flute": (flute, .62, -7.8, .74, (0, 0, -45)), "oboe": (lambda a: reed(a, "oboe"), .6, -9.3, .80, (0, 0, -45)), "clarinet": (lambda a: reed(a, "clarinet"), .62, -10.2, .74, (0, 0, -45)),
+    "bassoon": (bassoon, .8, -4.5, .50, (0, 0, -40)), "sax": (sax, .72, -8.5, .76, (0, 62, 0)),
+    "trumpet": (trumpet, .62, -1, .86, (18, 64, 0)), "trombone": (None, .72, -.5, .68, (16, 60, 0)), "horn": (horn, .8, -5, 1.05, (8, 24, 0)), "tuba": (tuba, .95, -3.5, .62, (8, 200, 0)),
+    "opera_rose": (rose, .62, 1.5, 1.2, (0, 0, -35)), "baton": (baton, .62, 5, 1.05, (0, 0, -45))}
+Z0 = {"trumpet": 8, "trombone": 6.5, "sax": -4.5, "horn": 4, "tuba": 4}
+for n, (f, held, mid, size, tilt) in HAND.items():
+    a = Atlas(128)
+    if n == "trombone":
+        body, slide = ok(trombone(a, "body"), n), ok(trombone(a, "slide"), n)
+        m = merged(a, (body, (0, 0, 0), {}), (slide, (0, 0, 0), {}))
+        obj("held_trombone", [(body, 128)])
+        obj("held_slide", [(slide, 128)])
+        model("item", "held_slide", "item/" + n)
+    else:
+        m = ok(f(a), n)
+        obj("held_" + n, [(m, 128)])
+    model("item", "held_" + n, "item/" + n)
+    k = size
+    obj(n, [(m, 128)], k, (.5, .5 - mid * k / 16, .5 - Z0.get(n, 0) * k / 16))
+    tex("item/" + n, a)
+    model("item", n, "item/" + n, {"gui": T(tilt, (0, 0, 0), .95), "fixed": T((0, 180, tilt[2]), (0, 0, 0), .9), "ground": T((90, 0, 0), (0, 1, 0), .6), "head": T((0, 0, 0), (0, 12, 0), 1),
+        "thirdperson_righthand": T((70, 0, 20), (1, -1, -1), .7), "thirdperson_lefthand": T((70, 0, 20), (1, -1, -1), .7), "firstperson_righthand": T((-8, 20, 24), (-1, 1.5, 0), .62), "firstperson_lefthand": T((-8, 20, 24), (-1, 1.5, 0), .62)})
+for n, f, s in (("bow", bow, .62), ("mallet", mallet, .7)):
+    a = Atlas(64)
+    obj("held_" + n, [(ok(f(a), n), 64)])
+    tex("item/" + n, a)
+    model("item", "held_" + n, "item/" + n)
+a = Atlas(64)
+m = Mesh(a)
+stool(m, 0, 9.3, 3.8, 3.2)
+obj("chair", [(ok(m, "chair"), 64)])
+tex("item/chair", a)
+model("item", "chair", "item/chair")
+
+for n, f, size, dy, z in (("grand_piano", grand, .44, -4.5, 0), ("upright_piano", upright, .5, -4.5, 3), ("harp", harp, .5, -6, 2), ("timpani", timpani, .55, -3, 0), ("orchestra_drums", percussion, .5, -4.5, 0)):
+    a = Atlas(256)
+    m = ok(f(a), n)
+    obj("big_" + n, [(m, 256)])
+    obj(n, [(m, 256)], 1, (.5, 0, .5 - z / 16))
+    tex("item/" + n, a)
+    model("item", "big_" + n, "item/" + n)
+    model("item", n, "item/" + n, {"gui": T((25, 35 if n != "harp" else 70, 0), (0, dy * .9, 0), size), "ground": T((0, 0, 0), (0, 2, 0), .25), "fixed": T((0, 180, 0), (0, -5, 0), .42), "head": T((0, 0, 0), (0, 14, 0), .5),
+        "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .22), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .22), "firstperson_righthand": T((0, 200, 0), (0, 1, 0), .22), "firstperson_lefthand": T((0, 200, 0), (0, 1, 0), .22)})
+
+for on in (False, True):
+    a = Atlas(128)
+    n = "pult" + ("_on" if on else "")
+    obj(n, [(ok(pult(a, on), n), 128)], 1, (.5, 0, .5))
+    tex("block/" + n, a)
+    model("block", n, "block/" + n, {"gui": T((25, 30, 0), (0, -2.2, 0), .7), "ground": T((0, 0, 0), (0, 3, 0), .3), "fixed": T((0, 0, 0), (0, -4, 0), .6), **HELD}, render_type="minecraft:solid")
+js(A + "blockstates/pult.json", {"variants": {f"facing={f},on={str(o).lower()}": {"model": "gruppa:block/pult" + ("_on" if o else ""), "y": y} for f, y in Y4 for o in (False, True)}})
+js(A + "models/item/pult.json", {"parent": "gruppa:block/pult_on"})
+js(D + "loot_table/blocks/pult.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:pult"}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio", "gruppa:pult"]})
+
+
+def invite():
+    """Приглашение в оркестр: кремовая карточка со скрипичным ключом."""
+    im = np.zeros((32, 32, 4))
+    im[6:27, 4:28, :3], im[6:27, 4:28, 3] = paint("cream", 24, 21, 4.6, seed=4), 255
+    im[6, 4:28, :3], im[26, 4:28, :3] = RAMP["cream"][6], RAMP["cream"][2]
+    for y in (10, 13, 16, 19, 22):
+        im[y, 6:26, :3] = RAMP["steel"][4]
+    clef = ["...##..", "..#..#.", "..#..#.", "..#.#..", "..##...", ".##....", "#.#.##.", "#.##..#", "#..#..#", ".##.##.", "...#...", ".#.#...", "..#...."]
+    for y, r in enumerate(clef):
+        for x, ch in enumerate(r):
+            if ch == "#":
+                im[9 + y, 7 + x, :3] = RAMP["graphite"][1]
+    for x, y in ((17, 18), (21, 15), (24, 12)):
+        im[y:y + 2, x - 1:x + 1, :3] = im[y - 5:y, x, :3] = RAMP["cherry"][2]
+    return im
+
+
+flat_icon("orchestra_pass", invite())
+S4 = dict(S="string", P=W)
+craft("violin", [" SB", "PS ", "DP "], B="stick", D="orange_dye", **S4)
+craft("cello", ["BSB", "PSP", "PDP"], B="stick", D="red_dye", **S4)
+craft("contrabass", ["BSB", "PSP", "PPP"], B="stick", **S4)
+for n, r, k in (("flute", ["  I", " I ", "N  "], dict(I="iron_ingot", N="gold_nugget")), ("oboe", ["  N", " L ", "L  "], dict(L="#minecraft:logs", N="iron_nugget")), ("clarinet", ["  N", " L ", "L  "], dict(L="coal_block", N="iron_nugget")), ("bassoon", [" NL", " L ", "LN "], dict(L="#minecraft:logs", N="iron_nugget")),
+                ("sax", ["NG ", " G ", "GG "], dict(G="gold_ingot", N="coal")), ("trumpet", ["NNN", "GGG"], dict(G="gold_ingot", N="gold_nugget")), ("trombone", ["GGG", "NNG"], dict(G="gold_ingot", N="gold_nugget")), ("horn", ["GG ", "GNG", " GG"], dict(G="gold_ingot", N="gold_nugget")), ("tuba", ["G G", "GNG", "GGG"], dict(G="gold_ingot", N="gold_nugget")),
+                ("opera_rose", ["R", "P"], dict(R="poppy", P="paper")), ("baton", ["  S", " S ", "H  "], dict(S="stick", H="honeycomb")), ("grand_piano", ["DSD", "QQQ", "P P"], dict(D="black_dye", S="string", Q="quartz", P=W)), ("upright_piano", ["PSP", "QQQ", "P P"], dict(S="string", Q="quartz", P=W)),
+                ("harp", ["GGG", "SSG", "PPG"], dict(G="gold_ingot", S="string", P=W)), ("timpani", ["LLL", "CCC", "I I"], dict(L="leather", C="copper_ingot", I="iron_ingot")), ("orchestra_drums", ["LGL", "PRP", "I I"], dict(L="leather", G="gold_ingot", P=W, R="red_dye", I="iron_ingot")),
+                ("pult", ["BBB", " P ", " P "], dict(B="paper", P=W)), ("orchestra_pass", ["PDS"], dict(P="paper", D="black_dye", S="string"))):
+    craft(n, r, **k)

@@ -1,6 +1,6 @@
 package com.gruppa.client;
 
-import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 
 /** Ритм, который играет сам, пока держишь кнопку: рисунок — под звук усилителя, темп — из песни, из барабанного круга или свой. */
 final class Groove {
@@ -25,19 +25,19 @@ final class Groove {
     static boolean on() { return what >= 0; }
 
     /** Шестнадцатая, мс. */
-    static double step(AmpBlockEntity a) {
+    static double step(DeskBlockEntity a) {
         double q = Show.step(a);
         return q > 0 ? q : 15000.0 / tempo;
     }
 
     /** Место в такте в шестнадцатых: по песне, по барабанному кругу или по своим часам от нажатия. */
-    static double place(AmpBlockEntity a, long now, long zero) {
+    static double place(DeskBlockEntity a, long now, long zero) {
         double q = Show.place(a);
         return !Double.isNaN(q) ? q : (now - (Loop.on ? Loop.zero : zero)) / step(a);
     }
 
     /** Кнопку нажали (первый удар уже прозвучал) или сменили на другую. */
-    static void hold(int kind, long now, AmpBlockEntity a) {
+    static void hold(int kind, long now, DeskBlockEntity a) {
         if (what < 0) {
             since = now;
             next = (long) Math.floor(place(a, now, since) + 0.6) + 1;
@@ -48,7 +48,7 @@ final class Groove {
     static void stop() { what = -1; }
 
     /** Какой удар пора сыграть сейчас; '-' — никакого. */
-    static char due(int inst, int tone, long now, AmpBlockEntity a) {
+    static char due(int inst, int tone, long now, DeskBlockEntity a) {
         if (what < 0) return '-';
         double at = place(a, now, since);
         long n = (long) Math.floor(at);

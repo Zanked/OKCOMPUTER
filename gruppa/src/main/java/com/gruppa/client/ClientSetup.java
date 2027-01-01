@@ -1,7 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
-import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.net.Net;
 import net.minecraft.client.Minecraft;
@@ -30,6 +30,8 @@ public final class ClientSetup {
             e.registerEntityRenderer(Gruppa.PERSON.get(), PersonRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT_BIG.get(), DrumKitRenderer::new);
+            Gruppa.STANDS.forEach(t -> e.registerEntityRenderer(t.get(), StandRenderer::new));
+            e.registerBlockEntityRenderer(Gruppa.PULT_BE.get(), PultRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.GEAR_BE.get(), SpotRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.STUDIO_BE.get(), StudioRenderer::new);
@@ -50,6 +52,9 @@ public final class ClientSetup {
             } else Band.stance(s.who(), s.inst(), s.real());
         };
         Net.onStrike = Band::remote;
+        Net.onAsk = Library::answer;
+        Net.onWant = Library::give;
+        Net.onChunk = Library::take;
 
         var game = NeoForge.EVENT_BUS;
         game.addListener((RenderFrameEvent.Pre e) -> {
@@ -64,6 +69,7 @@ public final class ClientSetup {
             Band.tick();
             Jam.tick();
             Crowd.tick();
+            Library.tick();
         });
         game.addListener(Jam::mouse);
         game.addListener(Jam::wheel);
@@ -80,7 +86,8 @@ public final class ClientSetup {
             Lights.clear();
             Crowd.clear();
             Puffs.clear();
-            AmpBlockEntity.CLIENT.clear();
+            Library.clear();
+            DeskBlockEntity.CLIENT.clear();
             com.gruppa.block.StudioBlockEntity.CLIENT.clear();
         });
         game.addListener((ClientPlayerNetworkEvent.Clone e) -> {

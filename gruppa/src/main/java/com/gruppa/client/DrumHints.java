@@ -1,6 +1,6 @@
 package com.gruppa.client;
 
-import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.entity.DrumKit;
 import com.gruppa.music.Hit;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -64,7 +64,7 @@ final class DrumHints {
         if (level() > 0 || Loop.on) loop(g, mc, 6 + (level() == 2 ? 3 * (H + 2) + 8 : 0));
         if (level() < 2) return;
         float fit = Math.min(1, (mc.getWindow().getGuiScaledWidth() - 12F) / (WIDE + 8));
-        AmpBlockEntity amp = Band.amp(mc.player.position());
+        DeskBlockEntity amp = Band.desk(mc.player.position());
         boolean song = Show.ahead(amp, AHEAD, NEXT);
         long now = Util.getMillis();
         Font f = mc.font;
@@ -103,7 +103,7 @@ final class DrumHints {
 
     /** Барабанный круг: восемь восьмых такта, янтарная черта — бочка (две — двойной удар), светлая — малый; рамка бежит по такту. */
     private static void loop(GuiGraphics g, Minecraft mc, int y) {
-        AmpBlockEntity amp = Band.amp(mc.player.position());
+        DeskBlockEntity amp = Band.desk(mc.player.position());
         Font f = mc.font;
         int cell = 20, count = Loop.countdown(amp);
         String n = count > 0 ? Component.translatable("loop.gruppa.count", count).getString() : Loop.recording() ? Component.translatable("loop.gruppa.rec").getString()
@@ -167,7 +167,7 @@ final class DrumHints {
     static void letters(DrumKit kit, float turn, PoseStack pose, MultiBufferSource buf) {
         Minecraft mc = Minecraft.getInstance();
         if (level() == 0 || kit.getFirstPassenger() != mc.player || !mc.options.getCameraType().isFirstPerson() || mc.options.hideGui) return;
-        boolean song = Show.ahead(Band.amp(mc.player.position()), AHEAD, NEXT);
+        boolean song = Show.ahead(Band.desk(mc.player.position()), AHEAD, NEXT);
         long now = Util.getMillis();
         for (Cap c : CAPS) {
             if (c.key.length() > 1 || !has(kit.big(), c.kind) || c.kind == Hit.PEDAL || c.kind == Hit.KICK2 || c.kind == Hit.GHOST || c.kind == Hit.HALF || c.kind == Hit.OPEN) continue;

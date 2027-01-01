@@ -1,0 +1,22 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PDS"
+ ],
+ "key": {
+  "P": {
+   "item": "minecraft:paper"
+  },
+  "D": {
+   "item": "minecraft:black_dye"
+  },
+  "S": {
+   "item": "minecraft:string"
+  }
+ },
+ "result": {
+  "id": "gruppa:orchestra_pass",
+  "count": 1
+ }
+}

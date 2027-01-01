@@ -70,16 +70,17 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
     @Override
     public void render(Person e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
         super.render(e, yaw, pt, pose, buf, light);
-        if (e.chant > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, pose, buf);
+        if (e.bravo > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, "crowd.gruppa.bravo", e.bravo, pose, buf);
+        if (e.chant > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, "crowd.gruppa.encore", e.chant, pose, buf);
     }
 
     /** «Ещё!» над головой: появляется у каждого третьего по очереди. */
-    private void shout(Person e, PoseStack pose, MultiBufferSource buf) {
+    private void shout(Person e, String what, float on, PoseStack pose, MultiBufferSource buf) {
         double t = Poses.chant(e) % 4;
-        float pop = (float) Math.min(1, t * 3) * (float) Math.min(1, (4 - t) * 3) * e.chant, k = 0.026F * pop * (1 + 0.10F * (float) Math.max(0, Math.cos(t * Math.PI)));
+        float pop = (float) Math.min(1, t * 3) * (float) Math.min(1, (4 - t) * 3) * on, k = 0.026F * pop * (1 + 0.10F * (float) Math.max(0, Math.cos(t * Math.PI)));
         if (k < 0.004F) return;
         var f = getFont();
-        Component s = Component.translatable("crowd.gruppa.encore");
+        Component s = Component.translatable(what);
         pose.pushPose();
         pose.translate(0, 2.18 + 0.1 * Math.min(1, t), 0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
@@ -133,7 +134,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
         int t = Math.floorMod(e.tickCount + e.getId() * 13, 100000);
         PlayState s = e.artist() ? Band.of(e) : null;
         boolean joy = e.clap > 0.5F || e.dance > 0.5F && (t / 90 + e.getId()) % 3 != 0 || s != null && s.heat > 0.6F && (t / 70 + e.getId()) % 3 == 0;
-        float open = s != null && s.inst == com.gruppa.music.Hit.VOICE ? s.mouth * (0.72F + 0.28F * net.minecraft.util.Mth.sin((e.tickCount + e.getId()) * 0.9F)) : 0;
+        float open = s != null && (s.inst == com.gruppa.music.Hit.VOICE || s.inst == com.gruppa.music.Hit.OPERA) ? s.mouth * (0.72F + 0.28F * net.minecraft.util.Mth.sin((e.tickCount + e.getId()) * 0.9F)) : 0;
         String n = e.lookName() + (open > 0.68F ? "_shout" : open > 0.22F ? "_sing" : joy ? "_joy" : t % 83 < 3 ? "_blink" : "");
         return PICS.computeIfAbsent(n, k -> Gruppa.id("textures/entity/people/" + k + ".png"));
     }

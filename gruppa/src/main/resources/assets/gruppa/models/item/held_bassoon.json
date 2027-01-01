@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_bassoon.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/bassoon",
+  "particle": "gruppa:item/bassoon"
+ }
+}

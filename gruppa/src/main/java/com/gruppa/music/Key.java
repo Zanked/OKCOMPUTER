@@ -21,6 +21,7 @@ public record Key(int root, boolean minor, java.util.List<Integer> set) {
     public int chordPitch(int i) { return !set.isEmpty() ? set.get(i & 7) % 12 : (root + (minor ? MIN : MAJ)[i & 7]) % 12; }
     public int chordQ(int i) { return !set.isEmpty() ? set.get(i & 7) / 12 : (minor ? MIN_Q : MAJ_Q)[i & 7]; }
     public String chordName(int i) { return NAMES[chordPitch(i)] + (chordQ(i) == 1 ? "m" : ""); }
+    public static String note(int n) { return NAMES[Math.floorMod(n, 12)]; }
     public String name() { return NAMES[root] + (minor ? "m" : ""); }
 
     /** Нижняя нота аккорда на гитаре: от открытой шестой струны (ми) и выше. */

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_bow.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/bow",
+  "particle": "gruppa:item/bow"
+ }
+}

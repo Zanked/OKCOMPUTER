@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_violin.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/violin",
+  "particle": "gruppa:item/violin"
+ }
+}

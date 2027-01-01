@@ -2,7 +2,21 @@ package com.gruppa.music;
 
 /** Одно касание инструмента, упакованное в число: так оно ходит по сети и лежит в песнях. */
 public final class Hit {
-    public static final int GUITAR = 0, BASS = 1, DRUMS = 2, VOICE = 3, KEYS = 4, KINDS = 5;
+    public static final int GUITAR = 0, BASS = 1, DRUMS = 2, VOICE = 3, KEYS = 4,
+        VIOLIN = 5, CELLO = 6, CONTRABASS = 7, FLUTE = 8, OBOE = 9, CLARINET = 10, BASSOON = 11, SAX = 12, TRUMPET = 13, HORN = 14, TROMBONE = 15, TUBA = 16, HARP = 17, TIMPANI = 18, PERCUSSION = 19, OPERA = 20,
+        /** Дирижёрская палочка: сама не звучит. */
+        BATON = 21, KINDS = 22;
+    /** Сколько инструментов пишет портастудия: рок-группа. */
+    public static final int TRACKS = 5;
+    public static final String[] KIND_NAMES = {"guitar", "bass", "drums", "voice", "keys", "violin", "cello", "contrabass", "flute", "oboe", "clarinet", "bassoon", "sax", "trumpet", "horn", "trombone", "tuba", "harp", "timpani", "percussion", "opera", "baton"};
+    /** Оркестр: NOTE — протяжно, MUTE — коротко, PLUCK — щипком (струнные). */
+    public static final int PLUCK = 8;
+    /** Ударные оркестра: value. */
+    public static final int BIG_DRUM = 0, SMALL_DRUM = 1, CYMBALS = 2, HUNG_CYMBAL = 3, TRIANGLE = 4, TAMBOURINE = 5, GONG = 6, PERC_KINDS = 7;
+
+    public static boolean orchestra(int inst) { return inst >= VIOLIN && inst < BATON; }
+    /** Инструменты, у которых есть пиццикато. */
+    public static boolean bowed(int inst) { return inst >= VIOLIN && inst <= CONTRABASS; }
     /** Выкрики вокалиста: value у SQUEAL. */
     public static final int HEY = 0, GO = 1, SCREAM = 2;
     /** Аккорд вниз, вверх, заглушённый; нота, глухая нота; отпустить струну. */
@@ -50,11 +64,15 @@ public final class Hit {
 
     public static boolean sustained(int keysSound) { return keysSound >= ORGAN; }
 
+    /** Касание оркестрового инструмента. У певца q — мужской голос, tone — гласная. */
+    public static int orch(int kind, int note, int voice, int vel) { return of(kind, note, 0, voice, vel, AMP); }
+
     /** Годится ли число, пришедшее по сети. */
     public static boolean ok(int inst, int h) {
         if (h >>> 21 != 0) return false;
         if (inst == DRUMS) return drumKind(h) < DRUM_KINDS;
         if (inst == VOICE) return kind(h) == NOTE && value(h) >= 45 && value(h) <= 72 || kind(h) == SQUEAL && value(h) <= SCREAM || kind(h) == CUT;
+        if (orchestra(inst)) return kind(h) == CUT || (kind(h) == NOTE || kind(h) == MUTE || kind(h) == PLUCK) && (inst == PERCUSSION ? value(h) < PERC_KINDS : value(h) >= 21 && value(h) <= 108);
         if (inst == KEYS) return kind(h) == CUT || kind(h) == BEND || kind(h) <= CHUG && value(h) >= KEYS_LOW && value(h) < KEYS_LOW + 12 || kind(h) == NOTE && value(h) >= 28 && value(h) <= 96;
         if (inst != GUITAR && inst != BASS || kind(h) > SQUEAL) return false;
         int k = kind(h), v = value(h);

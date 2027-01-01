@@ -176,7 +176,10 @@ final class Lights {
             double x = b[0];
             float p = (float) b[1], pulse = (float) Math.pow(0.5 + 0.5 * Math.cos(x * Math.PI * 2), 2);
             int[] pair = PAIRS[Math.floorMod((int) Math.floor(x / 32), PAIRS.length)];
-            if (p <= 0.05F) power = 0.10F;                                 // песня кончилась — сцена в полумраке
+            if (b[2] == 3 && p > 0.05F) {                                  // оркестр: спокойный тёплый свет, громче музыка — ярче сцена
+                power = 0.50F + 0.14F * p;
+                yaw += 3 * (float) Math.sin(x * Math.PI / 16 + n);
+            } else if (p <= 0.05F) power = 0.10F;                                 // песня кончилась — сцена в полумраке
             else if (p < 1.5F) {                                           // тихо: один ровный цвет, луч медленно дышит
                 power = 0.40F + 0.08F * (float) Math.sin(x * Math.PI / 8 + n);
                 yaw += 5 * (float) Math.sin(x * Math.PI / 8 + n);
@@ -246,7 +249,7 @@ final class Lights {
             return;
         }
         // фонтан: бьёт, когда песня взлетает в припев, и на красный камень
-        float p = b == null ? 0 : (float) b[1];
+        float p = b == null || b[2] == 3 ? 0 : (float) b[1];                 // под оркестр искры не бьют
         m.quiet++;
         boolean go = powered ? !m.was || m.quiet > 44 : p >= 2.8F && !m.loud && m.quiet > 160;
         m.was = powered;

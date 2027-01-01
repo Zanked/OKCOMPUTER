@@ -2,7 +2,7 @@ package com.gruppa.item;
 
 import com.gruppa.Gruppa;
 import com.gruppa.entity.DrumKit;
-import net.minecraft.core.BlockPos;
+import com.gruppa.entity.Furniture;
 import net.minecraft.core.Direction;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -27,12 +27,16 @@ public class DrumKitItem extends TipItem {
     @Override
     public InteractionResult useOn(UseOnContext c) {
         if (c.getClickedFace() != Direction.UP) return InteractionResult.FAIL;
-        Level l = c.getLevel();
-        BlockPos p = new BlockPlaceContext(c).getClickedPos();
-        DrumKit k = new DrumKit((big ? Gruppa.DRUM_KIT_BIG : Gruppa.DRUM_KIT).get(), l);
+        DrumKit k = new DrumKit((big ? Gruppa.DRUM_KIT_BIG : Gruppa.DRUM_KIT).get(), c.getLevel());
         k.setColor(color);
-        Vec3 at = Vec3.atBottomCenterOf(p);
-        float yaw = Math.round((c.getRotation() + 180) / 22.5F) * 22.5F;
+        return put(c, k, c.getRotation() + 180);
+    }
+
+    /** Поставить на пол, если место свободно. */
+    static InteractionResult put(UseOnContext c, Furniture k, float yaw) {
+        Level l = c.getLevel();
+        Vec3 at = Vec3.atBottomCenterOf(new BlockPlaceContext(c).getClickedPos());
+        yaw = Math.round(yaw / 22.5F) * 22.5F;
         k.moveTo(at.x, at.y, at.z, yaw, 0);
         k.setYRot(yaw);
         if (!l.noCollision(k, k.getBoundingBox().deflate(0.05)) || !l.getEntities(k, k.getBoundingBox()).isEmpty()) return InteractionResult.FAIL;

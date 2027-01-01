@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_tuba.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/tuba",
+  "particle": "gruppa:item/tuba"
+ }
+}

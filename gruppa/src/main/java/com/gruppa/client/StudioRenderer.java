@@ -32,7 +32,7 @@ final class StudioRenderer implements BlockEntityRenderer<StudioBlockEntity> {
         pose.mulPose(Axis.YP.rotationDegrees(-b.getBlockState().getValue(StudioBlock.FACING).toYRot()));
         pose.mulPose(Axis.XP.rotationDegrees(11));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
-        for (int i = 0; i < Hit.KINDS; i++) if (b.track(i).length > 0) {
+        for (int i = 0; i < Hit.TRACKS; i++) if (b.track(i).length > 0) {
             float hit = r == null ? 0 : Math.max(0, 1 - (now - r.blink[i]) / 160F), k = b.muted(i) ? 0.22F : r != null && r.turning() ? 0.72F + 0.28F * hit : 0.55F;
             dot(pose, buf, (float) StudioBlock.PADS[i], 1.02F, 1.9F, 0.19F + 0.05F * hit, shade(COLOR[i], k));
         }

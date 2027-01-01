@@ -36,7 +36,7 @@ public class StudioBlockEntity extends BlockEntity {
     private long start;
     private boolean playing;
     /** Дорожки по номеру инструмента: подряд «мс от начала круга, касание». */
-    private int[][] tracks = new int[Hit.KINDS][0];
+    private int[][] tracks = new int[Hit.TRACKS][0];
     private Stage.Focus focus;
 
     public StudioBlockEntity(BlockPos p, BlockState s) { super(Gruppa.STUDIO_BE.get(), p, s); }
@@ -113,7 +113,7 @@ public class StudioBlockEntity extends BlockEntity {
     public void store(Net.Tape m, Player who) {
         int inst = m.inst();
         List<Integer> d = m.data();
-        if (inst < 0 || inst >= Hit.KINDS || d.size() < 2 || d.size() % 2 != 0 || d.size() > MAX_HITS * 2 || m.bars() < 1 || m.bars() > MAX_BARS || m.tempo() < 40 || m.tempo() > 260) return;
+        if (inst < 0 || inst >= Hit.TRACKS || d.size() < 2 || d.size() % 2 != 0 || d.size() > MAX_HITS * 2 || m.bars() < 1 || m.bars() > MAX_BARS || m.tempo() < 40 || m.tempo() > 260) return;
         boolean first = !any();
         if (!first && (m.bars() != bars || m.tempo() != tempo)) return;
         double loop = m.bars() * 16 * 15000.0 / m.tempo();
@@ -151,7 +151,7 @@ public class StudioBlockEntity extends BlockEntity {
             List<Person> who = l.getEntitiesOfClass(Person.class, new AABB(worldPosition).inflate(RANGE), e -> e.artist() && e.playing() >= 0);
             Vec3 c = Vec3.ZERO;
             for (Person p : who) c = c.add(p.position());
-            focus = new Stage.Focus(who.isEmpty() ? Vec3.atBottomCenterOf(worldPosition) : c.scale(1.0 / who.size()), who.isEmpty() ? getBlockState().getValue(StudioBlock.FACING).toYRot() : who.getFirst().getYRot());
+            focus = new Stage.Focus(who.isEmpty() ? Vec3.atBottomCenterOf(worldPosition) : c.scale(1.0 / who.size()), who.isEmpty() ? getBlockState().getValue(StudioBlock.FACING).toYRot() : who.getFirst().getYRot(), false);
         }
         return focus;
     }

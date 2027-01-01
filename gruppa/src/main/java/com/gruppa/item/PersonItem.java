@@ -9,13 +9,14 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.phys.Vec3;
 
-/** Билет зовёт зрителя, проходка — музыканта. */
+/** Билет зовёт зрителя, проходка — рокера, приглашение — музыканта оркестра. */
 public class PersonItem extends TipItem {
-    private final boolean artist;
+    /** Кто придёт: Person.ROCK, FAN или ORCHESTRA. */
+    private final int who;
 
-    public PersonItem(boolean artist, String tip) {
+    public PersonItem(int who, String tip) {
         super(new Properties().stacksTo(16), tip, "tip.gruppa.person");
-        this.artist = artist;
+        this.who = who;
     }
 
     @Override
@@ -26,7 +27,7 @@ public class PersonItem extends TipItem {
         Person e = new Person(Gruppa.PERSON.get(), l);
         e.moveTo(at.x, at.y, at.z, c.getRotation() + 180, 0);
         if (!l.noCollision(e, e.getBoundingBox().deflate(0.05))) return InteractionResult.FAIL;
-        e.arrive(artist, c.getRotation() + 180);
+        e.arrive(who, c.getRotation() + 180);
         l.addFreshEntity(e);
         c.getItemInHand().consume(1, c.getPlayer());
         return InteractionResult.CONSUME;

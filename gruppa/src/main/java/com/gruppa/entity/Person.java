@@ -2,7 +2,6 @@ package com.gruppa.entity;
 
 import com.gruppa.Gruppa;
 import com.gruppa.Stage;
-import com.gruppa.block.AmpBlockEntity;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Hit;
 import java.util.Comparator;
@@ -40,7 +39,11 @@ import net.minecraft.world.phys.Vec3;
 public class Person extends PathfinderMob {
     /** Ставит клиент: сейчас тяжёлый припев, зал слэмится. */
     public static boolean rocking;
-    public static final int ROCKERS = 8, FANS = 12, IDLE = 0, WATCH = 1, APPLAUD = 2, ENCORE = 3;
+    public static final int ROCK = 0, FAN = 1, ORCHESTRA = 2, IDLE = 0, WATCH = 1, APPLAUD = 2, ENCORE = 3, BRAVO = 4;
+    /** Лица по кругу: с какого номера и сколько. Оркестр — десять музыкантов и четыре оперных певца, чётные — дамы. */
+    private static final int[][] FACES = {{0, 8}, {8, 12}, {20, 14}};
+    private static final int STARS = 30, LOOKS = 34;
+    private static final java.util.Set<Integer> LADIES = java.util.Set.of(1, 4, 8, 10, 12, 14);
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Person.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ARTIST = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BYTE);
@@ -50,7 +53,7 @@ public class Person extends PathfinderMob {
     private float homeYaw;
     private int stoodUp;
     /** Только у клиента: насколько он уже втянулся в танец и захлопал (0..1), плавно. */
-    public float dance, danceO, clap, clapO, chant, chantO;
+    public float dance, danceO, clap, clapO, chant, chantO, bravo;
     /** Только у клиента: насколько разошёлся в слэме — чтобы вход и выход были плавными. */
     public float wild;
     /** Только у клиента: едет по рукам, далеко от своего места. */
@@ -87,20 +90,25 @@ public class Person extends PathfinderMob {
     public boolean artist() { return entityData.get(ARTIST); }
     public int mood() { return entityData.get(MOOD); }
     private void mood(int m) { if (mood() != m) entityData.set(MOOD, (byte) m); }
-    public int look() { return Mth.clamp(entityData.get(LOOK), 0, ROCKERS + FANS - 1); }
-    public String lookName() { return look() < ROCKERS ? "rock" + look() : "fan" + (look() - ROCKERS); }
+    public int look() { return Mth.clamp(entityData.get(LOOK), 0, LOOKS - 1); }
+    private int group() { return look() < 8 ? ROCK : look() < 20 ? FAN : ORCHESTRA; }
+    /** Одет для оркестра: играет сидя на стуле. */
+    public boolean formal() { return group() == ORCHESTRA; }
+    /** Каким голосом поёт. */
+    public boolean lady() { return look() >= 20 ? look() % 2 == 0 : LADIES.contains(look()); }
+    public String lookName() { return look() < 8 ? "rock" + look() : look() < 20 ? "fan" + (look() - 8) : look() < STARS ? "orch" + (look() - 20) : "star" + (look() - STARS); }
     public boolean hasSticks() { return getMainHandItem().is(Gruppa.DRUMSTICKS.get()); }
 
-    /** На чём играет сейчас: гитара и бас — стоя, барабаны — только за установкой. -1 — ни на чём. */
+    /** На чём играет сейчас: что в руках или за чем сидит. -1 — ни на чём. */
     public int playing() {
         if (!artist()) return -1;
-        int k = InstrumentItem.kind(getMainHandItem());
-        return k >= 0 ? k : hasSticks() && getVehicle() instanceof DrumKit ? Hit.DRUMS : -1;
+        if (getVehicle() instanceof Furniture f) return f instanceof DrumKit && !hasSticks() ? -1 : f.inst();
+        return InstrumentItem.kind(getMainHandItem());
     }
 
-    public void arrive(boolean artist, float yaw) {
-        entityData.set(ARTIST, artist);
-        entityData.set(LOOK, fresh(artist ? 0 : ROCKERS, artist ? ROCKERS : FANS));
+    public void arrive(int who, float yaw) {
+        entityData.set(ARTIST, who != FAN);
+        entityData.set(LOOK, fresh(FACES[who][0], who == ORCHESTRA ? 10 : FACES[who][1], 1));
         home(position(), yaw);
         setYRot(yaw);
         setYBodyRot(yaw);
@@ -108,12 +116,12 @@ public class Person extends PathfinderMob {
     }
 
     /** Лицо, которого рядом ещё нет (или которых меньше всего): в толпе не должно быть близнецов. */
-    private int fresh(int from, int n) {
+    private int fresh(int from, int n, int step) {
         int[] used = new int[n];
-        for (Person p : level().getEntitiesOfClass(Person.class, getBoundingBox().inflate(40), q -> q != this && q.look() >= from && q.look() < from + n)) used[p.look() - from]++;
+        for (Person p : level().getEntitiesOfClass(Person.class, getBoundingBox().inflate(40), q -> q != this && q.look() >= from && q.look() < from + n * step && (q.look() - from) % step == 0)) used[(p.look() - from) / step]++;
         int min = java.util.Arrays.stream(used).min().orElse(0), i = random.nextInt(n);
         while (used[i] > min) i = (i + 1) % n;
-        return from + i;
+        return from + i * step;
     }
 
     private void home(Vec3 v, float yaw) {
@@ -144,17 +152,18 @@ public class Person extends PathfinderMob {
             setItemSlot(EquipmentSlot.MAINHAND, give);
             setGuaranteedDrop(EquipmentSlot.MAINHAND);
             stoodUp = 0;
+            if (InstrumentItem.kind(give) == Hit.OPERA && look() >= 20 && look() < STARS) entityData.set(LOOK, fresh(STARS + look() % 2, 2, 2));   // вышла на сцену — в концертном платье
             entityData.set(ARTIST, true);
             mood(IDLE);
             home(position(), getYRot());
             playSound(SoundEvents.ITEM_PICKUP, 0.6F, 0.9F);
-            if (give.is(Gruppa.DRUMSTICKS.get()) && kit() == null) p.displayClientMessage(Component.translatable("msg.gruppa.no_kit"), true);
+            if (give.is(Gruppa.DRUMSTICKS.get()) && place() == null) p.displayClientMessage(Component.translatable("msg.gruppa.no_kit"), true);
         } else if (p.isSecondaryUseActive() && !mine.isEmpty()) {
             setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
             if (isPassenger()) stopRiding();
             back(p, mine);
         } else {
-            int from = look() < ROCKERS ? 0 : ROCKERS, n = from == 0 ? ROCKERS : FANS;
+            int from = FACES[group()][0], n = FACES[group()][1];
             entityData.set(LOOK, from + (look() - from + 1) % n);
             playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6F, 1.1F);
         }
@@ -173,7 +182,7 @@ public class Person extends PathfinderMob {
         if (src.getEntity() instanceof Player p && src.getDirectEntity() == p && p.isSecondaryUseActive() && p.mayBuild()) {
             if (!p.hasInfiniteMaterials()) {
                 spawnAtLocation(getMainHandItem());
-                spawnAtLocation((look() < ROCKERS ? Gruppa.PASS : Gruppa.TICKET).get());
+                spawnAtLocation(pass());
             }
             ((ServerLevel) level()).sendParticles(ParticleTypes.POOF, getX(), getY() + 0.9, getZ(), 14, 0.25, 0.5, 0.25, 0.02);
             playSound(SoundEvents.ITEM_PICKUP, 0.5F, 0.6F);
@@ -183,15 +192,21 @@ public class Person extends PathfinderMob {
     }
 
     // ---------------------------------------------------------------- поведение
-    /** Ближайшая свободная установка. */
-    private DrumKit kit() {
-        List<DrumKit> l = level().getEntitiesOfClass(DrumKit.class, getBoundingBox().inflate(14, 4, 14), k -> k.getPassengers().isEmpty());
+    private net.minecraft.world.item.Item pass() { return (group() == ROCK ? Gruppa.PASS : group() == FAN ? Gruppa.TICKET : Gruppa.INVITE).get(); }
+
+    /** Ближайшее свободное место: с палочками — за барабаны, с пустыми руками — за рояль, арфу или литавры. */
+    private Furniture place() {
+        boolean sticks = hasSticks();
+        if (!sticks && !getMainHandItem().isEmpty()) return null;
+        List<Furniture> l = level().getEntitiesOfClass(Furniture.class, getBoundingBox().inflate(14, 4, 14), k -> k.getPassengers().isEmpty() && k instanceof DrumKit == sticks);
         return l.stream().min(Comparator.comparingDouble(k -> k.distanceToSqr(this))).orElse(null);
     }
 
-    /** Музыкант стоит на своём месте; с палочками идёт за установку. */
+    /** Музыкант стоит на своём месте; с палочками идёт за установку, с дирижёрской — к пульту. */
     private final class Perform extends Goal {
-        private DrumKit to;
+        private Furniture to;
+        /** Пульт, за которым стоит дирижёр. */
+        private com.gruppa.block.DeskBlockEntity desk;
         private int wait;
 
         Perform() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
@@ -202,15 +217,23 @@ public class Person extends PathfinderMob {
         @Override
         public void tick() {
             if (stoodUp > 0) stoodUp--;
-            if (getVehicle() instanceof DrumKit) {
-                if (!hasSticks()) stopRiding();
+            if (getVehicle() instanceof Furniture f) {
+                if (f instanceof DrumKit != hasSticks() || !(f instanceof DrumKit) && !getMainHandItem().isEmpty()) stopRiding();
                 return;
+            }
+            Vec3 home = Person.this.home;
+            float homeYaw = Person.this.homeYaw;
+            if (desk != null && !desk.isRemoved()) {
+                net.minecraft.core.Direction d = desk.getBlockState().getValue(com.gruppa.block.PultBlock.FACING);
+                home = Vec3.atBottomCenterOf(desk.getBlockPos()).add(d.getStepX() * 1.05, 0, d.getStepZ() * 1.05);
+                homeYaw = d.getOpposite().toYRot();
             }
             if (--wait <= 0) {
                 wait = 15 + random.nextInt(10);
-                to = hasSticks() && stoodUp <= 0 ? kit() : null;
+                to = stoodUp <= 0 ? place() : null;
+                desk = InstrumentItem.kind(getMainHandItem()) == Hit.BATON ? Stage.desk((ServerLevel) level(), position(), false, true) : null;
                 if (to != null) {
-                    if (distanceToSqr(to) < (to.big() ? 3.3 * 3.3 : 2.9 * 2.9)) {
+                    if (distanceToSqr(to) < Mth.square(2.5 + to.getBbWidth() * 0.4)) {
                         getNavigation().stop();
                         if (startRiding(to)) to = null;
                         return;
@@ -233,8 +256,9 @@ public class Person extends PathfinderMob {
         private Vec3 spot;
         private int wait, clapping, stuck, seen, chanting;
 
-        /** Сколько людей стояло рядом, когда музыка кончилась. */
+        /** Сколько людей стояло рядом, когда музыка кончилась, и какая она была. */
         private int crowd;
+        private boolean classic;
 
         Watch() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
@@ -270,9 +294,9 @@ public class Person extends PathfinderMob {
             else if (clapping > 12 && seen >= 500 && Stage.chanting((ServerLevel) level(), position())) clapping = 2 + random.nextInt(10);
             if (clapping > 0 && --clapping == 0 && f == null) {
                 if (seen >= 500 && crowd >= 3) {                           // концерт был настоящий — «ещё!»
-                    chanting = 78 + random.nextInt(12);
-                    mood(ENCORE);
-                    Stage.chant((ServerLevel) level(), position(), crowd);
+                    chanting = (classic ? 48 : 78) + random.nextInt(12);
+                    mood(classic ? BRAVO : ENCORE);
+                    Stage.chant((ServerLevel) level(), position(), crowd, classic);
                 }
                 seen = 0;
                 return;
@@ -286,6 +310,7 @@ public class Person extends PathfinderMob {
                         f.leave(getUUID());
                         if (now == null) {                                 // доиграли
                             crowd = f.size() + 1;
+                            classic = f.classic;
                             Stage.applaud((ServerLevel) level(), position(), crowd);
                             clapping = 90 + random.nextInt(40);
                             mood(APPLAUD);
@@ -357,10 +382,11 @@ public class Person extends PathfinderMob {
         danceO = dance;
         clapO = clap;
         dance += ((mood() == WATCH ? 1 : 0) - dance) * 0.12F;
-        clap += ((mood() == APPLAUD ? 1 : 0) - clap) * 0.2F;
+        clap += ((mood() == APPLAUD || mood() == BRAVO ? 1 : 0) - clap) * 0.2F;
         wild += ((rocking ? 1 : 0) - wild) * 0.08F;
         chantO = chant;
         chant += ((mood() == ENCORE ? 1 : 0) - chant) * 0.25F;
+        bravo += ((mood() == BRAVO ? 1 : 0) - bravo) * 0.25F;
     }
 
     /** Зритель на концерте может ехать по рукам далеко от своего места: рисовать его надо и тогда. */
@@ -369,9 +395,9 @@ public class Person extends PathfinderMob {
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean canBeLeashed() { return false; }
     @Override public boolean isPushable() { return !artist() && super.isPushable(); }
-    @Override protected boolean canRide(Entity e) { return e instanceof DrumKit; }
+    @Override protected boolean canRide(Entity e) { return e instanceof Furniture; }
     @Override public boolean isPersistenceRequired() { return true; }
-    @Override public ItemStack getPickResult() { return new ItemStack((look() < ROCKERS ? Gruppa.PASS : Gruppa.TICKET).get()); }
+    @Override public ItemStack getPickResult() { return new ItemStack(pass()); }
 
     @Override
     public void addAdditionalSaveData(CompoundTag t) {
@@ -392,7 +418,4 @@ public class Person extends PathfinderMob {
         home = t.contains("homeX") ? new Vec3(t.getDouble("homeX"), t.getDouble("homeY"), t.getDouble("homeZ")) : position();
         homeYaw = t.getFloat("homeYaw");
     }
-
-    /** Усилитель, под который играет музыкант: ближайший включённый. */
-    public AmpBlockEntity amp(ServerLevel l) { return Stage.amp(l, position(), AmpBlockEntity.RANGE, true); }
 }

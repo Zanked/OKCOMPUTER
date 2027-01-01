@@ -32,7 +32,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Усилитель. Всё управление — на его передней панели: лампа и четыре ручки, прямо кликом. */
 public class AmpBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
-    public static final BooleanProperty ON = BooleanProperty.create("on");
+    public static final BooleanProperty ON = DeskBlockEntity.ON;
     public static final MapCodec<AmpBlock> CODEC = simpleCodec(AmpBlock::new);
     private static final VoxelShape NS = Block.box(0, 0, 3.5, 16, 15, 12.5), WE = Block.box(3.5, 0, 0, 12.5, 15, 16);
     /** Что под прицелом: лампа, песня, звук, тональность, громкость. */
@@ -56,7 +56,7 @@ public class AmpBlock extends BaseEntityBlock {
 
     @Override
     public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level l, BlockState s, BlockEntityType<T> t) {
-        return l.isClientSide || !s.getValue(ON) ? null : createTickerHelper(t, Gruppa.AMP_BE.get(), AmpBlockEntity::tick);
+        return l.isClientSide || !s.getValue(ON) ? null : createTickerHelper(t, Gruppa.AMP_BE.get(), DeskBlockEntity::tick);
     }
 
     /** Ручка под точкой попадания; мимо ручек — лампа: самое нужное нажимается, даже если не целиться. */

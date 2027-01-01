@@ -4,9 +4,17 @@ import com.gruppa.Gruppa;
 import com.gruppa.Stage;
 import com.gruppa.block.AmpBlock;
 import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
+import com.gruppa.block.PultBlock;
+import com.gruppa.block.PultBlockEntity;
+import com.gruppa.item.InstrumentItem;
+import com.gruppa.music.Hit;
+import com.gruppa.music.Tune;
 import io.netty.buffer.ByteBuf;
+import java.util.Optional;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -63,6 +71,13 @@ public final class Net {
         @Override public Type<Sound> type() { return TYPE; }
     }
 
+    /** Начать или остановить ближний пульт взмахом палочки. */
+    public record Conduct() implements CustomPacketPayload {
+        public static final Type<Conduct> TYPE = kind("conduct");
+        static final StreamCodec<ByteBuf, Conduct> CODEC = StreamCodec.unit(new Conduct());
+        @Override public Type<Conduct> type() { return TYPE; }
+    }
+
     /** Партия для портастудии: инструмент, темп, сколько тактов, сколько мс круга уже прошло, подряд «когда — что». */
     public record Tape(BlockPos at, int inst, int tempo, int bars, int phase, java.util.List<Integer> data) implements CustomPacketPayload {
         public static final Type<Tape> TYPE = kind("tape");
@@ -78,6 +93,40 @@ public final class Net {
         @Override public Type<Roll> type() { return TYPE; }
     }
 
+    // ---------------------------------------------------------------- своя музыка
+    private static final StreamCodec<ByteBuf, Tune> TUNE = StreamCodec.composite(ByteBufCodecs.stringUtf8(40), Tune::id, ByteBufCodecs.stringUtf8(64), Tune::title, ByteBufCodecs.VAR_INT, Tune::ms, ByteBufCodecs.BOOL, Tune::notes, Tune::new);
+
+    /** Сервер спрашивает игрока: какая у тебя следующая музыка после этой? enter — только подошли к его полке. */
+    public record Ask(BlockPos at, String now, int dir, boolean enter) implements CustomPacketPayload {
+        public static final Type<Ask> TYPE = kind("ask");
+        static final StreamCodec<ByteBuf, Ask> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Ask::at, ByteBufCodecs.stringUtf8(40), Ask::now, ByteBufCodecs.VAR_INT, Ask::dir, ByteBufCodecs.BOOL, Ask::enter, Ask::new);
+        @Override public Type<Ask> type() { return TYPE; }
+    }
+
+    /** Ответ: вот эта; пусто — больше нет. */
+    public record Pick(BlockPos at, int dir, Optional<Tune> tune) implements CustomPacketPayload {
+        public static final Type<Pick> TYPE = kind("pick");
+        static final StreamCodec<ByteBuf, Pick> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Pick::at, ByteBufCodecs.VAR_INT, Pick::dir, ByteBufCodecs.optional(TUNE), Pick::tune, Pick::new);
+        @Override public Type<Pick> type() { return TYPE; }
+    }
+
+    /** Нужен файл: игроку — от сервера, серверу — от хозяина. */
+    public record Want(String id, boolean notes) implements CustomPacketPayload {
+        public static final Type<Want> TYPE = kind("want");
+        static final StreamCodec<ByteBuf, Want> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(40), Want::id, ByteBufCodecs.BOOL, Want::notes, Want::new);
+        @Override public Type<Want> type() { return TYPE; }
+    }
+
+    /** Кусок файла; total 0 — такого файла нет. */
+    public record Chunk(String id, int total, int from, byte[] data) implements CustomPacketPayload {
+        public static final int SIZE = 24000;
+        public static final Type<Chunk> TYPE = kind("chunk");
+        static final StreamCodec<ByteBuf, Chunk> CODEC = StreamCodec.composite(ByteBufCodecs.stringUtf8(40), Chunk::id, ByteBufCodecs.VAR_INT, Chunk::total, ByteBufCodecs.VAR_INT, Chunk::from, ByteBufCodecs.byteArray(SIZE), Chunk::data, Chunk::new);
+        @Override public Type<Chunk> type() { return TYPE; }
+
+        public static Chunk of(String id, byte[] all, int from) { return new Chunk(id, all.length, from, java.util.Arrays.copyOfRange(all, from, Math.min(all.length, from + SIZE))); }
+    }
+
     private static com.gruppa.block.StudioBlockEntity studio(ServerPlayer p, BlockPos at) {
         double far = com.gruppa.block.StudioBlockEntity.RANGE + 4;
         return !p.isSpectator() && p.position().distanceToSqr(at.getCenter()) < far * far && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof com.gruppa.block.StudioBlockEntity t ? t : null;
@@ -89,19 +138,44 @@ public final class Net {
         if (a != null) a.use(AmpBlock.TONE, m.dir(), p);
     }
 
+    /** Усилитель или пульт, до которого игрок дотягивается. */
+    private static DeskBlockEntity desk(ServerPlayer p, BlockPos at, double more) {
+        return !p.isSpectator() && p.canInteractWithBlock(at, more) && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof DeskBlockEntity d ? d : null;
+    }
+
     private static void turn(ServerPlayer p, Turn m) {
-        if (m.part() < AmpBlock.SONG || m.part() > AmpBlock.VOLUME || Math.abs(m.dir()) != 1 || p.isSpectator() || !p.canInteractWithBlock(m.at(), 1) || !p.level().isLoaded(m.at())) return;
-        if (p.level().getBlockEntity(m.at()) instanceof AmpBlockEntity a) a.use(m.part(), m.dir(), p);
+        if (Math.abs(m.dir()) != 1) return;
+        DeskBlockEntity d = desk(p, m.at(), 1);
+        if (d instanceof AmpBlockEntity a && m.part() >= AmpBlock.SONG && m.part() <= AmpBlock.VOLUME) a.use(m.part(), m.dir(), p);
+        else if (d instanceof PultBlockEntity a && m.part() == PultBlock.NEXT) a.use(PultBlock.NEXT, m.dir(), p);
+    }
+
+    /** Дирижёр взмахнул палочкой: ближний пульт начинает или замолкает. */
+    private static void conduct(ServerPlayer p) {
+        if (InstrumentItem.kind(p.getMainHandItem()) != Hit.BATON || p.isSpectator()) return;
+        if (Stage.desk(p.serverLevel(), p.position(), false, true) instanceof PultBlockEntity a) a.use(PultBlock.PLAY, 1, p);
+        else p.displayClientMessage(Component.translatable("msg.gruppa.no_pult"), true);
+    }
+
+    private static void pick(ServerPlayer p, Pick m) {
+        Tune t = m.tune().orElse(null);
+        DeskBlockEntity d = desk(p, m.at(), 6);
+        if (d == null || Math.abs(m.dir()) > 1 || t != null && !t.ok()) return;
+        if (t != null) Files.owns(p, t);
+        d.pick(t, m.dir());
     }
 
     /** Приёмники клиента; ставит ClientSetup. */
     public static Consumer<StanceOf> onStance = s -> {};
     public static Consumer<StrikeOf> onStrike = s -> {};
+    public static Consumer<Ask> onAsk = s -> {};
+    public static Consumer<Want> onWant = s -> {};
+    public static Consumer<Chunk> onChunk = s -> {};
 
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("6");
+        PayloadRegistrar r = e.registrar("7");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
@@ -109,6 +183,11 @@ public final class Net {
         r.playToServer(KitSound.TYPE, KitSound.CODEC, (m, c) -> { if (c.player().getVehicle() instanceof com.gruppa.entity.DrumKit k) k.nextSound(); });
         r.playToServer(Tape.TYPE, Tape.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p && studio(p, m.at()) instanceof com.gruppa.block.StudioBlockEntity t) t.store(m, p); });
         r.playToServer(Roll.TYPE, Roll.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p && studio(p, m.at()) instanceof com.gruppa.block.StudioBlockEntity t) t.roll(true); });
+        r.playToServer(Conduct.TYPE, Conduct.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) conduct(p); });
+        r.playToServer(Pick.TYPE, Pick.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) pick(p, m); });
+        r.playBidirectional(Want.TYPE, Want.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.want(p, m.id()); else onWant.accept(m); });
+        r.playBidirectional(Chunk.TYPE, Chunk.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.take(p, m); else onChunk.accept(m); });
+        r.playToClient(Ask.TYPE, Ask.CODEC, (m, c) -> onAsk.accept(m));
         r.playToClient(StanceOf.TYPE, StanceOf.CODEC, (m, c) -> onStance.accept(m));
         r.playToClient(StrikeOf.TYPE, StrikeOf.CODEC, (m, c) -> onStrike.accept(m));
     }

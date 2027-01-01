@@ -2,8 +2,11 @@ package com.gruppa.client;
 
 import com.gruppa.Gruppa;
 import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.entity.DrumKit;
+import com.gruppa.entity.Furniture;
 import com.gruppa.entity.Person;
+import com.gruppa.entity.Stand;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Bank;
 import com.gruppa.music.Hit;
@@ -65,7 +68,7 @@ public final class Band {
     public static int instrument(LivingEntity e) {
         if (e instanceof Person p) return p.playing();
         if (!(e instanceof Player)) return -1;
-        if (e.getVehicle() instanceof DrumKit) return Hit.DRUMS;
+        if (e.getVehicle() instanceof Furniture f) return f.inst();
         Stance s = STANCES.get(e.getId());
         return s != null && InstrumentItem.kind(e.getMainHandItem()) == s.inst ? s.inst : -1;
     }
@@ -85,24 +88,35 @@ public final class Band {
         if (s.inst != i) {
             s.quiet();
             s.inst = i;
+            if (Hit.orchestra(i)) {                                        // рука — на место этого инструмента
+                s.neck = s.neckTo = s.slide = s.slideTo = 0;
+                s.keyTo[0] = s.keyX[0] = 0.6F;
+                s.keyTo[1] = s.keyX[1] = 0.4F;
+            } else if (i == Hit.GUITAR || i == Hit.BASS) s.neck = s.neckTo = 17;
         }
         Stance st = STANCES.get(e.getId());
         s.real = st != null && st.real;
+        s.stand = e.getVehicle() instanceof Stand t ? t.kind() : -1;
         s.big = e.getVehicle() instanceof DrumKit k && k.big();
         return s;
     }
 
     // ---------------------------------------------------------------- удар
     /** Ближайший усилитель, через который слышно это место. */
-    static AmpBlockEntity amp(Vec3 at) {
-        AmpBlockEntity best = null;
-        double d = AmpBlockEntity.RANGE * AmpBlockEntity.RANGE;
-        for (AmpBlockEntity a : AmpBlockEntity.CLIENT) {
-            if (a.isRemoved() || a.getLevel() != Minecraft.getInstance().level) continue;
-            double q = Vec3.atCenterOf(a.getBlockPos()).distanceToSqr(at) * (a.playing() ? 0.25 : 1);
-            if (q < d) {
+    static AmpBlockEntity amp(Vec3 at) { return near(at, AmpBlockEntity.class); }
+
+    /** Усилитель или пульт, который ведёт музыку в этом месте. */
+    static DeskBlockEntity desk(Vec3 at) { return near(at, DeskBlockEntity.class); }
+
+    private static <T extends DeskBlockEntity> T near(Vec3 at, Class<T> what) {
+        T best = null;
+        double d = 1e9;
+        for (DeskBlockEntity a : DeskBlockEntity.CLIENT) {
+            if (!what.isInstance(a) || a.isRemoved() || a.getLevel() != Minecraft.getInstance().level) continue;
+            double far = Vec3.atCenterOf(a.getBlockPos()).distanceToSqr(at), q = far * (a.playing() ? 0.25 : 1);
+            if (far < a.range() * a.range() && q < d) {
                 d = q;
-                best = a;
+                best = what.cast(a);
             }
         }
         return best;
@@ -112,8 +126,52 @@ public final class Band {
     static void strike(LivingEntity e, int inst, int hit, int len, boolean sound) {
         PlayState s = of(e);
         if (s == null || s.inst != inst) return;
-        play(s, e.position(), e.getVehicle() instanceof DrumKit k ? k : null, hit, len, sound);
+        if (Hit.orchestra(inst) || s.stand >= 0 && inst == Hit.KEYS) orchestra(e, s, hit, len, sound ? 1 : 0, 0, -1);
+        else play(s, e.position(), e.getVehicle() instanceof DrumKit k ? k : null, hit, len, sound);
     }
+
+    /**
+     * Касание живого инструмента: звучит от самого музыканта, без усилителя.
+     * @param gain громкость, 0 — только движение; tune — насколько расстроен (полутоны); slot — свой голос партии или -1
+     */
+    static void orchestra(LivingEntity e, PlayState s, int hit, int len, float gain, float tune, int slot) {
+        long now = Util.getMillis();
+        int k = Hit.kind(hit), inst = s.inst;
+        if (k == Hit.BEND) return;
+        if (k == Hit.CUT) {
+            s.strike(k, hit, now);
+            for (int v = 0; v < 8; v++) if (Hit.voice(hit) == 7 || v == Hit.voice(hit)) s.release(v, tail(inst));
+            return;
+        }
+        s.till = k == Hit.MUTE || k == Hit.PLUCK ? now + 200 : len > 0 ? now + len : len == HELD ? now + 3600 : now + 900;
+        s.strike(k, hit, now);
+        if (e.getVehicle() instanceof Stand t) t.struck[inst == Hit.PERCUSSION ? Hit.value(hit) & 7 : inst == Hit.TIMPANI ? PlayState.kettle(Hit.value(hit)) : 0] = now;
+        if (inst == Hit.PERCUSSION && Hit.value(hit) != Hit.TRIANGLE) Lights.drum(e.position(), Hit.value(hit) == Hit.BIG_DRUM ? Hit.KICK : Hit.value(hit) == Hit.CYMBALS ? Hit.CRASH : Hit.SNARE, now);
+        Vec3 at = e.position().add(0, 1.2, 0);
+        Minecraft mc = Minecraft.getInstance();
+        if (gain <= 0 || mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(at) > 60 * 60) return;
+        float pitch = tune == 0 ? 1 : Bank.semi(tune);
+        List<ToneSound> all = new ArrayList<>(3);
+        if (inst == Hit.KEYS) {
+            if (k == Hit.DOWN) s.silence();
+            for (Bank.Pick p : Bank.keys(hit, s.stand == Stand.UPRIGHT)) all.add(new ToneSound(p.sound(), at, Math.min(1, p.gain() * gain), p.pitch(), 0));
+        } else {
+            Bank.Pick p = Bank.orch(inst, hit, s.pickTake++);
+            if (p == null) return;
+            all.add(new ToneSound(p.sound(), at, Math.min(1, p.gain() * gain), p.pitch() * pitch, 0));
+        }
+        if (all.isEmpty()) return;
+        int v = slot >= 0 ? slot : k <= Hit.CHUG ? 7 : Hit.voice(hit);
+        if (k <= Hit.CHUG) s.silence();
+        s.release(v, 90);                                                  // прежняя нота этого голоса уходит под новую
+        ToneSound first = all.getFirst();
+        s.voice[v] = new Voice(first, Hit.value(hit), 0, gain, at, now, false, false).with(all.subList(1, all.size()));
+        if (len > 0 && inst != Hit.PERCUSSION && inst != Hit.TIMPANI) for (ToneSound t : all) t.till(now + len, tail(inst));
+        all.forEach(mc.getSoundManager()::play);
+    }
+
+    /** Сколько инструмент дозванивает, когда ноту отпустили, мс. */
+    private static int tail(int inst) { return inst == Hit.KEYS ? 380 : inst == Hit.HARP ? 1500 : inst == Hit.OPERA ? 260 : Hit.bowed(inst) ? 240 : inst == Hit.TIMPANI || inst == Hit.PERCUSSION ? 1200 : 170; }
 
     /** То же без человека: так звучит портастудия, когда на дорожку нет музыканта. */
     static void play(PlayState s, Vec3 from, DrumKit kit, int hit, int len, boolean sound) {
@@ -198,6 +256,8 @@ public final class Band {
     }
 
     static final int HELD = -1;
+    /** Вместо звука клавиш: греть записи пианино. */
+    static final int UPRIGHT = 9;
 
     /** Соло одной записью. false — отсюда его не слышно, пусть звучат отдельные ноты. */
     static boolean take(LivingEntity e, AmpBlockEntity a, Song.Take t) {
@@ -276,7 +336,7 @@ public final class Band {
         for (Map.Entry<Integer, PlayState> en : STATES.entrySet()) {       // друг взял гитару — его звук уже наготове
             Entity e = mc.level.getEntity(en.getKey());
             AmpBlockEntity a = e == null ? null : amp(e.position());
-            warm(en.getValue().inst, en.getValue().inst == Hit.KEYS ? en.getValue().keys : a == null ? 0 : a.tone());
+            warm(en.getValue().inst, en.getValue().inst == Hit.KEYS ? en.getValue().stand == Stand.UPRIGHT ? UPRIGHT : en.getValue().keys : a == null ? 0 : a.tone());
         }
         STANCES.keySet().removeIf(id -> mc.player != null && id != mc.player.getId() && mc.level.getEntity(id) == null);
     }
@@ -284,7 +344,11 @@ public final class Band {
     // ---------------------------------------------------------------- заранее загрузить звуки
     /** Первый удар не должен ждать, пока раскодируется файл. */
     static void warm(int inst, int tone) {
-        if (inst == Hit.DRUMS) load("drums/");
+        if (inst == Hit.PERCUSSION) load("orch/perc/");
+        else if (inst == Hit.BATON) return;
+        else if (Hit.orchestra(inst)) load("orch/" + Hit.KIND_NAMES[inst] + "/");
+        else if (inst == Hit.KEYS && tone == UPRIGHT) load("keys/upright/");
+        else if (inst == Hit.DRUMS) load("drums/");
         else if (inst == Hit.VOICE) load("voice/");
         else if (inst == Hit.KEYS) load("keys/" + Bank.KEYS[tone & 3] + "/");
         else if (inst == Hit.BASS) load(Tone.of(tone).dirty ? "bass/drive/" : "bass/clean/");

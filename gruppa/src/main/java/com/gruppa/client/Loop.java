@@ -1,6 +1,6 @@
 package com.gruppa.client;
 
-import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.music.Hit;
 import java.util.Arrays;
 
@@ -31,10 +31,10 @@ final class Loop {
     /** Имя для подписи: номер из READY или своё. */
     static String name() { return on || state != FREE ? which < 0 ? "own" : READY[which][0] : "off"; }
     static boolean recording() { return state == REC; }
-    static int countdown(AmpBlockEntity a) { return state == COUNT ? Math.max(1, (int) Math.ceil((from - place(a)) / 4)) : 0; }
-    static double place(AmpBlockEntity a) { return Groove.place(a, net.minecraft.Util.getMillis(), zero); }
+    static int countdown(DeskBlockEntity a) { return state == COUNT ? Math.max(1, (int) Math.ceil((from - place(a)) / 4)) : 0; }
+    static double place(DeskBlockEntity a) { return Groove.place(a, net.minecraft.Util.getMillis(), zero); }
 
-    private static void start(AmpBlockEntity a) {
+    private static void start(DeskBlockEntity a) {
         if (on) return;
         on = true;
         left = false;
@@ -50,7 +50,7 @@ final class Loop {
     }
 
     /** Колесо: следующий готовый бит; после последнего — свой, если он есть. */
-    static void turn(int dir, AmpBlockEntity a) {
+    static void turn(int dir, DeskBlockEntity a) {
         boolean mine = saved().length() == STEPS * 5;
         int n = READY.length + (mine ? 1 : 0), i = Math.floorMod((!on ? 0 : which < 0 ? READY.length : which) + dir, n);
         state = FREE;
@@ -80,7 +80,7 @@ final class Loop {
     }
 
     /** Цифра: бочка на этой восьмой — нет, один удар, два подряд. */
-    static void kick(int eighth, AmpBlockEntity a) {
+    static void kick(int eighth, DeskBlockEntity a) {
         if (!on) {
             Arrays.fill(steps, 0);
             start(a);
@@ -96,7 +96,7 @@ final class Loop {
     }
 
     /** Enter: счёт палочками и два такта записи поверх того, что уже крутится; ещё раз — закончить раньше. */
-    static void record(AmpBlockEntity a) {
+    static void record(DeskBlockEntity a) {
         if (state != FREE) {
             finish();
             return;
@@ -124,13 +124,13 @@ final class Loop {
     }
 
     /** Игрок ударил сам: в запись — к ближайшему шагу. */
-    static void heard(int kind, long now, AmpBlockEntity a) {
+    static void heard(int kind, long now, DeskBlockEntity a) {
         own[kind] = now;
         double at = place(a);
         if (state == REC && at < from + STEPS - 0.4 || state == COUNT && at > from - 0.5) steps[Math.floorMod((int) Math.round(at), STEPS)] |= 1 << kind;
     }
 
-    static void frame(long now, AmpBlockEntity a) {
+    static void frame(long now, DeskBlockEntity a) {
         if (!on) return;
         double at = place(a);
         long n = (long) Math.floor(at);

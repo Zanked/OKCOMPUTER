@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/held_oboe.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/oboe",
+  "particle": "gruppa:item/oboe"
+ }
+}

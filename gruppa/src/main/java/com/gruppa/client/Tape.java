@@ -30,11 +30,11 @@ public final class Tape {
         private int version = -1, scan;
         /** Рядом играет песня — плёнка ждёт. */
         boolean hushed = true;
-        private final int[] next = new int[Hit.KINDS];
-        private final Person[] who = new Person[Hit.KINDS];
-        private final PlayState[] ghost = new PlayState[Hit.KINDS];
+        private final int[] next = new int[Hit.TRACKS];
+        private final Person[] who = new Person[Hit.TRACKS];
+        private final PlayState[] ghost = new PlayState[Hit.TRACKS];
         /** Когда дорожка последний раз прозвучала: её огонёк моргает. */
-        final long[] blink = new long[Hit.KINDS];
+        final long[] blink = new long[Hit.TRACKS];
         private double[] answer;
         private long answered;
 
@@ -85,7 +85,7 @@ public final class Tape {
         REELS.entrySet().removeIf(en -> {
             StudioBlockEntity b = en.getKey();
             if (!b.isRemoved() && b.getLevel() == mc.level) return false;
-            for (int i = 0; i < Hit.KINDS; i++) en.getValue().quiet(i);
+            for (int i = 0; i < Hit.TRACKS; i++) en.getValue().quiet(i);
             return true;
         });
         if (mc.isPaused()) return;
@@ -106,7 +106,7 @@ public final class Tape {
         }
         boolean hush = !b.playing() || b.bars() == 0 || Show.busy(at);
         if (hush) {
-            if (!r.hushed) for (int i = 0; i < Hit.KINDS; i++) r.quiet(i);
+            if (!r.hushed) for (int i = 0; i < Hit.TRACKS; i++) r.quiet(i);
             r.hushed = true;
             r.start = Long.MIN_VALUE;
             return;
@@ -136,10 +136,10 @@ public final class Tape {
         if (r.version != b.version()) {
             r.version = b.version();
             jump = true;
-            for (int i = 0; i < Hit.KINDS; i++) if (b.muted(i) || b.track(i).length == 0) r.quiet(i);
+            for (int i = 0; i < Hit.TRACKS; i++) if (b.muted(i) || b.track(i).length == 0) r.quiet(i);
         }
         boolean round = !jump && r.ms < was - loop / 2;
-        for (int i = 0; i < Hit.KINDS; i++) {
+        for (int i = 0; i < Hit.TRACKS; i++) {
             int[] t = b.track(i);
             if (jump) {
                 r.next[i] = 0;
@@ -159,7 +159,7 @@ public final class Tape {
         List<Person> l = new ArrayList<>();
         for (Entity e : mc.level.entitiesForRendering()) if (e instanceof Person p && p.playing() >= 0 && p.position().distanceToSqr(at) < StudioBlockEntity.RANGE * StudioBlockEntity.RANGE) l.add(p);
         l.sort(Comparator.comparingInt(Entity::getId));
-        for (int i = 0; i < Hit.KINDS; i++) {
+        for (int i = 0; i < Hit.TRACKS; i++) {
             int k = i;
             Person now = l.stream().filter(p -> p.playing() == k).findFirst().orElse(null);
             if (now == r.who[i]) continue;
@@ -200,7 +200,7 @@ public final class Tape {
         double beat = best.be.stepMs() * 4;
         // доли считаются от начала плёнки, а не круга: иначе зал каждые пару тактов начинал бы сначала
         long rounds = Math.round(((best.be.getLevel().getGameTime() - best.be.start()) * 50 - best.ms) / best.be.loopMs());
-        return best.answer = new double[]{(rounds * best.be.loopMs() + best.ms) / beat, Math.min(3, 0.4 + best.be.count() * 0.8), Show.mood(Band.amp(best.be.getBlockPos().getCenter())), beat};
+        return best.answer = new double[]{(rounds * best.be.loopMs() + best.ms) / beat, Math.min(3, 0.4 + best.be.count() * 0.8), Show.mood(Band.desk(best.be.getBlockPos().getCenter())), beat};
     }
 
     private static Reel here() {

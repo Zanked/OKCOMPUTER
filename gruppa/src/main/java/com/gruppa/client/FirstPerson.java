@@ -46,9 +46,12 @@ final class FirstPerson {
         s.smooth();
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
-        if (s.inst == Hit.VOICE) mic(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        if (s.inst == Hit.BATON || s.inst == Hit.OPERA) hold(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (s.stand >= 0) stand(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (Hit.orchestra(s.inst)) orchestra(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (s.inst == Hit.VOICE) mic(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         else if (s.inst == Hit.KEYS) keys(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
-        else if (s.inst == Hit.DRUMS) sticks(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (s.inst == Hit.DRUMS) sticks(p, s, "stick", pose, e.getMultiBufferSource(), e.getPackedLight());
         else guitar(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         pose.popPose();
     }
@@ -74,6 +77,100 @@ final class FirstPerson {
         pose.popPose();
         arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
         arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+    }
+
+    private static final Vector3f DOWN = new Vector3f(0, 0, -1);
+
+    /** Смычковые и духовые: те же руки и тот же инструмент, что видят со стороны, только из глаз. Оси — как у модели игрока. */
+    private static void orchestra(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        Play q = Play.of(s, now);
+        Holds.Hold h = q.hold;
+        pose.translate(0, Mth.sin(now / 900F) * 0.004F, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(h.look()));
+        pose.mulPose(Axis.YP.rotationDegrees(h.turn()));
+        pose.mulPose(Axis.ZP.rotationDegrees(180));
+        pose.translate(-h.eye()[0] / 16, (3.6F - h.eye()[1]) / 16, -h.eye()[2] / 16);
+        q.draw(s, pose, buf, light);
+        for (int i = 0; i < 2; i++) {
+            Vector3f to = i == 0 ? q.right : q.left, from = new Vector3f(i == 0 ? -5 : 5, 2, 0);
+            arm(p, i == 1, new Vector3f(to).div(16), from.sub(to), DOWN, pose, buf, light);
+        }
+    }
+
+    /** Дирижёрская палочка или роза певца. */
+    private static void hold(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        boolean rose = s.inst == Hit.OPERA;
+        double[] b = Show.beat(p.position());
+        Vector3f t = rose ? new Vector3f() : Play.baton(b), hand = rose ? new Vector3f(0.30F, -0.42F + 0.05F * s.mouth, -0.72F) : new Vector3f(-t.x * 0.055F + 0.02F, -0.10F - t.y * 0.034F, -0.72F);
+        hand.add(0, Mth.sin(now / 900F) * 0.005F, 0);
+        pose.pushPose();
+        pose.translate(hand.x, hand.y + 0.02F, hand.z);
+        Baked.axes(pose, axes(rose ? new Vector3f(-0.15F, 0.9F, 0.2F) : new Vector3f(-0.25F, 0.75F, -0.60F), new Vector3f(0, 0.4F, 0.9F)));
+        pose.scale(0.66F, 0.66F, 0.66F);
+        Baked.draw(rose ? "held_opera_rose" : "held_baton", pose, buf, light);
+        pose.popPose();
+        arm(p, false, hand, new Vector3f(0.42F, -0.80F, 0.44F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
+        if (!rose && b != null && b[1] >= 2) arm(p, true, new Vector3f(-hand.x - 0.04F, hand.y - 0.04F, hand.z), new Vector3f(-0.42F, -0.80F, 0.44F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
+    }
+
+    /** За большим инструментом: он стоит в мире, а руки лежат ровно на его клавишах и струнах, куда бы игрок ни смотрел. */
+    private static void stand(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        if (s.inst == Hit.TIMPANI || s.inst == Hit.PERCUSSION) {
+            sticks(p, s, "held_mallet", pose, buf, light);
+            return;
+        }
+        if (!(p.getVehicle() instanceof com.gruppa.entity.Stand t)) return;
+        float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        long now = Util.getMillis();
+        pose.mulPose(Axis.XP.rotationDegrees(p.getViewXRot(pt)));
+        pose.mulPose(Axis.YP.rotationDegrees(Mth.wrapDegrees(p.getViewYRot(pt) - t.getYRot())));
+        pose.translate(0, -25.3F / 16, 0);                                 // дальше — пиксели от пола под стулом, зал впереди
+        if (s.inst == Hit.HARP) {
+            Play q = Play.of(s, now);
+            for (int i = 0; i < 2; i++) {
+                Vector3f h = i == 0 ? q.right : q.left;
+                arm(p, i == 1, new Vector3f(-h.x, 24 - h.y, h.z).mul(0.9375F / 16), new Vector3f(i == 0 ? 0.35F : -0.35F, -0.35F, 0.85F), new Vector3f(0, 1, 0), pose, buf, light);
+            }
+            return;
+        }
+        float z = -7.6F;
+        pose.pushPose();
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        for (Map.Entry<Integer, Long> e : s.pressed.entrySet()) if (now - e.getValue() < 260) dotAt(pose, buf, s, e.getKey(), z, 0.34F, AMBER);
+        for (int h : Jam.held.values()) dotAt(pose, buf, s, Hit.value(h), z, 0.34F, AMBER);
+        Key k = Jam.key();
+        int hint = Jam.hint();
+        if (Jam.mode == Jam.CHORDS || Jam.mode == Jam.LICKS) for (int i = 0; i < 8; i++) {
+            float x = -9.4F + i * 2.69F;
+            boolean lick = Jam.mode == Jam.LICKS, is = i == (lick ? Jam.lick : Jam.chord), next = !lick && i == hint;
+            String n = lick ? Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString() : k.chordName(i);
+            board(pose, buf, String.valueOf(i + 1), x, 19.2F + (lick ? i % 2 * 1.4F : 0), z - 3.2F, 0.09F, next ? GREEN : is ? AMBER : 0xFFBFAF98);
+            board(pose, buf, n, x, 18.0F + (lick ? i % 2 * 1.4F : 0), z - 3.2F, lick ? 0.06F : 0.125F, next ? GREEN : is ? AMBER : CREAM);
+        } else if (Jam.mode == Jam.SOLO) for (int n = 36; n <= 83; n++) if (k.fits(Jam.scale, n)) dotAt(pose, buf, s, n, z, 0.24F, k.tonic(n) ? AMBER : 0xFFE0D2BA);
+        pose.popPose();
+        for (int h = 0; h < 2; h++) {
+            float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F);
+            arm(p, h == 1, new Vector3f(-s.keyX[h] * 0.9375F, 15.9F + 1.0F * (1 - down), z + 1.2F).div(16), new Vector3f(h == 0 ? 0.42F : -0.42F, -0.42F, 0.80F), new Vector3f(0, 1, 0), pose, buf, light);
+        }
+    }
+
+    private static void dotAt(PoseStack pose, MultiBufferSource buf, PlayState s, int note, float z, float size, int color) {
+        boolean black = PlayState.black(note);
+        pose.pushPose();
+        pose.translate(-s.keyX(note) * 0.9375F, black ? 15.0F : 14.55F, z + (black ? -1.2F : 1.1F));
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        mark(pose, buf, "\u25CF", size * 0.5F, color);
+        pose.popPose();
+    }
+
+    private static void board(PoseStack pose, MultiBufferSource buf, String s, float x, float y, float z, float size, int color) {
+        pose.pushPose();
+        pose.translate(x, y, z);
+        pose.mulPose(Axis.XP.rotationDegrees(-25));
+        mark(pose, buf, s, size, color);
+        pose.popPose();
     }
 
     /** Глаза над клавиатурой: пиксели её модели и наклон взгляда. */
@@ -235,7 +332,7 @@ final class FirstPerson {
     }
 
     // ---------------------------------------------------------------- палочки
-    private static void sticks(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+    private static void sticks(LocalPlayer p, PlayState s, String what, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
         for (int h = 0; h < 2; h++) {
             int d = h == 0 ? 1 : -1;
@@ -248,7 +345,7 @@ final class FirstPerson {
             Baked.axes(pose, axes(to, new Vector3f(0, 0, 1)));
             pose.scale(0.9F, 0.9F, 0.9F);
             pose.translate(0, -2.2F / 16, 0);
-            Baked.draw("stick", pose, buf, light);
+            Baked.draw(what, pose, buf, light);
             pose.popPose();
             arm(p, h == 1, hand, new Vector3f(d * 0.42F, -0.75F, 0.52F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
         }

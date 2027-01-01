@@ -103,6 +103,21 @@ P = [
     ("fan8", "round", "thin", "wavy", "parka", "jeans", "boots", "beanie", ["scarf"], [0xF6D2B4, 0x509C9C, 0xF0DAB0, 0x548C90, W, 0x6884AC, W, 0x865E44, W, R, W, R, W]),
     ("fan9", "soft", "thick", "curly", "shirt", "jeans", "sneakers", "", ["pack"], [0x6E4C3E, 0xA87042, 0x423A44, 0x96BAD8, W, B, W, W, D, D, W, D, W]),
     ("fan10", "calm", "thin", "bun", "sweater", "long", "loafers", "", ["scarf"], [0xFCE2CC, 0x68966C, 0xECE6E0, 0xB2A4CE, W, 0x8A424E, W, 0x865E44, W, R, W, 0x548C90, W]),
+    # оркестр: чётные — дамы, нечётные — господа; звёзды — оперные певцы
+    ("orch0", "lash", "thin", "bun", "dress", "long", "loafers", "", [], [0xFCE2CC, 0x509C9C, 0x684838, 0x34303A, 0x4A4452, 0x34303A, W, 0x2A262E, W, R, W, R, W]),
+    ("orch1", "calm", "thick", "side", "suit", "trousers", "loafers", "", ["glasses"], [0xF6D2B4, 0x6896C4, 0x8E5C3C, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, K, W]),
+    ("orch2", "soft", "thin", "long", "dress", "long", "loafers", "", ["glasses"], [0xE6B892, 0xA87042, 0x423A44, 0x34303A, 0x4A4452, 0x34303A, W, 0x2A262E, W, R, W, D, W]),
+    ("orch3", "old", "thick", "bald", "suit", "trousers", "loafers", "", ["mustache"], [0xFCE2CC, 0x848EA0, 0xBAB6BC, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, K, W]),
+    ("orch4", "round", "thin", "bob", "dress", "long", "loafers", "", [], [0x6E4C3E, 0xA87042, 0x2E2830, 0x34303A, 0x4A4452, 0x34303A, W, 0x2A262E, W, R, W, R, W]),
+    ("orch5", "sharp", "flat", "parted", "suit", "trousers", "loafers", "", [], [0xC28E6A, 0xD6964A, 0x2E2830, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, K, W]),
+    ("orch6", "star", "thin", "tail", "dress", "long", "loafers", "", ["freckles"], [0xF6D2B4, 0x68966C, 0xCC7042, 0x34303A, 0x4A4452, 0x34303A, W, 0x2A262E, W, R, W, R, W]),
+    ("orch7", "sleepy", "thick", "curly", "suit", "trousers", "loafers", "", ["beard"], [0x94664E, 0xA87042, 0x423A44, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, K, W]),
+    ("orch8", "calm", "thin", "parted", "dress", "long", "loafers", "", [], [0xFCE2CC, 0x6896C4, 0xE2BA76, 0x34303A, 0x4A4452, 0x34303A, W, 0x2A262E, W, R, W, R, W]),
+    ("orch9", "soft", "thin", "wavy", "suit", "trousers", "loafers", "", [], [0xFCE2CC, 0x8C74BA, 0xBAB6BC, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, K, W]),
+    ("star0", "star", "thin", "bun", "dress", "long", "loafers", "ribbon", [], [0xFCE2CC, 0x68966C, 0x8E3C34, 0xB8383E, D, 0xB8383E, D, 0x8A2A30, W, D, W, R, W]),
+    ("star1", "sharp", "thick", "short", "suit", "trousers", "loafers", "", ["beard", "scarf"], [0xF6D2B4, 0x6896C4, 0x423A44, 0x34303A, W, 0x34303A, W, 0x2A262E, W, R, W, R, W]),
+    ("star2", "lash", "thin", "long", "dress", "long", "loafers", "", [], [0x94664E, 0xA87042, 0x2E2830, 0x3E5E9C, D, 0x3E5E9C, D, 0x2C4470, W, D, W, R, W]),
+    ("star3", "calm", "thick", "side", "suit", "trousers", "loafers", "", ["mustache", "scarf"], [0xFCE2CC, 0x509C9C, 0xBAB6BC, 0x7A2A34, W, 0x34303A, W, 0x2A262E, W, R, W, W, W]),
     ("fan11", "sleepy", "flat", "spiky", "hoodie", "shorts", "high", "phones", [], [0xE6B892, 0x6896C4, 0x8294C4, K, W, 0x70685C, W, R, W, R, W, R, W]),
 ]
 for p in P:
@@ -121,9 +136,9 @@ def sing(name):
 
 
 for p in P:
-    if p[0].startswith("rock"):
+    if p[0].startswith(("rock", "star", "orch")):
         sing(p[0])
-sheet = Image.new("RGBA", (10 * 100, 2 * 200), (150, 176, 214, 255))
+sheet = Image.new("RGBA", (10 * 100, 4 * 200), (150, 176, 214, 255))
 for i, p in enumerate(P):                                     # проверка глазами: вид спереди
     s = Image.open(OUT + p[0] + "_joy.png" if i % 2 else OUT + p[0] + ".png")
     f = Image.new("RGBA", (32, 64))

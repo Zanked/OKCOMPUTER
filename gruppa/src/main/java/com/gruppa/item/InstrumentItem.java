@@ -1,6 +1,8 @@
 package com.gruppa.item;
 
 import com.gruppa.Stage;
+import com.gruppa.entity.Furniture;
+import com.gruppa.music.Hit;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -13,7 +15,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** Гитара, бас, микрофон или клавиши. ПКМ — встать в стойку; дальше всем управляет client.Jam. */
+/** Всё, на чём играют с руками: от гитары до тубы. ПКМ — встать в стойку; дальше всем управляет client.Jam. */
 public class InstrumentItem extends Item {
     public final int kind;
     /** Ставит клиентская часть: на выделенном сервере остаётся пустой. */
@@ -24,13 +26,13 @@ public class InstrumentItem extends Item {
         this.kind = kind;
     }
 
-    /** Hit.GUITAR, Hit.BASS, Hit.VOICE, Hit.KEYS или -1. */
+    /** Чем это звучит (Hit) или -1. */
     public static int kind(ItemStack s) { return s.getItem() instanceof InstrumentItem i ? i.kind : -1; }
 
     @Override
     public InteractionResultHolder<ItemStack> use(Level l, Player p, InteractionHand hand) {
         ItemStack s = p.getItemInHand(hand);
-        if (hand != InteractionHand.MAIN_HAND || p.isPassenger() && p.getVehicle() instanceof com.gruppa.entity.DrumKit) return InteractionResultHolder.pass(s);
+        if (hand != InteractionHand.MAIN_HAND || p.isPassenger() && p.getVehicle() instanceof Furniture) return InteractionResultHolder.pass(s);
         if (p instanceof ServerPlayer sp) Stage.stance(sp, true, false);
         else if (p.isLocalPlayer()) pickUp.run();
         return InteractionResultHolder.consume(s);
@@ -42,8 +44,9 @@ public class InstrumentItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, List<Component> out, TooltipFlag f) {
-        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic" : kind == com.gruppa.music.Hit.KEYS ? "tip.gruppa.keys" : "tip.gruppa.guitar").withStyle(ChatFormatting.GRAY));
-        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic2" : kind == com.gruppa.music.Hit.KEYS ? "tip.gruppa.keys2" : "tip.gruppa.guitar2").withStyle(ChatFormatting.GRAY));
+        String n = kind == Hit.VOICE ? "mic" : kind == Hit.KEYS ? "keys" : kind == Hit.BATON ? "baton" : kind == Hit.OPERA ? "rose" : Hit.orchestra(kind) ? "orch" : "guitar";
+        out.add(Component.translatable("tip.gruppa." + n).withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable("tip.gruppa." + n + "2").withStyle(ChatFormatting.GRAY));
     }
 
 }

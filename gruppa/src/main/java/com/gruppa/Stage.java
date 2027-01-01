@@ -1,11 +1,13 @@
 package com.gruppa;
 
 import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.block.PedalBlock;
 import com.gruppa.block.StudioBlockEntity;
-import com.gruppa.entity.DrumKit;
+import com.gruppa.entity.Furniture;
 import com.gruppa.entity.Person;
 import com.gruppa.item.InstrumentItem;
+import com.gruppa.net.Files;
 import com.gruppa.net.Net;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -45,13 +47,20 @@ public final class Stage {
         /** Куда смотрит сцена, градусы. */
         public final float yaw;
         public boolean resting;
+        /** Серьёзная музыка: в слэм не лезут, «ещё» не кричат. */
+        public final boolean classic;
+        /** Насколько ближе к залу стоит край оркестра, блоки. */
+        private double wide;
         /** Место каждого зрителя. */
         private final Map<UUID, Integer> seats = new HashMap<>();
 
-        public Focus(Vec3 center, float yaw) {
+        public Focus(Vec3 center, float yaw, boolean classic) {
             this.center = center;
             this.yaw = yaw;
+            this.classic = classic;
         }
+
+        public void wide(double w) { wide = Math.min(9, Math.max(wide, w)); }
 
         public int seat(UUID who) { return seats.computeIfAbsent(who, w -> free()); }
 
@@ -79,7 +88,7 @@ public final class Stage {
                 row++;
                 n = 6 + row * 2;
             }
-            double r = 5 + row * 1.5, step = 1.45 / r, k = seat % 2 == 0 ? seat / 2 : -(seat + 1) / 2, h = who.hashCode();
+            double r = 5 + wide + row * 1.5, step = 1.45 / r, k = seat % 2 == 0 ? seat / 2 : -(seat + 1) / 2, h = who.hashCode();
             double a = Math.toRadians(yaw) + (k + (n % 2 == 0 ? 0.5 : 0) + (row % 2) * 0.5 - 0.25) * step;
             double jx = ((h % 97) / 97) * 0.22, jz = ((h % 89) / 89) * 0.22;
             return new Vec3(center.x - Math.sin(a) * r + jx, center.y, center.z + Math.cos(a) * r + jz);
@@ -87,7 +96,7 @@ public final class Stage {
     }
 
     private static final Map<UUID, Player> PLAYERS = new HashMap<>();
-    private static final Map<ResourceKey<Level>, Set<BlockPos>> AMPS = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Set<BlockPos>> DESKS = new HashMap<>();
     private static final Map<ResourceKey<Level>, Set<BlockPos>> STUDIOS = new HashMap<>();
     /** Когда где в последний раз хлопали, кричали «ещё» и радовались: звук один на толпу. */
     private static final Map<BlockPos, Long> CLAPS = new HashMap<>(), CHANTS = new HashMap<>(), CHEERS = new HashMap<>();
@@ -95,13 +104,18 @@ public final class Stage {
     static void listen(IEventBus bus) {
         bus.addListener((ServerStoppedEvent e) -> {
             PLAYERS.clear();
-            AMPS.clear();
+            DESKS.clear();
+            Files.clear();
             STUDIOS.clear();
             CLAPS.clear();
             CHANTS.clear();
             CHEERS.clear();
         });
-        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> PLAYERS.remove(e.getEntity().getUUID()));
+        bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> {
+            PLAYERS.remove(e.getEntity().getUUID());
+            Files.gone(e.getEntity().getUUID());
+        });
+        bus.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> Files.tick(e.getServer()));
         bus.addListener((PlayerEvent.StartTracking e) -> {
             Player p = PLAYERS.get(e.getTarget().getUUID());
             if (p != null && p.inst >= 0 && e.getEntity() instanceof ServerPlayer to) PacketDistributor.sendToPlayer(to, new Net.StanceOf(e.getTarget().getId(), p.inst, p.real));
@@ -111,7 +125,7 @@ public final class Stage {
             step(sp);
             if (sp.tickCount % 4 != 0) return;
             Player p = PLAYERS.get(sp.getUUID());
-            if (p != null && p.inst >= 0 && (InstrumentItem.kind(sp.getMainHandItem()) != p.inst || !sp.isAlive() || sp.isSpectator() || sp.getVehicle() instanceof DrumKit)) stance(sp, false, false);
+            if (p != null && p.inst >= 0 && (InstrumentItem.kind(sp.getMainHandItem()) != p.inst || !sp.isAlive() || sp.isSpectator() || sp.getVehicle() instanceof Furniture)) stance(sp, false, false);
         });
     }
 
@@ -150,7 +164,7 @@ public final class Stage {
     public static void strike(ServerPlayer sp, Net.Strike s) {
         if (!com.gruppa.music.Hit.ok(s.inst(), s.hit())) return;
         Player p = PLAYERS.computeIfAbsent(sp.getUUID(), u -> new Player());
-        if (s.inst() == com.gruppa.music.Hit.DRUMS ? !(sp.getVehicle() instanceof DrumKit) : p.inst != s.inst()) return;
+        if (sp.getVehicle() instanceof Furniture f ? f.inst() != s.inst() : p.inst != s.inst()) return;
         long now = sp.level().getGameTime();
         if (now / 20 != p.second) {
             p.second = now / 20;
@@ -160,17 +174,17 @@ public final class Stage {
         PacketDistributor.sendToPlayersTrackingEntity(sp, new Net.StrikeOf(sp.getId(), s.inst(), s.hit(), s.ms()));
         if (p.focus == null || now - p.lastHit > 120 || p.focus.center.distanceToSqr(sp.position()) > 9) {
             // рядом усилитель — зал с той стороны, куда он смотрит; иначе — куда смотрит сам игрок
-            AmpBlockEntity a = amp(sp.serverLevel(), sp.position(), AmpBlockEntity.RANGE, false);
-            p.focus = new Focus(sp.position(), sp.getVehicle() instanceof DrumKit k ? k.getYRot() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot());
+            DeskBlockEntity a = desk(sp.serverLevel(), sp.position(), false, false);
+            p.focus = new Focus(sp.position(), sp.getVehicle() instanceof Furniture k ? k.hall() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot(), com.gruppa.music.Hit.orchestra(s.inst()) || sp.getVehicle() instanceof com.gruppa.entity.Stand);
         }
         p.lastHit = now;
     }
 
     // ---------------------------------------------------------------- усилители
-    public static void addAmp(Level l, BlockPos p) { AMPS.computeIfAbsent(l.dimension(), k -> new HashSet<>()).add(p.immutable()); }
+    public static void addDesk(Level l, BlockPos p) { DESKS.computeIfAbsent(l.dimension(), k -> new HashSet<>()).add(p.immutable()); }
 
-    public static void removeAmp(Level l, BlockPos p) {
-        Set<BlockPos> s = AMPS.get(l.dimension());
+    public static void removeDesk(Level l, BlockPos p) {
+        Set<BlockPos> s = DESKS.get(l.dimension());
         if (s != null) s.remove(p);
     }
 
@@ -197,13 +211,21 @@ public final class Stage {
     /** Играет ли рядом музыка: её ждёт сценический свет. */
     public static boolean music(ServerLevel l, Vec3 at, double range) { return focus(l, at, range) != null; }
 
+    /** Ближний усилитель или пульт, до которого отсюда дотягивается его музыка; pult — только пульт. */
+    public static DeskBlockEntity desk(ServerLevel l, Vec3 at, boolean on, boolean pult) { return find(l, at, 0, on, pult ? com.gruppa.block.PultBlockEntity.class : DeskBlockEntity.class); }
+
     /** Включённый усилитель ближе всего к месту. */
-    public static AmpBlockEntity amp(ServerLevel l, Vec3 at, double range, boolean on) {
-        AmpBlockEntity best = null;
-        double d = range * range;
-        for (BlockPos p : AMPS.getOrDefault(l.dimension(), Set.of())) {
+    public static AmpBlockEntity amp(ServerLevel l, Vec3 at, double range, boolean on) { return find(l, at, range, on, AmpBlockEntity.class); }
+
+    private static <T extends DeskBlockEntity> T find(ServerLevel l, Vec3 at, double range, boolean on, Class<T> what) {
+        T best = null;
+        double d = 1e9;
+        for (BlockPos p : DESKS.getOrDefault(l.dimension(), Set.of())) {
             double far = at.distanceToSqr(Vec3.atCenterOf(p));
-            if (far >= range * range || !l.isLoaded(p) || !(l.getBlockEntity(p) instanceof AmpBlockEntity a) || on && !a.playing()) continue;
+            if (far >= 40 * 40 || !l.isLoaded(p) || !what.isInstance(l.getBlockEntity(p))) continue;
+            T a = what.cast(l.getBlockEntity(p));
+            double r = range > 0 ? range : a.range();
+            if (far >= r * r || on && !a.playing()) continue;
             double q = far * (a.playing() ? 0.25 : 1);                     // включённый важнее — так же считает и клиент
             if (q < d) {
                 d = q;
@@ -215,8 +237,8 @@ public final class Stage {
 
     /** На что смотреть зрителю, стоящему здесь; null — концерта нет. */
     public static Focus focus(ServerLevel l, Vec3 at, double range) {
-        AmpBlockEntity a = amp(l, at, range, true);
-        if (a != null) return a.focus(l);
+        DeskBlockEntity a = find(l, at, range, true, DeskBlockEntity.class);
+        if (a != null) return a.focus();
         StudioBlockEntity t = studio(l, at, range);
         if (t != null) return t.focus(l);
         Focus best = null;
@@ -236,8 +258,8 @@ public final class Stage {
     /** Аплодисменты: один общий звук на толпу, а не свой у каждого. */
     public static void applaud(ServerLevel l, Vec3 at, int people) { crowd(CLAPS, 90, Gruppa.APPLAUSE.get(), l, at, people); }
 
-    /** «Ещё! Ещё!» — хором, в ладоши. */
-    public static void chant(ServerLevel l, Vec3 at, int people) { crowd(CHANTS, 80, Gruppa.ENCORE.get(), l, at, people); }
+    /** «Ещё! Ещё!» — хором, в ладоши; после оркестра — «браво!». */
+    public static void chant(ServerLevel l, Vec3 at, int people, boolean classic) { crowd(CHANTS, 80, classic ? Gruppa.CHEER.get() : Gruppa.ENCORE.get(), l, at, people); }
 
     /** Кричат ли рядом «ещё» прямо сейчас: один начал — остальные подхватывают. */
     public static boolean chanting(ServerLevel l, Vec3 at) {

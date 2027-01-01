@@ -39,6 +39,14 @@ final class Poses {
         return d;
     }
 
+    /** Поставить кисть в точку. */
+    static void hand(ModelPart arm, float side, Vector3f t) {
+        arm.x = side;
+        arm.y = 2;
+        arm.z = 0;
+        aim(arm, side, t);
+    }
+
     static void apply(HumanoidModel<?> m, LivingEntity e, float walk) {
         if (off) return;
         PlayState s = Band.of(e);
@@ -47,7 +55,11 @@ final class Poses {
         long now = Util.getMillis();
         double[] b = Show.beat(e.position());
         float nod = b == null ? 0 : (float) Math.max(0, Math.cos(b[0] * Math.PI * 2)) * s.heat;
-        if (s.inst == Hit.DRUMS) {
+        if (Hit.orchestra(s.inst) && s.inst != Hit.TIMPANI && s.inst != Hit.PERCUSSION || s.inst == Hit.BATON) {
+            Play.pose(m, e, s, now, b, nod, walk);
+            return;
+        }
+        if (s.inst == Hit.DRUMS || s.inst == Hit.TIMPANI || s.inst == Hit.PERCUSSION) {
             drums(m, s, now);
             m.head.xRot += nod * 0.14F;
             return;
@@ -92,10 +104,11 @@ final class Poses {
             arm.x = side;
             arm.y = 2;
             arm.z = 0;
-            aim(arm, side, new Vector3f(s.keyX[h], KEYS_Y - 1.5F - 0.8F * (1 - down), KEYS_Z + 2.6F));
+            aim(arm, side, s.stand < 0 ? new Vector3f(s.keyX[h], KEYS_Y - 1.5F - 0.8F * (1 - down), KEYS_Z + 2.6F) : new Vector3f(s.keyX[h], 7.2F - 0.8F * (1 - down), -7.6F));
         }
         m.head.xRot += 0.16F + nod * 0.22F;
         m.head.yRot += Mth.clamp(-(s.keyX[0] + s.keyX[1]) * 0.02F, -0.2F, 0.2F);
+        if (s.stand >= 0) return;
         m.rightLeg.xRot = -0.04F + nod * 0.10F;
         m.rightLeg.zRot = 0.07F;
         m.leftLeg.xRot = 0.05F;
@@ -139,6 +152,13 @@ final class Poses {
             arm.y = 2;
             arm.z = 0;
         }
+        if (s.inst != Hit.DRUMS) {                                         // литаврист и ударник стоят
+            m.rightLeg.xRot = m.leftLeg.xRot = 0;
+            m.rightLeg.zRot = 0.06F;
+            m.leftLeg.zRot = -0.06F;
+            m.head.xRot += 0.18F;
+            return;
+        }
         float kick = Math.max(0, 1 - (now - s.kickAt) / 170F), hat = Math.max(Math.max(0, 1 - (now - s.hatAt) / 200F), Math.max(0, 1 - (now - s.kick2At) / 170F));
         m.rightLeg.xRot = -1.32F + kick * 0.16F;
         m.rightLeg.yRot = 0.30F;
@@ -151,10 +171,11 @@ final class Poses {
 
     // ---------------------------------------------------------------- публика
     /** Что делает зритель под эти доли: движение меняется каждые восемь долей, у каждого своё. */
-    static final int MOSH = 5, PHONE = 6;
+    static final int MOSH = 5, PHONE = 6, CALM = 7;
 
     private static int move(Person p, double beats, double power, double mood) {
         int r = Math.floorMod((int) Math.floor(beats / 8) * 31 + p.getId() * 17 + p.getId() / 3, 10), own = own(p);
+        if (mood == 3) return CALM;                                        // оркестр слушают
         if (mood == 1 && power > 0.5 && power < 2.8) return own < 6 ? PHONE : 3;       // медленная песня: фонарики
         if (mood == 2 && power >= 2.8 && Crowd.size() >= 4) {                          // тяжёлый припев: слэм
             if (Crowd.carrying() && r < 7) return 2;
@@ -183,7 +204,7 @@ final class Poses {
         }
         int k = move(p, b[0], b[1], b[2]);
         float s = (float) Math.abs(Math.sin(b[0] * Math.PI));
-        return new Crowd.Move(0, d * (k == 2 ? 0.26F * s : 0.025F * s), 0, Float.NaN, 0, 0);
+        return k == CALM ? null : new Crowd.Move(0, d * (k == 2 ? 0.26F * s : 0.025F * s), 0, Float.NaN, 0, 0);
     }
 
     /** Доля, на которой хором кричат «ещё»: два раза в секунду, у всех общая. */
@@ -222,6 +243,15 @@ final class Poses {
                 double x = b[0];
                 float w = (float) Math.cos(x * Math.PI * 2), sway = (float) Math.sin(x * Math.PI), up = Math.max(0, w);
                 int k = b[1] <= 0 ? 0 : move(p, x, b[1], b[2]);
+                if (k == CALM) {                                           // руки сложены, голова чуть покачивается
+                    float slow = (float) Math.sin(x * Math.PI / 2 + p.getId());
+                    m.head.zRot += d * slow * 0.05F;
+                    m.head.xRot += d * 0.04F * up;
+                    arm(m.rightArm, d, -0.72F, -0.52F, 0);
+                    arm(m.leftArm, d, -0.72F, 0.52F, 0);
+                    if (c > 0.01F) clap(m, c, (float) Math.abs(Math.sin((age + p.getId() * 7 % 9) * 0.72F)), 0.35F);
+                    return;
+                }
                 m.head.xRot += d * up * 0.20F;
                 m.head.zRot += d * sway * 0.07F;
                 switch (k) {

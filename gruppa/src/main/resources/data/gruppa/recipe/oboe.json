@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "  N",
+  " L ",
+  "L  "
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
+  }
+ },
+ "result": {
+  "id": "gruppa:oboe",
+  "count": 1
+ }
+}

@@ -415,6 +415,7 @@ public class ShotsMod {
         wait(0.8, () -> { check("эхо включено ногой", pedal(0)); guitar = bass = 0; tap(GLFW.GLFW_KEY_1); });
         wait(1.8, () -> { check("эхо повторило три раза: " + guitar, guitar == 4); });
         server("step wah", (lv, p) -> p.teleportTo(lv, o.getX() + 0.5, o.getY() + 0.2, o.getZ() - 0.5, 180, 30));
+        wait(0.6, () -> check("вау включено ногой", pedal(1)));
         server("step octave", (lv, p) -> p.teleportTo(lv, o.getX() + 1.5, o.getY() + 0.2, o.getZ() - 0.5, 180, 30));
         wait(0.8, () -> { check("все три горят", pedal(0) && pedal(1) && pedal(2)); guitar = bass = 0; tap(GLFW.GLFW_KEY_1); mc.options.hideGui = false; });
         wait(0.3, () -> { shot("pedals_on"); mc.options.hideGui = true; });

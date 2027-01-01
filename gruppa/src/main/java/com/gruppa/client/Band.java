@@ -389,6 +389,7 @@ public final class Band {
     static int tidy(long idle) {
         long now = Util.getMillis();
         int n = 0;
+        for (var i : Minecraft.getInstance().getSoundManager().soundEngine.instanceToChannel.keySet()) if (i.getLocation().getNamespace().equals(Gruppa.ID) && i.getSound() != null) USED.put(folder(i.getSound().getPath().getPath()), now + 1);   // ещё звучит
         for (var i = Minecraft.getInstance().getSoundManager().soundEngine.soundBuffers.cache.entrySet().iterator(); i.hasNext(); ) {
             var e = i.next();
             if (!e.getKey().getNamespace().equals(Gruppa.ID) || !e.getValue().isDone()) continue;

@@ -176,7 +176,7 @@ Tab переключает дальше: готовые соло → ноты г
 - Плотные барабаны — [MuldjordKit](https://github.com/sfzinstruments/DrumGizmo.MuldjordKit), Lars Muldjord / DrumGizmo, лицензия
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Записи сведены, обработаны и укорочены.
 - Сырые барабаны — Big Rusty Drums, гитара — Black And Green Guitars, бас — Black And Blue Basses (Karoryfer Samples), хлопки — Body Percussion. Всё CC0.
-- Характеры баса — Growlybass, Swagbass, Pastabass, Fashionbass и Meatbass (Karoryfer Samples, CC0); слэп и фретлесс — [Fluid R3 GM](https://github.com/gleitz/midi-js-soundfonts), Frank Wen, CC BY 3.0. Записи подстроены, обработаны и укорочены.
+- Характеры баса — Growlybass, Swagbass и Pastabass (Karoryfer Samples, CC0); слэп и фретлесс — [Fluid R3 GM](https://github.com/gleitz/midi-js-soundfonts), Frank Wen, CC BY 3.0. Записи подстроены, обработаны и укорочены.
 - Голос вокалиста — [Human Voice Dataset](https://github.com/vocobox/human-voice-dataset), (c) 2014 vocobox, лицензия MIT; крики — 272 Merry Orks, Karoryfer Lecolds, CC0.
 - Гитарные колонки — импульсы Jesterdyne, [Speaker Impulse Responses](https://freesound.org/people/jesterdyne/packs/6385/), CC BY 4.0.
 - Усилители — слепки сообщества [Neural Amp Modeler](https://github.com/pelennor2170/NAM_models) (GPL-3.0). В моде только готовый звук, самих слепков в нём нет.

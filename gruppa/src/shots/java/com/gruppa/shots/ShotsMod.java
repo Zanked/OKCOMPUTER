@@ -920,7 +920,6 @@ public class ShotsMod {
         inWorld();
         stage();
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
-            stage();
             moods();
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;

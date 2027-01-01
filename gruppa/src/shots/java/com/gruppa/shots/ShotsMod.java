@@ -1332,6 +1332,7 @@ public class ShotsMod {
         });
         wait(8, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(5, () -> report("оркестр из двадцати с лишним и зал"));
+        versus("оркестр и зал");
         server("stop", (lv, p) -> pult(lv, p, com.gruppa.block.PultBlock.PLAY));
     }
 
@@ -1379,6 +1380,7 @@ public class ShotsMod {
         reload();
         items();
         bench();
+        jerks();
         step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
     }
 
@@ -1772,12 +1774,47 @@ public class ShotsMod {
         });
         wait(8, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(5, () -> { report("группа и 31 зритель"); shot("bench"); });
+        versus("группа и 31 зритель");
         server("no gear", (lv, p) -> {
             for (BlockPos q : BlockPos.betweenClosed(o.offset(-8, 0, -12), o.offset(8, 7, -3))) if (lv.getBlockState(q).getBlock() instanceof com.gruppa.block.GearBlock) lv.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
         });
         wait(9, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(5, () -> report("то же без света и дыма"));
         server("server time", (lv, p) -> LOG.info("SHOTS bench: такт сервера {} мс", String.format("%.2f", lv.getServer().getAverageTickTimeNanos() / 1e6)));
+    }
+
+    /** Старая и новая отрисовка деталей вперемежку, в одной сцене: машина та же, сравнение честное. */
+    private void versus(String what) {
+        long[] sum = new long[2];
+        int[] n = new int[2];
+        for (int i = 0; i < 12; i++) {
+            int k = i % 2;
+            step("way", () -> { flag("com.gruppa.client.Baked", "old", k == 0); });
+            wait(0.3, () -> { cpuSum = 0; frames = 0; measure = true; });
+            wait(1.5, () -> { measure = false; sum[k] += cpuSum; n[k] += frames; });
+        }
+        step("compare", () -> { flag("com.gruppa.client.Baked", "old", false); LOG.info("SHOTS bench {}: было {} мс на кадр, стало {} мс", what, String.format("%.2f", sum[0] / 1e6 / Math.max(1, n[0])), String.format("%.2f", sum[1] / 1e6 / Math.max(1, n[1]))); });
+    }
+
+    private void flag(String cls, String name, boolean v) {
+        try {
+            var f = Class.forName(cls).getDeclaredField(name);
+            f.setAccessible(true);
+            f.setBoolean(null, v);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Все рывки за прогон, кроме тех, что устроил сам сценарий. */
+    private void jerks() {
+        step("jerks", () -> {
+            try {
+                for (String s : java.nio.file.Files.readString(mc.gameDirectory.toPath().resolve("gruppa/ryvki.txt")).split("\n\n")) if (!s.contains("ShotsMod")) LOG.info("SHOTS рывок {}", s.replace("\n", " | ").substring(0, Math.min(600, s.replace("\n", " | ").length())));
+            } catch (java.io.IOException e) {
+                LOG.info("SHOTS рывков не было");
+            }
+        });
     }
 
     private void report(String what) {

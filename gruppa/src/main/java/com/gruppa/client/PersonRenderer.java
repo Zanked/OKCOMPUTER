@@ -112,7 +112,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
 
     /** В рисунках людей нет полупрозрачных точек: сортировать их грани незачем. */
     @Override
-    protected net.minecraft.client.renderer.RenderType getRenderType(Person e, boolean seen, boolean ghost, boolean glow) { return seen && !ghost ? net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e)) : super.getRenderType(e, seen, ghost, glow); }
+    protected net.minecraft.client.renderer.RenderType getRenderType(Person e, boolean seen, boolean ghost, boolean glow) { return seen && !ghost && !Baked.old ? net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e)) : super.getRenderType(e, seen, ghost, glow); }
 
     @Override protected void scale(Person e, PoseStack pose, float pt) { pose.scale(0.9375F, 0.9375F, 0.9375F); }
     @Override protected boolean shouldShowName(Person e) { return e.hasCustomName() && super.shouldShowName(e); }

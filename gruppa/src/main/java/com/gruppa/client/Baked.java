@@ -129,7 +129,17 @@ final class Baked {
     }
 
     // ---------------------------------------------------------------- рисовать
-    static void draw(String name, PoseStack pose, MultiBufferSource buf, int light) { write(shape(name), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, -1, eyes()); }
+    /** Только для замеров: рисовать, как раньше, средствами самой игры. */
+    static boolean old;
+
+    static void draw(String name, PoseStack pose, MultiBufferSource buf, int light) {
+        if (old) {
+            Minecraft mc = Minecraft.getInstance();
+            mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), null, mc.getModelManager().getModel(id(name)), 1, 1, 1, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
+            return;
+        }
+        write(shape(name), pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), light, OverlayTexture.NO_OVERLAY, -1, eyes());
+    }
 
     /** Деталь, подкрашенная цветом. */
     static void draw(String name, PoseStack pose, MultiBufferSource buf, int light, float r, float g, float b) {
@@ -143,7 +153,7 @@ final class Baked {
     static void item(ItemStack i, PoseStack pose, MultiBufferSource buf, int light) {
         Minecraft mc = Minecraft.getInstance();
         if (i.isEmpty()) return;
-        BakedModel m = i.hasFoil() ? null : mc.getItemRenderer().getModel(i, mc.level, null, 0);
+        BakedModel m = old || i.hasFoil() ? null : mc.getItemRenderer().getModel(i, mc.level, null, 0);
         if (m == null || m.isCustomRenderer()) {
             mc.getItemRenderer().renderStatic(i, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buf, mc.level, 0);
             return;

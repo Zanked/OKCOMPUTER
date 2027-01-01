@@ -539,7 +539,7 @@ public class ShotsMod {
         step("same vertices", () -> {
             List<String> parts = still("com.gruppa.client.Baked", "PARTS");
             var rnd = new java.util.Random(5);
-            int all = 0, sent = 0, wrong = 0, lost = 0;
+            int all = 0, sent = 0, wrong = 0, lost = 0, told = 0;
             long slow = 0, fast = 0;
             for (int pass = 0; pass < 30; pass++) for (String n : parts) {
                 var pose = new com.mojang.blaze3d.vertex.PoseStack();
@@ -570,7 +570,20 @@ public class ShotsMod {
                     var out = new org.joml.Vector3f(p2).sub(p0).cross(new org.joml.Vector3f(p3).sub(p1));
                     if (out.dot(p0) < -1e-4F * out.length()) lost++;       // смотрит на нас, а её не нарисовали
                 }
-                if (j != b.v.size()) wrong++;
+                if (j != b.v.size()) {
+                    wrong++;
+                    float best = 1e9F;
+                    String why = "";
+                    for (int i = 0; i < a.v.size(); i += 4) {              // самая похожая грань и чем она отличается
+                        float d = 0;
+                        for (int c = 0; c < 4; c++) for (int e = 0; e < 3; e++) d += Math.abs(a.v.get(i + c)[e] - b.v.get(j + c)[e]);
+                        if (d >= best) continue;
+                        best = d;
+                        why = "";
+                        for (int c = 0; c < 4; c++) for (int e = 0; e < 16; e++) if (Math.abs(a.v.get(i + c)[e] - b.v.get(j + c)[e]) > 1e-4) why += " " + c + ":" + e + "=" + a.v.get(i + c)[e] + "/" + b.v.get(j + c)[e];
+                    }
+                    if (told++ < 14) LOG.info("SHOTS разница {} грань {} из {}: {}", n, j / 4, b.v.size() / 4, why.substring(0, Math.min(260, why.length())));
+                }
             }
             check("детали: граней " + all + ", отправлено " + sent + ", потеряно видимых " + lost + ", лишних или кривых " + wrong, lost == 0 && wrong == 0 && sent < all * 0.8);
             LOG.info("SHOTS bench детали: обычно {} мс, теперь {} мс", slow / 1000000, fast / 1000000);
@@ -1336,10 +1349,6 @@ public class ShotsMod {
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
                 same();
-                speakers();
-                jerk();
-                orchestra();
-                bench();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;

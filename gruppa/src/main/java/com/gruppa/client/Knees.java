@@ -20,7 +20,7 @@ final class Knees {
     private static boolean bent, pants;
     private static final Leg LEG = new Leg();
     /** Педали ударника в осях его модели: правая бочка, левая бочка, хэт; малая установка и большая. Ступня: x, высота педали, z. */
-    private static final float[][][] PEDAL = {{{-0.4F, 23.0F, -12.6F}, {-0.4F, 23.0F, -12.6F}, {10.0F, 23.0F, -8.6F}}, {{-5.3F, 23.0F, -12.9F}, {5.3F, 23.0F, -12.9F}, {11.4F, 23.0F, -7.8F}}};
+    private static final float[][][] PEDAL = {{{-0.4F, 23.4F, -11.4F}, {-0.4F, 23.4F, -11.4F}, {10.0F, 23.4F, -7.4F}}, {{-5.3F, 23.4F, -11.6F}, {5.3F, 23.4F, -11.6F}, {11.4F, 23.4F, -6.8F}}};
 
     static void none() { bent = false; }
     static boolean bent() { return bent; }

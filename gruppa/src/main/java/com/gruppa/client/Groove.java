@@ -13,7 +13,10 @@ final class Groove {
         MUTED = {"x---x---x---x---", "x-x-x-x-x-x-x-x-", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-x-", "x--x--x-x--x--x-", "x-xxx-xxx-xxx-xx"},
         /** R — основной тон, 5 — квинта, 8 — октава, m — глухо. */
         BASS = {"R-----R-R---5---R-----R-R-5-8---", "R---R---5---8---R---R---5-5-8-5-", "R-R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-", "R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-5-", "R-R-R-R-R-R-R-R-", "R--R--R-R--R--8-R--R--R-R-8-5-8-", "R-RRR-RRR-RRR-RRR-RRR-RRR-RRR-85"},
-        BASS_MUTED = {"m-m-m-m-m-m-m-m-"};
+        BASS_MUTED = {"m-m-m-m-m-m-m-m-"},
+        /** Клавиши по своим звукам. C — бас и аккорд, t — только аккорд, x — коротко; в переборе b — бас, 1-4 — ноты аккорда. */
+        KEYS = {"C---t-t-C-t---t-", "C--t--t---t-C---", "C-----t-C---t---", "C-------C-----t-"},
+        KEYS_ONE = {"b-1-2-3-4-3-2-1-", "b--1--2-3--2--1-", "x-x-x-x-x-x-x-x-", "b1234321b1234321"};
 
     static final int OPEN = 0, MUTE = 1;
     private static int what = -1;
@@ -45,7 +48,7 @@ final class Groove {
     static void stop() { what = -1; }
 
     /** Какой удар пора сыграть сейчас; '-' — никакого. */
-    static char due(boolean bass, int tone, long now, AmpBlockEntity a) {
+    static char due(int inst, int tone, long now, AmpBlockEntity a) {
         if (what < 0) return '-';
         double at = place(a, now, since);
         long n = (long) Math.floor(at);
@@ -53,7 +56,7 @@ final class Groove {
         char c = '-';
         for (; next <= n; next++) {
             if (now - since < 170) continue;                                // короткий щелчок — это один удар, а не ритм
-            String[] t = bass ? what == MUTE ? BASS_MUTED : BASS : what == MUTE ? MUTED : GUITAR;
+            String[] t = inst == com.gruppa.music.Hit.KEYS ? what == MUTE ? KEYS_ONE : KEYS : inst == com.gruppa.music.Hit.BASS ? what == MUTE ? BASS_MUTED : BASS : what == MUTE ? MUTED : GUITAR;
             String p = t[tone % t.length];
             c = p.charAt((int) Math.floorMod(next, p.length()));
         }

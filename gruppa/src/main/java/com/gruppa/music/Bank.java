@@ -23,6 +23,10 @@ public final class Bank {
     /** @param ampTone звук усилителя (номер в Tone); take — который по счёту удар, чтобы подряд не звучала одна и та же запись */
     public static Pick pick(int inst, int hit, int ampTone, int take) {
         if (inst == Hit.DRUMS) return drum(hit, 0, take);
+        if (inst == Hit.KEYS) {
+            Pick[] p = keys(hit);
+            return p.length == 0 ? null : p[0];
+        }
         int k = Hit.kind(hit), v = Hit.value(hit);
         if (k == Hit.CUT || k == Hit.BEND) return null;
         if (inst == Hit.VOICE) {
@@ -47,6 +51,38 @@ public final class Bank {
         if (k == Hit.MUTE) return near(base + ".m", v + (take & 1) * 3, v, 40, 76, 4, g);
         if (k == Hit.LEGATO) return near(base + ".h", v, v, 40, 88, 4, g);
         return near(base + ".n", v + (take & 1) * 2, v, 40, 88, 2, g);           // через раз — соседняя запись: дробь не строчит, как пулемёт
+    }
+
+    public static final String[] KEYS = {"piano", "rhodes", "organ", "synth"};
+
+    /** Звуки одного касания клавиш: нота или аккорд — бас левой рукой и трезвучие правой. */
+    public static Pick[] keys(int hit) {
+        int k = Hit.kind(hit), v = Hit.value(hit), t = Hit.tone(hit), step = t == Hit.RHODES ? 4 : 3;
+        if (k == Hit.CUT || k == Hit.BEND) return new Pick[0];
+        String b = "keys." + KEYS[t] + ".";
+        float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
+        if (k > Hit.CHUG) return new Pick[]{near(b, v, v, 36, 84, step, g * 0.9F)};
+        int[] notes = Key.triad(v % 12, Hit.q(hit));
+        int low = k == Hit.UP ? 0 : 1;
+        Pick[] p = new Pick[notes.length + low];
+        if (low > 0) p[0] = near(b, v, v, 36, 84, step, g * 0.66F);
+        for (int i = 0; i < notes.length; i++) p[i + low] = near(b, notes[i], notes[i], 36, 84, step, g * 0.5F);
+        return p;
+    }
+
+    /** Октавер: что добавить к ноте. Гитаре и клавишам — октаву вниз, басу — вверх: ниже его уже не слышно. */
+    public static Pick octave(int inst, int hit, int ampTone) {
+        int k = Hit.kind(hit), v = Hit.value(hit) + (inst == Hit.BASS ? 12 : -12);
+        float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
+        if (k == Hit.CUT || k == Hit.BEND || inst == Hit.DRUMS || inst == Hit.VOICE) return null;
+        if (inst == Hit.KEYS) {
+            int t = Hit.tone(hit);
+            while (v < 28) v += 12;
+            return near("keys." + KEYS[t] + ".", v, v, 36, 84, t == Hit.RHODES ? 4 : 3, g * 0.6F);
+        }
+        if (inst == Hit.GUITAR && v > 62) return near("guitar." + Tone.of(ampTone).id + ".n", v, v, 40, 88, 2, g * 0.75F);
+        String base = "bass." + (Tone.of(ampTone).dirty ? "drive" : "clean");
+        return k == Hit.CHUG || k == Hit.MUTE ? near(base + ".m", v, v, 28, 60, 4, g * 0.8F) : near(base + ".n", v, v, 28, 62, 2, g * 0.8F);
     }
 
     /** Ближайшая запись к ноте like, подогнанная под ноту v. */

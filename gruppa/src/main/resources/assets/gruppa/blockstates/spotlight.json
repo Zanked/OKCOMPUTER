@@ -1,0 +1,11 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "gruppa:block/spotlight"
+  },
+  "hanging=true": {
+   "model": "gruppa:block/spotlight",
+   "x": 180
+  }
+ }
+}

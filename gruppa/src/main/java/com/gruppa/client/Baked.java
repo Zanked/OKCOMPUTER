@@ -15,7 +15,7 @@ import org.joml.Matrix4f;
 
 /** Готовые модели деталей: установка, тарелки, палочка. */
 final class Baked {
-    static final List<String> PARTS = List.of("kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick", "mic");
+    static final List<String> PARTS = List.of("kit_cherry", "kit_mint", "kit_honey", "kit_hat", "kit_crash", "kit_ride", "kit_beater", "kit_china", "kit_splash", "kit_big_graphite", "kit_big_cherry", "kit_big_sky", "stick", "mic", "spot_yoke", "spot_head", "spot_lens", "phone");
 
     static ModelResourceLocation id(String n) { return ModelResourceLocation.standalone(Gruppa.id("item/" + n)); }
 
@@ -23,6 +23,14 @@ final class Baked {
         Minecraft mc = Minecraft.getInstance();
         mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), buf.getBuffer(Sheets.cutoutBlockSheet()), null, mc.getModelManager().getModel(id(name)), 1, 1, 1, light, OverlayTexture.NO_OVERLAY, ModelData.EMPTY, null);
     }
+
+    /** Деталь, подкрашенная цветом. */
+    static void draw(String name, PoseStack pose, MultiBufferSource buf, int light, float r, float g, float b) {
+        var v = buf.getBuffer(Sheets.cutoutBlockSheet());
+        for (var q : Minecraft.getInstance().getModelManager().getModel(id(name)).getQuads(null, null, RANDOM, ModelData.EMPTY, null)) v.putBulkData(pose.last(), q, r, g, b, 1, light, OverlayTexture.NO_OVERLAY);
+    }
+
+    private static final net.minecraft.util.RandomSource RANDOM = net.minecraft.util.RandomSource.create();
 
     /** Повернуть оси: x, y, z — куда смотрят оси модели. */
     static void axes(PoseStack pose, Matrix3f m) { pose.mulPose(new Matrix4f().set(m)); }

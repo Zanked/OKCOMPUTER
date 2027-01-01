@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "DND",
+  "QQQ",
+  "S S"
+ ],
+ "key": {
+  "D": {
+   "item": "minecraft:red_dye"
+  },
+  "N": {
+   "item": "minecraft:note_block"
+  },
+  "Q": {
+   "item": "minecraft:quartz"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "gruppa:synth_cherry",
+  "count": 1
+ }
+}

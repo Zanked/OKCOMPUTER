@@ -8,14 +8,20 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.ChannelAccess;
+import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 
 /** Один звук инструмента: его можно мягко заглушить, ввести и тянуть по высоте плавно, каждый кадр. */
 final class ToneSound extends AbstractTickableSoundInstance {
+    private final String name;
+    private final Vec3 at;
     private final float base, basePitch;
-    private final long end;
+    private long end;
+    final long born = Util.getMillis();
+    private boolean wah;
     private AmpBlockEntity amp;
     private float left = 1, fade, in = 1, rise;
     /** Струну отпустили, и она затихает сама. */
@@ -24,6 +30,8 @@ final class ToneSound extends AbstractTickableSoundInstance {
     /** @param endMs когда заглушить (мс, как у Util.getMillis), 0 — пусть дозвучит */
     ToneSound(String sound, Vec3 at, float volume, float pitch, long endMs) {
         super(SoundEvent.createVariableRangeEvent(Gruppa.id(sound)), SoundSource.RECORDS, SoundInstance.createUnseededRandom());
+        name = sound;
+        this.at = at;
         x = at.x;
         y = at.y;
         z = at.z;
@@ -42,6 +50,26 @@ final class ToneSound extends AbstractTickableSoundInstance {
             volume = 0.0001F;
         }
         return this;
+    }
+
+    /** Через педаль «вау». */
+    ToneSound wah(boolean on) {
+        wah = on;
+        return this;
+    }
+
+    /** Повтор эха: то же самое, но тише. */
+    ToneSound again(float quieter, int delay) {
+        ToneSound t = new ToneSound(name, at, base * quieter, basePitch, end == 0 ? 0 : end + delay).wah(wah);
+        if (looping) t.endless(0);
+        return t;
+    }
+
+    @Override
+    public WeighedSoundEvents resolve(SoundManager m) {
+        WeighedSoundEvents w = super.resolve(m);
+        if (wah && w != null && sound != SoundManager.EMPTY_SOUND) sound = Fx.wah(sound, looping);
+        return w;
     }
 
     @Override public boolean canStartSilent() { return true; }

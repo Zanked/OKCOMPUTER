@@ -3,6 +3,7 @@ package com.gruppa.client;
 import com.gruppa.entity.Person;
 import com.gruppa.music.Hit;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
@@ -55,6 +56,10 @@ final class Poses {
             singer(m, e, s, now, b, nod, walk);
             return;
         }
+        if (s.inst == Hit.KEYS) {
+            keys(m, s, now, nod);
+            return;
+        }
         float t = now - s.strumAt, k = t < 110 ? t / 110 : Math.max(0, 1 - (t - 110) / 260), off = t < 110 ? -2.3F + 4.6F * k : 2.3F * k;
         if (s.strumUp) off = -off;
         if (s.chug || s.inst == Hit.BASS) off *= 0.45F;
@@ -74,6 +79,27 @@ final class Poses {
             m.leftLeg.yRot = -0.18F;
             m.leftLeg.zRot = -0.09F;
         }
+    }
+
+    /** Клавиатура перед игроком: на сколько пикселей впереди её середина и на какой высоте клавиши (оси модели). */
+    static final float KEYS_Z = -11.4F, KEYS_Y = 24 - 14.9F;
+
+    /** Клавишник: кисти стоят над своими клавишами и опускаются на удар. */
+    private static void keys(HumanoidModel<?> m, PlayState s, long now, float nod) {
+        for (int h = 0; h < 2; h++) {
+            ModelPart arm = h == 0 ? m.rightArm : m.leftArm;
+            float side = h == 0 ? -5 : 5, down = Math.max(0, 1 - (now - s.handAt[h]) / 170F);
+            arm.x = side;
+            arm.y = 2;
+            arm.z = 0;
+            aim(arm, side, new Vector3f(s.keyX[h], KEYS_Y - 1.5F - 0.8F * (1 - down), KEYS_Z + 2.6F));
+        }
+        m.head.xRot += 0.16F + nod * 0.22F;
+        m.head.yRot += Mth.clamp(-(s.keyX[0] + s.keyX[1]) * 0.02F, -0.2F, 0.2F);
+        m.rightLeg.xRot = -0.04F + nod * 0.10F;
+        m.rightLeg.zRot = 0.07F;
+        m.leftLeg.xRot = 0.05F;
+        m.leftLeg.zRot = -0.07F;
     }
 
     /** Вокалист: правая рука с микрофоном у рта, левая живёт под музыку, на крике — вперёд, на длинной ноте — вверх. */
@@ -125,29 +151,77 @@ final class Poses {
 
     // ---------------------------------------------------------------- публика
     /** Что делает зритель под эти доли: движение меняется каждые восемь долей, у каждого своё. */
-    private static int move(Person p, double beats, double power) {
-        int r = Math.floorMod((int) Math.floor(beats / 8) * 31 + p.getId() * 17 + p.getId() / 3, 10);
+    static final int MOSH = 5, PHONE = 6;
+
+    private static int move(Person p, double beats, double power, double mood) {
+        int r = Math.floorMod((int) Math.floor(beats / 8) * 31 + p.getId() * 17 + p.getId() / 3, 10), own = own(p);
+        if (mood == 1 && power > 0.5 && power < 2.8) return own < 6 ? PHONE : 3;       // медленная песня: фонарики
+        if (mood == 2 && power >= 2.8 && Crowd.size() >= 4) {                          // тяжёлый припев: слэм
+            if (Crowd.carrying() && r < 7) return 2;
+            return slams(p) ? MOSH : r < 5 ? 2 : 4;
+        }
         if (power < 1.5) return r < 6 ? 0 : 3;                             // спокойно: кивают и качают руками
         if (power < 2.5) return r < 4 ? 0 : r < 7 ? 1 : r < 9 ? 3 : 4;
         return r < 2 ? 0 : r < 4 ? 1 : r < 8 ? 2 : 4;                      // припев: прыгают
     }
 
-    static float hop(Person p, float pt) {
+    /** Характер человека, 0-9: один всегда лезет в слэм, другой стоит с телефоном. */
+    private static int own(Person p) { return Math.floorMod(p.getId() * 7 + p.getId() / 5, 10); }
+    private static boolean slams(Person p) { return own(p) < 7; }
+
+    /** Куда сдвинуть зрителя: подпрыгнул, толкается или едет по рукам; null — стоит. */
+    static Crowd.Move shift(Person p, float pt) {
         float d = Mth.lerp(pt, p.danceO, p.dance);
+        if (Crowd.diving(p)) return Crowd.dive(p, pt);
+        float n = Mth.lerp(pt, p.chantO, p.chant);
+        if (n > 0.01F) return new Crowd.Move(0, n * 0.10 * Math.abs(Math.sin(chant(p) * Math.PI)), 0, Float.NaN, 0, 0);
         double[] b = d < 0.01F ? null : Show.beat(p.position());
-        if (b == null || b[1] <= 0) return 0;
+        if (b == null || b[1] <= 0) return null;
+        if (p.wild > 0.01F && slams(p)) {
+            Crowd.Move v = Crowd.mosh(p, pt, b[0], d * p.wild);
+            if (v != null) return v;
+        }
+        int k = move(p, b[0], b[1], b[2]);
         float s = (float) Math.abs(Math.sin(b[0] * Math.PI));
-        return d * (move(p, b[0], b[1]) == 2 ? 0.26F * s : 0.025F * s);
+        return new Crowd.Move(0, d * (k == 2 ? 0.26F * s : 0.025F * s), 0, Float.NaN, 0, 0);
+    }
+
+    /** Доля, на которой хором кричат «ещё»: два раза в секунду, у всех общая. */
+    static double chant(Person p) { return (p.level().getGameTime() % 24000 + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false)) / 10.0; }
+
+    /** Поднят ли у зрителя телефон с фонариком, 0..1. */
+    static float phone(Person p, float pt) {
+        float d = Mth.lerp(pt, p.danceO, p.dance);
+        double[] b = d < 0.3F || p.artist() ? null : Show.beat(p.position());
+        return b != null && b[1] > 0 && move(p, b[0], b[1], b[2]) == PHONE ? d : 0;
     }
 
     static void fan(HumanoidModel<?> m, Person p, float age, float pt) {
-        float d = Mth.lerp(pt, p.danceO, p.dance), c = Mth.lerp(pt, p.clapO, p.clap);
+        float d = Mth.lerp(pt, p.danceO, p.dance), c = Mth.lerp(pt, p.clapO, p.clap), n = Mth.lerp(pt, p.chantO, p.chant);
+        if (Crowd.diving(p)) {
+            Crowd.Move v = Crowd.dive(p, pt);
+            if (v != null) {                                               // бежит — ноги работают, лежит — руки в стороны
+                float s = Mth.sin(Util.getMillis() * 0.016F);
+                arm(m.rightArm, 1, v.run() > 0 ? s * 1.1F : -0.2F, 0, 0.1F + 1.9F * v.lie());
+                arm(m.leftArm, 1, v.run() > 0 ? -s * 1.1F : -0.2F, 0, -0.1F - 1.9F * v.lie());
+                m.rightLeg.xRot = v.run() > 0 ? -s * 1.1F : v.lie() * (-0.25F + 0.2F * s);
+                m.leftLeg.xRot = v.run() > 0 ? s * 1.1F : v.lie() * (-0.25F - 0.2F * s);
+                m.head.xRot = -0.3F * v.lie();
+                m.head.yRot = 0;
+                return;
+            }
+        }
+        if (n > 0.01F) {                                                   // «ещё!» — кулак вверх в такт
+            float w = (float) Math.max(0, Math.cos(chant(p) * Math.PI));
+            arm(m.rightArm, n, -2.3F - 0.6F * w, 0, 0.08F);
+            m.head.xRot += n * (-0.10F + 0.16F * w);
+        }
         if (d > 0.01F) {
             double[] b = Show.beat(p.position());
             if (b != null) {
                 double x = b[0];
                 float w = (float) Math.cos(x * Math.PI * 2), sway = (float) Math.sin(x * Math.PI), up = Math.max(0, w);
-                int k = b[1] <= 0 ? 0 : move(p, x, b[1]);
+                int k = b[1] <= 0 ? 0 : move(p, x, b[1], b[2]);
                 m.head.xRot += d * up * 0.20F;
                 m.head.zRot += d * sway * 0.07F;
                 switch (k) {
@@ -159,6 +233,18 @@ final class Poses {
                     case 3 -> {
                         arm(m.rightArm, d, -2.7F, 0, 0.12F + sway * 0.32F);
                         arm(m.leftArm, d, -2.7F, 0, -0.12F + sway * 0.32F);
+                    }
+                    case MOSH -> {
+                        float q = (float) Math.sin(x * Math.PI * 1.3 + p.getId());
+                        arm(m.rightArm, d, -1.15F - 0.9F * Math.max(0, q), -0.35F, 0.35F + 0.3F * q);
+                        arm(m.leftArm, d, -1.15F - 0.9F * Math.max(0, -q), 0.35F, -0.35F + 0.3F * q);
+                        m.body.xRot += d * 0.16F;
+                        m.rightLeg.xRot = d * Mth.sin((float) (x * Math.PI * 2) + p.getId()) * 0.6F;
+                        m.leftLeg.xRot = -m.rightLeg.xRot;
+                    }
+                    case PHONE -> {
+                        arm(m.rightArm, d, -2.82F, 0, 0.10F + sway * 0.20F);
+                        arm(m.leftArm, d, -0.12F, 0, -0.06F);
                     }
                     case 4 -> arm(m.rightArm, d, -2.35F - up * 0.55F, 0, 0.05F);
                     default -> {

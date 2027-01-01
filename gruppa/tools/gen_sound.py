@@ -129,11 +129,11 @@ def level(x, rms, ms=350, top=0.93):
     return x if m < top else np.tanh(x / m * 1.2) / np.tanh(1.2) * top
 
 
-def write(path, x, sr=SR, q=3):
+def write(path, x, sr=SR, q=3, rate=SR):
     f = os.path.join(OUT, "sounds", path + ".ogg")
     os.makedirs(os.path.dirname(f), exist_ok=True)
     x = np.clip(x, -1, 1).astype(np.float32)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-ar", str(sr), "-map_metadata", "-1",
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(rate), "-ac", "1", "-i", "-", "-ar", str(sr), "-map_metadata", "-1",
                     "-c:a", "libvorbis", "-q:a", str(q), f], input=x.tobytes(), check=True)
     made.append(path)
 

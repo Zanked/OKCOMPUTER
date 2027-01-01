@@ -2,7 +2,7 @@ package com.gruppa.music;
 
 /** Одно касание инструмента, упакованное в число: так оно ходит по сети и лежит в песнях. */
 public final class Hit {
-    public static final int GUITAR = 0, BASS = 1, DRUMS = 2, VOICE = 3;
+    public static final int GUITAR = 0, BASS = 1, DRUMS = 2, VOICE = 3, KEYS = 4, KINDS = 5;
     /** Выкрики вокалиста: value у SQUEAL. */
     public static final int HEY = 0, GO = 1, SCREAM = 2;
     /** Аккорд вниз, вверх, заглушённый; нота, глухая нота; отпустить струну. */
@@ -11,6 +11,10 @@ public final class Hit {
     public static final int LEGATO = 6, BEND = 7, SQUEAL = 8;
     public static final int KICK = 0, SNARE = 1, HAT = 2, OPEN = 3, PEDAL = 4, TOM1 = 5, TOM2 = 6, TOM3 = 7, CRASH = 8, RIDE = 9, BELL = 10, STICK = 11, GHOST = 12,
         KICK2 = 13, CRASH2 = 14, CHINA = 15, SPLASH = 16, TOM4 = 17, HALF = 18, DRUM_KINDS = 19;
+    /** Звук клавиш: лежит в tone. Орган и синтезатор тянутся, пока держат. */
+    public static final int PIANO = 0, RHODES = 1, ORGAN = 2, SYNTH = 3;
+    /** Нижняя нота аккорда на клавишах. */
+    public static final int KEYS_LOW = 36;
     /** Звук как на усилителе. */
     public static final int AMP = 3;
 
@@ -37,11 +41,21 @@ public final class Hit {
     public static int vel(int h) { return h >> 15 & 15; }
     public static int tone(int h) { return h >> 19 & 3; }
 
+    /** То же касание, но на клавишах: без гитарных приёмов и со своим звуком. */
+    public static int keys(int h, int sound) {
+        int k = kind(h);
+        if (k == CUT || k == BEND) return h;
+        return of(k == MUTE || k >= LEGATO ? NOTE : k, value(h), q(h), voice(h), vel(h), sound);
+    }
+
+    public static boolean sustained(int keysSound) { return keysSound >= ORGAN; }
+
     /** Годится ли число, пришедшее по сети. */
     public static boolean ok(int inst, int h) {
         if (h >>> 21 != 0) return false;
         if (inst == DRUMS) return drumKind(h) < DRUM_KINDS;
         if (inst == VOICE) return kind(h) == NOTE && value(h) >= 45 && value(h) <= 72 || kind(h) == SQUEAL && value(h) <= SCREAM || kind(h) == CUT;
+        if (inst == KEYS) return kind(h) == CUT || kind(h) == BEND || kind(h) <= CHUG && value(h) >= KEYS_LOW && value(h) < KEYS_LOW + 12 || kind(h) == NOTE && value(h) >= 28 && value(h) <= 96;
         if (inst != GUITAR && inst != BASS || kind(h) > SQUEAL) return false;
         int k = kind(h), v = value(h);
         return k == CUT || k == BEND || (k <= CHUG ? inst == GUITAR && v >= 40 && v <= 51 : v >= (inst == GUITAR ? 40 : 28) && v <= 96);

@@ -13,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** Гитара, бас или микрофон. ПКМ — встать в стойку; дальше всем управляет client.Jam. */
+/** Гитара, бас, микрофон или клавиши. ПКМ — встать в стойку; дальше всем управляет client.Jam. */
 public class InstrumentItem extends Item {
     public final int kind;
     /** Ставит клиентская часть: на выделенном сервере остаётся пустой. */
@@ -24,7 +24,7 @@ public class InstrumentItem extends Item {
         this.kind = kind;
     }
 
-    /** Hit.GUITAR, Hit.BASS, Hit.VOICE или -1. */
+    /** Hit.GUITAR, Hit.BASS, Hit.VOICE, Hit.KEYS или -1. */
     public static int kind(ItemStack s) { return s.getItem() instanceof InstrumentItem i ? i.kind : -1; }
 
     @Override
@@ -42,8 +42,8 @@ public class InstrumentItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, List<Component> out, TooltipFlag f) {
-        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic" : "tip.gruppa.guitar").withStyle(ChatFormatting.GRAY));
-        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic2" : "tip.gruppa.guitar2").withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic" : kind == com.gruppa.music.Hit.KEYS ? "tip.gruppa.keys" : "tip.gruppa.guitar").withStyle(ChatFormatting.GRAY));
+        out.add(Component.translatable(kind == com.gruppa.music.Hit.VOICE ? "tip.gruppa.mic2" : kind == com.gruppa.music.Hit.KEYS ? "tip.gruppa.keys2" : "tip.gruppa.guitar2").withStyle(ChatFormatting.GRAY));
     }
 
 }

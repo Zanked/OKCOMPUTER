@@ -1,7 +1,10 @@
 package com.gruppa;
 
 import com.gruppa.block.AmpBlockEntity;
+import com.gruppa.block.PedalBlock;
+import com.gruppa.block.StudioBlockEntity;
 import com.gruppa.entity.DrumKit;
+import com.gruppa.entity.Person;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.net.Net;
 import java.util.HashMap;
@@ -32,6 +35,8 @@ public final class Stage {
         int hits;
         long second;
         Focus focus;
+        /** Педаль, на которой стоит: сработает снова, только когда сойдёт. */
+        BlockPos pedal;
     }
 
     /** Место, вокруг которого собирается публика. */
@@ -83,13 +88,18 @@ public final class Stage {
 
     private static final Map<UUID, Player> PLAYERS = new HashMap<>();
     private static final Map<ResourceKey<Level>, Set<BlockPos>> AMPS = new HashMap<>();
-    private static final Map<BlockPos, Long> CLAPS = new HashMap<>();
+    private static final Map<ResourceKey<Level>, Set<BlockPos>> STUDIOS = new HashMap<>();
+    /** Когда где в последний раз хлопали, кричали «ещё» и радовались: звук один на толпу. */
+    private static final Map<BlockPos, Long> CLAPS = new HashMap<>(), CHANTS = new HashMap<>(), CHEERS = new HashMap<>();
 
     static void listen(IEventBus bus) {
         bus.addListener((ServerStoppedEvent e) -> {
             PLAYERS.clear();
             AMPS.clear();
+            STUDIOS.clear();
             CLAPS.clear();
+            CHANTS.clear();
+            CHEERS.clear();
         });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent e) -> PLAYERS.remove(e.getEntity().getUUID()));
         bus.addListener((PlayerEvent.StartTracking e) -> {
@@ -97,10 +107,27 @@ public final class Stage {
             if (p != null && p.inst >= 0 && e.getEntity() instanceof ServerPlayer to) PacketDistributor.sendToPlayer(to, new Net.StanceOf(e.getTarget().getId(), p.inst, p.real));
         });
         bus.addListener((PlayerTickEvent.Post e) -> {
-            if (!(e.getEntity() instanceof ServerPlayer sp) || sp.tickCount % 4 != 0) return;
+            if (!(e.getEntity() instanceof ServerPlayer sp)) return;
+            step(sp);
+            if (sp.tickCount % 4 != 0) return;
             Player p = PLAYERS.get(sp.getUUID());
             if (p != null && p.inst >= 0 && (InstrumentItem.kind(sp.getMainHandItem()) != p.inst || !sp.isAlive() || sp.isSpectator() || sp.getVehicle() instanceof DrumKit)) stance(sp, false, false);
         });
+    }
+
+    // ---------------------------------------------------------------- педали
+    /** Игрок наступил на педаль — она переключилась; стоять на ней можно сколько угодно. */
+    private static void step(ServerPlayer sp) {
+        if (sp.isSpectator() || sp.isPassenger()) return;
+        BlockPos at = BlockPos.containing(sp.getX(), sp.getY() + 0.05, sp.getZ());
+        Player p = PLAYERS.get(sp.getUUID());
+        if (p != null && at.equals(p.pedal)) return;
+        net.minecraft.world.level.block.state.BlockState s = sp.onGround() ? sp.level().getBlockState(at) : null;
+        boolean on = s != null && s.getBlock() instanceof PedalBlock;
+        if (p == null && !on) return;
+        if (p == null) PLAYERS.put(sp.getUUID(), p = new Player());
+        p.pedal = on ? at : sp.onGround() ? null : p.pedal;                 // подпрыгнул на педали — это ещё не второй раз
+        if (on) ((PedalBlock) s.getBlock()).toggle(s, sp.level(), at, sp);
     }
 
     // ---------------------------------------------------------------- игроки
@@ -147,6 +174,29 @@ public final class Stage {
         if (s != null) s.remove(p);
     }
 
+    public static void addStudio(Level l, BlockPos p) { STUDIOS.computeIfAbsent(l.dimension(), k -> new HashSet<>()).add(p.immutable()); }
+
+    public static void removeStudio(Level l, BlockPos p) {
+        Set<BlockPos> s = STUDIOS.get(l.dimension());
+        if (s != null) s.remove(p);
+    }
+
+    /** Крутящаяся портастудия ближе всего к месту. */
+    private static StudioBlockEntity studio(ServerLevel l, Vec3 at, double range) {
+        StudioBlockEntity best = null;
+        double d = range * range;
+        for (BlockPos p : STUDIOS.getOrDefault(l.dimension(), Set.of())) {
+            double q = at.distanceToSqr(Vec3.atCenterOf(p));
+            if (q >= d || !l.isLoaded(p) || !(l.getBlockEntity(p) instanceof StudioBlockEntity t) || !t.playing() || t.count() == 0) continue;
+            d = q;
+            best = t;
+        }
+        return best;
+    }
+
+    /** Играет ли рядом музыка: её ждёт сценический свет. */
+    public static boolean music(ServerLevel l, Vec3 at, double range) { return focus(l, at, range) != null; }
+
     /** Включённый усилитель ближе всего к месту. */
     public static AmpBlockEntity amp(ServerLevel l, Vec3 at, double range, boolean on) {
         AmpBlockEntity best = null;
@@ -167,6 +217,8 @@ public final class Stage {
     public static Focus focus(ServerLevel l, Vec3 at, double range) {
         AmpBlockEntity a = amp(l, at, range, true);
         if (a != null) return a.focus(l);
+        StudioBlockEntity t = studio(l, at, range);
+        if (t != null) return t.focus(l);
         Focus best = null;
         double d = range * range;
         for (ServerPlayer sp : l.players()) {
@@ -182,13 +234,27 @@ public final class Stage {
     }
 
     /** Аплодисменты: один общий звук на толпу, а не свой у каждого. */
-    public static void applaud(ServerLevel l, Vec3 at, int people) {
+    public static void applaud(ServerLevel l, Vec3 at, int people) { crowd(CLAPS, 90, Gruppa.APPLAUSE.get(), l, at, people); }
+
+    /** «Ещё! Ещё!» — хором, в ладоши. */
+    public static void chant(ServerLevel l, Vec3 at, int people) { crowd(CHANTS, 80, Gruppa.ENCORE.get(), l, at, people); }
+
+    /** Группа начинает новую песню — зал радуется, если он есть. */
+    public static void cheer(ServerLevel l, Vec3 at) {
+        java.util.List<Person> who = l.getEntitiesOfClass(Person.class, new net.minecraft.world.phys.AABB(at, at).inflate(16, 6, 16), e -> e.mood() != Person.IDLE);
+        if (who.size() < 3) return;
+        Vec3 c = Vec3.ZERO;
+        for (Person p : who) c = c.add(p.position());
+        crowd(CHEERS, 60, Gruppa.CHEER.get(), l, c.scale(1.0 / who.size()), who.size());
+    }
+
+    private static void crowd(Map<BlockPos, Long> last, int pause, net.minecraft.sounds.SoundEvent what, ServerLevel l, Vec3 at, int people) {
         long now = l.getGameTime();
-        CLAPS.values().removeIf(t -> now - t > 90 || t > now);
+        last.values().removeIf(t -> now - t > pause || t > now);
         BlockPos p = BlockPos.containing(at);
-        for (BlockPos q : CLAPS.keySet()) if (q.closerThan(p, 24)) return;
-        CLAPS.put(p, now);
-        l.playSound(null, at.x, at.y + 1, at.z, Gruppa.APPLAUSE.get(), SoundSource.NEUTRAL, Math.min(1, 0.35F + people * 0.08F), 1);
+        for (BlockPos q : last.keySet()) if (q.closerThan(p, 24)) return;
+        last.put(p, now);
+        l.playSound(null, at.x, at.y + 1, at.z, what, SoundSource.NEUTRAL, Math.min(1, 0.35F + people * 0.08F), 1);
     }
 
     private Stage() {}

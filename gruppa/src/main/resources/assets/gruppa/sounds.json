@@ -516,6 +516,19 @@
   ],
   "subtitle": "subtitles.gruppa.crowd"
  },
+ "crowd.cheer": {
+  "sounds": [
+   {
+    "name": "gruppa:crowd/cheer1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "gruppa:crowd/cheer2",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.gruppa.crowd"
+ },
  "crowd.clap": {
   "sounds": [
    {
@@ -528,6 +541,19 @@
    },
    {
     "name": "gruppa:crowd/clap3",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitles.gruppa.crowd"
+ },
+ "crowd.encore": {
+  "sounds": [
+   {
+    "name": "gruppa:crowd/encore1",
+    "attenuation_distance": 24
+   },
+   {
+    "name": "gruppa:crowd/encore2",
     "attenuation_distance": 24
    }
   ],
@@ -8309,6 +8335,582 @@
   ],
   "subtitle": "subtitles.gruppa.guitar"
  },
+ "keys.organ.36": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.39": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/39",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.42": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.45": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/45",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.48": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.51": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/51",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.54": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.57": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/57",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.60": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.63": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/63",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.66": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.69": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/69",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.72": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.75": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/75",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.78": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.81": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/81",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.organ.84": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/organ/84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.36": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.39": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/39",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.42": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.45": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/45",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.48": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.51": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/51",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.54": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.57": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/57",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.60": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.63": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/63",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.66": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.69": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/69",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.72": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.75": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/75",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.78": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.81": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/81",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.piano.84": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/piano/84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.36": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.40": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.44": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.48": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.52": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.56": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/56",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.60": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.64": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.68": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/68",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.72": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.76": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/76",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.80": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/80",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.rhodes.84": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/rhodes/84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.36": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.39": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/39",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.42": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/42",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.45": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/45",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.48": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/48",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.51": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/51",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.54": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/54",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.57": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/57",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.60": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.63": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/63",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.66": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/66",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.69": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/69",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.72": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/72",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.75": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/75",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.78": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/78",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.81": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/81",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
+ "keys.synth.84": {
+  "sounds": [
+   {
+    "name": "gruppa:keys/synth/84",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.keys"
+ },
  "solo.asphalt_1": {
   "sounds": [
    {
@@ -8659,6 +9261,24 @@
    }
   ],
   "subtitle": "subtitles.gruppa.guitar"
+ },
+ "stage.fog": {
+  "sounds": [
+   {
+    "name": "gruppa:stage/fog",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.stage"
+ },
+ "stage.sparks": {
+  "sounds": [
+   {
+    "name": "gruppa:stage/sparks",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.stage"
  },
  "voice.ah48": {
   "sounds": [

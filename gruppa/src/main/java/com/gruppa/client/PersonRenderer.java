@@ -5,13 +5,19 @@ import com.gruppa.entity.Person;
 import com.mojang.blaze3d.vertex.PoseStack;
 import java.util.HashMap;
 import java.util.Map;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /** Музыканты и зрители: обычная фигурка игрока со своими движениями, моргает и улыбается. */
@@ -40,12 +46,83 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
         super(c, new Model(c.bakeLayer(ModelLayers.PLAYER)), 0.42F);
         addLayer(new ItemInHandLayer<>(this, c.getItemInHandRenderer()));
         addLayer(new InstrumentLayer<>(this));
+        addLayer(new Phone(this));
     }
 
     @Override
     protected void setupRotations(Person e, PoseStack pose, float age, float yaw, float pt, float scale) {
-        if (!e.artist()) pose.translate(0, Poses.hop(e, pt), 0);
-        super.setupRotations(e, pose, age, yaw, pt, scale);
+        Crowd.Move v = e.artist() ? null : Poses.shift(e, pt);
+        if (v == null) {
+            super.setupRotations(e, pose, age, yaw, pt, scale);
+            return;
+        }
+        pose.translate(v.x(), v.y(), v.z());
+        super.setupRotations(e, pose, age, Float.isNaN(v.yaw()) ? yaw : v.yaw(), pt, scale);
+        if (v.lie() > 0) {
+            pose.translate(0, 0.12F * v.lie(), -0.9F * v.lie());
+            pose.mulPose(Axis.XP.rotationDegrees(90 * v.lie()));
+        }
+    }
+
+    /** Музыкант в луче освещён лучом, даже если вокруг ночь. */
+    @Override protected int getBlockLightLevel(Person e, BlockPos p) { return e.artist() ? Math.max(super.getBlockLightLevel(e, p), Lights.onStar(e)) : super.getBlockLightLevel(e, p); }
+
+    @Override
+    public void render(Person e, float yaw, float pt, PoseStack pose, MultiBufferSource buf, int light) {
+        super.render(e, yaw, pt, pose, buf, light);
+        if (e.chant > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, pose, buf);
+    }
+
+    /** «Ещё!» над головой: появляется у каждого третьего по очереди. */
+    private void shout(Person e, PoseStack pose, MultiBufferSource buf) {
+        double t = Poses.chant(e) % 4;
+        float pop = (float) Math.min(1, t * 3) * (float) Math.min(1, (4 - t) * 3) * e.chant, k = 0.026F * pop * (1 + 0.10F * (float) Math.max(0, Math.cos(t * Math.PI)));
+        if (k < 0.004F) return;
+        var f = getFont();
+        Component s = Component.translatable("crowd.gruppa.encore");
+        pose.pushPose();
+        pose.translate(0, 2.18 + 0.1 * Math.min(1, t), 0);
+        pose.mulPose(entityRenderDispatcher.cameraOrientation());
+        pose.scale(k, -k, k);
+        f.drawInBatch8xOutline(s.getVisualOrderText(), -f.width(s) / 2F, -4, new int[]{0xFFFFC44A, 0xFFF5E9CE, 0xFFFF9AA8}[e.getId() / 3 % 3], 0xFF2A1C1A, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
+        pose.popPose();
+    }
+
+    /** Телефон с фонариком в поднятой руке. */
+    private static final class Phone extends RenderLayer<Person, Model> {
+        Phone(PersonRenderer r) { super(r); }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buf, int light, Person e, float swing, float amount, float pt, float age, float yaw, float pitch) {
+            float k = Poses.phone(e, pt);
+            if (k < 0.5F || Crowd.diving(e)) return;
+            pose.pushPose();
+            getParentModel().rightArm.translateAndRotate(pose);
+            pose.translate(-1F / 16, 9.4F / 16, -0.4F / 16);               // кисть: телефон торчит вдоль руки, экраном к хозяину
+            Baked.draw("phone", pose, buf, light);
+            pose.translate(0, 2.15F / 16, -0.34F / 16);
+            glow(pose, buf, k);
+            pose.popPose();
+        }
+
+        /** Огонёк всегда лицом к смотрящему: от позы остаётся только место. */
+        private static void glow(PoseStack pose, MultiBufferSource buf, float k) {
+            var at = pose.last().pose().getTranslation(new org.joml.Vector3f());
+            pose.pushPose();
+            pose.last().pose().identity().translation(at).rotate(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+            var v = buf.getBuffer(SpotRenderer.shine());
+            for (int q = 0; q < 2; q++) {
+                float r = q == 0 ? 0.10F : 0.34F, a = (q == 0 ? 0.95F : 0.30F) * k;
+                for (int i = 0; i < 8; i++) {
+                    double x = Math.PI * i / 4, y = Math.PI * (i + 1) / 4;
+                    v.addVertex(pose.last(), 0, 0, 0).setColor(1, 0.97F, 0.88F, a);
+                    v.addVertex(pose.last(), 0, 0, 0).setColor(1, 0.97F, 0.88F, a);
+                    v.addVertex(pose.last(), (float) Math.cos(y) * r, (float) Math.sin(y) * r, 0).setColor(1, 0.97F, 0.88F, 0);
+                    v.addVertex(pose.last(), (float) Math.cos(x) * r, (float) Math.sin(x) * r, 0).setColor(1, 0.97F, 0.88F, 0);
+                }
+            }
+            pose.popPose();
+        }
     }
 
     @Override protected void scale(Person e, PoseStack pose, float pt) { pose.scale(0.9375F, 0.9375F, 0.9375F); }

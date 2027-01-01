@@ -23,7 +23,11 @@ public final class Song {
     /** На сколько запись начинается раньше первой ноты. */
     public static final int LEAD_IN = 10;
 
-    public static final int RHYTHM = 0, LEAD = 1, BASS = 2, DRUMS = 3, VOICE = 4, PARTS = 5;
+    public static final int RHYTHM = 0, LEAD = 1, BASS = 2, DRUMS = 3, VOICE = 4, KEYS = 5, PARTS = 6;
+    /** Какие клавиши просятся в песню: рояль, электропиано, орган, синтезатор. */
+    public final int keys;
+    /** 0 — обычная, 1 — медленная и спокойная (в зале зажигают фонарики), 2 — тяжёлая (в зале слэм). */
+    public final int mood;
 
     public final String id;
     public final Key key;
@@ -52,7 +56,10 @@ public final class Song {
         countMs = (int) Math.round(b.step * 16);
         chords = b.chords.stream().mapToInt(i -> i).toArray();
         power = b.power.stream().mapToInt(i -> i).toArray();
+        mood = b.heavy() ? 2 : b.bpm <= 100 && b.rig[1] != Tone.ALT.ordinal() ? 1 : 0;
+        keys = b.keys();
         b.vocals();
+        b.comp(keys);
         List<List<Ev>> p = new ArrayList<>();
         for (List<Ev> l : b.parts) {
             l.sort(Comparator.comparingInt(Ev::ms));
@@ -404,7 +411,7 @@ public final class Song {
 
         /** Где мелодии нет, а песня на подъёме: в тяжёлых — выкрики, в остальных — протяжное «о-о-о». */
         private void vocals() {
-            boolean heavy = rig[2] == Tone.METAL.ordinal() || rig[2] == Tone.POST.ordinal() || rig[2] == Tone.PUNK.ordinal() && key.minor();
+            boolean heavy = heavy();
             int last = 58;
             for (int b = 0; b < bar; b++) {
                 int pow = power.get(b), run = 0;
@@ -441,6 +448,39 @@ public final class Song {
                 Ev e = l.get(i);
                 if (e.len() > 0) l.set(i, new Ev(e.ms(), e.hit(), Math.max(60, Math.min(e.len(), l.get(i + 1).ms() - e.ms() - 15))));
             }
+        }
+
+        private boolean heavy() { return rig[2] == Tone.METAL.ordinal() || rig[2] == Tone.POST.ordinal() || rig[2] == Tone.PUNK.ordinal(); }
+
+        // ------------------------------------------------------------ клавиши: аккорды песни, у каждого звука своя манера
+        private int keys() {
+            if (heavy()) return rig[2] == Tone.PUNK.ordinal() ? Hit.ORGAN : Hit.SYNTH;
+            return bpm < 90 || bpm >= 112 && bpm <= 125 ? Hit.PIANO : swing > 0 || bpm > 140 ? Hit.ORGAN : bpm < 112 ? Hit.RHODES : Hit.SYNTH;
+        }
+
+        /** По силе такта: тихо, в куплете, в припеве. C — бас и аккорд, t — аккорд, b — бас, 1-4 — ноты аккорда по одной. */
+        private static final String[][] COMP = {
+            {"C-------3-2-----", "C-----t-C---t---", "C-t-t-t-C-t-t-t-"}, {"C-----------t---", "C--t--t---t-C---", "C--t--t-C--t--t-"},
+            {"C---------------", "C-------t-----t-", "C---t-t-C---t-t-"}, {"C---------------", "C-------C-------", "b-1-2-3-4-3-2-1-"}};
+
+        private void comp(int sound) {
+            int chord = 0;
+            for (int b = 0; b < bar; b++) for (int i = 0; i < 16; i++) {
+                int c = chords.get(b * 2 + i / 8), pow = power.get(b);
+                if (c >= 0) chord = c;
+                char k = COMP[sound][Math.max(0, Math.min(3, pow) - 1)].charAt(i);
+                // смена аккорда посередине такта слышна, даже если в рисунке там пусто
+                if (i == 8 && k == '-' && chords.get(b * 2) != chords.get(b * 2 + 1)) k = 'C';
+                if (k == '-' || pow == 0) continue;
+                int len = 1, r = Hit.KEYS_LOW + key.chordPitch(chord), q = key.chordQ(chord), v = (i % 4 == 0 ? 12 : 10) + rnd(2);
+                while (i + len < 16 && COMP[sound][Math.max(0, Math.min(3, pow) - 1)].charAt(i + len) == '-' && i + len != 8) len++;
+                if (k == 'C' || k == 't') put(KEYS, b * 16 + i, Hit.of(k == 'C' ? Hit.DOWN : Hit.UP, r, q, 0, v, sound), len * 0.94);
+                else {
+                    int[] t = Key.triad(r % 12, q);
+                    put(KEYS, b * 16 + i, Hit.of(Hit.NOTE, k == 'b' ? r : k == '4' ? t[0] + 12 : t[k - '1'], 0, k == 'b' ? 4 : k - '1', v, sound), k == 'b' ? 14 : 2.4);
+                }
+            }
+            if (power.size() > bar) put(KEYS, bar * 16, Hit.of(Hit.DOWN, Hit.KEYS_LOW + key.chordPitch(chords.getLast()), key.chordQ(chords.getLast()), 0, 14, sound), 12);
         }
 
         /** Ближайшая к near нота аккорда, удобная голосу. */

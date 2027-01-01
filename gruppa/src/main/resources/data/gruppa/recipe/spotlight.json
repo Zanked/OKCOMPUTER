@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "I I",
+  "ILI",
+  " P "
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "L": {
+   "item": "minecraft:redstone_lamp"
+  },
+  "P": {
+   "item": "minecraft:glass_pane"
+  }
+ },
+ "result": {
+  "id": "gruppa:spotlight",
+  "count": 1
+ }
+}

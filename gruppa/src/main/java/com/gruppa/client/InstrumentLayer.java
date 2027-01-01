@@ -29,6 +29,12 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         } else if (s.inst == Hit.VOICE) {
             pose.translate(Poses.MIC.x / 16, Poses.MIC.y / 16, Poses.MIC.z / 16);
             Baked.mic(pose, buf, light, Poses.MIC_UP, Poses.MIC_SCALE);
+        } else if (s.inst == Hit.KEYS) {
+            // клавиатура стоит на полу перед музыкантом; модель игрока смотрит вниз головой, поэтому полоборота
+            pose.translate(0, 24 / 16F, Poses.KEYS_Z / 16);
+            pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
+            pose.translate(0, 0.5F, 0);
+            Minecraft.getInstance().getItemRenderer().renderStatic(e.getMainHandItem(), ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buf, e.level(), e.getId());
         } else {
             m.body.translateAndRotate(pose);
             pose.translate(Poses.GUITAR.x / 16, Poses.GUITAR.y / 16, Poses.GUITAR.z / 16);

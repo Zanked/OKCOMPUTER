@@ -78,6 +78,18 @@ public final class Score {
         return b < 0 || b >= power.length ? 0 : power[b];
     }
 
+    private int mood = -1;
+
+    /** Как у Song.mood: 0 — обычная, 1 — медленная, 2 — тяжёлая (быстрая или с частой бочкой). */
+    public int mood() {
+        if (mood >= 0) return mood;
+        double beat = beats.length < 2 ? 500 : (beats[beats.length - 1] - beats[0]) / (double) (beats.length - 1);
+        int kicks = 0;
+        for (Song.Ev e : drums) if (Hit.drumKind(e.hit()) == Hit.KICK || Hit.drumKind(e.hit()) == Hit.KICK2) kicks++;
+        double busy = kicks / (double) Math.max(1, beats.length);
+        return mood = beat > 640 && busy < 0.9 ? 1 : beat < 405 || busy > 1.05 && beat < 540 ? 2 : 0;
+    }
+
     /** Насколько громко поют сейчас, 0..1. */
     public float voice(double ms) {
         int i = (int) (ms / VOICE_MS);

@@ -5,6 +5,10 @@ final class Beat {
     private double phase, period = 500;
     private long at, lastOnset = -10000;
     float power;
+    /** Где играют. */
+    net.minecraft.world.phys.Vec3 where = net.minecraft.world.phys.Vec3.ZERO;
+
+    double ms() { return period; }
 
     void frame(long now) {
         double dt = Math.min(250, now - at);

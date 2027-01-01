@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/phone.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:item/phone",
+  "particle": "gruppa:item/phone"
+ }
+}

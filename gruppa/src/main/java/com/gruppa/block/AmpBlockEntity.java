@@ -96,6 +96,7 @@ public class AmpBlockEntity extends BlockEntity {
         focus = null;
         if (plug) level.playSound(null, worldPosition, Gruppa.PLUG.get(), SoundSource.BLOCKS, 0.8F, 1);
         if (!playing()) level.setBlock(worldPosition, getBlockState().setValue(AmpBlock.ON, true), 3);
+        if (plug && !pc()) Stage.cheer((ServerLevel) level, Vec3.atCenterOf(worldPosition));
     }
 
     private void stop() {
@@ -126,6 +127,7 @@ public class AmpBlockEntity extends BlockEntity {
             a.song++;
             a.start = t + 10;
             a.sync();
+            Stage.cheer((ServerLevel) l, Vec3.atCenterOf(p));
         } else if (t >= end) {
             a.stop();
             a.sync();

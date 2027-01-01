@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/spot_yoke.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/spotlight",
+  "particle": "gruppa:block/spotlight"
+ }
+}

@@ -62,7 +62,7 @@ class SongsTest {
     @Test
     void songsAreSound() {
         for (Song s : Songs.ALL) for (int p = 0; p < Song.PARTS; p++) {
-            int inst = p < 2 ? Hit.GUITAR : p == Song.BASS ? Hit.BASS : p == Song.VOICE ? Hit.VOICE : Hit.DRUMS, last = 0;
+            int inst = p < 2 ? Hit.GUITAR : p == Song.BASS ? Hit.BASS : p == Song.VOICE ? Hit.VOICE : p == Song.KEYS ? Hit.KEYS : Hit.DRUMS, last = 0;
             assertTrue(!s.parts.get(p).isEmpty(), s.id + " пустая партия " + p);
             for (Song.Ev e : s.parts.get(p)) {
                 assertTrue(Hit.ok(inst, e.hit()), s.id);
@@ -104,6 +104,50 @@ class SongsTest {
                 sung += e.len() == 0 ? 500 : e.len();
             }
             assertTrue(sung > 1500 && sung < s.lengthMs * 0.8, s.id + " поёт " + sung + " из " + s.lengthMs);
+        }
+    }
+
+    /** Клавиши: для каждой ноты и аккорда каждого звука есть запись; орган и синтезатор в песнях не тянутся вечно. */
+    @Test
+    void keysHaveSound() throws Exception {
+        String s = Files.readString(ASSETS.resolve("sounds.json"));
+        for (int t = 0; t < Bank.KEYS.length; t++) {
+            for (int v = 28; v <= 96; v++) key(s, Hit.of(Hit.NOTE, v, 0, 0, 14, t), 1);
+            for (int v = 36; v < 48; v++) for (int q = 0; q < 2; q++) {
+                key(s, Hit.of(Hit.DOWN, v, q, 0, 14, t), 4);
+                key(s, Hit.of(Hit.UP, v, q, 0, 14, t), 3);
+            }
+        }
+        for (Song g : Songs.ALL) {
+            assertTrue(g.parts.get(Song.KEYS).size() > 20, g.id);
+            for (Song.Ev e : g.parts.get(Song.KEYS)) assertTrue(e.len() > 0 && Hit.tone(e.hit()) == g.keys, g.id);
+        }
+        for (Key k : Key.KNOB) for (int w = 0; w < Licks.NAMES.length; w++) for (Licks.Note n : Licks.phrase(w, 0, k, k.chordPitch(0), k.chordQ(0) == 1)) assertTrue(Hit.ok(Hit.KEYS, Hit.keys(n.hit(), 2)), Licks.NAMES[w]);
+    }
+
+    private static void key(String sounds, int hit, int n) {
+        assertTrue(Hit.ok(Hit.KEYS, hit));
+        Bank.Pick[] p = Bank.keys(hit);
+        assertEquals(n, p.length);
+        for (Bank.Pick q : p) assertTrue(sounds.contains("\"" + q.sound() + "\": {") && q.pitch() >= 0.5F && q.pitch() <= 2.001F && q.gain() > 0 && q.gain() <= 1, q.sound());
+    }
+
+    /** Вау не портит звук: громкость прежняя, без перегруза, круг без щелчка на стыке. */
+    @Test
+    void wahIsClean() {
+        int rate = 32000, n = rate * 2;
+        short[] x = new short[n];
+        for (int i = 0; i < n; i++) x[i] = (short) (9000 * (2 * (i * 110.0 / rate % 1) - 1));
+        for (boolean loop : new boolean[]{false, true}) {
+            short[] y = com.gruppa.music.Wah.apply(x, rate, loop);
+            double a = 0, b = 0, step = 0;
+            for (int i = 0; i < n; i++) {
+                a += x[i] * (double) x[i];
+                b += y[i] * (double) y[i];
+                if (i > 0) step = Math.max(step, Math.abs(y[i] - y[i - 1]));
+            }
+            assertTrue(b / a > 0.5 && b / a < 1.6, "громкость " + b / a);
+            if (loop) assertTrue(Math.abs(y[0] - y[n - 1]) <= step * 1.05, "щелчок на стыке");
         }
     }
 

@@ -274,3 +274,131 @@ craft("guitar_rack", ["I", "I", "S"], I="iron_nugget", S="stick")
 craft("microphone", [" G", "I "], G="gold_nugget", I="iron_ingot")
 craft("concert_ticket", ["PD"], 2, P="paper", D="yellow_dye")
 craft("musician_pass", ["PDN"], P="paper", D="black_dye", N="note_block")
+
+# ================================================================ версия 1.5: клавиши, педали, сцена, портастудия
+from stage_models import *
+
+
+def ok(m, n):
+    assert not m.check(), n
+    return m
+
+
+def merged(a, *parts):
+    """Склеить детали в одну модель для предмета: (деталь, сдвиг, наклон)."""
+    m = Mesh(a)
+    for p, at, kw in parts:
+        with m.at(*at, **kw):
+            for n, fs in p.parts:
+                m.solid(n)
+                for pts, uv in fs:
+                    m.quad(pts, uv)
+    return m
+
+
+HELD = {"thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .375), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .375), "firstperson_righthand": T((0, 35, 0), (0, 0, 0), .4), "firstperson_lefthand": T((0, 35, 0), (0, 0, 0), .4)}
+Y4 = (("south", 0), ("west", 90), ("north", 180), ("east", 270))
+
+for c in ("cherry", "mint"):
+    a = Atlas(128)
+    m = ok(synth(a, c), c)
+    obj("synth_" + c, [(m, 128)], 1, (.5, 0, .5))
+    tex("item/synth_" + c, a)
+    model("item", "synth_" + c, "item/synth_" + c, {"gui": T((28, 205, 0), (0, -1.0, 0), .56), "ground": T((0, 0, 0), (0, 2, 0), .35), "fixed": T((0, 180, 0), (0, -2, 0), .55), "head": T((0, 0, 0), (0, 14, 0), .6),
+          "thirdperson_righthand": T((75, 45, 0), (0, 2.5, 0), .28), "thirdperson_lefthand": T((75, 45, 0), (0, 2.5, 0), .28), "firstperson_righthand": T((0, 200, 0), (0, 1, 0), .3), "firstperson_lefthand": T((0, 200, 0), (0, 1, 0), .3)})
+
+for k in ("echo", "wah", "octave"):
+    for on in (False, True):
+        a = Atlas(128)
+        m = ok(pedal(a, k, on), k)
+        n = f"pedal_{k}" + ("_on" if on else "")
+        obj(n, [(m, 128)], 1, (.5, 0, .5))
+        tex("block/" + n, a)
+        model("block", n, "block/" + n, {"gui": T((38, 215, 0), (0, 2.6, 0), 1.25), "ground": T((0, 0, 0), (0, 3, 0), .6), "fixed": T((-90, 0, 0), (0, 0, -6), 1.2), **HELD}, render_type="minecraft:solid")
+    js(A + f"blockstates/pedal_{k}.json", {"variants": {f"facing={f},on={str(o).lower()}": {"model": f"gruppa:block/pedal_{k}" + ("_on" if o else ""), "y": y} for f, y in Y4 for o in (False, True)}})
+    js(A + f"models/item/pedal_{k}.json", {"parent": f"gruppa:block/pedal_{k}_on"})
+
+a = Atlas(128)
+base, yoke, head, lens = (ok(f, "spot") for f in (spot_base(a), spot_yoke(a), spot_head(a), spot_lens(a, True)))
+full = merged(a, (base, (0, 0, 0), {}), (yoke, (0, 0, 0), {}), (head, (0, 8, 0), {"rx": 18}), (lens, (0, 8, 0), {"rx": 18}))
+tex("block/spotlight", a)
+obj("spotlight_base", [(base, 128)], 1, (.5, 0, .5))
+obj("spotlight_item", [(full, 128)], 1, (.5, 0, .5))
+obj("spot_yoke", [(yoke, 128)], 1, (0, -.5, 0))
+obj("spot_head", [(head, 128)])
+obj("spot_lens", [(lens, 128)])
+for n in ("spot_yoke", "spot_head", "spot_lens"):
+    model("item", n, "block/spotlight")
+model("block", "spotlight", "block/spotlight", o="spotlight_base", render_type="minecraft:solid")
+model("item", "spotlight", "block/spotlight", {"gui": T((20, 215, 0), (0, -.5, 0), .95), "ground": T((0, 0, 0), (0, 3, 0), .45), "fixed": T((0, 180, 0), (0, 0, 0), .8), **HELD}, o="spotlight_item")
+js(A + "blockstates/spotlight.json", {"variants": {"hanging=false": {"model": "gruppa:block/spotlight"}, "hanging=true": {"model": "gruppa:block/spotlight", "x": 180}}})
+
+for n, f, s in (("fog_machine", fogger, 1.0), ("spark_fountain", sparker, 1.15)):
+    a = Atlas(128)
+    obj(n, [(ok(f(a), n), 128)], 1, (.5, 0, .5))
+    tex("block/" + n, a)
+    model("block", n, "block/" + n, {"gui": T((28, 215, 0), (0, 2, 0), s), "ground": T((0, 0, 0), (0, 3, 0), .45), "fixed": T((0, 180, 0), (0, 2, 0), .9), **HELD}, render_type="minecraft:solid")
+    js(A + f"blockstates/{n}.json", {"variants": {f"facing={f_}": {"model": "gruppa:block/" + n, "y": y} for f_, y in Y4}})
+    js(A + f"models/item/{n}.json", {"parent": "gruppa:block/" + n})
+
+a = Atlas(64)
+obj("truss", [(ok(truss(a), "truss"), 64)], 1, (.5, 0, .5))
+tex("block/truss", a)
+model("block", "truss", "block/truss", {"gui": T((25, 35, 0), (0, 0, 0), .68), "ground": T((0, 0, 0), (0, 3, 0), .3), "fixed": T((0, 0, 0), (0, 0, 0), .6), **HELD}, render_type="minecraft:solid")
+js(A + "blockstates/truss.json", {"variants": {"axis=y": {"model": "gruppa:block/truss"}, "axis=z": {"model": "gruppa:block/truss", "x": 90}, "axis=x": {"model": "gruppa:block/truss", "x": 90, "y": 90}}})
+js(A + "models/item/truss.json", {"parent": "gruppa:block/truss"})
+
+a = Atlas(128)
+obj("studio", [(ok(studio(a), "studio"), 128)], 1, (.5, 0, .5))
+tex("block/studio", a)
+model("block", "studio", "block/studio", {"gui": T((38, 205, 0), (0, 2.4, 0), .86), "ground": T((0, 0, 0), (0, 3, 0), .4), "fixed": T((-90, 0, 0), (0, 0, -5), .9), **HELD}, render_type="minecraft:solid")
+js(A + "blockstates/studio.json", {"variants": {f"facing={f}": {"model": "gruppa:block/studio", "y": y} for f, y in Y4}})
+js(A + "models/item/studio.json", {"parent": "gruppa:block/studio"})
+
+a = Atlas(32)
+obj("phone", [(ok(phone(a), "phone"), 32)])
+tex("item/phone", a)
+model("item", "phone", "item/phone")
+
+
+# ---------------------------------------------------------------- частицы: мягкий дым и искра
+def puff(seed):
+    """Клуб дыма: крупные пиксели, без острых краёв."""
+    r = np.random.default_rng(seed)
+    y, x = np.mgrid[0:32, 0:32] + .5
+    d = np.zeros((32, 32))
+    for _ in range(9):
+        q, s = r.uniform(0, 6.28), r.uniform(0, 6.5)
+        d = np.maximum(d, 1 - np.hypot(x - 16 - np.cos(q) * s, y - 16 - np.sin(q) * s) / r.uniform(6, 9.2))
+    d = np.clip(d, 0, 1) ** .8
+    im = np.zeros((32, 32, 4))
+    im[..., :3] = (225 + 30 * np.clip(d, 0, 1))[..., None]
+    im[..., 3] = np.round(d * 7) / 7 * 235                         # ступеньками: так дым остаётся пиксельным
+    return im
+
+
+os.makedirs(A + "textures/particle", exist_ok=True)
+for i in range(4):
+    Image.fromarray(puff(20 + i).clip(0, 255).astype(np.uint8), "RGBA").save(A + f"textures/particle/haze_{i}.png", optimize=True)
+s = np.zeros((8, 8, 4))
+s[3:5, 1:7] = s[1:7, 3:5] = [255, 255, 255, 120]
+s[2:6, 2:6] = [255, 255, 255, 210]
+s[3:5, 3:5] = 255
+Image.fromarray(s.astype(np.uint8), "RGBA").save(A + "textures/particle/spark.png", optimize=True)
+js(A + "particles/haze.json", {"textures": [f"gruppa:haze_{i}" for i in range(4)]})
+js(A + "particles/spark.json", {"textures": ["gruppa:spark"]})
+
+GEAR = ("pedal_echo", "pedal_wah", "pedal_octave", "spotlight", "fog_machine", "spark_fountain", "truss")
+for n in GEAR:                                                      # у портастудии добыча в коде: она уносит записи с собой
+    js(D + f"loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:" + n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
+js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio"]})
+js(RES + "/data/minecraft/tags/block/mineable/pickaxe.json", {"values": ["gruppa:" + n for n in GEAR]})
+for c, dye in (("cherry", "red_dye"), ("mint", "lime_dye")):
+    craft("synth_" + c, ["DND", "QQQ", "S S"], D=dye, N="note_block", Q="quartz", S="stick")
+for k, dye in (("echo", "light_blue_dye"), ("wah", "red_dye"), ("octave", "orange_dye")):
+    craft("pedal_" + k, ["DR", "II"], D=dye, R="redstone", I="iron_ingot")
+craft("spotlight", ["I I", "ILI", " P "], I="iron_ingot", L="redstone_lamp", P="glass_pane")
+craft("fog_machine", ["III", "ICI", "IRI"], I="iron_ingot", C="campfire", R="redstone")
+craft("spark_fountain", [" F ", "IRI"], I="iron_ingot", F="firework_rocket", R="redstone")
+craft("truss", ["BB", "BB"], 4, B="iron_bars")
+craft("studio", ["SNS", "RPR"], S="string", N="note_block", R="redstone", P=W)

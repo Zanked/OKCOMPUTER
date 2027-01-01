@@ -38,7 +38,9 @@ import net.minecraft.world.phys.Vec3;
 
 /** Музыкант или зритель. Музыкант играет то, что ему дали в руки; зритель идёт на звук. */
 public class Person extends PathfinderMob {
-    public static final int ROCKERS = 8, FANS = 12, IDLE = 0, WATCH = 1, APPLAUD = 2;
+    /** Ставит клиент: сейчас тяжёлый припев, зал слэмится. */
+    public static boolean rocking;
+    public static final int ROCKERS = 8, FANS = 12, IDLE = 0, WATCH = 1, APPLAUD = 2, ENCORE = 3;
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Person.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ARTIST = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BYTE);
@@ -48,7 +50,9 @@ public class Person extends PathfinderMob {
     private float homeYaw;
     private int stoodUp;
     /** Только у клиента: насколько он уже втянулся в танец и захлопал (0..1), плавно. */
-    public float dance, danceO, clap, clapO;
+    public float dance, danceO, clap, clapO, chant, chantO;
+    /** Только у клиента: насколько разошёлся в слэме — чтобы вход и выход были плавными. */
+    public float wild;
 
     public Person(EntityType<? extends Person> t, Level l) {
         super(t, l);
@@ -225,7 +229,10 @@ public class Person extends PathfinderMob {
     private final class Watch extends Goal {
         private Stage.Focus f;
         private Vec3 spot;
-        private int wait, clapping, stuck;
+        private int wait, clapping, stuck, seen, chanting;
+
+        /** Сколько людей стояло рядом, когда музыка кончилась. */
+        private int crowd;
 
         Watch() { setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK)); }
 
@@ -236,13 +243,13 @@ public class Person extends PathfinderMob {
             return f != null;
         }
 
-        @Override public boolean canContinueToUse() { return !artist() && (f != null || clapping > 0); }
+        @Override public boolean canContinueToUse() { return !artist() && (f != null || clapping > 0 || chanting > 0); }
         @Override public boolean requiresUpdateEveryTick() { return true; }
 
         @Override
         public void start() {
             wait = random.nextInt(15);
-            stuck = clapping = 0;
+            stuck = clapping = seen = chanting = 0;
             spot = null;
         }
 
@@ -257,7 +264,17 @@ public class Person extends PathfinderMob {
 
         @Override
         public void tick() {
-            if (clapping > 0 && --clapping == 0 && f == null) return;
+            if (f != null) seen++;
+            if (clapping > 0 && --clapping == 0 && f == null) {
+                if (seen >= 500 && crowd >= 3) {                           // концерт был настоящий — «ещё!»
+                    chanting = 84 + random.nextInt(12);
+                    mood(ENCORE);
+                    Stage.chant((ServerLevel) level(), position(), crowd);
+                }
+                seen = 0;
+                return;
+            }
+            if (chanting > 0 && --chanting == 0 && f == null) return;
             if (--wait <= 0 && clapping == 0) {
                 wait = 10 + random.nextInt(6);
                 Stage.Focus now = Stage.focus((ServerLevel) level(), position(), 34);
@@ -265,13 +282,15 @@ public class Person extends PathfinderMob {
                     if (f != null) {
                         f.leave(getUUID());
                         if (now == null) {                                 // доиграли
-                            Stage.applaud((ServerLevel) level(), position(), f.size() + 1);
+                            crowd = f.size() + 1;
+                            Stage.applaud((ServerLevel) level(), position(), crowd);
                             clapping = 90 + random.nextInt(40);
                             mood(APPLAUD);
                             lookAt(f.center);
                         }
                     }
                     f = now;
+                    chanting = 0;
                     spot = null;
                     stuck = 0;
                 }
@@ -336,7 +355,13 @@ public class Person extends PathfinderMob {
         clapO = clap;
         dance += ((mood() == WATCH ? 1 : 0) - dance) * 0.12F;
         clap += ((mood() == APPLAUD ? 1 : 0) - clap) * 0.2F;
+        wild += ((rocking ? 1 : 0) - wild) * 0.08F;
+        chantO = chant;
+        chant += ((mood() == ENCORE ? 1 : 0) - chant) * 0.25F;
     }
+
+    /** Зритель на концерте может ехать по рукам далеко от своего места: рисовать его надо и тогда. */
+    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return dance > 0.01F && !artist() ? getBoundingBox().inflate(6, 2.5, 6) : super.getBoundingBoxForCulling(); }
 
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean canBeLeashed() { return false; }

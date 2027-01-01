@@ -31,13 +31,18 @@ public final class ClientSetup {
             e.registerEntityRenderer(Gruppa.DRUM_KIT.get(), DrumKitRenderer::new);
             e.registerEntityRenderer(Gruppa.DRUM_KIT_BIG.get(), DrumKitRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.RACK_BE.get(), RackRenderer::new);
+            e.registerBlockEntityRenderer(Gruppa.GEAR_BE.get(), SpotRenderer::new);
+            e.registerBlockEntityRenderer(Gruppa.STUDIO_BE.get(), StudioRenderer::new);
         });
         bus.addListener((EntityRenderersEvent.AddLayers e) -> {
             for (PlayerSkin.Model m : e.getSkins()) if (e.getSkin(m) instanceof PlayerRenderer r) r.addLayer(new InstrumentLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(r));
         });
         bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
 
+        bus.addListener(Puffs::register);
+
         InstrumentItem.pickUp = Jam::pickUp;
+        com.gruppa.block.GearBlockEntity.CLIENT_TICK = Lights::tick;
         Net.onStance = s -> {
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null && s.who() == mc.player.getId()) {
@@ -48,13 +53,17 @@ public final class ClientSetup {
 
         var game = NeoForge.EVENT_BUS;
         game.addListener((RenderFrameEvent.Pre e) -> {
+            float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
             Jam.frame();
             Band.frame();
-            Show.frame(e.getPartialTick().getGameTimeDeltaPartialTick(false));
+            Show.frame(pt);
+            Tape.frame(pt);
+            Crowd.frame();
         });
         game.addListener((ClientTickEvent.Post e) -> {
             Band.tick();
             Jam.tick();
+            Crowd.tick();
         });
         game.addListener(Jam::mouse);
         game.addListener(Jam::wheel);
@@ -67,8 +76,16 @@ public final class ClientSetup {
             Jam.clear();
             Show.clear();
             Band.clear();
+            Tape.clear();
+            Lights.clear();
+            Crowd.clear();
+            Puffs.clear();
             AmpBlockEntity.CLIENT.clear();
+            com.gruppa.block.StudioBlockEntity.CLIENT.clear();
         });
-        game.addListener((ClientPlayerNetworkEvent.Clone e) -> Jam.clear());
+        game.addListener((ClientPlayerNetworkEvent.Clone e) -> {
+            Jam.clear();
+            Puffs.clear();
+        });
     }
 }

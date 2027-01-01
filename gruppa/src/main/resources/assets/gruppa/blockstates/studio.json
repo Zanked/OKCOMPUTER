@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "gruppa:block/studio",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "gruppa:block/studio",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "gruppa:block/studio",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "gruppa:block/studio",
+   "y": 270
+  }
+ }
+}

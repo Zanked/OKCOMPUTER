@@ -63,6 +63,26 @@ public final class Net {
         @Override public Type<Sound> type() { return TYPE; }
     }
 
+    /** Партия для портастудии: инструмент, темп, сколько тактов, сколько мс круга уже прошло, подряд «когда — что». */
+    public record Tape(BlockPos at, int inst, int tempo, int bars, int phase, java.util.List<Integer> data) implements CustomPacketPayload {
+        public static final Type<Tape> TYPE = kind("tape");
+        static final StreamCodec<ByteBuf, Tape> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Tape::at, ByteBufCodecs.VAR_INT, Tape::inst, ByteBufCodecs.VAR_INT, Tape::tempo, ByteBufCodecs.VAR_INT, Tape::bars, ByteBufCodecs.VAR_INT, Tape::phase,
+            ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list(com.gruppa.block.StudioBlockEntity.MAX_HITS * 2)), Tape::data, Tape::new);
+        @Override public Type<Tape> type() { return TYPE; }
+    }
+
+    /** Пустить плёнку, не отходя от инструмента: новую партию пишут поверх. */
+    public record Roll(BlockPos at) implements CustomPacketPayload {
+        public static final Type<Roll> TYPE = kind("roll");
+        static final StreamCodec<ByteBuf, Roll> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Roll::at, Roll::new);
+        @Override public Type<Roll> type() { return TYPE; }
+    }
+
+    private static com.gruppa.block.StudioBlockEntity studio(ServerPlayer p, BlockPos at) {
+        double far = com.gruppa.block.StudioBlockEntity.RANGE + 4;
+        return !p.isSpectator() && p.position().distanceToSqr(at.getCenter()) < far * far && p.level().isLoaded(at) && p.level().getBlockEntity(at) instanceof com.gruppa.block.StudioBlockEntity t ? t : null;
+    }
+
     private static void sound(ServerPlayer p, Sound m) {
         if (Math.abs(m.dir()) != 1 || !Stage.strings(p)) return;
         AmpBlockEntity a = Stage.amp(p.serverLevel(), p.position(), AmpBlockEntity.RANGE, false);
@@ -81,12 +101,14 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("5");
+        PayloadRegistrar r = e.registrar("6");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
         r.playToServer(Sound.TYPE, Sound.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) sound(p, m); });
         r.playToServer(KitSound.TYPE, KitSound.CODEC, (m, c) -> { if (c.player().getVehicle() instanceof com.gruppa.entity.DrumKit k) k.nextSound(); });
+        r.playToServer(Tape.TYPE, Tape.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p && studio(p, m.at()) instanceof com.gruppa.block.StudioBlockEntity t) t.store(m, p); });
+        r.playToServer(Roll.TYPE, Roll.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p && studio(p, m.at()) instanceof com.gruppa.block.StudioBlockEntity t) t.roll(true); });
         r.playToClient(StanceOf.TYPE, StanceOf.CODEC, (m, c) -> onStance.accept(m));
         r.playToClient(StrikeOf.TYPE, StrikeOf.CODEC, (m, c) -> onStrike.accept(m));
     }

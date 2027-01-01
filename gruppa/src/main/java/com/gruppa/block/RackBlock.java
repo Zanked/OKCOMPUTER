@@ -53,7 +53,8 @@ public class RackBlock extends BaseEntityBlock {
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack s, BlockState st, Level l, BlockPos p, Player who, InteractionHand hand, BlockHitResult hit) {
-        if (InstrumentItem.kind(s) < 0 || !(l.getBlockEntity(p) instanceof RackBlockEntity r)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        // на подставку ложатся гитары; микрофон и клавиши на ней не стоят
+        if (InstrumentItem.kind(s) != com.gruppa.music.Hit.GUITAR && InstrumentItem.kind(s) != com.gruppa.music.Hit.BASS || !(l.getBlockEntity(p) instanceof RackBlockEntity r)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         if (!l.isClientSide) {
             ItemStack old = r.get();
             r.set(s.copyWithCount(1));

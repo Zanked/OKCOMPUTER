@@ -47,6 +47,7 @@ final class FirstPerson {
         PoseStack pose = e.getPoseStack();
         pose.pushPose();
         if (s.inst == Hit.VOICE) mic(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
+        else if (s.inst == Hit.KEYS) keys(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         else if (s.inst == Hit.DRUMS) sticks(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         else guitar(p, s, pose, e.getMultiBufferSource(), e.getPackedLight());
         pose.popPose();
@@ -73,6 +74,80 @@ final class FirstPerson {
         pose.popPose();
         arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
         arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+    }
+
+    /** Глаза над клавиатурой: пиксели её модели и наклон взгляда. */
+    private static final float EYE_Y = 27.5F, EYE_Z = 13, LOOK = 22.1F;
+
+    /** Клавиатура перед игроком, обе руки на клавишах, аккорды подписаны над ними, нажатые клавиши светятся. */
+    private static void keys(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
+        long now = Util.getMillis();
+        pose.translate(0, Mth.sin(now / 900F) * 0.003F, 0);
+        pose.mulPose(Axis.XP.rotationDegrees(LOOK));
+        pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
+        pose.translate(0, -EYE_Y, -EYE_Z);                                 // дальше — пиксели модели клавиатуры
+        pose.pushPose();
+        pose.scale(16, 16, 16);
+        pose.translate(0, 0.5F, 0);
+        Minecraft.getInstance().getItemRenderer().renderStatic(p.getMainHandItem(), ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, pose, buf, p.level(), p.getId());
+        pose.popPose();
+        for (Map.Entry<Integer, Long> e : s.pressed.entrySet()) if (now - e.getValue() < 260) key(pose, buf, e.getKey(), 0.34F, AMBER);
+        for (int h : Jam.held.values()) key(pose, buf, PlayState.shown(Hit.value(h)), 0.34F, AMBER);
+        Key k = Jam.key();
+        int hint = Jam.hint();
+        if (Jam.mode == Jam.CHORDS || Jam.mode == Jam.LICKS) {
+            float pulse = 0.5F + 0.5F * Mth.sin(now / 110F);
+            for (int i = 0; i < 8; i++) {
+                float x = -9.4F + i * 2.69F;
+                if (Jam.mode == Jam.LICKS) {
+                    String n = Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString();
+                    flat(pose, buf, String.valueOf(i + 1), x, 19.4F + i % 2 * 1.5F, 0.10F, i == Jam.lick ? AMBER : 0xFFBFAF98);
+                    flat(pose, buf, n, x, 18.3F + i % 2 * 1.5F, i == Jam.lick ? 0.068F : 0.058F, i == Jam.lick ? AMBER : CREAM);
+                    continue;
+                }
+                boolean is = i == Jam.chord, next = i == hint;
+                float up = next ? 0.3F + pulse * 0.3F : 0;
+                flat(pose, buf, String.valueOf(i + 1), x, 19.9F + up, 0.095F, next ? GREEN : is ? AMBER : 0xFFBFAF98);
+                flat(pose, buf, k.chordName(i), x, 18.3F + up, next ? 0.16F : 0.135F, next ? GREEN : is ? AMBER : CREAM);
+            }
+        } else if (Jam.mode == Jam.SOLO) for (int n = 48; n <= 84; n++) {    // ноты гаммы точками; тоника янтарная, ноты аккорда зелёные
+            if (!k.fits(Jam.scale, n)) continue;
+            int up = hint < 0 ? -1 : Math.floorMod(n - k.chordPitch(hint), 12);
+            boolean chord = up == 0 || up == 7 || up >= 0 && up == (k.chordQ(hint) == 1 ? 3 : 4);
+            key(pose, buf, n, 0.16F, chord ? 0xFF3E9A30 : k.tonic(n) ? 0xFFD8861E : 0xFF9A8C7A);
+        }
+        for (int h = 0; h < 2; h++) {
+            float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F), x = -s.keyX[h];
+            pose.pushPose();
+            pose.scale(16, 16, 16);
+            arm(p, h == 1, new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F).div(16), new Vector3f(h == 0 ? 0.30F : -0.30F, -0.15F, 0.95F), new Vector3f(0, 1, 0), pose, buf, light);
+            pose.popPose();
+        }
+    }
+
+    /** Огонёк на клавише. */
+    private static void key(PoseStack pose, MultiBufferSource buf, int note, float size, int color) {
+        boolean black = PlayState.black(note);
+        pose.pushPose();
+        pose.translate(-PlayState.keyAt(note), black ? 15.55F : 15.02F, black ? 1.5F : 3.1F);
+        pose.mulPose(Axis.XP.rotationDegrees(-90));
+        mark(pose, buf, "\u25CF", size * 0.5F, color);
+        pose.popPose();
+    }
+
+    /** Подпись над клавиатурой, лицом к игроку. */
+    private static void flat(PoseStack pose, MultiBufferSource buf, String s, float x, float y, float size, int color) {
+        pose.pushPose();
+        pose.translate(x, y, -3.0F);
+        pose.mulPose(Axis.XP.rotationDegrees(-LOOK));
+        mark(pose, buf, s, size, color);
+        pose.popPose();
+    }
+
+    private static void mark(PoseStack pose, MultiBufferSource buf, String s, float size, int color) {
+        Font f = Minecraft.getInstance().font;
+        pose.scale(size, -size, size);
+        f.drawInBatch8xOutline(Component.literal(s).getVisualOrderText(), -f.width(s) / 2F + 0.5F, -4, color, DARK, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
     }
 
     /** Микрофон: внизу справа, а пока поёшь — у самого рта. */

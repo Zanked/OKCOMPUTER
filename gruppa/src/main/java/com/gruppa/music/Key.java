@@ -27,6 +27,14 @@ public record Key(int root, boolean minor, java.util.List<Integer> set) {
     public static int guitarRoot(int pitch) { return 40 + Math.floorMod(pitch - 4, 12); }
     public static int bassRoot(int pitch) { return 28 + Math.floorMod(pitch - 4, 12); }
 
+    /** Трезвучие под правой рукой клавишника: снизу вверх, вокруг середины клавиатуры. */
+    public static int[] triad(int pitch, int q) {
+        int[] t = {pitch, pitch + (q == 1 ? 3 : 4), pitch + 7};
+        for (int i = 0; i < 3; i++) t[i] = 57 + Math.floorMod(t[i] - 57, 12);
+        java.util.Arrays.sort(t);
+        return t;
+    }
+
     /** Ступень пентатоники (0-7) с октавой: соло без фальшивых нот. */
     public int solo(int i, int octave) {
         int[] p = minor ? PENTA_MIN : PENTA_MAJ;
@@ -50,6 +58,13 @@ public record Key(int root, boolean minor, java.util.List<Integer> set) {
     public int step(int s, int step, int open) {
         int[] a = scale(s);
         return open + Math.floorMod(root - 4, 12) + a[Math.floorMod(step, a.length)] + 12 * Math.floorDiv(step, a.length);
+    }
+
+    /** Есть ли такая нота в гамме. */
+    public boolean fits(int s, int note) {
+        int up = Math.floorMod(note - root, 12);
+        for (int i : scale(s)) if (i == up) return true;
+        return false;
     }
 
     /** На сколько ступеней следующая струна выше предыдущей: рука остаётся на месте. */

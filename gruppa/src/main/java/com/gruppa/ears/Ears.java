@@ -269,7 +269,7 @@ public final class Ears {
         return sure / (double) Math.max(1, voice.length) * (all >= voice.length * 0.06 ? 1 : 0);
     }
 
-    static double SINGS = 0.075, ASKED = 0.075;
+    static double SINGS = 0.10, ASKED = 0.13;
     /** Окна, которые быстрый слух даёт проверить новой сети: сколько и какой длины, мс. */
     private static final int WINDOWS = 4, WINDOW = 7000;
 

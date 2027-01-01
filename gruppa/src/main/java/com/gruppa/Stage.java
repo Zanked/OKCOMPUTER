@@ -127,7 +127,7 @@ public final class Stage {
         if (p == null && !on) return;
         if (p == null) PLAYERS.put(sp.getUUID(), p = new Player());
         p.pedal = on ? at : sp.onGround() ? null : p.pedal;                 // подпрыгнул на педали — это ещё не второй раз
-        if (on) ((PedalBlock) s.getBlock()).toggle(s, sp.level(), at, sp);
+        if (on && sp.tickCount > 20) ((PedalBlock) s.getBlock()).toggle(s, sp.level(), at, sp);
     }
 
     // ---------------------------------------------------------------- игроки

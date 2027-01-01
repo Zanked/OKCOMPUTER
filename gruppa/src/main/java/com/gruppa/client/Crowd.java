@@ -83,7 +83,7 @@ final class Crowd {
         flown = 0;
     }
 
-    static boolean diving(Person p) { return p.getId() == diver; }
+    static boolean diving(Person p) { return p.far = p.getId() == diver; }
 
     /** Кто сейчас летит над головами: остальные тянут к нему руки. */
     static boolean carrying() { return diver >= 0 && flown > RUN && flown < CARRY + 1; }

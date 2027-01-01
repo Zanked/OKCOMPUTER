@@ -132,6 +132,17 @@ public final class Band {
         if (inst == Hit.KEYS && k != Hit.CUT) s.keys = Hit.tone(hit);
         s.strike(k, hit, now);
         if (!sound) return;
+        if (inst == Hit.KEYS && k == Hit.DOWN) {                           // бас и аккорд — две руки: следующий аккорд баса не глушит
+            s.silence();
+            voice(s, from, Hit.of(Hit.NOTE, Hit.value(hit), 0, 4, Math.max(0, Hit.vel(hit) - 4), Hit.tone(hit)), len, now);
+            voice(s, from, Hit.of(Hit.UP, Hit.value(hit), Hit.q(hit), 0, Hit.vel(hit), Hit.tone(hit)), len, now);
+        } else voice(s, from, hit, len, now);
+    }
+
+    /** Звук касания струны, клавиши или голоса. */
+    private static void voice(PlayState s, Vec3 from, int hit, int len, long now) {
+        int inst = s.inst, k = Hit.kind(hit);
+        Minecraft mc = Minecraft.getInstance();
         if (k == Hit.CUT) {
             boolean ring = Hit.vel(hit) >= 8;
             for (int v = 0; v < s.voice.length; v++) if (Hit.voice(hit) == 7 || v == Hit.voice(hit)) {
@@ -146,7 +157,8 @@ public final class Band {
         Bank.Pick p = Bank.pick(inst, hit, tone, s.pickTake++);
         if (p == null) return;
         Vec3 at = a == null ? from.add(0, 1, 0) : Vec3.atCenterOf(a.getBlockPos());
-        if (k <= Hit.CHUG) s.silence();
+        if (k <= Hit.CHUG && (inst != Hit.KEYS || k == Hit.CHUG)) s.silence();
+        else if (k <= Hit.CHUG) s.cut(7);
         else if (inst == Hit.KEYS) s.cut(Hit.voice(hit));                   // на клавишах ноты не мешают друг другу
         else {
             s.cut(Hit.voice(hit));

@@ -114,7 +114,7 @@ final class FirstPerson {
             if (!k.fits(Jam.scale, n)) continue;
             int up = hint < 0 ? -1 : Math.floorMod(n - k.chordPitch(hint), 12);
             boolean chord = up == 0 || up == 7 || up >= 0 && up == (k.chordQ(hint) == 1 ? 3 : 4);
-            key(pose, buf, n, 0.16F, chord ? 0xFF3E9A30 : k.tonic(n) ? 0xFFD8861E : 0xFF9A8C7A);
+            key(pose, buf, n, chord ? 0.27F : 0.22F, chord ? 0xFF6FD45C : k.tonic(n) ? AMBER : 0xFFE0D2BA);
         }
         for (int h = 0; h < 2; h++) {
             float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F), x = -s.keyX[h];

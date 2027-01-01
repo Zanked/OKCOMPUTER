@@ -474,7 +474,12 @@ public final class Song {
                 if (k == '-' || pow == 0) continue;
                 int len = 1, r = Hit.KEYS_LOW + key.chordPitch(chord), q = key.chordQ(chord), v = (i % 4 == 0 ? 12 : 10) + rnd(2);
                 while (i + len < 16 && COMP[sound][Math.max(0, Math.min(3, pow) - 1)].charAt(i + len) == '-' && i + len != 8) len++;
-                if (k == 'C' || k == 't') put(KEYS, b * 16 + i, Hit.of(k == 'C' ? Hit.DOWN : Hit.UP, r, q, 0, v, sound), len * 0.94);
+                if (k == 'C') {                                            // левая рука держит бас до следующего баса
+                    int hold = 1;
+                    while (i + hold < 16 && i + hold != 8 && COMP[sound][Math.max(0, Math.min(3, pow) - 1)].charAt(i + hold) != 'C') hold++;
+                    put(KEYS, b * 16 + i, Hit.of(Hit.NOTE, r, 0, 4, v - 4, sound), hold * 0.95);
+                }
+                if (k == 'C' || k == 't') put(KEYS, b * 16 + i, Hit.of(Hit.UP, r, q, 0, v, sound), len * 0.94);
                 else {
                     int[] t = Key.triad(r % 12, q);
                     put(KEYS, b * 16 + i, Hit.of(Hit.NOTE, k == 'b' ? r : k == '4' ? t[0] + 12 : t[k - '1'], 0, k == 'b' ? 4 : k - '1', v, sound), k == 'b' ? 14 : 2.4);

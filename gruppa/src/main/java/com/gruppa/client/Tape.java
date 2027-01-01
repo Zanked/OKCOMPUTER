@@ -245,7 +245,10 @@ public final class Tape {
         else if (state != FREE) {
             stop();
             tell(p, "msg.gruppa.tape_off");
-        } else if (Show.busy(b.getBlockPos().getCenter())) tell(p, "msg.gruppa.tape_song");
+        } else if (Show.busy(b.getBlockPos().getCenter())) {
+            if (Jam.drums()) return false;                                 // под песню барабанщик пишет свой круг, как и раньше
+            tell(p, "msg.gruppa.tape_song");
+        }
         else {
             target = b;
             inst = Jam.inst();

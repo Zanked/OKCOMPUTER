@@ -53,6 +53,8 @@ public class Person extends PathfinderMob {
     public float dance, danceO, clap, clapO, chant, chantO;
     /** Только у клиента: насколько разошёлся в слэме — чтобы вход и выход были плавными. */
     public float wild;
+    /** Только у клиента: едет по рукам, далеко от своего места. */
+    public boolean far;
 
     public Person(EntityType<? extends Person> t, Level l) {
         super(t, l);
@@ -361,7 +363,7 @@ public class Person extends PathfinderMob {
     }
 
     /** Зритель на концерте может ехать по рукам далеко от своего места: рисовать его надо и тогда. */
-    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return dance > 0.01F && !artist() ? getBoundingBox().inflate(6, 2.5, 6) : super.getBoundingBoxForCulling(); }
+    @Override public net.minecraft.world.phys.AABB getBoundingBoxForCulling() { return far ? getBoundingBox().inflate(7, 2.5, 7) : wild > 0.01F && dance > 0.01F && !artist() ? getBoundingBox().inflate(1.8, 0.3, 1.8) : super.getBoundingBoxForCulling(); }
 
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean canBeLeashed() { return false; }

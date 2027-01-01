@@ -239,6 +239,13 @@ public final class Stage {
     /** «Ещё! Ещё!» — хором, в ладоши. */
     public static void chant(ServerLevel l, Vec3 at, int people) { crowd(CHANTS, 80, Gruppa.ENCORE.get(), l, at, people); }
 
+    /** Кричат ли рядом «ещё» прямо сейчас: один начал — остальные подхватывают. */
+    public static boolean chanting(ServerLevel l, Vec3 at) {
+        BlockPos p = BlockPos.containing(at);
+        for (Map.Entry<BlockPos, Long> e : CHANTS.entrySet()) if (l.getGameTime() - e.getValue() >= 0 && l.getGameTime() - e.getValue() < 50 && e.getKey().closerThan(p, 24)) return true;
+        return false;
+    }
+
     /** Группа начинает новую песню — зал радуется, если он есть. */
     public static void cheer(ServerLevel l, Vec3 at) {
         java.util.List<Person> who = l.getEntitiesOfClass(Person.class, new net.minecraft.world.phys.AABB(at, at).inflate(16, 6, 16), e -> e.mood() != Person.IDLE);

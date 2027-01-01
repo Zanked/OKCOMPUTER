@@ -267,9 +267,10 @@ public class Person extends PathfinderMob {
         @Override
         public void tick() {
             if (f != null) seen++;
+            else if (clapping > 12 && seen >= 500 && Stage.chanting((ServerLevel) level(), position())) clapping = 2 + random.nextInt(10);
             if (clapping > 0 && --clapping == 0 && f == null) {
                 if (seen >= 500 && crowd >= 3) {                           // концерт был настоящий — «ещё!»
-                    chanting = 84 + random.nextInt(12);
+                    chanting = 78 + random.nextInt(12);
                     mood(ENCORE);
                     Stage.chant((ServerLevel) level(), position(), crowd);
                 }

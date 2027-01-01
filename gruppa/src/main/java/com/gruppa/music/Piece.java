@@ -198,10 +198,12 @@ public final class Piece {
         List<Note> l = new ArrayList<>();
         double mean = 0;
         for (int[] n : r.notes) {
+            if (n[3] < 6) continue;                                        // такие ноты в нотах есть только для дирижёра, их не слышно
             int a = time.ms(n[0]), b = time.ms(Math.max(n[1], n[0] + 1));
             l.add(new Note(a, Math.max(30, b - a), n[2], n[3]));
             mean += n[2];
         }
+        if (l.isEmpty()) return;
         l.sort(Comparator.comparingInt(Note::ms).thenComparing(Note::pitch));
         mean /= l.size();
         int p = r.program;

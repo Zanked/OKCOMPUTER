@@ -16,20 +16,19 @@ import net.minecraft.world.entity.LivingEntity;
 final class Pit {
     private record Ev(int ms, int len, int slot, Piece.Note note) {}
 
-    /** Музыкант на одной партии: second — он вторит, а не ведёт; hand — какая это у него партия по счёту. */
+    /** Одна нота музыканта: rank 0 — ведёт, дальше — вторит; slot — голос, которым он её возьмёт. */
+    private record Turn(Ev ev, int part, int rank, int slot) {}
+
+    /** Музыкант и всё, что он сыграет от начала до конца. */
     private static final class Seat {
         final LivingEntity who;
-        final int part, rank, hand;
+        final List<Turn> line;
         int next = -1;
 
-        Seat(LivingEntity w, int part, int rank, int hand) {
+        Seat(LivingEntity w, List<Turn> l) {
             who = w;
-            this.part = part;
-            this.rank = rank;
-            this.hand = hand;
+            line = l;
         }
-
-        boolean same(Seat s) { return who == s.who && part == s.part && rank == s.rank && hand == s.hand; }
     }
 
     /** Голоса партии у музыканта: первые восемь — для живой игры, дальше по шесть на руку. */
@@ -39,7 +38,11 @@ final class Pit {
     private List<Seat> seats = List.of();
     private long start = Long.MIN_VALUE;
     private double last = -1e9;
-    private int mine = -1, mineInst = -1, mineNext;
+    private List<Turn> mine = List.of();
+    private int mineInst = -1, mineNext;
+    private boolean mineMale;
+    /** Кто сидел в прошлый раз: пока никто не пришёл и не ушёл, делить заново нечего. */
+    private List<Integer> who = List.of();
 
     Pit(Piece p) {
         piece = p;
@@ -64,32 +67,48 @@ final class Pit {
         }
     }
 
-    /** Раздать партии заново: зовут несколько раз в секунду, а меняется состав редко. */
+    /** Раздать партии: зовут несколько раз в секунду, а меняется состав редко. */
     void cast(Show.Stage s) {
-        List<LivingEntity> who = new ArrayList<>();
-        for (LivingEntity e : s.people) if (Band.instrument(e) >= 0 && Band.instrument(e) != Hit.BATON) who.add(e);
-        int[] kinds = who.stream().mapToInt(e -> Band.instrument(e) + (e instanceof Person p && !p.lady() ? Cast.MALE : 0)).toArray();
-        List<List<Integer>> plan = Cast.assign(piece, kinds);
-        List<Seat> l = new ArrayList<>();
-        int[] hands = new int[kinds.length];
-        for (int i = 0; i < plan.size(); i++) for (int r = 0; r < plan.get(i).size(); r++) {
-            int k = plan.get(i).get(r);
-            l.add(new Seat(who.get(k), i, r, Math.min(HANDS - 1, hands[k]++)));
+        List<LivingEntity> now = new ArrayList<>();
+        for (LivingEntity e : s.people) if (Band.instrument(e) >= 0 && Band.instrument(e) != Hit.BATON) now.add(e);
+        int[] kinds = now.stream().mapToInt(e -> Band.instrument(e) + (e instanceof Person p && !p.lady() ? Cast.MALE : 0)).toArray();
+        List<Integer> ids = new ArrayList<>();
+        for (int i = 0; i < kinds.length; i++) {
+            ids.add(now.get(i).getId());
+            ids.add(kinds[i]);
         }
-        for (int i = 0; i < l.size(); i++) for (Seat q : seats) if (q.same(l.get(i))) l.set(i, q);
-        for (Seat q : seats) if (!l.contains(q)) {
-            PlayState p = Band.of(q.who);
-            if (p != null) p.quiet();
+        if (!ids.equals(who)) {
+            who = ids;
+            for (Seat q : seats) if (!now.contains(q.who)) {
+                PlayState p = Band.of(q.who);
+                if (p != null) p.quiet();
+            }
+            List<List<Cast.Job>> plan = Cast.plan(piece, kinds);
+            List<Seat> l = new ArrayList<>();
+            for (int i = 0; i < kinds.length; i++) l.add(new Seat(now.get(i), line(plan.get(i))));
+            seats = l;
         }
-        seats = l;
-        for (LivingEntity e : who) Band.warm(Band.instrument(e), sound(e));
+        for (LivingEntity e : now) Band.warm(Band.instrument(e), sound(e));
         LocalPlayer me = Minecraft.getInstance().player;
         int inst = Band.desk(me.position()) == s.desk ? Jam.playing() : -1;
-        if (inst != mineInst) {
+        if (inst != mineInst || Jam.male != mineMale) {
             mineInst = inst;
-            mine = inst < 0 ? -1 : Cast.nearest(piece, inst, null);
+            mineMale = Jam.male;
+            mine = inst < 0 ? List.of() : line(Cast.plan(piece, new int[]{inst + (Jam.male ? Cast.MALE : 0)}).getFirst());
             mineNext = -1;
         }
+    }
+
+    private List<Turn> line(List<Cast.Job> jobs) {
+        List<Turn> l = new ArrayList<>();
+        List<Integer> hands = new ArrayList<>();
+        for (Cast.Job j : jobs) {
+            if (!hands.contains(j.part())) hands.add(j.part());
+            int hand = OWN + hands.indexOf(j.part()) % HANDS * SLOTS;
+            for (Ev ev : parts.get(j.part())) if (ev.ms >= j.from() && ev.ms < j.to() && ev.note.pitch() >= j.lo() && ev.note.pitch() <= j.hi()) l.add(new Turn(ev, j.part(), j.rank(), hand + ev.slot));
+        }
+        l.sort(java.util.Comparator.comparingInt(t -> t.ev.ms));
+        return l;
     }
 
     private static int sound(LivingEntity e) { return e.getVehicle() instanceof Stand t && t.kind() == Stand.UPRIGHT ? Band.UPRIGHT : 0; }
@@ -99,46 +118,55 @@ final class Pit {
         start = started;
         last = ms;
         for (Seat s : seats) {
-            List<Ev> l = parts.get(s.part);
+            List<Turn> l = s.line;
             if (jump || s.next < 0) {
                 PlayState p = jump ? Band.of(s.who) : null;
                 if (p != null) for (int v = OWN; v < p.voice.length; v++) p.release(v, 120);
                 s.next = first(l, ms - 40);
             }
-            int late = s.rank * 11;                                          // второй пульт дышит чуть позже первого
-            for (; s.next < l.size() && l.get(s.next).ms + late <= ms; s.next++) if (ms - l.get(s.next).ms < 260) play(s, l.get(s.next));
+            for (; s.next < l.size(); s.next++) {
+                Turn t = l.get(s.next);
+                int late = t.rank * 11;                                     // второй пульт дышит чуть позже первого
+                if (t.ev.ms + late > ms) break;
+                if (ms - t.ev.ms < 260) play(s.who, t);
+            }
         }
-        if (mine < 0) return;
-        List<Ev> l = parts.get(mine);
-        if (jump || mineNext < 0) mineNext = first(l, ms - 40);
-        for (; mineNext < l.size() && l.get(mineNext).ms <= ms; mineNext++) {
-            Ev ev = l.get(mineNext);
-            if (ms - ev.ms > 260) continue;
-            int h = Piece.hit(piece.parts.get(mine), ev.note, mineInst, ev.slot, Jam.male);
-            if (h >= 0) Jam.part(h, ev.len);
+        if (mine.isEmpty()) return;
+        if (jump || mineNext < 0) mineNext = first(mine, ms - 40);
+        for (; mineNext < mine.size() && mine.get(mineNext).ev.ms <= ms; mineNext++) {
+            Turn t = mine.get(mineNext);
+            if (ms - t.ev.ms > 260) continue;
+            int h = Piece.hit(piece.parts.get(t.part), t.ev.note, mineInst, t.ev.slot, Jam.male);
+            if (h >= 0) Jam.part(h, t.ev.len);
         }
     }
 
-    private static int first(List<Ev> l, double ms) {
+    /** Через сколько мс вступать игроку; -1 — он играет сейчас или больше нот нет. */
+    int rest() {
+        if (mineNext < 0 || mineNext >= mine.size() || mineNext > 0 && mine.get(mineNext - 1).ev.ms + mine.get(mineNext - 1).ev.len > last) return -1;
+        return (int) (mine.get(mineNext).ev.ms - last);
+    }
+
+    private static int first(List<Turn> l, double ms) {
         int lo = 0, hi = l.size();
         while (lo < hi) {
             int m = (lo + hi) >>> 1;
-            if (l.get(m).ms < ms) lo = m + 1;
+            if (l.get(m).ev.ms < ms) lo = m + 1;
             else hi = m;
         }
         return lo;
     }
 
-    private void play(Seat s, Ev ev) {
-        PlayState p = Band.of(s.who);
-        if (p == null || s.who.isRemoved()) return;
-        Piece.Part part = piece.parts.get(s.part);
-        int h = Piece.hit(part, ev.note, p.inst, ev.slot, s.who instanceof Person q && !q.lady());
+    private void play(LivingEntity who, Turn t) {
+        PlayState p = Band.of(who);
+        if (p == null || who.isRemoved()) return;
+        int h = Piece.hit(piece.parts.get(t.part), t.ev.note, p.inst, t.ev.slot, who instanceof Person q && !q.lady());
         if (h < 0) return;
+        int len = Math.max(90, t.ev.len);
         if (Hit.orchestra(p.inst) || p.stand >= 0 && p.inst == Hit.KEYS) {
-            float gain = s.rank == 0 ? 1 : s.rank == 1 ? 0.62F : 0;            // третий и дальше только водят смычком: звуку это уже ничего не даёт
-            Band.orchestra(s.who, p, h, Math.max(90, ev.len), gain, s.rank == 0 ? 0 : 0.06F, OWN + s.hand * SLOTS + ev.slot);
-        } else Band.strike(s.who, p.inst, h, Math.max(90, ev.len), s.rank < 2);
+            float gain = t.rank == 0 ? 1 : t.rank == 1 ? 0.62F : 0;            // третий и дальше только водят смычком: звуку это уже ничего не даёт
+            Band.orchestra(who, p, h, len, gain, t.rank == 0 ? 0 : 0.06F, t.slot);
+        } else Band.strike(who, p.inst, h, len, t.rank < 2);
     }
 
     double[] beat(double ms, boolean classic) {
@@ -147,5 +175,5 @@ final class Pit {
     }
 
     /** Есть ли у игрока здесь своя партия. */
-    boolean mine() { return mine >= 0; }
+    boolean mine() { return !mine.isEmpty(); }
 }

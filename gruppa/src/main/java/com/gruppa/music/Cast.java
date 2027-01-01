@@ -33,17 +33,18 @@ public final class Cast {
     }
 
     /** @param players инструменты музыкантов по порядку (певец — с прибавкой MALE) @return для каждой партии — кто её играет; первый ведёт, остальные вторят */
-    public static List<List<Integer>> assign(Piece p, int[] players) {
+    public static List<List<Integer>> assign(Piece p, int[] players) { return assign(p, players, new boolean[p.parts.size()], new int[players.length]); }
+
+    private static List<List<Integer>> assign(Piece p, int[] players, boolean[] done, int[] load) {
         int n = p.parts.size();
         List<List<Integer>> out = new ArrayList<>();
         for (int i = 0; i < n; i++) out.add(new ArrayList<>());
-        int[] load = new int[players.length];
         Integer[] order = new Integer[n];
         for (int i = 0; i < n; i++) order[i] = i;
         Arrays.sort(order, (a, b) -> Float.compare(p.parts.get(b).weight(), p.parts.get(a).weight()));
         // сначала каждому своё, потом — ближайшая замена
         for (int pass = 0; pass < 2; pass++) for (int i : order) {
-            if (!out.get(i).isEmpty()) continue;
+            if (done[i] || !out.get(i).isEmpty()) continue;
             int best = -1, low = 99;
             for (int k = 0; k < players.length; k++) {
                 int c = fits(p.parts.get(i), players[k]);
@@ -77,6 +78,98 @@ public final class Cast {
             if (q < low) {
                 low = q;
                 best = i;
+            }
+        }
+        return best;
+    }
+
+    /** Кусок партии для музыканта: с какого по какой миг; rank 0 — ведёт, дальше — вторит. */
+    public record Job(int part, int from, int to, int rank, int lo, int hi) {
+        public boolean has(Piece.Note n) { return n.ms() >= from && n.ms() < to && n.pitch() >= lo && n.pitch() <= hi; }
+    }
+
+    /** Пауза длиннее — началась новая фраза; шаг, с которым смотрим, свободен ли музыкант, мс. */
+    private static final int BREATH = 900, SLOT = 250;
+
+    /**
+     * Кто что играет по ходу музыки. Сначала у каждого своя партия; строчки, которым человека не хватило, по фразам подхватывают те,
+     * у кого сейчас пауза: маленький оркестр не молчит там, где играл бы большой.
+     */
+    public static List<List<Job>> plan(Piece p, int[] players) {
+        List<List<Job>> out = new ArrayList<>();
+        boolean[] done = new boolean[p.parts.size()];
+        int[] load = new int[players.length];
+        boolean[][] busy = new boolean[players.length][p.lengthMs / SLOT + 2];
+        for (int i = 0; i < players.length; i++) out.add(new ArrayList<>());
+        // главная строчка, для которой нет своего инструмента (рояль без рояля): верх и низ делят двое
+        for (int i = 0; i < done.length; i++) {
+            Piece.Part q = p.parts.get(i);
+            if (q.weight() < 0.9F || Arrays.stream(players).anyMatch(k -> cost(q.kind(), k & MALE - 1) == 0)) continue;
+            boolean two = q.kind() == Hit.KEYS || q.kind() == Hit.HARP;
+            int top = closest(q, players, load, two ? 74 : WHO[q.kind()][1]);
+            if (top < 0) continue;
+            load[top]++;
+            int low = two ? closest(q, players, load, 46) : -1;
+            done[i] = true;
+            Job a = new Job(i, 0, Integer.MAX_VALUE, 0, low < 0 ? 0 : 60, 127);
+            out.get(top).add(a);
+            mark(q, a, busy[top]);
+            if (low < 0) continue;
+            load[low]++;
+            Job b = new Job(i, 0, Integer.MAX_VALUE, 0, 0, 59);
+            out.get(low).add(b);
+            mark(q, b, busy[low]);
+        }
+        List<List<Integer>> base = assign(p, players, done, load);
+        for (int i = 0; i < base.size(); i++) for (int r = 0; r < base.get(i).size(); r++) {
+            int k = base.get(i).get(r);
+            Job j = new Job(i, 0, Integer.MAX_VALUE, r, 0, 127);
+            out.get(k).add(j);
+            mark(p.parts.get(i), j, busy[k]);
+        }
+        Integer[] order = new Integer[base.size()];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        Arrays.sort(order, (a, b) -> Float.compare(p.parts.get(b).weight(), p.parts.get(a).weight()));
+        for (int i : order) {
+            if (done[i] || !base.get(i).isEmpty()) continue;
+            List<Piece.Note> l = p.parts.get(i).notes();
+            for (int a = 0; a < l.size(); ) {
+                int b = a, end = l.get(a).ms() + l.get(a).len();
+                while (b + 1 < l.size() && l.get(b + 1).ms() - end < BREATH) end = Math.max(end, l.get(++b).ms() + l.get(b).len());
+                int from = l.get(a).ms(), best = -1, low = 99;
+                for (int k = 0; k < players.length; k++) {
+                    int c = fits(p.parts.get(i), players[k]), n = 0, all = 0;
+                    if (c >= low) continue;
+                    for (int s = from / SLOT; s <= end / SLOT && s < busy[k].length; s++, all++) if (busy[k][s]) n++;
+                    if (n * 8 > all) continue;
+                    low = c;
+                    best = k;
+                }
+                if (best >= 0) {
+                    Job j = new Job(i, from, end, 0, 0, 127);
+                    out.get(best).add(j);
+                    mark(p.parts.get(i), j, busy[best]);
+                }
+                a = b + 1;
+            }
+        }
+        return out;
+    }
+
+    private static void mark(Piece.Part p, Job j, boolean[] busy) {
+        for (Piece.Note n : p.notes()) if (j.has(n)) for (int s = n.ms() / SLOT; s <= (n.ms() + n.len()) / SLOT && s < busy.length; s++) busy[s] = true;
+    }
+
+    /** Свободный музыкант, чей инструмент звучит ближе всего к этой высоте. */
+    private static int closest(Piece.Part q, int[] players, int[] load, int pitch) {
+        int best = -1, low = 999;
+        for (int k = 0; k < players.length; k++) {
+            int kind = players[k] & MALE - 1;
+            if (load[k] > 0 || cost(q.kind(), kind) >= 99) continue;
+            int c = Math.abs(WHO[kind][1] - pitch);
+            if (c < low) {
+                low = c;
+                best = k;
             }
         }
         return best;

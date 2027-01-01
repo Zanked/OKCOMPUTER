@@ -49,6 +49,23 @@ class OrchestraTest {
     }
 
     @Test
+    void smallEnsemblesDoNotFallSilent() {
+        for (String id : Classics.ALL) for (int[] who : new int[][]{{Hit.VIOLIN, Hit.VIOLIN, Hit.CELLO, Hit.CONTRABASS}, {Hit.VIOLIN, Hit.CELLO, Hit.FLUTE, Hit.CLARINET, Hit.TRUMPET, Hit.KEYS}}) {
+            Piece p = Classics.get(id);
+            boolean[] full = new boolean[p.lengthMs / 1000 + 2], heard = full.clone();
+            for (Piece.Part q : p.parts) for (Piece.Note n : q.notes()) if (q.kind() != Hit.PERCUSSION && q.kind() != Hit.TIMPANI) full[n.ms() / 1000] = true;
+            List<List<Cast.Job>> plan = Cast.plan(p, who);
+            for (List<Cast.Job> l : plan) for (Cast.Job j : l) for (Piece.Note n : p.parts.get(j.part()).notes()) if (j.has(n)) heard[n.ms() / 1000] = true;
+            int all = 0, good = 0;
+            for (int i = 0; i < full.length; i++) if (full[i]) {
+                all++;
+                if (heard[i]) good++;
+            }
+            assertTrue(good >= all * 0.93, id + " " + who.length + " музыкантов: звучит " + good + " секунд из " + all);
+        }
+    }
+
+    @Test
     void oneMusicianIsEnough() {
         for (String id : Classics.ALL) for (int k : new int[]{Hit.KEYS, Hit.VIOLIN, Hit.TUBA, Hit.FLUTE}) {
             List<List<Integer>> cast = Cast.assign(Classics.get(id), new int[]{k});

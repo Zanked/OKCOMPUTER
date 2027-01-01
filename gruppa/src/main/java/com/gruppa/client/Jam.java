@@ -329,6 +329,13 @@ public final class Jam {
         if (drums && !mc.options.hideGui && mc.screen == null && mc.player != null) DrumHints.hud(e.getGuiGraphics(), mc);
         if ((on || drums) && !mc.options.hideGui && mc.screen == null) Tape.hud(e.getGuiGraphics(), mc, 6 + (drums ? DrumHints.height() : 0));
         long left = lineEnd - Util.getMillis();
+        if (lmb && score() && !mc.options.hideGui && mc.screen == null) {
+            int rest = Show.pit(Band.desk(mc.player.position())).rest();
+            if (rest > 900) {                                               // пауза в нотах — это не поломка
+                String s = Component.translatable("msg.gruppa.rest", rest / 1000 + 1).getString();
+                e.getGuiGraphics().drawString(mc.font, s, (mc.getWindow().getGuiScaledWidth() - mc.font.width(s)) / 2, mc.getWindow().getGuiScaledHeight() / 2 + 14, 0xFFFFC44A);
+            }
+        }
         if (left <= 0 && orchestra() && mode != ALL && inst != Hit.PERCUSSION && !mc.options.hideGui && mc.screen == null) notes(e.getGuiGraphics(), mc);
         if (left <= 0 || !on && !drums || mc.options.hideGui || mc.screen != null) return;
         int al = (int) Math.min(255, left * 255 / 500);

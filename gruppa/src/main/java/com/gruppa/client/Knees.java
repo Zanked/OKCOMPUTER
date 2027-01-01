@@ -42,7 +42,7 @@ final class Knees {
         PoseStack.Pose at = pose.last();
         boolean kit = e.getVehicle() instanceof DrumKit;
         for (int i = 0; i < 2; i++) {
-            float x = i == 0 ? -1.9F : 1.9F, tx, ty, tz;
+            float x = i == 0 ? -1.9F : 1.9F, tx, ty, tz, toe = 0;
             if (kit) {
                 float[][] l = PEDAL[s.big ? 1 : 0];
                 float[] a = l[i == 0 ? 0 : 2], b = l[i == 0 ? 0 : 1];
@@ -50,6 +50,7 @@ final class Knees {
                 tx = Mth.lerp(k, a[0], b[0]);
                 ty = Mth.lerp(k, a[1], b[1]) + floor - 24 - 1.5F * up + 0.35F * down - 2.4F * k * (1 - k) * 2;   // с педали на педаль — по дуге
                 tz = Mth.lerp(k, a[2], b[2]) + 0.5F * up - 0.35F * down;
+                toe = 0.14F + 0.22F * up - 0.08F * down;                    // пятка поднята, носок на педали
             } else {
                 float yaw = (i == 0 ? m.rightLeg : m.leftLeg).yRot, far = floor < 22 ? 6.6F : 8.6F;
                 tx = x - Mth.sin(yaw) * far;
@@ -57,19 +58,19 @@ final class Knees {
                 tz = 0.5F - Mth.cos(yaw) * far;
             }
             float shin = kit ? 11.4F : floor - 12.3F;
-            leg(at, v, light, overlay, x, tx, ty, tz, shin, i, 0);
-            if (pants) leg(at, v, light, overlay, x, tx, ty, tz, shin, i, 0.25F);
+            leg(at, v, light, overlay, x, tx, ty, tz, shin, toe, i, 0);
+            if (pants) leg(at, v, light, overlay, x, tx, ty, tz, shin, toe, i, 0.25F);
         }
     }
 
     /** Кости: бедро и голень складываются так, чтобы ступня попала в цель, колено — вперёд и вверх. */
-    private static void leg(PoseStack.Pose at, VertexConsumer v, int light, int overlay, float x, float tx, float ty, float tz, float shin, int i, float more) {
+    private static void leg(PoseStack.Pose at, VertexConsumer v, int light, int overlay, float x, float tx, float ty, float tz, float shin, float toe, int i, float more) {
         float hy = 12, hz = 1.6F, dx = tx - x, dz = tz - hz, flat = Mth.sqrt(dx * dx + dz * dz), dy = ty - hy, d = Mth.sqrt(flat * flat + dy * dy);
         float a = 8, b = Math.max(shin, d - a + 0.15F);
         float c = Mth.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1), rise = (float) (Math.atan2(dy, flat) - Math.acos(c));
         rise = Mth.clamp(rise, -0.35F, 0.25F);
         float kf = a * Mth.cos(rise), ky = hy + a * Mth.sin(rise), ux = dx / flat, uz = dz / flat;
-        LEG.set(x - ux * more, hy, hz - uz * more * 0.8F, x + ux * kf, ky, hz + uz * kf, tx, ty + more * 0.1F, tz, 2 + more);
+        LEG.set(x - ux * more, hy, hz - uz * more * 0.8F, x + ux * kf, ky, hz + uz * kf, tx, ty + more * 0.1F, tz, 2 + more, toe);
         int u = i == 0 ? 0 : more > 0 ? 0 : 16, t = i == 0 ? more > 0 ? 32 : 16 : 48;
         float[][] hip = LEG.ring[0], knee = LEG.ring[1], foot = LEG.ring[2];
         for (int f = 0; f < 4; f++) {                                      // четыре стороны, как на развёртке: правая, перёд, левая, зад
@@ -77,7 +78,7 @@ final class Knees {
             side(at, v, light, overlay, hip[p], hip[q], knee[q], knee[p], u + f * 4, t + 4, t + 11);
             side(at, v, light, overlay, knee[p], knee[q], foot[q], foot[p], u + f * 4, t + 6, t + 16);
         }
-        side(at, v, light, overlay, hip[3], hip[2], hip[1], hip[0], u + 4, t, t + 4);
+        side(at, v, light, overlay, hip[3], hip[2], hip[1], hip[0], u + 12, t + 4, t + 8);   // торец бедра виден сзади: на нём те же штаны, что на задней стороне
         side(at, v, light, overlay, foot[0], foot[1], foot[2], foot[3], u + 8, t, t + 4);
     }
 

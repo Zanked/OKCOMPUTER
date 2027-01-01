@@ -146,11 +146,12 @@ class MotionTest {
         float[][] feet = {{0, 22.6F, -11}, {10, 22.6F, -7.4F}, {-5.3F, 22.6F, -11}, {1.9F, 24, -6.5F}, {5.3F, 22, -11}, {1.9F, 24, -2}};
         for (float[] f : feet) for (int s = -1; s < 2; s += 2) {
             float hx = 1.9F * s, dx = f[0] * s - hx, dz = f[2], n = (float) Math.hypot(dx, dz);
-            g.set(hx, 12, 1.5F, hx + dx / n * 6.5F, 11.3F, dz / n * 6.5F, f[0] * s, f[1], f[2], 2);
+            g.set(hx, 12, 1.5F, hx + dx / n * 6.5F, 11.3F, dz / n * 6.5F, f[0] * s, f[1], f[2], 2, 0);
+            for (float[] c : g.ring[2]) assertEquals(f[1], c[1], 0.02, "подошва на полу");
             for (int r = 0; r < 3; r++) {
                 double w = dist(g.ring[r][0], g.ring[r][1]), d = dist(g.ring[r][0], g.ring[r][3]);
                 assertEquals(4, w, 0.02);
-                assertTrue(d > 3.9 && d < 6.1, "кольцо " + r + ": " + d);
+                assertTrue(d > 3.9 && d < 6.6, "кольцо " + r + ": " + d);
             }
             assertTrue(g.ring[0][0][1] < g.ring[0][3][1], "верх бедра сверху");
             assertTrue(g.ring[2][0][2] < g.ring[2][3][2], "перёд голени впереди, ступня " + f[0] * s);

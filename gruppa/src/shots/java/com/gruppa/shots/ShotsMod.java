@@ -1133,18 +1133,31 @@ public class ShotsMod {
         view("m4_back", 1.9, -11.3, 38, 26, 1.5, 1.2);
         server("to the break", (lv, p) -> {
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
-            var v = a.song().parts.get(com.gruppa.music.Song.VOICE);
-            int from = 0, best = 0;                                        // самый длинный проигрыш
-            for (int i = 1; i < v.size(); i++) if (v.get(i).ms() - v.get(i - 1).ms() > best) { best = v.get(i).ms() - v.get(i - 1).ms(); from = v.get(i - 1).ms(); }
-            LOG.info("SHOTS проигрыш {} мс с {}", best, from);
-            shift(a, Math.max(0, from + 2600 - (int) (lv.getGameTime() - a.start()) * 50));
+            int song = 0, from = 0, best = 0;                              // самый длинный проигрыш из всех песен
+            for (int k = 0; k < com.gruppa.music.Songs.ALL.size(); k++) {
+                int last = -1;
+                for (var e : com.gruppa.music.Songs.get(k).parts.get(com.gruppa.music.Song.VOICE)) {
+                    if (Hit.kind(e.hit()) == Hit.CUT) continue;
+                    if (last >= 0 && e.ms() - last > best) { best = e.ms() - last; from = last; song = k; }
+                    last = e.ms();
+                }
+            }
+            LOG.info("SHOTS проигрыш {} мс с {} в песне {}", best, from, com.gruppa.music.Songs.get(song).id);
+            press(lv, p, AmpBlock.LAMP);
+            songTo(a, song);
+            press(lv, p, AmpBlock.LAMP);
+            shift(a, from + 2600);
         });
-        view("m5_break", 0.1, -1.6, 180, 2, 1.2, 1.2);
-        for (int i = 2; i < 6; i++) { int n = i; wait(2.4, () -> shot("m5_break" + n)); }
+        wait(1, () -> {});
+        view("m5_break", -1.4, -2.0, 205, 2, 1.2, 1.2);
+        for (int i = 2; i < 9; i++) { int n = i; wait(2.4, () -> shot("m5_break" + n)); }
         view("m6_guitar", -2.5, -3.6, 180, 6, 1.2, 1.0);
         for (int i = 2; i < 4; i++) { int n = i; wait(0.14, () -> shot("m6_guitar" + n)); }
-        view("m7_crowd", 0.5, -5, 0, 14, 2);
+        view("m7_crowd", -6.6, -3.2, -40, 10, 2);
+        for (int i = 2; i < 5; i++) { int n = i; wait(0.14, () -> shot("m7_crowd" + n)); }
         view("m8_smoke", 2.8, -5.8, 150, 14, 2, 1.2);
+        server("song off", (lv, p) -> press(lv, p, AmpBlock.LAMP));
+        wait(1, () -> {});
         bigKit();
     }
 

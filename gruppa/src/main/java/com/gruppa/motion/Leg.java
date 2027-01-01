@@ -9,8 +9,8 @@ public final class Leg {
     public final float[][][] ring = new float[3][4][3];
     private final float[] hip = new float[3], knee = new float[3], foot = new float[3], a = new float[3], b = new float[3], side = new float[3];
 
-    /** @param fat половина толщины */
-    public void set(float hx, float hy, float hz, float kx, float ky, float kz, float fx, float fy, float fz, float fat) {
+    /** @param fat половина толщины; toe — насколько приподнята пятка: подошва лежит плоско, а не поперёк голени */
+    public void set(float hx, float hy, float hz, float kx, float ky, float kz, float fx, float fy, float fz, float fat, float toe) {
         put(hip, hx, hy, hz);
         put(knee, kx, ky, kz);
         put(foot, fx, fy, fz);
@@ -35,6 +35,11 @@ public final class Leg {
         corners(0, hip, top, fat);
         corners(1, knee, cut, fat);
         corners(2, foot, front, fat);
+        float flat = len2(b[0], b[2]);
+        if (b[1] > 0.4F) for (float[] c0 : ring[2]) {                       // каждый угол скользит вдоль голени до пола
+            float ahead = flat < 1e-3F ? foot[2] - c0[2] : ((c0[0] - foot[0]) * b[0] + (c0[2] - foot[2]) * b[2]) / flat, t = (foot[1] + toe * ahead - c0[1]) / b[1];
+            for (int i = 0; i < 3; i++) c0[i] += b[i] * t;
+        }
     }
 
     private void corners(int r, float[] at, float[] front, float fat) {
@@ -63,5 +68,6 @@ public final class Leg {
         put(out, x, y, z);
     }
 
+    private static float len2(float x, float z) { return (float) Math.sqrt(x * x + z * z); }
     private static float len(float[] v) { return (float) Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 }

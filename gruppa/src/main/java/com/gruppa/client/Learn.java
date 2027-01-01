@@ -1,6 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.Gruppa;
+import com.gruppa.ears.Deep;
 import com.gruppa.ears.Down;
 import com.gruppa.ears.Ears;
 import com.gruppa.ears.Score;
@@ -14,7 +15,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayDeque;
 import java.util.Comparator;
+import java.util.Deque;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,79 +25,207 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.DoubleConsumer;
 import java.util.stream.Stream;
 import javax.sound.sampled.AudioFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.sounds.JOrbisAudioStream;
 
-/** Группа разучивает песни игрока: каждый .ogg один раз прослушивается целиком в фоне, разбор остаётся на диске. */
+/**
+ * Группа разучивает песни игрока. Сперва быстро, за пару секунд, чтобы было под что играть; потом в фоне слушает как следует,
+ * с настоящими нотами, — один раз на песню, разбор остаётся на диске. Поправки игрока лежат рядом и ложатся поверх.
+ */
 final class Learn {
     /** Длиннее — не песня, а сборник: столько в память не кладём. */
     private static final int MAX_SECONDS = 12 * 60, KEEP = 400;
-    /** Пусто — разучить не вышло. */
-    private static final Map<Path, Optional<Score>> KNOWN = new ConcurrentHashMap<>();
-    private static final Map<Path, Boolean> BUSY = new ConcurrentHashMap<>();
-    private static ExecutorService thread;
+
+    /** Что поправил игрок: долей вдвое больше или меньше, сдвиг сильной доли, тональность (-1 — как расслышали), вместо нот из песни — ритм. */
+    record Fix(int twice, int shift, int key, boolean beat) {
+        static final Fix NONE = new Fix(0, 0, -1, false);
+    }
+
+    private static final class Known {
+        /** Как расслышали и как поправил игрок; empty — разучить не вышло, null — ещё не готово. */
+        volatile Score raw;
+        volatile Optional<Score> now;
+        volatile Fix fix = Fix.NONE;
+        /** Сколько прослушано как следует, 0..1; -1 — не слушаем. */
+        volatile float deep = -1;
+        volatile Path saved;
+
+        synchronized void take(Score s) {
+            raw = s;
+            now = Optional.of(s.fix(fix.twice, fix.shift, fix.key));
+        }
+    }
+
+    private static final Map<Path, Known> KNOWN = new ConcurrentHashMap<>();
+    private static ExecutorService quick, slow;
+    /** Кого дослушать: последняя включённая песня — первая. */
+    private static final Deque<Path> LATER = new ArrayDeque<>();
+
+    private static ExecutorService thread(String name) {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY);                            // игре не мешать
+            return t;
+        });
+    }
 
     /** Разобранная песня; null — ещё разучивается (или пока не просили: тогда начнёт), empty — не вышло. */
     static Optional<Score> get(Path file) {
-        Optional<Score> s = KNOWN.get(file);
-        if (s != null) return s;
-        if (BUSY.putIfAbsent(file, true) == null) {
-            if (thread == null) thread = Executors.newSingleThreadExecutor(r -> {
-                Thread t = new Thread(r, "gruppa-ears");
-                t.setDaemon(true);
-                t.setPriority(Thread.MIN_PRIORITY);                        // игре не мешать
-                return t;
-            });
-            Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("gruppa/heard");
-            thread.execute(() -> {
-                Score r = null;
-                try {
-                    r = learn(file, dir);
-                } catch (Throwable t) {
-                    Gruppa.LOG.warn("Gruppa: cannot learn {}", file.getFileName(), t);
-                }
-                if (KNOWN.size() > 60) KNOWN.clear();
-                KNOWN.put(file, Optional.ofNullable(r));
-                BUSY.remove(file);
-            });
+        Known k = KNOWN.get(file);
+        if (k != null) return k.now;
+        if (KNOWN.size() > 60) KNOWN.values().removeIf(q -> q.now != null && q.deep < 0);
+        Known mine = new Known();
+        KNOWN.put(file, mine);
+        if (quick == null) {
+            quick = thread("gruppa-ears");
+            slow = thread("gruppa-ears-deep");
         }
+        Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("gruppa/heard");
+        quick.execute(() -> {
+            try {
+                Score s = first(file, dir, mine);
+                if (s == null) mine.now = Optional.empty();
+                else {
+                    mine.take(s);
+                    if (!s.deep) later(file, mine);
+                }
+            } catch (Throwable t) {
+                Gruppa.LOG.warn("Gruppa: cannot learn {}", file.getFileName(), t);
+                mine.now = Optional.empty();
+            }
+        });
         return null;
     }
 
-    private static Score learn(Path file, Path dir) throws IOException {
+    /** Сколько уже прослушано как следует: 0..1, а если это не идёт — -1. */
+    static float progress(Path file) {
+        Known k = file == null ? null : KNOWN.get(file);
+        return k == null ? -1 : k.deep;
+    }
+
+    static Fix fix(Path file) {
+        Known k = file == null ? null : KNOWN.get(file);
+        return k == null ? Fix.NONE : k.fix;
+    }
+
+    /** Игрок поправил слух: действует сразу и запоминается. */
+    static void fix(Path file, Fix f) {
+        Known k = file == null ? null : KNOWN.get(file);
+        if (k == null || k.raw == null) return;
+        synchronized (k) {
+            k.fix = f;
+            k.take(k.raw);
+        }
+        quick.execute(() -> {
+            try {
+                Path p = notes(k.saved);
+                if (k.fix.equals(Fix.NONE)) Files.deleteIfExists(p);
+                else Files.writeString(p, k.fix.twice + " " + k.fix.shift + " " + k.fix.key + " " + (k.fix.beat ? 1 : 0));
+            } catch (IOException e) {
+                Gruppa.LOG.warn("Gruppa: cannot save the correction", e);
+            }
+        });
+    }
+
+    private static Path notes(Path saved) { return saved.resolveSibling(saved.getFileName().toString().replace(".bin", ".fix")); }
+
+    private static Score first(Path file, Path dir, Known k) throws IOException {
         String id = file.toAbsolutePath() + "|" + Files.size(file) + "|" + Files.getLastModifiedTime(file).toMillis();
-        Path saved = dir.resolve(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)) + ".bin");
+        Path saved = k.saved = dir.resolve(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)) + ".bin");
+        Files.createDirectories(dir);
+        if (Files.exists(notes(saved))) try {
+            String[] a = Files.readString(notes(saved)).strip().split(" ");
+            k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"));
+        } catch (IOException | RuntimeException e) {
+            Gruppa.LOG.debug("Gruppa: broken correction", e);
+        }
         if (Files.exists(saved)) try (DataInputStream in = new DataInputStream(new BufferedInputStream(Files.newInputStream(saved)))) {
             Score s = Score.read(in);
             if (s != null) return s;
-        } catch (IOException e) {
+        } catch (IOException | RuntimeException e) {
             Gruppa.LOG.debug("Gruppa: saved song is broken, listening again", e);
         }
         long t = System.nanoTime();
-        float[] x;
+        float[] x = load(file);
+        if (x == null) return null;
+        Score s = Ears.listen(x);
+        Gruppa.LOG.info("Gruppa: learned {} in {} ms", file.getFileName(), (System.nanoTime() - t) / 1_000_000);
+        save(s, saved);
+        return s;
+    }
+
+    /** Вся песня в памяти: моно, 22050 Гц; null — слишком длинная или совсем короткая. */
+    private static float[] load(Path file) throws IOException {
         try (InputStream in = new BufferedInputStream(Files.newInputStream(file), 1 << 16); JOrbisAudioStream a = new JOrbisAudioStream(in)) {
             AudioFormat f = a.getFormat();
             Down d = new Down(f.getSampleRate(), f.getChannels());
             while (a.readChunk(d::add)) if (d.seconds() > MAX_SECONDS) return null;
-            x = d.done();
+            float[] x = d.done();
+            return x.length < Ears.RATE * 5 ? null : x;
         }
-        if (x.length < Ears.RATE * 5) return null;
-        Score s = Ears.listen(x);
-        Gruppa.LOG.info("Gruppa: learned {} in {} ms", file.getFileName(), (System.nanoTime() - t) / 1_000_000);
+    }
+
+    // ---------------------------------------------------------------- послушать как следует
+    private static void later(Path file, Known k) {
+        k.deep = 0;
+        synchronized (LATER) {
+            LATER.addLast(file);
+        }
+        slow.execute(() -> {
+            Path next;
+            synchronized (LATER) {
+                next = LATER.pollLast();
+            }
+            Known n = next == null ? null : KNOWN.get(next);
+            if (n == null || n.raw == null) return;
+            try {
+                long t = System.nanoTime();
+                float[] x = load(next);
+                if (x == null) return;
+                Score s = Deep.listen(x, pace(n));
+                n.take(s);
+                save(s, n.saved);
+                Gruppa.LOG.info("Gruppa: listened closely to {} in {} ms, {} guitar, {} bass and {} sung notes", next.getFileName(), (System.nanoTime() - t) / 1_000_000, s.guitar.size(), s.bass.size(), s.melody.size());
+            } catch (Throwable e) {                                        // быстрый разбор уже есть — с ним и играем
+                Gruppa.LOG.warn("Gruppa: cannot listen closely to {}", next.getFileName(), e);
+            } finally {
+                n.deep = -1;
+            }
+        });
+    }
+
+    /** На слабом процессоре слух после каждого куска отдыхает, чтобы кадры шли ровно. */
+    private static DoubleConsumer pace(Known k) {
+        int cores = Runtime.getRuntime().availableProcessors();
+        double rest = cores <= 2 ? 1 : cores <= 4 ? 0.4 : 0;
+        long[] last = {System.nanoTime()};
+        return d -> {
+            k.deep = (float) Math.max(0, Math.min(1, d));
+            long work = System.nanoTime() - last[0];
+            if (rest > 0) try {
+                Thread.sleep(Math.min(400, (long) (work * rest / 1e6)));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            last[0] = System.nanoTime();
+        };
+    }
+
+    private static void save(Score s, Path saved) {
         try {
-            Files.createDirectories(dir);
-            Path part = dir.resolve(saved.getFileName() + ".part");
+            Path part = saved.resolveSibling(saved.getFileName() + (s.deep ? ".deep" : ".part"));
             try (DataOutputStream o = new DataOutputStream(new BufferedOutputStream(Files.newOutputStream(part)))) {
                 s.write(o);
             }
             Files.move(part, saved, StandardCopyOption.REPLACE_EXISTING);
-            tidy(dir);
+            tidy(saved.getParent());
         } catch (IOException e) {
             Gruppa.LOG.warn("Gruppa: cannot save what was learned", e);
         }
-        return s;
     }
 
     /** Старые разборы не копятся без конца. */

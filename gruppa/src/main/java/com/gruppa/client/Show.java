@@ -364,8 +364,13 @@ final class Show {
             mc.getMusicManager().stopPlaying();
             mc.getSoundManager().play(s.disc);
         }
+        var known = Learn.get(file);
+        if (s.score != null && known != null && known.isPresent() && known.get() != s.score) {   // дослушали или игрок поправил
+            if (known.get().deep && !s.score.deep && near && !s.people.isEmpty()) mc.player.displayClientMessage(Component.translatable("msg.gruppa.heard"), true);
+            s.score = known.get();
+            s.ms = -1e9;
+        }
         if (s.score == null) {
-            var known = Learn.get(file);
             if (known == null) {
                 if (!s.told && near && !s.people.isEmpty()) mc.player.displayClientMessage(Component.translatable("msg.gruppa.learning"), true);
                 s.told = true;
@@ -423,7 +428,7 @@ final class Show {
         orchestra(s, inst, ev);
         for (LivingEntity e : s.people) if (Band.instrument(e) == inst) {
             int h = ev.hit();
-            if (inst == Hit.GUITAR && n++ % 2 == 1 && voice == 0 && s.score.power(ev.ms()) >= 2) {
+            if (inst == Hit.GUITAR && !s.score.deep && n++ % 2 == 1 && voice == 0 && s.score.power(ev.ms()) >= 2) {
                 int i = (ev.ms() / 97) % 7;
                 h = Hit.of(Hit.NOTE, s.score.key.step(0, 7 + i, 40), 0, i & 3, 12, Hit.AMP);
             }
@@ -465,7 +470,7 @@ final class Show {
     }
 
     /** Номер первого удара не раньше ms. */
-    private static int first(List<Song.Ev> l, double ms) {
+    static int first(List<Song.Ev> l, double ms) {
         int lo = 0, hi = l.size();
         while (lo < hi) {
             int m = (lo + hi) >>> 1;
@@ -531,6 +536,26 @@ final class Show {
 
     /** Разученная песня игрока, если она сейчас идёт у этого усилителя. */
     private static Score score(Stage s) { return s != null && s.going ? s.score : null; }
+
+    /** Разбор записи, которая стоит на усилителе, — для поправок; null — записи нет или её ещё учат. */
+    static Score heard(DeskBlockEntity a) {
+        Stage s = a == null ? null : STAGES.get(a);
+        return s == null ? null : s.score;
+    }
+
+    static java.nio.file.Path file(DeskBlockEntity a) {
+        Stage s = a == null ? null : STAGES.get(a);
+        return s == null ? null : s.file;
+    }
+
+    /** Разбор с настоящими нотами, если его можно играть прямо сейчас; null — держим просто ритм. */
+    static Score real(DeskBlockEntity a) {
+        Score r = score(a == null ? null : STAGES.get(a));
+        return r != null && r.deep && !Learn.fix(file(a)).beat() ? r : null;
+    }
+
+    /** Место в записи, мс. */
+    static double time(DeskBlockEntity a) { return STAGES.get(a).ms; }
 
     /** Подсказка аккорда для игрока у этого усилителя: номер клавиши или -1. */
     static int chord(DeskBlockEntity a) {

@@ -152,6 +152,7 @@ public final class Jam {
             hit(held.get(e.getKey()));
         }
         if (!lmb && !rmb || lmb && score() || !held.isEmpty()) return;
+        if (own(now, Band.desk(Minecraft.getInstance().player.position()))) return;
         if (now < tuneNext) return;
         double q = Groove.step(Band.desk(Minecraft.getInstance().player.position()));
         if (inst == Hit.PERCUSSION || inst == Hit.TIMPANI) {                // зажал — дробь
@@ -323,6 +324,7 @@ public final class Jam {
         lineFull = key.startsWith("hint");
         line = Component.translatable(key, a).getString();
         if (lineFull && !key.contains("tape") && inst() <= Hit.KEYS && Tape.near() != null) line = Component.translatable("hint.gruppa.tape").getString() + " · " + line;
+        if (lineFull && (inst() == Hit.GUITAR || inst() == Hit.BASS) && Minecraft.getInstance().player != null && Show.real(Band.desk(Minecraft.getInstance().player.position())) != null) line = Component.translatable("hint.gruppa.own").getString() + " · " + line;
         lineEnd = Util.getMillis() + (lineFull ? key.contains("solo") || key.contains("big") ? 14000 : 9000 : 1600);
     }
 
@@ -353,8 +355,9 @@ public final class Jam {
         if (drums && !mc.options.hideGui && mc.screen == null && mc.player != null) DrumHints.hud(e.getGuiGraphics(), mc);
         if ((on || drums) && !mc.options.hideGui && mc.screen == null) Tape.hud(e.getGuiGraphics(), mc, 6 + (drums ? DrumHints.height() : 0));
         long left = lineEnd - Util.getMillis();
-        if (lmb && score() && !mc.options.hideGui && mc.screen == null) {
-            int rest = Show.pit(Band.desk(mc.player.position())).rest();
+        boolean notes = lmb && score();
+        if ((notes || lmb && mode == CHORDS && digit == 0) && !mc.options.hideGui && mc.screen == null) {
+            int rest = notes ? Show.pit(Band.desk(mc.player.position())).rest() : rest();
             if (rest > 900) {                                               // пауза в нотах — это не поломка
                 String s = Component.translatable("msg.gruppa.rest", rest / 1000 + 1).getString();
                 e.getGuiGraphics().drawString(mc.font, s, (wide() - mc.font.width(s)) / 2, high() / 2 + 14, 0xFFFFC44A);
@@ -535,7 +538,7 @@ public final class Jam {
         }
         if (inst >= Hit.KEYS) orchestraFrame(now);
         if (inst > Hit.KEYS) return;
-        if (mode == CHORDS && !(lmb && digit == 0 && score())) {
+        if (mode == CHORDS && !(lmb && digit == 0 && score()) && !own(now, amp)) {
             char c = Groove.due(inst, inst == Hit.BASS ? bass(amp) - 1 : inst == Hit.KEYS ? keys : amp == null ? 0 : amp.tone(), now, amp);
             if (c != '-') play(c);
         }
@@ -809,6 +812,68 @@ public final class Jam {
         hit(Hit.of(c == 'p' ? Hit.SQUEAL : Hit.NOTE, n, 0, 0, 13, Hit.AMP));
         PlayState s = Band.of(Minecraft.getInstance().player);
         if (s != null) s.neckTo = labelY(chord);
+    }
+
+    // ---------------------------------------------------------------- партия из записи игрока
+    private static List<com.gruppa.music.Song.Ev> line0 = List.of();
+    private static int ownNext;
+    private static double ownAt;
+
+    /** Ноты моего инструмента, как их сыграли в самой песне; null — нечего играть или просили не это. */
+    private static List<com.gruppa.music.Song.Ev> mine(DeskBlockEntity amp) {
+        if (!on || !lmb || rmb || digit != 0 || mode != CHORDS || inst == Hit.KEYS || inst == Hit.VOICE || inst == Hit.PERCUSSION || inst == Hit.TIMPANI || inst == Hit.BATON) return null;
+        com.gruppa.ears.Score s = Show.real(amp);
+        if (s == null) return null;
+        List<com.gruppa.music.Song.Ev> l = inst == Hit.GUITAR ? s.guitar : inst == Hit.BASS || inst == Hit.CONTRABASS || inst == Hit.TUBA ? s.bass : s.melody;
+        double at = Show.time(amp) + 12;
+        if (l != line0 || at < ownAt - 40 || at > ownAt + 600) ownNext = Show.first(l, at - 30);   // другая песня, перемотали или только начал
+        line0 = l;
+        ownAt = at;
+        return l;
+    }
+
+    /** Сыграть всё, чему пора; false — партии рядом нет, пусть идёт обычный ритм. */
+    private static boolean own(long now, DeskBlockEntity amp) {
+        List<com.gruppa.music.Song.Ev> l = mine(amp);
+        if (l == null || !close(l)) return false;
+        for (; ownNext < l.size() && l.get(ownNext).ms() <= ownAt; ownNext++) if (ownAt - l.get(ownNext).ms() < 150) touch(l, ownNext, now);
+        return true;
+    }
+
+    /** Партия звучит сейчас или вот-вот вступит. */
+    private static boolean close(List<com.gruppa.music.Song.Ev> l) {
+        com.gruppa.music.Song.Ev last = ownNext > 0 ? l.get(ownNext - 1) : null;
+        return ownNext < l.size() && l.get(ownNext).ms() - ownAt < (inst > Hit.KEYS ? 1500 : 4000) || last != null && ownAt - last.ms() < Math.max(900, last.len());
+    }
+
+    private static void touch(List<com.gruppa.music.Song.Ev> l, int i, long now) {
+        com.gruppa.music.Song.Ev e = l.get(i);
+        if (inst > Hit.KEYS) {
+            hit(touch(Hit.NOTE, bounded(Hit.value(e.hit()) + (octave - 1) * 12), 0, 12));
+            OFF[0] = now + Math.max(140, e.len());
+            tuneNext = now + Math.max(140, e.len());
+            return;
+        }
+        hit(e.hit());
+        PlayState s = Band.of(Minecraft.getInstance().player);
+        if (s != null && Hit.kind(e.hit()) != Hit.NOTE) s.neckTo = labelY(chord);
+        else if (s != null) hand(Hit.value(e.hit()) - (inst == Hit.BASS ? 33 : 45));
+    }
+
+    /** Нажал посреди ноты — она и звучит; true — сыграно. */
+    private static boolean start(DeskBlockEntity amp) {
+        List<com.gruppa.music.Song.Ev> l = inst == Hit.KEYS ? null : mine(amp);
+        if (l == null) return false;
+        int i = ownNext - 1;
+        if (ownNext < l.size() && l.get(ownNext).ms() - ownAt < 90) i = ownNext++;
+        if (i < 0 || ownAt - l.get(i).ms() > Math.max(350, l.get(i).len())) return false;
+        touch(l, i, Util.getMillis());
+        return true;
+    }
+
+    /** Сколько мс до своей ноты, если партия молчит. */
+    private static int rest() {
+        return !lmb || Minecraft.getInstance().player == null || Show.real(Band.desk(Minecraft.getInstance().player.position())) == null || ownNext >= line0.size() || !close(line0) || ownNext > 0 && ownAt - line0.get(ownNext - 1).ms() < Math.max(600, line0.get(ownNext - 1).len()) ? 0 : (int) (line0.get(ownNext).ms() - ownAt);
     }
 
     /** Кто сейчас держит ритм: кнопки мыши или цифра. */
@@ -1302,7 +1367,7 @@ public final class Jam {
             return;
         }
         if (now - pressedAt >= 70 && inst == Hit.KEYS) play(left ? 'C' : keys == Hit.ORGAN ? 'x' : 'b');
-        else if (now - pressedAt >= 70) strum(left ? rmb ? Hit.CHUG : Hit.DOWN : Hit.UP);   // цифру и мышь нажали разом — это один удар
+        else if (now - pressedAt >= 70 && !(left && start(amp))) strum(left ? rmb ? Hit.CHUG : Hit.DOWN : Hit.UP);   // цифру и мышь нажали разом — это один удар
         rhythm();
     }
 

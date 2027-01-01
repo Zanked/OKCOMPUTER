@@ -594,3 +594,8 @@ for n, r, k in (("flute", ["  I", " I ", "N  "], dict(I="iron_ingot", N="gold_nu
                 ("harp", ["GGG", "SSG", "PPG"], dict(G="gold_ingot", S="string", P=W)), ("timpani", ["LLL", "CCC", "I I"], dict(L="leather", C="copper_ingot", I="iron_ingot")), ("orchestra_drums", ["LGL", "PRP", "I I"], dict(L="leather", G="gold_ingot", P=W, R="red_dye", I="iron_ingot")),
                 ("pult", ["BBB", " P ", " P "], dict(B="paper", P=W)), ("orchestra_pass", ["PDS"], dict(P="paper", D="black_dye", S="string"))):
     craft(n, r, **k)
+
+# ================================================================ напоследок: всё вписать в ячейки
+import fit_icons
+for n, o, k in fit_icons.fit():
+    print("%-22s в ячейку x%.2f" % (n, k))

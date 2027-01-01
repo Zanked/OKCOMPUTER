@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gruppa.ears.Deep;
 import com.gruppa.ears.Down;
 import com.gruppa.ears.Ears;
 import com.gruppa.ears.Score;
@@ -71,9 +72,69 @@ class EarsTest {
         for (List<Song.Ev> l : List.of(s.drums, s.guitar, s.bass)) for (int i = 1; i < l.size(); i++) assertTrue(l.get(i).ms() >= l.get(i - 1).ms());
     }
 
+    /** Глубокий слух: те же удары и доли, да ещё настоящие ноты баса и мелодии. */
+    @Test
+    void listensClosely() throws Exception {
+        float[] x = rock();
+        int[] tune = {69, 72, 74, 72, 69, 67, 69, 64};
+        for (int i = 0; i < 28; i++) {
+            int m = tune[i % 8];
+            add(x, 1.25 + i, 0.9, s -> {
+                double f = 440 * Math.pow(2, (m - 69) / 12.0) * (1 + 0.006 * Math.sin(2 * Math.PI * 5.5 * s)), v = 0;
+                for (int q = 1; q < 9; q++) v += Math.sin(2 * Math.PI * f * q * s) / q * (q == 2 || q == 5 ? 1.5 : 1);
+                return 0.1 * v * Math.min(1, s * 20);
+            });
+        }
+        double[] last = {0};
+        long t = System.nanoTime();
+        Score s = Deep.listen(x, d -> {
+            assertTrue(d >= last[0] - 1e-9 && d <= 1, "ход работы " + d);
+            last[0] = d;
+        });
+        System.out.println("глубокий слух: " + (System.nanoTime() - t) / 1_000_000 + " мс, нот баса " + s.bass.size() + ", гитары " + s.guitar.size() + ", мелодии " + s.melody.size());
+        assertTrue(s.deep && last[0] > 0.8);
+        assertEquals(500, s.beatMs(15000), 12, "темп");
+        assertEquals(0, Math.floorMod(Math.round(s.beat(250 + 20 * 500)) - s.first, 4), "сильная доля");
+        assertTrue(heard(s, Hit.KICK, 0) > 0.8, "бочка " + heard(s, Hit.KICK, 0));
+        assertTrue(heard(s, Hit.SNARE, 1) > 0.7, "малый " + heard(s, Hit.SNARE, 1));
+        int right = 0;
+        for (Song.Ev e : s.bass) if ((Hit.value(e.hit()) - new int[]{45, 50, 52, 45}[Math.max(0, (e.ms() + 30 - 250) / 500) / 4 % 4]) % 12 == 0) right++;
+        assertTrue(s.bass.size() > 8 && right > s.bass.size() * 0.7, "бас: верно " + right + " из " + s.bass.size());
+        for (List<Song.Ev> l : List.of(s.drums, s.guitar, s.bass, s.melody)) for (int i = 0; i < l.size(); i++) {
+            Song.Ev e = l.get(i);
+            assertTrue(i == 0 || e.ms() >= l.get(i - 1).ms());
+            assertTrue(e.len() >= 0 && e.len() <= 4000);
+        }
+        for (Song.Ev e : s.guitar) assertTrue(Hit.ok(Hit.GUITAR, e.hit()), "гитара такого не сыграет: " + Hit.value(e.hit()));
+        for (Song.Ev e : s.bass) assertTrue(Hit.ok(Hit.BASS, e.hit()), "бас такого не сыграет: " + Hit.value(e.hit()));
+    }
+
+    /** Поправки игрока: доли вдвое чаще и реже, сдвиг сильной доли, своя тональность — и обратно без потерь. */
+    @Test
+    void playerCorrectsIt() throws Exception {
+        Score s = Ears.listen(rock());
+        Score fast = s.fix(1, 0, -1), slow = s.fix(-1, 0, -1), moved = s.fix(0, 3, 16), back = s.fix(1, 0, -1).fix(-1, 0, -1);
+        assertEquals(s.beatMs(15000) / 2, fast.beatMs(15000), 3);
+        assertEquals(s.beatMs(15000) * 2, slow.beatMs(15000), 5);
+        assertEquals(0, Math.floorMod(fast.first - s.first * 2, 4));
+        assertEquals(s.beats[s.first], slow.beats[slow.first], "«раз» остаётся на месте");
+        assertEquals((s.first + 3) % 4, moved.first);
+        assertEquals(4, moved.key.root());
+        assertTrue(moved.key.minor() && moved.key.set().size() == 8);
+        assertArrayEquals(s.beats, back.beats);
+        assertArrayEquals(s.chords, back.chords);
+        assertEquals(s.first, back.first);
+        Score tiny = Ears.listen(new float[0]);
+        for (int a = -1; a < 2; a++) for (int b = 0; b < 4; b++) assertTrue(tiny.fix(a, b, 5).beats.length >= 2);
+    }
+
     @Test
     void remembersWhatItHeard() throws Exception {
-        Score s = Ears.listen(rock());
+        remembers(Ears.listen(rock()));
+        remembers(Deep.listen(rock()));
+    }
+
+    private static void remembers(Score s) throws Exception {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         s.write(new DataOutputStream(o));
         Score r = Score.read(new DataInputStream(new ByteArrayInputStream(o.toByteArray())));
@@ -84,18 +145,22 @@ class EarsTest {
         assertEquals(s.drums, r.drums);
         assertEquals(s.guitar, r.guitar);
         assertEquals(s.bass, r.bass);
+        assertEquals(s.melody, r.melody);
+        assertEquals(s.deep, r.deep);
     }
 
     @Test
     void quietAndShortSongsDoNotBreakIt() throws Exception {
         for (float[] x : new float[][]{new float[0], new float[300], new float[Ears.RATE * 3], new float[Ears.RATE * 20]}) {
-            Score s = Ears.listen(x);
+            Score d = Deep.listen(x), s = Ears.listen(x);
+            assertTrue(d.beats.length >= 2 && d.beatMs(0) > 0);
             assertTrue(s.beats.length >= 2 && s.beatMs(0) > 0 && s.chord(-500) >= -1 && s.power(1e9) == 0 && s.voice(1e9) == 0);
         }
         float[] hiss = new float[Ears.RATE * 20];
         Random r = new Random(1);
         for (int i = 0; i < hiss.length; i++) hiss[i] = (float) r.nextGaussian() * 0.2F;
         Ears.listen(hiss);
+        Deep.listen(hiss);
     }
 
     /** Любая частота и два канала приводятся к одной: нота остаётся нотой, лишний верх не складывается обратно. */

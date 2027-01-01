@@ -193,8 +193,12 @@ final class Beats {
     }
 
     /** Какая доля сильная: там бочка и крэш, а малый — на второй и четвёртой. */
-    static int first(int[] beats, float[][] p, double frame) {
+    static int first(int[] beats, float[][] p, double frame) { return first(beats, p, frame, null); }
+
+    /** also — насколько на каждой доле меняется аккорд: меняются они чаще всего на сильную. */
+    static int first(int[] beats, float[][] p, double frame, double[] also) {
         double[] s = new double[4];
+        if (also != null) for (int b = 0; b < beats.length; b++) for (int q = 0; q < 4; q++) s[(b + 4 - q) % 4] += also[b] * (q == 0 ? 1 : q == 2 ? 0 : -0.5);
         for (int b = 0; b < beats.length; b++) {
             float k = near(p, Net.KICK, beats[b], frame), n = near(p, Net.SNARE, beats[b], frame), c = near(p, Net.CRASH, beats[b], frame);
             s[b % 4] += k + c * 2.2 - n * 1.2;

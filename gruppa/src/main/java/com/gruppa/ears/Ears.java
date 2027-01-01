@@ -15,13 +15,13 @@ public final class Ears {
     public static final int RATE = 22050;
     private static final int N = 1024, HOP = 256;
     /** Кадр слуха, мс. */
-    private static final double FRAME = 1000.0 * HOP / RATE;
+    static final double FRAME = 1000.0 * HOP / RATE;
     /** С какой уверенности удар считается ударом. */
     private static final float[] SURE = {0.72F, 0.68F, 0.72F, 0.62F, 0.66F, 0.72F, 0.62F, 0.5F, 0.55F};
 
     private static Net net;
 
-    private static synchronized Net net() throws IOException {
+    static synchronized Net net() throws IOException {
         if (net == null) net = Net.load();
         return net;
     }
@@ -36,11 +36,11 @@ public final class Ears {
         int first = Beats.first(beats, p, FRAME);
         Harmony h = new Harmony(x, gain, beats, first);
         List<Song.Ev> drums = drums(p, beats, first);
-        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice(p));
+        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice(p), List.of(), false);
     }
 
     /** Громкость песни: среднее по громкой половине. Так же считалось при обучении. */
-    private static float loudness(float[] x) {
+    static float loudness(float[] x) {
         int n = 2205, k = x.length / n;
         if (k < 2) return 0.1F;
         double[] e = new double[k];
@@ -98,7 +98,7 @@ public final class Ears {
     }
 
     /** Общий пульс: всё, что похоже на удар. */
-    private static float[] pulse(float[][] p) {
+    static float[] pulse(float[][] p) {
         float[] o = new float[p.length];
         for (int i = 0; i < p.length; i++) {
             float[] r = p[i];
@@ -108,7 +108,7 @@ public final class Ears {
     }
 
     // ---------------------------------------------------------------- удары
-    private record Peak(double frame, float sure) {}
+    record Peak(double frame, float sure) {}
 
     private static List<Peak> peaks(float[][] p, int k, float[] lift, float th, int gap) {
         List<Peak> out = new ArrayList<>();
@@ -154,19 +154,28 @@ public final class Ears {
         return out;
     }
 
-    private static int ms(double frame) { return (int) Math.max(0, Math.round(frame * FRAME)); }
-    private static int vel(float sure) { return Math.max(8, Math.min(15, Math.round(6 + sure * 9))); }
+    static int ms(double frame) { return (int) Math.max(0, Math.round(frame * FRAME)); }
+    static int vel(float sure) { return Math.max(8, Math.min(15, Math.round(6 + sure * 9))); }
 
     private static List<Song.Ev> drums(float[][] p, int[] beats, int first) {
+        List<List<Peak>> k = new ArrayList<>();
+        float[] w = {0.35F, 0.40F, 0, 0.45F, 0.45F, 0};
+        int[] gap = {5, 5, 5, 6, 6, 14};
+        for (int i = 0; i < 6; i++) k.add(peaks(p, i, w[i] == 0 ? null : lift(p, i, beats, w[i]), SURE[i], gap[i]));
+        return drums(k);
+    }
+
+    /** Удары шести барабанов (по порядку Net) -> то, что сыграет барабанщик. */
+    static List<Song.Ev> drums(List<List<Peak>> p) {
         List<Song.Ev> out = new ArrayList<>();
         double last = -100;
         boolean left = false;
-        for (Peak k : peaks(p, Net.KICK, lift(p, Net.KICK, beats, 0.35F), SURE[Net.KICK], 5)) {
+        for (Peak k : p.get(Net.KICK)) {
             left = k.frame - last < 12 && !left;                           // частые удары — двумя ногами
             last = k.frame;
             out.add(new Song.Ev(ms(k.frame), Hit.drum(left ? Hit.KICK2 : Hit.KICK, vel(k.sure)), 0, false));
         }
-        List<Peak> snare = peaks(p, Net.SNARE, lift(p, Net.SNARE, beats, 0.40F), SURE[Net.SNARE], 5), tom = peaks(p, Net.TOM, null, SURE[Net.TOM], 5);
+        List<Peak> snare = p.get(Net.SNARE), tom = p.get(Net.TOM);
         for (Peak k : snare) out.add(new Song.Ev(ms(k.frame), Hit.drum(Hit.SNARE, vel(k.sure)), 0, false));
         int drum = 0;
         last = -1000;
@@ -177,20 +186,20 @@ public final class Ears {
             last = k.frame;
             out.add(new Song.Ev(ms(k.frame), Hit.drum(toms[Math.min(drum, toms.length - 1)], vel(k.sure)), 0, false));
         }
-        List<Peak> crash = peaks(p, Net.CRASH, null, SURE[Net.CRASH], 14);
+        List<Peak> crash = p.get(Net.CRASH);
         boolean right = false;
         for (Peak k : crash) {
             out.add(new Song.Ev(ms(k.frame), Hit.drum(right ? Hit.CRASH2 : Hit.CRASH, vel(k.sure)), 0, false));
             right = !right;
         }
-        List<Peak> hat = peaks(p, Net.HAT, lift(p, Net.HAT, beats, 0.45F), SURE[Net.HAT], 6), ride = peaks(p, Net.RIDE, lift(p, Net.RIDE, beats, 0.45F), SURE[Net.RIDE], 6);
+        List<Peak> hat = p.get(Net.HAT), ride = p.get(Net.RIDE);
         for (Peak k : hat) if (crash.stream().noneMatch(c -> Math.abs(c.frame - k.frame) < 3) && ride.stream().noneMatch(r -> Math.abs(r.frame - k.frame) < 3 && r.sure > k.sure)) out.add(new Song.Ev(ms(k.frame), Hit.drum(Hit.HAT, vel(k.sure) - 1), 0, false));
         for (Peak k : ride) if (crash.stream().noneMatch(c -> Math.abs(c.frame - k.frame) < 3) && hat.stream().noneMatch(r -> Math.abs(r.frame - k.frame) < 3 && r.sure >= k.sure)) out.add(new Song.Ev(ms(k.frame), Hit.drum(Hit.RIDE, vel(k.sure) - 1), 0, false));
         out.sort(Comparator.comparingInt(Song.Ev::ms));
         return out;
     }
 
-    private static int chord(Harmony h, int[] beats, int ms) {
+    static int chord(Harmony h, int[] beats, int ms) {
         int i = Arrays.binarySearch(beats, ms + 40);
         i = i >= 0 ? i : -i - 2;
         int c = i < 0 || i >= h.chords.length ? -1 : h.chords[i];
@@ -220,7 +229,7 @@ public final class Ears {
     }
 
     /** Голос по 50 мс: короткие провалы заклеены, случайные всплески выброшены. */
-    private static byte[] voice(float[][] p) {
+    static byte[] voice(float[][] p) {
         int n = (int) (p.length * FRAME / Score.VOICE_MS) + 1;
         float[] v = new float[n];
         int[] c = new int[n];
@@ -245,7 +254,7 @@ public final class Ears {
     }
 
     /** Сила каждой доли, 0-3: насколько громко и густо играют по сравнению со всей песней. */
-    private static byte[] power(float[] x, float gain, float[][] p, int[] beats) {
+    static byte[] power(float[] x, float gain, float[][] p, int[] beats) {
         int n = beats.length;
         double[] e = new double[n];
         for (int b = 0; b < n; b++) {

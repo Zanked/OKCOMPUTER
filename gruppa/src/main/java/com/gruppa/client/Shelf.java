@@ -2,7 +2,9 @@ package com.gruppa.client;
 
 import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.block.PultBlockEntity;
+import com.gruppa.ears.Score;
 import com.gruppa.music.Classics;
+import com.gruppa.music.Key;
 import com.gruppa.music.Songs;
 import com.gruppa.music.Tune;
 import com.gruppa.net.Net;
@@ -104,7 +106,8 @@ final class Shelf extends Screen {
         left = (width - wide) / 2;
         top = (height - high) / 2;
         listTop = top + 50;
-        rows = Math.max(2, (high - 50 - 26) / ROW);
+        ear = ears();
+        rows = Math.max(2, (high - 50 - 26 - (ear ? 19 : 0)) / ROW);
         search = new EditBox(font, left + 22, top + 20, wide - 34, 12, Component.translatable("shelf.gruppa.search"));
         search.setBordered(false);
         search.setMaxLength(60);
@@ -143,6 +146,11 @@ final class Shelf extends Screen {
             return;
         }
         if (seen != Library.version()) collect();
+        if (ear != ears()) {
+            ear = ears();
+            rows = Math.max(2, (high - 50 - 26 - (ear ? 19 : 0)) / ROW);
+            scroll = Mth.clamp(scroll, 0, most());
+        }
     }
 
     // ---------------------------------------------------------------- рисуем
@@ -193,6 +201,7 @@ final class Shelf extends Screen {
         }
         list(g, mx, my);
         foot(g, mx, my);
+        if (ear) ear(g, mx, my);
     }
 
     private void list(GuiGraphics g, int mx, int my) {
@@ -227,6 +236,116 @@ final class Shelf extends Screen {
         String s = Component.translatable(Library.busy() && tab != BAND ? "shelf.gruppa.busy" : tab == LIKED && looked.isBlank() ? "shelf.gruppa.no_liked" : tab == MINE && mine == 0 ? "shelf.gruppa.no_mine" : "shelf.gruppa.nothing").getString();
         List<FormattedCharSequence> l = font.split(Component.literal(s), wide - 40);
         for (int i = 0; i < l.size(); i++) g.drawString(font, l.get(i), left + (wide - font.width(l.get(i))) / 2, listTop + 16 + i * 11, DIM, false);
+    }
+
+    // ---------------------------------------------------------------- как группа расслышала эту запись
+    private static final int SLOWER = 0, TEMPO = 1, FASTER = 2, BEAT = 3, KEY = 7, MINOR = 8, PART = 9, RESET = 10;
+    private boolean ear;
+
+    private record Cell(int id, int x, int w, String s) {}
+
+    /** Играет своя запись — под списком строка, где слух можно поправить. */
+    private boolean ears() { return desk.playing() && desk.isOwn() && desk.tune() != null && !desk.tune().notes(); }
+
+    private List<Cell> cells(Score s, Learn.Fix f) {
+        List<Cell> l = new ArrayList<>();
+        int x = left + 6;
+        String tempo = String.valueOf(Math.round(60000 / s.beatMs(s.beats[s.beats.length / 2])));
+        float deep = Learn.progress(Show.file(desk));
+        for (int id = SLOWER; id <= RESET; id++) {
+            String t = switch (id) {
+                case SLOWER -> "÷2";
+                case TEMPO -> tempo;
+                case FASTER -> "×2";
+                case KEY -> Key.note(s.key.root());
+                case MINOR -> Component.translatable(s.key.minor() ? "shelf.gruppa.minor" : "shelf.gruppa.major").getString();
+                case PART -> deep >= 0 ? Component.translatable("shelf.gruppa.deep", Math.round(deep * 100)).getString() : Component.translatable(f.beat() ? "shelf.gruppa.part_beat" : "shelf.gruppa.part_song").getString();
+                case RESET -> f.equals(Learn.Fix.NONE) ? "" : "↺";
+                default -> "";
+            };
+            if (id == RESET && t.isEmpty()) continue;
+            boolean lamp = id >= BEAT && id < KEY;
+            int w = lamp ? 11 : id == TEMPO ? font.width("000") + 4 : id == KEY ? font.width("G#") + 8 : font.width(t) + 8;
+            if (id == PART) w = Math.min(w, left + wide - 6 - x - (f.equals(Learn.Fix.NONE) ? 0 : 18));
+            l.add(new Cell(id, x, w, t));
+            x += w + (id == TEMPO || id == SLOWER ? 1 : lamp && id < KEY - 1 ? 1 : 5);
+        }
+        return l;
+    }
+
+    private int earTop() { return top + high - 38; }
+
+    private void ear(GuiGraphics g, int mx, int my) {
+        int y = earTop();
+        g.fill(left + 6, y - 3, left + wide - 6, y - 2, LINE);
+        Score s = Show.heard(desk);
+        if (s == null) {
+            g.drawString(font, Component.translatable("shelf.gruppa.learning"), left + 8, y + 3, DIM, false);
+            return;
+        }
+        Learn.Fix f = Learn.fix(Show.file(desk));
+        double at = Show.place(desk) / 4;
+        Cell over = null;
+        for (Cell c : cells(s, f)) {
+            boolean here = in(mx, my, c.x, y, c.w, 14), lamp = c.id >= BEAT && c.id < KEY;
+            if (here) over = c;
+            if (lamp) {                                                    // четыре огонька идут вместе с песней, первый — сильная доля
+                int i = c.id - BEAT;
+                boolean lit = !Double.isNaN(at) && Math.floorMod((long) Math.floor(at + 0.04), 4) == i;
+                g.fill(c.x, y + 2, c.x + c.w - 1, y + 12, here ? 0xFF8A7478 : 0xFF18110F);
+                g.fill(c.x + 1, y + 3, c.x + c.w - 2, y + 11, lit ? i == 0 ? AMBER : GREEN : i == 0 ? 0xFF6B4A1E : LINE);
+                continue;
+            }
+            boolean plain = c.id == TEMPO || c.id == PART && Learn.progress(Show.file(desk)) >= 0;
+            if (!plain) g.fill(c.x, y, c.x + c.w, y + 14, here ? 0xFF5A464A : LINE);
+            boolean own = c.id == SLOWER && f.twice() < 0 || c.id == FASTER && f.twice() > 0 || (c.id == KEY || c.id == MINOR) && f.key() >= 0 || c.id == PART && f.beat();
+            line(g, c.s, c.x + (plain ? 2 : 4), y + 3, c.w - (plain ? 2 : 7), own ? AMBER : plain ? DIM : CREAM, here);
+        }
+        if (over == null) return;
+        String k = switch (over.id) {
+            case SLOWER -> "half";
+            case TEMPO -> "tempo";
+            case FASTER -> "double";
+            case KEY -> "key";
+            case MINOR -> "mode";
+            case PART -> Learn.progress(Show.file(desk)) >= 0 ? "deep" : "part";
+            case RESET -> "reset";
+            default -> "beat";
+        };
+        List<FormattedCharSequence> l = font.split(Component.translatable("shelf.gruppa.tip_" + k), Math.min(220, wide - 20));
+        int w = l.stream().mapToInt(font::width).max().orElse(0) + 10, h = l.size() * 10 + 7, x = Mth.clamp(mx - w / 2, left + 2, left + wide - w - 2), ty = y - h - 5;
+        g.pose().pushPose();
+        g.pose().translate(0, 0, 300);
+        g.fill(x - 1, ty - 1, x + w + 1, ty + h + 1, 0xFF6A565A);
+        g.fill(x, ty, x + w, ty + h, 0xFF18110F);
+        for (int i = 0; i < l.size(); i++) g.drawString(font, l.get(i), x + 5, ty + 4 + i * 10, CREAM, false);
+        g.pose().popPose();
+    }
+
+    private boolean earClick(double mx, double my, int b) {
+        Score s = Show.heard(desk);
+        if (s == null) return false;
+        java.nio.file.Path file = Show.file(desk);
+        Learn.Fix f = Learn.fix(file);
+        for (Cell c : cells(s, f)) if (in(mx, my, c.x, earTop(), c.w, 14)) {
+            int key = s.key.root() + (s.key.minor() ? 12 : 0);
+            Learn.Fix n = switch (c.id) {
+                case SLOWER -> new Learn.Fix(Math.max(-1, f.twice() - 1), 0, f.key(), f.beat());
+                case FASTER -> new Learn.Fix(Math.min(1, f.twice() + 1), 0, f.key(), f.beat());
+                case KEY -> new Learn.Fix(f.twice(), f.shift(), key / 12 * 12 + Math.floorMod(key + (b == 1 ? -1 : 1), 12), f.beat());
+                case MINOR -> new Learn.Fix(f.twice(), f.shift(), (key + 12) % 24, f.beat());
+                case PART -> Learn.progress(file) >= 0 ? f : new Learn.Fix(f.twice(), f.shift(), f.key(), !f.beat());
+                case RESET -> Learn.Fix.NONE;
+                case TEMPO -> f;
+                default -> new Learn.Fix(f.twice(), Math.floorMod(f.shift() + c.id - BEAT, 4), f.key(), f.beat());
+            };
+            if (!n.equals(f)) {
+                Learn.fix(file, n);
+                tick(1.3F);
+            }
+            return true;
+        }
+        return false;
     }
 
     /** Кнопки внизу: стоп, случайная, что потом, папка. */
@@ -295,6 +414,7 @@ final class Shelf extends Screen {
             } else play(t);
             return true;
         }
+        if (ear && earClick(mx, my, b)) return true;
         int[] x = buttons();
         for (int i = 0; i < 4; i++) if (in(mx, my, x[i], top + high - 20, x[i + 1] - x[i] - 2, 15)) press(i, b);
         return true;

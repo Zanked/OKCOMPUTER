@@ -10,10 +10,14 @@ final class Harmony {
     private static final int N = 8192, HOP = 2048;
     private static final double[] MAJOR = {6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88}, MINOR = {6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17};
 
+    static double OWN = 0.6, NET = 0.55;
     byte[] chords;
     final Key key;
 
-    Harmony(float[] x, float gain, int[] beats, int first) {
+    Harmony(float[] x, float gain, int[] beats, int first) { this(x, gain, beats, first, null); }
+
+    /** also — что об аккорде каждой доли думает сеть: [доля][24], вероятности; null — не спрашивали. */
+    Harmony(float[] x, float gain, int[] beats, int first, double[][] also) {
         Fft fft = new Fft(N);
         float[] win = Fft.hann(N), mag = new float[N / 2 + 1];
         int t = Math.max(1, x.length / HOP), lo = 28, hi = 88;
@@ -59,6 +63,7 @@ final class Harmony {
             for (int i = 0; i < 12; i++) if (i != r && i != third && i != fifth) out += high[b][i];
             like[b][c] = high[b][r] * 1.15 + high[b][third] * 0.8 + high[b][fifth] - other(high[b], other) - out * 0.28 + low[b][r] * 1.0 + low[b][fifth] * 0.25;
         }
+        if (also != null) for (int b = 0; b < n; b++) for (int c = 0; c < s; c++) like[b][c] = like[b][c] * OWN + NET * (Math.log(also[b][c] + 0.03) + 3.5);
         Key guess = key(all, null);
         for (double[] l : like) for (int c = 0; c < s; c++) if (guess.find(c % 12, c / 12) >= 0 && guess.chordQ(guess.find(c % 12, c / 12)) == c / 12) l[c] += 0.12;
         chords = new byte[n];
@@ -101,6 +106,14 @@ final class Harmony {
         java.util.Arrays.fill(time, 0);
         for (byte q : chords) time[q]++;
         key = new Key(k.root(), k.minor(), eight(k, time));
+    }
+
+    /** Тональность, которую назвал сам игрок, с аккордами этой песни. */
+    static Key key(int root, boolean minor, byte[] chords) {
+        double[] time = new double[24];
+        for (byte q : chords) time[q]++;
+        Key k = new Key(root, minor);
+        return new Key(root, minor, eight(k, time));
     }
 
     private static double other(double[] h, int i) { return h[i] * 0.55; }

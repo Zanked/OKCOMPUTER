@@ -12,7 +12,7 @@ import java.util.List;
 
 /** Песня игрока, разобранная на слух: доли, удары, аккорды и где поют. По ней группа играет так же, как по своим нотам. */
 public final class Score {
-    private static final int FORMAT = 0x47525031;
+    private static final int FORMAT = 0x47525033;
     /** Один отсчёт голоса, мс. */
     public static final int VOICE_MS = 50;
 
@@ -29,8 +29,12 @@ public final class Score {
     public final List<Song.Ev> drums, guitar, bass;
     /** Громкость голоса по 50 мс: 0 — не поют, до 100. */
     public final byte[] voice;
+    /** Мелодия, которую поют: ноты с длинами. Пусто — не расслышали. */
+    public final List<Song.Ev> melody;
+    /** Прослушано как следует: в guitar и bass лежат настоящие ноты, а не только основной тон аккорда. */
+    public final boolean deep;
 
-    Score(int[] beats, int first, byte[] chords, byte[] power, Key key, List<Song.Ev> drums, List<Song.Ev> guitar, List<Song.Ev> bass, byte[] voice) {
+    Score(int[] beats, int first, byte[] chords, byte[] power, Key key, List<Song.Ev> drums, List<Song.Ev> guitar, List<Song.Ev> bass, byte[] voice, List<Song.Ev> melody, boolean deep) {
         this.beats = beats;
         this.first = first;
         this.chords = chords;
@@ -40,6 +44,8 @@ public final class Score {
         this.guitar = List.copyOf(guitar);
         this.bass = List.copyOf(bass);
         this.voice = voice;
+        this.melody = List.copyOf(melody);
+        this.deep = deep;
     }
 
     /** Доля с дробью: 12.5 — посередине тринадцатой. До первой и после последней счёт идёт в том же темпе. */
@@ -96,6 +102,32 @@ public final class Score {
         return i < 0 || i >= voice.length ? 0 : voice[i] / 100F;
     }
 
+    // ---------------------------------------------------------------- поправить руками
+    /** Та же песня, но долей вдвое больше (1) или вдвое меньше (-1), сильная доля сдвинута на shift, а тональность — своя (высота + 12, если минор; -1 — как расслышали). */
+    public Score fix(int twice, int shift, int tone) {
+        if (twice == 0 && shift == 0 && tone < 0) return this;
+        int[] b = beats;
+        byte[] c = chords, p = power;
+        int f = first;
+        for (int i = 0; i < Math.abs(twice); i++) {
+            int n = b.length, m = twice > 0 ? n * 2 - 1 : (n + 1 - f % 2) / 2, from = twice > 0 ? 0 : f % 2;
+            if (m < 2) break;
+            int[] nb = new int[m];
+            byte[] nc = new byte[m], np = new byte[m];
+            for (int k = 0; k < m; k++) {
+                int q = twice > 0 ? k / 2 : from + k * 2;
+                nb[k] = twice > 0 && k % 2 == 1 ? (b[q] + b[q + 1]) / 2 : b[q];
+                nc[k] = c[q];
+                np[k] = p[q];
+            }
+            b = nb;
+            c = nc;
+            p = np;
+            f = twice > 0 ? f * 2 % 4 : (f - from) / 2 % 4;
+        }
+        return new Score(b, Math.floorMod(f + shift, 4), c, p, tone < 0 ? key : Harmony.key(tone % 12, tone >= 12, c), drums, guitar, bass, voice, melody, deep);
+    }
+
     // ---------------------------------------------------------------- хранение
     public void write(DataOutputStream o) throws IOException {
         o.writeInt(FORMAT);
@@ -110,11 +142,13 @@ public final class Score {
         o.writeBoolean(key.minor());
         o.writeByte(key.set().size());
         for (int c : key.set()) o.writeByte(c);
-        for (List<Song.Ev> l : List.of(drums, guitar, bass)) {
+        o.writeBoolean(deep);
+        for (List<Song.Ev> l : List.of(drums, guitar, bass, melody)) {
             o.writeInt(l.size());
             for (Song.Ev e : l) {
                 o.writeInt(e.ms());
                 o.writeInt(e.hit());
+                o.writeShort(e.len());
             }
         }
         o.writeInt(voice.length);
@@ -132,18 +166,19 @@ public final class Score {
         boolean minor = in.readBoolean();
         List<Integer> set = new ArrayList<>();
         for (int n = in.readByte(); n > 0; n--) set.add((int) in.readByte());
+        boolean deep = in.readBoolean();
         List<List<Song.Ev>> parts = new ArrayList<>();
-        for (int inst : new int[]{Hit.DRUMS, Hit.GUITAR, Hit.BASS}) {
+        for (int inst : new int[]{Hit.DRUMS, Hit.GUITAR, Hit.BASS, Hit.GUITAR}) {
             List<Song.Ev> l = new ArrayList<>();
             for (int n = size(in); n > 0; n--) {
-                Song.Ev e = new Song.Ev(in.readInt(), in.readInt(), 0, false);
+                Song.Ev e = new Song.Ev(in.readInt(), in.readInt(), in.readUnsignedShort(), false);
                 if (!Hit.ok(inst, e.hit())) return null;
                 l.add(e);
             }
             parts.add(l);
         }
         byte[] voice = in.readNBytes(size(in));
-        return new Score(beats, first, chords, power, new Key(Math.floorMod(root, 12), minor, set), parts.get(0), parts.get(1), parts.get(2), voice);
+        return new Score(beats, first, chords, power, new Key(Math.floorMod(root, 12), minor, set), parts.get(0), parts.get(1), parts.get(2), voice, parts.get(3), deep);
     }
 
     private static int size(DataInputStream in) throws IOException {

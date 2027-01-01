@@ -1087,6 +1087,36 @@ public class ShotsMod {
         return mid;
     }
 
+    private double tempo, partFrom;
+    private int first;
+
+    /** Место в записи, мс. */
+    private double time() {
+        java.util.Map<?, ?> all = still("com.gruppa.client.Show", "STAGES");
+        for (Object st : all.values()) return field(st, "ms");
+        return -1;
+    }
+
+    /** Нажать кнопку в строке слуха: номера — как в Shelf. */
+    private void ear(int id) {
+        try {
+            var f = Class.forName("com.gruppa.client.Show").getDeclaredMethod("file", com.gruppa.block.DeskBlockEntity.class);
+            f.setAccessible(true);
+            var k = Class.forName("com.gruppa.client.Learn").getDeclaredMethod("fix", java.nio.file.Path.class);
+            k.setAccessible(true);
+            Object fix = k.invoke(null, f.invoke(null, desk(amp)));
+            var m = mc.screen.getClass().getDeclaredMethod("cells", com.gruppa.ears.Score.class, fix.getClass());
+            m.setAccessible(true);
+            for (Object c : (List<?>) m.invoke(mc.screen, score(), fix)) if (this.<Integer>field(c, "id") == id) {
+                mc.screen.mouseClicked(this.<Integer>field(c, "x") + 3, this.<Integer>field(mc.screen, "top") + this.<Integer>field(mc.screen, "high") - 32, 0);
+                return;
+            }
+            check("кнопка слуха " + id + " на месте", false);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     private void own() {
         java.nio.file.Path ogg = mc.gameDirectory.toPath().resolve("paranoid/music/yard.ogg");
         server("near the amp", (lv, p) -> {
@@ -1119,6 +1149,40 @@ public class ShotsMod {
         wait(1, () -> { chords.clear(); press(0, 1); });
         for (int i = 0; i < 25; i++) wait(0.2, () -> chords.add(this.<Integer>still("com.gruppa.client.Jam", "chord")));
         step("own song", () -> { shot("own_song_guitar"); press(0, 0); check("поверх своей песни слышно мою гитару: " + (guitar - before) + ", аккорды " + chords, guitar - before >= 10 && chords.size() >= 2); tap(GLFW.GLFW_KEY_ESCAPE); });
+        // глубокий слух: настоящие ноты, строка поправок и своя партия под ЛКМ
+        wait(0.5, () -> {});
+        server("loop it", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "order", 2); invoke(a, "sync"); });
+        step("deep shelf", () -> { mc.options.hideGui = false; mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)); });
+        wait(1, () -> shot("ear_learning"));
+        until("listened", () -> score() != null && score().deep, 240, () -> {
+            var h = score();
+            LOG.info("SHOTS bench: песня прослушана как следует через {} с после полки: гитара {}, бас {}, мелодия {}, удары {}", String.format("%.1f", (System.nanoTime() - stepAt) / 1e9), h.guitar.size(), h.bass.size(), h.melody.size(), h.drums.size());
+            check("в записи услышаны ноты баса и гитары", h.bass.size() > 20 && h.guitar.size() > 20);
+        });
+        server("again from start", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "start", lv.getGameTime()); invoke(a, "sync"); });
+        wait(2.5, () -> { tempo = score().beatMs(8000); shot("ear_row"); check("список и строка слуха на экране", mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf")); ear(2); });
+        wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + tempo + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - tempo) < 3); ear(10); });
+        wait(0.4, () -> { check("сброс вернул темп", Math.abs(score().beatMs(8000) - tempo) < 1); first = score().first; ear(5); });
+        wait(0.4, () -> { check("«раз» переехал на третий огонёк", score().first == (first + 2) % 4); ear(8); shot("ear_fixed"); });
+        wait(0.4, () -> { ear(10); });
+        wait(0.3, () -> { check("всё вернулось", score().first == first); if (mc.screen != null) mc.screen.onClose(); });
+        for (int inst : new int[]{0, 5}) {
+            hold(Gruppa.INSTRUMENTS.get(inst).get());
+            step("take", () -> { before = guitar + bass; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
+            wait(0.8, () -> shot("own_hint" + inst));
+            step("hold", () -> { before = guitar + bass; partFrom = time(); press(0, 1); });
+            wait(6, () -> {
+                press(0, 0);
+                double to = time();
+                var l = InstrumentItem.kind(mc.player.getMainHandItem()) == Hit.BASS ? score().bass : score().guitar;
+                long want = l.stream().filter(e -> e.ms() > partFrom && e.ms() <= to).count();
+                check("своя партия из песни: сыграно " + (guitar + bass - before) + ", в песне " + want, want > 4 && guitar + bass - before >= want * 0.8);
+                tap(GLFW.GLFW_KEY_ESCAPE);
+            });
+            wait(0.3, () -> {});
+        }
+        server("no loop", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "order", 0); invoke(a, "sync"); });
+        step("gui off", () -> mc.options.hideGui = true);
         // ноты .mid рок-группе
         step("midi", () -> {
             drop(waltz());
@@ -1354,11 +1418,7 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
-                if (!Orchestra.here) alone();
-                same();
-                sets();
-                faces();
-                speakers();
+                own();
                 if (Orchestra.here) items();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });

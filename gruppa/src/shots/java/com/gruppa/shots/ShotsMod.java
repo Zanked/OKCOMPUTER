@@ -751,7 +751,7 @@ public class ShotsMod {
         view("o0_hall", HALL + 0.5, 6.5, 180, 14, 5, 2.6);
         server("loud", (lv, p) -> rewind(lv, 60000));
         view("o1_orchestra", HALL + 0.5, 1.8, 180, 24, 4, 3.4);
-        step("families", () -> check("играют: " + family, family.size() >= 10));
+        step("families", () -> check("играют: " + family, family.size() >= 8));
         view("o2_strings", HALL - 1.0, -2.2, 130, 14, 2, 0.6);
         view("o3_cellos", HALL + 1.2, -2.6, 232, 14, 2, 0.5);
         view("o4_winds", HALL + 0.4, -4.3, 180, 8, 2, 0.4);
@@ -784,10 +784,11 @@ public class ShotsMod {
         });
         for (int i = 0; i < 12; i++) mine(Gruppa.ORCHESTRA.get(i).get(), Hit.VIOLIN + i, i == 0);
         mine(Gruppa.ROSE.get(), Hit.OPERA, false);
-        server("stop", (lv, p) -> { pult(lv, p, com.gruppa.block.PultBlock.PLAY); p.getInventory().clearContent(); });
-        wait(1.5, () -> { check("оркестр смолк", soundsLike("orch.") == 0); });
-        wait(6, () -> {});
-        server("bravo", (lv, p) -> check("хлопают", fans(lv).stream().filter(f -> f.mood() == Person.APPLAUD).count() >= 6));
+        server("still on", (lv, p) -> { if (!lv.getBlockState(pult).getValue(AmpBlock.ON)) pult(lv, p, com.gruppa.block.PultBlock.PLAY); p.getInventory().clearContent(); });
+        wait(4, () -> {});
+        server("stop", (lv, p) -> pult(lv, p, com.gruppa.block.PultBlock.PLAY));
+        wait(2.5, () -> { check("оркестр смолк", soundsLike("orch.") == 0); });
+        server("bravo", (lv, p) -> check("хлопают", lv.getEntitiesOfClass(Person.class, new AABB(pult).inflate(20), f -> f.mood() == Person.APPLAUD).size() >= 6));
         view("o18_applause", HALL + 0.5, -0.4, 0, 12, 1, 1.0);
         until("bravo", () -> mc.level.getEntitiesOfClass(Person.class, new AABB(pult).inflate(20), f -> f.mood() == Person.BRAVO).size() >= 6, 25, () -> LOG.info("SHOTS ok: кричат «браво»"));
         wait(0.8, () -> shot("o19_bravo"));

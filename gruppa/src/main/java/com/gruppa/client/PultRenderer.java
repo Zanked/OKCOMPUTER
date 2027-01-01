@@ -50,10 +50,16 @@ final class PultRenderer implements BlockEntityRenderer<PultBlockEntity> {
     private static void text(Font f, FormattedCharSequence s, float y, int color, PoseStack pose, MultiBufferSource buf, int light) { f.drawInBatch(s, -f.width(s) / 2F, y, color, false, pose.last().pose(), buf, Font.DisplayMode.POLYGON_OFFSET, 0, light); }
 
     private static void title(PultBlockEntity b, Font f, PoseStack pose, MultiBufferSource buf, int light) {
-        List<FormattedCharSequence> l = f.split(b.now(), 54);
+        int w = 54;
+        for (String s : b.now().getString().split(" ")) w = Math.max(w, f.width(s) + 1);   // длинное слово не рвём, а пишем всё помельче
+        pose.pushPose();
+        pose.translate(0, 29, 0);
+        pose.scale(54F / w, 54F / w, 1);
+        List<FormattedCharSequence> l = f.split(b.now(), w);
         int n = Math.min(5, l.size());
-        float y = 29 - n * 5;
+        float y = -n * 5;
         for (int i = 0; i < n; i++) text(f, l.get(i), y + i * 10, INK, pose, buf, light);
+        pose.popPose();
         text(f, Component.literal((b.choice() + 1) + "/" + b.choices()).getVisualOrderText(), 61, PALE, pose, buf, light);
     }
 

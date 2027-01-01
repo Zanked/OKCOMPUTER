@@ -609,8 +609,9 @@ public class ShotsMod {
             check("другая колонка остановила ту же песню", !speaker(lv, 0, 0, -5).playing());
         });
         // рядом усилитель: колонки слушаются его
+        server("amp stands", (lv, p) -> place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), club(8, 0, 2), 180));
+        wait(0.5, () -> {});
         server("amp", (lv, p) -> {
-            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), club(8, 0, 2), 180);
             AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(club(8, 0, 2));
             songTo(a, com.gruppa.music.Songs.ALL.stream().map(s -> s.id).toList().indexOf("funk"));
             p.setShiftKeyDown(true);
@@ -623,8 +624,9 @@ public class ShotsMod {
         wait(5, () -> check("усилитель звучит через колонки: ударов " + drums, drums > 15 && mc.level.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.LIT)));
         server("louder", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(club(8, 0, 2)); float v = a.volume(); speaker(lv, 0, 0, -5).loud(-1, p); check("громкость с колонки: " + v + " -> " + a.volume(), a.volume() < v); lv.destroyBlock(club(8, 0, 2), false); });
         // пульт без оркестра: классику играют сами колонки
+        server("pult stands", (lv, p) -> place(lv, p, Gruppa.PULT_ITEM.get(), club(8, 0, 2), 180));
+        wait(0.5, () -> {});
         server("pult", (lv, p) -> {
-            place(lv, p, Gruppa.PULT_ITEM.get(), club(8, 0, 2), 180);
             orch = 0;
             pianos = 0;
             com.gruppa.block.DeskBlockEntity d = (com.gruppa.block.DeskBlockEntity) lv.getBlockEntity(club(8, 0, 2));

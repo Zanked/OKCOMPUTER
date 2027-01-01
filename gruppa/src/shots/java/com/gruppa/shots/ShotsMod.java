@@ -551,6 +551,13 @@ public class ShotsMod {
             for (int[] b : BOXES) if (lv.getBlockState(club(b[0], b[1], b[2])).getBlock() instanceof com.gruppa.block.SpeakerBlock && lv.getBlockState(club(b[0], b[1], b[2])).getValue(com.gruppa.block.SpeakerBlock.FACING) == Direction.SOUTH) n++;
             check("колонки стоят, висят и смотрят в зал: " + n, n == BOXES.length);
             check("висят под фермой и на стене", lv.getBlockState(club(-2, 4, -4)).getValue(com.gruppa.block.SpeakerBlock.HANGING) && lv.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.WALL) && !lv.getBlockState(club(4, 1, -4)).getValue(com.gruppa.block.SpeakerBlock.WALL));
+        });
+        step("no hud", () -> mc.options.hideGui = true);
+        view("k_all", CLUB + 0.5, 3.4, 180, -4, 2, 1.0);
+        view("k_left", CLUB - 1.6, -0.6, 150, 6, 1, 0.6);
+        view("k_hung", CLUB + 0.2, -1.4, 142, -22, 1, 2.2);
+        view("k_wall", CLUB - 1.0, -4.6, 135, -4, 1, 1.9);
+        server("clubbers", (lv, p) -> {
             for (int i = 0; i < 9; i++) {
                 Person f = new Person(Gruppa.PERSON.get(), lv);
                 f.moveTo(o.getX() + CLUB - 5 + i * 1.3, o.getY(), o.getZ() + 5.5 + i % 3, 180, 0);
@@ -558,11 +565,6 @@ public class ShotsMod {
                 lv.addFreshEntity(f);
             }
         });
-        step("no hud", () -> mc.options.hideGui = true);
-        view("k_all", CLUB + 0.5, 3.4, 180, -4, 2, 1.0);
-        view("k_left", CLUB - 1.6, -0.6, 150, 6, 1, 0.6);
-        view("k_hung", CLUB + 0.2, -1.4, 142, -22, 1, 2.2);
-        view("k_wall", CLUB - 1.0, -4.6, 135, -4, 1, 1.9);
         view("k_back", CLUB - 6.5, -7.2, 300, 10, 1, 1.0);
         // без усилителя: щёлкнул по колонке, нашёл песню — играет
         server("near", (lv, p) -> p.teleportTo(lv, o.getX() + CLUB + 0.5, o.getY(), o.getZ() - 2.0, 180, 30));

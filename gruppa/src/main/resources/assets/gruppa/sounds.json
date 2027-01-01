@@ -12943,10 +12943,28 @@
   ],
   "subtitle": "subtitles.gruppa.stage"
  },
+ "stage.blaze": {
+  "sounds": [
+   {
+    "name": "gruppa:stage/blaze",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.stage"
+ },
  "stage.fog": {
   "sounds": [
    {
     "name": "gruppa:stage/fog",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.stage"
+ },
+ "stage.pop": {
+  "sounds": [
+   {
+    "name": "gruppa:stage/pop",
     "attenuation_distance": 48
    }
   ],

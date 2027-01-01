@@ -47,11 +47,21 @@ final class Poses {
         aim(arm, side, t);
     }
 
+    /** То же, но рука дотягивается ровно до места: чуть короче или длиннее обычной. */
+    static void reach(ModelPart arm, float side, Vector3f t) {
+        arm.x = side;
+        arm.y = 2;
+        arm.z = 0;
+        arm.yScale = Mth.clamp((aim(arm, side, t) + 0.6F) / 10, 0.62F, 1.12F);
+    }
+
     static void apply(HumanoidModel<?> m, LivingEntity e, float walk) {
+        m.rightArm.yScale = m.leftArm.yScale = 1;                          // модель одна на всех
         if (off) return;
         PlayState s = Band.of(e);
         if (s == null) return;
         s.smooth();
+        if (e.getVehicle() instanceof com.gruppa.entity.Furniture f && f.sits()) Knees.bend(m, e);
         long now = Util.getMillis();
         double[] b = Show.beat(e.position());
         float nod = b == null ? 0 : (float) Math.max(0, Math.cos(b[0] * Math.PI * 2)) * s.heat;

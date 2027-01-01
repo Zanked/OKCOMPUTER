@@ -25,165 +25,297 @@ def arc(cx, cy, r, a0, a1, n, z=0.0, plane="xy"):
     return out
 
 
+# ================================================================= трубы одним куском
+def sweep(m, rings, mat="gold", n=8, name="pipe", up=(0, 1, 0), caps=(None, None)):
+    """Труба вдоль точек одним телом: кольца на сгибах общие, поэтому ни щелей, ни нахлёстов. rings — (точка, радиус[, краска до следующего кольца[, ось кольца]])."""
+    R = [(np.array(r[0], float), float(r[1]), (r[2] if len(r) > 2 and r[2] else mat), (np.array(r[3], float) if len(r) > 3 else None)) for r in rings]
+    k = len(R)
+    T = []
+    for i, r in enumerate(R):
+        if r[3] is not None:
+            t = r[3]
+        else:
+            a = R[i][0] - R[i - 1][0] if i else None
+            b = R[i + 1][0] - R[i][0] if i < k - 1 and R[i + 1][3] is None else None
+            a = a / np.linalg.norm(a) if a is not None else b / np.linalg.norm(b)
+            b = b / np.linalg.norm(b) if b is not None else a
+            t = a + b
+        T.append(t / np.linalg.norm(t))
+    u = np.array(up, float)
+    if abs(u @ T[0]) > .9:
+        u = np.array((1., 0, 0))
+    m.solid(name)
+    pts = []
+    for (c, r, _, _), t in zip(R, T):                                     # рамка едет вдоль трубы, не закручиваясь
+        u = u - t * (u @ t)
+        u /= np.linalg.norm(u)
+        v = np.cross(t, u)
+        pts.append([c + (math.cos(2 * math.pi * (i + .5) / n) * u + math.sin(2 * math.pi * (i + .5) / n) * v) * r for i in range(n)])
+    for i in range(k - 1):
+        a, b, mt = pts[i], pts[i + 1], R[i][2]
+        L = np.linalg.norm(R[i + 1][0] - R[i][0]) + abs(R[i + 1][1] - R[i][1])
+        h, w = max(1, min(24, int(round(L * PX)))), max(1, min(4, int(round(2 * max(R[i][1], R[i + 1][1]) * math.sin(math.pi / n) * PX))))
+        for j in range(n):
+            l = (j + 1) % n
+            nr = np.cross(a[l] - a[j], b[j] - a[j])
+            if np.linalg.norm(nr) < 1e-9:
+                nr = np.cross(b[l] - a[l], b[j] - a[l])
+            nr = nr / (np.linalg.norm(nr) + 1e-9)
+            lift = nr[1] * .8 - nr[0] * .25 + nr[2] * .25
+            t = 3.3 + 1.6 * lift + (.9 if lift > .72 else 0)
+            m.quad([b[j], a[j], a[l], b[l]], Mesh.rect(m.a.add(paint(mt, w, h, t, edge=False, grain=.35), (mt, "sw", w, h, round(t * 2)))))
+    for e, ring, mt in ((0, pts[0][::-1], caps[0]), (1, pts[-1], caps[1])):
+        c = Mesh.rect(m.a.add(paint(mt or mat, 2, 2, 1.0 if mt == "ebony" else 3.4, edge=False), (mt or mat, "swc")))
+        for t in fan(list(range(n))):
+            m.quad([ring[i] for i in t], c[:len(t)])
+
+
+def horned(path, r, flare, lip="gold", inner="ebony", mat="gold"):
+    """Кольца трубы, которая кончается раструбом: снаружи раскрывается, внутри видно дно. flare — [(сколько вдоль оси, радиус)]."""
+    rings = [(p, x, mat) for p, x in zip(path, r)]
+    a, b = np.array(path[-2], float), np.array(path[-1], float)
+    d = (b - a) / np.linalg.norm(b - a)
+    for l, x in flare:
+        rings.append((b + d * l, x, mat, d))
+    L, X = flare[-1]
+    rings[-1] = (b + d * L, X, lip, d)
+    rings += [(b + d * (L - .05), X * .88, lip, d), (b + d * (L * .55), X * .36, lip, d)]
+    return rings
+
+
+def cyl(m, at, r, h, mat, n=6, name="part", rx=0, ry=0, rz=0, hi=4.8, lo=2.0, r2=None):
+    with m.at(*at, rx=rx, ry=ry, rz=rz):
+        m.lathe([(r, 0, mat), (r2 or r, h, mat)], n, {"down": flat(mat, lo), "up": flat(mat, hi)}, name)
+
+
 # ================================================================= смычковые
-FID = P("0,-7.2 2.6,-7.1 4.3,-6 4.7,-4 4,-2.2 2.9,-1 2.7,.6 3.3,1.8 3.9,3.2 3.6,5 2.1,6 0,6.2 -2.1,6 -3.6,5 -3.9,3.2 -3.3,1.8 -2.7,.6 -2.9,-1 -4,-2.2 -4.7,-4 -4.3,-6 -2.6,-7.1")
+_half = [(2.3, -7.1), (4.0, -6.3), (4.8, -4.7), (4.5, -3.2), (3.5, -2.2), (3.95, -1.5), (2.9, -.9), (2.5, .4), (2.8, 1.5), (3.6, 1.95), (3.05, 2.7), (3.45, 4.0), (3.1, 5.3), (1.9, 6.2)]
+FID = np.array([(0, -7.3)] + _half + [(0, 6.4)] + [(-x, y) for x, y in _half[::-1]], float)
+
+
+def grain(mat, base=3.6, glow=.9):
+    """Лак: тонкое дерево вдоль, к середине светлее."""
+    def f(X, Y):
+        h, w = X.shape
+        t = base + .7 * noise(43, 8, w, h) + .9 * _stripe(w, h) + glow * (1 - np.clip(np.hypot(X / 4.2, Y / 7.5), 0, 1))
+        return tone(mat, t)
+    return f
+
+
+def _stripe(w, h):
+    f = noise(41, 2, w, 8)[3]
+    return np.repeat(f[None, :], h, 0)
 
 
 def fiddle(a, mat, dark, thick=1.0, spike=0.0, chin=True):
     """Скрипка, виолончель, контрабас: одна порода, разная толщина; spike — шпиль снизу."""
     m = Mesh(a)
-
-    def front(X, Y):
-        h, w = X.shape
-        d, li = sdf(FID, X, Y)
-        t = 3.7 + .7 * noise(3, 16, w, h) + .5 * noise(4, 4, w, h) + np.where(d < .75, 1.1 * li, 0)
-        c = tone(mat, t)
-        k = np.round(np.clip((1.9 - d) / 1.5, 0, 1) * 3)[..., None] / 3
-        c = c * (1 - k * .75) + tone(dark, 2.8 + li * .6) * k * .75
-        line = (d > .62) & (d < .9)
-        c[line] = tone(dark, np.full(X.shape, 1.6))[line]
-        for s in (-1, 1):                                            # эфы
-            f = (abs(X * s - 1.9 - .22 * (Y + 2.3)) < .28) & (abs(Y + 2.2) < 1.7) | (np.hypot(X * s - 1.55, Y + .3) < .42) | (np.hypot(X * s - 2.25, Y + 4.1) < .42)
-            c[f] = RAMP["graphite"][1]
-        return c
-    m.slab(FID, -thick, thick, front, body_paint(FID, mat, dark), dark, .32, "body")
-    m.box((-.62, 5.0, thick - .2), (.62, 16.6, thick + .55), lambda s, w, h: wood("maple", w, h, 3.3), "neck")
-    m.box((-.74, -.2, thick + .55), (.74, 16.2, thick + 1.0), lambda s, w, h: tone("graphite", np.full((h, w), {"front": 2.5, "up": 3.4}.get(s, 1.5))), "board")
-    m.box((-.8, 16.2, thick + .2), (.8, 16.6, thick + 1.2), "head", "nut")
-    m.box((-.66, 16.6, thick - .7), (.66, 19.4, thick + .5), lambda s, w, h: wood("maple", w, h, 3.0), "pegbox")
-    with m.at(-.85, 19.9, thick - .25, rz=-90):                       # завиток
-        turn(m, [(.95, 0), (1.05, .35), (1.05, 1.35), (.95, 1.7)], "maple", 8, name="scroll")
+    T = thick
+    m.slab(FID, -T, T, flat(dark, 3.2), grain(mat, 3.0), mat, .35, "body", rim=mat)
+    m.slab(inset(FID, .66), T, T + .1, flat(dark, 2.2), flat(dark, 1), dark, 0, "line")
+    m.slab(inset(FID, .82), T, T + .42, grain(mat, 4.0), flat(mat, 2), mat, .34, "arch", backbevel=0)
+    top = T + .42
+    for s in (-1, 1):                                                 # эфы: тонкие вставки, а не пиксели
+        o = np.array([(1.62, -.55), (1.90, -.55), (2.42, -3.55), (2.14, -3.55)]) * (s, 1)
+        m.slab(o[::-1] if s > 0 else o, top - .05, top + .05, flat("ebony", 1), flat("ebony", 1), "ebony", 0, "hole")
+        for x, y, r in ((1.5, -.6, .3), (2.5, -3.5, .34)):
+            cyl(m, (s * x, y, top - .05), r, .1, "ebony", 6, "hole", rx=90, hi=1)
+    neck_ = P("-.62,5.6 .62,5.6 .52,16.6 -.52,16.6")
+    m.slab(neck_, T - .35, T + .55, flat("maple", 3.6), flat("maple", 3.4), "maple", 0, "neck", .25)
+    board = P("-.92,-.1 .92,-.1 .62,16.3 -.62,16.3")
+    m.slab(board, T + .55, T + 1.1, flat("ebony", 3.2), flat("ebony", 1), "ebony", .18, "board", backbevel=0)
+    m.box((-.7, 16.3, T + .4), (.7, 16.65, T + 1.25), "ivory", "nut")
+    m.slab(P("-.58,16.5 .58,16.5 .48,19.3 -.48,19.3"), T - .75, T + .45, flat("maple", 3.2), flat("maple", 3), "maple", .15, "pegbox")
+    for r, w in ((1.05, .55), (.68, .85), (.3, 1.05)):                 # завиток: три диска, как улитка
+        cyl(m, (-w, 19.75, T - .2), r, 2 * w, "maple", 10, "scroll", rz=-90, hi=4.4, lo=4.0)
     for i in range(4):
         s = 1 if i % 2 else -1
-        m.box((min(0, s * 2.0), 17.1 + i * .55, thick - .25), (max(0, s * 2.0), 17.4 + i * .55, thick + .05), "graphite", "peg")
-    m.box((-1.35, -2.4, thick - .05), (1.35, -2.0, thick + 1.15), lambda s, w, h: wood("maple", w, h, 4.2), "bridge")
-    m.slab(P("-.55,-6.9 .55,-6.9 1.0,-3.5 -1.0,-3.5"), thick + .25, thick + .75, flat("graphite", 2.4), flat("graphite", 1), "graphite", 0, "tail")
+        cyl(m, (s * .3, 17.05 + i * .58, T - .15), .17, 1.25, "ebony", 6, "peg", rz=-90 * s)
+        cyl(m, (s * 1.5, 17.05 + i * .58, T - .15), .34, .55, "ebony", 6, "knob", rz=-90 * s)
+    with m.at(0, -2.15, top, rx=90):
+        m.slab(P("-1.45,-.95 -.55,-.95 0,-.6 .55,-.95 1.45,-.95 1.15,0 -1.15,0"), -.17, .17, flat("maple", 4.8), flat("maple", 4.4), "maple", 0, "bridge")
+    m.slab(P("-.5,-7.0 .5,-7.0 1.05,-3.7 .8,-3.3 -.8,-3.3 -1.05,-3.7"), top + .1, top + .55, flat("ebony", 3.4), flat("ebony", 1), "ebony", .15, "tail", backbevel=0)
     for i in range(4):
-        x0, x1 = (i - 1.5) * .28, (i - 1.5) * .5
-        m.tube((x0, 16.3, thick + 1.18), (x1, -2.2, thick + 1.22), .045, "steel", 3, "string")
-        m.tube((x1, -2.2, thick + 1.22), (x1 * .7, -3.7, thick + .8), .045, "steel", 3, "string")
+        x0, x1 = (i - 1.5) * .28, (i - 1.5) * .55
+        m.tube((x0, 16.4, T + 1.3), (x1, -2.15, top + .98), .05, "silver", 3, "string")
+        m.tube((x1, -2.15, top + .98), (x1 * .8, -3.5, top + .5), .05, "silver", 3, "string")
     if chin:
-        with m.at(-2.0, -6.0, thick):
-            m.box((-1.3, -.9, 0), (1.1, .9, .55), "graphite", "chin")
+        m.slab(P("-3.9,-6.9 -1.0,-7.4 -.9,-5.9 -1.6,-5.0 -3.2,-4.8 -4.2,-5.6"), top - .1, top + .5, flat("ebony", 3.4), flat("ebony", 1), "ebony", .25, "chin", backbevel=0)
     if spike:
-        m.tube((0, -7.0, 0), (0, -7.0 - spike, 0), .22, "steel", 6, "spike")
-        turn2 = P("-.7,-7.6 .7,-7.6 .5,-6.9 -.5,-6.9")
-        m.slab(turn2, -.5, .5, flat("graphite", 2.5), flat("graphite", 1.5), "graphite", 0, "button")
+        cyl(m, (0, -7.9, 0), .55, 1.0, "ebony", 8, "button")
+        cyl(m, (0, -7.8 - spike, 0), .1, spike, "silver", 6, "spike", r2=.24)
     return m
 
 
 def bow(a):
     """Смычок: y вдоль, волос со стороны +z, начало — где его держат."""
     m = Mesh(a)
-    m.tube((0, -1.2, 0), (0, 21, .25), .2, "walnut", 4, "stick")
-    m.box((-.1, .4, .62), (.1, 20.2, .78), "head", "hair")
-    m.box((-.24, -.4, .1), (.24, 1.2, .9), "graphite", "frog")
-    m.box((-.2, 20.0, .1), (.2, 20.9, .85), "walnut", "tip")
-    m.box((-.26, -1.6, -.24), (.26, -1.1, .24), "steel", "screw")
+    sweep(m, [((0, -1.3, 0), .2), ((0, 7, -.28), .19), ((0, 14, -.28), .17), ((0, 20.6, .15), .15)], "mahogany", 6, "stick")
+    m.box((-.14, .9, .74), (.14, 20.3, .84), "ivory", "hair")
+    m.box((-.26, -.5, .12), (.26, 1.3, .95), "ebony", "frog")
+    cyl(m, (-.3, .35, .55), .2, .6, "silver", 8, "eye", rz=-90)
+    m.box((-.16, 20.1, .05), (.16, 20.8, .95), "ivory", "tip")
+    cyl(m, (0, -1.95, 0), .26, .7, "silver", 8, "screw")
     return m
 
 
 # ================================================================= деревянные: начало — мундштук, тело вниз (-y)
-def keys_on(m, ys, r, x=0, mat="steel", size=.34):
-    for i, y in enumerate(ys):
-        with m.at(x + (.18 if i % 3 == 2 else 0), y, r - .05, rx=90):
-            m.lathe([(size, 0, mat), (size * .85, .28, mat)], 6, {"down": flat(mat, 2), "up": flat(mat, 5.4)}, "key")
+def cup(m, y, z, x=0, r=.42, mat="silver"):
+    """Клапан: чашечка."""
+    with m.at(x, y, z, rx=90):
+        m.lathe([(r, -.1, mat), (r * .86, .34, mat)], 6, {"down": flat(mat, 2), "up": flat(mat, 5.2)}, "key")
+
+
+def rod(m, x, z, y0, y1, r=.1, mat="silver"):
+    m.tube((x, y0, z), (x, y1, z), r, mat, 5, "rod")
+    for y in (y0, y1):
+        cyl(m, (x, y - .16, z), r * 1.9, .32, mat, 6, "post")
+
+
+def tubebody(m, prof, mat, n=10, name="body", inner=True):
+    """Точёное дерево: сторона, обращённая к свету, блестит."""
+    def side(i, w, h):
+        k = (i + .5) / n * 2 * math.pi
+        l = max(0, math.cos(k - .5))
+        return paint(mat, w, h, 2.7 + 1.5 * l + (1.2 if l > .93 else 0), edge=False, grain=.3, seed=i % 3)
+    m.lathe([(r, y, side) for r, y in prof], n, {"down": flat("ebony", .8) if inner else flat(mat, 2), "up": flat(mat, 4)}, name)
 
 
 def flute(a):
     """Флейта: y вдоль, начало — у губ; длинный конец в -y."""
     m = Mesh(a)
-    turn(m, [(.42, -18.2), (.42, 2.6)], "steel", 8, name="tube")
-    for y in (-18.3, -14.2, -3.4, 2.4):
-        turn(m, [(.52, y), (.52, y + .5)], "steel", 8, 2.5, 5.2, "ring")
-    m.box((-.62, -.75, .18), (.62, .75, .6), "honey", "lip")
-    keys_on(m, [-4.6 - i * .95 for i in range(9)], .44)
-    m.tube((.5, -14.0, .2), (.5, -4.4, .2), .1, "steel", 4, "rod")
-    keys_on(m, (-15.2, -16.2, -17.2), .44)
+    tubebody(m, [(.46, -18.2), (.46, -3.0), (.5, -3.0), (.5, 2.2)], "silver", 10, "tube")
+    for y, r in ((-18.35, .58), (-14.4, .6), (-3.5, .62), (-2.6, .58), (2.1, .6)):
+        cyl(m, (0, y, 0), r, .45, "gold" if y in (-3.5, 2.1) else "silver", 8, "ring")
+    cyl(m, (0, 2.5, 0), .4, .5, "silver", 10, "crown", r2=.22)
+    m.slab(P("0,-1.15 .7,-.75 .85,0 .7,.75 0,1.15 -.7,.75 -.85,0 -.7,-.75"), .28, .72, flat("gold", 4.6), flat("gold", 2), "gold", .14, "lip", backbevel=0)
+    cyl(m, (0, 0, .70), .26, .06, "ebony", 8, "hole", rx=90, hi=.5)
+    for i in range(9):
+        cup(m, -4.9 - i * 1.02, .42, 0, .44 if i not in (2, 6) else .34)
+    for y in (-15.3, -16.4, -17.4):
+        cup(m, y, .42, 0, .42)
+    rod(m, .5, .28, -13.9, -4.4)
+    rod(m, .5, .28, -17.9, -14.9)
+    m.box((-.85, -6.1, .3), (-.5, -4.9, .55), "silver", "lever")
     return m
 
 
 def reed(a, kind):
     """Гобой и кларнет: чёрное или красное дерево, серебро, раструб вниз."""
     m = Mesh(a)
-    wd = "graphite" if kind == "clarinet" else "rosewood"
     if kind == "clarinet":
-        turn(m, [(.55, -2.4), (.5, -.9), (.22, 0)], "rubber", 8, name="mouth")
-        prof = [(1.5, -20.4), (1.35, -20.0), (.78, -17.8), (.66, -16.6), (.62, -2.3)]
+        wd = "ebony"
+        tubebody(m, [(.58, -2.5), (.52, -1.3), (.34, -.3), (.16, .1)], "ebony", 8, "mouth", False)
+        for y in (-1.35, -1.75):
+            cyl(m, (0, y, 0), .62, .22, "silver", 8, "ligature")
+        prof = [(1.75, -20.8), (1.62, -20.3), (1.1, -18.9), (.82, -17.4), (.7, -16.2), (.64, -4.4), (.74, -4.0), (.74, -2.6), (.62, -2.4)]
+        rings = ((-20.75, 1.84), (-16.5, .88), (-10.5, .82), (-4.25, .84), (-2.6, .8))
     else:
-        m.tube((0, -2.0, 0), (0, 0, 0), .13, "honey", 4, "reed")
-        prof = [(1.05, -18.6), (1.1, -18.0), (.66, -16.6), (.62, -15.6), (.42, -2.0)]
-    m.lathe([(r, y, lambda i, w, h: wood(wd, w, h, 3.3)) for r, y in prof], 8, {"down": flat("rubber", 1), "up": flat(wd, 4)}, "body")
-    for y in ((-4.2, -10.4, -16.4) if kind == "clarinet" else (-2.3, -9.6, -15.4)):
-        turn(m, [(.78, y - .25), (.78, y + .25)], "steel", 8, 2.5, 5.2, "ring")
-    keys_on(m, [-5.4 - i * 1.05 for i in range(4)] + [-11.6 - i * 1.05 for i in range(4)], .62)
-    m.tube((.62, -15.4, .35), (.62, -4.8, .35), .1, "steel", 4, "rod")
+        wd = "mahogany"
+        m.slab(P("-.1,-1.9 .1,-1.9 .24,.1 -.24,.1"), -.07, .07, flat("honey", 5), flat("honey", 4.4), "honey", 0, "reed")
+        cyl(m, (0, -2.5, 0), .2, .9, "gold", 6, "staple", r2=.13)
+        prof = [(1.0, -19.2), (1.22, -18.6), (1.05, -17.6), (.72, -16.6), (.66, -15.6), (.46, -3.0), (.56, -2.6), (.4, -2.2)]
+        rings = ((-19.15, 1.08), (-16.0, .84), (-9.6, .76), (-2.95, .64))
+    tubebody(m, prof, wd, 10)
+    for y, r in rings:
+        cyl(m, (0, y, 0), r, .36, "silver", 8, "ring")
+    f = .58 if kind == "clarinet" else .5
+    for i in range(3):
+        cup(m, -6.0 - i * 1.35, f)
+        cup(m, -11.9 - i * 1.35, f + .05)
+    cup(m, -15.6, f + .1, .1, .5)
+    cup(m, -17.3, f + .2, .1, .52)
+    rod(m, .62, .32, -15.0, -5.2)
+    rod(m, -.62, .32, -9.6, -5.6)
+    m.box((-1.15, -10.0, .05), (-.55, -9.1, .35), "silver", "lever")
+    m.box((.55, -15.6, .05), (1.25, -14.9, .35), "silver", "lever")
+    m.box((.55, -7.4, .05), (1.1, -6.7, .35), "silver", "lever")
     return m
 
 
 def bassoon(a):
     """Фагот: два ствола рядом, сверху тонкая загнутая трубка. Начало — у трости."""
     m = Mesh(a)
-    for x, lo, hi in ((0, -17, 3.2), (1.5, -17, 9.5)):
-        m.lathe([(.86 if x else .78, lo, lambda i, w, h: wood("cherry", w, h, 2.8)), (.72, hi, "cherry")], 8, {"down": flat("rosewood", 1.5), "up": flat("rubber", 1)}, "stem")
-    m.box((-1.0, -19.2, -1.0), (2.5, -16.6, 1.0), lambda s, w, h: wood("cherry", w, h, 2.6), "boot")
-    m.box((-1.1, -19.6, -1.1), (2.6, -19.0, 1.1), "steel", "cap")
-    for x, y in ((0, 3.0), (1.5, 9.3), (1.5, 2.0), (0, -4.5), (1.5, -4.5)):
-        with m.at(x, y, 0):
-            turn(m, [(.92, -.2), (.92, .35)], "steel", 8, 2.5, 5.2, "ring")
-    pipe(m, [(0, 3.2, 0), (-.2, 5.2, .2), (-1.0, 6.6, .9), (-2.6, 6.9, 2.0), (-4.0, 6.0, 3.0)], [.3, .26, .22, .18], "steel", 5)
-    m.tube((-4.0, 6.0, 3.0), (-4.9, 5.2, 3.7), .16, "honey", 4, "reed")
-    keys_on(m, [1.0 - i * 1.5 for i in range(4)] + [-6.5 - i * 1.5 for i in range(6)], .8)
-    keys_on(m, [6.5 - i * 1.8 for i in range(4)] + [-7.3 - i * 2 for i in range(4)], .8, 1.5)
+    tubebody(m, [(.74, -17.2), (.66, 3.4)], "mahogany", 10, "wing")
+    with m.at(1.55, 0, 0):
+        tubebody(m, [(.9, -17.2), (.78, 9.6), (.95, 10.0), (.95, 11.4), (.7, 11.6)], "mahogany", 10, "long")
+        cyl(m, (0, 11.2, 0), 1.06, .7, "ivory", 10, "crown")
+        cyl(m, (0, 11.85, 0), .7, .08, "ebony", 10, "hole", hi=.5)
+    m.slab(P("-1.05,-19.6 2.6,-19.6 2.9,-18.9 2.9,-16.4 2.6,-15.8 -1.05,-15.8 -1.35,-16.4 -1.35,-18.9"), -1.15, 1.15, grain("mahogany", 3.0, 0), grain("mahogany", 3.0, 0), "mahogany", .3, "boot")
+    m.box((-1.1, -20.0, -.95), (2.65, -19.5, .95), "silver", "cap")
+    for x, y, r in ((0, 3.1, .84), (1.55, 4.6, .98), (0, -6.2, .88), (1.55, -6.2, 1.02), (0, -15.9, .9), (1.55, -15.9, 1.06)):
+        cyl(m, (x, y, 0), r, .4, "silver", 8, "ring")
+    sweep(m, [((0, 3.3, 0), .32), ((0, 5.0, 0), .28), ((-.5, 6.4, .6), .25), ((-1.7, 7.1, 1.5), .22), ((-3.0, 6.7, 2.4), .19), ((-4.1, 5.9, 3.15), .16)], "silver", 6, "bocal")
+    sweep(m, [((-4.0, 5.95, 3.1), .2), ((-4.9, 5.2, 3.7), .14)], "honey", 6, "reed")
+    for i in range(3):
+        cup(m, .8 - i * 1.5, .66, 0, .46)
+        cup(m, -8.2 - i * 1.5, .7, 0, .46)
+    for y in (7.4, 1.2, -9.6, -12.6):
+        cup(m, y, .8, 1.55, .6)
+    rod(m, .78, .75, -14.6, 8.4)
+    rod(m, -.7, .45, -14.2, -7.0)
     return m
 
 
 def sax(a):
-    """Саксофон: эска, конус вниз, колено и раструб вверх-вперёд (+z). Начало — мундштук."""
+    """Саксофон: эска, конус вниз, колено и раструб вверх. Начало — мундштук."""
     m = Mesh(a)
-    m.tube((0, .2, 1.4), (0, 0, -.9), .34, "rubber", 6, "mouth")
-    pipe(m, [(0, 0, -.8), (0, .1, -2.4), (0, -.5, -3.7), (0, -2.0, -4.3)], [.34, .4, .48], "brass")
-    body = [(0, -2.0, -4.3), (0, -7, -4.5), (0, -12, -4.9), (0, -15, -5.2)]
-    pipe(m, body, [.62, .86, 1.08], "brass", 8)
-    pipe(m, [(0, -14.9, -5.2), (0, -17.0, -5.9), (0, -17.9, -7.7), (0, -17.0, -9.5), (0, -15.0, -10.2)], [1.2, 1.3, 1.35, 1.4], "brass", 8, "bend")
-    with m.at(0, -15.2, -10.1, rx=-12):
-        m.lathe([(1.45, 0, "brass"), (1.7, 3.2, "brass"), (2.4, 5.6, "brass"), (3.1, 6.6, "honey"), (2.7, 6.3, "honey")], 10, {"down": flat("brass", 2), "up": flat("walnut", 1.4)}, "bell")
-    for i in range(7):
-        y = -4.4 - i * 1.5
-        with m.at(0, y, -5.1 + (y + 4) * .06, rx=-90):
-            m.lathe([(.5 + i * .03, 0, "honey"), (.45 + i * .03, .4, "head")], 8, {"down": flat("brass", 2), "up": flat("head", 5)}, "key")
-    m.tube((.9, -14, -5.1), (.8, -3.4, -4.4), .13, "honey", 4, "rod")
-    for y in (-8.5, -12.0):
-        with m.at(.9, y, -4.8, rz=-90):
-            turn(m, [(.8, 0), (.75, .5)], "brass", 8, name="pad")
+    sweep(m, [((0, .25, 1.5), .2), ((0, .12, .6), .42), ((0, 0, -1.2), .42)], "ebony", 8, "mouth")
+    cyl(m, (0, .05, -.35), .48, .35, "gold", 8, "ligature", rx=-90)
+    pts = [((0, 0, -1.0), .3), ((0, .12, -2.4), .36), ((0, -.1, -3.5), .42), ((0, -.9, -4.25), .48), ((0, -2.2, -4.5), .54), ((0, -7.0, -4.75), .8), ((0, -12.5, -5.1), 1.12), ((0, -15.2, -5.35), 1.28), ((0, -16.9, -6.1), 1.36), ((0, -17.6, -7.5), 1.42), ((0, -17.0, -9.0), 1.46), ((0, -15.4, -9.9), 1.5), ((0, -13.0, -10.35), 1.62)]
+    sweep(m, horned([p for p, _ in pts], [r for _, r in pts], [(1.6, 1.9), (2.9, 2.4), (3.7, 3.05), (4.1, 3.7)]), "gold", 12, "body", up=(1, 0, 0), caps=("ebony", "ebony"))
+    for y, r in ((-2.9, .72), (-14.2, 1.4)):
+        cyl(m, (0, y, -4.58 if y > -5 else -5.3), r, .4, "gold", 12, "ring", hi=5.2)
+    for i in range(6):                                                # чашечки спереди, крупнее к низу
+        y = -4.6 - i * 1.55
+        r = .46 + i * .035
+        z = -4.62 - (-y - 2) * .035 - (.56 + (-y - 2) * .055)
+        with m.at(0, y, z + .1, rx=-90):
+            m.lathe([(r, 0, "gold"), (r, .22, "ivory"), (r * .8, .4, "ivory")], 10, {"down": flat("gold", 2), "up": flat("ivory", 5)}, "key")
+    for y, z, r in ((-8.8, -4.9, .8), (-12.0, -5.1, .95)):              # большие клапаны сбоку
+        cyl(m, (.9, y, z), r, .55, "gold", 10, "pad", rz=-90, hi=5.2)
+    for y, r in ((-13.6, 1.0), (-15.9, 1.05)):
+        cyl(m, (1.25, y + .6, -9.9), r, .6, "gold", 10, "pad", rz=-90, hi=5.2)
+    m.tube((.95, -14.2, -5.0), (.72, -3.2, -4.3), .13, "silver", 5, "rod")
+    m.tube((-.95, -13.0, -4.9), (-.72, -4.0, -4.3), .13, "silver", 5, "rod")
+    m.tube((0, -11.6, -6.0), (0, -11.9, -8.9), .2, "gold", 6, "brace")
     return m
 
 
 # ================================================================= медные: начало — мундштук, раструб смотрит в +z
-def bell(m, x, y, z0, z1, r0, r1, mat="brass", n=12):
-    with m.at(x, y, z0, rx=90):
-        L = z1 - z0
-        m.lathe([(r0, 0, mat), (r0 * 1.15, L * .45, mat), (r0 + (r1 - r0) * .32, L * .74, mat), (r0 + (r1 - r0) * .66, L * .9, mat), (r1, L, "honey"), (r1 * .9, L - .12, "honey"), (r0 * 1.5, L * .72, "walnut")], n,
-                {"down": flat(mat, 2), "up": flat("walnut", 1)}, "bell")
+def mouth(m, mat="silver"):
+    """Чашка мундштука: начало у губ, дальше трубка по +z."""
+    with m.at(0, 0, 0, rx=90):
+        m.lathe([(.5, -.15, mat), (.62, 0, mat), (.56, .45, mat), (.24, 1.15, mat), (.24, 2.3, mat)], 10, {"down": flat("ebony", 1.5), "up": flat(mat, 4)}, "mouth")
 
 
-def mouth(m, z=0.0, mat="steel", y=0.0):
-    with m.at(0, y, z, rx=90):
-        turn(m, [(.55, 0), (.5, .35), (.22, .9), (.2, 2.0)], mat, 8, 1.5, 4, "mouth")
+def valve(m, x, y, z, h=3.2, r=.52):
+    with m.at(x, y, z):
+        m.lathe([(r * 1.1, 0, "gold"), (r * 1.1, .35, "gold"), (r, .4, "silver"), (r, h - .4, "silver"), (r * 1.1, h - .35, "gold"), (r * 1.1, h, "gold"), (.16, h + .05, "silver"), (.16, h + .75, "silver")], 10, {"down": flat("gold", 2), "up": flat("silver", 4)}, "valve")
+        m.lathe([(.38, h + .7, "ivory"), (.34, h + .95, "ivory")], 10, {"down": flat("ivory", 2), "up": flat("ivory", 5.6)}, "button")
+
+
+def bend(c, r, a0, a1, n, x, plane="zy"):
+    """Дуга в плоскости z-y на заданном x."""
+    return [(x, c[1] + r * math.sin(math.radians(a0 + (a1 - a0) * i / n)), c[0] + r * math.cos(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
 
 def trumpet(a):
     m = Mesh(a)
     mouth(m)
-    pipe(m, [(0, 0, 1.6), (0, 0, 11.4), (0, -1.0, 12.4), (0, -2.0, 11.4), (0, -2.0, 3.4), (0, -1.1, 2.4), (.1, -.3, 3.2)], .3, "brass")
-    bell(m, 0, .9, 3.0, 17.0, .36, 2.5)
-    pipe(m, [(0, -.2, 3.4), (0, .9, 3.2)], .32, "brass")
+    lead = [(0, 0, 1.9), (0, 0, 11.6)] + bend((11.6, -1.15), 1.15, 75, -75, 4, 0) + [(0, -2.3, 11.6), (0, -2.3, 8.0)]
+    sweep(m, [(p, .3) for p in lead], "gold", 8, "lead")
+    for y in (0, -2.3):
+        cyl(m, (0, y, 9.4), .4, 1.1, "silver", 8, "sleeve", rx=90)
+    tail = [(0, -2.3, 5.2), (0, -2.3, 3.6)] + [(-.35, y, z) for _, y, z in bend((3.6, -1.15), 1.15, -105, -255, 4, 0)]
+    path = tail + [(-.8, 0, 3.8), (-.8, 0, 11.0)]
+    r = [.3] * len(tail) + [.32, .42]
+    sweep(m, horned(path, r, [(2.0, .62), (3.8, 1.0), (4.9, 1.6), (5.5, 2.4), (5.7, 2.75)]), "gold", 12, "bell", up=(1, 0, 0), caps=(None, "ebony"))
     for i in range(3):
-        with m.at(.0, -2.9, 5.6 + i * 1.15):
-            turn(m, [(.5, 0), (.5, 3.0), (.3, 3.05), (.3, 3.5)], "steel" if i % 2 else "brass", 8, name="valve")
-            turn(m, [(.16, 3.5), (.16, 4.3)], "steel", 6, name="stem")
-            turn(m, [(.36, 4.25), (.34, 4.5)], "head", 8, name="button")
-    m.box((-.18, -1.2, 9.0), (.18, .2, 9.35), "brass", "brace")
+        valve(m, 0, -3.5, 5.3 + i * 1.25, 3.4, .55)
+    m.tube((-.8, 0, 9.2), (0, 0, 9.2), .14, "gold", 5, "brace")
+    m.tube((-.8, 0, 4.4), (0, 0, 4.4), .14, "gold", 5, "brace")
+    sweep(m, [((0, -2.9, 8.0), .22), ((0, -2.9, 9.6), .22), ((0, -3.25, 9.95), .22), ((0, -3.6, 9.6), .22), ((0, -3.6, 8.0), .22)], "gold", 6, "slide")
     return m
 
 
@@ -192,35 +324,41 @@ def trombone(a, part):
     m = Mesh(a)
     if part == "body":
         mouth(m)
-        pipe(m, [(0, 0, 1.6), (0, 0, 9.2)], .3, "brass")
-        pipe(m, [(0, -2.0, 9.2), (0, -2.0, 1.2)], .3, "brass")
-        pipe(m, [(0, -2.0, 1.4), (.6, -2.0, -2.6), (1.6, -1.2, -4.6), (2.6, .6, -4.9), (2.9, 1.8, -3.4)], .36, "brass")
-        bell(m, 2.9, 1.9, -3.6, 9.6, .46, 3.3)
-        for z in (2.6, 5.2):
-            pipe(m, [(0, -2.0, z), (0, 0, z)], .2, "honey", 4, "brace")
-        pipe(m, [(0, -.6, 1.9), (2.8, 1.6, 1.9)], .2, "honey", 4, "brace")
+        sweep(m, [((0, 0, 1.9), .28), ((0, 0, 9.6), .28)], "silver", 8, "inner")
+        sweep(m, [((0, -2.2, 1.6), .28), ((0, -2.2, 9.6), .28)], "silver", 8, "inner")
+        path = [(0, -2.2, 2.4), (.5, -2.3, 1.3), (1.5, -1.9, .7), (2.5, -.9, .6), (3.2, .3, .9), (3.5, 1.0, 1.8), (3.5, 1.2, 3.0), (3.5, 1.2, 6.4)]
+        sweep(m, horned(path, [.3, .32, .35, .38, .4, .44, .48, .66], [(2.2, .95), (3.9, 1.5), (5.0, 2.3), (5.6, 3.2), (5.8, 3.6)]), "gold", 12, "bell", caps=(None, "ebony"))
+        for z in (3.2, 4.3):
+            m.tube((0, -2.2, z), (0, 0, z), .17, "gold", 6, "brace")
+        m.tube((0, -.2, 3.2), (3.4, 1.0, 3.2), .17, "gold", 6, "brace")
+        for y in (0, -2.2):
+            cyl(m, (0, y, 2.9), .4, 1.7, "gold", 8, "sleeve", rx=90)
     else:
-        pipe(m, [(0, 0, 4.0), (0, 0, 17.6), (0, -.55, 18.5), (0, -1.45, 18.5), (0, -2.0, 17.6), (0, -2.0, 4.0)], .4, "honey")
-        pipe(m, [(0, -2.0, 4.6), (0, 0, 4.6)], .24, "steel", 4, "brace")
+        sweep(m, [((0, 0, 5.0), .4), ((0, 0, 17.4), .4), ((0, -.35, 18.3), .4), ((0, -1.1, 18.75), .4), ((0, -1.85, 18.3), .4), ((0, -2.2, 17.4), .4), ((0, -2.2, 5.0), .4)], "gold", 8, "slide", up=(1, 0, 0))
+        m.tube((0, -2.2, 5.6), (0, 0, 5.6), .2, "silver", 6, "brace")
+        for y in (0, -2.2):
+            cyl(m, (0, y, 4.8), .5, .7, "silver", 8, "sleeve", rx=90)
     return m
 
 
 def horn(a):
-    """Валторна: кольцо в плоскости xy, раструб назад-вбок (-z), мундштук в начале."""
+    """Валторна: два кольца перед грудью, раструб вправо и чуть назад, мундштук в начале."""
     m = Mesh(a)
-    with m.at(0, 0, 0, rx=0):
-        mouth(m)
-    pipe(m, [(0, 0, 1.6), (0, -.2, 4.4), (-.3, -1.0, 6.2)], .26, "brass")
-    C = (-1.6, -4.6)
-    pipe(m, arc(C[0], C[1], 3.9, 80, -265, 12, 6.2), .42, "brass", 6, "ring")
-    pipe(m, arc(C[0], C[1], 2.7, 160, -150, 9, 6.0), .34, "honey", 6, "ring")
-    with m.at(C[0] - 2.4, C[1] - 1.6, 6.2, rx=-66, ry=-40):
-        m.lathe([(.6, 0, "brass"), (.9, 2.6, "brass"), (1.9, 4.6, "brass"), (3.6, 6.0, "honey"), (3.2, 5.9, "honey"), (1.2, 4.0, "walnut")], 12, {"down": flat("brass", 2), "up": flat("walnut", 1)}, "bell")
+    mouth(m)
+    cx, cy, z = -.6, -5.4, 5.6
+    sweep(m, [((0, 0, 1.9), .26), ((0, -.2, 3.6), .28), ((.2, -.8, 4.9), .3), ((.9, -1.55, 5.5), .32)] + [((cx + 3.9 * math.cos(math.radians(t)), cy + 3.9 * math.sin(math.radians(t)), z), .34 + (62 - t) * .0011) for t in range(62, -271, -24)], "gold", 8, "ring", up=(0, 0, 1))
+    k = 14
+    for R, dz, r, mat, n_ in ((3.05, -.35, .3, "gold", "coil"), (2.3, .1, .28, "silver", "coil")):
+        pts = [((cx + R * math.cos(2 * math.pi * i / k), cy + R * math.sin(2 * math.pi * i / k), z + dz), r) for i in range(k + 1)]
+        pts[-1] = ((pts[0][0][0] + .05, pts[0][0][1] - .15, pts[0][0][2] + .06), r)
+        sweep(m, pts, mat, 6, n_, up=(0, 0, 1))
+    path = [(cx - .4, cy + 3.5, z - .1), (cx - 2.3, cy + 2.9, z - .4), (cx - 3.5, cy + 1.3, z - .9), (cx - 4.0, cy - .6, z - 1.6), (cx - 4.3, cy - 2.2, z - 2.7)]
+    sweep(m, horned(path, [.42, .5, .62, .8, 1.05], [(1.1, 1.5), (2.1, 2.3), (2.8, 3.3), (3.1, 4.0)]), "gold", 12, "bell", up=(0, 0, 1), caps=(None, "ebony"))
     for i in range(3):
-        with m.at(C[0] + .9 - i * .95, C[1] + .3, 5.0, rx=90):
-            turn(m, [(.45, 0), (.45, 1.6), (.3, 1.7)], "steel", 8, name="valve")
-    for i in range(3):
-        m.box((C[0] + 1.0, C[1] + 1.4 + i * .5, 5.1), (C[0] + 3.4, C[1] + 1.7 + i * .5, 5.35), "steel", "lever")
+        cyl(m, (cx + .2 + i * 1.05, cy + 1.25 - i * .45, z - .9), .48, 1.5, "silver", 10, "valve", rx=90)
+        cyl(m, (cx + .2 + i * 1.05, cy + 1.25 - i * .45, z + .58), .36, .2, "gold", 10, "cap", rx=90, hi=5.2)
+        m.tube((cx + .2 + i * 1.05, cy + 1.25 - i * .45, z - .8), (cx + 1.9 + i * .75, cy + 3.3 - i * .6, z - 1.1), .11, "silver", 5, "lever")
+        cyl(m, (cx + 1.9 + i * .75, cy + 3.3 - i * .6, z - 1.3), .36, .25, "silver", 8, "pad", rx=90)
     return m
 
 
@@ -228,15 +366,15 @@ def tuba(a):
     """Туба стоит на коленях: раструб вверх, мундштук сбоку. Начало — мундштук, сама — перед игроком (+z)."""
     m = Mesh(a)
     mouth(m)
-    pipe(m, [(0, 0, 1.6), (.2, -.3, 3.2), (.6, -1.6, 4.4)], .32, "brass")
-    with m.at(1.4, -9.0, 5.4):
-        m.lathe([(1.7, 0, "brass"), (1.9, 4.5, "brass"), (2.3, 9.5, "brass"), (3.6, 13.4, "brass"), (5.4, 15.6, "honey"), (4.9, 15.4, "honey"), (2.6, 11.0, "walnut")], 12, {"down": flat("brass", 2), "up": flat("walnut", 1)}, "bell")
-    pipe(m, [(1.4, -8.8, 5.4), (1.2, -11.6, 5.2), (-.4, -13.0, 5.0), (-2.2, -12.2, 4.8), (-2.9, -9.6, 4.8), (-2.9, -2.0, 4.8), (-2.2, .6, 4.9), (-.8, .6, 5.0), (-.4, -1.4, 5.0), (-.4, -8.4, 5.0)], [1.6, 1.45, 1.3, 1.15, 1.0, .9, .8, .75, .7], "brass", 8)
-    pipe(m, [(.6, -1.6, 4.4), (.7, -6.6, 3.2), (.2, -8.6, 3.2), (-1.1, -8.6, 3.2), (-1.6, -6.6, 3.2), (-1.6, -3.0, 3.2)], .34, "honey")
+    sweep(m, [((0, 0, 1.9), .3), ((.1, -.3, 3.0), .32), ((.1, -1.2, 3.8), .34), ((.1, -3.0, 4.0), .36)], "gold", 8, "lead")
+    path = [(-.2, -3.0, 5.3), (-.6, 0, 5.3), (-1.2, .9, 5.3), (-2.2, 1.1, 5.3), (-3.0, .3, 5.3), (-3.2, -2.0, 5.3), (-3.1, -9.6, 5.4), (-2.5, -11.8, 5.5), (-.9, -12.9, 5.6), (.9, -12.6, 5.7), (1.8, -11.0, 5.8), (1.9, -8.0, 5.8), (1.9, -2.0, 5.8)]
+    sweep(m, horned(path, [.55, .62, .68, .74, .8, .88, 1.15, 1.25, 1.4, 1.5, 1.62, 1.8, 2.2], [(2.6, 2.7), (4.4, 3.5), (5.5, 4.6), (6.1, 5.7)]), "gold", 12, "body", up=(0, 0, 1), caps=(None, "ebony"))
+    sweep(m, [((-.2, -3.2, 5.3), .5), ((-.2, -9.0, 4.6), .46), ((-.9, -10.0, 4.5), .44), ((-1.7, -9.0, 4.5), .42), ((-1.7, -4.0, 4.4), .4)], "gold", 8, "coil", up=(0, 0, 1))
     for i in range(3):
-        with m.at(-1.5 + i * 1.05, -5.6, 3.0):
-            turn(m, [(.48, 0), (.48, 3.0), (.2, 3.1), (.2, 3.8)], "steel", 8, name="valve")
-            turn(m, [(.4, 3.8), (.38, 4.1)], "head", 8, name="button")
+        valve(m, -1.5 + i * 1.15, -7.4, 3.4, 3.6, .56)
+    for y in (-3.6, -9.4):
+        m.tube((-3.1, y, 5.4), (1.8, y, 5.8), .22, "gold", 6, "brace")
+    cyl(m, (1.9, -4.4, 5.8), 2.12, .4, "gold", 12, "ring", hi=5.2)
     return m
 
 
@@ -289,6 +427,20 @@ def stool(m, z, h=9.3, w=4.6, d=3.4, x=0.0, cloth="cherry"):
     for sx in (-1, 1):
         for sz in (-1, 1):
             m.tube((x + sx * (w - .7), 0, z + sz * (d - .6)), (x + sx * (w - .9), h - 1.7, z + sz * (d - .8)), .45, "graphite", 4, "leg")
+
+
+def orch_chair(m):
+    """Стул оркестранта: бархатное сиденье и гнутая спинка. Музыкант сидит лицом в +z, сиденье на высоте 8 - 2."""
+    with m.at(0, 4.9, 0, rx=-90):
+        m.slab(P("-3.3,-3.8 3.3,-3.8 4.2,-2.9 4.0,3.4 -4.0,3.4 -4.2,-2.9"), 0, 1.1, flat("cherry", 4.2), flat("walnut", 2), "cherry", .3, "cushion", backbevel=0)
+        m.slab(P("-3.5,-4.0 3.5,-4.0 4.4,-3.0 4.2,3.6 -4.2,3.6 -4.4,-3.0"), -.7, 0, flat("walnut", 3), flat("walnut", 2), "walnut", 0, "frame")
+    for s in (-1, 1):
+        m.tube((s * 3.6, 0, 3.4), (s * 3.5, 4.3, 3.0), .42, "walnut", 6, "leg")
+        sweep(m, [((s * 3.8, 0, -4.2), .42), ((s * 3.6, 4.6, -3.3), .46), ((s * 3.5, 9.0, -3.7), .42), ((s * 3.3, 13.4, -4.7), .38)], "walnut", 6, "post")
+    with m.at(0, 12.3, -4.5, rx=-12):
+        m.slab(P("-3.6,-1.0 3.6,-1.0 3.7,.8 0,1.5 -3.7,.8"), -.35, .35, flat("walnut", 4), flat("walnut", 3), "walnut", .15, "top")
+    with m.at(0, 8.9, -3.75, rx=-6):
+        m.box((-3.4, -.5, -.25), (3.4, .5, .25), "walnut", "rail")
 
 
 def ivories(m, w, y, z0, z1, n):

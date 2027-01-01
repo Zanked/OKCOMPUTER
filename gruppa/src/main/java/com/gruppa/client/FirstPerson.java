@@ -79,25 +79,20 @@ final class FirstPerson {
         arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
     }
 
-    private static final Vector3f DOWN = new Vector3f(0, 0, -1);
-
-    /** Смычковые и духовые: те же руки и тот же инструмент, что видят со стороны, только из глаз. Оси — как у модели игрока. */
+    /** Смычковые и духовые: инструмент стоит перед глазами так, чтобы его было видно целиком, а руки подходят снизу. */
     private static void orchestra(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
-        Play q = Play.of(s, now);
-        Holds.Hold h = q.hold;
-        pose.translate(0, Mth.sin(now / 900F) * 0.004F, 0);
-        pose.mulPose(Axis.XP.rotationDegrees(h.look()));
-        pose.mulPose(Axis.YP.rotationDegrees(h.turn()));
-        pose.mulPose(Axis.ZP.rotationDegrees(180));
-        pose.translate(-h.eye()[0] / 16, (3.6F - h.eye()[1]) / 16, -h.eye()[2] / 16);
+        Play q = Play.of(s, now, true);
+        float size = q.hold.size(true);
+        pose.translate(0, Mth.sin(now / 900F) * 0.004F + s.blow * Mth.sin(now / 260F) * 0.002F, 0);
         q.draw(s, pose, buf, light);
         for (int i = 0; i < 2; i++) {
-            Vector3f to = i == 0 ? q.right : q.left, from = new Vector3f(i == 0 ? -5 : 5, 2, 0);
-            pose.pushPose();                                               // рука чуть тоньше настоящей: инструмент важнее
+            Vector3f to = (i == 0 ? q.right : q.left).add(0, -size, -0.6F * size);
+            float k = Mth.clamp(-to.z * 0.046F, 0.42F, 0.85F);
+            pose.pushPose();
             pose.translate(to.x / 16, to.y / 16, to.z / 16);
-            pose.scale(0.74F, 0.74F, 0.74F);
-            arm(p, i == 1, new Vector3f(), from.sub(to), DOWN, pose, buf, light);
+            pose.scale(k, k, k);
+            arm(p, i == 1, new Vector3f(), new Vector3f(i == 0 ? 0.42F : -0.42F, -0.80F, 0.36F), new Vector3f(0, 0.6F, 0.8F), pose, buf, light);
             pose.popPose();
         }
     }

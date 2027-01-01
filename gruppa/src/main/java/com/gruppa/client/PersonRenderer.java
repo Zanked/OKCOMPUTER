@@ -29,6 +29,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
 
         @Override
         public void setupAnim(Person e, float swing, float amount, float age, float yaw, float pitch) {
+            rightLeg.visible = leftLeg.visible = rightPants.visible = leftPants.visible = true;
             head.zRot = body.zRot = 0;                                    // модель одна на всех, а наклон головы игра сама не сбрасывает
             super.setupAnim(e, swing, amount, age, yaw, pitch);
             Poses.apply(this, e, amount);
@@ -53,6 +54,8 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
     protected void setupRotations(Person e, PoseStack pose, float age, float yaw, float pt, float scale) {
         Crowd.Move v = e.artist() ? null : Poses.shift(e, pt);
         if (v == null) {
+            float down = e.artist() ? Play.drop(e, pt) : 0;
+            if (down > 0) pose.translate(0, -down, 0);
             super.setupRotations(e, pose, age, yaw, pt, scale);
             return;
         }
@@ -102,26 +105,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
             pose.translate(-1F / 16, 9.4F / 16, -0.4F / 16);               // кисть: телефон торчит вдоль руки, экраном к хозяину
             Baked.draw("phone", pose, buf, light);
             pose.translate(0, 2.15F / 16, -0.34F / 16);
-            glow(pose, buf, k);
-            pose.popPose();
-        }
-
-        /** Огонёк всегда лицом к смотрящему: от позы остаётся только место. */
-        private static void glow(PoseStack pose, MultiBufferSource buf, float k) {
-            var at = pose.last().pose().getTranslation(new org.joml.Vector3f());
-            pose.pushPose();
-            pose.last().pose().identity().translation(at).rotate(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
-            var v = buf.getBuffer(SpotRenderer.shine());
-            for (int q = 0; q < 2; q++) {
-                float r = q == 0 ? 0.10F : 0.34F, a = (q == 0 ? 0.95F : 0.30F) * k;
-                for (int i = 0; i < 8; i++) {
-                    double x = Math.PI * i / 4, y = Math.PI * (i + 1) / 4;
-                    v.addVertex(pose.last(), 0, 0, 0).setColor(1, 0.97F, 0.88F, a);
-                    v.addVertex(pose.last(), 0, 0, 0).setColor(1, 0.97F, 0.88F, a);
-                    v.addVertex(pose.last(), (float) Math.cos(y) * r, (float) Math.sin(y) * r, 0).setColor(1, 0.97F, 0.88F, 0);
-                    v.addVertex(pose.last(), (float) Math.cos(x) * r, (float) Math.sin(x) * r, 0).setColor(1, 0.97F, 0.88F, 0);
-                }
-            }
+            Glow.torch(pose.last().pose().getTranslation(new org.joml.Vector3f()), k);   // огонёк дорисует общий проход света
             pose.popPose();
         }
     }

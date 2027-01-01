@@ -423,6 +423,180 @@ public class ShotsMod {
         });
     }
 
+    private void hang(ServerLevel lv, ServerPlayer p, Item i, BlockPos on, Direction face) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(i));
+        p.gameMode.useItemOn(p, lv, p.getMainHandItem(), InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(on).add(Vec3.atLowerCornerOf(face.getNormal()).scale(0.375)), face, on, false));
+        p.getInventory().clearContent();
+    }
+
+    private static final int CONSOLE_X = 7;
+
+    private com.gruppa.block.GearBlockEntity gear(ServerLevel lv, int x, int y, int z) { return (com.gruppa.block.GearBlockEntity) lv.getBlockEntity(o.offset(x, y, z)); }
+
+    private int lit() {
+        int n = 0;
+        for (Object r : this.<List<?>>still("com.gruppa.client.Lights", "rigs")) n++;
+        return n;
+    }
+
+    /** Собрать сцену 2.2. */
+    private void rig(boolean day) {
+        server("rig22", (lv, p) -> {
+            lv.setDayTime(18000);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(lv, o.getX() + 0.5, o.getY() + 2.4, o.getZ() + 1.5, 180, 0);
+            var truss = Gruppa.TRUSS.get().defaultBlockState();
+            for (int y = 1; y <= 6; y++) for (int x = -7; x <= 7; x++) for (int z : new int[]{-4, -11}) if (lv.getBlockState(o.offset(x, y, z)).is(Gruppa.SPOTLIGHT.get())) lv.setBlock(o.offset(x, y, z), Blocks.AIR.defaultBlockState(), 3);
+            for (int x = -6; x <= 6; x++) lv.setBlock(o.offset(x, 6, -4), truss.setValue(com.gruppa.block.TrussBlock.AXIS, Direction.Axis.X), 3);
+            for (int y = 1; y <= 5; y++) for (int x : new int[]{-6, 6}) lv.setBlock(o.offset(x, y, -4), truss, 3);
+            Item spot = Gruppa.SPOTLIGHT.get().asItem();
+            for (int x = -4; x <= 4; x += 2) hang(lv, p, spot, o.offset(x, 6, -4), Direction.DOWN);
+            hang(lv, p, spot, o.offset(-6, 3, -4), Direction.SOUTH);
+            hang(lv, p, spot, o.offset(6, 3, -4), Direction.SOUTH);
+            hang(lv, p, spot, o.offset(-6, 6, -4), Direction.WEST);
+            hang(lv, p, spot, o.offset(0, 6, -4), Direction.UP);
+            hang(lv, p, spot, o.offset(3, 6, -4), Direction.SOUTH);
+            check("прожектор под фермой, сбоку, с торца и сверху", lv.getBlockState(o.offset(-4, 5, -4)).is(Gruppa.SPOTLIGHT.get()) && lv.getBlockState(o.offset(-6, 3, -3)).getValue(com.gruppa.block.GearBlock.WALL) && lv.getBlockState(o.offset(-7, 6, -4)).getValue(com.gruppa.block.GearBlock.WALL) && !lv.getBlockState(o.offset(0, 7, -4)).getValue(com.gruppa.block.GearBlock.HANGING));
+            for (int x : new int[]{-5, 5}) hang(lv, p, Gruppa.LASER.get().asItem(), o.offset(x, 6, -4), Direction.DOWN);
+            for (int x = -4; x <= 4; x++) for (int y = 2; y <= 5; y++) lv.setBlock(o.offset(x, y, -11), Gruppa.LED.get().defaultBlockState().setValue(com.gruppa.block.GearBlock.FACING, Direction.SOUTH), 3);
+            for (int x : new int[]{-5, 5}) place(lv, p, Gruppa.CONFETTI.get().asItem(), o.offset(x, 1, -5), 180);
+            for (int x : new int[]{-3, 3}) place(lv, p, Gruppa.FLAME.get().asItem(), o.offset(x, 1, -10), 180);
+            place(lv, p, Gruppa.CONSOLE.get().asItem(), o.offset(CONSOLE_X, 0, 3), 180);
+            check("пульт, пушки и огонь стоят", lv.getBlockState(o.offset(CONSOLE_X, 0, 3)).is(Gruppa.CONSOLE.get()) && lv.getBlockState(o.offset(5, 1, -5)).is(Gruppa.CONFETTI.get()) && lv.getBlockState(o.offset(3, 1, -10)).is(Gruppa.FLAME.get()));
+            if (day) lv.setDayTime(5500);
+        });
+    }
+
+    /** Новая сцена: крепления, программы света, лазеры, экран, огонь, конфетти. */
+    private void rig22() {
+        rig(true);
+        view("r_mounts", -2.6, -1.4, 158, -28, 1.5, 3.2);
+        view("r_side", -4.2, -1.2, 140, -4, 1, 2.2);
+        view("r_top", 3.4, -1.0, 168, 4, 1, 6.2);
+        view("r_console", CONSOLE_X + 0.5, 5.6, 180, 30, 1, 0.4);
+        server("heavy", (lv, p) -> { lv.setDayTime(18000); song(lv, p, "elevator", 3, 2600); });
+        view("r_before", 0.5, 7.5, 180, -4, 1.6, 1.4);
+        for (int i = 0; i < 6; i++) {
+            int n = i;
+            wait(0.35, () -> shot("r_drop" + n));
+        }
+        server("console", (lv, p) -> {
+            for (int i = 0; i < com.gruppa.block.GearBlockEntity.SHOWS.length; i++) p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(CONSOLE_X, 0, 3)), Direction.SOUTH, o.offset(CONSOLE_X, 0, 3), false));
+            check("программы идут по кругу", gear(lv, CONSOLE_X, 0, 3).color() == 0);
+        });
+        for (int i = 1; i < com.gruppa.block.GearBlockEntity.SHOWS.length; i++) {
+            String id = com.gruppa.block.GearBlockEntity.SHOWS[i];
+            int n = i;
+            server("show " + id, (lv, p) -> {
+                AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+                if (n % 3 == 1) song(lv, p, "elevator", 3, 300);
+                p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(CONSOLE_X, 0, 3)), Direction.SOUTH, o.offset(CONSOLE_X, 0, 3), false));
+            });
+            wait(2.2, () -> shot("r_show_" + id));
+        }
+        server("show auto", (lv, p) -> { set(gear(lv, CONSOLE_X, 0, 3), "color", 0); lv.sendBlockUpdated(o.offset(CONSOLE_X, 0, 3), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), 2); song(lv, p, "elevator", 3, 300); });
+        for (int i = 1; i < com.gruppa.block.GearBlockEntity.PICTURES.length; i++) {
+            String id = com.gruppa.block.GearBlockEntity.PICTURES[i];
+            server("picture " + id, (lv, p) -> {
+                p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(0, 3, -11)), Direction.SOUTH, o.offset(0, 3, -11), false));
+                check("картинка на всей стене: " + id, gear(lv, -4, 5, -11).color() == gear(lv, 4, 2, -11).color() && gear(lv, 4, 2, -11).color() > 0);
+            });
+            wait(0.9, () -> shot("r_led_" + id));
+        }
+        step("who is lit", () -> {
+            int all = 0, lit = 0;
+            for (var en : this.<java.util.Map<Integer, ?>>still("com.gruppa.client.Band", "STATES").entrySet()) if (mc.level.getEntity(en.getKey()) instanceof Person) {
+                all++;
+                if (this.<Float>field(en.getValue(), "glow") > 0.15F) lit++;
+            }
+            check("освещены не только гитарист: " + lit + " из " + all + ", сцен " + lit(), all >= 4 && lit >= all - 1);
+        });
+        step("bench", () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(5, () -> report("вся новая сцена: 10 прожекторов, 2 лазера, экран 9×4, огонь"));
+        server("hand fire", (lv, p) -> { for (int x : new int[]{-5, 5}) p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(x, 1, -5)), Direction.SOUTH, o.offset(x, 1, -5), false)); });
+        wait(0.8, () -> { int n = this.<Integer>still("com.gruppa.client.Puffs", "papers"); check("пушка стреляет рукой, бумажек " + n, n > 20); shot("r_confetti"); });
+        server("stop", (lv, p) -> { press(lv, p, AmpBlock.LAMP); lv.setDayTime(5500); });
+        view("r_day", 0.5, 4.5, 180, -4, 1.5, 1.2);
+    }
+
+    /** Полка с музыкой: много файлов, поиск, любимое, игра по порядку; и подсказки на самом крупном интерфейсе. */
+    private void shelf() {
+        step("files", () -> {
+            try (var in = Gruppa.class.getResourceAsStream("/gruppa_pieces/rag.mid")) {
+                byte[] b = in.readAllBytes();
+                String[] who = {"Ветер", "Дождь", "Полночь", "Трамвай", "Лампа", "Осень", "Кофе", "Берег", "Ёлка", "Очень длинное название песни, которое никуда не влезает целиком"};
+                for (int i = 0; i < 120; i++) {
+                    java.nio.file.Path f = mc.gameDirectory.toPath().resolve("gruppa/music/" + (i % 3 == 0 ? "Плейлист " + i % 4 + "/" : "") + who[i % who.length] + " " + (i / who.length + 1) + ".mid");
+                    java.nio.file.Files.createDirectories(f.getParent());
+                    byte[] c = java.util.Arrays.copyOf(b, b.length + 12);          // лишний кусок в конце: файлы разные, ноты те же
+                    c[b.length] = 'X'; c[b.length + 1] = 'X'; c[b.length + 2] = 'X'; c[b.length + 3] = 'X'; c[b.length + 7] = 4; c[b.length + 8] = (byte) i;
+                    java.nio.file.Files.write(f, c);
+                }
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        });
+        server("to the amp", (lv, p) -> { p.teleportTo(lv, amp.getX() + 0.5, amp.getY(), amp.getZ() + 2.4, 180, 20); if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); });
+        wait(0.6, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)));
+        until("shelf", () -> mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf") && this.<Integer>field(mc.screen, "mine") >= 120, 30, () -> check("список открылся, своих песен " + field(mc.screen, "mine"), true));
+        wait(0.4, () -> { shot("shelf_all"); mc.screen.keyPressed(GLFW.GLFW_KEY_TAB, 0, 1); });
+        wait(0.3, () -> { shot("shelf_mine"); for (char c : "елка 7".toCharArray()) mc.screen.charTyped(c, 0); });
+        wait(0.4, () -> {
+            int n = this.<List<?>>field(mc.screen, "shown").size();
+            check("поиск нашёл: " + n, n == 1);
+            shot("shelf_search");
+            mc.screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        });
+        until("plays", () -> desk(amp).playing() && desk(amp).tune() != null, 10, () -> check("заиграла найденная: " + desk(amp).tune().title(), desk(amp).tune().title().startsWith("Ёлка 7")));
+        wait(0.4, () -> {
+            int[] x = new int[0];
+            try {
+                var m = mc.screen.getClass().getDeclaredMethod("buttons");
+                m.setAccessible(true);
+                x = (int[]) m.invoke(mc.screen);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            int y = this.<Integer>field(mc.screen, "top") + this.<Integer>field(mc.screen, "high") - 15;
+            mc.screen.mouseClicked(x[2] + 4, y, 0);                         // «потом: следующая»
+            mc.screen.mouseClicked(this.<Integer>field(mc.screen, "left") + 10, this.<Integer>field(mc.screen, "listTop") + 6, 0);   // звёздочка
+        });
+        wait(0.6, () -> { check("порядок дошёл до усилителя: " + desk(amp).order(), desk(amp).order() == 1); shot("shelf_star"); mc.screen.onClose(); });
+        server("end it", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); shift(a, a.tune().ms() - 1000); });
+        until("next one", () -> desk(amp).tune() != null && !desk(amp).tune().title().startsWith("Ёлка 7"), 20, () -> check("следующая пошла сама: " + desk(amp).tune().title(), desk(amp).playing()));
+        server("quiet", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "order", 0); if (a.playing()) press(lv, p, AmpBlock.LAMP); songTo(a, 0); });
+        // огромный интерфейс
+        hold(Gruppa.INSTRUMENTS.get(0).get());
+        step("big gui", () -> { mc.options.guiScale().set(3); mc.resizeDisplay(); mc.options.hideGui = false; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
+        wait(0.6, () -> { shot("big_gui_hint"); tap(GLFW.GLFW_KEY_ESCAPE); });
+        wait(0.5, () -> { if (mc.screen != null) mc.screen.onClose(); mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)); });
+        wait(1, () -> { shot("big_gui_shelf"); if (mc.screen != null) mc.screen.onClose(); mc.options.guiScale().set(2); mc.resizeDisplay(); mc.options.hideGui = true; });
+        wait(0.5, () -> {});
+    }
+
+    /** С шейдерами: те же лучи, лазеры и экран, ночью и днём. */
+    private void shade() {
+        rig(false);
+        for (int i = 0; i < 2; i++) {
+            int n = i;
+            server("shade song", (lv, p) -> { lv.setDayTime(n == 0 ? 18000 : 5500); song(lv, p, "elevator", 3, 300); set(gear(lv, CONSOLE_X, 0, 3), "color", 2); lv.sendBlockUpdated(o.offset(CONSOLE_X, 0, 3), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), lv.getBlockState(o.offset(CONSOLE_X, 0, 3)), 2); });
+            view("s_front" + n, 0.5, 7.5, 180, -4, 9, 1.4);
+            server("fire", (lv, p) -> { for (int x : new int[]{-5, 5}) p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(o.offset(x, 1, -5)), Direction.SOUTH, o.offset(x, 1, -5), false)); });
+            view("s_low" + n, -4.5, 3.0, 205, -14, 5, 0.2);
+        }
+        step("iris", () -> check("Iris включён: " + iris(), iris()));
+    }
+
+    private static boolean iris() {
+        try {
+            Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+            return (boolean) api.getMethod("isShaderPackInUse").invoke(api.getMethod("getInstance").invoke(null));
+        } catch (ReflectiveOperationException e) {
+            return false;
+        }
+    }
+
     /** Педали: наступил — включилась, звук другой, сошёл — осталась, наступил снова — выключилась. */
     private void pedals() {
         server("pedals", (lv, p) -> {
@@ -920,7 +1094,12 @@ public class ShotsMod {
         inWorld();
         stage();
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
-            moods();
+            if (System.getenv("GRUPPA_SHADE") != null) shade();
+            else {
+                rig22();
+                shelf();
+                orchestra();
+            }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
         }
@@ -936,6 +1115,8 @@ public class ShotsMod {
         bigKit();
         songs();
         lights();
+        rig22();
+        shelf();
         pedals();
         piano();
         studio();
@@ -1398,6 +1579,10 @@ public class ShotsMod {
     }
 
     private void press(ServerLevel lv, ServerPlayer p, int part) {
+        if (part == AmpBlock.SONG) {                                       // клик по ней открывает список, а листает колесо
+            ((AmpBlockEntity) lv.getBlockEntity(amp)).use(part, 1, p);
+            return;
+        }
         p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, part));
     }
 

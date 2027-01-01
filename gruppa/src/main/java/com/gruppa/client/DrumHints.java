@@ -57,20 +57,20 @@ final class DrumHints {
         if (!(mc.player.getVehicle() instanceof DrumKit kit)) return;
         if (level() > 0 && mc.options.getCameraType().isFirstPerson()) {       // что под прицелом
             String n = Component.translatable("drum.gruppa." + Jam.aimed).getString();
-            int x = (mc.getWindow().getGuiScaledWidth() - mc.font.width(n)) / 2, y = mc.getWindow().getGuiScaledHeight() / 2 + 9;
+            int x = (Jam.wide() - mc.font.width(n)) / 2, y = Jam.high() / 2 + 9;
             g.fill(x - 3, y - 2, x + mc.font.width(n) + 3, y + 9, 0x80241A1E);
             g.drawString(mc.font, n, x, y, now(kit) ? 0xFFFFFFFF : AMBER, false);
         }
         if (level() > 0 || Loop.on) loop(g, mc, 6 + (level() == 2 ? 3 * (H + 2) + 8 : 0));
         if (level() < 2) return;
-        float fit = Math.min(1, (mc.getWindow().getGuiScaledWidth() - 12F) / (WIDE + 8));
+        float fit = Math.min(1, (Jam.wide() - 12F) / (WIDE + 8));
         DeskBlockEntity amp = Band.desk(mc.player.position());
         boolean song = Show.ahead(amp, AHEAD, NEXT);
         long now = Util.getMillis();
         Font f = mc.font;
         PoseStack p = g.pose();
         p.pushPose();
-        p.translate(mc.getWindow().getGuiScaledWidth() / 2F, 6, 0);
+        p.translate(Jam.wide() / 2F, 6, 0);
         p.scale(fit, fit, 1);
         p.translate(-WIDE / 2F, 0, 0);
         g.fill(-4, -3, WIDE + 4, 3 * (H + 2) + 1, BG);
@@ -108,7 +108,7 @@ final class DrumHints {
         int cell = 20, count = Loop.countdown(amp);
         String n = count > 0 ? Component.translatable("loop.gruppa.count", count).getString() : Loop.recording() ? Component.translatable("loop.gruppa.rec").getString()
             : Component.translatable("loop.gruppa." + Loop.name()).getString() + (Show.step(amp) > 0 ? "" : " · " + Component.translatable("mode.gruppa.tempo", Groove.tempo).getString().toLowerCase(java.util.Locale.ROOT));
-        int w = cell * 8 + 8 + f.width(n), x = (mc.getWindow().getGuiScaledWidth() - w) / 2, at = Loop.on ? (int) Math.floorMod((long) Math.floor(Loop.place(amp)), Loop.STEPS) : -1, bar = at < 0 ? 0 : at / 16 * 16;
+        int w = cell * 8 + 8 + f.width(n), x = (Jam.wide() - w) / 2, at = Loop.on ? (int) Math.floorMod((long) Math.floor(Loop.place(amp)), Loop.STEPS) : -1, bar = at < 0 ? 0 : at / 16 * 16;
         g.fill(x - 4, y - 2, x + w + 4, y + 19, Loop.recording() ? 0xC0601820 : BG);
         for (int i = 0; i < 8; i++) {
             int a = x + i * cell;

@@ -36,11 +36,11 @@ public class AmpBlockEntity extends DeskBlockEntity {
 
     public Component describe(int part) {
         return switch (part) {
-            case AmpBlock.SONG -> Component.translatable("amp.gruppa.song", title(), choice + 1, choices());
+            case AmpBlock.SONG -> Component.translatable("amp.gruppa.song", brief(title()));
             case AmpBlock.TONE -> Component.translatable("amp.gruppa.tone", Component.translatable("tone.gruppa." + Tone.of(tone).id));
             case AmpBlock.KEY -> Component.translatable("amp.gruppa.key", key().name());
             case AmpBlock.VOLUME -> Component.translatable("amp.gruppa.volume", volume);
-            default -> playing() ? Component.translatable("amp.gruppa.lamp_on") : isOwn() && tune == null ? Component.translatable("msg.gruppa.drop") : Component.translatable("amp.gruppa.lamp_off", title());
+            default -> playing() ? Component.translatable("amp.gruppa.lamp_on") : isOwn() && tune == null ? Component.translatable("msg.gruppa.drop") : Component.translatable("amp.gruppa.lamp_off", brief(title()));
         };
     }
 

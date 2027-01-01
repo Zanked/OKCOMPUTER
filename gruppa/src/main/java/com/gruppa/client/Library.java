@@ -34,6 +34,13 @@ public final class Library {
     private static final int SPEED = 2;
 
     private record Seen(long size, long time, Tune tune) {}
+    /** Своя музыка на полке и папка, в которой она лежит. */
+    record Own(Tune tune, String folder) {}
+
+    /** Полка, собранная в последний раз; version растёт, когда она поменялась. */
+    private static volatile List<Own> shelf = List.of();
+    private static volatile int version;
+    private static volatile boolean busy, known;
 
     /** Разобранные файлы: путь -> что внутри (null — не музыка). */
     private static final Map<Path, Seen> SEEN = new ConcurrentHashMap<>();
@@ -114,24 +121,122 @@ public final class Library {
     /** Вся своя музыка по алфавиту. Папка paranoid/music — из мода RetroTech: там песни могли лежать раньше. */
     private static List<Tune> list() {
         List<Path> l = new ArrayList<>();
-        for (Path dir : new Path[]{folder(), root().resolve("paranoid/music")}) if (Files.isDirectory(dir)) try (Stream<Path> s = Files.walk(dir, 3)) {
-            s.filter(p -> Files.isRegularFile(p) && (notes(ext(p)) || ext(p).endsWith(".ogg"))).limit(1000).forEach(l::add);
+        for (Path dir : new Path[]{folder(), root().resolve("paranoid/music")}) if (Files.isDirectory(dir)) try (Stream<Path> s = Files.walk(dir, 5)) {
+            s.filter(p -> Files.isRegularFile(p) && (notes(ext(p)) || ext(p).endsWith(".ogg"))).limit(5000).forEach(l::add);
         } catch (IOException e) {
             Gruppa.LOG.warn("Gruppa: cannot list {}", dir, e);
         }
         l.sort(java.util.Comparator.comparing(Library::ext));
-        List<Tune> out = new ArrayList<>();
+        recall();
+        int had = SEEN.size();
+        List<Own> out = new ArrayList<>();
+        java.util.Set<String> ids = new java.util.HashSet<>();
         for (Path p : l) {
             Tune t = look(p);
-            if (t != null && out.stream().noneMatch(q -> q.id().equals(t.id()))) out.add(t);
+            if (t != null && ids.add(t.id())) out.add(new Own(t, p.getParent().equals(folder()) ? "" : p.getParent().getFileName().toString()));
+            if (out.size() % 25 == 0 && SEEN.size() > had + 20 && shelf.size() < out.size()) publish(List.copyOf(out));   // большая полка показывается по мере чтения
         }
-        return out;
+        if (SEEN.size() != had) remember();
+        publish(List.copyOf(out));
+        return out.stream().map(Own::tune).toList();
+    }
+
+    private static void publish(List<Own> l) {
+        if (l.equals(shelf)) return;
+        shelf = l;
+        version++;
+    }
+
+    static List<Own> shelf() { return shelf; }
+    static int version() { return version; }
+    static boolean busy() { return busy; }
+
+    /** Перечитать полку в стороне от игры. */
+    static void refresh() {
+        busy = true;
+        work(() -> {
+            try {
+                java.nio.file.Files.createDirectories(folder());
+                list();
+            } catch (IOException e) {
+                Gruppa.LOG.warn("Gruppa: cannot open {}", folder(), e);
+            } finally {
+                busy = false;
+                version++;
+            }
+        });
+    }
+
+    // ---------------------------------------------------------------- что уже прочитано: второй раз большие файлы не трогаем
+    private static Path index() { return root().resolve("gruppa/index.txt"); }
+
+    private static void recall() {
+        if (known) return;
+        known = true;
+        try {
+            if (Files.exists(index())) for (String s : Files.readAllLines(index())) {
+                String[] a = s.split("\t");
+                if (a.length != 7) continue;
+                Tune t = a[3].equals("-") ? null : new Tune(a[3], a[6], Integer.parseInt(a[4]), a[5].equals("n"));
+                if (t == null || t.ok()) SEEN.putIfAbsent(Path.of(a[0]), new Seen(Long.parseLong(a[1]), Long.parseLong(a[2]), t));
+            }
+        } catch (IOException | RuntimeException e) {
+            Gruppa.LOG.warn("Gruppa: bad {}", index(), e);
+        }
+    }
+
+    private static void remember() {
+        List<String> l = new ArrayList<>();
+        SEEN.forEach((p, s) -> {
+            if (Files.exists(p) && p.toString().indexOf('\t') < 0) l.add(p + "\t" + s.size + "\t" + s.time + "\t" + (s.tune == null ? "-\t0\t-\t-" : s.tune.id() + "\t" + s.tune.ms() + "\t" + (s.tune.notes() ? "n" : "o") + "\t" + s.tune.title().replace('\t', ' ')));
+        });
+        write(index(), l);
+    }
+
+    private static void write(Path p, List<String> l) {
+        try {
+            Files.createDirectories(p.getParent());
+            Files.write(p, l);
+        } catch (IOException e) {
+            Gruppa.LOG.warn("Gruppa: cannot save {}", p, e);
+        }
+    }
+
+    // ---------------------------------------------------------------- любимое
+    private static java.util.Set<String> liked;
+
+    private static java.util.Set<String> likes() {
+        if (liked == null) {
+            liked = new java.util.LinkedHashSet<>();
+            Path p = root().resolve("gruppa/liked.txt");
+            try {
+                if (Files.exists(p)) liked.addAll(Files.readAllLines(p));
+            } catch (IOException e) {
+                Gruppa.LOG.warn("Gruppa: bad {}", p, e);
+            }
+        }
+        return liked;
+    }
+
+    static boolean liked(String id) { return likes().contains(id); }
+
+    static void like(String id) {
+        if (!likes().remove(id)) likes().add(id);
+        List<String> l = List.copyOf(liked);
+        work(() -> write(root().resolve("gruppa/liked.txt"), l));
     }
 
     /** Сервер листает пюпитр и спрашивает, что дальше на нашей полке. */
     static void answer(Net.Ask m) {
         work(() -> {
             List<Tune> l = list();
+            if (m.dir() > 1) {                                             // песня кончилась: 2 — любая другая, 3 — следующая по кругу
+                List<Tune> q = l.size() < 2 ? l : l.stream().filter(t -> !t.id().equals(m.now())).toList();
+                int at = 0;
+                for (int k = 0; k < l.size(); k++) if (l.get(k).id().equals(m.now())) at = k + 1;
+                if (!l.isEmpty()) send(m.at(), m.dir() == 2 ? q.get((int) (Math.random() * q.size())) : l.get(at % l.size()), 1);
+                return;
+            }
             int i = m.dir() > 0 ? 0 : l.size() - 1;
             if (!m.now().isEmpty()) for (int k = 0; k < l.size(); k++) if (l.get(k).id().equals(m.now())) i = k + m.dir();
             Tune t = i >= 0 && i < l.size() ? l.get(i) : null;
@@ -156,7 +261,7 @@ public final class Library {
             if (mc.player != null && files.stream().anyMatch(p -> ext(p).matches(".*\\.(mp3|wav|flac|m4a|aac|opus|wma)"))) tell(Component.translatable("msg.gruppa.only_ogg").withStyle(ChatFormatting.GOLD));
             return false;
         }
-        DeskBlockEntity desk = target(mc);
+        DeskBlockEntity desk = mc.screen instanceof Shelf ? null : target(mc);   // на открытую полку просто кладём
         work(() -> {
             Tune first = null;
             int good = 0;
@@ -178,6 +283,7 @@ public final class Library {
                 }
             }
             if (good == 0) return;
+            list();
             Component dir = Component.translatable("msg.gruppa.folder").withStyle(s -> s.withColor(ChatFormatting.AQUA).withUnderlined(true).withClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE, folder().toAbsolutePath().toString())));
             tell(Component.translatable(desk == null ? "msg.gruppa.dropped" : "msg.gruppa.dropped_desk", first.title(), good, dir));
             if (desk != null) send(desk.getBlockPos(), first, 1);

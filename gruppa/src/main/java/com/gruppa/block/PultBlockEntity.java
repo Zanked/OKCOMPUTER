@@ -26,8 +26,8 @@ public class PultBlockEntity extends DeskBlockEntity {
     @Override public boolean classic() { return true; }
 
     public Component describe(int part) {
-        if (part == PultBlock.NEXT || part == PultBlock.BACK) return Component.translatable(part == PultBlock.NEXT ? "pult.gruppa.next" : "pult.gruppa.back", title(), choice + 1, choices());
-        return playing() ? Component.translatable("pult.gruppa.stop", now()) : isOwn() && tune == null ? Component.translatable("msg.gruppa.drop") : Component.translatable("pult.gruppa.play", title());
+        if (part == PultBlock.NEXT || part == PultBlock.BACK) return Component.translatable(part == PultBlock.NEXT ? "pult.gruppa.next" : "pult.gruppa.back", brief(title()));
+        return playing() ? Component.translatable("pult.gruppa.stop", brief(now())) : isOwn() && tune == null ? Component.translatable("msg.gruppa.drop") : Component.translatable("pult.gruppa.play", brief(title()));
     }
 
     public void use(int part, int dir, Player who) {

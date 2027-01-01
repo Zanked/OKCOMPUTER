@@ -378,7 +378,7 @@ public final class Tape {
             s = first ? Component.translatable("studio.gruppa.rec", bar).getString() : Component.translatable("studio.gruppa.rec_over", bar, target.bars()).getString();
             done = first ? (float) (at % 16 / 16) : (float) Math.min(1, at / (target.bars() * 16));
         }
-        int w = mc.font.width(s) + 26, x = (mc.getWindow().getGuiScaledWidth() - w) / 2;
+        int w = mc.font.width(s) + 26, x = (Jam.wide() - w) / 2;
         g.fill(x, y, x + w, y + 16, state == REC ? 0xD0601820 : 0xB0241A1E);
         g.fill(x + 1, y - 1, x + w - 1, y, state == REC ? 0xD0601820 : 0xB0241A1E);
         g.fill(x + 1, y + 16, x + w - 1, y + 17, state == REC ? 0xD0601820 : 0xB0241A1E);

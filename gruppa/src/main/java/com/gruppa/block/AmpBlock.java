@@ -73,7 +73,12 @@ public class AmpBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult hit) {
-        if (!l.isClientSide && l.getBlockEntity(p) instanceof AmpBlockEntity a) a.use(part(s, p, hit), who.isSecondaryUseActive() ? -1 : 1, who);
+        if (l.getBlockEntity(p) instanceof AmpBlockEntity a) {
+            int part = part(s, p, hit);
+            if (part == SONG && !who.isSecondaryUseActive()) {              // ручка песен открывает список, у себя на экране
+                if (l.isClientSide) DeskBlockEntity.OPEN.accept(a);
+            } else if (!l.isClientSide) a.use(part, who.isSecondaryUseActive() ? -1 : 1, who);
+        }
         return InteractionResult.sidedSuccess(l.isClientSide);
     }
 

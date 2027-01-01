@@ -36,7 +36,9 @@ public final class ClientSetup {
             e.registerBlockEntityRenderer(Gruppa.GEAR_BE.get(), SpotRenderer::new);
             e.registerBlockEntityRenderer(Gruppa.STUDIO_BE.get(), StudioRenderer::new);
         });
+        bus.addListener((EntityRenderersEvent.RegisterLayerDefinitions e) -> e.registerLayerDefinition(Knees.LAYER, Knees::mesh));
         bus.addListener((EntityRenderersEvent.AddLayers e) -> {
+            Knees.bake(e.getEntityModels().bakeLayer(Knees.LAYER));
             for (PlayerSkin.Model m : e.getSkins()) if (e.getSkin(m) instanceof PlayerRenderer r) r.addLayer(new InstrumentLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>>(r));
         });
         bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
@@ -56,6 +58,7 @@ public final class ClientSetup {
         Net.onAsk = Library::answer;
         Net.onWant = Library::give;
         Net.onChunk = Library::take;
+        DeskBlockEntity.OPEN = Shelf::open;
 
         var game = NeoForge.EVENT_BUS;
         game.addListener((RenderFrameEvent.Pre e) -> {
@@ -70,6 +73,7 @@ public final class ClientSetup {
             Band.tick();
             Jam.tick();
             Crowd.tick();
+            Lights.tick();
             Library.tick();
         });
         game.addListener(Jam::mouse);
@@ -79,12 +83,19 @@ public final class ClientSetup {
         game.addListener(Jam::screen);
         game.addListener(Jam::hud);
         game.addListener(FirstPerson::render);
+        game.addListener(Glow::render);
+        game.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Pre e) -> {       // сидит на стуле — ниже
+            e.getPoseStack().pushPose();
+            e.getPoseStack().translate(0, -Play.drop(e.getEntity(), e.getPartialTick()), 0);
+        });
+        game.addListener((net.neoforged.neoforge.client.event.RenderPlayerEvent.Post e) -> e.getPoseStack().popPose());
         game.addListener((ClientPlayerNetworkEvent.LoggingOut e) -> {
             Jam.clear();
             Show.clear();
             Band.clear();
             Tape.clear();
             Lights.clear();
+            Glow.clear();
             Crowd.clear();
             Puffs.clear();
             Library.clear();

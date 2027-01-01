@@ -14,9 +14,13 @@ final class Play {
     final Vector3f left = new Vector3f(), right = new Vector3f(), at = new Vector3f(), bow = new Vector3f();
     Matrix3f frame, bowFrame;
     Holds.Hold hold;
+    private float size, bowSize;
+    private static final float[] START = new float[3];
 
-    /** Посчитать места в осях модели игрока (пиксели). */
-    static Play of(PlayState s, long now) {
+    static Play of(PlayState s, long now) { return of(s, now, false); }
+
+    /** Посчитать места: в осях модели игрока или (own) прямо перед камерой, пиксели. */
+    static Play of(PlayState s, long now, boolean own) {
         Play p = new Play();
         Holds.Hold h = p.hold = Holds.of(s.inst);
         float since = now - s.strumAt, jolt = Math.max(0, 1 - since / 170F);
@@ -24,24 +28,26 @@ final class Play {
             p.free(s, now, jolt);
             return p;
         }
-        p.frame = h.frame();
-        p.at.set(h.at());
-        p.left.set(h.point(p.frame, h.left(), h.bow() > 0 ? s.neck : 0));
+        p.frame = h.frame(own);
+        p.size = h.size(own);
+        p.bowSize = h.bow() * p.size / h.scale();
+        p.at.set(h.point(p.frame, START, 0, own));
+        p.left.set(h.point(p.frame, h.left(), h.bow() > 0 ? s.neck : 0, own));
         if (h.bow() > 0) {                                                 // смычок идёт поперёк струн, волосом к ним
             float shake = s.blow * Mth.sin(now * 0.034F) * 0.10F;
             p.left.add(shake, shake, 0);
-            Vector3f c = h.point(p.frame, new float[]{0, h.touch(), h.top()}, 0), x = p.frame.getColumn(0, new Vector3f()), z = p.frame.getColumn(2, new Vector3f());
-            if (x.x < 0) x.negate();
+            Vector3f c = h.point(p.frame, new float[]{0, h.touch(), h.top()}, 0, own), x = p.frame.getColumn(0, new Vector3f()), z = p.frame.getColumn(2, new Vector3f());
+            if (x.x < 0 != own) x.negate();                                // от правой руки к левой
             float back = s.pluck ? 1.6F : 0;
-            p.right.set(c).sub(new Vector3f(x).mul((5 + 12 * (s.pluck ? 0.1F : s.bow)) * h.bow())).add(new Vector3f(z).mul(back + (s.pluck ? jolt * 1.2F : 0)));
-            p.bow.set(p.right);
+            p.right.set(c).sub(new Vector3f(x).mul((5 + 12 * (s.pluck ? 0.1F : s.bow)) * p.bowSize)).add(new Vector3f(z).mul(back + (s.pluck ? jolt * 1.2F : 0)));
+            p.bow.set(p.right).add(new Vector3f(z).mul(0.8F * p.bowSize));
             z.negate();
             p.bowFrame = new Matrix3f(new Vector3f(x).cross(z), x, z);
         } else {
             float press = (now / 90 % 2 == 0 ? 0.25F : 0) * s.blow;
             float[] r = h.right().clone();
             r[2] += s.slide;
-            p.right.set(h.point(p.frame, r, s.slide > 0 ? 0 : press));
+            p.right.set(h.point(p.frame, r, s.slide > 0 ? 0 : press, own));
             p.left.add(0, press * 0.5F, 0);
         }
         return p;
@@ -67,11 +73,12 @@ final class Play {
             conduct(m, s, b);
             return;
         }
-        Poses.hand(m.rightArm, -5, p.right);
-        Poses.hand(m.leftArm, 5, p.left);
-        float near = Mth.clamp(Mth.wrapDegrees((m.head.yRot - m.body.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, -0.25F, 0.25F);
+        Poses.reach(m.rightArm, -5, p.right);
+        Poses.reach(m.leftArm, 5, p.left);
+        boolean blows = s.inst >= Hit.FLUTE && s.inst <= Hit.TUBA;          // мундштук у губ: голова от него не отворачивается
+        float near = blows ? 0 : Mth.clamp(Mth.wrapDegrees((m.head.yRot - m.body.yRot) * Mth.RAD_TO_DEG) * Mth.DEG_TO_RAD, -0.25F, 0.25F);
         m.head.yRot = m.body.yRot + near;
-        m.head.xRot = Mth.clamp(m.head.xRot, -0.2F, 0.3F) + nod * 0.05F;
+        m.head.xRot = blows ? 0 : Mth.clamp(m.head.xRot, -0.2F, 0.3F) + nod * 0.05F;
         m.head.zRot = 0;
         if (s.inst == Hit.VIOLIN) {
             m.head.zRot = 0.16F;
@@ -80,9 +87,10 @@ final class Play {
         } else if (s.inst == Hit.CELLO || s.inst == Hit.HARP || s.inst == Hit.CONTRABASS) m.head.xRot += 0.16F;
         if (sits(e, s, walk)) {
             m.rightLeg.xRot = m.leftLeg.xRot = -1.45F;
-            m.rightLeg.yRot = s.inst == Hit.CELLO ? 0.46F : 0.18F;
+            m.rightLeg.yRot = s.inst == Hit.CELLO ? 0.42F : 0.20F;
             m.leftLeg.yRot = -m.rightLeg.yRot;
             m.rightLeg.zRot = m.leftLeg.zRot = 0;
+            Knees.bend(m, e);
         } else if (walk < 0.12F && !m.riding && !m.crouching) {
             m.rightLeg.xRot = -0.05F;
             m.rightLeg.zRot = 0.07F;
@@ -96,6 +104,12 @@ final class Play {
         Holds.Hold h = Holds.of(s.inst);
         if (h == null || walk > 0.05F || e.isPassenger() || s.inst == Hit.CONTRABASS || s.inst == Hit.SAX) return false;
         return e instanceof com.gruppa.entity.Person p ? p.formal() || h.sits() : s.inst == Hit.CELLO;
+    }
+
+    /** На сколько опустить сидящего на стуле, блоки. */
+    static float drop(net.minecraft.world.entity.LivingEntity e, float pt) {
+        PlayState s = Band.of(e);
+        return s != null && Hit.orchestra(s.inst) && sits(e, s, Math.min(1, e.walkAnimation.speed(pt))) ? Knees.DROP * 0.9375F / 16 : 0;
     }
 
     /** Певец: роза у груди, свободная рука ведёт мелодию. */
@@ -145,7 +159,7 @@ final class Play {
         pose.pushPose();
         pose.translate(at.x / 16, at.y / 16, at.z / 16);
         Baked.axes(pose, frame);
-        pose.scale(hold.scale(), hold.scale(), hold.scale());
+        pose.scale(size, size, size);
         Baked.draw("held_" + Hit.KIND_NAMES[s.inst], pose, buf, light);
         if (s.inst == Hit.TROMBONE) {
             pose.translate(0, 0, s.slide / 16);
@@ -156,8 +170,7 @@ final class Play {
         pose.pushPose();
         pose.translate(bow.x / 16, bow.y / 16, bow.z / 16);
         Baked.axes(pose, bowFrame);
-        pose.scale(hold.bow(), hold.bow(), hold.bow());
-        pose.translate(0, 0, -0.7F / 16);
+        pose.scale(bowSize, bowSize, bowSize);
         Baked.draw("held_bow", pose, buf, light);
         pose.popPose();
     }

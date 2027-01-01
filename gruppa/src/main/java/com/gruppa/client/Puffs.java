@@ -12,17 +12,19 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-/** Сценический дым и искры. Числом ограничены, столкновения считаются только с уровнем пола. */
+/** Сценический дым, искры, огонь и конфетти. Числом ограничены, столкновения считаются только с уровнем пола. */
 final class Puffs {
-    private static final int FOG_LIMIT = 110, SPARK_LIMIT = 520;
-    private static int fog, sparks;
+    private static final int FOG_LIMIT = 110, SPARK_LIMIT = 520, PAPER_LIMIT = 420, FIRE_LIMIT = 220;
+    private static int fog, sparks, papers, fires;
 
     static void register(RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(Gruppa.HAZE.get(), s -> (t, l, x, y, z, vx, vy, vz) -> new Haze(l, x, y, z, vx, vy, vz, s));
+        e.registerSpriteSet(Gruppa.PAPER.get(), s -> (t, l, x, y, z, vx, vy, vz) -> new Paper(l, x, y, z, vx, vy, vz, s));
+        e.registerSpriteSet(Gruppa.FIRE.get(), s -> (t, l, x, y, z, vx, vy, vz) -> new Fire(l, x, y, z, vx, vy, vz, s));
         e.registerSpriteSet(Gruppa.SPARK.get(), s -> (t, l, x, y, z, vx, vy, vz) -> new Spark(l, x, y, z, vx, vy, vz, s));
     }
 
-    static void clear() { fog = sparks = 0; }
+    static void clear() { fog = sparks = papers = fires = 0; }
 
     static void fog(Minecraft mc, Vec3 at, Direction f) {
         if (fog >= FOG_LIMIT) return;
@@ -37,6 +39,121 @@ final class Puffs {
             double a = r.nextDouble() * Math.PI * 2, out = r.nextDouble() * 0.055;
             mc.particleEngine.createParticle(Gruppa.SPARK.get(), at.x, at.y - 0.08, at.z, Math.cos(a) * out, (0.30 + r.nextDouble() * 0.22) * (0.5 + 0.5 * power), Math.sin(a) * out);
         }
+    }
+
+    /** Залп бумажек вперёд и вверх. */
+    static void paper(Minecraft mc, Vec3 at, Direction f, int n) {
+        RandomSource r = mc.level.random;
+        for (int i = 0; i < n && papers < PAPER_LIMIT; i++) {
+            double k = 0.45 + r.nextDouble() * 0.55, up = 0.62 + r.nextDouble() * 0.45, side = (r.nextGaussian()) * 0.16;
+            mc.particleEngine.createParticle(Gruppa.PAPER.get(), at.x + f.getStepX() * 0.25, at.y + 0.25, at.z + f.getStepZ() * 0.25, f.getStepX() * k * 0.55 + f.getStepZ() * side, up, f.getStepZ() * k * 0.55 + f.getStepX() * side);
+        }
+    }
+
+    /** Столб огня. */
+    static void fire(Minecraft mc, Vec3 at, float power, int n) {
+        RandomSource r = mc.level.random;
+        for (int i = 0; i < n && fires < FIRE_LIMIT; i++) mc.particleEngine.createParticle(Gruppa.FIRE.get(), at.x + (r.nextDouble() - 0.5) * 0.12, at.y - 0.05 + r.nextDouble() * 0.25, at.z + (r.nextDouble() - 0.5) * 0.12, (r.nextDouble() - 0.5) * 0.03, (0.16 + r.nextDouble() * 0.16) * (0.55 + 0.45 * power), (r.nextDouble() - 0.5) * 0.03);
+    }
+
+    /** Бумажка: кувыркается, падает и немного лежит на полу. */
+    private static final class Paper extends TextureSheetParticle {
+        private final float size, turn, phase;
+
+        Paper(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet s) {
+            super(l, x, y, z);
+            papers++;
+            pickSprite(s);
+            xd = vx;
+            yd = vy;
+            zd = vz;
+            gravity = 0.55F;
+            friction = 0.90F;
+            lifetime = 130 + random.nextInt(70);
+            size = quadSize = 0.055F + random.nextFloat() * 0.035F;
+            turn = 0.25F + random.nextFloat() * 0.35F;
+            phase = random.nextFloat() * 6.28F;
+            float[] c = Lights.COLORS[random.nextInt(Lights.COLORS.length)];
+            rCol = c[0];
+            gCol = c[1];
+            bCol = c[2];
+            setSize(0.05F, 0.05F);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            oRoll = roll;
+            if (onGround) {
+                xd = zd = 0;
+                return;
+            }
+            if (yd < -0.05) {                                               // порхает
+                yd = -0.05;
+                xd += Mth.sin(age * 0.23F + phase) * 0.004;
+                zd += Mth.cos(age * 0.19F + phase) * 0.004;
+            }
+            roll += turn;
+        }
+
+        /** Поворот ребром: от ширины остаётся полоска. */
+        @Override
+        public float getQuadSize(float pt) {
+            float k = onGround ? 0.8F : 0.35F + 0.65F * Math.abs(Mth.sin((age + pt) * turn + phase));
+            return size * k * Math.min(1, (lifetime - age) / 20F);
+        }
+
+        @Override
+        public void remove() {
+            if (!removed) papers = Math.max(0, papers - 1);
+            super.remove();
+        }
+
+        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_OPAQUE; }
+    }
+
+    private static final class Fire extends TextureSheetParticle {
+        private final float size;
+
+        Fire(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet s) {
+            super(l, x, y, z);
+            fires++;
+            pickSprite(s);
+            xd = vx;
+            yd = vy;
+            zd = vz;
+            gravity = -0.10F;
+            friction = 0.93F;
+            hasPhysics = false;
+            lifetime = 12 + random.nextInt(8);
+            size = 0.20F + random.nextFloat() * 0.16F;
+            quadSize = size * 0.5F;
+            roll = oRoll = random.nextFloat() * 6.28F;
+            rCol = 1;
+            gCol = 0.94F;
+            bCol = 0.62F;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            float t = age / (float) lifetime;
+            gCol = 0.94F - 0.72F * t;
+            bCol = 0.62F * (1 - t) * (1 - t);
+            quadSize = size * (0.5F + 1.1F * t) * (1 - t * t * 0.6F);
+            alpha = 0.95F * (1 - t * t);
+            oRoll = roll;
+            roll += 0.05F;
+        }
+
+        @Override
+        public void remove() {
+            if (!removed) fires = Math.max(0, fires - 1);
+            super.remove();
+        }
+
+        @Override protected int getLightColor(float pt) { return 0xF000F0; }
+        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
     }
 
     private static final class Haze extends TextureSheetParticle {

@@ -110,6 +110,13 @@ public final class Net {
         @Override public Type<Pick> type() { return TYPE; }
     }
 
+    /** Выбор из списка: что играть (см. DeskBlockEntity.choose), что потом и какая своя музыка. */
+    public record Choose(BlockPos at, int what, int order, Optional<Tune> tune) implements CustomPacketPayload {
+        public static final Type<Choose> TYPE = kind("choose");
+        static final StreamCodec<ByteBuf, Choose> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, Choose::at, ByteBufCodecs.VAR_INT, Choose::what, ByteBufCodecs.VAR_INT, Choose::order, ByteBufCodecs.optional(TUNE), Choose::tune, Choose::new);
+        @Override public Type<Choose> type() { return TYPE; }
+    }
+
     /** Нужен файл: игроку — от сервера, серверу — от хозяина. */
     public record Want(String id, boolean notes) implements CustomPacketPayload {
         public static final Type<Want> TYPE = kind("want");
@@ -157,9 +164,17 @@ public final class Net {
         else p.displayClientMessage(Component.translatable("msg.gruppa.no_pult"), true);
     }
 
-    private static void pick(ServerPlayer p, Pick m) {
+    private static void choose(ServerPlayer p, Choose m) {
         Tune t = m.tune().orElse(null);
         DeskBlockEntity d = desk(p, m.at(), 6);
+        if (d == null || t != null && !t.ok()) return;
+        if (t != null) Files.owns(p, t);
+        d.choose(m.what(), t, m.order(), p);
+    }
+
+    private static void pick(ServerPlayer p, Pick m) {
+        Tune t = m.tune().orElse(null);
+        DeskBlockEntity d = desk(p, m.at(), 24);                            // следующую песню спрашивают и у того, кто отошёл
         if (d == null || Math.abs(m.dir()) > 1 || t != null && !t.ok()) return;
         if (t != null) Files.owns(p, t);
         d.pick(t, m.dir());
@@ -175,7 +190,7 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("8");
+        PayloadRegistrar r = e.registrar("9");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
@@ -185,6 +200,7 @@ public final class Net {
         r.playToServer(Roll.TYPE, Roll.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p && studio(p, m.at()) instanceof com.gruppa.block.StudioBlockEntity t) t.roll(true); });
         r.playToServer(Conduct.TYPE, Conduct.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) conduct(p); });
         r.playToServer(Pick.TYPE, Pick.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) pick(p, m); });
+        r.playToServer(Choose.TYPE, Choose.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) choose(p, m); });
         r.playBidirectional(Want.TYPE, Want.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.want(p, m.id()); else onWant.accept(m); });
         r.playBidirectional(Chunk.TYPE, Chunk.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.take(p, m); else onChunk.accept(m); });
         r.playToClient(Ask.TYPE, Ask.CODEC, (m, c) -> onAsk.accept(m));

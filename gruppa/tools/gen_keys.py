@@ -141,6 +141,13 @@ def machines():
         n = int(r.uniform(.002, .010) * SR)
         x[at:at + n] += r.standard_normal(n) * np.exp(-np.arange(n) / (n / 4)) * r.uniform(.3, 1.3)
     g.write("stage/sparks", g.level(g.fade(g.hp(x, 1200), 1.9, .6), .07, 800), 32000)
+    t = np.arange(int(.9 * SR)) / SR                                                             # хлопок пушки и шелест бумажек
+    x = np.sin(2 * np.pi * (70 * t + 90 * (1 - np.exp(-t * 30)) / 30)) * np.exp(-t * 22) * 1.2 + g.lp(r.standard_normal(len(t)), 3800) * np.exp(-t * 38)
+    x += g.hp(r.standard_normal(len(t)), 3500) * .10 * np.minimum(1, t / .05) * np.exp(-t * 5)
+    g.write("stage/pop", g.level(g.fade(x, .9, .4), .16, 60), 32000)
+    t = np.arange(int(1.1 * SR)) / SR                                                            # столб огня
+    x = g.hp(g.lp(r.standard_normal(len(t)), 900), 60) * np.minimum(1, t / .035) * np.exp(-t * 4.2) * (1 + .35 * np.sin(2 * np.pi * 17 * t + 3 * np.sin(t * 40)))
+    g.write("stage/blaze", g.level(g.fade(x, 1.1, .4), .14, 300), 32000)
 
 
 if __name__ == "__main__":

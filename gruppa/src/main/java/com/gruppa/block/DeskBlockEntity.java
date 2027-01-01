@@ -47,6 +47,15 @@ public abstract class DeskBlockEntity extends BlockEntity {
     /** Своя музыка игрока; null — полка пуста. */
     protected Tune tune;
     private Stage.Focus focus;
+    /** Что после песни: тишина, следующая, та же, случайная. */
+    public static final int STOP = 0, NEXT = 1, LOOP = 2, SHUFFLE = 3;
+    public static final String[] ORDERS = {"stop", "next", "loop", "shuffle"};
+    private int order;
+    /** Чья музыка играет: у него спросим следующую. asked — когда спросили. */
+    private java.util.UUID owner;
+    private long asked;
+    /** Открыть список песен; ставит клиентская часть. */
+    public static java.util.function.Consumer<DeskBlockEntity> OPEN = d -> {};
 
     protected DeskBlockEntity(BlockEntityType<?> t, BlockPos p, BlockState s) { super(t, p, s); }
 
@@ -75,6 +84,14 @@ public abstract class DeskBlockEntity extends BlockEntity {
     /** Серьёзная музыка: публика сидит тихо и хлопает в конце. */
     public boolean classic() { return false; }
     public String choiceId() { return choice == concert() ? "concert" : isOwn() ? "own" : id(choice); }
+
+    public int order() { return order; }
+
+    /** Длинное название одной строкой внизу экрана не помещается. */
+    public static Component brief(Component c) {
+        String s = c.getString();
+        return s.length() <= 26 ? c : Component.literal(s.substring(0, 25).strip() + "…");
+    }
 
     public Component title() { return isOwn() ? tune == null ? Component.translatable("song.gruppa.own") : Component.literal(tune.title()) : Component.translatable("song.gruppa." + choiceId()); }
     /** Что звучит прямо сейчас: в концерте — то, до чего дошли. */
@@ -107,7 +124,25 @@ public abstract class DeskBlockEntity extends BlockEntity {
             choice = own();
             tune = t;
         }
+        asked = 0;
         if (on) begin(false);
+        sync();
+    }
+
+    /** Выбрали в списке. what: номер из репертуара, own() — своя музыка t, -1 — остановить, -2 — только порядок. */
+    public void choose(int what, Tune t, int order, Player who) {
+        this.order = Math.floorMod(order, ORDERS.length);
+        owner = who.getUUID();
+        asked = 0;
+        if (what == -1) {
+            if (playing()) stop();
+        } else if (what == own() && t != null || what >= 0 && what < own()) {
+            choice = what;
+            tune = what == own() ? t : tune;
+            boolean on = playing();
+            begin(!on);
+            if (!on && musicians().isEmpty() && (tune() == null || tune.notes())) who.displayClientMessage(Component.translatable(classic() ? "msg.gruppa.no_orchestra" : "amp.gruppa.none"), true);
+        }
         sync();
     }
 
@@ -160,10 +195,37 @@ public abstract class DeskBlockEntity extends BlockEntity {
             a.start = t + 10;
             a.sync();
             if (!a.classic()) Stage.cheer((ServerLevel) l, Vec3.atCenterOf(p));
-        } else if (t >= end) {
-            a.stop();
-            a.sync();
+        } else if (t >= end) a.after(t - end);
+    }
+
+    /** Песня кончилась: по выбранному порядку дальше, с паузой на хлопки. */
+    private void after(long rest) {
+        if (order == STOP) {
+            stop();
+            sync();
+            return;
         }
+        if (rest < 50) return;
+        if (order == LOOP) begin(false);
+        else if (!isOwn()) {
+            int n = count();
+            choice = order == NEXT ? (choice + 1) % n : n < 2 ? 0 : (choice + 1 + level.random.nextInt(n - 1)) % n;
+            begin(false);
+        } else if (asked == 0) {
+            if (!(owner != null && level.getPlayerByUUID(owner) instanceof ServerPlayer p)) {     // хозяин ушёл — его полки больше нет
+                stop();
+                sync();
+                return;
+            }
+            asked = level.getGameTime();
+            Files.ask(p, worldPosition, tune == null ? "" : tune.id(), order == SHUFFLE ? 2 : 3, false);
+            return;
+        } else if (level.getGameTime() - asked < 100) return;
+        else {
+            asked = 0;
+            stop();
+        }
+        sync();
     }
 
     public List<Person> musicians() { return level.getEntitiesOfClass(Person.class, new AABB(worldPosition).inflate(range()), e -> e.artist() && (e.playing() >= 0 || e.hasSticks())); }
@@ -196,6 +258,7 @@ public abstract class DeskBlockEntity extends BlockEntity {
         t.putString("pick", "song.gruppa." + choiceId());                  // именем, а не номером: новые песни не собьют выбор
         t.putByte("song", (byte) song);
         t.putLong("start", start);
+        t.putByte("order", (byte) order);
         if (tune == null) return;
         t.putString("tune", tune.id());
         t.putString("title", tune.title());
@@ -217,6 +280,7 @@ public abstract class DeskBlockEntity extends BlockEntity {
         }
         song = Math.floorMod(t.getByte("song"), count());
         start = t.getLong("start");
+        order = Math.floorMod(t.getByte("order"), ORDERS.length);
     }
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider r) { return saveWithoutMetadata(r); }

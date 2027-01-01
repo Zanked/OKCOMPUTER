@@ -329,7 +329,25 @@ public final class Jam {
     private static boolean lineFull;
     private static long lineEnd;
 
+    /** На крупном масштабе интерфейса подсказки рисуются мельче: иначе они закрывают пол-экрана и не влезают по ширине. */
+    private static float hudScale = 1;
+    static int wide() { return Math.round(Minecraft.getInstance().getWindow().getGuiScaledWidth() / hudScale); }
+    static int high() { return Math.round(Minecraft.getInstance().getWindow().getGuiScaledHeight() / hudScale); }
+
     public static void hud(RenderGuiEvent.Post e) {
+        if (!on && !drums) return;
+        int w = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        hudScale = Math.max(0.4F, Math.min(1, w / 440F));
+        e.getGuiGraphics().pose().pushPose();
+        e.getGuiGraphics().pose().scale(hudScale, hudScale, 1);
+        try {
+            draw(e);
+        } finally {
+            e.getGuiGraphics().pose().popPose();
+        }
+    }
+
+    private static void draw(RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (drums && !mc.options.hideGui && mc.screen == null && mc.player != null) DrumHints.hud(e.getGuiGraphics(), mc);
         if ((on || drums) && !mc.options.hideGui && mc.screen == null) Tape.hud(e.getGuiGraphics(), mc, 6 + (drums ? DrumHints.height() : 0));
@@ -338,7 +356,7 @@ public final class Jam {
             int rest = Show.pit(Band.desk(mc.player.position())).rest();
             if (rest > 900) {                                               // пауза в нотах — это не поломка
                 String s = Component.translatable("msg.gruppa.rest", rest / 1000 + 1).getString();
-                e.getGuiGraphics().drawString(mc.font, s, (mc.getWindow().getGuiScaledWidth() - mc.font.width(s)) / 2, mc.getWindow().getGuiScaledHeight() / 2 + 14, 0xFFFFC44A);
+                e.getGuiGraphics().drawString(mc.font, s, (wide() - mc.font.width(s)) / 2, high() / 2 + 14, 0xFFFFC44A);
             }
         }
         if (left <= 0 && on && mode == LICKS && !orchestra() && !mc.options.hideGui && mc.screen == null) moods(e.getGuiGraphics(), mc);
@@ -348,16 +366,26 @@ public final class Jam {
         if (al < 12) return;
         List<String> rows = new ArrayList<>();
         StringBuilder row = new StringBuilder();
-        int max = Math.min(330, mc.getWindow().getGuiScaledWidth() - 40);
+        int max = Math.min(330, wide() - 40);
         for (String part : line.split(" · ")) {
             if (!row.isEmpty() && mc.font.width(row + "  ·  " + part) > max) {
                 rows.add(row.toString());
                 row.setLength(0);
             }
+            if (mc.font.width(part) > max) {                                // одна подсказка длиннее экрана — по словам
+                for (String w : part.split(" ")) {
+                    if (!row.isEmpty() && mc.font.width(row + " " + w) > max) {
+                        rows.add(row.toString());
+                        row.setLength(0);
+                    }
+                    row.append(row.isEmpty() ? "" : " ").append(w);
+                }
+                continue;
+            }
             row.append(row.isEmpty() ? "" : "  ·  ").append(part);
         }
         rows.add(row.toString());
-        int w = rows.stream().mapToInt(mc.font::width).max().orElse(0) + 16, h = rows.size() * 11 + 7, cx = mc.getWindow().getGuiScaledWidth() / 2, y = 8 + (drums ? DrumHints.height() : 0) + Tape.height(), bg = al * 7 / 10 << 24 | 0x241A1E;
+        int w = rows.stream().mapToInt(mc.font::width).max().orElse(0) + 16, h = rows.size() * 11 + 7, cx = wide() / 2, y = 8 + (drums ? DrumHints.height() : 0) + Tape.height(), bg = al * 7 / 10 << 24 | 0x241A1E;
         e.getGuiGraphics().fill(cx - w / 2, y, cx + w / 2, y + h, bg);
         e.getGuiGraphics().fill(cx - w / 2 + 1, y - 1, cx + w / 2 - 1, y, bg);
         e.getGuiGraphics().fill(cx - w / 2 + 1, y + h, cx + w / 2 - 1, y + h + 1, bg);
@@ -366,12 +394,12 @@ public final class Jam {
 
     /** Настроения соло в ряд, выбранное подсвечено; на узком экране — только оно. */
     private static void moods(net.minecraft.client.gui.GuiGraphics g, Minecraft mc) {
-        int n = Licks.moods(inst).length, all = 0, room = mc.getWindow().getGuiScaledWidth() - 12, y = 8 + Tape.height();
+        int n = Licks.moods(inst).length, all = 0, room = wide() - 12, y = 8 + Tape.height();
         String[] s = new String[n];
         for (int i = 0; i < n; i++) all += mc.font.width(s[i] = Component.translatable(Licks.moodName(inst, i)).getString()) + 10;
         boolean wide = all <= room;
         if (!wide) all = mc.font.width(s[mood()]) + 10;
-        int x = (mc.getWindow().getGuiScaledWidth() - all) / 2;
+        int x = (wide() - all) / 2;
         for (int i = 0; i < n; i++) {
             boolean is = i == mood();
             if (!is && !wide) continue;
@@ -385,7 +413,7 @@ public final class Jam {
     /** Ступени гаммы под цифрами: зелёные — из аккорда, который звучит сейчас. */
     private static void notes(net.minecraft.client.gui.GuiGraphics g, Minecraft mc) {
         Key k = key();
-        int h = hint(), x = mc.getWindow().getGuiScaledWidth() / 2 - 8 * 11;
+        int h = hint(), x = wide() / 2 - 8 * 11;
         for (int i = 0; i < 8; i++, x += 22) {
             int n = degree(i), up = h < 0 ? -1 : Math.floorMod(n - k.chordPitch(h), 12), q = i;
             boolean in = up == 0 || up == 7 || up >= 0 && up == (k.chordQ(h) == 1 ? 3 : 4), now = held.containsKey(GLFW.GLFW_KEY_1 + q);

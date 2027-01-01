@@ -138,7 +138,6 @@ final class PlayState {
     }
 
     /** До какого мига музыканта выхватывает луч прожектора и насколько ярко. */
-    long glowAt = -10000;
     float glow;
 
     final Voice[] voice = new Voice[28];

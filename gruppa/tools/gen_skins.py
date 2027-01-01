@@ -69,6 +69,15 @@ def person(name, eye, brow, hair, top, bot, shoe, hat, ext, c):
         put(o, "bot/" + bot, c[5], c[6])
         put(o, "shoe/" + shoe, c[7], c[8])
         put(o, "top/" + top, c[3], c[4])
+        if name.startswith("orch") and top != "suit":                 # в оркестре у всех длинные рукава
+            s = np.zeros((128, 128, 4))
+            put(s, "top/suit", c[3], W)
+            for x, y in ((40, 16), (40, 32), (32, 48), (48, 48)):
+                k = (slice(y * 2, y * 2 + 32), slice(x * 2, x * 2 + 32))
+                m = s[k][..., 3] > 0
+                o[k][m] = s[k][m]
+        for x, y, w_ in ((4, 16, 4), (20, 48, 4), (28, 16, 8)):           # верх ног и низ туловища: когда сидит, их видно
+            o[y * 2:y * 2 + 8, x * 2:(x + w_) * 2] = [*ramp(c[5], 96), 255]
         w = int("%02x%02x%02x" % tuple(int(v) for v in rgb(hc) * .94), 16)
         for e in ext:
             if e in ("beard", "mustache"): put(o, "ext/" + e, w, w)

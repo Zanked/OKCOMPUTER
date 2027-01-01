@@ -75,11 +75,12 @@ public final class Gruppa {
     public static final DeferredBlock<RackBlock> RACK = BLOCKS.register("guitar_rack", () -> new RackBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.6F).sound(SoundType.METAL).noOcclusion()));
 
     public static final List<DeferredBlock<PedalBlock>> PEDALS = IntStream.range(0, 3).mapToObj(k -> BLOCKS.register("pedal_" + PedalBlock.NAMES[k], () -> new PedalBlock(k, BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.4F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> s.getValue(PedalBlock.ON) ? 2 : 0)))).toList();
-    public static final DeferredBlock<GearBlock> SPOTLIGHT = gear("spotlight", GearBlock.SPOT), FOG_MACHINE = gear("fog_machine", GearBlock.FOG), SPARK_FOUNTAIN = gear("spark_fountain", GearBlock.SPARK);
+    public static final DeferredBlock<GearBlock> SPOTLIGHT = gear("spotlight", GearBlock.SPOT), FOG_MACHINE = gear("fog_machine", GearBlock.FOG), SPARK_FOUNTAIN = gear("spark_fountain", GearBlock.SPARK),
+        LASER = gear("laser", GearBlock.LASER), CONFETTI = gear("confetti_cannon", GearBlock.CONFETTI), FLAME = gear("flame_jet", GearBlock.FLAME), LED = gear("led_panel", GearBlock.LED), CONSOLE = gear("light_console", GearBlock.CONSOLE);
     public static final DeferredBlock<TrussBlock> TRUSS = BLOCKS.register("truss", () -> new TrussBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(0.8F).sound(SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<StudioBlock> STUDIO = BLOCKS.register("studio", () -> new StudioBlock(BlockBehaviour.Properties.of().mapColor(MapColor.SAND).strength(0.8F).sound(SoundType.WOOD).noOcclusion()));
 
-    public static final Supplier<BlockEntityType<GearBlockEntity>> GEAR_BE = BLOCK_ENTITIES.register("stage_gear", () -> BlockEntityType.Builder.of(GearBlockEntity::new, SPOTLIGHT.get(), FOG_MACHINE.get(), SPARK_FOUNTAIN.get()).build(null));
+    public static final Supplier<BlockEntityType<GearBlockEntity>> GEAR_BE = BLOCK_ENTITIES.register("stage_gear", () -> BlockEntityType.Builder.of(GearBlockEntity::new, SPOTLIGHT.get(), FOG_MACHINE.get(), SPARK_FOUNTAIN.get(), LASER.get(), CONFETTI.get(), FLAME.get(), LED.get(), CONSOLE.get()).build(null));
     public static final Supplier<BlockEntityType<StudioBlockEntity>> STUDIO_BE = BLOCK_ENTITIES.register("studio", () -> BlockEntityType.Builder.of(StudioBlockEntity::new, STUDIO.get()).build(null));
     public static final Supplier<BlockEntityType<AmpBlockEntity>> AMP_BE = BLOCK_ENTITIES.register("amp", () -> BlockEntityType.Builder.of(AmpBlockEntity::new, AMP_CREAM.get(), AMP_GRAPHITE.get()).build(null));
     public static final Supplier<BlockEntityType<PultBlockEntity>> PULT_BE = BLOCK_ENTITIES.register("pult", () -> BlockEntityType.Builder.of(PultBlockEntity::new, PULT.get()).build(null));
@@ -102,13 +103,15 @@ public final class Gruppa {
     public static final List<DeferredItem<Item>> PEDAL_ITEMS = IntStream.range(0, 3).mapToObj(k -> ITEMS.<Item>register("pedal_" + PedalBlock.NAMES[k], () -> new TipBlockItem(PEDALS.get(k).get(), "tip.gruppa.pedal_" + PedalBlock.NAMES[k], "tip.gruppa.pedal"))).toList();
     public static final List<DeferredItem<Item>> STAGE_ITEMS = List.of(
         ITEMS.register("studio", () -> new TipBlockItem(STUDIO.get(), "tip.gruppa.studio", "tip.gruppa.studio2")), ITEMS.register("spotlight", () -> new TipBlockItem(SPOTLIGHT.get(), "tip.gruppa.spotlight", "tip.gruppa.spotlight2")),
-        ITEMS.register("fog_machine", () -> new TipBlockItem(FOG_MACHINE.get(), "tip.gruppa.fog")), ITEMS.register("spark_fountain", () -> new TipBlockItem(SPARK_FOUNTAIN.get(), "tip.gruppa.sparks")), ITEMS.register("truss", () -> new TipBlockItem(TRUSS.get(), "tip.gruppa.truss")));
+        ITEMS.register("fog_machine", () -> new TipBlockItem(FOG_MACHINE.get(), "tip.gruppa.fog")), ITEMS.register("spark_fountain", () -> new TipBlockItem(SPARK_FOUNTAIN.get(), "tip.gruppa.sparks")),
+        ITEMS.register("light_console", () -> new TipBlockItem(CONSOLE.get(), "tip.gruppa.console", "tip.gruppa.console2")), ITEMS.register("laser", () -> new TipBlockItem(LASER.get(), "tip.gruppa.laser")), ITEMS.register("led_panel", () -> new TipBlockItem(LED.get(), "tip.gruppa.led", "tip.gruppa.led2")),
+        ITEMS.register("confetti_cannon", () -> new TipBlockItem(CONFETTI.get(), "tip.gruppa.confetti")), ITEMS.register("flame_jet", () -> new TipBlockItem(FLAME.get(), "tip.gruppa.flame")), ITEMS.register("truss", () -> new TipBlockItem(TRUSS.get(), "tip.gruppa.truss")));
     public static final DeferredItem<Item> PASS = ITEMS.register("musician_pass", () -> new PersonItem(Person.ROCK, "tip.gruppa.pass")), TICKET = ITEMS.register("concert_ticket", () -> new PersonItem(Person.FAN, "tip.gruppa.ticket")), INVITE = ITEMS.register("orchestra_pass", () -> new PersonItem(Person.ORCHESTRA, "tip.gruppa.invite"));
 
-    public static final Supplier<SoundEvent> APPLAUSE = sound("crowd.applause"), KNOB = sound("amp.knob"), PLUG = sound("amp.plug"), ENCORE = sound("crowd.encore"), CHEER = sound("crowd.cheer"), FOG = sound("stage.fog"), SPARKS = sound("stage.sparks"), BATON_TAP = sound("stage.baton");
+    public static final Supplier<SoundEvent> APPLAUSE = sound("crowd.applause"), KNOB = sound("amp.knob"), PLUG = sound("amp.plug"), ENCORE = sound("crowd.encore"), CHEER = sound("crowd.cheer"), FOG = sound("stage.fog"), SPARKS = sound("stage.sparks"), POP = sound("stage.pop"), BLAZE = sound("stage.blaze"), BATON_TAP = sound("stage.baton");
 
     public static final DeferredRegister<ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, ID);
-    public static final Supplier<SimpleParticleType> HAZE = PARTICLES.register("haze", () -> new SimpleParticleType(true)), SPARK = PARTICLES.register("spark", () -> new SimpleParticleType(true));
+    public static final Supplier<SimpleParticleType> HAZE = PARTICLES.register("haze", () -> new SimpleParticleType(true)), SPARK = PARTICLES.register("spark", () -> new SimpleParticleType(true)), PAPER = PARTICLES.register("paper", () -> new SimpleParticleType(true)), FIRE = PARTICLES.register("fire", () -> new SimpleParticleType(true));
 
     public static final Supplier<CreativeModeTab> TAB = TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.gruppa")).icon(() -> INSTRUMENTS.getFirst().toStack()).displayItems((p, out) -> {
         INSTRUMENTS.forEach(out::accept);
@@ -146,7 +149,7 @@ public final class Gruppa {
     }
 
     private static DeferredBlock<GearBlock> gear(String n, int kind) {
-        return BLOCKS.register(n, () -> new GearBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> kind == GearBlock.SPOT && s.getValue(GearBlock.LIT) ? 11 : 0)));
+        return BLOCKS.register(n, () -> new GearBlock(kind, BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_BLACK).strength(0.8F).sound(SoundType.METAL).noOcclusion().lightLevel(s -> !s.getValue(GearBlock.LIT) ? kind == GearBlock.CONSOLE ? 3 : 0 : kind == GearBlock.SPOT ? 11 : kind == GearBlock.LED ? 6 : 0)));
     }
 
     private static DeferredItem<InstrumentItem> instrument(String n, int kind) { return ITEMS.register(n, () -> new InstrumentItem(kind)); }

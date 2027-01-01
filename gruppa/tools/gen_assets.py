@@ -319,19 +319,22 @@ for k in ("echo", "wah", "octave"):
     js(A + f"models/item/pedal_{k}.json", {"parent": f"gruppa:block/pedal_{k}_on"})
 
 a = Atlas(128)
-base, yoke, head, lens = (ok(f, "spot") for f in (spot_base(a), spot_yoke(a), spot_head(a), spot_lens(a, True)))
+base, yoke, head, lens, side_, clamp = (ok(f, "spot") for f in (spot_base(a), spot_yoke(a), spot_head(a), spot_lens(a, True), spot_wall(a), spot_clamp(a)))
 full = merged(a, (base, (0, 0, 0), {}), (yoke, (0, 0, 0), {}), (head, (0, 8, 0), {"rx": 18}), (lens, (0, 8, 0), {"rx": 18}))
 tex("block/spotlight", a)
 obj("spotlight_base", [(base, 128)], 1, (.5, 0, .5))
+obj("spotlight_wall", [(side_, 128)], 1, (.5, 0, .5))
+model("block", "spotlight_wall", "block/spotlight", render_type="minecraft:solid")
+obj("spot_clamp", [(clamp, 128)])
 obj("spotlight_item", [(full, 128)], 1, (.5, 0, .5))
 obj("spot_yoke", [(yoke, 128)], 1, (0, -.5, 0))
 obj("spot_head", [(head, 128)])
 obj("spot_lens", [(lens, 128)])
-for n in ("spot_yoke", "spot_head", "spot_lens"):
+for n in ("spot_yoke", "spot_head", "spot_lens", "spot_clamp"):
     model("item", n, "block/spotlight")
 model("block", "spotlight", "block/spotlight", o="spotlight_base", render_type="minecraft:solid")
 model("item", "spotlight", "block/spotlight", {"gui": T((20, 215, 0), (0, -.5, 0), .95), "ground": T((0, 0, 0), (0, 3, 0), .45), "fixed": T((0, 180, 0), (0, 0, 0), .8), **HELD}, o="spotlight_item")
-js(A + "blockstates/spotlight.json", {"variants": {"hanging=false": {"model": "gruppa:block/spotlight"}, "hanging=true": {"model": "gruppa:block/spotlight", "x": 180}}})
+js(A + "blockstates/spotlight.json", {"variants": {"hanging=false": {"model": "gruppa:block/spotlight"}, "hanging=true,wall=false": {"model": "gruppa:block/spotlight", "x": 180}, **{f"hanging=true,wall=true,facing={f}": {"model": "gruppa:block/spotlight_wall", "y": y} for f, y in Y4}}})
 
 for n, f, s in (("fog_machine", fogger, 1.0), ("spark_fountain", sparker, 1.15)):
     a = Atlas(128)
@@ -340,6 +343,20 @@ for n, f, s in (("fog_machine", fogger, 1.0), ("spark_fountain", sparker, 1.15))
     model("block", n, "block/" + n, {"gui": T((28, 215, 0), (0, 2, 0), s), "ground": T((0, 0, 0), (0, 3, 0), .45), "fixed": T((0, 180, 0), (0, 2, 0), .9), **HELD}, render_type="minecraft:solid")
     js(A + f"blockstates/{n}.json", {"variants": {f"facing={f_}": {"model": "gruppa:block/" + n, "y": y} for f_, y in Y4}})
     js(A + f"models/item/{n}.json", {"parent": "gruppa:block/" + n})
+
+for n, f, s, dy in (("confetti_cannon", confetti, .9, 0), ("flame_jet", flamer, 1.05, 2), ("led_panel", led, .62, 0), ("light_console", console, .66, -1)):
+    a = Atlas(128)
+    obj(n, [(ok(f(a), n), 128)], 1, (.5, 0, .5))
+    tex("block/" + n, a)
+    model("block", n, "block/" + n, {"gui": T((28, 215 if n != "light_console" else 25, 0), (0, dy, 0), s), "ground": T((0, 0, 0), (0, 3, 0), .4), "fixed": T((0, 180, 0), (0, 0, 0), .8), **HELD}, render_type="minecraft:solid")
+    js(A + f"blockstates/{n}.json", {"variants": {f"facing={f_}": {"model": "gruppa:block/" + n, "y": y} for f_, y in Y4}})
+    js(A + f"models/item/{n}.json", {"parent": "gruppa:block/" + n})
+a = Atlas(128)
+obj("laser", [(ok(laser(a), "laser"), 128)], 1, (.5, 0, .5))
+tex("block/laser", a)
+model("block", "laser", "block/laser", {"gui": T((28, 215, 0), (0, 3, 0), 1.1), "ground": T((0, 0, 0), (0, 3, 0), .45), "fixed": T((0, 180, 0), (0, 2, 0), .9), **HELD}, render_type="minecraft:solid")
+js(A + "blockstates/laser.json", {"variants": {**{f"hanging=false,facing={f}": {"model": "gruppa:block/laser", "y": y} for f, y in Y4}, **{f"hanging=true,facing={f}": {"model": "gruppa:block/laser", "x": 180, "y": (y + 180) % 360} for f, y in Y4}}})
+js(A + "models/item/laser.json", {"parent": "gruppa:block/laser"})
 
 a = Atlas(64)
 obj("truss", [(ok(truss(a), "truss"), 64)], 1, (.5, 0, .5))
@@ -386,9 +403,22 @@ s[2:6, 2:6] = [255, 255, 255, 210]
 s[3:5, 3:5] = 255
 Image.fromarray(s.astype(np.uint8), "RGBA").save(A + "textures/particle/spark.png", optimize=True)
 js(A + "particles/haze.json", {"textures": [f"gruppa:haze_{i}" for i in range(4)]})
+for i, (w_, h_) in enumerate(((6, 4), (4, 4), (7, 3))):
+    s = np.zeros((8, 8, 4))
+    s[(8 - h_) // 2:(8 - h_) // 2 + h_, (8 - w_) // 2:(8 - w_) // 2 + w_] = [255, 255, 255, 255]
+    s[(8 - h_) // 2 + h_ - 1, (8 - w_) // 2:(8 - w_) // 2 + w_, :3] = 205
+    Image.fromarray(s.astype(np.uint8), "RGBA").save(A + f"textures/particle/paper_{i}.png", optimize=True)
+for i in range(3):                                                  # язык пламени: ядро светлее, край рваный
+    p_ = puff(60 + i)
+    y, x = np.mgrid[0:32, 0:32] + .5
+    k = np.clip(1.15 - np.hypot(x - 16, y - 17) / 13, 0, 1)
+    p_[..., :3] = (170 + 85 * np.round(k * 4) / 4)[..., None]
+    Image.fromarray(p_.clip(0, 255).astype(np.uint8), "RGBA").resize((16, 16), Image.NEAREST).save(A + f"textures/particle/fire_{i}.png", optimize=True)
+js(A + "particles/paper.json", {"textures": [f"gruppa:paper_{i}" for i in range(3)]})
+js(A + "particles/fire.json", {"textures": [f"gruppa:fire_{i}" for i in range(3)]})
 js(A + "particles/spark.json", {"textures": ["gruppa:spark"]})
 
-GEAR = ("pedal_echo", "pedal_wah", "pedal_octave", "spotlight", "fog_machine", "spark_fountain", "truss")
+GEAR = ("pedal_echo", "pedal_wah", "pedal_octave", "spotlight", "fog_machine", "spark_fountain", "truss", "laser", "confetti_cannon", "flame_jet", "led_panel", "light_console")
 for n in GEAR:                                                      # у портастудии добыча в коде: она уносит записи с собой
     js(D + f"loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:" + n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio"]})
@@ -401,34 +431,39 @@ craft("spotlight", ["I I", "ILI", " P "], I="iron_ingot", L="redstone_lamp", P="
 craft("fog_machine", ["III", "ICI", "IRI"], I="iron_ingot", C="campfire", R="redstone")
 craft("spark_fountain", [" F ", "IRI"], I="iron_ingot", F="firework_rocket", R="redstone")
 craft("truss", ["BB", "BB"], 4, B="iron_bars")
+craft("laser", ["IGI", "IRI"], I="iron_ingot", G="lime_stained_glass_pane", R="redstone_lamp")
+craft("confetti_cannon", [" P ", "PGP", "WWW"], P="paper", G="gunpowder", W=W)
+craft("flame_jet", ["IFI", "ICI"], I="iron_ingot", F="flint_and_steel", C="coal_block")
+craft("led_panel", ["GGG", "RLR", "III"], 6, G="glass_pane", R="redstone", L="glowstone_dust", I="iron_ingot")
+craft("light_console", ["RYB", "ILI", "S S"], R="red_dye", Y="yellow_dye", B="blue_dye", I="iron_ingot", L="redstone_lamp", S="stick")
 craft("studio", ["SNS", "RPR"], S="string", N="note_block", R="redstone", P=W)
 
 # ================================================================ версия 2.0: оркестр
 from orch_models import *
 
 HAND = {  # имя: (модель, масштаб в руках, середина для предмета, масштаб предмета, наклон в окне)
-    "violin": (lambda a: fiddle(a, "honey", "walnut"), .5, 6.5, .56, (0, 0, -45)),
-    "cello": (lambda a: fiddle(a, "cherry", "rosewood", 2.0, 8.0, False), .62, 3, .50, (0, -18, -45)),
-    "contrabass": (lambda a: fiddle(a, "walnut", "rosewood", 2.3, 5.0, False), 1.0, 4, .50, (0, -18, -45)),
+    "violin": (lambda a: fiddle(a, "amber", "mahogany"), .5, 6.5, .56, (0, 0, -45)),
+    "cello": (lambda a: fiddle(a, "mahogany", "walnut", 2.0, 4.5, False), .62, 3, .50, (0, -18, -45)),
+    "contrabass": (lambda a: fiddle(a, "walnut", "rosewood", 2.3, 3.0, False), 1.0, 4, .50, (0, -18, -45)),
     "flute": (flute, .62, -7.8, .74, (0, 0, -45)), "oboe": (lambda a: reed(a, "oboe"), .6, -9.3, .80, (0, 0, -45)), "clarinet": (lambda a: reed(a, "clarinet"), .62, -10.2, .74, (0, 0, -45)),
     "bassoon": (bassoon, .8, -4.5, .50, (0, 0, -40)), "sax": (sax, .72, -8.5, .76, (0, 62, 0)),
     "trumpet": (trumpet, .62, -1, .86, (18, 64, 0)), "trombone": (None, .72, -.5, .68, (16, 60, 0)), "horn": (horn, .8, -5, 1.05, (8, 24, 0)), "tuba": (tuba, .95, -3.5, .62, (8, 200, 0)),
     "opera_rose": (rose, .62, 1.5, 1.2, (0, 0, -35)), "baton": (baton, .62, 5, 1.05, (0, 0, -45))}
 Z0 = {"trumpet": 8, "trombone": 6.5, "sax": -4.5, "horn": 4, "tuba": 4}
 for n, (f, held, mid, size, tilt) in HAND.items():
-    a = Atlas(128)
+    a = Atlas(R := 256 if n not in ("opera_rose", "baton") else 128)
     if n == "trombone":
         body, slide = ok(trombone(a, "body"), n), ok(trombone(a, "slide"), n)
         m = merged(a, (body, (0, 0, 0), {}), (slide, (0, 0, 0), {}))
-        obj("held_trombone", [(body, 128)])
-        obj("held_slide", [(slide, 128)])
+        obj("held_trombone", [(body, R)])
+        obj("held_slide", [(slide, R)])
         model("item", "held_slide", "item/" + n)
     else:
         m = ok(f(a), n)
-        obj("held_" + n, [(m, 128)])
+        obj("held_" + n, [(m, R)])
     model("item", "held_" + n, "item/" + n)
     k = size
-    obj(n, [(m, 128)], k, (.5, .5 - mid * k / 16, .5 - Z0.get(n, 0) * k / 16))
+    obj(n, [(m, R)], k, (.5, .5 - mid * k / 16, .5 - Z0.get(n, 0) * k / 16))
     tex("item/" + n, a)
     model("item", n, "item/" + n, {"gui": T(tilt, (0, 0, 0), .95), "fixed": T((0, 180, tilt[2]), (0, 0, 0), .9), "ground": T((90, 0, 0), (0, 1, 0), .6), "head": T((0, 0, 0), (0, 12, 0), 1),
         "thirdperson_righthand": T((70, 0, 20), (1, -1, -1), .7), "thirdperson_lefthand": T((70, 0, 20), (1, -1, -1), .7), "firstperson_righthand": T((-8, 20, 24), (-1, 1.5, 0), .62), "firstperson_lefthand": T((-8, 20, 24), (-1, 1.5, 0), .62)})
@@ -437,10 +472,10 @@ for n, f, s in (("bow", bow, .62), ("mallet", mallet, .7)):
     obj("held_" + n, [(ok(f(a), n), 64)])
     tex("item/" + n, a)
     model("item", "held_" + n, "item/" + n)
-a = Atlas(64)
+a = Atlas(128)
 m = Mesh(a)
-stool(m, 0, 9.3, 3.8, 3.2)
-obj("chair", [(ok(m, "chair"), 64)])
+orch_chair(m)
+obj("chair", [(ok(m, "chair"), 128)])
 tex("item/chair", a)
 model("item", "chair", "item/chair")
 

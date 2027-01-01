@@ -216,19 +216,19 @@ def whale(a, color):
 
 
 # ================================================================= барабаны (ударник в нуле, лицом к -z)
-CAT = ["#..........#", "##........##", "###.####.###", "############", "############", "##o#####o###", "##o#####o###", "############", "#####pp#####", "####p##p####", ".##########.", "...######..."]
-
-
-def cat_head(X, Y):
-    r = np.hypot(X, Y)
-    c = tone("head", 4.6 + .5 * noise(21, 8, X.shape[1], X.shape[0]) - .9 * (r > r.max() * .62))
-    for j, row in enumerate(CAT):
-        for i, ch in enumerate(row):
-            if ch != ".":
-                x, y = (i - 6) / PX, -(j - 6.5) / PX
-                k = (abs(X - x - .25) < .26) & (abs(Y - y + .25) < .26)
-                c[k] = {"#": RAMP["graphite"][2], "o": RAMP["honey"][5], "p": RAMP["sakura"][4]}[ch]
-    return c
+def front_head(mat):
+    """Передняя кожа бочки: цветное кольцо у края, тонкое внутри и отверстие под микрофон."""
+    def f(X, Y):
+        r = np.hypot(X, Y)
+        R = -X.min()
+        c = tone("head", 4.7 + .5 * noise(21, 8, X.shape[1], X.shape[0]) + .05 * Y)
+        k = (r > R * .66) & (r < R * .84)
+        c[k] = tone(mat, 3.6 + .06 * Y)[k]
+        q = np.hypot(X - R * .28, Y + R * .26)
+        c[q < R * .24] = RAMP["steel"][4]
+        c[q < R * .18] = RAMP["graphite"][0]
+        return c
+    return f
 
 
 def skin(hit=True):
@@ -313,7 +313,7 @@ def kit_base(a, color):
     with m.at(y=.35):
         # бочка лежит на боку: ось вдоль z, лицом к залу (-z)
         with m.at(0, 6.9, -5.2, rx=-90):
-            drum(m, 6.0, 8.6, mat, 16, 8, bottom=skin(), top=cat_head)
+            drum(m, 6.0, 8.6, mat, 16, 8, bottom=skin(), top=front_head(mat))
         for s in (-1, 1):
             m.tube((s * 5.4, 4.6, -12.2), (s * 8.2, .3, -13.2), .3, "steel")
             m.box((s * 8.2 - .45, 0, -13.65), (s * 8.2 + .45, .7, -12.75), "rubber", "foot")
@@ -373,7 +373,7 @@ def big_base(a, color):
     with m.at(y=.35):
         for s in (-1, 1):
             with m.at(s * 6.8, 6.6, -7.0, rx=-90):
-                drum(m, 5.7, 9.0, mat, 16, 8, bottom=skin(), top=cat_head, hoop=hoop)
+                drum(m, 5.7, 9.0, mat, 16, 8, bottom=skin(), top=front_head(mat), hoop=hoop)
             m.tube((s * 12.2, 4.4, -14.2), (s * 14.6, .3, -15.2), .3, "steel")
             m.box((s * 14.6 - .45, 0, -15.65), (s * 14.6 + .45, .7, -14.75), "rubber", "foot")
             m.tube((s * 3.4, 12.0, -10.8), (s * 3.4, 18.0, -10.8), .45, "steel")

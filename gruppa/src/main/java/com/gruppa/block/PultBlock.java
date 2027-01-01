@@ -28,7 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Пульт дирижёра. Левая страница — назад, правая — дальше, по самому пульту — начать или остановить. */
+/** Пульт дирижёра. Левая страница — список всех нот, правая — дальше, по самому пульту — начать или остановить. */
 public class PultBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final MapCodec<PultBlock> CODEC = simpleCodec(PultBlock::new);
@@ -66,7 +66,12 @@ public class PultBlock extends BaseEntityBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult hit) {
-        if (!l.isClientSide && l.getBlockEntity(p) instanceof PultBlockEntity a) a.use(part(s, p, hit), 1, who);
+        if (l.getBlockEntity(p) instanceof PultBlockEntity a) {
+            int part = part(s, p, hit);
+            if (part == BACK) {                                            // левая страница — оглавление
+                if (l.isClientSide) DeskBlockEntity.OPEN.accept(a);
+            } else if (!l.isClientSide) a.use(part, 1, who);
+        }
         return InteractionResult.sidedSuccess(l.isClientSide);
     }
 

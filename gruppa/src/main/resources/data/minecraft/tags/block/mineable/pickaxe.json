@@ -6,6 +6,11 @@
   "gruppa:spotlight",
   "gruppa:fog_machine",
   "gruppa:spark_fountain",
-  "gruppa:truss"
+  "gruppa:truss",
+  "gruppa:laser",
+  "gruppa:confetti_cannon",
+  "gruppa:flame_jet",
+  "gruppa:led_panel",
+  "gruppa:light_console"
  ]
 }

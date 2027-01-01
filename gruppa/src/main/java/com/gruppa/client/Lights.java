@@ -41,6 +41,8 @@ final class Lights {
         private long at;
         private int scan;
         boolean set;
+        /** Насколько луч видно: на солнце — еле-еле, в зале и ночью — целиком. */
+        float seen = 1;
         Direction side;
         private Vec3 star;
         private int starId;
@@ -97,6 +99,7 @@ final class Lights {
         if (--s.scan <= 0) {
             s.scan = 8;
             star(s, e, at, mc);
+            s.seen = 1 - 0.68F * mc.level.getSkyDarken(1) * mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, e.getBlockPos()) / 15F;
         }
         if ((mc.level.getGameTime() + e.getBlockPos().asLong()) % 2 != 0) return;
         Vec3 d = s.dir();

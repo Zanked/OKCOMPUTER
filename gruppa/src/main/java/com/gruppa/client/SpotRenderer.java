@@ -104,7 +104,7 @@ final class SpotRenderer implements BlockEntityRenderer<GearBlockEntity> {
 
     private static float[] ring(Lights.Spot s, Vector3f eye, float z, float thick, float glow) {
         float[] a = new float[SIDES + 1];
-        float r = wide(z) * thick, k = glow * s.power * fade(z);
+        float r = wide(z) * thick, k = glow * s.power * s.seen * fade(z);
         for (int i = 0; i <= SIDES; i++) {
             float dx = eye.x - COS[i] * r, dy = eye.y - SIN[i] * r, dz = eye.z - z, d = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
             float face = Math.abs(COS[i] * dx + SIN[i] * dy) / Math.max(0.01F, d);
@@ -121,7 +121,7 @@ final class SpotRenderer implements BlockEntityRenderer<GearBlockEntity> {
         Direction n = s.side;
         Vector3f c = new Vector3f((float) d.x, (float) d.y, (float) d.z).mul(s.length).add(n.step().mul(0.02F));
         Vector3f a = n.getAxis() == Direction.Axis.Y ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), b = n.step().cross(a);
-        float r = wide(s.length), k = 0.42F * s.power * (0.35F + 0.65F * fade(s.length));
+        float r = wide(s.length), k = 0.42F * s.power * (0.3F + 0.7F * s.seen) * (0.35F + 0.65F * fade(s.length));
         for (int i = 0; i < SIDES; i++) for (int q = 0; q < 2; q++) {
             float in = r * (q == 0 ? 0 : 0.62F), out = r * (q == 0 ? 0.62F : 1.15F), ka = q == 0 ? k : k * 0.72F, kb = q == 0 ? k * 0.72F : 0;
             spot(v, p, c, a, b, i, in, s, ka);

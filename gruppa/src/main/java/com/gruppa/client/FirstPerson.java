@@ -120,7 +120,7 @@ final class FirstPerson {
             float down = Math.max(0, 1 - (now - s.handAt[h]) / 170F), x = -s.keyX[h];
             pose.pushPose();
             pose.scale(16, 16, 16);
-            arm(p, h == 1, new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F).div(16), new Vector3f(h == 0 ? 0.30F : -0.30F, -0.15F, 0.95F), new Vector3f(0, 1, 0), pose, buf, light);
+            arm(p, h == 1, new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F).div(16), new Vector3f(h == 0 ? 0.52F : -0.52F, -0.50F, 0.72F), new Vector3f(0, 1, 0), pose, buf, light);
             pose.popPose();
         }
     }

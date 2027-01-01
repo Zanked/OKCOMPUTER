@@ -133,6 +133,14 @@ public class ShotsMod {
             wait(0.3, () -> bendMouse(-190));
             wait(2, () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); key(GLFW.GLFW_KEY_H, 0); });
             wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
+            wait(2, () -> give(Gruppa.SYNTHS.get(1).get()));
+            wait(1, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+            wait(3, () -> {});
+            for (int i = 0; i < 4; i++) {
+                int k = GLFW.GLFW_KEY_1 + i;
+                wait(0.5, () -> tap(k));
+            }
+            wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
             wait(2, () -> give(Gruppa.KITS.get(4).get()));
             for (Direction d : Direction.Plane.HORIZONTAL) wait(1, () -> {
                 if (kit() != null) return;
@@ -163,6 +171,9 @@ public class ShotsMod {
             until("friend bends", () -> bent(friend()) > 1.6F, 30, () -> LOG.info("SHOTS ok: слышна подтяжка друга: {}", bent(friend())));
             until("friend lets go", () -> Math.abs(bent(friend())) < 0.1F, 30, () -> LOG.info("SHOTS ok: и как он её отпустил"));
             until("put away", () -> Band.instrument(friend()) != Hit.GUITAR, 30, () -> LOG.info("SHOTS ok: друг убрал гитару"));
+            until("friend at the keys", () -> Band.instrument(friend()) == Hit.KEYS, 30, () -> look(friend()));
+            until("keys", () -> pianos >= 16, 30, () -> shot("duet_keys"));
+            until("keys away", () -> Band.instrument(friend()) != Hit.KEYS, 30, () -> check("слышны клавиши друга: " + pianos, pianos == 16));
             until("friend sat", () -> Band.instrument(friend()) == Hit.DRUMS, 60, () -> look(friend()));
             until("drums", () -> drums >= 8, 60, () -> shot("duet_drums"));
             wait(3, () -> check("слышны все барабаны друга: " + drums, drums == 12));
@@ -428,6 +439,7 @@ public class ShotsMod {
     /** Клавиши у игрока: аккорды, ритм, перебор, соло, все звуки. */
     private void piano() {
         hold(Gruppa.SYNTHS.get(0).get());
+        step("hud", () -> mc.options.hideGui = false);
         view("synth_hand", 0.5, 2.5, 180, 0, 0.6);
         step("use", () -> { mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); pianos = 0; });
         wait(0.8, () -> { check("встал за клавиши", Band.instrument(mc.player) == Hit.KEYS); tap(GLFW.GLFW_KEY_2); });
@@ -444,12 +456,12 @@ public class ShotsMod {
             wait(1.6, () -> check("отпустил — стихло: " + soundsLike("keys."), soundsLike("keys.") == 0));
         }
         step("solo mode", () -> { tap(GLFW.GLFW_KEY_TAB); pianos = 0; key(GLFW.GLFW_KEY_3, 1); });
-        wait(2, () -> { check("готовое соло: " + pianos, pianos >= 6); mc.options.hideGui = false; shot("keys_licks"); mc.options.hideGui = true; key(GLFW.GLFW_KEY_3, 0); tap(GLFW.GLFW_KEY_TAB); });
+        wait(2, () -> { check("готовое соло: " + pianos, pianos >= 6); shot("keys_licks"); key(GLFW.GLFW_KEY_3, 0); tap(GLFW.GLFW_KEY_TAB); });
         wait(0.3, () -> { pianos = 0; for (int k : new int[]{GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_G}) key(k, 1); });
         wait(0.2, () -> { check("три ноты разом: " + pianos, pianos == 3 && soundsLike("keys.") >= 3); shot("keys_solo"); for (int k : new int[]{GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_D, GLFW.GLFW_KEY_G}) key(k, 0); tap(GLFW.GLFW_KEY_TAB); });
         wait(0.3, () -> { pianos = 0; for (int k : new int[]{GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_S, GLFW.GLFW_KEY_Q, GLFW.GLFW_KEY_2}) tap(k); });
         wait(0.3, () -> { check("как на рояле: " + pianos, pianos == 4); tap(GLFW.GLFW_KEY_ESCAPE); });
-        wait(0.3, () -> check("убрал клавиши", Band.instrument(mc.player) < 0 && mc.screen == null));
+        wait(0.3, () -> { check("убрал клавиши", Band.instrument(mc.player) < 0 && mc.screen == null); mc.options.hideGui = true; });
     }
 
     /** Портастудия: записал бас, он играет по кругу, поверх — клавиши; музыкант подхватывает свою дорожку. */
@@ -1022,6 +1034,11 @@ public class ShotsMod {
         });
         wait(8, () -> { cpuSum = 0; frames = 0; measure = true; });
         wait(5, () -> { report("группа и 31 зритель"); shot("bench"); });
+        server("no gear", (lv, p) -> {
+            for (BlockPos q : BlockPos.betweenClosed(o.offset(-8, 0, -12), o.offset(8, 7, -3))) if (lv.getBlockState(q).getBlock() instanceof com.gruppa.block.GearBlock) lv.setBlock(q, Blocks.AIR.defaultBlockState(), 3);
+        });
+        wait(9, () -> { cpuSum = 0; frames = 0; measure = true; });
+        wait(5, () -> report("то же без света и дыма"));
         server("server time", (lv, p) -> LOG.info("SHOTS bench: такт сервера {} мс", String.format("%.2f", lv.getServer().getAverageTickTimeNanos() / 1e6)));
     }
 

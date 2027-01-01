@@ -13,7 +13,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 
-/** Барабанная установка: ставится на пол котом к игроку. */
+/** Барабанная установка: ставится на пол лицом к залу. */
 public class DrumKitItem extends TipItem {
     public final int color;
     private final boolean big;

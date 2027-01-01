@@ -352,6 +352,7 @@ public final class Band {
     static void frame() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        gulp();
         long now = Util.getMillis();
         Fx.frame(now);
         for (PlayState s : STATES.values()) s.sound(now);
@@ -400,7 +401,7 @@ public final class Band {
         else if (inst == Hit.BATON) return;
         else if (Hit.orchestra(inst)) load("orch/" + Hit.KIND_NAMES[inst] + "/");
         else if (inst == Hit.KEYS && tone == UPRIGHT) load("keys/upright/");
-        else if (inst == Hit.DRUMS) load("drums/");
+        else if (inst == Hit.DRUMS) for (String k : Bank.KITS) load("drums/" + k + "/");   // по папкам: так же они потом и выгружаются
         else if (inst == Hit.VOICE) load("voice/");
         else if (inst == Hit.KEYS) load("keys/" + Bank.KEYS[tone & 3] + "/");
         else if (inst == Hit.BASS) load("bass/" + BassTone.IDS[Math.max(1, tone & 7)] + "/");
@@ -411,10 +412,45 @@ public final class Band {
         for (Song.Take t : s.takes) load("solo/" + t.id() + ".ogg");
     }
 
+    /** Папка — её записи; список собирается в стороне от игры, как только загрузились звуки. */
+    private static volatile java.util.concurrent.CompletableFuture<Map<String, List<ResourceLocation>>> files;
+    /** Что ещё не разложено по памяти. */
+    private static final Deque<String> WANTED = new ArrayDeque<>();
+    private static final Deque<ResourceLocation> LOADING = new ArrayDeque<>();
+    /** Записей за кадр: сразу сотня — это рывок. */
+    private static final int GULP = 4;
+
     /** Игра перезагрузила звуки: всё готовить заново. */
     static void forget() {
         READY.clear();
         USED.clear();
+        WANTED.clear();
+        LOADING.clear();
+        files = null;
+    }
+
+    private static java.util.concurrent.CompletableFuture<Map<String, List<ResourceLocation>>> files() {
+        var f = files;
+        if (f != null) return f;
+        var from = Minecraft.getInstance().getResourceManager();
+        return files = java.util.concurrent.CompletableFuture.supplyAsync(() -> {
+            Map<String, List<ResourceLocation>> m = new HashMap<>();
+            for (ResourceLocation r : from.listResources("sounds", p -> p.getNamespace().equals(Gruppa.ID) && p.getPath().endsWith(".ogg")).keySet()) m.computeIfAbsent(folder(r.getPath()), k -> new ArrayList<>()).add(r);
+            return m;
+        }, Util.backgroundExecutor());
+    }
+
+    /** Раз в кадр: понемногу раскладывать записи по памяти. Раскодирует их сама игра, в своих потоках. */
+    private static void gulp() {
+        if (WANTED.isEmpty() && LOADING.isEmpty()) return;
+        var f = files();
+        if (!f.isDone()) return;
+        if (f.isCompletedExceptionally()) {
+            WANTED.clear();
+            return;
+        }
+        while (!WANTED.isEmpty() && LOADING.size() < GULP) LOADING.addAll(f.join().getOrDefault(WANTED.poll(), List.of()));
+        for (int i = 0; i < GULP && !LOADING.isEmpty(); i++) Minecraft.getInstance().getSoundManager().soundEngine.soundBuffers.getCompleteBuffer(LOADING.poll());
     }
 
     private static String folder(String path) {
@@ -446,9 +482,7 @@ public final class Band {
     private static void load(String what) {
         USED.put(what, Util.getMillis());
         if (!READY.add(what)) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (what.endsWith("/")) for (ResourceLocation r : mc.getResourceManager().listResources("sounds/" + what.substring(0, what.length() - 1), p -> p.getNamespace().equals(Gruppa.ID) && p.getPath().endsWith(".ogg")).keySet()) mc.getSoundManager().soundEngine.soundBuffers.getCompleteBuffer(r);
-        else mc.getSoundManager().soundEngine.soundBuffers.getCompleteBuffer(Gruppa.id("sounds/" + what));
+        WANTED.add(what);
     }
 
     private Band() {}

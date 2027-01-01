@@ -522,6 +522,75 @@ public class ShotsMod {
         view("r_day", 0.5, 4.5, 180, -4, 1.5, 1.2);
     }
 
+    /** Записывает вершины, вместо того чтобы рисовать. */
+    private static final class Tape2 implements com.mojang.blaze3d.vertex.VertexConsumer {
+        final List<float[]> v = new java.util.ArrayList<>();
+        private void put(int at, float... a) { System.arraycopy(a, 0, v.getLast(), at, a.length); }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer addVertex(float x, float y, float z) { v.add(new float[16]); put(0, x, y, z); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer setColor(int r, int g, int b, int a) { put(3, r, g, b, a); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv(float a, float b) { put(7, a, b); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv1(int a, int b) { put(9, a, b); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer setUv2(int a, int b) { put(11, a, b); return this; }
+        @Override public com.mojang.blaze3d.vertex.VertexConsumer setNormal(float x, float y, float z) { put(13, x, y, z); return this; }
+    }
+
+    /** Быстрая отрисовка деталей против обычной: те же вершины, а пропущено только то, что смотрит от глаз. */
+    private void same() {
+        step("same vertices", () -> {
+            List<String> parts = still("com.gruppa.client.Baked", "PARTS");
+            var rnd = new java.util.Random(5);
+            int all = 0, sent = 0, wrong = 0, lost = 0;
+            long slow = 0, fast = 0;
+            for (int pass = 0; pass < 30; pass++) for (String n : parts) {
+                var pose = new com.mojang.blaze3d.vertex.PoseStack();
+                pose.translate(rnd.nextGaussian() * 5, rnd.nextGaussian() * 2, rnd.nextGaussian() * 5);
+                pose.mulPose(new org.joml.Quaternionf().rotationXYZ(rnd.nextFloat() * 6, rnd.nextFloat() * 6, rnd.nextFloat() * 6));
+                float k = 0.3F + rnd.nextFloat();
+                pose.scale(k, k, k);
+                int light = net.minecraft.client.renderer.LightTexture.pack(rnd.nextInt(16), rnd.nextInt(16));
+                Tape2 a = new Tape2(), b = new Tape2();
+                var model = mc.getModelManager().getModel(net.minecraft.client.resources.model.ModelResourceLocation.standalone(Gruppa.id("item/" + n)));
+                Object shape = still2("com.gruppa.client.Baked", "shape", n);
+                long t = System.nanoTime();
+                mc.getBlockRenderer().getModelRenderer().renderModel(pose.last(), a, null, model, 1, 1, 1, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, net.neoforged.neoforge.client.model.data.ModelData.EMPTY, null);
+                long u = System.nanoTime();
+                still2("com.gruppa.client.Baked", "write", shape, pose.last(), b, light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, -1, true);
+                if (pass > 5) { slow += u - t; fast += System.nanoTime() - u; }
+                int j = 0;
+                for (int i = 0; i < a.v.size(); i += 4) {
+                    all++;
+                    boolean eq = j < b.v.size();
+                    for (int c = 0; eq && c < 4; c++) for (int e = 0; eq && e < 16; e++) eq = Math.abs(a.v.get(i + c)[e] - b.v.get(j + c)[e]) < (e < 3 ? 1e-3 : e >= 13 ? 0.02 : e < 7 ? 1.1 : 1e-5);
+                    if (eq) {
+                        j += 4;
+                        sent++;
+                        continue;
+                    }
+                    org.joml.Vector3f p0 = new org.joml.Vector3f(a.v.get(i)), p1 = new org.joml.Vector3f(a.v.get(i + 1)), p2 = new org.joml.Vector3f(a.v.get(i + 2)), p3 = new org.joml.Vector3f(a.v.get(i + 3));
+                    var out = new org.joml.Vector3f(p2).sub(p0).cross(new org.joml.Vector3f(p3).sub(p1));
+                    if (out.dot(p0) < -1e-4F * out.length()) lost++;       // смотрит на нас, а её не нарисовали
+                }
+                if (j != b.v.size()) wrong++;
+            }
+            check("детали: граней " + all + ", отправлено " + sent + ", потеряно видимых " + lost + ", лишних или кривых " + wrong, lost == 0 && wrong == 0 && sent < all * 0.8);
+            LOG.info("SHOTS bench детали: обычно {} мс, теперь {} мс", slow / 1000000, fast / 1000000);
+        });
+    }
+
+    /** Ловушка рывков: подвесить кадр и найти запись о нём. */
+    private void jerk() {
+        wait(6, () -> { try { Thread.sleep(400); } catch (InterruptedException e) { } });
+        wait(2, () -> {
+            try {
+                String s = java.nio.file.Files.readString(mc.gameDirectory.toPath().resolve("gruppa/ryvki.txt"));
+                LOG.info("SHOTS рывки: {}", s.replace("\n", " | ").substring(0, Math.min(700, s.length())));
+                check("рывок пойман, и виноватый назван", s.contains("ShotsMod") && s.contains("com.gruppa.shots"));
+            } catch (java.io.IOException e) {
+                check("файла с рывками нет: " + e, false);
+            }
+        });
+    }
+
     // ---------------------------------------------------------------- колонки: своя площадка в шестидесяти блоках
     private static final int CLUB = -60;
     private BlockPos club(int x, int y, int z) { return o.offset(CLUB + x, y, z); }
@@ -666,7 +735,7 @@ public class ShotsMod {
             for (var m : Class.forName(cls).getDeclaredMethods()) {
                 if (!m.getName().equals(name) || m.getParameterCount() != a.length) continue;
                 boolean fits = true;
-                for (int i = 0; i < a.length; i++) fits &= m.getParameterTypes()[i].isInstance(a[i]) || m.getParameterTypes()[i] == float.class && a[i] instanceof Float;
+                for (int i = 0; i < a.length; i++) fits &= m.getParameterTypes()[i].isInstance(a[i]) || m.getParameterTypes()[i] == float.class && a[i] instanceof Float || m.getParameterTypes()[i] == int.class && a[i] instanceof Integer || m.getParameterTypes()[i] == boolean.class && a[i] instanceof Boolean;
                 if (!fits) continue;
                 m.setAccessible(true);
                 return m.invoke(null, a);
@@ -1266,7 +1335,11 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
+                same();
                 speakers();
+                jerk();
+                orchestra();
+                bench();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
@@ -1283,9 +1356,11 @@ public class ShotsMod {
         bigKit();
         songs();
         lights();
+        same();
         rig22();
         shelf();
         speakers();
+        jerk();
         pedals();
         piano();
         studio();

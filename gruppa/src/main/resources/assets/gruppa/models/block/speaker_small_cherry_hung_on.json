@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/speaker_small_cherry_hung_on.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_small_cherry",
+  "particle": "gruppa:block/speaker_small_cherry"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

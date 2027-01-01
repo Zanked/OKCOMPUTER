@@ -445,18 +445,18 @@ SPEAKERS = [(k, c) for k, cs in (("speaker", ("cream", "graphite", "walnut")), (
 for k, c in SPEAKERS:
     n, R = f"{k}_{c}", 256
     a = Atlas(R)
-    walls = (False, True) if k != "subwoofer" else (False,)
-    look = {(on, w): ok(speaker(a, k, c, on, w), n) for on in (False, True) for w in walls}
+    hows = ("", "_hung") + (("_wall",) if k != "subwoofer" else ())
+    look = {(on, w): ok(speaker(a, k, c, on, w == "_wall", w == "_hung"), n) for on in (False, True) for w in hows}
     part = ok(moving(a, k, c), n)
     tex("block/" + n, a)
     for (on, w), m in look.items():
-        q = n + ("_wall" if w else "") + ("_on" if on else "")
+        q = n + w + ("_on" if on else "")
         obj(q, [(m, R)], 1, (.5, 0, .5))
         s, dy = {"speaker": (.72, 0), "subwoofer": (.64, 0), "speaker_small": (.92, .6)}[k]
         model("block", q, "block/" + n, {"gui": T((22, 215 - 180, 0), (0, dy, 0), s), "ground": T((0, 0, 0), (0, 3, 0), .35), "fixed": T((0, 0, 0), (0, 0, 0), .7), **HELD} if not w and not on else None, render_type="minecraft:solid")
     obj("cone_" + n, [(part, R)])
     model("item", "cone_" + n, "block/" + n)
-    js(A + f"blockstates/{n}.json", {"variants": {f"facing={f},lit={str(on).lower()},wall={str(w).lower()}": {"model": f"gruppa:block/{n}" + ("_wall" if w and w in walls else "") + ("_on" if on else ""), "y": y} for f, y in Y4 for on in (False, True) for w in (False, True)}})
+    js(A + f"blockstates/{n}.json", {"variants": {f"facing={f},lit={str(on).lower()},hanging={str(h).lower()},wall={str(w).lower()}": {"model": f"gruppa:block/{n}" + ("_wall" if w and "_wall" in hows else "_hung" if h else "") + ("_on" if on else ""), "y": y} for f, y in Y4 for on in (False, True) for h in (False, True) for w in (False, True)}})
     js(A + f"models/item/{n}.json", {"parent": "gruppa:block/" + n})
     js(D + f"loot_table/blocks/{n}.json", {"type": "minecraft:block", "pools": [{"rolls": 1, "entries": [{"type": "minecraft:item", "name": "gruppa:" + n}], "conditions": [{"condition": "minecraft:survives_explosion"}]}]})
 js(RES + "/data/minecraft/tags/block/mineable/axe.json", {"values": ["gruppa:amp_cream", "gruppa:amp_graphite", "gruppa:guitar_rack", "gruppa:studio"] + [f"gruppa:{k}_{c}" for k, c in SPEAKERS]})

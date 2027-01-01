@@ -19,11 +19,13 @@ final class DrumHints {
     static final ModConfigSpec CONFIG;
     private static final ModConfigSpec.IntValue LEVEL;
     static final ModConfigSpec.ConfigValue<String> LOOP;
+    private static final ModConfigSpec.BooleanValue JERKS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         LEVEL = b.comment("Подсказки за барабанами: 2 — буквы и ряд клавиш, 1 — только буквы на барабанах, 0 — нет").defineInRange("drumHints", 2, 0, 2);
         LOOP = b.comment("Свой барабанный круг, записывается в игре").define("drumLoop", "");
+        JERKS = b.comment("Ловушка рывков: если кадр завис, записать в gruppa/ryvki.txt, чем была занята игра").define("catchJerks", true);
         CONFIG = b.build();
     }
 
@@ -44,6 +46,8 @@ final class DrumHints {
         LEVEL.save();
         return level();
     }
+
+    static boolean jerks() { return CONFIG.isLoaded() && JERKS.get(); }
 
     static int level() { return CONFIG.isLoaded() ? LEVEL.get() : 2; }
     static int height() { return (level() == 2 ? 3 * (H + 2) + 8 : 0) + (level() > 0 || Loop.on ? 24 : 0); }

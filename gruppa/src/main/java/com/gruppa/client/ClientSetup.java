@@ -44,6 +44,7 @@ public final class ClientSetup {
         });
         bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
 
+        bus.addListener((ModelEvent.BakingCompleted e) -> Baked.clear());
         bus.addListener(Puffs::register);
         bus.addListener((net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent e) -> Band.forget());
 
@@ -64,6 +65,7 @@ public final class ClientSetup {
         var game = NeoForge.EVENT_BUS;
         game.addListener((RenderFrameEvent.Pre e) -> {
             float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            Jerks.frame();
             Jam.frame();
             Band.frame();
             Show.frame(pt);

@@ -97,14 +97,14 @@ def corners(m, w, y0, y1, z0, z1, trim, s0=1.5):
                 m.box((min(s * (w - s0 + .12), s * (w + .12)), y, z), (max(s * (w - s0 + .12), s * (w + .12)), y + s0, z + s0), trim, "corner")
 
 
-def speaker(a, kind, style, on, wall=False):
+def speaker(a, kind, style, on, wall=False, hung=False):
     """Колонка. wall — висит на стене (она за спиной, z=-8): корпус придвинут к ней на кронштейне."""
     m = Mesh(a)
     W, H, D = SPEAKER[kind]
     body, front, trim, paper, cap = STYLE[style]
     dz, dy = (-8 + 1.1 + D / 2, 1.6 if kind == "speaker_small" else 0) if wall else (0, 0)
     with m.at(0, dy, dz):
-        w, y0, y1, z0, z1, b = cabinet(m, kind, style, not wall)
+        w, y0, y1, z0, z1, b = cabinet(m, kind, style, not wall and not hung)
         f = z1 - .25
         x, y, r = WOOFER[kind]
         y += 0 if not wall else -.35

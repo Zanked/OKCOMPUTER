@@ -6,11 +6,9 @@ import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Hit;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.AABB;
 
 /** Гитара на стойке, чуть откинута назад. */
@@ -27,7 +25,7 @@ final class RackRenderer implements BlockEntityRenderer<RackBlockEntity> {
         pose.translate(0, y / 16, 3.4F / 16);
         pose.mulPose(Axis.XP.rotationDegrees(-11));
         pose.translate(0, Poses.MID * Poses.SCALE / 16, 0);
-        Minecraft.getInstance().getItemRenderer().renderStatic(be.get(), ItemDisplayContext.NONE, light, overlay, pose, buf, be.getLevel(), 0);
+        Baked.item(be.get(), pose, buf, light);
         pose.popPose();
     }
 

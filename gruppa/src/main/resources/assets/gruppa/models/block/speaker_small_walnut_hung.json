@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "gruppa:models/obj/speaker_small_walnut_hung.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "gruppa:block/speaker_small_walnut",
+  "particle": "gruppa:block/speaker_small_walnut"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

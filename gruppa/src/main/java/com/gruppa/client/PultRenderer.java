@@ -38,7 +38,7 @@ final class PultRenderer implements BlockEntityRenderer<PultBlockEntity> {
             pose.translate(0, 0, 0.1F / 16);
             pose.mulPose(Axis.YP.rotationDegrees(-side * 5));
             pose.translate(side * 2.9F / 16, 3.4F / 16, 0.34F / 16);
-            float k = 0.0072F;
+            float k = 0.0062F;
             pose.scale(k, -k, k);
             if (side < 0) title(b, f, pose, buf, lit);
             else lines(b, f, pose, buf, lit, on);
@@ -50,11 +50,11 @@ final class PultRenderer implements BlockEntityRenderer<PultBlockEntity> {
     private static void text(Font f, FormattedCharSequence s, float y, int color, PoseStack pose, MultiBufferSource buf, int light) { f.drawInBatch(s, -f.width(s) / 2F, y, color, false, pose.last().pose(), buf, Font.DisplayMode.POLYGON_OFFSET, 0, light); }
 
     private static void title(PultBlockEntity b, Font f, PoseStack pose, MultiBufferSource buf, int light) {
-        List<FormattedCharSequence> l = f.split(b.now(), 42);
+        List<FormattedCharSequence> l = f.split(b.now(), 54);
         int n = Math.min(5, l.size());
-        float y = 26 - n * 5;
+        float y = 29 - n * 5;
         for (int i = 0; i < n; i++) text(f, l.get(i), y + i * 10, INK, pose, buf, light);
-        text(f, Component.literal((b.choice() + 1) + "/" + b.choices()).getVisualOrderText(), 51, PALE, pose, buf, light);
+        text(f, Component.literal((b.choice() + 1) + "/" + b.choices()).getVisualOrderText(), 61, PALE, pose, buf, light);
     }
 
     /** Пять строк нот; пока играет оркестр, ноты текущей доли краснеют. */
@@ -62,16 +62,16 @@ final class PultRenderer implements BlockEntityRenderer<PultBlockEntity> {
         double at = on ? Show.place(b) / 4 : -1;
         int seed = b.choice() * 31 + 7;
         for (int r = 0; r < 4; r++) {
-            text(f, Component.literal("────").getVisualOrderText(), r * 12 + 3, 0xFFC4B69C, pose, buf, light);
+            text(f, Component.literal("────").getVisualOrderText(), r * 14 + 3, 0xFFC4B69C, pose, buf, light);
             for (int i = 0; i < 4; i++) {
                 int h = Math.floorMod(seed * (r * 4 + i + 3) * 7919, 97);
                 boolean now = !Double.isNaN(at) && at >= 0 && Math.floorMod((int) Math.floor(at), 16) == r * 4 + i;
                 pose.pushPose();
-                pose.translate(-15 + i * 10, r * 12 + 1 - h % 4, 0.02F);
+                pose.translate(-15 + i * 10, r * 14 + 1 - h % 4, 0.02F);
                 text(f, Component.literal(h % 3 == 0 ? "♫" : "♪").getVisualOrderText(), 0, now ? RED : INK, pose, buf, light);
                 pose.popPose();
             }
         }
-        if (!on) text(f, Component.literal("▶").getVisualOrderText(), 51, Util.getMillis() / 700 % 2 == 0 ? RED : PALE, pose, buf, light);
+        if (!on) text(f, Component.literal("▶").getVisualOrderText(), 60, Util.getMillis() / 700 % 2 == 0 ? RED : PALE, pose, buf, light);
     }
 }

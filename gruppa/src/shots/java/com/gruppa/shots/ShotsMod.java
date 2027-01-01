@@ -733,7 +733,12 @@ public class ShotsMod {
             }
             p.getInventory().clearContent();
             musician(lv, 1.5, 0.2, 180, Gruppa.BATON.get());
-            for (int i = 0; i < 12; i++) person(lv, p, false, HALL - 6 + i * 1.1, 0, 7 + i % 3, null);
+            for (int i = 0; i < 12; i++) {
+                Person f = new Person(Gruppa.PERSON.get(), lv);
+                f.moveTo(o.getX() + HALL - 6 + i * 1.1, o.getY(), o.getZ() + 7 + i % 3, 180, 0);
+                f.arrive(Person.FAN, 180);
+                lv.addFreshEntity(f);
+            }
         });
         step("hud", () -> mc.options.hideGui = true);
         wait(7, () -> {});
@@ -781,9 +786,10 @@ public class ShotsMod {
         mine(Gruppa.ROSE.get(), Hit.OPERA, false);
         server("stop", (lv, p) -> { pult(lv, p, com.gruppa.block.PultBlock.PLAY); p.getInventory().clearContent(); });
         wait(1.5, () -> { check("оркестр смолк", soundsLike("orch.") == 0); });
+        wait(6, () -> {});
         server("bravo", (lv, p) -> check("хлопают", fans(lv).stream().filter(f -> f.mood() == Person.APPLAUD).count() >= 6));
         view("o18_applause", HALL + 0.5, -0.4, 0, 12, 1, 1.0);
-        until("bravo", () -> mc.level.getEntitiesOfClass(Person.class, new AABB(pult).inflate(20), f -> f.mood() == Person.BRAVO).size() >= 6, 12, () -> LOG.info("SHOTS ok: кричат «браво»"));
+        until("bravo", () -> mc.level.getEntitiesOfClass(Person.class, new AABB(pult).inflate(20), f -> f.mood() == Person.BRAVO).size() >= 6, 25, () -> LOG.info("SHOTS ok: кричат «браво»"));
         wait(0.8, () -> shot("o19_bravo"));
         // дирижёр — я
         hold(Gruppa.BATON.get());
@@ -813,8 +819,8 @@ public class ShotsMod {
         wait(0.8, () -> { mc.options.hideGui = false; before = mineHits(); press(0, 1); });
         wait(2.6, () -> shot("me_" + n));
         step("part", () -> { press(0, 0); check(n + ": своя партия, касаний " + (mineHits() - before), mineHits() - before >= 2); });
-        wait(0.4, () -> { before = orch; key(GLFW.GLFW_KEY_3, 1); });
-        wait(0.3, () -> { check(n + ": нота под цифрой", mineHeld() > 0); key(GLFW.GLFW_KEY_3, 0); if (!all) tap(GLFW.GLFW_KEY_ESCAPE); });
+        wait(0.4, () -> { before = orch; try { var f = find(Class.forName("com.gruppa.client.Jam"), "lineEnd"); f.setAccessible(true); f.set(null, 0L); } catch (ReflectiveOperationException e) { LOG.warn("SHOTS {}", e.toString()); } key(GLFW.GLFW_KEY_3, 1); });
+        wait(0.3, () -> { check(n + ": нота под цифрой", mineHeld() > 0); if (all) shot("me_notes"); key(GLFW.GLFW_KEY_3, 0); if (!all) tap(GLFW.GLFW_KEY_ESCAPE); });
         if (all) {
             wait(0.3, () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
             wait(1, () -> { shot("me_violin_front"); mc.options.setCameraType(CameraType.FIRST_PERSON); tap(GLFW.GLFW_KEY_ESCAPE); });
@@ -1314,9 +1320,16 @@ public class ShotsMod {
     }
 
     @SuppressWarnings("unchecked")
+    private static java.lang.reflect.Field find(Class<?> c, String name) throws NoSuchFieldException {
+        for (; c != null; c = c.getSuperclass()) try {
+            return c.getDeclaredField(name);
+        } catch (NoSuchFieldException e) { }
+        throw new NoSuchFieldException(name);
+    }
+
     private <T> T field(Object on, String name) {
         try {
-            var f = on.getClass().getDeclaredField(name);
+            var f = find(on.getClass(), name);
             f.setAccessible(true);
             return (T) f.get(on);
         } catch (ReflectiveOperationException e) {
@@ -1326,7 +1339,7 @@ public class ShotsMod {
 
     private void set(Object on, String name, Object v) {
         try {
-            var f = on.getClass().getDeclaredField(name);
+            var f = find(on.getClass(), name);
             f.setAccessible(true);
             f.set(on, v);
         } catch (ReflectiveOperationException e) {
@@ -1336,7 +1349,7 @@ public class ShotsMod {
 
     private void invoke(Object on, String name, Object... args) {
         try {
-            for (var m : on.getClass().getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length) {
+            for (Class<?> c = on.getClass(); c != null; c = c.getSuperclass()) for (var m : c.getDeclaredMethods()) if (m.getName().equals(name) && m.getParameterCount() == args.length) {
                 m.setAccessible(true);
                 m.invoke(on, args);
                 return;

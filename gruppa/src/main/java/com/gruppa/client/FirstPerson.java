@@ -94,7 +94,11 @@ final class FirstPerson {
         q.draw(s, pose, buf, light);
         for (int i = 0; i < 2; i++) {
             Vector3f to = i == 0 ? q.right : q.left, from = new Vector3f(i == 0 ? -5 : 5, 2, 0);
-            arm(p, i == 1, new Vector3f(to).div(16), from.sub(to), DOWN, pose, buf, light);
+            pose.pushPose();                                               // рука чуть тоньше настоящей: инструмент важнее
+            pose.translate(to.x / 16, to.y / 16, to.z / 16);
+            pose.scale(0.74F, 0.74F, 0.74F);
+            arm(p, i == 1, new Vector3f(), from.sub(to), DOWN, pose, buf, light);
+            pose.popPose();
         }
     }
 

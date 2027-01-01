@@ -530,8 +530,8 @@ def porkpie(o, c, ribbon=INK, check=None):
         for x in range(16): h.top[y, x] = [*ramp(c, 176 - 50 * (math.hypot(x - 7.5, y - 7.5) > 5.4) + 20 * (math.hypot(x - 7.5, y - 7.5) > 7)), 255]
 
 
-def headband(o, c, y=4, n=2, knot=True, dots=None):
-    h = Part(o, "hat")
+def headband(o, c, y=4, n=2, knot=True, dots=None, layer="hat"):
+    h = Part(o, layer)
     for x in range(64):
         for k in range(n): h.dot(x, y + k, dots if dots and x % 4 == 1 and k == n // 2 else c, 170 - 34 * k)
     if knot:
@@ -769,7 +769,7 @@ def boho_girl(o):                                                          # с�
 
 def hardcore_kid(o):                                                       # хардкор: худи, камуфляж, высокие кеды
     hoodie(o, 0x3A3842, string=LIME, art="x", ink=LIME, back="x"); baggy(o, camo(0x6A7A4E, 0x45523A, 0xA89A6E), 15); stockings(o, INK, 16, 18); sneakers(o, 0xC8404A, y0=17)
-    hair(o, 0x3A2C30, [3] * 16, 5, 6, lock=2, over=False, shaved=lambda x: 0x3A2C30); headband(o, LIME, 3, 2, knot=True); wrists(o, INK, STEEL)
+    hair(o, 0x3A2C30, [3] * 16, 5, 6, lock=2, over=False, shaved=lambda x: 0x3A2C30); headband(o, LIME, 3, 2, knot=True, layer="head"); wrists(o, INK, STEEL)
 
 
 def lolita(o):                                                             # винная лолита: рюши, берет, белые чулки
@@ -883,7 +883,7 @@ def o_silver(o):                                                           # с�
 
 # ================================================================= оперные певцы
 def s_rose(o):                                                             # алое платье, золотое кружево
-    gown(o, 0xB8303E, trim=GOLD, glitter=0xF2C46A, sash=0x7E1E30, neck=6); straps(o, 0xB8303E); shoulders(o, 0xB8303E, 6, trim=GOLD); gloves(o, CREAM, 11, 24); corset(o, 0x8E2230, lace=GOLD, y0=7)
+    gown(o, 0xB8303E, trim=GOLD, glitter=0xF2C46A, sash=0x7E1E30, neck=6); straps(o, 0xB8303E); shoulders(o, 0xB8303E, 6, trim=GOLD); gloves(o, 0x8E2230, 11, 24); corset(o, 0x8E2230, lace=GOLD, y0=7)
     hair(o, 0x6E2C2A, [8, 7, 6, 5, 4, 3, 3, 2, 2, 3, 3, 4, 5, 6, 7, 8], 11, 11, tips=(0x9A443A, 8)); bun(o, 0x6E2C2A, 8, 3, pin=GOLD); low_hair(o, 0x9A443A, 0, 8); pearls(o, GOLD, 2); earrings(o, GOLD, 4)
     h = Part(o, "hat")
     for x in range(18, 30): h.dot(x, 1, GOLD, 210); h.dot(x, 0, GOLD, 226) if x % 3 == 0 else None

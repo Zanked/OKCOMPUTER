@@ -119,7 +119,7 @@ jobs:
           echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > server.properties; mkdir -p mods
           try() {
             (for i in $(seq 1 60); do sleep 3; grep -q "Done (" $1.log && break; done
-             sleep 3; echo "forceload add 0 0"; sleep 2; echo "setblock 1 -50 1 gruppa:pult"; echo "summon gruppa:harp 2 -50 2"; echo "setblock 3 -50 3 gruppa:speaker_cream"; sleep 3; echo stop) | bash run.sh nogui > $1.log 2>&1
+             sleep 3; echo "forceload add 0 0"; sleep 2; echo "setblock 1 -50 1 gruppa:pult"; echo "summon gruppa:harp 2 -50 2"; echo "setblock ${#1} -50 3 gruppa:speaker_cream"; sleep 3; echo stop) | bash run.sh nogui > $1.log 2>&1
             echo "== $1"; grep -E "Done \(|Changed the block|Summoned|Unknown block|Can't find element|ERROR|Exception|Missing" $1.log | cut -c1-240 | head -20
           }
           cp $OLDPWD/build/libs/gruppa-*.jar mods/; ls -la mods

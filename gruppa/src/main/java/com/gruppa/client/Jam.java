@@ -316,7 +316,7 @@ public final class Jam {
     private static void say(String key, Object... a) {
         lineFull = key.startsWith("hint");
         line = Component.translatable(key, a).getString();
-        if (lineFull && !key.contains("tape") && Tape.near() != null) line = Component.translatable("hint.gruppa.tape").getString() + " · " + line;
+        if (lineFull && !key.contains("tape") && inst() <= Hit.KEYS && Tape.near() != null) line = Component.translatable("hint.gruppa.tape").getString() + " · " + line;
         lineEnd = Util.getMillis() + (lineFull ? key.contains("solo") || key.contains("big") ? 14000 : 9000 : 1600);
     }
 

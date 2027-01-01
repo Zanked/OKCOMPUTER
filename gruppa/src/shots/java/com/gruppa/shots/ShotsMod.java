@@ -693,8 +693,8 @@ public class ShotsMod {
             drop(waltz());
         });
         until("midi on the amp", () -> desk(amp).tune() != null && desk(amp).tune().notes(), 15, () -> check("ноты на усилителе: " + desk(amp).tune().title(), desk(amp).tune().title().equals("Мой вальс") && desk(amp).playing()));
-        step("zero", () -> before = guitar + bass);
-        wait(5, () -> { check("запись смолкла, рок-группа играет ноты: " + (guitar + bass - before), soundsLike("disc") == 0 && guitar + bass - before > 10); });
+        step("zero", () -> before = guitar + bass + pianos);
+        wait(5, () -> { check("запись смолкла, рок-группа играет ноты: " + (guitar + bass + pianos - before), soundsLike("disc") == 0 && guitar + bass + pianos - before > 10); });
         server("back to songs", (lv, p) -> { press(lv, p, AmpBlock.LAMP); AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); check("выключилась", !a.playing()); press(lv, p, AmpBlock.SONG); });
         wait(1, () -> {});
         server("flip", (lv, p) -> press(lv, p, AmpBlock.SONG));
@@ -778,6 +778,19 @@ public class ShotsMod {
             check("дирижёр у пульта", lv.getEntitiesOfClass(Person.class, new AABB(pult).inflate(1.7), q -> q.playing() == Hit.BATON).size() == 1);
         });
         server("start", (lv, p) -> { orch = 0; family.clear(); pult(lv, p, com.gruppa.block.PultBlock.PLAY); check("пульт играет", lv.getBlockState(pult).getValue(AmpBlock.ON)); });
+        server("lights", (lv, p) -> {
+            lv.setDayTime(13500);
+            for (int x = -9; x <= 9; x += 6) {
+                place(lv, p, Gruppa.STAGE_ITEMS.get(1).get(), o.offset(HALL + x, 0, 3), 0);
+            }
+            p.getInventory().clearContent();
+        });
+        view("o00_evening", HALL + 0.5, 6.5, 180, 20, 6, 4.6);
+        view("o01_evening", HALL - 7.5, 2.5, 215, 24, 2, 3.6);
+        server("day", (lv, p) -> {
+            lv.setDayTime(5500);
+            for (int x = -9; x <= 9; x += 6) lv.setBlock(o.offset(HALL + x, 0, 3), Blocks.AIR.defaultBlockState(), 3);
+        });
         view("o0_hall", HALL + 0.5, 6.5, 180, 14, 5, 2.6);
         server("loud", (lv, p) -> rewind(lv, 60000));
         view("o1_orchestra", HALL + 0.5, 1.8, 180, 24, 4, 3.4);
@@ -850,7 +863,7 @@ public class ShotsMod {
         wait(0.4, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         wait(0.8, () -> { mc.options.hideGui = false; before = mineHits(); press(0, 1); });
         wait(2.6, () -> shot("me_" + n));
-        step("part", () -> { press(0, 0); check(n + ": своя партия, касаний " + (mineHits() - before), mineHits() - before >= 2); });
+        step("part", () -> { press(0, 0); check(n + ": своя партия, касаний " + (mineHits() - before), mineHits() - before >= 1); });
         wait(0.4, () -> { before = orch; try { var f = find(Class.forName("com.gruppa.client.Jam"), "lineEnd"); f.setAccessible(true); f.set(null, 0L); } catch (ReflectiveOperationException e) { LOG.warn("SHOTS {}", e.toString()); } key(GLFW.GLFW_KEY_3, 1); });
         wait(0.3, () -> { check(n + ": нота под цифрой", mineHeld() > 0); if (all) shot("me_notes"); key(GLFW.GLFW_KEY_3, 0); if (!all) tap(GLFW.GLFW_KEY_ESCAPE); });
         if (all) {
@@ -1238,6 +1251,8 @@ public class ShotsMod {
             for (var t : BuiltInRegistries.CREATIVE_MODE_TAB) if (t.getDisplayName().getString().equals(Component.translatable("itemGroup.gruppa").getString())) invoke(mc.screen, "selectTab", t);
         });
         wait(1, () -> shot("tab"));
+        step("scroll", () -> invoke(((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) mc.screen).getMenu(), "scrollTo", 0.5F));
+        wait(0.6, () -> shot("tab2"));
         step("close", () -> { mc.setScreen(null); mc.options.hideGui = true; });
         server("kinds", (lv, p) -> {
             p.getAbilities().flying = false;

@@ -95,7 +95,7 @@ public final class Bank {
     private static final Set[] ORCH = {
         new Set("violin", 55, 103, 4, 103, true, 0.72F), new Set("cello", 36, 76, 4, 72, true, 0.80F), new Set("contrabass", 28, 56, 4, 52, true, 0.80F),
         new Set("flute", 60, 96, 4, 96, false, 0.74F), new Set("oboe", 58, 90, 4, 88, false, 0.66F), new Set("clarinet", 50, 90, 4, 86, false, 0.72F), new Set("bassoon", 34, 70, 4, 70, false, 0.74F), new Set("sax", 44, 80, 4, 80, false, 0.78F),
-        new Set("trumpet", 53, 85, 4, 83, false, 0.84F), new Set("horn", 40, 76, 4, 76, false, 0.80F), new Set("trombone", 36, 72, 4, 72, false, 0.84F), new Set("tuba", 28, 60, 4, 58, false, 0.86F), new Set("harp", 28, 100, 6, 100, false, 0.86F)};
+        new Set("trumpet", 53, 85, 4, 83, false, 0.84F), new Set("horn", 40, 76, 4, 76, false, 0.80F), new Set("trombone", 36, 72, 4, 72, false, 0.84F), new Set("tuba", 28, 60, 4, 58, false, 0.86F), new Set("harp", 28, 100, 6, 100, false, 0.74F)};
     private static final String[] PERC = {"bd", "sn", "cym", "sus", "tri", "tam", "gong"};
     public static final String VOWELS = "aeo";
     /** Дольше этого запись не тянется: нота возьмётся заново, мс. */

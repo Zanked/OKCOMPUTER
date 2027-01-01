@@ -132,28 +132,47 @@ public final class Cast {
         Arrays.sort(order, (a, b) -> Float.compare(p.parts.get(b).weight(), p.parts.get(a).weight()));
         for (int i : order) {
             if (done[i] || !base.get(i).isEmpty()) continue;
-            List<Piece.Note> l = p.parts.get(i).notes();
-            for (int a = 0; a < l.size(); ) {
-                int b = a, end = l.get(a).ms() + l.get(a).len();
-                while (b + 1 < l.size() && l.get(b + 1).ms() - end < BREATH) end = Math.max(end, l.get(++b).ms() + l.get(b).len());
-                int from = l.get(a).ms(), best = -1, low = 99;
+            for (Job j : phrases(p, i, 0)) {
+                int best = -1, low = 99;
                 for (int k = 0; k < players.length; k++) {
-                    int c = fits(p.parts.get(i), players[k]), n = 0, all = 0;
-                    if (c >= low) continue;
-                    for (int s = from / SLOT; s <= end / SLOT && s < busy[k].length; s++, all++) if (busy[k][s]) n++;
-                    if (n * 8 > all) continue;
+                    int c = fits(p.parts.get(i), players[k]);
+                    if (c >= low || !idle(busy[k], j)) continue;
                     low = c;
                     best = k;
                 }
-                if (best >= 0) {
-                    Job j = new Job(i, from, end, 0, 0, 127);
-                    out.get(best).add(j);
-                    mark(p.parts.get(i), j, busy[best]);
-                }
-                a = b + 1;
+                if (best < 0) continue;
+                out.get(best).add(j);
+                mark(p.parts.get(i), j, busy[best]);
+            }
+        }
+        // в маленьком составе никто не сидит без дела: в своих паузах вторит главной строчке
+        if (players.length <= 6) for (int k = 0; k < players.length; k++) for (int i : order) {
+            if (p.parts.get(i).weight() < 0.5F || fits(p.parts.get(i), players[k]) > 5) continue;
+            for (Job j : phrases(p, i, 1)) if (idle(busy[k], j)) {
+                out.get(k).add(j);
+                mark(p.parts.get(i), j, busy[k]);
             }
         }
         return out;
+    }
+
+    /** Партия по фразам: между ними — пауза длиннее вдоха. */
+    private static List<Job> phrases(Piece p, int part, int rank) {
+        List<Piece.Note> l = p.parts.get(part).notes();
+        List<Job> out = new ArrayList<>();
+        for (int a = 0, b; a < l.size(); a = b + 1) {
+            b = a;
+            int end = l.get(a).ms() + l.get(a).len();
+            while (b + 1 < l.size() && l.get(b + 1).ms() - end < BREATH && l.get(b + 1).ms() - l.get(a).ms() < 12000) end = Math.max(end, l.get(++b).ms() + l.get(b).len());
+            out.add(new Job(part, l.get(a).ms(), b + 1 < l.size() ? Math.min(Math.max(end, l.get(b).ms() + 1), l.get(b + 1).ms()) : end + 1, rank, 0, 127));
+        }
+        return out;
+    }
+
+    private static boolean idle(boolean[] busy, Job j) {
+        int n = 0, all = 0;
+        for (int s = j.from / SLOT; s <= j.to / SLOT && s < busy.length; s++, all++) if (busy[s]) n++;
+        return n * 8 <= all;
     }
 
     private static void mark(Piece.Part p, Job j, boolean[] busy) {

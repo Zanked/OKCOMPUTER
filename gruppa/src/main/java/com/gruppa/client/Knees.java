@@ -20,7 +20,7 @@ final class Knees {
     private static boolean bent, pants;
     private static final Leg LEG = new Leg();
     /** Педали ударника в осях его модели: правая бочка, левая бочка, хэт; малая установка и большая. Ступня: x, высота педали, z. */
-    private static final float[][][] PEDAL = {{{-0.5F, 23.0F, -11.2F}, {-0.5F, 23.0F, -11.2F}, {10.0F, 23.0F, -7.2F}}, {{-5.3F, 23.0F, -11.4F}, {5.3F, 23.0F, -11.4F}, {11.4F, 23.0F, -6.6F}}};
+    private static final float[][][] PEDAL = {{{-0.4F, 23.0F, -12.6F}, {-0.4F, 23.0F, -12.6F}, {10.0F, 23.0F, -8.6F}}, {{-5.3F, 23.0F, -12.9F}, {5.3F, 23.0F, -12.9F}, {11.4F, 23.0F, -7.8F}}};
 
     static void none() { bent = false; }
     static boolean bent() { return bent; }
@@ -50,14 +50,14 @@ final class Knees {
                 tx = Mth.lerp(k, a[0], b[0]);
                 ty = Mth.lerp(k, a[1], b[1]) + floor - 24 - 1.5F * up + 0.35F * down - 2.4F * k * (1 - k) * 2;   // с педали на педаль — по дуге
                 tz = Mth.lerp(k, a[2], b[2]) + 0.5F * up - 0.35F * down;
-                toe = 0.14F + 0.22F * up - 0.08F * down;                    // пятка поднята, носок на педали
+                toe = 0.08F + 0.20F * up - 0.08F * down;                    // пятка поднята, носок на педали
             } else {
                 float yaw = (i == 0 ? m.rightLeg : m.leftLeg).yRot, far = floor < 22 ? 6.6F : 8.6F;
                 tx = x - Mth.sin(yaw) * far;
                 ty = floor;
                 tz = 0.5F - Mth.cos(yaw) * far;
             }
-            float shin = kit ? 11.4F : floor - 12.3F;
+            float shin = kit ? 11.8F : floor - 12.3F;
             leg(at, v, light, overlay, x, tx, ty, tz, shin, toe, i, 0);
             if (pants) leg(at, v, light, overlay, x, tx, ty, tz, shin, toe, i, 0.25F);
         }

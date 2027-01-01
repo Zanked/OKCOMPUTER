@@ -207,7 +207,7 @@ public class ShotsMod {
     }
 
     private net.minecraft.client.player.AbstractClientPlayer friend() { return mc.level.players().stream().filter(p -> p != mc.player).findFirst().orElse(mc.player); }
-    private DrumKit kit() { return mc.level.getEntitiesOfClass(DrumKit.class, mc.player.getBoundingBox().inflate(8)).stream().findFirst().orElse(null); }
+    private DrumKit kit() { return mc.level.getEntitiesOfClass(DrumKit.class, mc.player.getBoundingBox().inflate(12)).stream().findFirst().orElse(null); }
     private void look(net.minecraft.world.entity.Entity e) { mc.player.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, e.position().add(0, 1, 0)); }
 
     private void give(Item i) {
@@ -1196,6 +1196,8 @@ public class ShotsMod {
         // глубокий слух: настоящие ноты, строка поправок и своя партия под ЛКМ
         wait(0.5, () -> {});
         server("loop it", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "order", 2); invoke(a, "sync"); });
+        server("back to the amp", (lv, p) -> p.teleportTo(lv, amp.getX() + 2.5, amp.getY(), amp.getZ() + 3.5, 130, 20));
+        wait(0.5, () -> {});
         step("deep shelf", () -> { mc.options.hideGui = false; mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)); });
         wait(1, () -> shot("ear_learning"));
         until("listened", () -> score() != null && score().deep, 240, () -> {

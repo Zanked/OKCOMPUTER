@@ -37,7 +37,7 @@ public final class Ears {
         Harmony h = new Harmony(x, gain, beats, first);
         List<Song.Ev> drums = drums(p, beats, first);
         byte[] voice = voice(p);
-        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice, List.of(), sings(voice), false);
+        return new Score(beats, first, h.chords, power(x, gain, p, beats), h.key, drums, guitar(p, beats, h), bass(p, beats, h), voice, List.of(), asked(x, gain, p), false);
     }
 
     /** Громкость песни: среднее по громкой половине. Так же считалось при обучении. */
@@ -229,8 +229,8 @@ public final class Ears {
         return out;
     }
 
-    /** Голос по 50 мс: короткие провалы заклеены, случайные всплески выброшены. */
-    static byte[] voice(float[][] p) {
+    /** Голос по 50 мс: короткие провалы заклеены, случайные всплески выброшены. Начаться ему труднее (on), чем продолжаться (off). */
+    static byte[] voice(float[][] p, float from, float stay) {
         int n = (int) (p.length * FRAME / Score.VOICE_MS) + 1;
         float[] v = new float[n];
         int[] c = new int[n];
@@ -242,7 +242,7 @@ public final class Ears {
         for (int j = 0; j < n; j++) v[j] = c[j] == 0 ? 0 : v[j] / c[j];
         boolean[] on = new boolean[n];
         boolean now = false;
-        for (int j = 0; j < n; j++) on[j] = now = v[j] > (now ? 0.45F : 0.62F);
+        for (int j = 0; j < n; j++) on[j] = now = v[j] > (now ? stay : from);
         for (boolean what : new boolean[]{true, false}) for (int j = 0; j < n; ) {   // сперва убрать всплески короче 0.2 с, потом заклеить паузы до 0.15 с
             int e = j;
             while (e < n && on[e] == on[j]) e++;
@@ -254,24 +254,47 @@ public final class Ears {
         return out;
     }
 
-    /** Есть ли в песне певец вообще. Обрывки и неуверенный «голос» — это гитара, саксофон или скрипка: тогда вокалист молчит. */
-    static boolean sings(byte[] voice) {
-        int all = 0, sure = 0, phrase = 0, run = 0, hole = 0;
+    static byte[] voice(float[][] p) { return voice(p, 0.62F, 0.45F); }
+
+    /**
+     * Есть ли в песне певец вообще: сколько «спето» и насколько это уверенно. Обрывки и неуверенный «голос» — это гитара, саксофон
+     * или скрипка: тогда вокалист молчит. Слушать надо новой сетью: она училась на обманках.
+     */
+    static double sung(byte[] voice) {
+        int all = 0, sure = 0;
         for (byte v : voice) {
-            if (v > 0) {
-                all++;
-                if (v >= SUNG) sure++;
-                run += hole + 1;
-                hole = 0;
-            } else if (run > 0 && ++hole > 12) run = hole = 0;             // вдох не рвёт фразу
-            phrase = Math.max(phrase, run);
+            if (v > 0) all++;
+            if (v >= 85) sure++;
         }
-        return all >= voice.length * PART && sure >= all * FIRM && phrase * Score.VOICE_MS >= PHRASE;
+        return sure / (double) Math.max(1, voice.length) * (all >= voice.length * 0.06 ? 1 : 0);
     }
 
-    /** Какая часть песни спета, какая часть спетого слышна уверенно (от SUNG), и самая длинная фраза, мс. */
-    static double PART = 0.05, FIRM = 0.5, PHRASE = 1500;
-    static int SUNG = 85;
+    static double SINGS = 0.075, ASKED = 0.075;
+    /** Окна, которые быстрый слух даёт проверить новой сети: сколько и какой длины, мс. */
+    private static final int WINDOWS = 4, WINDOW = 7000;
+
+    /** Быстрый слух путает гитару с голосом, поэтому самые «певучие» места переслушивает новая сеть. */
+    static boolean asked(float[] x, float gain, float[][] p) throws IOException { return asked(x, gain, p, null) > ASKED; }
+
+    static double asked(float[] x, float gain, float[][] p, double[] out) throws IOException {
+        byte[] v = voice(p);
+        int w = WINDOW / Score.VOICE_MS, n = Math.max(1, (v.length + w - 1) / w);
+        long[] much = new long[n];
+        for (int i = 0; i < v.length; i++) much[i / w] += v[i];
+        Integer[] by = new Integer[n];
+        for (int i = 0; i < n; i++) by[i] = i;
+        Arrays.sort(by, (a, b) -> Long.compare(much[b], much[a]));
+        double all = 0;
+        int c = 0;
+        for (int k = 0; k < Math.min(WINDOWS, n); k++) {
+            if (much[by[k]] < 25 * 6) break;                               // и быстрому слуху голоса тут не слышно
+            int a = (int) ((long) by[k] * WINDOW * RATE / 1000), z = Math.min(x.length, a + WINDOW * RATE / 1000);
+            if (z - a < RATE * 2) continue;
+            all += sung(voice(Minds.rhythm(Spectra.beat(Arrays.copyOfRange(x, a, z), gain), d -> {})));
+            c++;
+        }
+        return c == 0 ? 0 : all / c;
+    }
 
     /** Сила каждой доли, 0-3: насколько громко и густо играют по сравнению со всей песней. */
     static byte[] power(float[] x, float gain, float[][] p, int[] beats) {

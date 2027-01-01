@@ -27,7 +27,8 @@ public final class Deep {
     /** how — сколько уже сделано, 0..1: зовётся между кусками, там же можно передохнуть. */
     public static Score listen(float[] x, DoubleConsumer how) throws IOException {
         float gain = 0.1F / Ears.loudness(x);
-        float[][] p = mix(Ears.net().run(Ears.mel(x, gain)), Minds.rhythm(Spectra.beat(x, gain), d -> how.accept(0.1 + d * 0.25)), 0.5F);
+        float[][] fresh = Minds.rhythm(Spectra.beat(x, gain), d -> how.accept(0.1 + d * 0.25)), p = mix(Ears.net().run(Ears.mel(x, gain)), fresh, 0.5F);
+        boolean sings = Ears.sung(Ears.voice(fresh)) > Ears.SINGS;          // поёт ли кто-то вообще, знает новая сеть, а где именно — лучше слышат обе
         int[] beats = Beats.track(Ears.pulse(p), p, Ears.FRAME);
         List<List<Ears.Peak>> hits = new ArrayList<>();
         for (int k = 0; k < Net.OUTS; k++) hits.add(k == Net.VOICE ? List.of() : settle(p, k, beats));
@@ -35,16 +36,21 @@ public final class Deep {
         double[][] c = chords(n, beats);
         int first = Beats.first(beats, p, Ears.FRAME, turns(c));
         Harmony h = new Harmony(x, gain, beats, first, c);
-        byte[] voice = Ears.voice(p);
-        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), voice, melody(n, p), Ears.sings(voice), true);
+        byte[] voice = sings ? Ears.voice(p, 0.5F, 0.35F) : Ears.voice(p);
+        return new Score(beats, first, h.chords, Ears.power(x, gain, p, beats), h.key, Ears.drums(hits.subList(0, 6)), guitar(n, hits.get(Net.STRUM), beats, h), bass(n, hits.get(Net.BASS), beats, h), voice, melody(n, p), sings, true);
     }
 
-    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. Голос знает только вторая: она училась отличать его от гитары и саксофона. */
+    /** Мнения двух сетей вместе: a — ещё не сжатые в вероятность, b — уже; old — доля первой. Голосу новая сеть верит больше: она училась отличать его от гитары и саксофона. */
     static float[][] mix(float[][] a, float[][] b, float old) {
         float[][] p = new float[b.length][Net.OUTS];
-        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) p[i][k] = k == Net.VOICE ? b[i][k] : sig(old * (i < a.length ? a[i][k] : -6) + (1 - old) * logit(b[i][k]));
+        for (int i = 0; i < p.length; i++) for (int k = 0; k < Net.OUTS; k++) {
+            float w = k == Net.VOICE ? VOICE : old;
+            p[i][k] = sig(w * (i < a.length ? a[i][k] : -6) + (1 - w) * logit(b[i][k]));
+        }
         return p;
     }
+
+    static float VOICE = 0.4F;
 
     private static float sig(float v) { return (float) (1 / (1 + Math.exp(-v))); }
     private static float logit(float p) {

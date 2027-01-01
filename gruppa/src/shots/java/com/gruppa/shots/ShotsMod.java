@@ -352,18 +352,18 @@ public class ShotsMod {
         wait(2.8, () -> { shot("light_verse"); check("фонтан ждёт припева", sparks == 0); });
         wait(1.6, () -> { check("припев — искры: " + sparks, sparks == 2); shot("light_chorus"); });
         server("lit", (lv, p) -> check("прожектор зажёгся и светит", lv.getBlockState(o.offset(-4, 5, -4)).getValue(com.gruppa.block.GearBlock.LIT) && lv.getBlockState(o.offset(-4, 5, -4)).getLightEmission(lv, o.offset(-4, 5, -4)) == 11));
-        view("slam", 7.5, 1.0, 105, 18, 1.5, 3.2);
+        view("slam", 6.8, 1.6, 118, 20, 1.2, 3.4);
         for (int i = 0; i < 9; i++) {
             int n = i;
-            wait(0.9, () -> { if (n % 2 == 0) shot("dive" + n); });
+            wait(0.75, () -> shot("dive" + n));
         }
         step("who dived", () -> check("кто-то прыгал со сцены: " + this.<Number>still("com.gruppa.client.Crowd", "window"), this.<Number>still("com.gruppa.client.Crowd", "window").longValue() != Long.MIN_VALUE));
         view("slam_front", 0.5, -2.2, 0, 14, 1, 2.4);
-        view("keys_npc", -5.6, -3.6, 215, 14, 1.5, 1.4);
+        view("keys_npc", -2.6, -3.3, 152, 16, 1.5, 1.5);
         step("npc keys", () -> check("клавишник играет: " + pianos, pianos > 20));
         server("slow", (lv, p) -> song(lv, p, "evening", 2, 300));
-        view("phones", 5.5, 1.0, 62, 14, 4, 2.6);
-        view("phones_stage", 0.5, 12.5, 180, 6, 2, 3.0);
+        view("phones", 0.5, -4.4, 0, 12, 4, 2.2);
+        view("phones_stage", 0.5, 7.5, 180, 4, 2, 2.6);
         server("finale", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); encores = 0; shift(a, a.song().lengthMs - 5000 - (int) ((lv.getGameTime() - a.start()) * 50)); });
         view("finale", 0.5, -2.2, 0, 8, 6, 1.4);
         until("encore", () -> encores > 0, 16, () -> LOG.info("SHOTS ok: зал кричит «ещё!»"));
@@ -391,7 +391,7 @@ public class ShotsMod {
     /** Педали: наступил — включилась, звук другой, сошёл — осталась, наступил снова — выключилась. */
     private void pedals() {
         server("pedals", (lv, p) -> {
-            for (int i = 0; i < 3; i++) place(lv, p, Gruppa.PEDALS.get(i).get().asItem(), o.offset(-1 + i, 0, -1), 180);
+            for (int i = 0; i < 3; i++) lv.setBlock(o.offset(-1 + i, 0, -1), Gruppa.PEDALS.get(i).get().defaultBlockState(), 3);
             p.getAbilities().flying = false;
             p.onUpdateAbilities();
         });
@@ -457,7 +457,7 @@ public class ShotsMod {
         BlockPos[] at = {null};
         server("studio", (lv, p) -> {
             at[0] = o.offset(2, 0, 1);
-            place(lv, p, Gruppa.STUDIO.get().asItem(), at[0], 180);
+            lv.setBlock(at[0], Gruppa.STUDIO.get().defaultBlockState(), 3);
             check("портастудия стоит", lv.getBlockEntity(at[0]) instanceof com.gruppa.block.StudioBlockEntity);
             // басист уходит: сначала послушаем саму плёнку
             for (Person m : lv.getEntitiesOfClass(Person.class, new AABB(o).inflate(30), q -> q.playing() == Hit.BASS)) m.discard();

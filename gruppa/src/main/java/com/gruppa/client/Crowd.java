@@ -51,12 +51,14 @@ final class Crowd {
         for (Person p : l) h = h.add(p.position());
         h = h.scale(1.0 / l.size());
         int n = 0;
+        double floor = 1e9;
         for (Map.Entry<Integer, PlayState> en : Band.playing().entrySet()) if (mc.level.getEntity(en.getKey()) instanceof Entity e && e.position().distanceToSqr(h) < 20 * 20) {
             s = s.add(e.position());
+            if (!e.isPassenger()) floor = Math.min(floor, e.getY());
             n++;
         }
         hall = h;
-        stage = n == 0 ? null : s.scale(1.0 / n);
+        stage = n == 0 ? null : new Vec3(s.x / n, floor > 1e8 ? s.y / n : floor, s.z / n);
     }
 
     /** Каждый кадр: пора ли кому-то прыгать. */
@@ -100,7 +102,7 @@ final class Crowd {
         to = to.scale(1 / far);
         Vec3 side = new Vec3(-to.z, 0, to.x), edge = new Vec3(stage.x, me.y, stage.z).add(to.scale(Math.min(far - 1, 2.2))), mid = new Vec3(hall.x, me.y, hall.z);
         float front = (float) Math.toDegrees(Math.atan2(-to.x, to.z));
-        double t = flown, up = 1.72;
+        double t = flown, up = 1.72, high = Mth.clamp(stage.y - me.y, 0, 3);
         Vec3 at;
         float yaw = front, lie = 1, run = 0;
         double h = up;
@@ -109,13 +111,14 @@ final class Crowd {
             // обежать сбоку, а не сквозь толпу
             double out = (me.subtract(mid).dot(side) >= 0 ? 1 : -1) * (4.6 - Math.abs(me.subtract(mid).dot(side)) * 0.5) * Math.sin(Math.PI * k);
             at = me.lerp(edge, k).add(side.scale(out));
-            h = lie = 0;
+            lie = 0;
+            h = high * ease((k - 0.62) / 0.2);                             // на сцену он запрыгивает
             run = t < RUN - 0.9 ? 1 : 0;
             yaw = t < RUN - 0.9 ? front + 180 : front;
         } else if (t < FLY) {
             double k = (t - RUN) / (FLY - RUN);
             at = edge.lerp(mid.subtract(to.scale(0.8)), ease(k));
-            h = up * k + 1.1 * Math.sin(Math.PI * k);
+            h = Mth.lerp(k, high, up) + 1.1 * Math.sin(Math.PI * k);
             lie = (float) ease(k * 1.3);
         } else if (t < CARRY) {
             double k = (t - FLY) / (CARRY - FLY), e = Math.sin(Math.PI * k);

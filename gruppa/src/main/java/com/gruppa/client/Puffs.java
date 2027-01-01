@@ -53,7 +53,7 @@ final class Puffs {
             friction = 0.95F;
             hasPhysics = false;
             lifetime = 110 + random.nextInt(70);
-            big = 0.95F + random.nextFloat() * 0.75F;
+            big = 1.1F + random.nextFloat() * 0.9F;
             quadSize = 0.25F;
             alpha = 0;
             roll = oRoll = random.nextFloat() * 6.28F;
@@ -65,7 +65,7 @@ final class Puffs {
             super.tick();
             float t = age / (float) lifetime;
             quadSize = Mth.lerp(Math.min(1, age / 50F), 0.25F, big);
-            alpha = 0.26F * Math.min(1, age / 12F) * (1 - t) * (1 - t * 0.3F);
+            alpha = 0.40F * Math.min(1, age / 12F) * (1 - t) * (1 - t * 0.3F);
             oRoll = roll;
             roll += turn;
             yd += 0.0002;

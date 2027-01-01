@@ -39,14 +39,14 @@ displayName="${mod_name}" #mandatory
 #logoFile="examplemod.png" #optional
 
 # A text field displayed in the mod UI
-credits="Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, CC BY 4.0 (creativecommons.org/licenses/by/4.0), mixed and shortened. Guitar cabinet impulse responses by Jesterdyne (freesound.org/people/jesterdyne/packs/6385), CC BY 4.0. Guitar tones rendered through Neural Amp Modeler community captures. Big Rusty Drums, Black And Green Guitars, Black And Blue Basses by Karoryfer Samples and Body Percussion, CC0. Singer: Human Voice Dataset, Copyright (c) 2014 vocobox, MIT License (full text in META-INF/licenses/human-voice-dataset.txt); shouts: 272 Merry Orks by Karoryfer Lecolds, CC0."
+credits="Piano: Salamander Grand Piano by Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0), shortened and processed. Electric piano: based on jRhodes3c by Jeff Learman, CC BY 4.0. Drum samples: MuldjordKit by Lars Muldjord / DrumGizmo, CC BY 4.0 (creativecommons.org/licenses/by/4.0), mixed and shortened. Guitar cabinet impulse responses by Jesterdyne (freesound.org/people/jesterdyne/packs/6385), CC BY 4.0. Guitar tones rendered through Neural Amp Modeler community captures. Big Rusty Drums, Black And Green Guitars, Black And Blue Basses by Karoryfer Samples and Body Percussion, CC0. Singer: Human Voice Dataset, Copyright (c) 2014 vocobox, MIT License (full text in META-INF/licenses/human-voice-dataset.txt); shouts: 272 Merry Orks by Karoryfer Lecolds, CC0."
 
 # The authors of the mod, displayed in the mod UI (optional)
 #authors=""
 
 # The description text for the mod (multi line!) (#mandatory)
 description='''
-Electric guitars, a bass, drums and a microphone you play right in the world, with no screens. Musicians who play seventeen songs or learn your own .ogg music, and a crowd that comes to watch.
+Electric guitars, a bass, drums, keyboards and a microphone you play right in the world, with no screens. Pedals, a tape studio for your own parts, a stage with lights, smoke and sparks, musicians who play seventeen songs or learn your own .ogg music, and a crowd that moshes, lights up phones and shouts for more.
 '''
 
 # The [[mixins]] block allows you to declare your mixin config to FML so that it gets loaded.

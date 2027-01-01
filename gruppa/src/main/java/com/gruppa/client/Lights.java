@@ -50,7 +50,7 @@ final class Lights {
 
     /** Дым-машина или фонтан: когда включится снова. */
     private static final class Machine {
-        int wait = 10, left, quiet;
+        int wait = 10, left, quiet = 999;
         boolean loud = true, was;
     }
 

@@ -1087,7 +1087,7 @@ public class ShotsMod {
         return mid;
     }
 
-    private double tempo, partFrom;
+    private double beatWas, partFrom;
     private int first;
 
     /** Место в записи, мс. */
@@ -1160,9 +1160,9 @@ public class ShotsMod {
             check("в записи услышаны ноты баса и гитары", h.bass.size() > 20 && h.guitar.size() > 20);
         });
         server("again from start", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "start", lv.getGameTime()); invoke(a, "sync"); });
-        wait(2.5, () -> { tempo = score().beatMs(8000); shot("ear_row"); check("список и строка слуха на экране", mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf")); ear(2); });
-        wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + tempo + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - tempo) < 3); ear(10); });
-        wait(0.4, () -> { check("сброс вернул темп", Math.abs(score().beatMs(8000) - tempo) < 1); first = score().first; ear(5); });
+        wait(2.5, () -> { beatWas = score().beatMs(8000); shot("ear_row"); check("список и строка слуха на экране", mc.screen != null && mc.screen.getClass().getSimpleName().equals("Shelf")); ear(2); });
+        wait(0.4, () -> { check("кнопка ×2 удвоила доли: " + beatWas + " и " + score().beatMs(8000), Math.abs(score().beatMs(8000) * 2 - beatWas) < 3); ear(10); });
+        wait(0.4, () -> { check("сброс вернул темп", Math.abs(score().beatMs(8000) - beatWas) < 1); first = score().first; ear(5); });
         wait(0.4, () -> { check("«раз» переехал на третий огонёк", score().first == (first + 2) % 4); ear(8); shot("ear_fixed"); });
         wait(0.4, () -> { ear(10); });
         wait(0.3, () -> { check("всё вернулось", score().first == first); if (mc.screen != null) mc.screen.onClose(); });

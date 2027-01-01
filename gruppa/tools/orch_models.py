@@ -643,14 +643,13 @@ def percussion(a):
     m = Mesh(a)
     with m.at(-7.2, 11.5, -4.5, ry=68):
         with m.at(0, 0, -3.4, rx=90):
-            m.lathe([(7.4, 0, "maple"), (7.7, 0, "maple"), (7.7, .9, "cherry"), (7.4, .9, "cherry"), (7.4, 5.9, "maple"), (7.7, 5.9, "maple"), (7.7, 6.8, "cherry"), (7.4, 6.8, "cherry")][:0] or [(7.6, 0, "maple"), (7.6, 1.0, "cherry"), (7.4, 1.05, "cherry"), (7.4, 5.75, "maple"), (7.6, 5.8, "maple"), (7.6, 6.8, "head")], 16,
-                    {"down": flat("head", 4.6), "up": flat("head", 4.9)}, "bass")
+            drum(m, 7.3, 6.8, "cherry", 10, 8, hoop="maple")
         for s in (-1, 1):
             m.tube((s * 7.2, -11.5, 0), (s * 7.6, .4, 0), .45, "steel", 4, "stand")
             m.box((s * 7.2 - .5, -11.5, -4), (s * 7.2 + .5, -10.8, 4), "graphite", "foot")
     with m.at(3.4, 0, -4.2):                                         # малый на треноге
         with m.at(0, 11.2, 0, rx=10):
-            drum(m, 3.7, 2.8, "sky", 14, 6)
+            drum(m, 3.7, 2.8, "sky", 8, 8)
         for i in range(3):
             t = i * 2.094 + .5
             m.tube((0, 7.6, 0), (math.sin(t) * 3.8, .3, math.cos(t) * 3.8), .3, "steel", 4, "leg")

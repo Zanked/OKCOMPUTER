@@ -41,10 +41,13 @@ public class Person extends PathfinderMob {
     /** Ставит клиент: сейчас тяжёлый припев, зал слэмится. */
     public static boolean rocking;
     public static final int ROCK = 0, FAN = 1, ORCHESTRA = 2, IDLE = 0, WATCH = 1, APPLAUD = 2, ENCORE = 3, BRAVO = 4;
-    /** Лица по кругу: с какого номера и сколько. Оркестр — десять музыкантов и четыре оперных певца, чётные — дамы. */
-    private static final int[][] FACES = {{0, 8}, {8, 12}, {20, 14}};
-    private static final int STARS = 30, LOOKS = 34;
-    private static final java.util.Set<Integer> LADIES = java.util.Set.of(1, 4, 8, 10, 12, 14);
+    /** Номера лиц. Оркестр — десять музыкантов и четыре оперных певца, чётные — дамы. Новые добавляются в конец: номера лежат в мирах. */
+    private static final int ORCH = 20, STARS = 30, PUNKS = 34, MOSHERS = 44, LOOKS = 50;
+    private static final int[][] FACES = {span(0, 8, PUNKS, MOSHERS), span(8, ORCH, MOSHERS, LOOKS), span(ORCH, PUNKS, 0, 0)};
+    private static final java.util.Set<Integer> LADIES = java.util.Set.of(1, 4, 8, 10, 12, 14, 34, 36, 38, 40, 42, 44, 46, 48);
+
+    private static int[] span(int a, int b, int c, int d) { return java.util.stream.IntStream.concat(java.util.stream.IntStream.range(a, b), java.util.stream.IntStream.range(c, d)).toArray(); }
+
     private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Person.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> ARTIST = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> MOOD = SynchedEntityData.defineId(Person.class, EntityDataSerializers.BYTE);
@@ -92,12 +95,15 @@ public class Person extends PathfinderMob {
     public int mood() { return entityData.get(MOOD); }
     private void mood(int m) { if (mood() != m) entityData.set(MOOD, (byte) m); }
     public int look() { return Mth.clamp(entityData.get(LOOK), 0, LOOKS - 1); }
-    private int group() { return look() < 8 ? ROCK : look() < 20 ? FAN : ORCHESTRA; }
+    private int group() { int l = look(); return l < 8 || l >= PUNKS && l < MOSHERS ? ROCK : l < ORCH || l >= MOSHERS ? FAN : ORCHESTRA; }
     /** Одет для оркестра: играет сидя на стуле. */
     public boolean formal() { return group() == ORCHESTRA; }
     /** Каким голосом поёт. */
-    public boolean lady() { return look() >= 20 ? look() % 2 == 0 : LADIES.contains(look()); }
-    public String lookName() { return look() < 8 ? "rock" + look() : look() < 20 ? "fan" + (look() - 8) : look() < STARS ? "orch" + (look() - 20) : "star" + (look() - STARS); }
+    public boolean lady() { return formal() ? look() % 2 == 0 : LADIES.contains(look()); }
+    public String lookName() { 
+        int l = look();
+        return l < 8 ? "rock" + l : l < ORCH ? "fan" + (l - 8) : l < STARS ? "orch" + (l - ORCH) : l < PUNKS ? "star" + (l - STARS) : l < MOSHERS ? "punk" + (l - PUNKS) : "mosh" + (l - MOSHERS);
+    }
     public boolean hasSticks() { return getMainHandItem().is(Gruppa.DRUMSTICKS.get()); }
 
     /** На чём играет сейчас: что в руках или за чем сидит. -1 — ни на чём. */
@@ -109,7 +115,7 @@ public class Person extends PathfinderMob {
 
     public void arrive(int who, float yaw) {
         entityData.set(ARTIST, who != FAN);
-        entityData.set(LOOK, fresh(FACES[who][0], who == ORCHESTRA ? 10 : FACES[who][1], 1));
+        entityData.set(LOOK, fresh(who == ORCHESTRA ? span(ORCH, STARS, 0, 0) : FACES[who]));
         home(position(), yaw);
         setYRot(yaw);
         setYBodyRot(yaw);
@@ -117,12 +123,13 @@ public class Person extends PathfinderMob {
     }
 
     /** Лицо, которого рядом ещё нет (или которых меньше всего): в толпе не должно быть близнецов. */
-    private int fresh(int from, int n, int step) {
+    private int fresh(int... of) {
+        int n = of.length;
         int[] used = new int[n];
-        for (Person p : level().getEntitiesOfClass(Person.class, getBoundingBox().inflate(40), q -> q != this && q.look() >= from && q.look() < from + n * step && (q.look() - from) % step == 0)) used[(p.look() - from) / step]++;
+        for (Person p : level().getEntitiesOfClass(Person.class, getBoundingBox().inflate(40), q -> q != this)) for (int k = 0; k < n; k++) if (of[k] == p.look()) used[k]++;
         int min = java.util.Arrays.stream(used).min().orElse(0), i = random.nextInt(n);
         while (used[i] > min) i = (i + 1) % n;
-        return from + i * step;
+        return of[i];
     }
 
     private void home(Vec3 v, float yaw) {
@@ -153,7 +160,7 @@ public class Person extends PathfinderMob {
             setItemSlot(EquipmentSlot.MAINHAND, give);
             setGuaranteedDrop(EquipmentSlot.MAINHAND);
             stoodUp = 0;
-            if (InstrumentItem.kind(give) == Hit.OPERA && look() >= 20 && look() < STARS) entityData.set(LOOK, fresh(STARS + look() % 2, 2, 2));   // вышла на сцену — в концертном платье
+            if (InstrumentItem.kind(give) == Hit.OPERA && look() >= ORCH && look() < STARS) entityData.set(LOOK, fresh(STARS + look() % 2, STARS + 2 + look() % 2));   // вышла на сцену — в концертном платье
             entityData.set(ARTIST, true);
             mood(IDLE);
             home(position(), getYRot());
@@ -164,8 +171,10 @@ public class Person extends PathfinderMob {
             if (isPassenger()) stopRiding();
             back(p, mine);
         } else {
-            int from = FACES[group()][0], n = FACES[group()][1];
-            entityData.set(LOOK, from + (look() - from + 1) % n);
+            int[] of = FACES[group()];
+            int at = 0;
+            while (at < of.length - 1 && of[at] != look()) at++;
+            entityData.set(LOOK, of[(at + 1) % of.length]);
             playSound(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6F, 1.1F);
         }
         return InteractionResult.CONSUME;

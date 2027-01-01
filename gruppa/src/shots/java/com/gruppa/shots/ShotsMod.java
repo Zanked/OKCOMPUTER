@@ -1357,6 +1357,7 @@ public class ShotsMod {
                 if (!Orchestra.here) alone();
                 same();
                 sets();
+                faces();
                 speakers();
                 if (Orchestra.here) items();
             }
@@ -1377,6 +1378,7 @@ public class ShotsMod {
         lights();
         same();
         sets();
+        faces();
         rig22();
         shelf();
         speakers();
@@ -1845,6 +1847,44 @@ public class ShotsMod {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    /** Новые лица: парад шестнадцати и четверо с инструментами; номер вида хранится в мире, клик перебирает свою компанию по кругу. */
+    private void faces() {
+        server("faces", (lv, p) -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            for (int x = -9; x <= 9; x++) for (int z = -5; z <= 6; z++) lv.setBlock(o.offset(x, -1, 64 + z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            for (int i = 0; i < 20; i++) {
+                int look = i < 16 ? 34 + i : new int[]{34, 37, 41, 36}[i - 16];
+                Person e = new Person(Gruppa.PERSON.get(), lv);
+                e.moveTo(o.getX() + 0.5 + (i < 16 ? -5.6 + i % 8 * 1.6 : -2.7 + (i - 16) * 1.8), o.getY(), o.getZ() + (i < 8 ? 64 : i < 16 ? 66.2 : 68.4), 180, 0);
+                e.arrive(look < 44 ? Person.ROCK : Person.FAN, 180);
+                var t = new net.minecraft.nbt.CompoundTag();
+                e.saveWithoutId(t);
+                t.putInt("look", look);
+                e.load(t);
+                lv.addFreshEntity(e);
+                if (i >= 16) e.setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new ItemStack(new Item[]{Gruppa.INSTRUMENTS.get(0).get(), Gruppa.INSTRUMENTS.get(6).get(), Gruppa.MICROPHONE.get(), Gruppa.SYNTHS.get(0).get()}[i - 16]));
+                String want = look < 44 ? "punk" + (look - 34) : "mosh" + (look - 44);
+                check("лицо " + look + ": " + e.lookName(), e.lookName().equals(want) && !e.formal() && e.lady() == (look % 2 == 0));
+            }
+            Person q = new Person(Gruppa.PERSON.get(), lv);
+            for (int who = 0; who < 2; who++) {
+                q.arrive(who, 0);
+                java.util.Set<String> seen = new java.util.TreeSet<>();
+                for (int i = 0; i < 40; i++) { seen.add(q.lookName()); p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY); q.interact(p, InteractionHand.MAIN_HAND); }
+                check("клик перебирает всех своих: " + seen.size(), seen.size() == 18 && seen.stream().noneMatch(n -> n.startsWith("orch") || n.startsWith("star")));
+            }
+        });
+        step("no hud", () -> mc.options.hideGui = true);
+        view("f_left", -2.6, 60.4, 0, 6, 2, 0.5);
+        view("f_right", 3.8, 60.4, 0, 6, 1, 0.5);
+        view("f_back_row", -2.6, 62.0, 0, 22, 1, 1.6);
+        view("f_back_row2", 3.8, 62.0, 0, 22, 1, 1.6);
+        view("f_band", 0.5, 66.0, 0, 8, 1, 0.5);
+        view("f_backs", 0.5, 71.8, 180, 14, 1, 1.2);
+        server("faces off", (lv, p) -> lv.getEntitiesOfClass(Person.class, new AABB(o.offset(0, 0, 65)).inflate(11)).forEach(net.minecraft.world.entity.Entity::discard));
     }
 
     /** Малая и большая установки рядом, с четырёх сторон: барабаны не должны заходить друг в друга. */

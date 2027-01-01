@@ -4,7 +4,7 @@ import os, re, sys
 import numpy as np
 from PIL import Image
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "/home/claude/npcsrc/npc"
+SRC = sys.argv[1] if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else "/home/claude/npcsrc/npc"
 LAY = SRC + "/src/main/resources/assets/zhiteli/skins/"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/assets/gruppa/textures/entity/people/")
 parts = open(SRC + "/src/main/java/com/zhiteli/look/Parts.java").read()
@@ -129,8 +129,8 @@ P = [
     ("star3", "calm", "thick", "side", "suit", "trousers", "loafers", "", ["mustache", "scarf"], [0xFCE2CC, 0x509C9C, 0xBAB6BC, 0x7A2A34, W, 0x34303A, W, 0x2A262E, W, R, W, W, W]),
     ("fan11", "sleepy", "flat", "spiky", "hoodie", "shorts", "high", "phones", [], [0xE6B892, 0x6896C4, 0x8294C4, K, W, 0x70685C, W, R, W, R, W, R, W]),
 ]
-for p in P:
-    person(*p)
+
+
 def sing(name):
     """Открытый рот поверх готового лица: поёт и кричит. Глаза прикрыты — так поют всерьёз."""
     base = Image.open(OUT + name + ".png").convert("RGBA")
@@ -144,19 +144,22 @@ def sing(name):
         im.save(OUT + name + tag + ".png", optimize=True)
 
 
-for p in P:
-    if p[0].startswith(("rock", "star", "orch")):
-        sing(p[0])
-sheet = Image.new("RGBA", (10 * 100, 4 * 200), (150, 176, 214, 255))
-for i, p in enumerate(P):                                     # проверка глазами: вид спереди
-    s = Image.open(OUT + p[0] + "_joy.png" if i % 2 else OUT + p[0] + ".png")
-    f = Image.new("RGBA", (32, 64))
-    for (u, v, w, h), (x, y) in {(8, 8, 8, 8): (4, 0), (20, 20, 8, 12): (4, 8), (44, 20, 4, 12): (0, 8), (36, 52, 4, 12): (12, 8), (4, 20, 4, 12): (4, 20), (20, 52, 4, 12): (8, 20),
-                                 }.items():
-        f.alpha_composite(s.crop((u * 2, v * 2, (u + w) * 2, (v + h) * 2)), (x * 2, y * 2))
-    for (u, v, w, h), (x, y) in {(40, 8, 8, 8): (4, 0), (20, 36, 8, 12): (4, 8), (44, 36, 4, 12): (0, 8), (52, 52, 4, 12): (12, 8), (4, 36, 4, 12): (4, 20), (4, 52, 4, 12): (8, 20)}.items():
-        f.alpha_composite(s.crop((u * 2, v * 2, (u + w) * 2, (v + h) * 2)), (x * 2, y * 2))
-    f = f.resize((96, 192), Image.NEAREST)
-    sheet.alpha_composite(f, (i % 10 * 100, i // 10 * 200))
-sheet.save("/home/claude/preview/people.png")
-print(len(P), "человек")
+if __name__ == "__main__":
+    for p in P:
+        person(*p)
+    for p in P:
+        if p[0].startswith(("rock", "star", "orch")):
+            sing(p[0])
+    sheet = Image.new("RGBA", (10 * 100, 4 * 200), (150, 176, 214, 255))
+    for i, p in enumerate(P):                                     # проверка глазами: вид спереди
+        s = Image.open(OUT + p[0] + "_joy.png" if i % 2 else OUT + p[0] + ".png")
+        f = Image.new("RGBA", (32, 64))
+        for (u, v, w, h), (x, y) in {(8, 8, 8, 8): (4, 0), (20, 20, 8, 12): (4, 8), (44, 20, 4, 12): (0, 8), (36, 52, 4, 12): (12, 8), (4, 20, 4, 12): (4, 20), (20, 52, 4, 12): (8, 20),
+                                     }.items():
+            f.alpha_composite(s.crop((u * 2, v * 2, (u + w) * 2, (v + h) * 2)), (x * 2, y * 2))
+        for (u, v, w, h), (x, y) in {(40, 8, 8, 8): (4, 0), (20, 36, 8, 12): (4, 8), (44, 36, 4, 12): (0, 8), (52, 52, 4, 12): (12, 8), (4, 36, 4, 12): (4, 20), (4, 52, 4, 12): (8, 20)}.items():
+            f.alpha_composite(s.crop((u * 2, v * 2, (u + w) * 2, (v + h) * 2)), (x * 2, y * 2))
+        f = f.resize((96, 192), Image.NEAREST)
+        sheet.alpha_composite(f, (i % 10 * 100, i // 10 * 200))
+    sheet.save("/home/claude/preview/people.png")
+    print(len(P), "человек")

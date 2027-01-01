@@ -232,11 +232,14 @@ def front_head(mat):
 
 
 def skin(hit=True):
+    """Кожа барабана: к краю темнее, свет слева сверху, в середине натёртое пятно со следами палочек."""
     def f(X, Y):
         r = np.hypot(X, Y)
         R = -X.min()
-        c = tone("head", 4.9 + .5 * noise(22, 4, X.shape[1], X.shape[0]) - .7 * (r > R * .78) - (.5 * (r < R * .38) if hit else 0))
-        return c
+        t = 5.0 + .45 * noise(22, 4, X.shape[1], X.shape[0]) - .5 * (r > R * .72) - .35 * (X + Y) / R
+        if hit:
+            t = t - .55 * (r < R * .42) - .5 * (r < R * .24) * (noise(23, 2, X.shape[1], X.shape[0]) > .05)
+        return tone("head", t)
     return f
 
 
@@ -248,41 +251,68 @@ def shell(mat):
     return f
 
 
-def drum(m, r, h, mat, n=14, lugs=6, bottom=None, top=None, hoop="steel"):
-    """Барабан одним телом: обручи расширяются прямо из корпуса, крышек внутри нет. Издали обручи и болты нарисованы."""
+def side_paint(mat, hoop, n, lugs, rims=True):
+    """Грань барабана: обручи, болты со стяжками, их тени и лак — всё рисунком. Строка 0 — верх."""
+    def f(i, w, h):
+        Y, X = np.mgrid[0:h, 0:w]
+        R = (3 if h >= 11 else 2) if rims else 0
+        t = 3.3 + .8 * noise(31, 4, w, h, i * 9) + .5 * noise(32, 2, w, h, i * 5)
+        t = t + 1.0 * (X == 0) - .9 * (X == w - 1) + .8 * (.5 - (Y + .5) / h)       # ребро блестит слева, уходит в тень справа
+        if i % 4 == 1 and w > 3:                                                     # полоса лака
+            t = t + 1.3 * (X == 1) + .5 * (X == 2)
+        if R:
+            t = t - 1.5 * (Y == R) - .7 * (Y == R + 1) + .5 * (Y == h - R - 1)        # тень под верхним обручем, отсвет от нижнего
+        c = tone(mat, t)
+        if lugs >= 7 or (i % 2 == 0 and lugs):
+            x, a, b = (w - 1) // 2, max(R + 1, h // 2 - 3), min(h - R - 1, h // 2 + 3)
+            c[R:h - R, x] = tone("steel", np.full(h - 2 * R, 3.0))                    # стяжка от обруча до обруча
+            if x + 2 < w:
+                c[a + 1:b + 1, x + 2] = tone(mat, np.full(len(range(a + 1, min(b + 1, h))), 1.0))
+            c[a:b, x] = tone("steel", 5.7 - .25 * np.arange(b - a))
+            if x + 1 < w:
+                c[a:b, x + 1] = tone("steel", 3.4 - .25 * np.arange(b - a))
+            c[b - 1, x:x + 2] = tone("steel", np.full(len(c[b - 1, x:x + 2]), 1.6))
+        if R:
+            for k, v in enumerate((5.3, 3.7, 2.2)[:R]): c[k] = tone(hoop, v + .8 * (X[0] == 0) - .6 * (X[0] == w - 1) + .5 * noise(33, 2, w, 1, i * 7)[0])
+            for k, v in enumerate((2.0, 3.6, 4.6)[:R]): c[h - 1 - k] = tone(hoop, v + .8 * (X[0] == 0) - .6 * (X[0] == w - 1))
+        return c
+    return f
+
+
+def drum(m, r, h, mat, n=8, lugs=6, bottom=None, top=None, hoop="steel"):
+    """Угловатый барабан одним телом: обручи и болты нарисованы. Только у малого, он тонкий, обручи объёмные."""
     k = r + .32
-    ring = lambda q, base, e: lambda X, Y: np.where((np.hypot(X, Y) > r - .15)[..., None], tone(hoop, base + e * noise(5, 2, X.shape[1], X.shape[0])), q(X, Y))
-    c = {"up": ring(top or skin(), 4.6, .4), "down": ring(bottom or skin(False), 3.4, 0)}
     if far():
-        sh = shell(mat)
+        n = 12
+    g = int(n * .62 + .5) if far() else n                                              # сколько граней выйдет на самом деле
 
-        def side(i, w, hh):
-            p = sh(i, w, hh)
-            p[:2] = RAMP[hoop][4]
-            p[-2:] = RAMP[hoop][3]
-            if i % 2 and hh > 5:
-                p[hh // 3:hh - hh // 3, w // 2] = RAMP["steel"][5]
-            return p
-        m.lathe([(k, 0, side), (k, h, side)], n, c, "drum")
-        return
-    m.lathe([(k, 0, hoop), (k - .02, .62, hoop), (r, .8, shell(mat)), (r, h - .8, hoop), (k - .02, h - .62, hoop), (k, h, hoop)] if h < 4 else
-            [(k, 0, hoop), (r, .95, shell(mat)), (r, h - .95, hoop), (k, h, hoop)], n, c, "drum")
-    l = min(1.5, h / 2 - 1.0)
-    for i in range(lugs):                                     # болты — трёхгранные клинья
-        t = 2 * math.pi * (i + .5) / lugs
-        with m.at(math.sin(t) * r, h / 2, math.cos(t) * r, ry=math.degrees(t)):
-            m.lathe([(.56, -l, "steel"), (.56, l, "steel")], 3, {"down": flat("steel", 2), "up": flat("steel", 5)}, "lug")
+    def ring(q, base):
+        def f(X, Y):
+            d = np.max([X * math.sin(2 * math.pi * (i + .5) / g) + Y * math.cos(2 * math.pi * (i + .5) / g) for i in range(g)], 0) / math.cos(math.pi / g)
+            c = q(X, Y)
+            e = (d > r - .85) & (d <= r - .25)                                        # тень от обруча на коже
+            c[e] = c[e] * .84
+            z = d > r - .25
+            c[z] = tone(hoop, base + .5 * noise(5, 2, X.shape[1], X.shape[0]) - .05 * X - .05 * Y)[z]
+            return c
+        return f
+    c = {"up": ring(top or skin(), 4.6), "down": ring(bottom or skin(False), 3.4)}
+    if h < 4 and not far():
+        m.lathe([(k, 0, hoop), (k - .02, .62, hoop), (r, .7, side_paint(mat, hoop, n, 8, False)), (r, h - .7, hoop), (k - .02, h - .62, hoop), (k, h, hoop)], n, c, "drum")
+    else:
+        p = side_paint(mat, hoop, n, lugs)
+        m.lathe([(k, 0, p), (k, h, p)], n, c, "drum")
 
 
-def cymbal(m, r, h=.9, n=14, mat="brass"):
+def cymbal(m, r, h=.9, n=8, mat="brass"):
     def top(k):
         def f(i, w, hh):
             Y, X = np.mgrid[0:hh, 0:w]
-            return tone(mat, 3.6 + k + .9 * (Y % 2) * .8 + 1.5 * (i % 7 == 1) + .8 * (i % 7 == 2) - .9 * (i % 7 == 5) + .5 * noise(51, 2, w, hh, i * 3))
+            return tone(mat, 3.5 + k + .75 * (Y % 2) + (1.7 - .5 * X) * (i % 4 == 1) * (X < 4) - .8 * (i % 4 == 3) + .7 * (X == 0) - .5 * (X == w - 1) - .9 * (Y == hh - 1) * (k < .5) + .5 * noise(51, 2, w, hh, i * 3))
         return f
-    c = {"down": flat(mat, 2.6), "up": flat(mat, 5)}
+    c = {"down": lambda X, Y: tone(mat, 2.3 + .7 * (np.floor(np.hypot(X, Y) * PX) % 2) - .9 * (np.hypot(X, Y) < r * .28) + .8 * (X + Y < -r * .7)), "up": flat(mat, 5)}
     if far():
-        m.lathe([(r, -.05, top(.3)), (r * .2, h * .8, top(1))], n, c, "cymbal")
+        m.lathe([(r, -.05, top(.3)), (r * .2, h * .8, top(1))], 13, c, "cymbal")
     else:                                                     # низ плоский: его видно только снизу, и чашка там не нужна
         m.lathe([(r, -.06, top(0)), (r * .25, h * .45, top(.8)), (r * .14, h, top(1))], n, c, "cymbal")
 
@@ -335,7 +365,7 @@ def kit_base(a, color):
     with m.at(y=.35):
         # бочка лежит на боку: ось вдоль z, лицом к залу (-z)
         with m.at(0, 6.9, -6.75, rx=-90):
-            drum(m, 6.0, 8.2, mat, 14, 8, bottom=skin(), top=front_head(mat))
+            drum(m, 6.0, 8.2, mat, 8, 8, bottom=skin(), top=front_head(mat))
         for s in (-1, 1):
             leg(m, (s * 5.4, 4.6, -13.2), (s * 8.2, .2, -14.2), .3)
         # альты на бочке
@@ -343,22 +373,22 @@ def kit_base(a, color):
         for s, r in ((-1, 3.2), (1, 3.4)):
             m.tube((0, 16.4, -9.6), (s * 1.6, 16.0, -9.4), .3, "steel", 3)
             with m.at(s * 4.2, 13.6, -9.4, rx=16, rz=-s * 5):
-                drum(m, r, 4.4, mat, 12, 5)
+                drum(m, r, 4.4, mat, 8, 5)
         # малый
         stand(m, -4.6, -2.6, 7.6, 3.2, 4.2)
         with m.at(-4.6, 7.4, -2.6, rx=4):
-            drum(m, 3.7, 3.4, "steel" if color != "honey" else "brass", 12, 6)
+            drum(m, 3.7, 3.4, "steel" if color != "honey" else "brass", 8, 8)
         # напольный том
         for i in range(3):
             t = 2 * math.pi * i / 3 + .6
             x, z = 8.0 + math.sin(t) * 4.5, -2.0 + math.cos(t) * 4.5
             leg(m, (x, 8.5, z), (x, .2, z), .3)
         with m.at(8.0, 3.6, -2.0):
-            drum(m, 4.2, 6.6, mat, 12, 6)
+            drum(m, 4.2, 6.6, mat, 8, 6)
         # стойки тарелок
         stand(m, -9.5, -3.9, 14.6, 3.0, 4.4)
         with m.at(-9.5, 13.0, -3.9, rx=180):
-            cymbal(m, 3.7, .8, 12)
+            cymbal(m, 3.7, .8)
         m.box((-10.1, .2, -1.3), (-8.9, .6, 1.9), "steel", "hatpedal")
         stand(m, -7.6, -12.4, 18.0, 3.4, 5.4)
         m.tube((-7.6, 17.8, -12.4), (-7.0, 23.2, -10.8), .28, "steel", 3)
@@ -375,7 +405,7 @@ def kit_base(a, color):
             t = 2 * math.pi * i / 3
             leg(m, (0, 4.4, 7.0), (math.sin(t) * 3.4, .2, 7.0 + math.cos(t) * 3.4), .28)
         with m.at(0, 7.4, 7.0):
-            m.lathe([(3.1, 0, "graphite"), (3.4, 1.3, "graphite"), (2.9, 1.8, "graphite")], 12, {"down": flat("graphite", 2), "up": flat("graphite", 4)}, "seat")
+            m.lathe([(3.1, 0, "graphite"), (3.4, 1.3, "graphite"), (2.9, 1.8, "graphite")], 9, {"down": flat("graphite", 2), "up": flat("graphite", 4)}, "seat")
     return m
 
 
@@ -391,7 +421,7 @@ def big_base(a, color):
     with m.at(y=.35):
         for s in (-1, 1):
             with m.at(s * 6.8, 6.6, -7.0, rx=-90):
-                drum(m, 5.7, 9.0, mat, 14, 8, bottom=skin(), top=front_head(mat), hoop=hoop)
+                drum(m, 5.7, 9.0, mat, 8, 8, bottom=skin(), top=front_head(mat), hoop=hoop)
             leg(m, (s * 12.2, 4.4, -14.2), (s * 14.6, .2, -15.2), .3)
             m.tube((s * 3.4, 12.0, -10.8), (s * 3.4, 18.0, -10.8), .45, "steel", 3)
             # педали
@@ -405,20 +435,20 @@ def big_base(a, color):
             if side:
                 m.tube((side * 3.4, 16.4, -10.8), (side * 4.4, 16.0, -10.2), .3, "steel", 3)
             with m.at(x, 13.6 if side else 13.3, -9.6, rx=16, rz=rz):
-                drum(m, r, hh, mat, 12, 5, hoop=hoop)
+                drum(m, r, hh, mat, 8, 5, hoop=hoop)
         stand(m, -4.6, -2.6, 7.6, 3.0, 4.2)
         with m.at(-4.6, 7.4, -2.6, rx=4):
-            drum(m, 3.7, 3.4, "steel" if color != "sky" else "brass", 12, 6)
+            drum(m, 3.7, 3.4, "steel" if color != "sky" else "brass", 8, 8)
         for i in range(3):
             t = 2 * math.pi * i / 3 + .6
             x, z = 9.6 + math.sin(t) * 4.7, -1.2 + math.cos(t) * 4.7
             leg(m, (x, 8.5, z), (x, .2, z), .3)
         with m.at(9.6, 3.4, -1.2):
-            drum(m, 4.4, 6.8, mat, 12, 6, hoop=hoop)
+            drum(m, 4.4, 6.8, mat, 8, 6, hoop=hoop)
         hx, hy, hz = BIG["hat"]
         stand(m, hx, hz, 14.6, 3.0, 4.4)
         with m.at(hx, 13.0, hz, rx=180):
-            cymbal(m, 3.7, .8, 12)
+            cymbal(m, 3.7, .8)
         m.box((hx - .6, .2, hz + 2.6), (hx + .6, .6, hz + 5.8), "steel", "hatpedal")
         for n, sx, sz, top in (("crash", -10.6, -15.6, 18.6), ("crash2", 1.5, -17.2, 18.8), ("ride", 14.6, -10.4, 15.6), ("china", 16.6, -13.4, 18.4), ("splash", -1.5, -17.2, 19.4)):
             x, y, z = BIG[n]
@@ -429,7 +459,7 @@ def big_base(a, color):
             t = 2 * math.pi * i / 3
             leg(m, (0, 4.4, 7.0), (math.sin(t) * 3.4, .2, 7.0 + math.cos(t) * 3.4), .28)
         with m.at(0, 7.4, 7.0):
-            m.lathe([(3.1, 0, "graphite"), (3.4, 1.3, "graphite"), (2.9, 1.8, "graphite")], 12, {"down": flat("graphite", 2), "up": flat("graphite", 4)}, "seat")
+            m.lathe([(3.1, 0, "graphite"), (3.4, 1.3, "graphite"), (2.9, 1.8, "graphite")], 9, {"down": flat("graphite", 2), "up": flat("graphite", 4)}, "seat")
     return m
 
 
@@ -437,7 +467,7 @@ def kit_part(a, what):
     """Подвижные части: начало координат — точка, вокруг которой качаются."""
     m = Mesh(a)
     if what == "hat":
-        cymbal(m, 3.7, .8, 12)
+        cymbal(m, 3.7, .8)
         if not far():
             m.box((-.3, .7, -.3), (.3, 1.4, .3), "graphite", "felt")
     elif what == "china":                                     # края загнуты вверх, висит чашкой вниз
@@ -446,10 +476,10 @@ def kit_part(a, what):
         if far():
             m.lathe([(.9, -.9, t(-.5)), (5.0, .7, t(.2)), (.9, -.6, t(0))], 13, c, "china")
         else:
-            m.lathe([(.9, -1.0, t(-.5)), (3.7, -.1, t(-.4)), (5.0, .7, t(.4)), (3.7, .06, t(.2)), (.9, -.6, t(0))], 14, c, "china")
+            m.lathe([(.9, -1.0, t(-.5)), (3.7, -.1, t(-.4)), (5.0, .7, t(.4)), (3.7, .06, t(.2)), (.9, -.6, t(0))], 10, c, "china")
             m.box((-.3, -.8, -.3), (.3, .8, .3), "graphite", "felt")
     elif what in ("crash", "ride", "splash"):
-        cymbal(m, {"crash": 5.0, "ride": 5.6, "splash": 2.9}[what], {"crash": 1.1, "ride": 1.1, "splash": .8}[what], 14 if what != "splash" else 10)
+        cymbal(m, {"crash": 5.0, "ride": 5.6, "splash": 2.9}[what], {"crash": 1.1, "ride": 1.1, "splash": .8}[what])
         if not far():
             m.box((-.28, .7, -.28), (.28, 1.9, .28), "graphite", "felt")
     else:                                                     # колотушка бочки

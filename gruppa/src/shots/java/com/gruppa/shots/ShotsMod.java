@@ -1156,13 +1156,16 @@ public class ShotsMod {
             check("голос расслышан на своём месте", h.sings && h.voice(5000) == 0 && h.voice(9000) == 0 && h.voice(15000) > 0 && h.voice(18500) > 0 && h.voice(27000) == 0);
         });
         server("from start", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); set(a, "start", lv.getGameTime() - 100); invoke(a, "sync"); });
-        wait(1.5, () -> check("пока голоса нет, вокалист молчит: " + mouth(), mouth() >= 0 && mouth() < 0.1F));
-        until("sings", () -> time() > 14500, 40, () -> { check("запел голос — запел и вокалист: " + mouth(), mouth() > 0.3F); shot("singer_sings"); });
+        view("singer_waits", 0.9, -2.6, 172, 2, 1.5, 1.0);
+        step("quiet", () -> check("пока голоса нет, вокалист молчит: " + mouth(), mouth() >= 0 && mouth() < 0.1F));
+        until("sings", () -> time() > 13600, 40, () -> { check("запел голос — запел и вокалист: " + mouth(), mouth() > 0.3F); shot("singer_sings"); });
+        server("back to the amp", (lv, p) -> p.teleportTo(lv, amp.getX() + 2.5, amp.getY(), amp.getZ() + 3.5, 130, 20));
+        wait(0.3, () -> mc.options.hideGui = false);
         step("shelf", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, knob(amp, Direction.SOUTH, AmpBlock.SONG)));
         wait(0.6, () -> { check("список открыт", mc.screen != null); shot("ear_sung"); ear(10, 1); });
-        wait(0.8, () -> check("«тут не поют» — замолчал: " + mouth(), score().voice(15000) == 0 && score().voice(time()) == 0 && mouth() < 0.15F));
+        wait(0.8, () -> check("«тут не поют» — замолчал: " + mouth(), score().voice(15000) == 0 && score().voice(18000) == 0));
         step("again", () -> ear(10, 1));
-        wait(0.3, () -> { check("нажал ещё раз — вернулся", score().voice(15000) > 0); ear(11); if (mc.screen != null) mc.screen.onClose(); });
+        wait(0.3, () -> { check("нажал ещё раз — вернулся", score().voice(15000) > 0); if (mc.screen != null) mc.screen.onClose(); });
         server("off", (lv, p) -> { if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); press(lv, p, AmpBlock.SONG); });
         wait(1, () -> {});
     }

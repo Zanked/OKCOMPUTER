@@ -94,6 +94,12 @@ public class SpeakerBlock extends BaseEntityBlock {
         if (lit != now.getValue(LIT)) l.setBlock(p, now.setValue(LIT, lit), 2);
     }
 
+    /** С колонкой в руке — поставить её сверху или рядом, а не открывать список. */
+    @Override
+    protected net.minecraft.world.ItemInteractionResult useItemOn(net.minecraft.world.item.ItemStack i, BlockState s, Level l, BlockPos p, Player who, net.minecraft.world.InteractionHand h, BlockHitResult hit) {
+        return i.getItem() instanceof net.minecraft.world.item.BlockItem b && b.getBlock() instanceof SpeakerBlock ? net.minecraft.world.ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION : super.useItemOn(i, s, l, p, who, h, hit);
+    }
+
     /** ПКМ — полка с музыкой, присев — пуск и стоп. */
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult hit) {

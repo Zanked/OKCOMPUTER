@@ -609,10 +609,9 @@ public class ShotsMod {
             check("другая колонка остановила ту же песню", !speaker(lv, 0, 0, -5).playing());
         });
         // рядом усилитель: колонки слушаются его
-        BlockPos amp2 = club(8, 0, 2);
         server("amp", (lv, p) -> {
-            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), amp2, 180);
-            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp2);
+            place(lv, p, Gruppa.AMP_CREAM_ITEM.get(), club(8, 0, 2), 180);
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(club(8, 0, 2));
             songTo(a, com.gruppa.music.Songs.ALL.stream().map(s -> s.id).toList().indexOf("funk"));
             p.setShiftKeyDown(true);
             p.gameMode.useItemOn(p, lv, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(club(4, 1, -4)), Direction.SOUTH, club(4, 1, -4), false));
@@ -622,19 +621,19 @@ public class ShotsMod {
             drums = 0;
         });
         wait(5, () -> check("усилитель звучит через колонки: ударов " + drums, drums > 15 && mc.level.getBlockState(club(-3, 3, -7)).getValue(com.gruppa.block.SpeakerBlock.LIT)));
-        server("louder", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp2); float v = a.volume(); speaker(lv, 0, 0, -5).loud(-1, p); check("громкость с колонки: " + v + " -> " + a.volume(), a.volume() < v); lv.destroyBlock(amp2, false); });
+        server("louder", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(club(8, 0, 2)); float v = a.volume(); speaker(lv, 0, 0, -5).loud(-1, p); check("громкость с колонки: " + v + " -> " + a.volume(), a.volume() < v); lv.destroyBlock(club(8, 0, 2), false); });
         // пульт без оркестра: классику играют сами колонки
         server("pult", (lv, p) -> {
-            place(lv, p, Gruppa.PULT_ITEM.get(), amp2, 180);
+            place(lv, p, Gruppa.PULT_ITEM.get(), club(8, 0, 2), 180);
             orch = 0;
             pianos = 0;
-            com.gruppa.block.DeskBlockEntity d = (com.gruppa.block.DeskBlockEntity) lv.getBlockEntity(amp2);
+            com.gruppa.block.DeskBlockEntity d = (com.gruppa.block.DeskBlockEntity) lv.getBlockEntity(club(8, 0, 2));
             d.choose(1, null, 0, p);
             check("пульт играет без оркестра", d.playing());
         });
         wait(9, () -> check("классика из колонок: оркестр " + orch + ", рояль " + pianos, orch + pianos > 20));
         server("clean", (lv, p) -> {
-            lv.destroyBlock(amp2, false);
+            lv.destroyBlock(club(8, 0, 2), false);
             clubbers(lv).forEach(net.minecraft.world.entity.Entity::discard);
             p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() + 2.5, 180, 0);
         });

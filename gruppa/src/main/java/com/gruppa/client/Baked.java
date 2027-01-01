@@ -44,8 +44,9 @@ final class Baked {
         final int n;
 
         Shape(BakedModel m) {
-            List<BakedQuad> l = new ArrayList<>(m.getQuads(null, null, RANDOM, ModelData.EMPTY, null));
+            List<BakedQuad> l = new ArrayList<>();                         // в том же порядке, что и сама игра
             for (Direction f : Direction.values()) l.addAll(m.getQuads(null, f, RANDOM, ModelData.EMPTY, null));
+            l.addAll(m.getQuads(null, null, RANDOM, ModelData.EMPTY, null));
             n = l.size();
             d = new float[n * SIZE];
             glow = new int[n * 4];

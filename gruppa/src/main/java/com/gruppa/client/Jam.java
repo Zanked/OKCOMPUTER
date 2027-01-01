@@ -272,6 +272,7 @@ public final class Jam {
         if (!on) return;
         Tape.stop();
         silence();
+        pace(false);
         on = false;
         boolean was = stand;
         stand = false;
@@ -286,6 +287,7 @@ public final class Jam {
         if (on && !stand && wait <= 0) {
             Tape.stop();
             silence();
+            pace(false);
             on = false;
         }
     }
@@ -394,6 +396,8 @@ public final class Jam {
     }
 
     static void clear() {
+        if (ownTempo > 0) Groove.tempo = ownTempo;
+        ownTempo = 0;
         on = drums = stand = lmb = rmb = false;
         digit = 0;
         Groove.stop();
@@ -554,8 +558,7 @@ public final class Jam {
     private static void mood(int dir) {
         int n = Licks.moods(inst).length;
         MOOD[side()] = Math.floorMod(mood() + dir, n);
-        DeskBlockEntity a = Band.desk(Minecraft.getInstance().player.position());
-        if (Show.step(a) <= 0 && !Loop.on) Groove.tempo = set().tempo();    // без песни — в своём темпе
+        pace(true);
         warm(Minecraft.getInstance().player);
         Minecraft.getInstance().player.playSound(com.gruppa.Gruppa.KNOB.get(), 0.5F, 0.9F + mood() * 0.05F);
         lineEnd = 0;                                                       // подсказка уступает место ряду настроений
@@ -563,6 +566,18 @@ public final class Jam {
         boolean was = self;
         lickOn(was ? first() : lick, lickKey);
         self = was;
+    }
+
+    /** Темп игрока до готовых соло, 0 — не меняли. */
+    private static int ownTempo;
+
+    /** Без песни соло идёт в своём темпе, а когда они кончились, возвращается прежний. */
+    private static void pace(boolean in) {
+        if (ownTempo > 0) Groove.tempo = ownTempo;
+        ownTempo = 0;
+        if (!in || mood() == 0 && inst != Hit.BASS || Loop.on || Show.step(Band.desk(Minecraft.getInstance().player.position())) > 0) return;
+        ownTempo = Groove.tempo;
+        Groove.tempo = set().tempo();
     }
 
     private static int first() {
@@ -613,6 +628,7 @@ public final class Jam {
     private static double[] lickGrid(long now, int unit) {
         DeskBlockEntity a = Band.desk(Minecraft.getInstance().player.position());
         double base = Groove.step(a), want = 15000.0 / set().tempo(), q = base;
+        if (Show.step(a) <= 0 && !Loop.on) return new double[]{0, q};       // песни нет — темп задаёт сам игрок
         while (q > want * 1.42) q /= 2;
         while (q < want / 1.42) q *= 2;
         double at = Show.place(a);
@@ -973,6 +989,7 @@ public final class Jam {
             if (down) {
                 silence();
                 mode = (mode + 1) % 4;
+                pace(mode == LICKS);
                 Minecraft mc = Minecraft.getInstance();
                 Band.stance(mc.player.getId(), inst, mode == ALL);
                 if (!stand) PacketDistributor.sendToServer(new Net.Stance(true, mode == ALL));

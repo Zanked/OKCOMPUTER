@@ -1114,10 +1114,13 @@ public class ShotsMod {
         wait(0.6, () -> check("сменил предмет — стойка снята", Band.instrument(mc.player) < 0));
     }
 
+    private int tempo;
+
     private void scroll(int d) { invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, (double) d); }
 
     /** Готовые соло по настроениям и все звуки баса; потом с песней, а в конце память освобождается и звук возвращается. */
     private void moods() {
+        step("tempo", () -> tempo = still("com.gruppa.client.Groove", "tempo"));
         for (int inst = Hit.GUITAR; inst <= Hit.BASS; inst++) {
             int i = inst;
             hold(Gruppa.INSTRUMENTS.get(i == Hit.GUITAR ? 0 : 5).get());
@@ -1151,7 +1154,7 @@ public class ShotsMod {
             wait(4, () -> { check("соло под песню: " + (guitar + bass - before), guitar + bass - before >= 6); shot("mood_song_" + i); press(0, 0); });
             server("band off", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); if (a.playing()) press(lv, p, AmpBlock.LAMP); });
             wait(0.5, () -> { scroll(1); tap(GLFW.GLFW_KEY_ESCAPE); });
-            wait(0.5, () -> check("убрал", Band.instrument(mc.player) < 0 && mc.screen == null));
+            wait(0.5, () -> check("убрал, темп вернулся: " + still("com.gruppa.client.Groove", "tempo"), Band.instrument(mc.player) < 0 && mc.screen == null && this.<Integer>still("com.gruppa.client.Groove", "tempo") == tempo));
         }
         wait(6, () -> {
             try {

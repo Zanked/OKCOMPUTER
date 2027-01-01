@@ -1474,8 +1474,8 @@ public class ShotsMod {
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
                 if (Orchestra.here) {
+                    crew();
                     motion();
-                    own();
                 } else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
@@ -1496,6 +1496,7 @@ public class ShotsMod {
         same();
         sets();
         faces();
+        crew();
         rig22();
         shelf();
         speakers();
@@ -2002,6 +2003,33 @@ public class ShotsMod {
         view("f_band", 0.5, 66.0, 0, 8, 1, 0.5);
         view("f_backs", 0.5, 71.8, 180, 14, 1, 1.2);
         server("faces off", (lv, p) -> lv.getEntitiesOfClass(Person.class, new AABB(o.offset(0, 0, 65)).inflate(11)).forEach(net.minecraft.world.entity.Entity::discard));
+    }
+
+    /** Остальные лица: рокеры, зрители, оркестр и певцы — спереди, сзади и за делом. */
+    private void crew() {
+        server("crew", (lv, p) -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            for (int x = -11; x <= 11; x++) for (int z = -4; z <= 9; z++) lv.setBlock(o.offset(x, -1, 64 + z), Blocks.SPRUCE_PLANKS.defaultBlockState(), 2);
+            for (int i = 0; i < 34; i++) {
+                Person e = new Person(Gruppa.PERSON.get(), lv);
+                e.moveTo(o.getX() + 0.5 + (i % 9 - 4) * 1.5, o.getY(), o.getZ() + 64 + i / 9 * 2.0, 180, 0);
+                e.arrive(i < 8 ? Person.ROCK : i < 20 ? Person.FAN : Person.ORCHESTRA, 180);
+                var t = new net.minecraft.nbt.CompoundTag();
+                e.saveWithoutId(t);
+                t.putInt("look", i);
+                e.load(t);
+                lv.addFreshEntity(e);
+                check("лицо " + i + ": " + e.lookName() + ", дама " + e.lady(), e.lookName().startsWith(i < 8 ? "rock" : i < 20 ? "fan" : i < 30 ? "orch" : "star"));
+            }
+        });
+        step("no hud", () -> mc.options.hideGui = true);
+        for (int r = 0; r < 4; r++) {
+            view("w_left" + r, -2.6, 60.6 + r * 2, 0, 8, r == 0 ? 2 : 1, r == 0 ? 0.5 : 0.9);
+            view("w_right" + r, 3.6, 60.6 + r * 2, 0, 8, 1, r == 0 ? 0.5 : 0.9);
+        }
+        view("w_backs", 0.5, 75.5, 180, 20, 1, 2.4);
+        server("crew off", (lv, p) -> lv.getEntitiesOfClass(Person.class, new AABB(o.offset(0, 0, 67)).inflate(13)).forEach(net.minecraft.world.entity.Entity::discard));
     }
 
     /** Малая и большая установки рядом, с четырёх сторон: барабаны не должны заходить друг в друга. */

@@ -44,7 +44,7 @@ public class Person extends PathfinderMob {
     /** Номера лиц. Оркестр — десять музыкантов и четыре оперных певца, чётные — дамы. Новые добавляются в конец: номера лежат в мирах. */
     private static final int ORCH = 20, STARS = 30, PUNKS = 34, MOSHERS = 44, LOOKS = 50;
     private static final int[][] FACES = {span(0, 8, PUNKS, MOSHERS), span(8, ORCH, MOSHERS, LOOKS), span(ORCH, PUNKS, 0, 0)};
-    private static final java.util.Set<Integer> LADIES = java.util.Set.of(1, 4, 8, 10, 12, 14, 34, 36, 38, 40, 42, 44, 46, 48);
+    private static final java.util.Set<Integer> LADIES = java.util.Set.of(1, 4, 6, 8, 10, 11, 12, 14, 16, 18, 34, 36, 38, 40, 42, 44, 46, 48);
 
     private static int[] span(int a, int b, int c, int d) { return java.util.stream.IntStream.concat(java.util.stream.IntStream.range(a, b), java.util.stream.IntStream.range(c, d)).toArray(); }
 

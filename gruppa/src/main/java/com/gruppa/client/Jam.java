@@ -323,8 +323,8 @@ public final class Jam {
     private static void say(String key, Object... a) {
         lineFull = key.startsWith("hint");
         line = Component.translatable(key, a).getString();
+        if ((key.equals("hint.gruppa.guitar") || key.equals("hint.gruppa.bass")) && Minecraft.getInstance().player != null && Show.real(Band.desk(Minecraft.getInstance().player.position())) != null) line = Component.translatable("hint.gruppa.own").getString() + line.substring(Math.max(0, line.indexOf(" · ")));
         if (lineFull && !key.contains("tape") && inst() <= Hit.KEYS && Tape.near() != null) line = Component.translatable("hint.gruppa.tape").getString() + " · " + line;
-        if (lineFull && (inst() == Hit.GUITAR || inst() == Hit.BASS) && Minecraft.getInstance().player != null && Show.real(Band.desk(Minecraft.getInstance().player.position())) != null) line = Component.translatable("hint.gruppa.own").getString() + line.substring(Math.max(0, line.indexOf(" · ")));
         lineEnd = Util.getMillis() + (lineFull ? key.contains("solo") || key.contains("big") ? 14000 : 9000 : 1600);
     }
 

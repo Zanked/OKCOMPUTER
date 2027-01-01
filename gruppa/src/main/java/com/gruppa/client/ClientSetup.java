@@ -42,6 +42,7 @@ public final class ClientSetup {
         bus.addListener((ModelEvent.RegisterAdditional e) -> Baked.PARTS.forEach(n -> e.register(Baked.id(n))));
 
         bus.addListener(Puffs::register);
+        bus.addListener((net.neoforged.neoforge.client.event.sound.SoundEngineLoadEvent e) -> Band.forget());
 
         InstrumentItem.pickUp = Jam::pickUp;
         com.gruppa.block.GearBlockEntity.CLIENT_TICK = Lights::tick;

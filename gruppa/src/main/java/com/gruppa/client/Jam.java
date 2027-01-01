@@ -9,6 +9,7 @@ import com.gruppa.entity.DrumKit;
 import com.gruppa.entity.Stand;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Hit;
+import com.gruppa.music.BassTone;
 import com.gruppa.music.Key;
 import com.gruppa.music.Licks;
 import com.gruppa.net.Net;
@@ -309,7 +310,9 @@ public final class Jam {
 
     private static void warm(LocalPlayer p) {
         DeskBlockEntity a = Band.desk(p.position());
-        Band.warm(inst(), piano() ? p.getVehicle() instanceof Stand t && t.kind() == Stand.UPRIGHT ? Band.UPRIGHT : keys : a == null ? 0 : a.tone());
+        if (on && mode == LICKS && lickSound() > 0) Band.warm(inst, inst == Hit.BASS ? lickSound() : lickSound() - 1);
+        if (inst() == Hit.BASS) Band.warm(Hit.BASS, bass(a));
+        else Band.warm(inst(), piano() ? p.getVehicle() instanceof Stand t && t.kind() == Stand.UPRIGHT ? Band.UPRIGHT : keys : a == null ? 0 : a.tone());
     }
 
     /** Строчка сверху экрана, которая сама гаснет: внизу её закрывала бы гитара. */
@@ -336,6 +339,7 @@ public final class Jam {
                 e.getGuiGraphics().drawString(mc.font, s, (mc.getWindow().getGuiScaledWidth() - mc.font.width(s)) / 2, mc.getWindow().getGuiScaledHeight() / 2 + 14, 0xFFFFC44A);
             }
         }
+        if (left <= 0 && on && mode == LICKS && !orchestra() && !mc.options.hideGui && mc.screen == null) moods(e.getGuiGraphics(), mc);
         if (left <= 0 && orchestra() && mode != ALL && inst != Hit.PERCUSSION && !mc.options.hideGui && mc.screen == null) notes(e.getGuiGraphics(), mc);
         if (left <= 0 || !on && !drums || mc.options.hideGui || mc.screen != null) return;
         int al = (int) Math.min(255, left * 255 / 500);
@@ -356,6 +360,24 @@ public final class Jam {
         e.getGuiGraphics().fill(cx - w / 2 + 1, y - 1, cx + w / 2 - 1, y, bg);
         e.getGuiGraphics().fill(cx - w / 2 + 1, y + h, cx + w / 2 - 1, y + h + 1, bg);
         for (int i = 0; i < rows.size(); i++) e.getGuiGraphics().drawString(mc.font, rows.get(i), cx - mc.font.width(rows.get(i)) / 2, y + 4 + i * 11, al << 24 | 0xF5E9CE, false);
+    }
+
+    /** Настроения соло в ряд, выбранное подсвечено; на узком экране — только оно. */
+    private static void moods(net.minecraft.client.gui.GuiGraphics g, Minecraft mc) {
+        int n = Licks.moods(inst).length, all = 0, room = mc.getWindow().getGuiScaledWidth() - 12, y = 8 + Tape.height();
+        String[] s = new String[n];
+        for (int i = 0; i < n; i++) all += mc.font.width(s[i] = Component.translatable(Licks.moodName(inst, i)).getString()) + 10;
+        boolean wide = all <= room;
+        if (!wide) all = mc.font.width(s[mood()]) + 10;
+        int x = (mc.getWindow().getGuiScaledWidth() - all) / 2;
+        for (int i = 0; i < n; i++) {
+            boolean is = i == mood();
+            if (!is && !wide) continue;
+            int w = mc.font.width(s[i]) + 8;
+            g.fill(x, y, x + w, y + 13, is ? 0xD0C8862A : 0xA0241A1E);
+            g.drawString(mc.font, s[i], x + 4, y + 3, is ? 0xFFFFF4DC : 0xFFBFAF98, false);
+            x += w + 2;
+        }
     }
 
     /** Ступени гаммы под цифрами: зелёные — из аккорда, который звучит сейчас. */
@@ -481,7 +503,7 @@ public final class Jam {
         if (inst >= Hit.KEYS) orchestraFrame(now);
         if (inst > Hit.KEYS) return;
         if (mode == CHORDS && !(lmb && digit == 0 && score())) {
-            char c = Groove.due(inst, inst == Hit.KEYS ? keys : amp == null ? 0 : amp.tone(), now, amp);
+            char c = Groove.due(inst, inst == Hit.BASS ? bass(amp) - 1 : inst == Hit.KEYS ? keys : amp == null ? 0 : amp.tone(), now, amp);
             if (c != '-') play(c);
         }
         if (lick >= 0) lickFrame(now);
@@ -511,11 +533,48 @@ public final class Jam {
     // ---------------------------------------------------------------- готовые фразы
     /** Какая фраза звучит, -1 — никакая. */
     static int lick = -1;
+    /** Настроение соло: [гитара и клавиши, бас]. К нему — свой звук, если его поменяли клавишами [ ]. */
+    private static final int[] MOOD = new int[2];
+    private static final int[][] SOUND = new int[2][8];
+    /** Звук баса, 0 — сам под песню и усилитель. */
+    static int bassTone;
+
+    private static int side() { return inst == Hit.BASS ? 1 : 0; }
+    static int mood() { return MOOD[side()]; }
+    static Licks.Mood set() { return Licks.moods(inst)[mood()]; }
+    /** Каким звуком играет соло: у гитары номер в Tone + 1, у баса BassTone; 0 — как на усилителе. */
+    private static int lickSound() {
+        int own = SOUND[side()][mood()];
+        return inst == Hit.KEYS ? 0 : own > 0 ? own : set().sound();
+    }
+
+    static int bass(DeskBlockEntity a) { return bassTone > 0 ? bassTone : Band.bass(a); }
+
+    /** Другое настроение; соло, которое играет, сразу продолжается в нём. */
+    private static void mood(int dir) {
+        int n = Licks.moods(inst).length;
+        MOOD[side()] = Math.floorMod(mood() + dir, n);
+        DeskBlockEntity a = Band.desk(Minecraft.getInstance().player.position());
+        if (Show.step(a) <= 0 && !Loop.on) Groove.tempo = set().tempo();    // без песни — в своём темпе
+        warm(Minecraft.getInstance().player);
+        Minecraft.getInstance().player.playSound(com.gruppa.Gruppa.KNOB.get(), 0.5F, 0.9F + mood() * 0.05F);
+        lineEnd = 0;                                                       // подсказка уступает место ряду настроений
+        if (lick < 0) return;
+        boolean was = self;
+        lickOn(was ? first() : lick, lickKey);
+        self = was;
+    }
+
+    private static int first() {
+        selfAt = 0;
+        return mood() == 0 && inst != Hit.BASS ? SELF[0] : 0;
+    }
+
     /** Соло играет само, фраза за фразой. */
     private static boolean self;
     private static final int[] SELF = {0, 2, 5, 1, 3, 0, 6, 2, 4, 7};
     private static int selfAt;
-    private static int lickKey, lickRound;
+    private static int lickKey, lickRound, lickBar;
     private static double lickZero, lickStep;
     private static float lickBend, lickUp;
     private static long lickBendAt, lickBendFor;
@@ -536,39 +595,74 @@ public final class Jam {
         dive = diveTo = pull = 0;
         lick = which;
         lickKey = key;
-        lickRound = 0;
-        double[] g = Show.grid(Band.desk(Minecraft.getInstance().player.position()));
+        lickRound = lickBar = 0;
+        long now = Util.getMillis();
+        // под песню соло встаёт в её такт (фраза гитары — в долю), и нота, которой пора звучать, берётся сразу
+        double[] g = lickGrid(now, key == 0 || inst == Hit.BASS ? Licks.ROUND : 4);
         lickStep = g[1];
-        // первая нота — сразу или на ближайшей шестнадцатой песни
-        lickZero = Util.getMillis() - (g[0] < lickStep * 0.6 ? g[0] : g[0] - lickStep);
+        lickZero = now - g[0];
         lickFill();
+        Licks.Note due = null;
+        while (!LICK.isEmpty() && LICK.peek().at() * lickStep <= g[0]) due = LICK.poll();
+        if (due != null) LICK.addFirst(new Licks.Note(g[0] / lickStep, Math.max(0.5, due.at() + due.len() - g[0] / lickStep), due.hit(), due.bend(), due.fast(), due.dive()));
         PlayState s = Band.of(Minecraft.getInstance().player);
         if (s != null) s.neckTo = labelY(which);
     }
 
+    /** Сколько мс прошло с начала такой доли (в шестнадцатых фразы) и шаг фразы: темп песни, но в характере настроения — вдвое быстрее или медленнее. */
+    private static double[] lickGrid(long now, int unit) {
+        DeskBlockEntity a = Band.desk(Minecraft.getInstance().player.position());
+        double base = Groove.step(a), want = 15000.0 / set().tempo(), q = base;
+        while (q > want * 1.42) q /= 2;
+        while (q < want / 1.42) q *= 2;
+        double at = Show.place(a);
+        if (Double.isNaN(at)) {
+            if (!Loop.on) return new double[]{0, q};
+            at = (now - Loop.zero) / base;
+        }
+        double in = at * base % (q * unit);
+        return new double[]{in < 0 ? in + q * unit : in, q};
+    }
+
     private static void lickFill() {
-        Key k = key();
-        int h = hint();
-        LICK.addAll(Licks.phrase(lick, lickRound, k, h < 0 ? k.root() : k.chordPitch(h), h < 0 ? k.minor() : k.chordQ(h) == 1));
+        Key k = key(), own = set().key(k);
+        int h = hint(), c = set().chord(own, lickBar);                     // без песни соло ведёт по своим аккордам
+        LICK.addAll(Licks.phrase(inst, mood(), lick, lickRound, k, h < 0 ? own.chordPitch(c) : k.chordPitch(h), h < 0 ? own.chordQ(c) == 1 : k.chordQ(h) == 1));
     }
 
     private static void lickFrame(long now) {
         while (true) {
             if (LICK.isEmpty()) {
                 lickRound++;
-                if (self) lick = SELF[++selfAt % SELF.length];
+                lickBar++;
+                boolean rock = mood() == 0 && inst != Hit.BASS;             // рок меняет фразу каждый такт, остальные доигрывают
+                if (self && (rock || lickRound >= set().rounds(lick))) {
+                    selfAt++;
+                    lick = rock ? SELF[selfAt % SELF.length] : selfAt % 8;
+                    if (!rock) lickRound = 0;
+                    PlayState s = Band.of(Minecraft.getInstance().player);
+                    if (s != null) s.neckTo = labelY(lick);
+                }
                 lickZero += Licks.ROUND * lickStep;
+                double[] g = lickGrid(now, 1);
+                if (g[0] > 0) {                                            // песня могла смениться или её перемотали: снова встать в долю
+                    double off = (now - g[0] - lickZero) / g[1];
+                    lickZero += (off - Math.rint(off)) * g[1];
+                }
+                lickStep = g[1];
                 lickFill();
+                if (LICK.isEmpty()) return;
             }
             Licks.Note n = LICK.peek();
             if (now < lickZero + n.at() * lickStep) break;
             LICK.poll();
             if (now - lickZero - n.at() * lickStep > 400) continue;        // игра подвисла — не выстреливать всё разом
             dive = diveTo = lickBend = 0;
-            hit(n.hit());
+            int own = lickSound();
+            hit(own > 0 && Hit.kind(n.hit()) != Hit.CUT ? Hit.with(n.hit(), inst, own, Hit.fx(n.hit())) : n.hit());
             lickUp = n.bend();
             lickBendAt = now;
-            lickBendFor = (long) Math.min(230, n.len() * lickStep * 0.45);
+            lickBendFor = n.fast() ? 70 : (long) Math.min(230, n.len() * lickStep * 0.45);
             if (n.dive()) lickUp = -12;
             if (n.dive()) lickBendFor = -(long) (n.len() * lickStep);
         }
@@ -593,6 +687,7 @@ public final class Jam {
         if (mc.player == null) return;
         int i = inst();
         if (i == Hit.KEYS) h = Hit.keys(h, keys);
+        else if (i == Hit.BASS && bassTone > 0 && Hit.sound(h) == 0 && Hit.kind(h) != Hit.CUT && Hit.kind(h) != Hit.BEND) h = Hit.with(h, i, bassTone, 0);
         PlayState s = Band.of(mc.player);
         if (s != null) s.ownAt = Util.getMillis();
         Band.strike(mc.player, i, h, Band.HELD, true);
@@ -657,8 +752,16 @@ public final class Jam {
             strum(Hit.UP);
             return;
         }
-        int n = Key.bassRoot(key().chordPitch(chord)) + (shift ? 12 : 0) + (c == '5' ? 7 : c == '8' ? 12 : 0);
-        hit(Hit.of(Hit.NOTE, n, 0, 0, 13, Hit.AMP));
+        int n = Key.bassRoot(key().chordPitch(chord)) + (shift ? 12 : 0) + switch (c) {
+            case '3' -> key().chordQ(chord) == 1 ? 3 : 4;
+            case '4' -> 5;
+            case '5' -> 7;
+            case '6' -> 9;
+            case '7' -> 10;
+            case '8', 'p' -> 12;
+            default -> 0;
+        };
+        hit(Hit.of(c == 'p' ? Hit.SQUEAL : Hit.NOTE, n, 0, 0, 13, Hit.AMP));
         PlayState s = Band.of(Minecraft.getInstance().player);
         if (s != null) s.neckTo = labelY(chord);
     }
@@ -870,12 +973,11 @@ public final class Jam {
             if (down) {
                 silence();
                 mode = (mode + 1) % 4;
-                if (mode == LICKS && inst == Hit.BASS) mode = SOLO;
                 Minecraft mc = Minecraft.getInstance();
                 Band.stance(mc.player.getId(), inst, mode == ALL);
                 if (!stand) PacketDistributor.sendToServer(new Net.Stance(true, mode == ALL));
                 mc.player.playSound(com.gruppa.Gruppa.KNOB.get(), 0.6F, 0.9F + mode * 0.12F);
-                say(inst == Hit.KEYS ? mode == LICKS ? "hint.gruppa.keys_licks" : mode == SOLO ? "hint.gruppa.keys_solo" : mode == ALL ? "hint.gruppa.keys_real" : "hint.gruppa.keys" : mode == LICKS ? "hint.gruppa.licks" : mode == SOLO ? "hint.gruppa.solo" : mode == ALL ? "hint.gruppa.real" : inst == Hit.BASS ? "hint.gruppa.bass" : "hint.gruppa.guitar");
+                say(inst == Hit.KEYS ? mode == LICKS ? "hint.gruppa.keys_licks" : mode == SOLO ? "hint.gruppa.keys_solo" : mode == ALL ? "hint.gruppa.keys_real" : "hint.gruppa.keys" : mode == LICKS ? inst == Hit.BASS ? "hint.gruppa.bass_licks" : "hint.gruppa.licks" : mode == SOLO ? "hint.gruppa.solo" : mode == ALL ? "hint.gruppa.real" : inst == Hit.BASS ? "hint.gruppa.bass" : "hint.gruppa.guitar");
             }
             return true;
         }
@@ -890,6 +992,10 @@ public final class Jam {
         if (inst == Hit.VOICE) return false;
         if (k == GLFW.GLFW_KEY_LEFT_BRACKET || k == GLFW.GLFW_KEY_RIGHT_BRACKET) {
             if (down) tone(k == GLFW.GLFW_KEY_LEFT_BRACKET ? -1 : 1);
+            return true;
+        }
+        if (mode == LICKS && k == GLFW.GLFW_KEY_GRAVE_ACCENT) {
+            if (down) mood(1);
             return true;
         }
         if (mode == SOLO && k == GLFW.GLFW_KEY_GRAVE_ACCENT) {
@@ -946,6 +1052,22 @@ public final class Jam {
             return;
         }
         DeskBlockEntity a = Band.desk(mc.player.position());
+        if (mode == LICKS && set().sound() > 0) {                          // у этого настроения звук свой — меняем только его
+            int s = Math.floorMod(lickSound() - 1 + dir, 7) + 1;
+            SOUND[side()][mood()] = s == set().sound() ? 0 : s;
+            warm(mc.player);
+            mc.player.playSound(com.gruppa.Gruppa.KNOB.get(), 0.6F, 1.1F);
+            say("amp.gruppa.tone", Component.translatable(inst == Hit.BASS ? "bass.gruppa." + BassTone.IDS[s] : "tone.gruppa." + com.gruppa.music.Tone.of(s - 1).id));
+            return;
+        }
+        if (inst == Hit.BASS) {
+            bassTone = Math.floorMod(bassTone + dir, BassTone.IDS.length);
+            warm(mc.player);
+            mc.player.playSound(com.gruppa.Gruppa.KNOB.get(), 0.6F, 1.1F);
+            Component now = Component.translatable("bass.gruppa." + BassTone.IDS[bass(a)]);
+            say("amp.gruppa.tone", bassTone == 0 ? Component.translatable("bass.gruppa.auto", now) : now);
+            return;
+        }
         if (a == null) {
             say("msg.gruppa.no_amp");
             return;
@@ -1116,15 +1238,15 @@ public final class Jam {
             } else if (left) sing(false);
             return;
         }
-        if (left && (inst == Hit.GUITAR || inst == Hit.KEYS) && lick < 0 && held.isEmpty() && (mode == LICKS || mode == SOLO)) {
-            lickOn(SELF[selfAt % SELF.length], 0);
+        if (left && inst <= Hit.KEYS && lick < 0 && held.isEmpty() && (mode == LICKS || mode == SOLO)) {
+            lickOn(first(), 0);
             self = true;
             return;
         }
         if (mode == LICKS || e.getButton() == 2 && !grid()) return;
         if (grid()) {
             if (e.getButton() == 2) {
-                if (inst != Hit.KEYS) hit(Hit.of(inst == Hit.GUITAR ? Hit.SQUEAL : Hit.NOTE, last, 0, SOLO_VOICE, 15, Hit.AMP));
+                if (inst != Hit.KEYS) hit(Hit.of(Hit.SQUEAL, last, 0, SOLO_VOICE, 15, Hit.AMP));
                 return;
             }
             if (left && !held.isEmpty()) {
@@ -1163,7 +1285,8 @@ public final class Jam {
             return;
         }
         if (mode == LICKS) {
-            tempo(d, Band.desk(mc.player.position()));
+            if (shift) tempo(d, Band.desk(mc.player.position()));
+            else mood(-d);
             return;
         }
         if (grid() && !held.isEmpty()) {

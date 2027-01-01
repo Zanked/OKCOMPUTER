@@ -11,9 +11,9 @@ final class Groove {
         "D---D-U---U-D-U-D---D-U---U-D-DU", "D---D-D-D---D-DUD---D-D-D-DUD-DU", "D---D-DUD-U-D-DUD---D-DUD-DUDUDU", "D-xxD-xxx-D-D-xxD-xxD-xxx-D-DUDU",
         "D-D-D-D-D-D-D-D-", "D--D--D-D--D--U-D--D--D-DUDUDU-U", "D-xxD-xxD-xxD-xxDxxDxxDxxDxxDxDx"},
         MUTED = {"x---x---x---x---", "x-x-x-x-x-x-x-x-", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-xx", "x-x-x-x-x-x-x-x-", "x--x--x-x--x--x-", "x-xxx-xxx-xxx-xx"},
-        /** R — основной тон, 5 — квинта, 8 — октава, m — глухо. */
-        BASS = {"R-----R-R---5---R-----R-R-5-8---", "R---R---5---8---R---R---5-5-8-5-", "R-R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-", "R-R-R-R-R-R-R-R-R-R-R-R-R-5-8-5-", "R-R-R-R-R-R-R-R-", "R--R--R-R--R--8-R--R--R-R-8-5-8-", "R-RRR-RRR-RRR-RRR-RRR-RRR-RRR-85"},
-        BASS_MUTED = {"m-m-m-m-m-m-m-m-"},
+        /** Бас — по своему характеру (порядок BassTone). R — основной тон, 3-8 — ступени аккорда, p — поддеть октаву, m — глухо. */
+        BASS = {"R--mR-m8--R-m-7-R--mR-m8-m5-7-8-", "R-mp-mR-m-p-R-7pR-mp-mR-m7p-R57p", "R-----R-5---6-5-R--R--5-6-5-3-4-", "R-R-R-R-R-R-R-R-R-R-R-R-5-5-8-7-", "R-------5---8---R-----5-6---5---", "R-RRR-RRR-RRR-RRR-RRR-RRR-RRR-85", "R-----8---5-----R-----8---7---5-"},
+        BASS_MUTED = {"R-mmR-m8-mR-m5m7", "RmpmRmpmRmpmRmpm", "m-R-m-R-m-5-m-R-", "RmRmRmRmRmRm5m5m", "R--m--R-m-5-m---", "R-mmR-mmR-mmR-mm", "R-m-8-m-5-m-7-m-"},
         /** Клавиши по своим звукам. C — бас и аккорд, t — только аккорд, x — коротко; в переборе b — бас, 1-4 — ноты аккорда. */
         KEYS = {"C---t-t-C-t---t-", "C--t--t---t-C---", "C-----t-C---t---", "C-------C-----t-"},
         KEYS_ONE = {"b-1-2-3-4-3-2-1-", "b--1--2-3--2--1-", "x-x-x-x-x-x-x-x-", "b1234321b1234321"};
@@ -47,7 +47,7 @@ final class Groove {
 
     static void stop() { what = -1; }
 
-    /** Какой удар пора сыграть сейчас; '-' — никакого. */
+    /** Какой удар пора сыграть сейчас; '-' — никакого. У баса tone — его характер, начиная с нуля. */
     static char due(int inst, int tone, long now, DeskBlockEntity a) {
         if (what < 0) return '-';
         double at = place(a, now, since);
@@ -57,7 +57,7 @@ final class Groove {
         for (; next <= n; next++) {
             if (now - since < 170) continue;                                // короткий щелчок — это один удар, а не ритм
             String[] t = inst == com.gruppa.music.Hit.KEYS ? what == MUTE ? KEYS_ONE : KEYS : inst == com.gruppa.music.Hit.BASS ? what == MUTE ? BASS_MUTED : BASS : what == MUTE ? MUTED : GUITAR;
-            String p = t[tone % t.length];
+            String p = t[Math.floorMod(tone, t.length)];
             c = p.charAt((int) Math.floorMod(next, p.length()));
         }
         return c;

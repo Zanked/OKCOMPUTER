@@ -149,9 +149,9 @@ final class FirstPerson {
         if (Jam.mode == Jam.CHORDS || Jam.mode == Jam.LICKS) for (int i = 0; i < 8; i++) {
             float x = -9.4F + i * 2.69F;
             boolean lick = Jam.mode == Jam.LICKS, is = i == (lick ? Jam.lick : Jam.chord), next = !lick && i == hint;
-            String n = lick ? Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString() : k.chordName(i);
+            String n = lick ? lick(i) : k.chordName(i);
             board(pose, buf, String.valueOf(i + 1), x, 19.2F + (lick ? i % 2 * 1.4F : 0), z - 3.2F, 0.09F, next ? GREEN : is ? AMBER : 0xFFBFAF98);
-            board(pose, buf, n, x, 18.0F + (lick ? i % 2 * 1.4F : 0), z - 3.2F, lick ? 0.06F : 0.125F, next ? GREEN : is ? AMBER : CREAM);
+            board(pose, buf, n, x, 18.0F + (lick ? i % 2 * 1.4F : 0), z - 3.2F, lick ? fit(n, 0.06F, 5.1F) : 0.125F, next ? GREEN : is ? AMBER : CREAM);
         } else if (Jam.mode == Jam.SOLO) for (int n = 36; n <= 83; n++) if (k.fits(Jam.scale, n)) dotAt(pose, buf, s, n, z, 0.24F, k.tonic(n) ? AMBER : 0xFFE0D2BA);
         pose.popPose();
         for (int h = 0; h < 2; h++) {
@@ -201,9 +201,9 @@ final class FirstPerson {
             for (int i = 0; i < 8; i++) {
                 float x = -9.4F + i * 2.69F;
                 if (Jam.mode == Jam.LICKS) {
-                    String n = Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString();
+                    String n = lick(i);
                     flat(pose, buf, String.valueOf(i + 1), x, 19.4F + i % 2 * 1.5F, 0.10F, i == Jam.lick ? AMBER : 0xFFBFAF98);
-                    flat(pose, buf, n, x, 18.3F + i % 2 * 1.5F, i == Jam.lick ? 0.068F : 0.058F, i == Jam.lick ? AMBER : CREAM);
+                    flat(pose, buf, n, x, 18.3F + i % 2 * 1.5F, fit(n, i == Jam.lick ? 0.068F : 0.058F, 5.1F), i == Jam.lick ? AMBER : CREAM);
                     continue;
                 }
                 boolean is = i == Jam.chord, next = i == hint;
@@ -291,12 +291,17 @@ final class FirstPerson {
         pose.popPose();
     }
 
+    private static String lick(int i) { return Component.translatable(com.gruppa.music.Licks.name(Jam.inst(), Jam.mood(), i)).getString(); }
+
+    /** Длинное слово — помельче, чтобы не налезало на соседнее. */
+    private static float fit(String s, float size, float room) { return Math.min(size, room / Math.max(1, Minecraft.getInstance().font.width(s))); }
+
     private static void labels(PoseStack pose, MultiBufferSource buf, int inst) {
         if (Jam.mode == Jam.LICKS) {
             for (int i = 0; i < 8; i++) {
                 float y = Jam.labelY(i);
-                String n = (i + 1) + " " + Component.translatable("lick.gruppa." + com.gruppa.music.Licks.NAMES[i]).getString();
-                text(pose, buf, n, 4.0F - i % 3 * 1.05F, y, 2.2F, i == Jam.lick ? 0.105F : 0.09F, i == Jam.lick ? AMBER : CREAM);
+                String n = (i + 1) + " " + lick(i);
+                text(pose, buf, n, 4.0F - i % 3 * 1.05F, y, 2.2F, fit(n, i == Jam.lick ? 0.105F : 0.09F, 5.6F), i == Jam.lick ? AMBER : CREAM);
             }
             return;
         }

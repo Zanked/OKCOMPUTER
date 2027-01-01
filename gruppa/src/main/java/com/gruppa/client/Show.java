@@ -212,9 +212,10 @@ final class Show {
                 c.part = part;
                 c.start = Long.MIN_VALUE;
             }
-            Band.warm(inst, inst == Hit.KEYS ? song == null ? 0 : song.keys : s.desk.tone());
+            Band.warm(inst, inst == Hit.KEYS ? song == null ? 0 : song.keys : inst == Hit.BASS ? Band.bass(s.desk) : s.desk.tone());
             if (song == null) continue;
-            if (inst < Hit.DRUMS) for (int t = 0; t < 3; t++) Band.warm(inst, song.tone(t));
+            if (inst == Hit.GUITAR) for (int t = 0; t < 3; t++) Band.warm(inst, song.tone(t));
+            if (inst == Hit.BASS) Band.warm(inst, song.loudBass);
             if (c.lead) Band.warm(song);
         }
         if (!s.people.isEmpty()) mc.getMusicManager().stopPlaying();
@@ -486,14 +487,6 @@ final class Show {
         if (s != null && s.pit != null) return s.pit.piece.beatMs(s.ms) / 4;
         Song g = s == null ? null : a.song();
         return g == null ? Tape.step() : g.beatMs() / 4;
-    }
-
-    /** Мс от начала шага песни до сейчас и длина шестнадцатой: {прошло, шаг}; без песни — просто шаг. */
-    static double[] grid(DeskBlockEntity a) {
-        double step = fast(a), at = place(a);
-        if (Double.isNaN(at)) return new double[]{0, step};
-        double in = at * step(a) % step;
-        return new double[]{in < 0 ? in + step : in, step};
     }
 
     /** Через сколько мс по песне ударить в каждый барабан; больше window или никогда — -1. */

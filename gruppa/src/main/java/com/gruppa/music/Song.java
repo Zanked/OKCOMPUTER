@@ -40,6 +40,8 @@ public final class Song {
     public final List<Take> takes;
     /** Какие звуки усилителя стоят за чистым, лёгким и тяжёлым звуком песни. */
     private final int[] rig;
+    /** Каким басом играют песню (BassTone): обычно и на тяжёлых местах. */
+    public final int bass, loudBass;
     /** Аккорд каждого такта: номер клавиши 0-7 (две половины такта). */
     private final int[] chords;
     /** Сила такта 0-3: на ней держится, как пляшет публика. */
@@ -67,6 +69,8 @@ public final class Song {
         }
         parts = List.copyOf(p);
         rig = b.rig.clone();
+        bass = b.bass;
+        loudBass = b.loudBass;
         takes = b.takes.stream().sorted(Comparator.comparingInt(Take::ms)).toList();
         lengthMs = countMs + (int) Math.round(bars * 16 * stepMs) + 2600;
     }
@@ -112,6 +116,17 @@ public final class Song {
             rig[2] = heavy.ordinal();
             return this;
         }
+
+        private int bass = BassTone.FINGER, loudBass = BassTone.DRIVE;
+
+        /** Какой бас в песне: обычно и на тяжёлых местах. */
+        Builder bass(int soft, int loud) {
+            bass = soft;
+            loudBass = loud;
+            return this;
+        }
+
+        private int low(int kind, int note, int vel, int t) { return Hit.with(Hit.of(kind, note, 0, 0, vel, t == 2 ? 2 : 0), Hit.BASS, t == 2 ? loudBass : bass, 0); }
 
         /** Плотные барабаны, как в метале. */
         Builder metal() {
@@ -201,8 +216,9 @@ public final class Song {
                 } else {
                     int r = Key.bassRoot(p), third = q == 1 ? 3 : 4;
                     int m = c == 'R' ? r : c == '8' ? r + 12 : c == '5' ? r + 7 : c == '3' ? r + third : c == '6' ? r + 9 : c == '7' ? r + 10 : c == '4' ? r + 5 : c == '2' ? r + 2 : r;
-                    if (c == 'm') put(part, s, Hit.of(Hit.MUTE, r + 12, 0, 0, 9, Hit.AMP), 0);
-                    else put(part, s, Hit.of(Hit.NOTE, m, 0, 0, v, tone == 2 ? 2 : 0), len * 0.92);
+                    if (c == 'm') put(part, s, low(Hit.MUTE, r, 9, tone), 0);
+                    else if (c == 'p') put(part, s, low(Hit.SQUEAL, r + 12, v, tone), len * 0.7);   // поддели струну октавой выше
+                    else put(part, s, low(Hit.NOTE, m, v, tone), len * 0.92);
                 }
             }
         }
@@ -277,7 +293,7 @@ public final class Song {
             for (String r : rows) switch (r.charAt(0)) {
                 case 'R' -> line(RHYTHM, r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', -1);
                 case 'L' -> lead(r.substring(3), from * 16, bar * 16, r.charAt(1) - '0', 0);
-                case 'N' -> line(BASS, r.substring(2), from * 16, bar * 16, tone == 2 ? 2 : 0, -1);
+                case 'N' -> line(BASS, r.substring(2), from * 16, bar * 16, tone, -1);
                 default -> {}
             }
             return this;
@@ -330,7 +346,7 @@ public final class Song {
                         }
                         int m = key.degree(d, oct) + semi - (part == BASS ? 24 : 12) + up, vel = 12 + rnd(3);
                         double ring = Math.min(len, to - p) * 0.97;
-                        if (part == BASS) put(part, p, Hit.of(tail.contains("m") ? Hit.MUTE : Hit.NOTE, m, 0, 0, vel, t), tail.contains("m") ? 0 : ring);
+                        if (part == BASS) put(part, p, low(tail.contains("m") ? Hit.MUTE : tail.contains("q") ? Hit.SQUEAL : tail.contains("l") ? Hit.LEGATO : Hit.NOTE, m, vel, t), tail.contains("m") ? 0 : tail.contains("q") ? ring * 0.7 : ring);
                         else if (tail.contains("p")) put(part, p, Hit.of(tail.contains("m") ? Hit.CHUG : Hit.DOWN, Key.guitarRoot(m % 12), 0, 0, vel, t), tail.contains("m") ? 0 : ring);
                         else {
                             int kind = tail.contains("m") ? Hit.MUTE : tail.contains("q") ? Hit.SQUEAL : tail.contains("l") || tail.contains("t") ? Hit.LEGATO : Hit.NOTE;
@@ -356,7 +372,7 @@ public final class Song {
             double s = bar * 16;
             put(RHYTHM, s, Hit.of(Hit.DOWN, Key.guitarRoot(p), q, 0, 15, tone), 0);
             put(LEAD, s, Hit.of(Hit.NOTE, key.degree(0, 1), 0, 0, 14, tone), 0);
-            put(BASS, s, Hit.of(Hit.NOTE, Key.bassRoot(p), 0, 0, 15, tone == 2 ? 2 : 0), 0);
+            put(BASS, s, low(Hit.NOTE, Key.bassRoot(p), 15, tone), 0);
             put(DRUMS, s, Hit.drum(Hit.CRASH, 14), 0);
             put(DRUMS, s, Hit.drum(Hit.KICK, 15), 0);
             chords.add(chord - 1);

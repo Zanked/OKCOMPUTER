@@ -17,249 +17,6 @@
   ],
   "subtitle": "subtitles.gruppa.amp"
  },
- "bass.clean.m28": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m28",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m32": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m32",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m36": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m36",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m40": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m40",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m44": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m44",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m48": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m48",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m52": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m52",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m56": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m56",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.m60": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/m60",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n28": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n28",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n30": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n30",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n32": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n32",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n34": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n34",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n36": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n36",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n38": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n38",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n40": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n40",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n42": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n42",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n44": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n44",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n46": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n46",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n48": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n48",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n50": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n50",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n52": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n52",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n54": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n54",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n56": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n56",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n58": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n58",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n60": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n60",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
- "bass.clean.n62": {
-  "sounds": [
-   {
-    "name": "gruppa:bass/clean/n62",
-    "attenuation_distance": 48
-   }
-  ],
-  "subtitle": "subtitles.gruppa.bass"
- },
  "bass.drive.m28": {
   "sounds": [
    {
@@ -498,6 +255,1068 @@
   "sounds": [
    {
     "name": "gruppa:bass/drive/n62",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.finger.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/finger/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.fretless.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/fretless/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.motown.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/motown/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.pick.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/pick/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/n64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p64",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.slap.p67": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/slap/p67",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.m28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/m28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.m36": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/m36",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.m44": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/m44",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.m52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/m52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.m60": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/m60",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n28": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n28",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n31": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n31",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n34": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n34",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n37": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n37",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n40": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n40",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n43": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n43",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n46": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n46",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n49": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n49",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n52": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n52",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n55": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n55",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n58": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n58",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n61": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n61",
+    "attenuation_distance": 48
+   }
+  ],
+  "subtitle": "subtitles.gruppa.bass"
+ },
+ "bass.space.n64": {
+  "sounds": [
+   {
+    "name": "gruppa:bass/space/n64",
     "attenuation_distance": 48
    }
   ],

@@ -249,7 +249,7 @@ public class ShotsMod {
         for (int i = 0; i < 8; i++) {
             int n = i;
             wait(0.2, () -> { before = guitar; key(GLFW.GLFW_KEY_1 + n, 1); });
-            wait(2.2, () -> { check("фраза " + com.gruppa.music.Licks.NAMES[n] + ": нот " + (guitar - before), guitar - before >= (n == 7 ? 2 : 6)); if (n == 3) shot("licks"); });
+            wait(2.2, () -> { check("фраза " + com.gruppa.music.Licks.name(Hit.GUITAR, 0, n) + ": нот " + (guitar - before), guitar - before >= (n == 7 ? 2 : 6)); if (n == 3) shot("licks"); });
             step("lick up", () -> key(GLFW.GLFW_KEY_1 + n, 0));
             wait(0.1, () -> before = guitar);
         }
@@ -920,9 +920,8 @@ public class ShotsMod {
         inWorld();
         stage();
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
-            orchestra();
-            orchestraBench();
-            own();
+            stage();
+            moods();
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
         }
@@ -930,6 +929,7 @@ public class ShotsMod {
         knobs();
         playGuitar();
         playBass();
+        moods();
         playMic();
         playDrums();
         leave();
@@ -1113,6 +1113,61 @@ public class ShotsMod {
         wait(0.2, () -> { check("бас звучит", bass == before + 2); shot("play_bass"); });
         step("swap", () -> mc.player.getInventory().selected = 4);
         wait(0.6, () -> check("сменил предмет — стойка снята", Band.instrument(mc.player) < 0));
+    }
+
+    private void scroll(int d) { invoke(mc.mouseHandler, "onScroll", mc.getWindow().getWindow(), 0.0, (double) d); }
+
+    /** Готовые соло по настроениям и все звуки баса; потом с песней, а в конце память освобождается и звук возвращается. */
+    private void moods() {
+        for (int inst = Hit.GUITAR; inst <= Hit.BASS; inst++) {
+            int i = inst;
+            hold(Gruppa.INSTRUMENTS.get(i == Hit.GUITAR ? 0 : 5).get());
+            view("moods " + i, 0.5, -1.2, 180, 0, 0.6);
+            step("use", () -> { mc.options.hideGui = false; mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); });
+            wait(0.5, () -> check("взял в руки " + i, Band.instrument(mc.player) == i));
+            if (i == Hit.BASS) for (int b = 1; b < com.gruppa.music.BassTone.IDS.length; b++) {
+                String id = com.gruppa.music.BassTone.IDS[b];
+                step("bass " + id, () -> { tap(GLFW.GLFW_KEY_RIGHT_BRACKET); });
+                wait(0.4, () -> { before = bass; press(0, 1); });
+                wait(1.7, () -> { check("бас " + id + ": ударов " + (bass - before), bass - before >= 3 && soundsLike("bass." + id) > 0); if (id.equals("slap")) shot("bass_slap"); press(0, 0); });
+                wait(0.3, () -> { before = bass; press(1, 1); });
+                wait(1.2, () -> { check("плотнее на ПКМ: " + (bass - before), bass - before >= 3); press(1, 0); });
+            }
+            if (i == Hit.BASS) step("bass auto", () -> { tap(GLFW.GLFW_KEY_RIGHT_BRACKET); check("круг звуков замкнулся", this.<Integer>still("com.gruppa.client.Jam", "bassTone") == 0); });
+            wait(0.5, () -> tap(GLFW.GLFW_KEY_TAB));
+            for (int m = 0; m < com.gruppa.music.Licks.moods(i).length; m++) {
+                com.gruppa.music.Licks.Mood q = com.gruppa.music.Licks.moods(i)[m];
+                String like = i == Hit.BASS ? "bass." + com.gruppa.music.BassTone.IDS[q.sound()] : "guitar." + (q.sound() > 0 ? com.gruppa.music.Tone.of(q.sound() - 1).id : "");
+                if (m > 0) step("next mood", () -> scroll(-1));
+                wait(0.5, () -> { before = guitar + bass; press(0, 1); });
+                wait(2.6, () -> { check("соло " + q.id() + ": нот " + (guitar + bass - before) + ", " + like, guitar + bass - before >= 4 && soundsLike(like) > 0); shot("mood_" + (i == Hit.BASS ? "bass_" : "") + q.id()); press(0, 0); });
+                wait(0.3, () -> { before = guitar + bass; key(GLFW.GLFW_KEY_5, 1); });
+                wait(1.2, () -> { check("своя фраза: " + (guitar + bass - before), guitar + bass - before >= 1); key(GLFW.GLFW_KEY_5, 0); });
+            }
+            step("own sound", () -> { tap(GLFW.GLFW_KEY_RIGHT_BRACKET); tap(GLFW.GLFW_KEY_GRAVE_ACCENT); });
+            wait(0.5, () -> check("круг настроений замкнулся", this.<int[]>still("com.gruppa.client.Jam", "MOOD")[i] == 0));
+            // под песню: соло встаёт в её такт
+            server("band on", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); songTo(a, 3); if (!a.playing()) press(lv, p, AmpBlock.LAMP); });
+            wait(6, () -> { before = guitar + bass; scroll(-1); press(0, 1); });
+            wait(4, () -> { check("соло под песню: " + (guitar + bass - before), guitar + bass - before >= 6); shot("mood_song_" + i); press(0, 0); });
+            server("band off", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); if (a.playing()) press(lv, p, AmpBlock.LAMP); });
+            wait(0.5, () -> { scroll(1); tap(GLFW.GLFW_KEY_ESCAPE); });
+            wait(0.5, () -> check("убрал", Band.instrument(mc.player) < 0 && mc.screen == null));
+        }
+        wait(6, () -> {
+            try {
+                var t = Band.class.getDeclaredMethod("tidy", long.class);
+                t.setAccessible(true);
+                int had = mc.getSoundManager().soundEngine.soundBuffers.cache.size(), freed = (int) t.invoke(null, 0L);
+                check("память освободилась: " + freed + " из " + had, freed > 100 && mc.getSoundManager().soundEngine.soundBuffers.cache.size() == had - freed);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        });
+        wait(1, () -> { before = bass; click(0); });
+        wait(0.4, () -> { check("после уборки звук на месте", bass == before + 1 && soundsLike("bass.") > 0); tap(GLFW.GLFW_KEY_ESCAPE); mc.options.hideGui = true; });
+        wait(0.5, () -> {});
     }
 
     private final java.util.Set<Integer> chords = new java.util.TreeSet<>();

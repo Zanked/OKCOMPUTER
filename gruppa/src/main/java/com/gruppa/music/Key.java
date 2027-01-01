@@ -61,6 +61,8 @@ public record Key(int root, boolean minor, java.util.List<Integer> set) {
         return open + Math.floorMod(root - 4, 12) + a[Math.floorMod(step, a.length)] + 12 * Math.floorDiv(step, a.length);
     }
 
+    public int steps(int s) { return scale(s).length; }
+
     /** Есть ли такая нота в гамме. */
     public boolean fits(int s, int note) {
         int up = Math.floorMod(note - root, 12);

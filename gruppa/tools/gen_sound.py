@@ -190,13 +190,10 @@ def voicing(root, q):
 
 
 def bass():
-    for t, tone in enumerate(("clean", "drive")):
+    for tone in ("drive",):                                                 # остальные характеры делает gen_bass.py
         def run(x):
             x = squeeze(x, 0.2)
-            if t:
-                x = 0.55 * lp(x, 260) * 1.6 + 0.5 * clip(eq(hp(x, 180), (900, 0.7, 4)), 9, 0.15)
-            else:
-                x = clip(x, 1.1, 0.05)
+            x = 0.55 * lp(x, 260) * 1.6 + 0.5 * clip(eq(hp(x, 180), (900, 0.7, 4)), 9, 0.15)
             return lp(eq(hp(x, 32), (85, 0.9, 3), (330, 0.9, -3.5), (1500, 0.9, 3)), 4300, 3)
         for m in range(28, 63, 2):
             x = cut(load(f"{B}/reg/darkblack_{name(m)}_f_rr1.wav"))

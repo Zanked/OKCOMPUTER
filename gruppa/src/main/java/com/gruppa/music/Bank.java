@@ -37,8 +37,9 @@ public final class Bank {
         float g = 0.35F + 0.65F * Hit.vel(hit) / 15F;
         Tone t = Tone.of(ampTone);
         if (inst == Hit.BASS) {
-            String base = "bass." + (t.dirty ? "drive" : "clean");
-            return k == Hit.MUTE ? near(base + ".m", v, v, 28, 60, 4, g) : near(base + ".n", v, v, 28, 62, 2, g);
+            int b = Hit.sound(hit) > 0 ? Hit.sound(hit) : BassTone.of(ampTone);
+            if (k == Hit.LEGATO) g *= 0.8F;                                  // связно — без щелчка пальца, мягче
+            return bass(b, k, v + (k == Hit.NOTE ? take & 1 : 0), v, g);
         }
         String base = "guitar." + t.id;
         if (k <= Hit.CHUG) {
@@ -51,6 +52,19 @@ public final class Bank {
         if (k == Hit.MUTE) return near(base + ".m", v + (take & 1) * 3, v, 40, 76, 4, g);
         if (k == Hit.LEGATO) return near(base + ".h", v, v, 40, 88, 4, g);
         return near(base + ".n", v + (take & 1) * 2, v, 40, 88, 2, g);           // через раз — соседняя запись: дробь не строчит, как пулемёт
+    }
+
+    /** Плотные звуки тише, чтобы все характеры стояли вровень. */
+    private static final float[] BASS_GAIN = {1, 0.95F, 0.88F, 1, 0.84F, 0.86F, 0.86F, 1};
+
+    /** Бас: q — у слэпа струну поддели, у остальных просто сильнее. */
+    private static Pick bass(int b, int k, int like, int v, float g) {
+        String base = "bass." + BassTone.IDS[b];
+        g *= BASS_GAIN[b];
+        boolean drive = b == BassTone.DRIVE;
+        if (k == Hit.MUTE) return near(base + ".m", v, v, 28, 60, drive ? 4 : 8, g);
+        if (k == Hit.SQUEAL && b == BassTone.SLAP) return near(base + ".p", v, v, 40, 67, 3, Math.min(1, g * 1.05F));
+        return near(base + ".n", like, v, 28, drive ? 62 : 64, drive ? 2 : 3, g);
     }
 
     public static final String[] KEYS = {"piano", "rhodes", "organ", "synth"};
@@ -84,8 +98,7 @@ public final class Bank {
             return near("keys." + KEYS[t] + ".", v, v, 36, 84, t == Hit.RHODES ? 4 : 3, g * 0.6F);
         }
         if (inst == Hit.GUITAR && v > 62) return near("guitar." + Tone.of(ampTone).id + ".n", v, v, 40, 88, 2, g * 0.75F);
-        String base = "bass." + (Tone.of(ampTone).dirty ? "drive" : "clean");
-        return k == Hit.CHUG || k == Hit.MUTE ? near(base + ".m", v, v, 28, 60, 4, g * 0.8F) : near(base + ".n", v, v, 28, 62, 2, g * 0.8F);
+        return bass(inst == Hit.BASS && Hit.sound(hit) > 0 ? Hit.sound(hit) : BassTone.of(ampTone), k == Hit.CHUG ? Hit.MUTE : k, v, v, g * 0.8F);
     }
 
     // ---------------------------------------------------------------- оркестр

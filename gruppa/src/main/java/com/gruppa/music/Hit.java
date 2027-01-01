@@ -42,6 +42,14 @@ public final class Hit {
         return kind & 15 | (value & 127) << 4 | (q & 1) << 11 | (voice & 7) << 12 | (vel & 15) << 15 | (tone & 3) << 19;
     }
 
+    /**
+     * Чем именно сыграть, если не как на усилителе. sound: гитаре — номер звука в Tone + 1, басу — BassTone; fx — эхо (1), вау (2), октава (4).
+     * Лежит в старших битах, поэтому доходит и до других игроков, и до плёнки.
+     */
+    public static int with(int h, int inst, int sound, int fx) { return inst == GUITAR || inst == BASS ? h & 0x1FFFFF | (sound & 7) << 21 | (fx & 7) << 24 : h; }
+    public static int sound(int h) { return h >> 21 & 7; }
+    public static int fx(int h) { return h >> 24 & 7; }
+
     public static int drum(int kind, int vel) { return of(kind, 0, kind >> 4, 0, vel, AMP); }
     /** Какой это барабан: видов больше шестнадцати, старший бит лежит в q. */
     public static int drumKind(int h) { return h & 15 | q(h) << 4; }
@@ -69,7 +77,7 @@ public final class Hit {
 
     /** Годится ли число, пришедшее по сети. */
     public static boolean ok(int inst, int h) {
-        if (h >>> 21 != 0) return false;
+        if (h >>> (inst == GUITAR || inst == BASS ? 27 : 21) != 0) return false;
         if (inst == DRUMS) return drumKind(h) < DRUM_KINDS;
         if (inst == VOICE) return kind(h) == NOTE && value(h) >= 45 && value(h) <= 72 || kind(h) == SQUEAL && value(h) <= SCREAM || kind(h) == CUT;
         if (orchestra(inst)) return kind(h) == CUT || (kind(h) == NOTE || kind(h) == MUTE || kind(h) == PLUCK) && (inst == PERCUSSION ? value(h) < PERC_KINDS : value(h) >= 21 && value(h) <= 108);

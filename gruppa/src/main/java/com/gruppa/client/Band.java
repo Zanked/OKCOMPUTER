@@ -9,6 +9,7 @@ import com.gruppa.entity.Person;
 import com.gruppa.entity.Stand;
 import com.gruppa.item.InstrumentItem;
 import com.gruppa.music.Bank;
+import com.gruppa.music.BassTone;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Licks;
 import com.gruppa.music.Song;
@@ -44,7 +45,11 @@ public final class Band {
     private static final Map<Integer, Stance> STANCES = new HashMap<>();
     private static final Map<Integer, PlayState> STATES = new HashMap<>();
     private static final Map<Integer, Remote> REMOTE = new HashMap<>();
+    /** Какие записи уже в памяти и когда каждая папка звучала в последний раз. */
     private static final Set<String> READY = new HashSet<>();
+    private static final Map<String, Long> USED = new HashMap<>();
+    /** Дольше этого без дела записи в памяти не лежат, мс. */
+    private static final long IDLE = 240000;
     private static int cleaned;
 
     static void stance(int who, int inst, boolean real) {
@@ -57,7 +62,6 @@ public final class Band {
         STATES.values().forEach(PlayState::quiet);
         STATES.clear();
         REMOTE.clear();
-        READY.clear();
         Fx.clear();
     }
 
@@ -212,6 +216,10 @@ public final class Band {
         AmpBlockEntity a = amp(from);
         Song song = a == null ? null : a.song();
         int tone = Hit.tone(hit) == Hit.AMP ? a == null ? 0 : a.tone() : song == null ? Hit.tone(hit) == 0 ? 0 : Tone.HARD.ordinal() : song.tone(Hit.tone(hit));
+        if (Hit.sound(hit) > 0) {                                          // сыграно не как на усилителе, а своим звуком
+            if (inst == Hit.GUITAR) tone = Hit.sound(hit) - 1;
+            warm(inst, inst == Hit.BASS ? Hit.sound(hit) : tone);
+        } else if (inst == Hit.BASS) hit = Hit.with(hit, inst, song == null ? BassTone.of(tone) : song.bass, Hit.fx(hit));
         Bank.Pick p = Bank.pick(inst, hit, tone, s.pickTake++);
         if (p == null) return;
         Vec3 at = a == null ? from.add(0, 1, 0) : Vec3.atCenterOf(a.getBlockPos());
@@ -228,7 +236,7 @@ public final class Band {
         float v = Math.min(1, p.gain() * 0.95F * (a == null ? inst == Hit.VOICE ? 0.9F : inst == Hit.KEYS ? 0.65F : 0.35F : a.volume()));
         boolean held = len == HELD && inst == Hit.GUITAR && Tone.of(tone).rings() && k >= Hit.NOTE && k != Hit.MUTE;
         long end = len > 0 ? now + len : 0;
-        int fx = s.fx(from, now);
+        int fx = s.fx(from, now) | Hit.fx(hit);
         boolean wah = (fx & Fx.WAH) != 0 && inst != Hit.VOICE;
         ToneSound t = new ToneSound(p.sound(), at, v, p.pitch(), inst == Hit.KEYS && k == Hit.CHUG ? now + 130 : end).wah(wah);
         List<ToneSound> also = new ArrayList<>(3);
@@ -327,6 +335,7 @@ public final class Band {
     static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || ++cleaned % 20 != 0) return;
+        if (cleaned % 600 == 0) tidy(IDLE);
         STATES.entrySet().removeIf(en -> {
             Entity e = mc.level.getEntity(en.getKey());
             if (e instanceof LivingEntity le && instrument(le) >= 0) return false;
@@ -336,13 +345,16 @@ public final class Band {
         for (Map.Entry<Integer, PlayState> en : STATES.entrySet()) {       // друг взял гитару — его звук уже наготове
             Entity e = mc.level.getEntity(en.getKey());
             AmpBlockEntity a = e == null ? null : amp(e.position());
-            warm(en.getValue().inst, en.getValue().inst == Hit.KEYS ? en.getValue().stand == Stand.UPRIGHT ? UPRIGHT : en.getValue().keys : a == null ? 0 : a.tone());
+            warm(en.getValue().inst, en.getValue().inst == Hit.KEYS ? en.getValue().stand == Stand.UPRIGHT ? UPRIGHT : en.getValue().keys : en.getValue().inst == Hit.BASS ? bass(a) : a == null ? 0 : a.tone());
         }
         STANCES.keySet().removeIf(id -> mc.player != null && id != mc.player.getId() && mc.level.getEntity(id) == null);
     }
 
     // ---------------------------------------------------------------- заранее загрузить звуки
-    /** Первый удар не должен ждать, пока раскодируется файл. */
+    /** Какой бас подходит к этому усилителю: к его песне, а без неё — к звуку гитар. */
+    static int bass(DeskBlockEntity a) { return a instanceof AmpBlockEntity b && b.song() != null ? b.song().bass : BassTone.of(a == null ? 0 : a.tone()); }
+
+    /** Первый удар не должен ждать, пока раскодируется файл. inst BASS — tone из BassTone. */
     static void warm(int inst, int tone) {
         if (inst == Hit.PERCUSSION) load("orch/perc/");
         else if (inst == Hit.BATON) return;
@@ -351,7 +363,7 @@ public final class Band {
         else if (inst == Hit.DRUMS) load("drums/");
         else if (inst == Hit.VOICE) load("voice/");
         else if (inst == Hit.KEYS) load("keys/" + Bank.KEYS[tone & 3] + "/");
-        else if (inst == Hit.BASS) load(Tone.of(tone).dirty ? "bass/drive/" : "bass/clean/");
+        else if (inst == Hit.BASS) load("bass/" + BassTone.IDS[Math.max(1, tone & 7)] + "/");
         else load("guitar/" + Tone.of(tone).id + "/");
     }
 
@@ -359,7 +371,39 @@ public final class Band {
         for (Song.Take t : s.takes) load("solo/" + t.id() + ".ogg");
     }
 
+    /** Игра перезагрузила звуки: всё готовить заново. */
+    static void forget() {
+        READY.clear();
+        USED.clear();
+    }
+
+    private static String folder(String path) {
+        int from = path.startsWith("sounds/") ? 7 : 0, cut = path.lastIndexOf('/');
+        return path.startsWith("sounds/solo/") || cut < from ? path.substring(from) : path.substring(from, cut + 1);
+    }
+
+    /** Эта запись прозвучала только что. */
+    static void used(String path) { USED.put(folder(path), Util.getMillis()); }
+
+    /** Раз в полминуты: записи, на которых давно не играли, освобождают память. Понадобятся — загрузятся снова. */
+    static int tidy(long idle) {
+        long now = Util.getMillis();
+        int n = 0;
+        for (var i = Minecraft.getInstance().getSoundManager().soundEngine.soundBuffers.cache.entrySet().iterator(); i.hasNext(); ) {
+            var e = i.next();
+            if (!e.getKey().getNamespace().equals(Gruppa.ID) || !e.getValue().isDone()) continue;
+            String f = folder(e.getKey().getPath());
+            if (now - USED.computeIfAbsent(f, k -> now) < idle) continue;
+            e.getValue().thenAccept(com.mojang.blaze3d.audio.SoundBuffer::discardAlBuffer);
+            i.remove();
+            READY.remove(f);
+            n++;
+        }
+        return n;
+    }
+
     private static void load(String what) {
+        USED.put(what, Util.getMillis());
         if (!READY.add(what)) return;
         Minecraft mc = Minecraft.getInstance();
         if (what.endsWith("/")) for (ResourceLocation r : mc.getResourceManager().listResources("sounds/" + what.substring(0, what.length() - 1), p -> p.getNamespace().equals(Gruppa.ID) && p.getPath().endsWith(".ogg")).keySet()) mc.getSoundManager().soundEngine.soundBuffers.getCompleteBuffer(r);

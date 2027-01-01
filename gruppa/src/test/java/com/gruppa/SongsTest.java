@@ -122,7 +122,7 @@ class SongsTest {
             assertTrue(g.parts.get(Song.KEYS).size() > 20, g.id);
             for (Song.Ev e : g.parts.get(Song.KEYS)) assertTrue(e.len() > 0 && Hit.tone(e.hit()) == g.keys, g.id);
         }
-        for (Key k : Key.KNOB) for (int w = 0; w < Licks.NAMES.length; w++) for (Licks.Note n : Licks.phrase(w, 0, k, k.chordPitch(0), k.chordQ(0) == 1)) assertTrue(Hit.ok(Hit.KEYS, Hit.keys(n.hit(), 2)), Licks.NAMES[w]);
+        for (Key k : Key.KNOB) for (int m = 0; m < Licks.moods(Hit.KEYS).length; m++) for (int w = 0; w < 8; w++) for (int b = 0; b < 3; b++) for (Licks.Note n : Licks.phrase(Hit.KEYS, m, w, b, k, k.chordPitch(0), k.chordQ(0) == 1)) assertTrue(Hit.ok(Hit.KEYS, Hit.keys(n.hit(), 2)), Licks.name(Hit.KEYS, m, w));
     }
 
     private static void key(String sounds, int hit, int n) {
@@ -153,15 +153,60 @@ class SongsTest {
 
     @Test
     void licksFillTheBar() {
-        for (Key k : Key.KNOB) for (int w = 0; w < Licks.NAMES.length; w++) for (int r = 0; r < 6; r++) for (int c = 0; c < 8; c++) {
+        for (int inst : new int[]{Hit.GUITAR, Hit.BASS}) for (Key k : Key.KNOB) for (int m = 0; m < Licks.moods(inst).length; m++) for (int w = 0; w < 8; w++) for (int r = 0; r < 6; r++) for (int c = 0; c < 8; c++) {
             double end = 0, at = 0;
-            for (Licks.Note n : Licks.phrase(w, r, k, k.chordPitch(c), k.chordQ(c) == 1)) {
-                assertTrue(Hit.ok(Hit.GUITAR, n.hit()) && n.at() >= at - 1e-6 && n.bend() >= 0 && n.bend() <= 3.8F, Licks.NAMES[w]);
+            String who = Licks.name(inst, m, w);
+            for (Licks.Note n : Licks.phrase(inst, m, w, r, k, k.chordPitch(c), k.chordQ(c) == 1)) {
+                assertTrue(Hit.ok(inst, n.hit()) && n.at() >= at - 1e-6 && n.at() < Licks.ROUND && n.bend() >= 0 && n.bend() <= 3.8F, who);
                 at = n.at();
                 end = Math.max(end, n.at() + n.len());
             }
-            assertEquals(Licks.ROUND, end, 0.01, Licks.NAMES[w]);
+            assertEquals(Licks.ROUND, end, 0.01, who);
         }
+    }
+
+    /** Каждая нота каждого соло в каждой тональности звучит своей записью; лады не уезжают далеко от струны. */
+    @Test
+    void licksHaveSound() throws Exception {
+        String s = Files.readString(ASSETS.resolve("sounds.json"));
+        for (int inst : new int[]{Hit.GUITAR, Hit.BASS}) for (int m = 0; m < Licks.moods(inst).length; m++) {
+            Licks.Mood q = Licks.moods(inst)[m];
+            assertTrue(q.lines().length == 8 && q.tempo() >= 60 && q.tempo() <= 180, q.id());
+            for (Key k : Key.KNOB) for (int w = 0; w < 8; w++) for (int r = 0; r < q.rounds(w); r++) {
+                Key own = q.key(k);
+                int c = q.chord(own, r);
+                for (Licks.Note n : Licks.phrase(inst, m, w, r, k, own.chordPitch(c), own.chordQ(c) == 1)) {
+                    if (Hit.kind(n.hit()) == Hit.CUT) continue;
+                    sound(s, inst, n.hit(), inst == Hit.GUITAR && Hit.sound(n.hit()) > 0 ? Hit.sound(n.hit()) - 1 : 2);
+                    if (inst == Hit.GUITAR && Hit.sound(n.hit()) == 0) for (Tone t : Tone.ALL) sound(s, inst, n.hit(), t.ordinal());
+                }
+            }
+        }
+    }
+
+    /** Фразы одного настроения не повторяют друг друга, а ноты не стоят на месте. */
+    @Test
+    void licksDiffer() {
+        for (int inst : new int[]{Hit.GUITAR, Hit.BASS}) for (int m = 0; m < Licks.moods(inst).length; m++) {
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (int w = 0; w < 8; w++) {
+                StringBuilder b = new StringBuilder();
+                for (int r = 0; r < Licks.moods(inst)[m].rounds(w); r++) Licks.phrase(inst, m, w, r, Key.KNOB[0], 4, true).forEach(n -> b.append(n.hit()).append(':').append(Math.round(n.at() * 10)).append(' '));
+                assertTrue(seen.add(b.toString()), Licks.name(inst, m, w));
+            }
+        }
+    }
+
+    /** Характеры баса: для каждого есть все ноты, глухие и поддетые. */
+    @Test
+    void bassTonesHaveSound() throws Exception {
+        String s = Files.readString(ASSETS.resolve("sounds.json"));
+        for (int b = 1; b < com.gruppa.music.BassTone.IDS.length; b++) for (int v = 28; v <= 84; v++) for (int k : new int[]{Hit.NOTE, Hit.MUTE, Hit.LEGATO, Hit.SQUEAL}) {
+            int h = Hit.with(Hit.of(k, v, 0, 0, 14, Hit.AMP), Hit.BASS, b, 0);
+            assertTrue(Hit.ok(Hit.BASS, h) && Hit.value(h) == v && Hit.kind(h) == k && Hit.sound(h) == b);
+            sound(s, Hit.BASS, h, 0);
+        }
+        for (Song g : Songs.ALL) for (Song.Ev e : g.parts.get(Song.BASS)) assertTrue(Hit.sound(e.hit()) > 0, g.id);
     }
 
     @Test
@@ -169,7 +214,11 @@ class SongsTest {
         for (String l : new String[]{"ru_ru", "en_us"}) {
             String s = Files.readString(ASSETS.resolve("lang/" + l + ".json"));
             for (Tone t : Tone.ALL) assertTrue(s.contains("\"tone.gruppa." + t.id + "\""));
-            for (String n : Licks.NAMES) assertTrue(s.contains("\"lick.gruppa." + n + "\""));
+            for (int i : new int[]{Hit.GUITAR, Hit.BASS}) for (int m = 0; m < Licks.moods(i).length; m++) {
+                assertTrue(s.contains("\"" + Licks.moodName(i, m) + "\""), Licks.moodName(i, m));
+                for (int w = 0; w < 8; w++) assertTrue(s.contains("\"" + Licks.name(i, m, w) + "\""), Licks.name(i, m, w));
+            }
+            for (String b : com.gruppa.music.BassTone.IDS) assertTrue(s.contains("\"bass.gruppa." + b + "\""));
             for (int i = 0; i < Hit.DRUM_KINDS; i++) assertTrue(s.contains("\"drum.gruppa." + i + "\""));
         }
     }
@@ -213,6 +262,6 @@ class SongsTest {
 
     @Test
     void foreignNumbersAreRejected() {
-        assertTrue(!Hit.ok(5, 0) && !Hit.ok(Hit.DRUMS, Hit.of(4, 0, 1, 0, 9, 3)) && !Hit.ok(Hit.GUITAR, 1 << 25) && !Hit.ok(Hit.GUITAR, Hit.of(Hit.NOTE, 5, 0, 0, 1, 0)) && !Hit.ok(Hit.BASS, Hit.of(Hit.DOWN, 42, 0, 0, 1, 0)));
+        assertTrue(!Hit.ok(5, 0) && !Hit.ok(Hit.DRUMS, Hit.of(4, 0, 1, 0, 9, 3)) && !Hit.ok(Hit.GUITAR, 1 << 27) && !Hit.ok(Hit.KEYS, 1 << 25) && !Hit.ok(Hit.GUITAR, Hit.of(Hit.NOTE, 5, 0, 0, 1, 0)) && !Hit.ok(Hit.BASS, Hit.of(Hit.DOWN, 42, 0, 0, 1, 0)));
     }
 }

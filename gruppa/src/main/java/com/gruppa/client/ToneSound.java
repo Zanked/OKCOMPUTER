@@ -77,6 +77,7 @@ final class ToneSound extends AbstractTickableSoundInstance {
     public WeighedSoundEvents resolve(SoundManager m) {
         WeighedSoundEvents w = super.resolve(m);
         if (wah && w != null && sound != SoundManager.EMPTY_SOUND) sound = Fx.wah(sound, looping);
+        if (w != null && sound != SoundManager.EMPTY_SOUND) Band.used(sound.getPath().getPath());
         return w;
     }
 

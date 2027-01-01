@@ -212,7 +212,7 @@ public final class Stage {
     public static boolean music(ServerLevel l, Vec3 at, double range) { return focus(l, at, range) != null; }
 
     /** Ближний усилитель или пульт, до которого отсюда дотягивается его музыка; pult — только пульт. */
-    public static DeskBlockEntity desk(ServerLevel l, Vec3 at, boolean on, boolean pult) { return find(l, at, 0, on, pult ? com.gruppa.block.PultBlockEntity.class : DeskBlockEntity.class); }
+    public static DeskBlockEntity desk(ServerLevel l, Vec3 at, boolean on, boolean pult) { return pult ? find(l, at, 0, on, com.gruppa.block.PultBlockEntity.class) : find(l, at, 0, on, DeskBlockEntity.class); }
 
     /** Включённый усилитель ближе всего к месту. */
     public static AmpBlockEntity amp(ServerLevel l, Vec3 at, double range, boolean on) { return find(l, at, range, on, AmpBlockEntity.class); }

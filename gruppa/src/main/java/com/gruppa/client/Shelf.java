@@ -77,7 +77,14 @@ final class Shelf extends Screen {
 
     /** Все слова запроса должны найтись в названии или папке, в любом порядке. */
     private void filter() {
-        String[] words = search == null ? new String[0] : search.getValue().toLowerCase(Locale.ROOT).replace('ё', 'е').strip().split("\\s+");
+        String[] words = search == null ? new String[]{""} : search.getValue().toLowerCase(Locale.ROOT).replace('ё', 'е').strip().split("\\s+");
+        find(words, tab);
+        if (shown.isEmpty() && tab != ALL && !words[0].isEmpty()) find(words, ALL);   // на этой вкладке такого нет — ищем везде
+        hot = -1;
+        scroll = Mth.clamp(scroll, 0, most());
+    }
+
+    private void find(String[] words, int tab) {
         shown.clear();
         for (Item i : all) {
             if (tab == LIKED && !Library.liked(i.id()) || tab == BAND && i.tune != null || tab == MINE && i.tune == null) continue;
@@ -86,8 +93,6 @@ final class Shelf extends Screen {
             for (String w : words) ok &= t.contains(w);
             if (ok) shown.add(i);
         }
-        hot = -1;
-        scroll = Mth.clamp(scroll, 0, most());
     }
 
     private double most() { return Math.max(0, shown.size() * ROW - rows * ROW); }
@@ -112,6 +117,8 @@ final class Shelf extends Screen {
         });
         addWidget(search);
         setInitialFocus(search);
+        search.moveCursorToEnd(false);
+        search.setHighlightPos(0);                                         // прошлый поиск выделен: начал печатать — он заменился
         collect();
         for (int i = 0; i < shown.size(); i++) if (now(shown.get(i))) scroll = Mth.clamp((i - rows / 2) * ROW, 0, most());
     }

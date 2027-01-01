@@ -286,7 +286,7 @@ public final class Songs {
         String[] party = {"k:X--X--X- -XX--X--", "s:----X--g -g--X--g", "h:x-x-x-x- x-x-x-x-", "o:--x---x- --x---x-", "^c:X------- --------", "!s:----X--X X-XXXXXX", "!o:-------- --------"};
         String chop = "G1 ..xUx.DU .xxU.xD.";
         return new Song.Builder("basement", new Key(4, true), 102, 0).bass(BassTone.FINGER, BassTone.SLAP).rig(Tone.CLEAN, Tone.BLUES)
-            .sec(1, "1 1 8 8", 1, sing, "h:x---x--- x---x-x-", "k:X------- --------", "!s:-------- --X-XXXX")
+            .sec(1, "1 1 8 8", 1, "G0 ----U--- ----U-x-", sing, "h:x---x--- x---x-x-", "k:X------- --------", "!s:-------- --X-XXXX")
             .sec(2, "1 1 8 8", 2, chop, sing, pocket[0], pocket[1], pocket[2], pocket[3], pocket[4])
             .sec(2, "5 6 1 1", 3, "G2 D--U--D- --U-D-xx", jump, "L1 5':2 r:1 5':1 7':2 5':2 3':2 4':2 5':4 | 4':2 r:1 4':1 5':2 4':2 2':2 3':2 4':4 | 1'':3 7':1 5':2 3':2 4':4 3':2 1':2 | 1':10 r:6", party[0], party[1], party[2], party[3], party[4], party[5], party[6])
             .sec(1, "1 1 8 8", 1, high, "k:X-----x- --X-----", "s:----x--g -g--x--g", "r:x-x-x-x- x-x-x-x-")

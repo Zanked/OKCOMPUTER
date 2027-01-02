@@ -27,6 +27,8 @@ public final class Air {
 
     private final char letter;
     private final Map<String, List<Clips.Clip>> bags = new HashMap<>();
+    /** Последняя запись каждого вида: новая колода не начнётся с неё же. */
+    private final Map<String, Clips.Clip> last = new HashMap<>();
     private Net.Item now = Net.Item.NONE;
     private long start;
     private int number, songs, talks;
@@ -106,9 +108,12 @@ public final class Air {
             if (bag.isEmpty()) {
                 for (Clips.Clip c : Clips.ALL.values()) if (c.kind().equals(k) && c.on(letter)) bag.add(c);
                 Collections.shuffle(bag, RND);
-                if (bag.size() > 1 && bag.get(bag.size() - 1).id().equals(now.key())) Collections.swap(bag, 0, bag.size() - 1);
+                if (bag.size() > 1 && bag.get(bag.size() - 1).equals(last.get(k))) Collections.swap(bag, 0, bag.size() - 1);
             }
-            if (!bag.isEmpty()) return bag.remove(bag.size() - 1);
+            if (!bag.isEmpty()) {
+                last.put(k, bag.remove(bag.size() - 1));
+                return last.get(k);
+            }
         }
         return null;
     }

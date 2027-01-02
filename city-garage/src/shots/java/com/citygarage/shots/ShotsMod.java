@@ -212,6 +212,13 @@ public class ShotsMod {
         wait(2.5, () -> noise("under a roof", 0.1F, 0.5F));
         server("no roof", (lv, p) -> { var q = mine().blockPosition(); for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) lv.setBlock(q.offset(x, 7, z), Blocks.AIR.defaultBlockState(), 3); });
         wait(2.5, () -> noise("under the sky", 0, 0));
+        server("two cars on one wave", (lv, p) -> {
+            CarEntity me = (CarEntity) p.getVehicle(), other = new CarEntity(me.getType(), lv);
+            other.radio().load(me.radio().save());
+            for (int i = 0; i < 3; i++) { me.radio().tick(); other.radio().tick(); }
+            LOG.info("SHOTS two cars hear '{}' and '{}'", me.radio().now().title(), other.radio().now().title());
+            if (!me.radio().on() || !other.radio().on() || me.radio().now() != other.radio().now()) LOG.error("SHOTS FAILED two cars hear different things");
+        });
         server("a long broadcast", (lv, p) -> broadcast(lv));
         step("back to own songs", () -> key(Net.STATION, 0, ""));
         until("own song", () -> deckKind() == 2 && sounding(), 15, () -> {});
@@ -1002,7 +1009,8 @@ public class ShotsMod {
         for (var o : new java.lang.reflect.AccessibleObject[]{clock, of, now}) o.setAccessible(true);
         long was = clock.getLong(null);
         for (String w : com.citygarage.radio.Air.STATIONS) {
-            String last = "";
+            com.citygarage.radio.Air.clear();
+            String last = "", song = "";
             java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
             java.util.Set<String> heard = new java.util.HashSet<>();
             long talk = 0, all = 0;
@@ -1015,7 +1023,7 @@ public class ShotsMod {
                 heard.add(last);
                 kinds.merge(c.kind(), 1, Integer::sum);
                 all += n.ms();
-                if (c.music()) row = 0; else { talk += n.ms(); most = Math.max(most, ++row); }
+                if (c.music()) { row = 0; if (last.equals(song)) LOG.error("SHOTS FAILED {} plays {} again right away", w, last); song = last; } else { talk += n.ms(); most = Math.max(most, ++row); }
                 clock.setLong(null, clock.getLong(null) + n.ms() + 121);
             }
             LOG.info("SHOTS broadcast {} {} different {} talk {}% at most {} in a row", w, kinds, heard.size(), talk * 100 / all, most);

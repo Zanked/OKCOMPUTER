@@ -44,7 +44,8 @@ public final class RadioView extends Screen {
         this.car = car;
         Songs.look();
         Net.RadioState s = Dash.state(car);
-        if (s != null && s.on() && Air.is(s.station())) tab = 3;                // слушаем волну — список волн сразу перед глазами
+        // слушаем волну или своих песен нет — список волн сразу перед глазами
+        if (s != null && s.on() && Air.is(s.station()) || Songs.all.isEmpty() && !Songs.scanning) tab = 3;
     }
 
     @Override public boolean isPauseScreen() { return false; }

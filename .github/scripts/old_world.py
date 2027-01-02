@@ -107,7 +107,7 @@ def look(s, blocks, items, ents, where, f):
     for i, n in enumerate(all_items): c.append('execute if items block %d -50 90 container.%d %s run say I %s' % (2 + i // 27 * 2, i % 27, f(n), n))
     for i, n in enumerate(PICS): c.append('execute if entity @e[type=painting,tag=p%d,nbt={variant:"%s"}] run say P %s' % (i, f('vyveski:' + n), n))
     c.append('execute if items entity @e[tag=frame] contents %s run say FRAME' % f('garage:moto'))
-    seen = {l.split('] ', 1)[1] for l in s.run(c) if l.startswith('[Server] ') or '[Server] ' in l}
+    seen = {l.split('] ', 1)[1] for l in s.run(c) if '[Server] ' in l and 'MARK' not in l}
     data = {}
     for (k, i), (n, x, y, z) in where.items():
         r = s.run(['data get block %d %d %d' % (x, y, z) if k == 'B' else 'data get entity @e[tag=e%d,limit=1]' % i])
@@ -147,6 +147,8 @@ if sys.argv[1] == 'fill':
     print('seen in the old world:', len(seen), 'of', len(where) + len(items) + len(ITEMS) + len(PICS) + 1)
     bank = {'data': {'accounts': [{'id': (1, 2, 3, 4), 'cents': N('l', 123456), 'pin': 'x', 'name': 'Tester', 'log': [], 'logged': N('l', 0)}]}, 'DataVersion': N('i', 3955)}
     open('world/data/cash_bank.dat', 'wb').write(nbt(bank))
+    for n, d in (('marshrut_taxi', {'asphalt': ['cash:atm_sky', 'minecraft:stone'], 'places': [], 'next': N('i', 5), 'trips': N('i', 9)}), ('marshrut_rails', {'next': N('i', 3)})):
+        if not os.path.exists('world/data/%s.dat' % n): open('world/data/%s.dat' % n, 'wb').write(nbt({'data': d, 'DataVersion': N('i', 3955)}))
     os.makedirs('world/gruppa', exist_ok=True); open('world/gruppa/0123456789abcdef.ogg', 'wb').write(b'OggS')
     print('data files:', sorted(os.listdir('world/data')))
 else:

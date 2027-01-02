@@ -51,15 +51,15 @@ public final class Net {
     }
 
     /** Трюк на сцене: какой и насколько растянут под темп, проценты. */
-    public record Trick(int kind, int pace) implements CustomPacketPayload {
+    public record Trick(int what, int pace) implements CustomPacketPayload {
         public static final Type<Trick> TYPE = kind("trick");
-        static final StreamCodec<ByteBuf, Trick> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trick::kind, ByteBufCodecs.VAR_INT, Trick::pace, Trick::new);
+        static final StreamCodec<ByteBuf, Trick> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trick::what, ByteBufCodecs.VAR_INT, Trick::pace, Trick::new);
         @Override public Type<Trick> type() { return TYPE; }
     }
 
-    public record TrickOf(int who, int kind, int pace) implements CustomPacketPayload {
+    public record TrickOf(int who, int what, int pace) implements CustomPacketPayload {
         public static final Type<TrickOf> TYPE = kind("trick_of");
-        static final StreamCodec<ByteBuf, TrickOf> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, TrickOf::who, ByteBufCodecs.VAR_INT, TrickOf::kind, ByteBufCodecs.VAR_INT, TrickOf::pace, TrickOf::new);
+        static final StreamCodec<ByteBuf, TrickOf> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, TrickOf::who, ByteBufCodecs.VAR_INT, TrickOf::what, ByteBufCodecs.VAR_INT, TrickOf::pace, TrickOf::new);
         @Override public Type<TrickOf> type() { return TYPE; }
     }
 

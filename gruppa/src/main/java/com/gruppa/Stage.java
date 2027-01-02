@@ -185,12 +185,12 @@ public final class Stage {
     public static void trick(ServerPlayer sp, Net.Trick m) {
         Player p = PLAYERS.get(sp.getUUID());
         int inst = sp.getVehicle() instanceof Furniture f ? f.inst() : p == null ? -1 : p.inst;
-        if (sp.isSpectator() || sp.getVehicle() instanceof com.gruppa.entity.Stand || !com.gruppa.motion.Trick.fits(m.kind(), inst) || m.pace() < 50 || m.pace() > 200) return;
+        if (sp.isSpectator() || sp.getVehicle() instanceof com.gruppa.entity.Stand || !com.gruppa.motion.Trick.fits(m.what(), inst) || m.pace() < 50 || m.pace() > 200) return;
         if (p == null) PLAYERS.put(sp.getUUID(), p = new Player());
         long now = sp.level().getGameTime();
         if (now - p.lastTrick < 10) return;
         p.lastTrick = now;
-        PacketDistributor.sendToPlayersTrackingEntity(sp, new Net.TrickOf(sp.getId(), m.kind(), m.pace()));
+        PacketDistributor.sendToPlayersTrackingEntity(sp, new Net.TrickOf(sp.getId(), m.what(), m.pace()));
     }
 
     // ---------------------------------------------------------------- усилители

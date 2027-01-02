@@ -91,7 +91,7 @@ final class Tricks {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null || m.who() == mc.player.getId() || !(mc.level.getEntity(m.who()) instanceof Player p)) return;
         PlayState s = Band.of(p);
-        if (s != null && s.stand < 0 && Trick.fits(m.kind(), s.inst)) start(s, m.kind(), m.who() + m.kind(), Util.getMillis(), Math.max(0.6F, Math.min(1.6F, m.pace() / 100F)), 0);
+        if (s != null && s.stand < 0 && Trick.fits(m.what(), s.inst)) start(s, m.what(), m.who() + m.what(), Util.getMillis(), Math.max(0.6F, Math.min(1.6F, m.pace() / 100F)), 0);
     }
 
     // ---------------------------------------------------------------- свои трюки

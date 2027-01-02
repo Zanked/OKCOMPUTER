@@ -48,7 +48,7 @@ public class ArtistBoxScreen extends Screen {
         // разделы: все, мастера, дизайн, афиши, обычные (ванильные и из других модов)
         var reg = mc.level.registryAccess().registryOrThrow(Registries.PAINTING_VARIANT);
         List<Holder.Reference<PaintingVariant>> mine = new ArrayList<>(), others = new ArrayList<>();
-        reg.holders().filter(h -> com.neonandwood.Legacy.painting(h.key().location()).equals(h.key().location())).forEach(h -> (h.key().location().getNamespace().equals(NeonAndWood.MODID) ? mine : others).add(h));
+        reg.holders().forEach(h -> (h.key().location().getNamespace().equals(NeonAndWood.MODID) ? mine : others).add(h));
         mine.sort(Comparator.comparingInt(h -> {
             int i = PaintingList.NAMES.indexOf(h.key().location().getPath());
             return i < 0 ? Integer.MAX_VALUE : i;

@@ -53,7 +53,7 @@ public class NeonAndWood {
     /** Выбранная картина в ящике художника. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.resources.ResourceLocation>> PAINTING_CHOICE =
             COMPONENTS.registerComponentType("painting_choice",
-                    b -> b.persistent(net.minecraft.resources.ResourceLocation.CODEC.xmap(Legacy::painting, v -> v)).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
+                    b -> b.persistent(net.minecraft.resources.ResourceLocation.CODEC).networkSynchronized(net.minecraft.resources.ResourceLocation.STREAM_CODEC));
     public static final DeferredRegister<net.minecraft.world.level.block.entity.BlockEntityType<?>> BE_TYPES =
             DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
     /** Цвет и режим света букв. */
@@ -152,12 +152,6 @@ public class NeonAndWood {
     }
 
     public NeonAndWood(IEventBus modBus) {
-        Legacy.alias(BLOCKS, ITEMS, TABS, COMPONENTS, BE_TYPES);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            java.nio.file.Path d = net.neoforged.fml.loading.FMLPaths.GAMEDIR.get();
-            Legacy.move(d.resolve("vyveski"), d.resolve("neon_and_wood"));
-        }
-        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(Legacy::hang);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);

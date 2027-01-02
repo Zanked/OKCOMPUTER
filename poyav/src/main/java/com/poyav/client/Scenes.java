@@ -94,7 +94,7 @@ public final class Scenes {
                     q.wait++;
                     Title.place();
                     Film.rise();
-                    if (q.wait > LONG || q.time(0) >= Show.SKY - 3 && mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()) && (q.wait > ENOUGH || mc.levelRenderer.hasRenderedAllSections())) {
+                    if (q.wait > LONG || q.time(0) >= Show.SKY - 3 && (Film.far() ? q.wait > 50 && mc.level.hasChunkAt(mc.player.blockPosition()) : mc.levelRenderer.isSectionCompiled(mc.player.blockPosition())) && (q.wait > ENOUGH || mc.levelRenderer.hasRenderedAllSections())) {
                         q.ready = true;
                         calm(q);
                         Film.again();

@@ -81,6 +81,9 @@ public final class Film {
         if (want > above.y) above = above.add(0, Math.min(want - above.y, 0.6 + (want - above.y) * 0.2), 0);
     }
 
+    /** До земли так далеко, что с этой высоты игра её не построит: ждать нечего, последние блоки достроятся за облачком. */
+    static boolean far() { return above != null && scene != null && above.y - scene.place(1).y > 56; }
+
     private static float seconds() { return (Util.getMillis() - began) / 1000F; }
     /** Насколько ещё видно небо, 0..1. */
     static float sky() {
@@ -99,15 +102,10 @@ public final class Film {
     }
 
     /** Пока камера смотрит в небо, игра готовит всё, что под ней. */
-    static int calls;
-    static String dbg = "";
     public static Frustum ground(Frustum f) {
-        calls++;
         if (scene == null || above == null || !scene.started || scene.time(0) > Show.SKY || last == null) return f;
         Frustum g = new Frustum(new org.joml.Matrix4f().rotationX(Mth.HALF_PI), new org.joml.Matrix4f().perspective(2.62F, 1, 0.05F, 1024));
         g.prepare(last.pos.x, last.pos.y, last.pos.z);
-        var pp = Minecraft.getInstance().player.position();
-        dbg = last.pos + " cam " + g.isVisible(new net.minecraft.world.phys.AABB(last.pos.x - 4, last.pos.y - 4, last.pos.z - 4, last.pos.x + 4, last.pos.y + 4, last.pos.z + 4)) + " me " + g.isVisible(new net.minecraft.world.phys.AABB(pp.x - 4, pp.y - 4, pp.z - 4, pp.x + 4, pp.y + 4, pp.z + 4)) + " real " + f.isVisible(new net.minecraft.world.phys.AABB(pp.x - 4, pp.y - 4, pp.z - 4, pp.x + 4, pp.y + 4, pp.z + 4));
         return g;
     }
 

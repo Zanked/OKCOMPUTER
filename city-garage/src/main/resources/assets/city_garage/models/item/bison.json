@@ -1,0 +1,81 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "city_garage:item/bison_yellow"
+  },
+  "display": {
+    "gui": {
+      "scale": [
+        1.08,
+        1.08,
+        1.08
+      ]
+    },
+    "firstperson_righthand": {
+      "rotation": [
+        0,
+        -90,
+        25
+      ],
+      "translation": [
+        1.13,
+        2.2,
+        1.13
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        90,
+        -25
+      ],
+      "translation": [
+        1.13,
+        2.2,
+        1.13
+      ],
+      "scale": [
+        0.45,
+        0.45,
+        0.45
+      ]
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "city_garage:paint": 0.0
+      },
+      "model": "city_garage:item/bison_white"
+    },
+    {
+      "predicate": {
+        "city_garage:paint": 0.1875
+      },
+      "model": "city_garage:item/bison_light_blue"
+    },
+    {
+      "predicate": {
+        "city_garage:paint": 0.25
+      },
+      "model": "city_garage:item/bison_yellow"
+    },
+    {
+      "predicate": {
+        "city_garage:paint": 0.875
+      },
+      "model": "city_garage:item/bison_red"
+    },
+    {
+      "predicate": {
+        "city_garage:paint": 0.9375
+      },
+      "model": "city_garage:item/bison_black"
+    }
+  ]
+}

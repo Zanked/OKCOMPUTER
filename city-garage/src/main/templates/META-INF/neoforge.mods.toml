@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Zanked"
+description='''
+A yellow muscle car you drive yourself: doors, trunk, lights and a radio with your own music, retro ads and news that everyone nearby can hear.
+'''
+
+[[mixins]]
+config="city_garage.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="retrotech"
+type="optional"
+versionRange="[1.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# Старое имя этого же мода: вместе их не запускаем, иначе в мире будет по два одинаковых блока.
+[[dependencies.${mod_id}]]
+    modId="garage"
+    type="incompatible"
+    reason="City Garage is the new name of this mod: delete the old garage jar"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

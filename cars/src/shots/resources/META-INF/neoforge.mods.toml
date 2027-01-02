@@ -1,9 +1,0 @@
-# Только для проверки (-Pshots): сам ездит на машине и делает снимки. Игрокам не раздаётся.
-modLoader="javafml"
-loaderVersion="[1,)"
-license="All Rights Reserved"
-
-[[mods]]
-modId="garage_shots"
-version="1.0.0"
-displayName="Garage Shots"

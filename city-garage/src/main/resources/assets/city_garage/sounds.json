@@ -1,0 +1,274 @@
+{
+ "engine": {
+  "subtitle": "subtitle.city_garage.engine",
+  "sounds": [
+   {
+    "name": "city_garage:engine",
+    "attenuation_distance": 44
+   }
+  ]
+ },
+ "engine_high": {
+  "sounds": [
+   {
+    "name": "city_garage:engine_high",
+    "attenuation_distance": 56
+   }
+  ]
+ },
+ "door_open": {
+  "subtitle": "subtitle.city_garage.door_open",
+  "sounds": [
+   {
+    "name": "city_garage:door_open",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "door_close": {
+  "subtitle": "subtitle.city_garage.door_close",
+  "sounds": [
+   {
+    "name": "city_garage:door_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "trunk_open": {
+  "subtitle": "subtitle.city_garage.trunk_open",
+  "sounds": [
+   {
+    "name": "city_garage:trunk_open",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "trunk_close": {
+  "subtitle": "subtitle.city_garage.trunk_close",
+  "sounds": [
+   {
+    "name": "city_garage:trunk_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "horn": {
+  "subtitle": "subtitle.city_garage.horn",
+  "sounds": [
+   {
+    "name": "city_garage:horn",
+    "attenuation_distance": 64
+   }
+  ]
+ },
+ "start": {
+  "subtitle": "subtitle.city_garage.start",
+  "sounds": [
+   {
+    "name": "city_garage:start",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "skid": {
+  "subtitle": "subtitle.city_garage.skid",
+  "sounds": [
+   {
+    "name": "city_garage:skid",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "crash": {
+  "subtitle": "subtitle.city_garage.crash",
+  "sounds": [
+   {
+    "name": "city_garage:crash",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "radio_on": {
+  "subtitle": "subtitle.city_garage.radio_on",
+  "sounds": [
+   {
+    "name": "city_garage:radio_on",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "tap": {
+  "sounds": [
+   "city_garage:tap"
+  ]
+ },
+ "radio": {
+  "subtitle": "subtitle.city_garage.radio",
+  "sounds": [
+   {
+    "name": "city_garage:silence",
+    "stream": true,
+    "attenuation_distance": 44
+   }
+  ]
+ },
+ "motorcycle": {
+  "subtitle": "subtitle.city_garage.motorcycle",
+  "sounds": [
+   {
+    "name": "city_garage:motorcycle",
+    "attenuation_distance": 44
+   }
+  ]
+ },
+ "motorcycle_high": {
+  "sounds": [
+   {
+    "name": "city_garage:motorcycle_high",
+    "attenuation_distance": 56
+   }
+  ]
+ },
+ "motorcycle_start": {
+  "subtitle": "subtitle.city_garage.motorcycle_start",
+  "sounds": [
+   {
+    "name": "city_garage:motorcycle_start",
+    "attenuation_distance": 36
+   }
+  ]
+ },
+ "bell": {
+  "subtitle": "subtitle.city_garage.bell",
+  "sounds": [
+   {
+    "name": "city_garage:bell",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "roll": {
+  "subtitle": "subtitle.city_garage.roll",
+  "sounds": [
+   {
+    "name": "city_garage:roll",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "clicks": {
+  "sounds": [
+   {
+    "name": "city_garage:clicks",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "chain": {
+  "sounds": [
+   {
+    "name": "city_garage:chain",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "squeak": {
+  "subtitle": "subtitle.city_garage.squeak",
+  "sounds": [
+   {
+    "name": "city_garage:squeak",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "stand": {
+  "subtitle": "subtitle.city_garage.stand",
+  "sounds": [
+   {
+    "name": "city_garage:stand",
+    "attenuation_distance": 16
+   }
+  ]
+ },
+ "pump_take": {
+  "subtitle": "subtitle.city_garage.pump_take",
+  "sounds": [
+   {
+    "name": "city_garage:pump_take",
+    "attenuation_distance": 18
+   }
+  ]
+ },
+ "pump_plug": {
+  "subtitle": "subtitle.city_garage.pump_plug",
+  "sounds": [
+   {
+    "name": "city_garage:pump_plug",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "pump_run": {
+  "subtitle": "subtitle.city_garage.pump_run",
+  "sounds": [
+   {
+    "name": "city_garage:pump_run",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "pump_stop": {
+  "subtitle": "subtitle.city_garage.pump_stop",
+  "sounds": [
+   {
+    "name": "city_garage:pump_stop",
+    "attenuation_distance": 22
+   }
+  ]
+ },
+ "sputter": {
+  "subtitle": "subtitle.city_garage.sputter",
+  "sounds": [
+   {
+    "name": "city_garage:sputter",
+    "attenuation_distance": 28
+   }
+  ]
+ },
+ "gate_on": {
+  "subtitle": "subtitle.city_garage.gate_on",
+  "sounds": [
+   {
+    "name": "city_garage:gate_on",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_pass": {
+  "subtitle": "subtitle.city_garage.gate_pass",
+  "sounds": [
+   {
+    "name": "city_garage:gate_pass",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gate_off": {
+  "subtitle": "subtitle.city_garage.gate_off",
+  "sounds": [
+   {
+    "name": "city_garage:gate_off",
+    "attenuation_distance": 40
+   }
+  ]
+ },
+ "gone": {
+  "subtitle": "subtitle.city_garage.gone",
+  "sounds": [
+   {
+    "name": "city_garage:gone",
+    "attenuation_distance": 32
+   }
+  ]
+ }
+}

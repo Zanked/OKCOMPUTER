@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "com.citygarage.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EntityMixin", "FloatAccessor"],
+  "client": ["RainMixin", "CameraMixin", "TurnMixin", "PoseMixin", "ScaleMixin", "HeldMixin"],
+  "injectors": {"defaultRequire": 1}
+}

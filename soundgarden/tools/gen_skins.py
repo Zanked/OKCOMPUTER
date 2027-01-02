@@ -4,9 +4,9 @@ import numpy as np
 from PIL import Image
 
 SRC = sys.argv[1] if len(sys.argv) > 1 and os.path.isdir(sys.argv[1]) else "/home/claude/npcsrc/npc"
-LAY = SRC + "/src/main/resources/assets/zhiteli/skins/"
+LAY = SRC + "/src/main/resources/assets/npc_live/skins/"
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src/main/resources/assets/soundgarden/textures/entity/people/")
-parts = open(SRC + "/src/main/java/com/zhiteli/look/Parts.java").read()
+parts = open(SRC + "/src/main/java/com/npclive/look/Parts.java").read()
 blk = parts[parts.index("EYE = {"):parts.index("public record Preset")]
 rows = re.findall(r'"([.a-z]{6})"', blk)
 EYES = ["calm", "soft", "round", "star", "lash", "sleepy", "sharp", "old"]

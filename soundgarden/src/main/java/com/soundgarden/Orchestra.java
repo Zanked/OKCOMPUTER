@@ -70,8 +70,6 @@ public final class Orchestra {
     public static void join(IEventBus bus, Class<?> home) {
         here = true;
         Classics.home = home;
-        Legacy.alias(BLOCKS, ITEMS, ENTITIES, BLOCK_ENTITIES, SOUNDS, TABS);
-        for (DeferredRegister<?> r : List.of(BLOCKS, ITEMS, BLOCK_ENTITIES)) r.addAlias(Legacy.old("pult"), Soundgarden.id("podium"));
         for (DeferredRegister<?> r : List.of(BLOCKS, ITEMS, ENTITIES, BLOCK_ENTITIES, SOUNDS, TABS)) r.register(bus);
     }
 

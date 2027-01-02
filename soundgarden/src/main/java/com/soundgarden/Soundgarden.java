@@ -124,9 +124,6 @@ public final class Soundgarden {
     }).build());
 
     public Soundgarden(IEventBus bus) {
-        Legacy.alias(BLOCKS, ITEMS, ENTITIES, BLOCK_ENTITIES, SOUNDS, PARTICLES, TABS);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Legacy.files();
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> Legacy.world(e.getServer()));
         BLOCKS.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);

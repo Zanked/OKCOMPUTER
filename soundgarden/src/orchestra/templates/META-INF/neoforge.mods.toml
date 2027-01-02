@@ -24,12 +24,3 @@ Add-on for Soundgarden: Bands: a whole symphony orchestra. Strings, winds, brass
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
-
-# Старое имя этого же мода: вместе их не запускаем, иначе в мире будет по два одинаковых блока.
-[[dependencies.soundgarden_philharmonic]]
-    modId="gruppa_orkestr"
-    type="incompatible"
-    reason="Soundgarden: Philharmonic is the new name of this mod: delete the old gruppa-orkestr jar"
-    versionRange="[0,)"
-    ordering="NONE"
-    side="BOTH"

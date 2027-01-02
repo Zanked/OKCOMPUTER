@@ -178,7 +178,7 @@ public final class Library {
                 String[] a = s.split("\t");
                 if (a.length != 7) continue;
                 Tune t = a[3].equals("-") ? null : new Tune(a[3], a[6], Integer.parseInt(a[4]), a[5].equals("n"));
-                if (t == null || t.ok()) SEEN.putIfAbsent(Path.of(com.soundgarden.Legacy.path(root(), a[0])), new Seen(Long.parseLong(a[1]), Long.parseLong(a[2]), t));
+                if (t == null || t.ok()) SEEN.putIfAbsent(Path.of(a[0]), new Seen(Long.parseLong(a[1]), Long.parseLong(a[2]), t));
             }
         } catch (IOException | RuntimeException e) {
             Soundgarden.LOG.warn("Soundgarden: bad {}", index(), e);

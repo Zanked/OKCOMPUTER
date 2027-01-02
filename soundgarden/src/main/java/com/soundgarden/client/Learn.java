@@ -134,14 +134,10 @@ final class Learn {
 
     private static Path notes(Path saved) { return saved.resolveSibling(saved.getFileName().toString().replace(".bin", ".fix")); }
 
-    private static Path key(Path dir, String id) { return dir.resolve(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)) + ".bin"); }
-
     private static Score first(Path file, Path dir, Known k) throws IOException {
-        String tail = "|" + Files.size(file) + "|" + Files.getLastModifiedTime(file).toMillis(), id = file.toAbsolutePath() + tail;
-        Path saved = k.saved = key(dir, id);
+        String id = file.toAbsolutePath() + "|" + Files.size(file) + "|" + Files.getLastModifiedTime(file).toMillis();
+        Path saved = k.saved = dir.resolve(UUID.nameUUIDFromBytes(id.getBytes(StandardCharsets.UTF_8)) + ".bin");
         Files.createDirectories(dir);
-        String was = com.soundgarden.Legacy.was(Minecraft.getInstance().gameDirectory.toPath().toAbsolutePath(), file.toAbsolutePath().toString()) + tail;
-        if (!was.equals(id)) for (Path[] p : new Path[][]{{key(dir, was), saved}, {notes(key(dir, was)), notes(saved)}}) if (Files.exists(p[0]) && !Files.exists(p[1])) Files.move(p[0], p[1]);
         if (Files.exists(notes(saved))) try {
             String[] a = Files.readString(notes(saved)).strip().split(" ");
             k.fix = new Fix(Math.max(-1, Math.min(1, Integer.parseInt(a[0]))), Math.floorMod(Integer.parseInt(a[1]), 4), Math.max(-1, Math.min(23, Integer.parseInt(a[2]))), a[3].equals("1"), a.length < 5 ? 0 : Math.floorMod(Integer.parseInt(a[4]), 3),

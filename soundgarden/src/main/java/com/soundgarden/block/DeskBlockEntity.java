@@ -274,7 +274,7 @@ public abstract class DeskBlockEntity extends BlockEntity {
         super.loadAdditional(t, r);
         tune = new Tune(t.getString("tune"), t.getString("title"), t.getInt("ms"), t.getBoolean("notes"));
         if (!tune.ok()) tune = null;
-        String pick = t.getString("pick").replace("song.gruppa.", "song.soundgarden.");
+        String pick = t.getString("pick");
         if (pick.equals("song.soundgarden.pc")) pick = "song.soundgarden.own";        // до версии 2.0 здесь была музыка с компьютера
         int was = choice;
         if (!pick.isEmpty()) {

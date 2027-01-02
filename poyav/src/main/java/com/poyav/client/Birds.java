@@ -55,7 +55,7 @@ final class Birds extends RenderStateShard {
             float x = t * b[5] - half * 0.9F, round = half * 2 + 3 + i % 3;
             int lap = (int) Math.floor((x + half) / round);
             x -= lap * round;
-            float n = i * 1.7F + lap * 2.3F, s = b[4], wave = 0.55F, y = b[3] + far * 0.30F + Mth.sin(x * 0.32F + n) * wave + Mth.sin(lap * 1.9F + i) * 0.6F, z = far + Mth.sin(x * 0.17F + n) * 1.2F;
+            float n = i * 1.7F + lap * 2.3F, s = b[4], wave = 0.55F, y = b[3] + far * 0.50F + Mth.sin(x * 0.32F + n) * wave + Mth.sin(lap * 1.9F + i) * 0.6F, z = far + Mth.sin(x * 0.17F + n) * 1.2F;
             float vy = Mth.cos(x * 0.32F + n) * 0.32F * wave, vz = Mth.cos(x * 0.17F + n) * 0.17F * 1.2F;    // куда летит — туда и смотрит
             // машет сериями, между ними планирует
             float ph = sec * (b[0] == 1 ? 15 : 21) + n * 3, beat = Mth.clamp(Mth.sin(sec * 1.9F + n) * 2.2F + 0.9F + vy * 2, 0, 1);

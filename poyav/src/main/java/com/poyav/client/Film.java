@@ -37,7 +37,7 @@ public final class Film {
     private static Vec3 above;
     private static float aboveYaw;
     private static float gate = -1;
-    private static final float UP = -24, HIGH = 44;
+    private static final float UP = -31, HIGH = 44;
 
     /** Сценка идёт: управление и худ спрятаны. */
     static boolean on() { return scene != null; }

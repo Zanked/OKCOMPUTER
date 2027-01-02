@@ -15,12 +15,15 @@ import org.joml.Matrix4f;
 
 /** Одна сценка: кто, что и какой сейчас такт. Время растёт на клиенте, сервер прислал только начало. */
 final class Scene {
-    final Show s;
+    Show s;
     final ClientLevel level;
     final boolean self;
     AbstractClientPlayer actor;
     int age, wait;
     boolean started, over;
+    /** Вход в мир под открытым небом: сначала камера смотрит на птиц. Пока земля не готова, время стоит. */
+    final boolean sky;
+    boolean ready;
     /** Показ из окна настроек. */
     boolean example;
     /** Пропустили: игрок уже весь на месте. */
@@ -35,10 +38,12 @@ final class Scene {
         this.level = level;
         this.self = self;
         at = s.at();
+        sky = self && s.kind() == Kind.JOIN && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
     }
 
     boolean preview() { return example; }
-    float time(float pt) { return started ? (age + pt) * s.rate() : 0; }
+    float time(float pt) { return !started ? 0 : waits() ? Show.SKY : (age + pt) * s.rate(); }
+    private boolean waits() { return sky && !ready && age * s.rate() >= Show.SKY; }
     int length() { return s.style().length(s.in()); }
     float shown() { return s.delay() + length(); }
 
@@ -55,7 +60,7 @@ final class Scene {
     }
 
     void tick() {
-        if (!started) return;
+        if (!started || waits()) return;
         age++;
         float t = time(0) - s.delay(), was = heard;
         heard = t;

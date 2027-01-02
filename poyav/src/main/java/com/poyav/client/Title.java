@@ -22,8 +22,15 @@ final class Title {
         Minecraft mc = Minecraft.getInstance();
         String name = mc.getSingleplayerServer() != null ? mc.getSingleplayerServer().getWorldData().getLevelName() : mc.getCurrentServer() != null ? mc.getCurrentServer().name : "";
         big = name.isBlank() ? dimension() : name.strip();
-        small = biome() + "  ·  " + time();
+        small = time();
         of = q;
+        place();
+    }
+
+    /** Земля ещё едет — биом пока не известен: до этого пишем только время суток. */
+    static void place() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null && mc.level.hasChunkAt(mc.player.blockPosition())) small = biome() + "  ·  " + time();
     }
 
     static void world(Scene q) {
@@ -88,7 +95,7 @@ final class Title {
             g.fill(0, 0, w, bar, 0xFF000000);
             g.fill(0, h - bar, w, h, 0xFF000000);
             if (q != null && !Film.death()) {
-                float a = !q.started ? 1 : 1 - Glow.soft(t / (q.s.kind() == Kind.JOIN ? 18 : 11));
+                float a = !q.started ? 1 : q.sky ? Math.max(Film.cloud(t), 1 - Glow.soft(t / 7)) : 1 - Glow.soft(t / 11);
                 if (a > 0.004F) g.fill(0, 0, w, h, alpha(veil(q), a));
             }
             if (of != null && of == q && of.started) words(g, w, h, t);
@@ -105,6 +112,12 @@ final class Title {
 
     /** Днём завеса светлая, ночью и под землёй тёмная: глаза не режет. */
     private static int veil(Scene q) {
+        Minecraft mc = Minecraft.getInstance();
+        if (q.level.dimensionType().hasSkyLight()) {                         // цвет самого неба, а не серая краска
+            var s = q.level.getSkyColor(mc.gameRenderer.getMainCamera().getPosition(), 1);
+            float w = 0.35F * Birds.day(q.level);
+            return (int) (Mth.lerp(w, s.x, 1) * 255) << 16 | (int) (Mth.lerp(w, s.y, 1) * 255) << 8 | (int) (Mth.lerp(w, s.z, 1) * 255);
+        }
         float d = !q.level.dimensionType().hasSkyLight() ? 0.12F : Mth.clamp((q.level.getSkyDarken(1) - 0.2F) / 0.8F, 0, 1) * 0.86F;
         int c = q.s.color(), r = (int) Mth.lerp(d, 26 + (c >> 16 & 255) * 0.10F, 240), g = (int) Mth.lerp(d, 22 + (c >> 8 & 255) * 0.08F, 232), b = (int) Mth.lerp(d, 36 + (c & 255) * 0.08F, 218);
         return r << 16 | g << 8 | b;

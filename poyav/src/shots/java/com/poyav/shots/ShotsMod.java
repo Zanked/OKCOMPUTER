@@ -74,6 +74,7 @@ public class ShotsMod {
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         until("world", () -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null, 300, () -> {});
         until("the first scene", this::film, 60, () -> LOG.info("SHOTS the first scene began: {}", what()));
+        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen); }); }
         until("the first scene ends", () -> !film(), 60, () -> LOG.info("SHOTS the first scene ended"));
         server("street", (lv, p) -> {
             lv.setDayTime(5000);
@@ -99,18 +100,20 @@ public class ShotsMod {
         wait(14, () -> { mc.getToasts().clear(); mc.gui.getChat().clearMessages(true); });
         wait(1, () -> {});
         // ---- по кадрам
-        play("join", Kind.JOIN, 0, 0, 24, 52, 74, 86, 98);
+        play("join", Kind.JOIN, 0, 2, 16, 34, 46, 56, 64, 74, 84, 96, 108, 124, 136);
         play("tp", Kind.TELEPORT, 0, 24, 34, 44, 56, 66);
         server("armour", (lv, p) -> { p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS)); });
         play("death", Kind.DEATH, 0, 8, 20, 30, 42);
-        play("taxi", Kind.JOIN, 1, 30, 58, 70, 80, 88, 96, 106, 114);
+        play("taxi", Kind.RESPAWN, 1, 24, 34, 39, 43, 46, 49, 51, 53, 55, 58, 62, 67, 73, 80, 90);
+        crowd();
         play("booth", Kind.TELEPORT, 1, 26, 32, 40, 48, 58, 66);
         play("lift", Kind.PORTAL, 1, 26, 34, 44, 54, 64, 74);
         server("night", (lv, p) -> lv.setDayTime(18000));
         play("night", Kind.RESPAWN, 0, 6, 26, 36);
-        play("nighttaxi", Kind.RESPAWN, 1, 20, 36, 50);
+        play("nighttaxi", Kind.RESPAWN, 1, 20, 50, 80);
+        play("nightjoin", Kind.JOIN, 0, 16, 34, 60);
         server("day", (lv, p) -> lv.setDayTime(23600));
-        play("dawn", Kind.JOIN, 0, 30);
+        play("dawn", Kind.JOIN, 0, 20, 62);
         server("noon", (lv, p) -> lv.setDayTime(5000));
         // ---- пропуск пробелом
         step("skip", () -> { prefs(0, 63); preview(Kind.TELEPORT); });
@@ -159,6 +162,7 @@ public class ShotsMod {
         until("bed tp", this::film, 10, () -> {});
         wait(1.4, () -> shot("indoor"));
         until("bed tp ended", () -> !film(), 30, () -> {});
+        play("home", Kind.JOIN, 0, 34, 60, 78, 83, 90, 100, 120);
         server("turn", (lv, p) -> go(lv, p, 42.5, 0, 4.5, -60, 5));
         server("sleep", (lv, p) -> { lv.setDayTime(15000); p.startSleeping(o.offset(42, 0, 1)); });
         wait(1.0, () -> {});
@@ -192,6 +196,41 @@ public class ShotsMod {
         step("count", () -> { if ((int) call(Scenes.class, "count") != 0) bad("scenes are left"); });
         wait(0.5, this::finish);
     }
+
+    /** Такси не останавливается там, где кто-то стоит, а прохожего, который зашёл в машину, не видно. */
+    private void crowd() {
+        step("city", () -> prefs(1, 63));
+        step("empty street", () -> preview(Kind.RESPAWN));
+        wait(0.3, () -> {
+            Object v = get(scene(), "s");
+            if (!v.toString().contains("TAXI")) bad("no taxi on an empty street: " + v);
+            plan = ((com.poyav.Show) v).plan();
+            at = ((com.poyav.Show) v).at();
+            call(Film.class, "skip");
+        });
+        wait(1, () -> {});
+        server("people", (lv, p) -> { var c = com.poyav.client.City.taxiAt(at, plan, 0.4); for (int i = 0; i < 3; i++) { var q = net.minecraft.world.entity.EntityType.VILLAGER.create(lv); q.setNoAi(true); q.addTag("shots"); q.setPos(c.x + i * 0.8 - 0.8, c.y, c.z + 0.2); lv.addFreshEntity(q); } });
+        wait(0.6, () -> preview(Kind.RESPAWN));
+        wait(1.2, () -> {
+            var v = (com.poyav.Show) get(scene(), "s");
+            LOG.info("SHOTS with people on the spot: {} {}", v.style(), v.plan());
+            if (v.style() == com.poyav.Style.TAXI && v.plan() == plan) bad("the taxi drives into people");
+            shot("people");
+            call(Film.class, "skip");
+        });
+        wait(1, () -> {});
+        server("away", (lv, p) -> lv.getEntities(net.minecraft.world.entity.EntityType.VILLAGER, q -> q.getTags().contains("shots")).forEach(q -> q.teleportTo(q.getX(), q.getY() + 30, q.getZ())));
+        wait(0.6, () -> preview(Kind.RESPAWN));
+        step("hold", () -> hold = 46);
+        wait(0.5, () -> {});
+        server("people inside", (lv, p) -> { var c = com.poyav.client.City.taxiAt(at, plan, -0.9); lv.getEntities(net.minecraft.world.entity.EntityType.VILLAGER, q -> q.getTags().contains("shots")).forEach(q -> q.teleportTo(c.x, c.y, c.z)); });
+        wait(1, () -> shot("people_inside"));
+        step("free", () -> { hold = -1; call(Film.class, "skip"); });
+        server("gone", (lv, p) -> lv.getEntities(net.minecraft.world.entity.EntityType.VILLAGER, q -> q.getTags().contains("shots")).forEach(q -> q.discard()));
+        wait(1, () -> {});
+    }
+    private int plan;
+    private net.minecraft.world.phys.Vec3 at;
 
     private void finish() {
         LOG.info("SHOTS finished, {} pictures, {} failures", shots, fails);
@@ -248,6 +287,15 @@ public class ShotsMod {
             for (Method m : c.getDeclaredMethods()) if (m.getName().equals(f) && m.getParameterCount() == a.length) {
                 m.setAccessible(true);
                 return m.invoke(null, a);
+            }
+            throw new NoSuchMethodException(f);
+        } catch (Exception e) { throw new IllegalStateException(e); }
+    }
+    private static Object call(Object on, String f, Object... a) {
+        try {
+            for (Method m : on.getClass().getDeclaredMethods()) if (m.getName().equals(f) && m.getParameterCount() == a.length) {
+                m.setAccessible(true);
+                return m.invoke(on, a);
             }
             throw new NoSuchMethodException(f);
         } catch (Exception e) { throw new IllegalStateException(e); }

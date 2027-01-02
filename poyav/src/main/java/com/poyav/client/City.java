@@ -17,7 +17,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** Городские сценки: такси, лифт из-под земли и складная телефонная будка. Это только рисунок — ни блоков, ни мобов в мире не появляется. */
-final class City {
+public final class City {
     private static final float U = 1 / 32F, WHEEL = 11.5F * U;
     private static final int OV = OverlayTexture.NO_OVERLAY;
     private static final RenderType SOLID = RenderType.entityCutoutNoCull(Mesh.TEXTURE);
@@ -55,7 +55,7 @@ final class City {
     }
 
     // ---------------------------------------------------------------- такси
-    static final int STOP = 24, OUT = 27, DOWN = 41, GO = 47;
+    static final int STOP = 24, GO = 58;
 
     /** Где середина такси вдоль улицы: 0 — у игрока. */
     static double road(int plan, float t) {
@@ -67,7 +67,7 @@ final class City {
         return (Spot.to(plan) + 3) * u * u * (1.6 - 0.6 * u);
     }
 
-    static Vec3 taxiAt(Vec3 p, int plan, double s) {
+    public static Vec3 taxiAt(Vec3 p, int plan, double s) {
         Vec3 d = Spot.dir(plan), left = new Vec3(d.z, 0, -d.x);
         return p.add(left.scale(Spot.SIDE)).add(d.scale(Spot.AHEAD + s));
     }
@@ -78,23 +78,7 @@ final class City {
         float yaw = yaw(d);
         double s = road(plan, t);
         Vec3 car = taxiAt(p, plan, s);
-        // ---- игрок: сидит, выходит, поворачивается
-        if (t > 0 && !near && (t < q.length() || q.self && Film.holds(q))) {
-            float k = part(t, OUT, DOWN), step = soft(k);
-            Vec3 seat = car.subtract(left.scale(0.50)).add(d.scale(0.02)).add(0, 0.03, 0), way = p.subtract(seat);
-            Vec3 at = t < OUT ? seat : seat.add(way.x * step, way.y * soft(k * 1.6F), way.z * step);
-            float own = q.actor.getViewYRot(pt), out = yaw(left.scale(-1)), face = t < OUT ? Mth.rotLerp(soft(part(t, STOP - 2, OUT)), yaw, out) : Mth.rotLerp(soft(part(t, DOWN - 4, DOWN + 6)), out, own);
-            float walk = (float) (way.horizontalDistance() * step), speed = k > 0 && k < 1 ? 0.75F * Mth.sin(k * Mth.PI) : 0;
-            boolean hidden = Math.abs(s) > Spot.from(plan) - 0.4 && t < STOP;
-            float legs = Mth.lerp(soft(part(t, OUT, OUT + 5)), 0.66F, -0.5F);
-            if (!hidden) {
-                if (legs > -0.4F) seated(q, pose, buf, at, face, legs, pt);
-                else {
-                    foot(pose, buf, at, 1);
-                    q.whole(pose, buf, at, t > DOWN + 6 ? Float.NaN : face, walk, speed, pt);
-                }
-            }
-        }
+        if (t > 0 && !near && (t < q.length() || q.self && Film.holds(q)) && !(Math.abs(s) > Spot.from(plan) - 1.6 && t < STOP)) passenger(q, pose, buf, p, car, d, left, yaw, t, pt);
         // ---- рамки света на концах пути
         int col = q.s.color();
         for (int i = 0; i < 2; i++) {
@@ -111,7 +95,7 @@ final class City {
         // ---- машина
         Mesh m = Mesh.get("taxi");
         int light = lightAt(q, car), room = LightTexture.pack(Math.max(LightTexture.block(light), 11), LightTexture.sky(light));
-        float open = soft(part(t, 21, 27)) * (1 - soft(part(t, 39, 45))), spin = (float) (s / WHEEL), brake = t < STOP + 4 ? Mth.sin(part(t, STOP - 7, STOP + 4) * Mth.PI) * 1.5F : -Mth.sin(part(t, GO, GO + 14) * Mth.PI) * 1.5F;
+        float open = soft(part(t, 20, 27)) * (1 - soft(part(t, 50, 56))), spin = (float) (s / WHEEL), brake = t < STOP + 4 ? Mth.sin(part(t, STOP - 7, STOP + 4) * Mth.PI) * 1.5F : -Mth.sin(part(t, GO, GO + 14) * Mth.PI) * 1.5F;
         pose.pushPose();
         pose.translate(car.x - c.x, car.y - c.y, car.z - c.z);
         pose.mulPose(Axis.YP.rotationDegrees(-yaw));
@@ -148,12 +132,42 @@ final class City {
         pose.popPose();
     }
 
+    /**
+     * Сидит сзади, поворачивается к открытой двери, пригибается под крышей, ставит ноги на землю и отходит.
+     * Числа — место в машине: вбок от середины к двери и вдоль кузова; проём — от -0.95 до 0.05.
+     */
+    private static void passenger(Scene q, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 p, Vec3 car, Vec3 d, Vec3 left, float yaw, float t, float pt) {
+        float walk = soft(part(t, 34, 51)), side = Mth.lerp(walk, 0.42F + 0.08F * soft(part(t, 28, 35)), (float) Spot.SIDE);
+        float along = Mth.lerp(soft(part(t, 28, 36)), -1.25F, -0.48F);
+        along = Mth.lerp(soft(part(t, 40, 51)), along, (float) -Spot.AHEAD);
+        Vec3 at = car.subtract(left.scale(side)).add(d.scale(along));
+        at = new Vec3(at.x, Mth.lerp(soft(part(t, 36, 43)), car.y + 0.04, p.y), at.z);
+        float out = yaw(left.scale(-1)), face = t < 46 ? Mth.rotLerp(soft(part(t, 26, 34)), yaw, out) : Mth.rotLerp(soft(part(t, 46, 57)), out, q.actor.getViewYRot(pt));
+        float speed = 0.62F * soft(part(t, 40, 43)) * (1 - soft(part(t, 47, 51)));
+        if (side > 1.2F) foot(pose, buf, at, soft((side - 1.2F) / 0.5F));
+        Puppet.sit = 1 - soft(part(t, 36, 43));
+        Puppet.lean = 0.10F * (1 - soft(part(t, 30, 34))) + 0.78F * soft(part(t, 31, 36)) * (1 - soft(part(t, 40, 47)));
+        try {
+            q.whole(pose, t < 44 ? Shards.empty(buf) : buf, at, t > 57 ? Float.NaN : face, side, speed, pt);
+        } finally {
+            Puppet.sit = Puppet.lean = 0;
+        }
+    }
+
+    /** Стоит ли этот прохожий прямо в машине: тогда его пока не видно. */
+    static boolean inside(Scene q, net.minecraft.world.entity.Entity e, float pt) {
+        float t = q.time(pt) - q.s.delay();
+        if (t <= 0 || t >= GO + 34) return false;
+        Vec3 d = Spot.dir(q.s.plan()), v = e.position().subtract(taxiAt(q.place(pt), q.s.plan(), road(q.s.plan(), t)));
+        return Math.abs(v.y) < 2 && Math.abs(v.x * d.x + v.z * d.z) < 2.6 && Math.abs(v.x * d.z - v.z * d.x) < 1.5;
+    }
+
     private static void doors(Mesh m, PoseStack pose, VertexConsumer vc, int light, int room, float open, boolean glass) {
         for (int i = 0; i < 2; i++) {
             Mesh.Part d = m.part("door" + i);
             pose.pushPose();
             pose.translate(d.px, d.py, d.pz);
-            if (i == 0) pose.mulPose(Axis.YP.rotationDegrees(open * 64));
+            if (i == 0) pose.mulPose(Axis.YP.rotationDegrees(open * 86));
             Mesh.draw(d, pose.last(), vc, light, room, OV, -1, glass, true, true);
             pose.popPose();
         }
@@ -181,11 +195,6 @@ final class City {
         if (pitch != 0) pose.mulPose(Axis.XP.rotation(pitch));
         Mesh.draw(p, pose.last(), vc, light, OV, -1, false, true);
         pose.popPose();
-    }
-
-    /** Сидит в машине: ноги ниже сиденья не рисуются. */
-    private static void seated(Scene q, PoseStack pose, MultiBufferSource.BufferSource buf, Vec3 at, float yaw, float legs, float pt) {
-        q.pieces(pose, buf, at, yaw, 1, true, legs, 1, true, pt);
     }
 
     // ---------------------------------------------------------------- лифт

@@ -23,7 +23,7 @@ public final class Poyav {
     public interface Side { void show(Show v); }
 
     static {
-        for (String s : List.of("gather", "scatter", "land", "veil", "descend", "farewell", "fold", "ring", "lift", "ding", "slide_open", "slide_close", "car_open", "car_close", "taxi_in", "taxi_out", "wake", "page", "tick", "stamp", "tear"))
+        for (String s : List.of("gather", "scatter", "land", "veil", "descend", "birds", "farewell", "fold", "ring", "lift", "ding", "slide_open", "slide_close", "car_open", "car_close", "taxi_in", "taxi_out", "wake", "page", "tick", "stamp", "tear"))
             BY_NAME.put(s, SOUNDS.register(s, () -> SoundEvent.createVariableRangeEvent(id(s))));
     }
 

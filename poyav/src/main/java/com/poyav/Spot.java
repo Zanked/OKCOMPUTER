@@ -3,14 +3,19 @@ package com.poyav;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Что подходит этому месту: такси нужна ровная улица, лифту — пол позади, будке — немного воздуха вокруг. */
 public final class Spot {
     /** Где стоит такси относительно игрока: сбоку и чуть впереди. */
-    public static final double SIDE = 2.15, AHEAD = 0.55;
+    public static final double SIDE = 2.55, AHEAD = 0.55;
     /** Насколько позади игрока выезжает лифт. */
     public static final double LIFT = 1.95;
     private static final int FAR = 13, NEAR = 8;
@@ -25,10 +30,10 @@ public final class Spot {
     public static int from(int plan) { return plan >> 2 & 15; }
     public static int to(int plan) { return plan >> 6 & 15; }
 
-    public static Pick pick(Level lv, Vec3 at, float yaw, Kind kind) {
+    public static Pick pick(Level lv, Vec3 at, float yaw, Kind kind, Entity who) {
         int face = Direction.fromYRot(yaw).get2DDataValue();
         if (kind == Kind.JOIN || kind == Kind.RESPAWN) {
-            int t = taxi(lv, at, face);
+            int t = taxi(lv, at, face, who);
             if (t >= 0) return new Pick(Style.TAXI, t);
         }
         if (kind == Kind.TELEPORT && booth(lv, at)) return new Pick(Style.BOOTH, face);
@@ -62,7 +67,7 @@ public final class Spot {
         return true;
     }
 
-    private static int taxi(Level lv, Vec3 at, int face) {
+    private static int taxi(Level lv, Vec3 at, int face, Entity who) {
         var q = new BlockPos.MutableBlockPos();
         int best = -1, score = 0;
         for (int i = 0; i < 4; i++) {
@@ -72,6 +77,7 @@ public final class Spot {
             if (a <= NEAR) continue;
             while (b <= FAR && row(lv, q, c, d, left, b)) b++;
             if (b <= NEAR) continue;
+            if (!free(lv, at, i | a - 1 << 2 | b - 1 << 6, who)) continue;
             int s = a + b + ((face & 1) != (i & 1) ? 3 : 0) + road(lv, at, c, d, left) * 3;   // красивее поперёк взгляда и на дороге, а не на тротуаре
             if (s > score) {
                 score = s;
@@ -80,6 +86,23 @@ public final class Spot {
         }
         return best;
     }
+
+    /**
+     * Никто не стоит там, где остановится такси, и ничего крупного (машина, барабаны) нет на его пути.
+     * Прохожие на самом пути не мешают: отойдут.
+     */
+    public static boolean free(Level lv, Vec3 at, int plan, Entity who) {
+        Vec3 d = dir(plan), left = new Vec3(d.z, 0, -d.x), c = at.add(left.scale(SIDE)).add(d.scale(AHEAD));
+        AABB stop = box(c.subtract(d.scale(2.7)).subtract(left.scale(1.9)), c.add(d.scale(2.7)).add(left.scale(1.45)));
+        AABB way = box(c.subtract(d.scale(from(plan) + 1)).subtract(left.scale(1.35)), c.add(d.scale(to(plan) + 1)).add(left.scale(1.35)));
+        for (Entity e : lv.getEntities(who, stop.minmax(way))) {
+            if (e.isSpectator() || who != null && e.getVehicle() == who) continue;
+            if (e instanceof LivingEntity ? e.getBoundingBox().intersects(stop) : e.getBbWidth() > 0.6F && !(e instanceof Projectile) && !(e instanceof Display) && e.getBoundingBox().intersects(way)) return false;
+        }
+        return true;
+    }
+
+    private static AABB box(Vec3 a, Vec3 b) { return new AABB(a.x, a.y + 0.05, a.z, b.x, b.y + 2.2, b.z); }
 
     /** Похоже ли это на дорогу: другой пол, чем под игроком, тёмный бетон или асфальт, и простор с той стороны. */
     private static int road(Level lv, Vec3 at, Vec3 c, Vec3 d, Vec3 left) {

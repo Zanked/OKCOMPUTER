@@ -107,7 +107,7 @@ public final class Stage {
         State s = state(p);
         if (s.prefs == null || !s.prefs.on(k) || p.isSpectator() || p.isInvisible()) return;
         boolean city = s.prefs.style() == 1 || s.prefs.style() == 2 && (s.turn & 1) == 0;
-        Spot.Pick w = city && k == Kind.TELEPORT ? Spot.pick(lv, from, p.getYRot(), k) : new Spot.Pick(Style.LIGHT, 0);
+        Spot.Pick w = city && k == Kind.TELEPORT ? Spot.pick(lv, from, p.getYRot(), k, p) : new Spot.Pick(Style.LIGHT, 0);
         if (w.style() != Style.BOOTH) w = new Spot.Pick(Style.LIGHT, 0);
         send(lv, from, p, new Show(p.getUUID(), p.getId(), k, w.style(), false, from, p.getYRot(), w.plan(), color(s.prefs, k, lv), 0, s.prefs.rate(), false), false);
     }
@@ -123,7 +123,7 @@ public final class Stage {
         if (k != Kind.JOIN && k != Kind.WAKE) s.last[Math.floorMod(s.turn, s.last.length)] = s.now;
         float rate = s.prefs.rate() * (k == Kind.JOIN || often < 2 ? 1 : often < 4 ? 1.35F : 1.75F);     // часто — значит короче
         Show v = plan(p.serverLevel(), p, k, s.prefs, (s.turn++ & 1) == 0, rate, first);
-        s.safe = s.now + (k == Kind.JOIN ? 260 : 160);
+        s.safe = s.now + (k == Kind.JOIN ? 380 : 170);
         if (k == Kind.WAKE) PacketDistributor.sendToPlayer(p, v);
         else send(p.serverLevel(), p.position(), p, v, true);
     }
@@ -131,7 +131,7 @@ public final class Stage {
     /** Какая сценка подходит; тем же кодом окно настроек показывает её для примера. */
     public static Show plan(Level lv, Player p, Kind k, Prefs f, boolean turn, float rate, boolean first) {
         boolean city = k != Kind.WAKE && k != Kind.DEATH && (f.style() == 1 || f.style() == 2 && turn);
-        Spot.Pick w = city ? Spot.pick(lv, p.position(), p.getYRot(), k) : new Spot.Pick(Style.LIGHT, 0);
+        Spot.Pick w = city ? Spot.pick(lv, p.position(), p.getYRot(), k, p) : new Spot.Pick(Style.LIGHT, 0);
         return new Show(p.getUUID(), p.getId(), k, w.style(), k != Kind.DEATH, p.position(), p.getYRot(), w.plan(), color(f, k, lv), Show.delay(k, first), rate, first);
     }
 

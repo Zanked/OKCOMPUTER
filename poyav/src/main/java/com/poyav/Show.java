@@ -39,10 +39,13 @@ public record Show(UUID who, int entity, Kind kind, Style style, boolean in, Vec
         return new Show(who, e, k, s, (f & 1) != 0, b.readVec3(), b.readFloat(), b.readVarInt(), b.readInt(), b.readVarInt(), b.readFloat(), (f & 2) != 0);
     });
 
+    /** Сколько камера смотрит в небо на птиц, прежде чем пойти вниз, такты. Если мир ещё грузится, смотрит дольше. */
+    public static final int SKY = 36;
+
     /** Пауза перед появлением: на входе в мир камера летит дольше. */
     public static int delay(Kind k, boolean first) {
         return switch (k) {
-            case JOIN -> first ? 92 : 56;
+            case JOIN -> SKY + (first ? 78 : 54);
             case RESPAWN -> 14;
             case TELEPORT, PORTAL -> 22;
             default -> 0;

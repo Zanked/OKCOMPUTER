@@ -11,7 +11,7 @@ public enum Style {
     public int length(boolean in) {
         return switch (this) {
             case LIGHT -> in ? 36 : 34;
-            case TAXI -> 56;
+            case TAXI -> 58;
             case LIFT -> 54;
             case BOOTH -> 48;
         };

@@ -3,7 +3,9 @@ package com.poyav.client;
 import com.poyav.Kind;
 import com.poyav.Poyav;
 import com.poyav.Show;
+import com.poyav.Spot;
 import com.poyav.Stage;
+import com.poyav.Style;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -17,6 +19,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 /** Все сценки, которые сейчас видны: своя и чужие. */
@@ -27,7 +31,7 @@ public final class Scenes {
     private static final Map<UUID, Gone> GONE = new HashMap<>();
     private static long ticks;
     private static ClientLevel world;
-    private static final int READY = 34;
+    private static final int READY = 34, LONG = 140;
 
     static void show(Show v) {
         Minecraft mc = Minecraft.getInstance();
@@ -74,6 +78,27 @@ public final class Scenes {
                 if (!q.s.in() && q.s.kind() == Kind.DEATH) {
                     if (q.actor != mc.player) q.over = true;
                 } else q.actor = mc.player;
+                if (!q.started && q.sky) {                                   // небо видно сразу, ждать землю не нужно
+                    if (mc.screen instanceof ReceivingLevelScreen) mc.setScreen(null);
+                    if (!(mc.screen instanceof ProgressScreen)) {
+                        q.started = true;
+                        q.wait = 0;
+                        Film.began();
+                        Title.enter(q);
+                        mc.getSoundManager().play(new Birds.Song(q, Birds.night(mc.level)));
+                        if (!q.example) mc.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(Poyav.sound("descend"), 1, 0.35F));
+                    }
+                    continue;
+                }
+                if (q.sky && !q.ready) {
+                    q.wait++;
+                    Title.place();
+                    if (q.wait > LONG || q.time(0) >= Show.SKY - 3 && mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()) && mc.levelRenderer.hasRenderedAllSections()) {
+                        q.ready = true;
+                        calm(q);
+                        Film.again();
+                    }
+                }
                 if (!q.started) {
                     boolean loading = mc.screen instanceof ReceivingLevelScreen || mc.screen instanceof ProgressScreen;
                     if (!loading) q.wait++;
@@ -91,12 +116,20 @@ public final class Scenes {
                 if (a != null) {
                     q.actor = a;
                     q.started = true;
+                    calm(q);
                 } else if (++q.wait > 60) q.over = true;
             } else if (q.s.in() && q.actor.isRemoved()) q.over = true;
             if (!q.skipped) q.tick();
         }
         Film.tick();
         ALL.removeIf(q -> (q.over || q.skipped) && !Film.holds(q));
+    }
+
+    /** Пока такси ехало, его место могли занять: тогда обойдёмся без машины. */
+    private static void calm(Scene q) {
+        Show v = q.s;
+        if (v.style() == Style.TAXI && !Spot.free(q.level, q.place(1), v.plan(), q.actor))
+            q.s = new Show(v.who(), v.entity(), v.kind(), Style.LIGHT, v.in(), v.at(), v.yaw(), 0, v.color(), v.delay(), v.rate(), v.first());
     }
 
     static void left(Entity e) { if (e instanceof AbstractClientPlayer p && !(e instanceof LocalPlayer)) GONE.put(p.getUUID(), new Gone(p, ticks)); }
@@ -113,6 +146,8 @@ public final class Scenes {
         Minecraft mc = Minecraft.getInstance();
         if (e == mc.player && Film.busy() && !Film.wakes()) return true;
         if (ALL.isEmpty()) return false;
+        for (Scene q : ALL) if (q.started && q.s.style() == Style.TAXI && e instanceof LivingEntity && !(e instanceof Player) && City.inside(q, e, 0)) return true;
+        if (!(e instanceof Player)) return false;
         for (Scene q : ALL) if (q.s.who().equals(e.getUUID()) && q.hides() && (q.s.in() || q.actor == e)) return true;
         return false;
     }
@@ -123,6 +158,7 @@ public final class Scenes {
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(true);
         for (Scene q : ALL) q.draw(e.getPoseStack(), buf, pt);
+        Film.birds(buf, e.getPoseStack().last().pose());
         buf.endBatch();
     }
 

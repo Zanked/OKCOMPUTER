@@ -175,5 +175,13 @@
     "attenuation_distance": 24
    }
   ]
+ },
+ "birds": {
+  "sounds": [
+   {
+    "name": "poyavlenie:birds"
+   }
+  ],
+  "subtitle": "subtitle.poyavlenie.birds"
  }
 }

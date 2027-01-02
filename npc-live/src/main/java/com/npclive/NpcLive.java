@@ -88,13 +88,6 @@ public final class NpcLive {
     public static boolean commands(ServerPlayer p) { return p.hasPermissions(2) || owner(p); }
 
     public NpcLive(IEventBus bus) {
-        Legacy.alias(ITEMS, ENTITIES, SOUNDS, TABS);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            java.nio.file.Path d = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
-            Legacy.move(d.resolve("zhiteli"), d.resolve("npc_live"));
-            Legacy.keys("key.zhiteli.", "key.npc_live.");
-        }
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> Legacy.data(e.getServer(), "zhiteli_journal", "npc_live_journal"));
         ITEMS.register(bus);
         ENTITIES.register(bus);
         SOUNDS.register(bus);

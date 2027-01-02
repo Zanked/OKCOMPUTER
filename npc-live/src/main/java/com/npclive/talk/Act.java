@@ -60,7 +60,6 @@ public final class Act {
         Act a = new Act();
         a.kind = Tags.of(Kind.class, t.getString("k"), Kind.WAIT);
         a.s = Tags.cut(t.getString("s"), 256);
-        if (a.kind == Kind.SOUND) a.s = com.npclive.Legacy.sound(a.s);
         a.n = t.getInt("n");
         a.f = Tags.num(t.getFloat("f"), 0, 3600);
         if (t.contains("i")) a.item = ItemStack.parseOptional(r, t.getCompound("i"));

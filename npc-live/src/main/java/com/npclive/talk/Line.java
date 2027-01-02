@@ -68,7 +68,7 @@ public final class Line {
         n.text = Tags.cut(t.getString("text"), 600);
         n.anim = Tags.cut(t.getString("anim"), 32);
         n.face = Tags.cut(t.getString("face"), 16);
-        n.sound = com.npclive.Legacy.sound(Tags.cut(t.getString("sound"), 128));
+        n.sound = Tags.cut(t.getString("sound"), 128);
         n.cam = Tags.of(Cam.class, t.getString("cam"), Cam.AUTO);
         n.when = Cond.load(t.getCompound("when"), r);
         Act.load(n.acts, t, "acts", r);

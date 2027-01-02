@@ -406,6 +406,21 @@ public class Person extends PathfinderMob {
 
     @Override public boolean removeWhenFarAway(double d) { return false; }
     @Override public boolean canBeLeashed() { return false; }
+    /** Того, кто держит инструмент, толпа не сталкивает ни с места, ни с педали: посторонится она сама. */
+    @Override public void push(net.minecraft.world.entity.Entity e) {
+        net.minecraft.world.phys.Vec3 v = e.getDeltaMovement();
+        super.push(e);
+        if (plays(e)) e.setDeltaMovement(v);
+    }
+
+    @Override protected void doPush(net.minecraft.world.entity.Entity e) {
+        net.minecraft.world.phys.Vec3 v = e.getDeltaMovement();
+        super.doPush(e);
+        if (plays(e)) e.setDeltaMovement(v);
+    }
+
+    private static boolean plays(net.minecraft.world.entity.Entity e) { return e instanceof net.minecraft.world.entity.player.Player p && com.gruppa.item.InstrumentItem.kind(p.getMainHandItem()) >= 0; }
+
     @Override public boolean isPushable() { return !artist() && super.isPushable(); }
     @Override protected boolean canRide(Entity e) { return e instanceof Furniture; }
     @Override public boolean isPersistenceRequired() { return true; }

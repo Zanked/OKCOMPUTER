@@ -60,12 +60,20 @@ public final class Legacy {
         }
     }
 
+    private static void rename(Path from, Path to) {
+        try {
+            if (Files.isRegularFile(from) && !Files.exists(to)) Files.move(from, to);
+        } catch (IOException e) {
+            LogUtils.getLogger().warn("Soundgarden: {} keeps its old name", from, e);
+        }
+    }
+
     /** Папка игры и настройки. */
     static void files() {
         Path game = FMLPaths.GAMEDIR.get(), dir = game.resolve("soundgarden"), conf = FMLPaths.CONFIGDIR.get();
         move(game.resolve("gruppa"), dir);
-        copy(dir.resolve("ryvki.txt"), dir.resolve("jerks.txt"));
-        copy(dir.resolve("ryvki-old.txt"), dir.resolve("jerks-old.txt"));
+        rename(dir.resolve("ryvki.txt"), dir.resolve("jerks.txt"));
+        rename(dir.resolve("ryvki-old.txt"), dir.resolve("jerks-old.txt"));
         copy(conf.resolve("gruppa-client.toml"), conf.resolve("soundgarden-client.toml"));
     }
 

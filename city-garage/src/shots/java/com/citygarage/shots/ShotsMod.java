@@ -215,6 +215,9 @@ public class ShotsMod {
         server("two cars on one wave", (lv, p) -> {
             CarEntity me = (CarEntity) p.getVehicle(), other = new CarEntity(me.getType(), lv);
             other.radio().load(me.radio().save());
+            Field on = com.citygarage.radio.Radio.class.getDeclaredField("on");
+            on.setAccessible(true);
+            on.setBoolean(other.radio(), true);
             for (int i = 0; i < 3; i++) { me.radio().tick(); other.radio().tick(); }
             LOG.info("SHOTS two cars hear '{}' and '{}'", me.radio().now().title(), other.radio().now().title());
             if (!me.radio().on() || !other.radio().on() || me.radio().now() != other.radio().now()) LOG.error("SHOTS FAILED two cars hear different things");

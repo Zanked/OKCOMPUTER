@@ -73,6 +73,9 @@ public class ShotsMod {
     }
 
     private void script() {
+        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
+                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
+        inWorld();
         step("signs are drawn before the world", () -> {
             try {
                 var f = Class.forName("com.neonandwood.client.studio.SignMeshes").getDeclaredField("CACHE");
@@ -82,9 +85,6 @@ public class ShotsMod {
                 else LOG.error("SHOTS FAILED signs ready: {} of {}", n, Presets.ALL.size());
             } catch (ReflectiveOperationException e) { LOG.error("SHOTS FAILED", e); }
         });
-        until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
-                new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
-        inWorld();
         server("wall", (lv, p) -> {
             var srv = lv.getServer();
             lv.setDayTime(5000);

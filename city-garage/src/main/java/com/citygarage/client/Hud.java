@@ -130,7 +130,7 @@ final class Hud {
         float a = fade(t - d.changed, 4500);
         if (a <= 0.03F) return;
         Net.Item n = d.state.now();
-        String title = n.title(), sub = Dash.by(d, d.state);
+        String title = Dash.title(n), sub = Dash.by(d, d.state);
         int tw = Math.min(190, Math.max(Ui.font().width(title), Ui.font().width(sub))), pw = tw + 33, x = (w - pw) / 2, y = 6;
         g.fill(x, y, x + pw, y + 24, Ui.alpha(PLATE, a));
         if (a > 0.98F) Covers.draw(g, n, x + 2, y + 2, 20);

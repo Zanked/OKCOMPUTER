@@ -204,14 +204,14 @@ public final class RadioView extends Screen {
             return;
         }
         Covers.draw(g, n, X + 2, Y + 2, 21);
-        Dash.slide(g, n.title(), X + 28, Y + 3, tw, 1, Dash.WHITE);
+        Dash.slide(g, Dash.title(n), X + 28, Y + 3, tw, 1, Dash.WHITE);
         Clips.Clip k = n.kind() == 1 ? Clips.ALL.get(n.key()) : null;
         float f = Math.min(1, d.at() / (float) Math.max(1, n.ms()));
         String time = Dash.clock(Math.min(d.at(), n.ms())) + " / " + Dash.clock(n.ms());
         g.drawString(font, time, X + W - 4 - font.width(time), Y + 14, Dash.DIM, false);
         int sw = W - 28 - 12 - font.width(time);
-        if (k != null && !k.text().isEmpty()) {
-            var l = font.split(Component.literal(k.text()), sw);
+        if (k != null && !Dash.melody(n)) {
+            var l = font.split(Component.literal(Ui.tr("radio.city_garage." + k.id() + ".text")), sw);
             g.drawString(font, l.get(Math.min(l.size() - 1, (int) (f * l.size()))), X + 28, Y + 14, Dash.INK, false);
         } else Dash.slide(g, Dash.by(d, s), X + 28, Y + 14, sw, 1, Dash.INK);
         g.fill(X, Y + 25, X + Math.round(W * f), Y + 26, Dash.INK);

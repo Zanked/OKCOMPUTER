@@ -117,7 +117,7 @@ final class Ads {
                 Map<String, String> m = new HashMap<>();
                 if (first) Files.createDirectories(dir);
                 for (Clips.Clip c : Clips.ALL.values()) {
-                    if (c.kind().equals("музыка")) continue;
+                    if (c.kind().equals(Clips.MUSIC)) continue;
                     byte[] b = clip(c.id());
                     m.put(Songs.key(b.length, b, Math.min(b.length, 1 << 16)), c.id());
                     if (first) Files.write(name(dir, c), b);
@@ -152,7 +152,7 @@ final class Ads {
     }
 
     private static Path name(Path dir, Clips.Clip c) {
-        String kind = c.kind().substring(0, 1).toUpperCase(Locale.ROOT) + c.kind().substring(1), base = kind + " - " + c.title().replaceAll("[«»\"\\\\/:*?<>|]", "");
+        String kind = c.kind().substring(0, 1).toUpperCase(Locale.ROOT) + c.kind().substring(1), base = kind + " - " + c.title().replaceAll("[\"\\\\/:*?<>|]", "");
         Path p = dir.resolve(base + ".ogg");
         for (int i = 2; Files.exists(p); i++) p = dir.resolve(base + " " + i + ".ogg");
         return p;

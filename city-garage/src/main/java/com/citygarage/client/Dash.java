@@ -124,14 +124,18 @@ final class Dash {
     /** Мелодия самого мода, а не реклама. */
     static boolean melody(Net.Item i) {
         Clips.Clip k = i.kind() == 1 ? Clips.ALL.get(i.key()) : null;
-        return k != null && k.kind().equals("музыка");
+        return k != null && k.kind().equals(Clips.MUSIC);
     }
+
+    /** Название: у записей самого мода — на языке игрока. */
+    static String title(Net.Item n) { return n.kind() == 1 && Clips.ALL.containsKey(n.key()) ? Ui.tr("radio.city_garage." + n.key()) : n.title(); }
 
     /** Вторая строка под названием. */
     static String by(Deck d, Net.RadioState s) {
         Net.Item n = s.now();
         if (d.loading()) return Ui.tr("gui.city_garage.loading");
         if (n.kind() == 3 || n.kind() == 1 && !melody(n)) return Ui.tr("gui.city_garage.ad");
+        if (n.kind() == 1) return Ui.tr("radio.city_garage.station");
         return n.artist().isEmpty() ? Ui.tr("gui.city_garage.song") : n.artist();
     }
 
@@ -176,12 +180,12 @@ final class Dash {
             label(g, Ui.tr("gui.city_garage.tuning"), tx, y + 50, tw, 1.5F, DIM);
         } else {
             Covers.draw(g, n, x + 8, y + 10, 96);
-            slide(g, n.title(), tx, y + 10, tw, 2.4F, WHITE);
+            slide(g, title(n), tx, y + 10, tw, 2.4F, WHITE);
             Clips.Clip k = n.kind() == 1 ? Clips.ALL.get(n.key()) : null;
             float f = Math.min(1, d.at() / (float) Math.max(1, n.ms()));
-            if (k != null && !k.text().isEmpty()) {
-                talk(g, k.cat(), tx, y + 36, tw, 1.3F, f, INK);
-                talk(g, k.text(), tx, y + 61, tw, 1.3F, f, DIM);
+            if (k != null && !melody(n)) {
+                talk(g, Ui.tr("radio.city_garage." + k.id() + ".cat"), tx, y + 36, tw, 1.3F, f, INK);
+                talk(g, Ui.tr("radio.city_garage." + k.id() + ".text"), tx, y + 61, tw, 1.3F, f, DIM);
             } else {
                 slide(g, by(d, s), tx, y + 36, tw, 1.7F, INK);
                 label(g, Songs.label(s.station()), tx, y + 58, tw, 1.2F, DIM);

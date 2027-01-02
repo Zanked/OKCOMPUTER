@@ -60,7 +60,7 @@ public final class Radio {
 
     private static boolean ad(Net.Item i) {
         Clips.Clip c = i.kind() == 1 ? Clips.ALL.get(i.key()) : null;
-        return i.kind() == 3 || c != null && !c.kind().equals("музыка");
+        return i.kind() == 3 || c != null && !c.kind().equals(Clips.MUSIC);
     }
 
     /** Прозвучит ли сейчас реклама: случайно, но не больше двух подряд. */
@@ -91,7 +91,7 @@ public final class Radio {
     /** Мелодия самого мода: когда музыки в папке нет. Пока не прозвучат все, повторов нет. */
     private Net.Item melody() {
         if (bag.isEmpty()) {
-            bag.addAll(Clips.of("музыка"));
+            bag.addAll(Clips.of(Clips.MUSIC));
             Collections.shuffle(bag, RND);
             if (bag.size() > 1 && bag.get(bag.size() - 1).equals(now.key())) bag.add(0, bag.remove(bag.size() - 1));
         }
@@ -100,7 +100,7 @@ public final class Radio {
 
     private static Net.Item own(String id) {
         Clips.Clip c = Clips.ALL.get(id);
-        return c == null ? Net.Item.NONE : new Net.Item(1, c.id(), c.title(), "Редстоун ФМ", c.ms(), 0);
+        return c == null ? Net.Item.NONE : new Net.Item(1, c.id(), c.title(), "Redstone FM", c.ms(), 0);
     }
 
     private void start(Net.Item item) {

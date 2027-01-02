@@ -74,6 +74,10 @@ jobs:
           for q in cars/city-garage marshrut/city-vehicles cloth/my-closet npc/npc-live poyav/cinematic-spawn sign-studio/neon-and-wood gruppa/soundgarden; do b $q assemble; cp $(ls $q/build/libs/*.jar | grep -vE "sources|shots") $M/; done
           cp rt/build/libs/retrotech-[0-9]*.jar rt/build/libs/retrotech-games-*.jar rt/build/libs/retrotech-horror-*.jar rt/build/tmp/shots/retrotech-shots.jar $M/; cp $(ls ar/arcade/build/libs/*.jar | grep -v sources | head -1) $M/
           ls -la $M
+      - name: Print the RetroTech jar
+        if: matrix.only == 'dollars'
+        run: |
+          f=$(ls cash/city-coins/run/mods/retrotech-1.*.jar | head -1); echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1) $(stat -c %s "$f")"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
       - name: Play
         shell: bash

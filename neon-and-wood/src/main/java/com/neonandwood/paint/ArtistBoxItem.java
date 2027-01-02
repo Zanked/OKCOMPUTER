@@ -37,7 +37,7 @@ public class ArtistBoxItem extends Item {
     }
 
     public static ResourceLocation choice(ItemStack stack) {
-        return com.neonandwood.Legacy.painting(stack.getOrDefault(NeonAndWood.PAINTING_CHOICE.get(), DEFAULT));
+        return stack.getOrDefault(NeonAndWood.PAINTING_CHOICE.get(), DEFAULT);
     }
 
     public static Optional<Holder.Reference<PaintingVariant>> variant(Level level, ResourceLocation id) {

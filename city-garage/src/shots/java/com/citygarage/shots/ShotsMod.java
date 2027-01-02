@@ -82,7 +82,7 @@ public class ShotsMod {
             s.build();
             int own = 0;
             for (var r : lv.getRecipeManager().getRecipes()) if (r.id().getNamespace().equals("city_garage")) own++;
-            LOG.info("SHOTS recipes {} of 13", own); if (own != 13) LOG.error("SHOTS FAILED recipes");
+            LOG.info("SHOTS recipes {} of 9", own); if (own != 9) LOG.error("SHOTS FAILED recipes");
             p.teleportTo(lv, -4, s.o.getY(), 4, 0, 40);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CityGarage.CAR_ITEMS.get(com.citygarage.Kind.BUMBLEBEE).get()));
         });

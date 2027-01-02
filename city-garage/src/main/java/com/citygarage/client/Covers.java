@@ -122,6 +122,11 @@ final class Covers {
 
     private static final int[][] WARM = {{0xFFB5482E, 0xFF6E2440}, {0xFFD98A2B, 0xFF8A3A2A}, {0xFF3E7C86, 0xFF24415E}, {0xFF7A4E8E, 0xFF3C2C5C}, {0xFF5E8A4A, 0xFF2C5048}, {0xFFC25A6E, 0xFF5E3056}};
 
+    /** Цвета станций, по порядку. */
+    private static final int[][] WAVES = {{0xFFD9643A, 0xFF7A2A4C}, {0xFFB02A2A, 0xFF2A1416}, {0xFF3E5A9A, 0xFF1B1E42}, {0xFFC79A3E, 0xFF5C3520}};
+
+    static void wave(GuiGraphics g, String station, int x, int y, int s) { paint(g, WAVES[Math.max(0, com.citygarage.radio.Air.STATIONS.indexOf(station)) % WAVES.length], false, x, y, s); }
+
     /** Рисует обложку; если её нет — цветной квадрат с нотой, у каждого альбома свой цвет. */
     static void draw(GuiGraphics g, Net.Item item, int x, int y, int s) {
         ResourceLocation id = item.kind() == 2 ? of(item.key()) : null;
@@ -134,7 +139,10 @@ final class Covers {
             g.blit(id, x, y, s, s, 0, 0, SIZE, SIZE, SIZE, SIZE);
             return;
         }
-        int[] c = ad ? new int[]{0xFFFFB648, 0xFFC96F1E} : WARM[Math.floorMod(seed.hashCode(), WARM.length)];
+        paint(g, ad ? new int[]{0xFFFFB648, 0xFFC96F1E} : WARM[Math.floorMod(seed.hashCode(), WARM.length)], ad, x, y, s);
+    }
+
+    private static void paint(GuiGraphics g, int[] c, boolean ad, int x, int y, int s) {
         g.fillGradient(x, y, x + s, y + s, c[0], c[1]);
         float k = s / 14F;
         g.pose().pushPose();

@@ -37,6 +37,8 @@ public final class Radio {
     private final List<String> bag = new ArrayList<>();
     /** Что играло: последняя — нынешняя. */
     private final Deque<Net.Item> past = new ArrayDeque<>();
+    /** Какую запись эфира мы уже показали. */
+    private int aired = -1;
 
     public Radio(CarEntity car) { this.car = car; }
 
@@ -46,6 +48,10 @@ public final class Radio {
     // ---------------------------------------------------------------- такт
     public void tick() {
         if (!on) return;
+        if (Air.is(station)) {
+            live(false);
+            return;
+        }
         long t = Util.getMillis(), d = t - stamp;
         stamp = t;
         at += d > 2000 ? 50 : d;                                             // игру ставили на паузу
@@ -58,9 +64,23 @@ public final class Radio {
         else if (next.kind() == 0 && asked == 0 && at > 1500 && now.ms() - at > 1500) ask(roll());
     }
 
+    /** Встроенная станция: играет то, что в эфире, с того же места. */
+    private void live(boolean fresh) {
+        Air a = Air.of(station);
+        Net.Item i = a.now(car.level().getServer());
+        at = a.at();
+        if (!fresh && a.number() == aired) return;
+        aired = a.number();
+        now = i;
+        next = Net.Item.NONE;
+        wait = asked = ads = 0;
+        seq++;
+        send();
+    }
+
     private static boolean ad(Net.Item i) {
         Clips.Clip c = i.kind() == 1 ? Clips.ALL.get(i.key()) : null;
-        return i.kind() == 3 || c != null && !c.kind().equals(Clips.MUSIC);
+        return i.kind() == 3 || c != null && !c.music();
     }
 
     /** Прозвучит ли сейчас реклама: случайно, но не больше двух подряд. */
@@ -78,6 +98,10 @@ public final class Radio {
 
     /** Замолчать и спросить, что дальше. */
     private void look(boolean ad) {
+        if (Air.is(station)) {
+            live(true);
+            return;
+        }
         next = Net.Item.NONE;
         if (now.kind() != 0) {
             now = Net.Item.NONE;
@@ -91,7 +115,7 @@ public final class Radio {
     /** Мелодия самого мода: когда музыки в папке нет. Пока не прозвучат все, повторов нет. */
     private Net.Item melody() {
         if (bag.isEmpty()) {
-            bag.addAll(Clips.of(Clips.MUSIC));
+            bag.addAll(Clips.melodies());
             Collections.shuffle(bag, RND);
             if (bag.size() > 1 && bag.get(bag.size() - 1).equals(now.key())) bag.add(0, bag.remove(bag.size() - 1));
         }
@@ -100,7 +124,7 @@ public final class Radio {
 
     private static Net.Item own(String id) {
         Clips.Clip c = Clips.ALL.get(id);
-        return c == null ? Net.Item.NONE : new Net.Item(1, c.id(), c.title(), "Redstone FM", c.ms(), 0);
+        return c == null ? Net.Item.NONE : Clips.item(c);
     }
 
     private void start(Net.Item item) {
@@ -160,12 +184,13 @@ public final class Radio {
             r.host(p);
             r.on = true;
             r.empty = false;
+            if (Air.is(r.station)) r.station = "";
             r.next = Net.Item.NONE;
             Relay.offer(p, s);
             r.start(s);
             return;
         }
-        if (!p.getUUID().equals(r.dj) || !r.on || r.asked == 0 || r.forAd != v.ad()) return;
+        if (!p.getUUID().equals(r.dj) || !r.on || Air.is(r.station) || r.asked == 0 || r.forAd != v.ad()) return;
         if (v.ad() && !ad(s) || !v.ad() && s.kind() != 2) s = Net.Item.NONE;
         if (s.kind() == 0) {
             if (v.ad()) {                                                    // рекламы нет — тогда песню
@@ -174,7 +199,10 @@ public final class Radio {
                 return;
             }
             r.empty = true;
-            s = r.melody();
+            r.asked = 0;
+            r.station = Air.STATIONS.get(0);                                 // своей музыки нет — включаем городскую волну
+            r.live(true);
+            return;
         } else if (!v.ad()) r.empty = false;
         r.asked = 0;
         if (s.kind() >= 2) Relay.offer(p, s);
@@ -226,7 +254,7 @@ public final class Radio {
             case Net.TOUCH -> touch(p, Math.max(0, Math.min(8, v.arg())));
             case Net.STATION -> {
                 touch(p, 1);
-                station = v.s();
+                station = v.s().startsWith(Air.FM) && !Air.is(v.s()) ? "" : v.s();
                 host(p);
                 next = Net.Item.NONE;
                 asked = 0;
@@ -234,15 +262,23 @@ public final class Radio {
                 else send();
             }
             case Net.NEXT -> {
-                touch(p, 7);
-                if (on) advance(true);
+                touch(p, Air.is(station) ? 1 : 7);
+                if (on && !wave(1)) advance(true);
             }
             case Net.PREV -> {
-                touch(p, 7);
-                if (on) back();
+                touch(p, Air.is(station) ? 1 : 7);
+                if (on && !wave(-1)) back();
             }
             default -> {}
         }
+    }
+
+    /** В прямом эфире песню не пропустить: стрелки переключают волну. */
+    private boolean wave(int d) {
+        if (!Air.is(station)) return false;
+        station = Air.beside(station, d);
+        live(true);
+        return true;
     }
 
     /** Назад: сначала к началу песни, потом — к прошлой. */

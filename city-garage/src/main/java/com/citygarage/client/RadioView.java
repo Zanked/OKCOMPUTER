@@ -2,6 +2,7 @@ package com.citygarage.client;
 
 import com.citygarage.entity.CarEntity;
 import com.citygarage.net.Net;
+import com.citygarage.radio.Air;
 import com.citygarage.radio.Clips;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
@@ -42,6 +43,8 @@ public final class RadioView extends Screen {
         super(Component.translatable("key.city_garage.radio"));
         this.car = car;
         Songs.look();
+        Net.RadioState s = Dash.state(car);
+        if (s != null && s.on() && Air.is(s.station())) tab = 3;                // слушаем волну — список волн сразу перед глазами
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -108,6 +111,7 @@ public final class RadioView extends Screen {
             m.forEach((k, c) -> out.add(new Row(k, c[0], c[1], first.get(k), 0)));
             out.sort(Comparator.comparing((Row r) -> r.station.equals(Songs.ALBUM) || r.station.equals(Songs.ARTIST) || r.station.equals(Songs.ROOT)).thenComparing(r -> plain(Songs.label(r.station))));
             if (tab == 3) {
+                for (int i = 0; i < Air.STATIONS.size(); i++) out.add(i, new Row(Air.STATIONS.get(i), 0, 0, null, 0));
                 out.add(new Row(null, 0, 0, null, 1));
                 out.add(new Row(null, 0, 0, null, 2));
             }
@@ -287,6 +291,15 @@ public final class RadioView extends Screen {
                 hit(X, y, rw, ROW, () -> { ClientSetup.tap(1); if (r.open == 1) Songs.open(); else Ads.open(); });
                 continue;
             }
+            if (t == null) {                                                 // волна самого мода: сразу включаем
+                Covers.wave(g, r.station, X + 2, y + 1, 11);
+                String kind = Ui.tr("radio.city_garage.genre." + r.station.substring(Air.FM.length()));
+                int w = Math.min(font.width(kind), rw / 2);
+                Ui.squeeze(g, kind, X + rw - 4, y + 3, Dash.DIM, 2, rw / 2);
+                Ui.squeeze(g, Songs.label(r.station), X + 18, y + 3, ink, 0, rw - w - 30);
+                hit(X, y, rw, ROW, () -> tune(r.station, on));
+                continue;
+            }
             Covers.draw(g, Covers.of(t.key()), t.album().isEmpty() ? t.title() : t.album(), false, X + 2, y + 1, 11);
             String right = song ? Dash.clock(t.ms()) : Ui.tr("gui.city_garage.count", r.count);
             int w = font.width(right), room = rw - w - 27;
@@ -308,6 +321,15 @@ public final class RadioView extends Screen {
             g.fill(X + W - 4, top, X + W - 2, top + h - 1, Dash.LINE);
             g.fill(X + W - 5, by, X + W - 1, by + bh - 1, Dash.DIM);
         }
+    }
+
+    private void tune(String station, boolean on) {
+        ClientSetup.tap(1.1F);
+        ClientSetup.tune();
+        Dash.touch(car, 1);
+        Dash.station = null;
+        ClientSetup.send(car, Net.STATION, 0, station);
+        if (!on) ClientSetup.send(car, Net.POWER, 1, "");
     }
 
     /** Песня из альбома или папки: дальше играет эта же подборка. */

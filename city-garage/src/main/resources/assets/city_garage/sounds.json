@@ -270,5 +270,11 @@
     "attenuation_distance": 32
    }
   ]
+ },
+ "tune": {
+  "subtitle": "subtitle.city_garage.tune",
+  "sounds": [
+   "city_garage:tune"
+  ]
  }
 }

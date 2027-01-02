@@ -74,7 +74,7 @@ public final class CityGarage {
 
     public static final DeferredHolder<SoundEvent, SoundEvent> ENGINE = sound("engine"), ENGINE_HIGH = sound("engine_high"), START = sound("start"), SKID = sound("skid"),
             CRASH = sound("crash"), HORN = sound("horn"), DOOR_OPEN = sound("door_open"), DOOR_CLOSE = sound("door_close"), TRUNK_OPEN = sound("trunk_open"),
-            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap"), BELL = sound("bell"), MOTORCYCLE = sound("motorcycle"), MOTORCYCLE_HIGH = sound("motorcycle_high"), MOTORCYCLE_START = sound("motorcycle_start"),
+            TRUNK_CLOSE = sound("trunk_close"), RADIO_ON = sound("radio_on"), TAP = sound("tap"), TUNE = sound("tune"), BELL = sound("bell"), MOTORCYCLE = sound("motorcycle"), MOTORCYCLE_HIGH = sound("motorcycle_high"), MOTORCYCLE_START = sound("motorcycle_start"),
             ROLL = sound("roll"), CLICKS = sound("clicks"), CHAIN = sound("chain"), SQUEAK = sound("squeak"), STAND = sound("stand"),
             PUMP_TAKE = sound("pump_take"), PUMP_PLUG = sound("pump_plug"), PUMP_RUN = sound("pump_run"), PUMP_STOP = sound("pump_stop"), SPUTTER = sound("sputter"),
             GATE_ON = sound("gate_on"), GATE_PASS = sound("gate_pass"), GATE_OFF = sound("gate_off"), GONE = sound("gone");
@@ -109,5 +109,7 @@ public final class CityGarage {
         TABS.register(bus);
         bus.addListener(Net::register);
         NeoForge.EVENT_BUS.register(Relay.class);
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) -> com.citygarage.radio.Air.tick());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent e) -> com.citygarage.radio.Air.clear());
     }
 }

@@ -4,6 +4,7 @@ import com.citygarage.CityGarage;
 import com.citygarage.entity.CarEntity;
 import com.citygarage.entity.CarSolid;
 import com.citygarage.net.Net;
+import com.citygarage.radio.Air;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -13,6 +14,10 @@ import java.util.Map;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -28,12 +33,15 @@ final class Deck {
     private int seq = -1;
     private RadioSound sound;
     private int seen;
+    /** Только что настроились на волну: песня всплывает из шипения. */
+    private boolean tuned;
 
     static Deck of(CarEntity c) { return ALL.get(c.getId()); }
 
     static void state(Net.RadioState s) {
         Deck d = ALL.computeIfAbsent(s.car(), k -> new Deck());
         boolean fresh = d.state == null || d.seq != s.seq();
+        if (fresh) d.tuned = Air.is(s.station()) && s.on() && (d.state == null || !d.state.on() || !s.station().equals(d.state.station()));
         d.state = s;
         if (fresh || Math.abs(d.at - s.at()) > 1500) d.at = s.at();
         d.stamp = Util.getMillis();
@@ -109,7 +117,8 @@ final class Deck {
         if (sound == null && t >= retry && at < now.ms() - 400) {
             Source s = source(now);
             if (s != null) {
-                sound = new RadioSound(c, this, s, now.kind() >= 2 ? 1F : 1.12F);
+                sound = new RadioSound(c, this, s, now.kind() >= 2 ? 1F : 1.12F, tuned);
+                tuned = false;
                 mc.getSoundManager().play(sound);
             }
         }
@@ -145,6 +154,16 @@ final class Deck {
         Vec3 d = CarSolid.world(c, 0, y, z).subtract(cam.getPosition());
         Vector3f l = cam.getLeftVector(), u = cam.getUpVector(), f = cam.getLookVector();
         return new Vec3(-(d.x * l.x + d.y * l.y + d.z * l.z), d.x * u.x + d.y * u.y + d.z * u.z, -(d.x * f.x + d.y * f.y + d.z * f.z));
+    }
+
+    /** Как плохо ловит волна: 0 — чисто, 1 — одно шипение. Песни с диска не портятся никогда. */
+    float noise(CarEntity c) {
+        if (state == null || !Air.is(state.station())) return 0;
+        Level l = c.level();
+        if (!l.dimensionType().hasSkyLight()) return 0.45F;
+        BlockPos p = BlockPos.containing(c.getX(), c.getY() + 1, c.getZ());
+        float n = Mth.clamp((7 - l.getBrightness(LightLayer.SKY, p)) / 7F, 0, 1) * 0.42F;            // тоннель, подземная стоянка
+        return l.isThundering() ? Math.max(n, 0.10F) : n;
     }
 
     /** Насколько звук глухой: 0 — в салоне, 1 — снаружи при закрытых дверях. */

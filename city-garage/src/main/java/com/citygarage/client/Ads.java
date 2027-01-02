@@ -117,12 +117,13 @@ final class Ads {
                 Map<String, String> m = new HashMap<>();
                 if (first) Files.createDirectories(dir);
                 for (Clips.Clip c : Clips.ALL.values()) {
-                    if (c.kind().equals(Clips.MUSIC)) continue;
+                    if (c.music()) continue;
                     byte[] b = clip(c.id());
                     m.put(Songs.key(b.length, b, Math.min(b.length, 1 << 16)), c.id());
-                    if (first) Files.write(name(dir, c), b);
+                    if (first && c.on(Clips.CITY)) Files.write(name(dir, c), b);
                 }
                 own = m;
+                if (!first) renew(dir);
             }
             List<Path> files;
             try (Stream<Path> s = Files.walk(dir, 3)) {
@@ -149,6 +150,29 @@ final class Ads {
             LogUtils.getLogger().warn("City Garage: cannot read {}: {}", dir, e.toString());
         }
         return out;
+    }
+
+    /** Записи мода прошлых версий в папке игрока меняем на нынешние; удалённые не возвращаем. */
+    private static void renew(Path dir) {
+        Map<String, String> was = new HashMap<>();
+        try (InputStream in = Ads.class.getResourceAsStream("/assets/" + CityGarage.ID + "/radio/retired.json")) {
+            com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject().entrySet().forEach(e -> was.put(e.getKey(), e.getValue().getAsString()));
+            List<Path> files;
+            try (Stream<Path> s = Files.list(dir)) { files = s.filter(p -> p.toString().endsWith(".ogg")).limit(500).toList(); }
+            for (Path p : files) {
+                long size = Files.size(p);
+                if (size > 1 << 20) continue;                                // наши короче
+                byte[] head;
+                try (InputStream f = Files.newInputStream(p)) { head = f.readNBytes(1 << 16); }
+                Clips.Clip c = Clips.ALL.get(was.getOrDefault(Songs.key(size, head, head.length), ""));
+                if (c == null) continue;
+                byte[] b = clip(c.id());
+                Files.delete(p);
+                Files.write(name(dir, c), b);
+            }
+        } catch (Exception e) {
+            LogUtils.getLogger().warn("City Garage: old ads stay as they are", e);
+        }
     }
 
     private static Path name(Path dir, Clips.Clip c) {

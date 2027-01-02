@@ -7,8 +7,9 @@ modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
 authors="Zanked"
+credits="Radio: all tunes are written for the mods. Swing, rock'n'roll and night tunes are played with the FluidR3 GM soundfont by Frank Wen, MIT License. Rock songs come from Soundgarden: Bands - drum samples MuldjordKit by Lars Muldjord / DrumGizmo, CC BY 4.0, guitar cabinet impulse responses by Jesterdyne, CC BY 4.0, guitars, basses and drums by Karoryfer Samples, CC0. Cat voices are synthesised."
 description='''
-A yellow muscle car you drive yourself: doors, trunk, lights and a radio with your own music, retro ads and news that everyone nearby can hear.
+A yellow muscle car you drive yourself: doors, trunk, lights and a radio with four stations and your own music that everyone nearby can hear.
 '''
 
 [[mixins]]

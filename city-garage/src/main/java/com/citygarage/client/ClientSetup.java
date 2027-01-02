@@ -50,6 +50,9 @@ public final class ClientSetup {
 
     static void tap(float pitch) { Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(CityGarage.TAP.get(), pitch, 0.5F)); }
 
+    /** Шорох между станциями, пока крутят ручку. */
+    static void tune() { Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(CityGarage.TUNE.get(), 0.9F + (float) Math.random() * 0.25F, 0.3F)); }
+
     /** Те же кнопки, пока камера у магнитолы. */
     static void pressed(CarEntity c, int key, int scan) {
         if (HORN.matches(key, scan)) send(c, Net.HORN, 0, "");

@@ -1,6 +1,7 @@
 package com.citygarage.client;
 
 import com.citygarage.net.Net;
+import com.citygarage.radio.Air;
 import com.mojang.logging.LogUtils;
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,12 +32,19 @@ final class Songs {
 
     static List<Track> all = List.of();
     /** Станции правой ручки: всё подряд, папки, альбомы. */
-    static List<String> stations = List.of("");
+    static List<String> stations = dial();
     static boolean scanning;
     /** Растёт, когда список обновился: окна пересобирают свои строки. */
     static int version;
     static final String ALBUM = "al:", ARTIST = "ar:", ROOT = "dir:";
     private static boolean scanned;
+
+    private static List<String> dial() {
+        List<String> l = new ArrayList<>(List.of(""));
+        l.addAll(Air.STATIONS);
+        return l;
+    }
+
     private static Map<String, Track> byKey = Map.of();
     private static final Map<String, List<Track>> BAGS = new HashMap<>();
     private static final Random RND = new Random();
@@ -75,7 +83,7 @@ final class Songs {
                 all = l;
                 version++;
                 Map<String, Track> m = new HashMap<>();
-                List<String> st = new ArrayList<>(List.of(""));
+                List<String> st = dial();
                 for (Track t : l) {
                     m.putIfAbsent(t.key, t);
                     if (!t.station.isEmpty() && !st.contains(t.station)) st.add(t.station);
@@ -162,6 +170,7 @@ final class Songs {
 
     /** Как назвать станцию на шкале. */
     static String label(String station) {
+        if (Air.is(station)) return Ui.tr("radio.city_garage.station." + station.substring(Air.FM.length()));
         String s = station.startsWith(ALBUM) ? station.substring(ALBUM.length()) : station.startsWith(ARTIST) ? station.substring(ARTIST.length()) : station;
         return station.isEmpty() ? Ui.tr("gui.city_garage.all") : station.equals(ROOT) ? Ui.tr("gui.city_garage.root") : !s.isEmpty() ? s : Ui.tr(station.startsWith(ALBUM) ? "gui.city_garage.no_album" : "gui.city_garage.no_artist");
     }

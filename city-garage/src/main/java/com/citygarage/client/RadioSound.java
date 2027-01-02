@@ -32,19 +32,25 @@ final class RadioSound extends AbstractTickableSoundInstance {
     private final float gain;
     private final long born = Util.getMillis();
     private volatile boolean cancelled, opened;
-    private volatile float muffle;
+    private volatile float muffle, noise;
+    /** Гроза: щёлкает время от времени. */
+    private volatile boolean storm;
+    private final boolean tuned;
+    private int age;
 
-    RadioSound(CarEntity car, Deck deck, Deck.Source source, float gain) {
+    RadioSound(CarEntity car, Deck deck, Deck.Source source, float gain, boolean tuned) {
         super(EVENT, SoundSource.RECORDS, SoundInstance.createUnseededRandom());
         this.car = car;
         this.deck = deck;
         this.source = source;
         this.gain = gain;
+        this.tuned = tuned;
         looping = false;
         relative = true;
         delay = 0;
         attenuation = Attenuation.LINEAR;
         muffle = Deck.muffle(car);
+        noise = deck.noise(car);
         follow();
     }
 
@@ -53,6 +59,10 @@ final class RadioSound extends AbstractTickableSoundInstance {
         x = p.x;
         y = p.y;
         z = p.z;
+        if (++age % 10 == 0) {                                                // ловит ли здесь — смотрим дважды в секунду
+            noise = deck.noise(car);
+            storm = noise > 0 && car.level().isThundering();
+        }
         float m = Deck.muffle(car);
         muffle += (m - muffle) * 0.4F;
         volume = Math.max(0.0001F, (deck.state == null ? 0 : deck.state.volume() / 100F) * gain * (1 - 0.25F * m));
@@ -138,7 +148,8 @@ final class RadioSound extends AbstractTickableSoundInstance {
         final AudioFormat format;
         Feed feed;
         long drop, done;
-        private float low, low2, k = 1 - muffle;
+        private float low, low2, k = 1 - muffle, hiss = noise, body, top;
+        private int seed = 0x2545F491, crackle, calm = 20_000;
 
         Out(JOrbisAudioStream in, int rate, int channels) {
             this.in = in;
@@ -178,6 +189,22 @@ final class RadioSound extends AbstractTickableSoundInstance {
                 low2 += (low - low2) * a;
                 k += (to - k) * 0.0004F;
                 v = low2 * 1.25F * (1 - k) + v * k;
+                hiss += (noise - hiss) * 0.00015F;
+                float s = hiss, fade = tuned ? Math.min(1, (float) done / (rate * 0.55F)) : 1;
+                if (storm && --calm < 0) {
+                    crackle = rate / 9;
+                    calm = rate + (seed >>> 1) % (rate * 5);
+                }
+                if (crackle > 0) s = Math.max(s, 0.75F * --crackle * 9 / rate);
+                s = Math.max(s, 1 - fade);
+                if (s > 0.002F) {                                            // мягкое шипение: без самых низких и самых резких тонов
+                    seed ^= seed << 13;
+                    seed ^= seed >>> 17;
+                    seed ^= seed << 5;
+                    top += (seed * (1F / Integer.MIN_VALUE) - top) * 0.45F;
+                    body += (top - body) * 0.05F;
+                    v = v * (1 - 0.85F * s) + (top - body) * 5200 * s * (0.25F + 0.75F * k);
+                }
                 if (done < 1500) v *= done / 1500F;
                 done++;
                 o.putShort((short) Math.max(-32768, Math.min(32767, v)));

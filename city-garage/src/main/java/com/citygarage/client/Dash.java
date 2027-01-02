@@ -3,6 +3,7 @@ package com.citygarage.client;
 import com.citygarage.Kind;
 import com.citygarage.entity.CarEntity;
 import com.citygarage.net.Net;
+import com.citygarage.radio.Air;
 import com.citygarage.radio.Clips;
 import java.util.List;
 import java.util.Locale;
@@ -105,6 +106,7 @@ final class Dash {
         stationAt = Util.getMillis();
         touch(c, 1);
         ClientSetup.tap(1.1F);
+        ClientSetup.tune();
     }
 
     static void power(CarEntity c) {
@@ -115,8 +117,10 @@ final class Dash {
 
     static void next(CarEntity c, boolean back) {
         Net.RadioState s = state(c);
-        touch(c, 7);
+        boolean live = s != null && s.on() && Air.is(s.station());
+        touch(c, live ? 1 : 7);
         ClientSetup.tap(back ? 1F : 1.2F);
+        if (live) ClientSetup.tune();
         if (s == null || !s.on()) ClientSetup.send(c, Net.POWER, 1, "");
         else ClientSetup.send(c, back ? Net.PREV : Net.NEXT, 0, "");
     }
@@ -124,7 +128,7 @@ final class Dash {
     /** Мелодия самого мода, а не реклама. */
     static boolean melody(Net.Item i) {
         Clips.Clip k = i.kind() == 1 ? Clips.ALL.get(i.key()) : null;
-        return k != null && k.kind().equals(Clips.MUSIC);
+        return k != null && k.music();
     }
 
     /** Название: у записей самого мода — на языке игрока. */
@@ -137,7 +141,7 @@ final class Dash {
         if (n.kind() == 3) return Ui.tr("gui.city_garage.ad");
         if (n.kind() == 1) {
             Clips.Clip k = Clips.ALL.get(n.key());
-            return Ui.tr(k == null || melody(n) ? "radio.city_garage.station" : "radio.city_garage.kind." + k.kind());
+            return k == null || k.music() ? n.artist() : Ui.tr("radio.city_garage.kind." + k.kind());
         }
         return n.artist().isEmpty() ? Ui.tr("gui.city_garage.song") : n.artist();
     }

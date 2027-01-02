@@ -195,6 +195,26 @@ public class ShotsMod {
         wait(2, () -> dash("turnStation", mine(), 1));
         wait(0.3, () -> shot("radio_station"));
         wait(3, () -> { deck("station " + state().station()); });
+        // волны самого мода
+        for (String w : com.citygarage.radio.Air.STATIONS) {
+            step("wave " + w, () -> key(Net.STATION, 0, w));
+            until("wave plays", () -> deckKind() == 1 && state().station().equals(w) && sounding(), 12, () -> {});
+            wait(1.2, () -> { deck("wave " + w); shot("wave_" + w.charAt(3)); var c = com.citygarage.radio.Clips.ALL.get(state().now().key()); if (c == null || !c.on(w.charAt(3))) LOG.error("SHOTS FAILED a record of another wave"); });
+        }
+        step("next wave", () -> key(Net.NEXT, 0, ""));
+        until("around the dial", () -> state().station().equals("fm:c") && deckKind() == 1, 8, () -> {});
+        step("list of waves", () -> ui(185, 160));
+        wait(0.5, () -> shot("radio_waves"));
+        step("click a wave", () -> ui(100, 64));
+        until("clicked wave", () -> state().station().equals("fm:n") && sounding(), 8, () -> {});
+        wait(0.8, () -> shot("wave_clicked"));
+        server("roof", (lv, p) -> { var q = mine().blockPosition(); for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) lv.setBlock(q.offset(x, 7, z), Blocks.STONE.defaultBlockState(), 3); });
+        wait(2.5, () -> noise("under a roof", 0.1F, 0.5F));
+        server("no roof", (lv, p) -> { var q = mine().blockPosition(); for (int x = -9; x <= 9; x++) for (int z = -9; z <= 9; z++) lv.setBlock(q.offset(x, 7, z), Blocks.AIR.defaultBlockState(), 3); });
+        wait(2.5, () -> noise("under the sky", 0, 0));
+        server("a long broadcast", (lv, p) -> broadcast(lv));
+        step("back to own songs", () -> key(Net.STATION, 0, ""));
+        until("own song", () -> deckKind() == 2 && sounding(), 15, () -> {});
         // едем, не отрываясь от магнитолы
         step("drive leaning", () -> xdo("mousemove", "640", "360", "keydown", "w"));
         wait(1.2, () -> { shot("radio_driving"); log("leaning"); if (mine().speed() < 0.1) LOG.error("SHOTS FAILED cannot drive at the radio"); xdo("keyup", "w", "keydown", "s"); });
@@ -961,6 +981,48 @@ public class ShotsMod {
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private void noise(String what, float from, float to) {
+        try {
+            Method d = cls("Deck").getDeclaredMethod("of", CarEntity.class), m = cls("Deck").getDeclaredMethod("noise", CarEntity.class);
+            d.setAccessible(true);
+            m.setAccessible(true);
+            float n = (float) m.invoke(d.invoke(null, mine()), mine());
+            LOG.info("SHOTS noise {} {}", what, n);
+            if (n < from || n > to) LOG.error("SHOTS FAILED noise {} {}", what, n);
+        } catch (ReflectiveOperationException e) { LOG.error("SHOTS FAILED", e); }
+    }
+
+    /** Двенадцать часов эфира каждой волны подряд: что звучит, не повторяется ли, сколько болтовни. */
+    private static void broadcast(ServerLevel lv) throws Exception {
+        Class<?> a = com.citygarage.radio.Air.class;
+        Field clock = a.getDeclaredField("clock");
+        Method of = a.getDeclaredMethod("of", String.class), now = a.getDeclaredMethod("now", net.minecraft.server.MinecraftServer.class);
+        for (var o : new java.lang.reflect.AccessibleObject[]{clock, of, now}) o.setAccessible(true);
+        long was = clock.getLong(null);
+        for (String w : com.citygarage.radio.Air.STATIONS) {
+            String last = "";
+            java.util.Map<String, Integer> kinds = new java.util.TreeMap<>();
+            java.util.Set<String> heard = new java.util.HashSet<>();
+            long talk = 0, all = 0;
+            int row = 0, most = 0;
+            for (int i = 0; i < 600; i++) {
+                Net.Item n = (Net.Item) now.invoke(of.invoke(null, w), lv.getServer());
+                var c = com.citygarage.radio.Clips.ALL.get(n.key());
+                if (c == null || !c.on(w.charAt(3)) || n.key().equals(last)) LOG.error("SHOTS FAILED broadcast {} {} after {}", w, n.key(), last);
+                last = n.key();
+                heard.add(last);
+                kinds.merge(c.kind(), 1, Integer::sum);
+                all += n.ms();
+                if (c.music()) row = 0; else { talk += n.ms(); most = Math.max(most, ++row); }
+                clock.setLong(null, clock.getLong(null) + n.ms() + 121);
+            }
+            LOG.info("SHOTS broadcast {} {} different {} talk {}% at most {} in a row", w, kinds, heard.size(), talk * 100 / all, most);
+            if (most > 2 || talk * 100 / all > 30) LOG.error("SHOTS FAILED too much talk on {}", w);
+        }
+        clock.setLong(null, was);
+        com.citygarage.radio.Air.clear();
     }
 
     private int deckKind() {

@@ -144,12 +144,6 @@ public final class CityVehicles {
     }
 
     public CityVehicles(IEventBus bus) {
-        Legacy.alias(ITEMS, BLOCKS, COMPONENTS, BLOCK_ENTITIES, ENTITIES, SOUNDS, TABS);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> Legacy.data(e.getServer(), "marshrut", "city_vehicles", "marshrut_taxi", "city_vehicles_taxi", "marshrut_rails", "city_vehicles_rails"));
-        NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.HIGHEST, (net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedInEvent e) -> {
-            Legacy.tag(e.getEntity().getPersistentData(), "marshrut_taxi", "city_vehicles_taxi");
-            Legacy.tag(e.getEntity().getPersistentData(), "marshrut_ride", "city_vehicles_ride");
-        });
         ITEMS.register(bus);
         BLOCKS.register(bus);
         COMPONENTS.register(bus);

@@ -46,7 +46,7 @@ public final class Money {
             cardData = (DataComponentType<?>) ((java.util.function.Supplier<?>) main.getField("CARD_DATA").get(null)).get();
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LogUtils.getLogger().warn("CityVehicles: cannot link the cash mod, tickets cost emeralds", e);
+            LogUtils.getLogger().warn("CityVehicles: cannot link City Coins, tickets cost emeralds", e);
             return false;
         }
     }
@@ -55,7 +55,7 @@ public final class Money {
         try {
             return m.invoke(on, args);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cash mod: " + m.getName(), e);
+            throw new IllegalStateException("City Coins: " + m.getName(), e);
         }
     }
 

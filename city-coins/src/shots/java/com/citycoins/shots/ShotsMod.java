@@ -413,7 +413,7 @@ public class ShotsMod {
         tapV(VendingScreen.SAVE, "vend_saved");
         server("slots", (lv, p) -> {
             var v = (VendingBlockEntity) lv.getBlockEntity(vend(2));
-            LOG.info("SHOTS slot 5 {} slot 6 {} for {} (expect cash:bill_20, minecraft:honey_bottle, 250)", v.shelf().stack(5), v.shelf().stack(6), v.shelf().at(6).price());
+            LOG.info("SHOTS slot 5 {} slot 6 {} for {} (expect city_coins:bill_20, minecraft:honey_bottle, 250)", v.shelf().stack(5), v.shelf().stack(6), v.shelf().at(6).price());
             // старый мир: мест в сохранении не было
             var tag = v.saveWithoutMetadata(lv.registryAccess());
             for (var t : tag.getList("offers", 10)) ((net.minecraft.nbt.CompoundTag) t).remove("slot");

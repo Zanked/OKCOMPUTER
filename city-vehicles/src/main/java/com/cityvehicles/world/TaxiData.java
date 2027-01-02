@@ -218,7 +218,7 @@ public final class TaxiData extends SavedData {
         }
         for (int i = 0; i < a.size(); i++) {
             ResourceLocation b = ResourceLocation.tryParse(a.getString(i));
-            if (b != null) d.asphalt.add(com.cityvehicles.Legacy.block(b));
+            if (b != null) d.asphalt.add(b);
         }
         ListTag w = t.getList("owed", Tag.TAG_COMPOUND);
         for (int i = 0; i < w.size(); i++) if (w.getCompound(i).hasUUID("who")) d.owed.put(w.getCompound(i).getUUID("who"), new long[]{w.getCompound(i).getLong("pay"), w.getCompound(i).getLong("sum")});

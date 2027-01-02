@@ -82,6 +82,7 @@ jobs:
           cd cash/city-coins; mkdir -p run/config
           printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:0\nlang:ru_ru\n' > run/options.txt
           printf 'earlyWindowWidth = 1280\nearlyWindowHeight = 720\n' > run/config/fml.toml
+          if [ "$SHOTS_ONLY" = cars ]; then echo '{"style":2,"moments":0,"speed":1,"color":0}' > run/config/cinematic_spawn.json; fi      # сценка телепорта закрывает собой площадку для машины
           timeout 1700 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew runClient --no-configuration-cache > ../../shots.log 2>&1 || echo "exit code $?"
       - name: What happened
         if: always()

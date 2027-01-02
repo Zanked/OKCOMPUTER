@@ -67,7 +67,6 @@ public final class Stage {
         s.prefs = v.fixed();
         if (!enter) return;
         CompoundTag root = p.getPersistentData(), keep = root.getCompound(Player.PERSISTED_NBT_TAG);
-        Legacy.tag(keep, "poyavlenie_was", SEEN_KEY);
         boolean first = !keep.getBoolean(SEEN_KEY);
         keep.putBoolean(SEEN_KEY, true);
         root.put(Player.PERSISTED_NBT_TAG, keep);

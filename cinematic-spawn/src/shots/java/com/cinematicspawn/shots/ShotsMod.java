@@ -53,15 +53,6 @@ public class ShotsMod {
     private float health;
 
     public ShotsMod(IEventBus bus) {
-        if (System.getenv("OLD_KEYS") != null) NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.client.event.ScreenEvent.Opening e) -> {
-            if (!(e.getNewScreen() instanceof TitleScreen)) return;
-            for (String[] k : new String[][]{{"key.my_closet.bag", "f6"}, {"key.city_garage.horn", "f7"}, {"key.cinematic_spawn.open", "f8"}})
-                for (var m : mc.options.keyMappings) if (m.getName().equals(k[0])) {
-                    LOG.info("SHOTS old key {} is {}", k[0], m.saveString());
-                    if (!m.saveString().equals("key.keyboard." + k[1])) LOG.error("SHOTS FAILED the old key {} is lost", k[0]);
-                }
-            if (!net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get().resolve("cinematic_spawn.json").toFile().exists()) LOG.error("SHOTS FAILED old settings are lost");
-        });
         NeoForge.EVENT_BUS.addListener((RenderFrameEvent.Pre e) -> {
             cpu0 = cpu();
             if (hold >= 0 && scene() != null) {

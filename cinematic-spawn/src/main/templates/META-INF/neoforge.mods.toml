@@ -34,12 +34,3 @@ type="optional"
 versionRange="[3.0,)"
 ordering="AFTER"
 side="BOTH"
-
-# Старое имя этого же мода: вместе их не запускаем, иначе в мире будет по два одинаковых блока.
-[[dependencies.${mod_id}]]
-    modId="poyavlenie"
-    type="incompatible"
-    reason="Cinematic Spawn is the new name of this mod: delete the old poyavlenie jar"
-    versionRange="[0,)"
-    ordering="NONE"
-    side="BOTH"

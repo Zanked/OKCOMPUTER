@@ -28,12 +28,6 @@ public final class CinematicSpawn {
     }
 
     public CinematicSpawn(IEventBus bus) {
-        Legacy.alias(SOUNDS);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
-            java.nio.file.Path d = net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get();
-            Legacy.copy(d.resolve("poyavlenie.json"), d.resolve("cinematic_spawn.json"));
-            Legacy.keys("key.poyavlenie.", "key.cinematic_spawn.");
-        }
         SOUNDS.register(bus);
         bus.addListener(Net::register);
         Stage.listen();

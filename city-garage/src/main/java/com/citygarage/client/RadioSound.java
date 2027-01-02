@@ -201,9 +201,9 @@ final class RadioSound extends AbstractTickableSoundInstance {
                     seed ^= seed << 13;
                     seed ^= seed >>> 17;
                     seed ^= seed << 5;
-                    top += (seed * (1F / Integer.MIN_VALUE) - top) * 0.45F;
+                    top += (seed * (1F / Integer.MIN_VALUE) - top) * 0.3F;
                     body += (top - body) * 0.05F;
-                    v = v * (1 - 0.85F * s) + (top - body) * 5200 * s * (0.25F + 0.75F * k);
+                    v = v * (1 - 0.85F * s) + (top - body) * 17100 * s * (0.25F + 0.75F * k);
                 }
                 if (done < 1500) v *= done / 1500F;
                 done++;

@@ -27,6 +27,8 @@ import org.lwjgl.glfw.GLFW;
 public final class RadioView extends Screen {
     private static final int X = Panel.SX, Y = Panel.SY, W = Panel.SW, TOP = 28, ROW = 14, ROWS = 6, BUTTONS = 6;
     private static int tab, sort;
+    /** Раздел выбрал сам игрок: больше не переключаем за него. */
+    private static boolean chosen;
 
     private record Row(String station, int count, int secs, Songs.Track track, int open) {}
     private record Hit(int x, int y, int w, int h, Runnable act) {}
@@ -44,8 +46,7 @@ public final class RadioView extends Screen {
         this.car = car;
         Songs.look();
         Net.RadioState s = Dash.state(car);
-        // слушаем волну или своих песен нет — список волн сразу перед глазами
-        if (s != null && s.on() && Air.is(s.station()) || Songs.all.isEmpty() && !Songs.scanning) tab = 3;
+        if (s != null && s.on() && Air.is(s.station())) tab = 3;                // слушаем волну — список волн сразу перед глазами
     }
 
     @Override public boolean isPauseScreen() { return false; }
@@ -55,6 +56,7 @@ public final class RadioView extends Screen {
     @Override
     public void tick() {
         if (minecraft.player == null || minecraft.player.getVehicle() != car) onClose();
+        else if (!chosen && !Songs.scanning && Songs.all.isEmpty()) tab = 3;    // своих песен нет — показываем волны
     }
 
     // ---------------------------------------------------------------- езда не прерывается
@@ -179,6 +181,7 @@ public final class RadioView extends Screen {
         }
         if (i == 0 && tab == 0 && open == null && query.isEmpty()) sort = (sort + 1) % 4;      // ещё раз «Песни» — другой порядок
         tab = i;
+        chosen = true;
         open = null;
         query = "";
         typing = false;

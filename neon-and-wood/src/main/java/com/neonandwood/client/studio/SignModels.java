@@ -43,6 +43,7 @@ public final class SignModels {
     @SubscribeEvent
     static void baked(ModelEvent.BakingCompleted event) {
         SignMeshes.reset();
+        SignMeshes.warm();
     }
 
     /** Клетка вывески: грани берутся по дизайну из блок-энтити. */

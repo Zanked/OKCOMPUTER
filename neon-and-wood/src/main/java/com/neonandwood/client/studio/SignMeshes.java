@@ -91,6 +91,16 @@ public final class SignMeshes {
         sprites = null;
     }
 
+    /** Готовые вывески рисуем заранее в фоне: иначе все разом они рисуются в том кадре, где впервые открыли вкладку. */
+    static void warm() {
+        Thread t = new Thread(() -> {
+            for (Design d : com.neonandwood.studio.Presets.ALL.values()) get(d, true);
+        }, "neon-and-wood-warmup");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
     static ResourceLocation id(Sprite s) {
         return ResourceLocation.fromNamespaceAndPath(NeonAndWood.MODID, "block/studio_" + s.name().toLowerCase(Locale.ROOT));
     }

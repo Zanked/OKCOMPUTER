@@ -113,15 +113,28 @@ public final class SignFonts {
         int xa = Math.max(0, (int) Math.floor(x0)), xb = Math.min(c.w - 1, (int) Math.ceil(x0 + g.w() * k));
         int ya = Math.max(0, (int) Math.floor(y0)), yb = Math.min(c.h - 1, (int) Math.ceil(y0 + g.h() * k));
         final int ss = 8;
+        if (xb < xa || yb < ya) return;
+        int[] gx = steps(xa, xb, ss, x0, k, g.w()), gy = steps(ya, yb, ss, y0, k, g.h());
         for (int y = ya; y <= yb; y++) for (int x = xa; x <= xb; x++) {
             int hit = 0;
-            for (int j = 0; j < ss; j++) for (int i = 0; i < ss; i++) {
-                int gx = (int) Math.floor((x + (i + 0.5) / ss - x0) / k), gy = (int) Math.floor((y + (j + 0.5) / ss - y0) / k);
-                if (gx >= 0 && gy >= 0 && gx < g.w() && gy < g.h() && g.get(gx, gy)) hit++;
+            for (int j = 0; j < ss; j++) {
+                int v = gy[(y - ya) * ss + j];
+                if (v < 0) continue;
+                for (int i = 0, o = (x - xa) * ss; i < ss; i++) if (gx[o + i] >= 0 && g.get(gx[o + i], v)) hit++;
             }
             int o = y * c.w + x;
             cover[o] = Math.min(1F, cover[o] + hit / (float) (ss * ss));
         }
+    }
+
+    /** Куда в знаке попадает каждая проба вдоль одной стороны; мимо знака — -1. */
+    private static int[] steps(int from, int to, int ss, double zero, double k, int size) {
+        int[] r = new int[(to - from + 1) * ss];
+        for (int i = 0; i < r.length; i++) {
+            int v = (int) Math.floor((from + i / ss + (i % ss + 0.5) / ss - zero) / k);
+            r[i] = v >= 0 && v < size ? v : -1;
+        }
+        return r;
     }
 
     private SignFonts() {}

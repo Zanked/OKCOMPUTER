@@ -73,6 +73,15 @@ public class ShotsMod {
     }
 
     private void script() {
+        step("signs are drawn before the world", () -> {
+            try {
+                var f = Class.forName("com.neonandwood.client.studio.SignMeshes").getDeclaredField("CACHE");
+                f.setAccessible(true);
+                long n = ((com.google.common.cache.Cache<?, ?>) f.get(null)).size();
+                if (n >= Presets.ALL.size()) LOG.info("SHOTS ok signs ready: {}", n);
+                else LOG.error("SHOTS FAILED signs ready: {} of {}", n, Presets.ALL.size());
+            } catch (ReflectiveOperationException e) { LOG.error("SHOTS FAILED", e); }
+        });
         until("title", () -> mc.screen instanceof TitleScreen && mc.getOverlay() == null, 300, () -> mc.createWorldOpenFlows().createFreshLevel("shots", new LevelSettings("shots", GameType.CREATIVE, false, Difficulty.PEACEFUL, true, new GameRules(), WorldDataConfiguration.DEFAULT),
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         inWorld();

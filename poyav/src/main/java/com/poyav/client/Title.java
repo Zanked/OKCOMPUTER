@@ -91,13 +91,13 @@ final class Title {
                 g.fillGradient(0, 0, w, h / 2, alpha(0x12162C, 0.55F * a), alpha(0x12162C, 0));
                 g.fillGradient(0, h / 2, w, h, alpha(0x12162C, 0), alpha(0x12162C, 0.62F * a));
             }
-            int bar = Math.round(h * 0.075F * Glow.soft(shade));
-            g.fill(0, 0, w, bar, 0xFF000000);
-            g.fill(0, h - bar, w, h, 0xFF000000);
             if (q != null && !Film.death()) {
                 float a = !q.started ? 1 : q.sky ? Math.max(Film.cloud(t), 1 - Glow.soft(t / 7)) : 1 - Glow.soft(t / 11);
                 if (a > 0.004F) g.fill(0, 0, w, h, alpha(veil(q), a));
             }
+            int bar = Math.round(h * 0.075F * Glow.soft(shade));
+            g.fill(0, 0, w, bar, 0xFF000000);
+            g.fill(0, h - bar, w, h, 0xFF000000);
             if (of != null && of == q && of.started) words(g, w, h, t);
             if (q != null && q.started && !Film.death() && q.s.kind() != Kind.WAKE && bar > 14) {     // подсказка в нижней полосе, первые секунды
                 float a = Glow.soft((t - 6) / 10) * (1 - Glow.soft((t - 62) / 14)) * 0.62F;

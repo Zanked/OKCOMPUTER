@@ -31,7 +31,7 @@ public final class Scenes {
     private static final Map<UUID, Gone> GONE = new HashMap<>();
     private static long ticks;
     private static ClientLevel world;
-    private static final int READY = 34, LONG = 140;
+    private static final int READY = 34, ENOUGH = 75, LONG = 140;
 
     static void show(Show v) {
         Minecraft mc = Minecraft.getInstance();
@@ -93,7 +93,8 @@ public final class Scenes {
                 if (q.sky && !q.ready) {
                     q.wait++;
                     Title.place();
-                    if (q.wait > LONG || q.time(0) >= Show.SKY - 3 && mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()) && mc.levelRenderer.hasRenderedAllSections()) {
+                    Film.rise();
+                    if (q.wait > LONG || q.time(0) >= Show.SKY - 3 && mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()) && (q.wait > ENOUGH || mc.levelRenderer.hasRenderedAllSections())) {
                         q.ready = true;
                         calm(q);
                         Film.again();

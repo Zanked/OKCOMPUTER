@@ -106,7 +106,7 @@ final class Birds extends RenderStateShard {
     }
 
     private static int shade(int c, float k, float day) {
-        k *= 0.34F + 0.66F * day;
+        k *= 0.50F + 0.50F * day;
         float cold = 1 - day;                                                // ночью — в синеву
         return 0xFF000000 | (int) ((c >> 16 & 255) * k * (1 - 0.18F * cold)) << 16 | (int) ((c >> 8 & 255) * k * (1 - 0.08F * cold)) << 8 | (int) ((c & 255) * Math.min(1, k * (1 + 0.20F * cold)));
     }

@@ -37,7 +37,7 @@ public final class Film {
     private static Vec3 above;
     private static float aboveYaw;
     private static float gate = -1;
-    private static final float UP = -19, HIGH = 58;
+    private static final float UP = -24, HIGH = 44;
 
     /** Сценка идёт: управление и худ спрятаны. */
     static boolean on() { return scene != null; }
@@ -71,6 +71,15 @@ public final class Film {
     static void began() { began = Util.getMillis(); }
     /** Земля загрузилась: теперь видно, где стены и крыша, — путь вниз выбирается заново. Небо остаётся на месте. */
     static void again() { if (scene != null && Minecraft.getInstance().player != null) plan(Minecraft.getInstance().player); }
+
+    /** Загрузилось то, что под камерой: если там башня, поднимаемся над ней. Птицы летят вместе с камерой, поэтому этого не видно. */
+    static void rise() {
+        if (above == null || scene == null) return;
+        BlockPos b = BlockPos.containing(above);
+        if (!scene.level.hasChunkAt(b)) return;
+        double want = scene.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, b.getX(), b.getZ()) + 9;
+        if (want > above.y) above = above.add(0, Math.min(want - above.y, 0.6 + (want - above.y) * 0.2), 0);
+    }
 
     private static float seconds() { return (Util.getMillis() - began) / 1000F; }
     /** Насколько ещё видно небо, 0..1. */
@@ -218,8 +227,9 @@ public final class Film {
             for (int j = 0; j < n; j++) {
                 float t = finish() * j / n;
                 Vec3 v = spot(at, t);
+                if (above != null && gate < 0 && t < d) v = above.lerp(v, Glow.soft((t - s0) / go));
                 boolean show = t > d - 4;
-                if (v.y - at.y < 24 && solid(p, v)) bad += show ? 3 : 1;
+                if (v.y - at.y < 90 && solid(p, v)) bad += show ? 3 : 1;
                 if (show && !clear(p, v, at.add(0, 1.2, 0))) bad += 2;
                 if (show && w != Style.LIGHT && t < d + e * 0.6F && !clear(p, v, at.add(0, 0.4, 0))) bad += 0.6;
             }
@@ -298,7 +308,7 @@ public final class Film {
                 Vec3 d = aim.subtract(c);
                 float vy = (float) Math.toDegrees(Math.atan2(-d.x, d.z)), vp = (float) -Math.toDegrees(Math.atan2(d.y, Math.max(1e-4, d.horizontalDistance())));
                 if (still) {
-                    float s0 = Show.SKY, go = (gate < 0 ? scene.s.delay() : gate) - s0, k = Glow.soft((t - s0) / (go * 0.72F)), sec = seconds();
+                    float s0 = Show.SKY, go = (gate < 0 ? scene.s.delay() : gate) - s0, k = Glow.soft((t - s0) / (go * 0.62F)), sec = seconds();
                     vy = Mth.rotLerp(k, aboveYaw + sec * 1.1F, vy);
                     vp = Mth.lerp(k, UP + Mth.sin(sec * 0.55F) * 0.9F, vp);
                 }

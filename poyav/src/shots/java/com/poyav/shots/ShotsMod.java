@@ -74,7 +74,7 @@ public class ShotsMod {
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         until("world", () -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null, 300, () -> {});
         until("the first scene", this::film, 60, () -> LOG.info("SHOTS the first scene began: {}", what()));
-        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen); }); }
+        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}, compiled {}, all {}, chunk {}, {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen, mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()), mc.levelRenderer.hasRenderedAllSections(), mc.level.hasChunkAt(mc.player.blockPosition()), mc.levelRenderer.getSectionStatistics()); }); }
         until("the first scene ends", () -> !film(), 60, () -> LOG.info("SHOTS the first scene ended"));
         server("street", (lv, p) -> {
             lv.setDayTime(5000);
@@ -104,7 +104,7 @@ public class ShotsMod {
         play("tp", Kind.TELEPORT, 0, 24, 34, 44, 56, 66);
         server("armour", (lv, p) -> { p.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.DIAMOND_CHESTPLATE)); p.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS)); });
         play("death", Kind.DEATH, 0, 8, 20, 30, 42);
-        play("taxi", Kind.RESPAWN, 1, 24, 34, 39, 43, 46, 49, 51, 53, 55, 58, 62, 67, 73, 80, 90);
+        play("taxi", Kind.RESPAWN, 1, 24, 34, 39, 43, 46, 49, 51, 53, 55, 58, 62, 67, 73, 80, 84);
         crowd();
         play("booth", Kind.TELEPORT, 1, 26, 32, 40, 48, 58, 66);
         play("lift", Kind.PORTAL, 1, 26, 34, 44, 54, 64, 74);

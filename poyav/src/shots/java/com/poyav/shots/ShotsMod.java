@@ -74,7 +74,8 @@ public class ShotsMod {
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         until("world", () -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null, 300, () -> {});
         until("the first scene", this::film, 60, () -> LOG.info("SHOTS the first scene began: {}", what()));
-        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}, compiled {}, all {}, chunk {}, {}, calls {} {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen, mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()), mc.levelRenderer.hasRenderedAllSections(), mc.level.hasChunkAt(mc.player.blockPosition()), mc.levelRenderer.getSectionStatistics(), stat(Film.class, "calls"), stat(Film.class, "dbg")); }); }
+        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}, compiled {}, all {}, chunk {}, {}, calls {} {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen, mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()), mc.levelRenderer.hasRenderedAllSections(), mc.level.hasChunkAt(mc.player.blockPosition()), mc.levelRenderer.getSectionStatistics(), stat(Film.class, "calls"), stat(Film.class, "dbg"));
+            LOG.info("SHOTS first graph {}", graph()); }); }
         until("the first scene ends", () -> !film(), 60, () -> LOG.info("SHOTS the first scene ended"));
         server("street", (lv, p) -> {
             lv.setDayTime(5000);
@@ -273,6 +274,24 @@ public class ShotsMod {
             until("held", () -> held > 3, 60, () -> shot(name + t));
         }
         step("free", () -> hold = -1);
+    }
+
+    private String graph() {
+        StringBuilder b = new StringBuilder();
+        try {
+            Object lr = mc.levelRenderer;
+            java.util.List<?> vis = (java.util.List<?>) get(lr, "visibleSections");
+            b.append("visible ").append(vis.size()).append(", ");
+            var cam = mc.gameRenderer.getMainCamera().getBlockPosition();
+            Object[] all = (Object[]) get(get(lr, "viewArea"), "sections");
+            for (Object q : all) {
+                var s = (net.minecraft.client.renderer.chunk.SectionRenderDispatcher.RenderSection) q;
+                var o = s.getOrigin();
+                boolean c = o.getX() >> 4 == cam.getX() >> 4 && o.getZ() >> 4 == cam.getZ() >> 4, m = o.getX() >> 4 == mc.player.blockPosition().getX() >> 4 && o.getZ() >> 4 == mc.player.blockPosition().getZ() >> 4;
+                if (o.getY() < 128 && (c || m)) b.append(c ? "c" : "").append(m ? "m" : "").append(o.getY()).append(s.getCompiled() == net.minecraft.client.renderer.chunk.SectionRenderDispatcher.CompiledSection.UNCOMPILED ? "-" : "+").append(s.isDirty() ? "d" : "").append(s.hasAllNeighbors() ? "n" : "").append(vis.contains(q) ? "v" : "").append(' ');
+            }
+        } catch (Exception e) { b.append(e); }
+        return b.toString();
     }
 
     private boolean film() { return scene() != null; }

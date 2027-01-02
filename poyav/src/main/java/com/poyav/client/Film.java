@@ -62,7 +62,7 @@ public final class Film {
         gate = -1;
         if (s.sky) {
             Vec3 at = s.place(1);
-            double a = Math.toRadians(aboveYaw = mc.player.getYRot()), base = Math.max(at.y, mc.level.getSeaLevel());
+            double a = Math.toRadians(aboveYaw = mc.player.getYRot()), base = Math.max(at.y, mc.level.getLevelData().getHorizonHeight(mc.level));
             above = new Vec3(at.x + Math.sin(a) * 22, base + HIGH, at.z - Math.cos(a) * 22);
         }
         plan(mc.player);

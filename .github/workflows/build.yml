@@ -76,11 +76,11 @@ jobs:
           print("::warning title=tube smoke::" + msg)
           PY
 
-  vyveski:
+  neon-and-wood:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: vyveski
+        working-directory: neon-and-wood
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -94,13 +94,13 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Vyveski
+      - name: Build Neon & Wood
         run: ./gradlew build
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
         with:
-          name: vyveski-jar
-          path: vyveski/build/libs/*.jar
+          name: neon-and-wood-jar
+          path: neon-and-wood/build/libs/*.jar
 
   perekus:
     runs-on: ubuntu-latest

@@ -76,7 +76,7 @@ public final class CarLink {
 
     private static boolean link() {
         try {
-            Class<?> c = Class.forName("com.garage.client.ShowroomView");
+            Class<?> c = com.retrotech.Neighbours.type(com.retrotech.Neighbours.GARAGE, "client.ShowroomView");
             catalog = c.getMethod("catalog");
             name = c.getMethod("name", String.class);
             about = c.getMethod("about", String.class);

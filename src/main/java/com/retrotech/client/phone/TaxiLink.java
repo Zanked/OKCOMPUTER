@@ -12,7 +12,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.nbt.CompoundTag;
 import net.neoforged.fml.ModList;
 
-/** Связь с модом «Транспорт» (marshrut). Мягкая: без него приложения «Такси» просто нет, а телефон работает как раньше. */
+/** Связь с модом City Vehicles. Мягкая: без него приложения «Такси» просто нет, а телефон работает как раньше. */
 public final class TaxiLink {
     private static Boolean on;
     private static Method state, send, version, riding, words, wordsId, shown;
@@ -24,9 +24,9 @@ public final class TaxiLink {
     }
 
     private static boolean link() {
-        if (!ModList.get().isLoaded("marshrut")) return false;
+        if (!com.retrotech.Neighbours.here(com.retrotech.Neighbours.VEHICLES)) return false;
         try {
-            Class<?> c = Class.forName("com.marshrut.client.TaxiPhone");
+            Class<?> c = com.retrotech.Neighbours.type(com.retrotech.Neighbours.VEHICLES, "client.TaxiPhone");
             state = c.getMethod("state");
             send = c.getMethod("send", CompoundTag.class);
             version = c.getMethod("version");

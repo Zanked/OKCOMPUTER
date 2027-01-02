@@ -32,8 +32,8 @@ public final class Dollars {
     private static synchronized boolean link() {
         if (on != null) return on;
         boolean ok = false;
-        if (ModList.get() != null && ModList.get().isLoaded("cash")) try {
-            Class<?> atm = Class.forName("com.cash.bank.AtmServer"), bank = Class.forName("com.cash.bank.Bank"), entry = Class.forName("com.cash.bank.Bank$Entry");
+        if (ModList.get() != null && com.retrotech.Neighbours.here(com.retrotech.Neighbours.COINS)) try {
+            Class<?> atm = com.retrotech.Neighbours.type(com.retrotech.Neighbours.COINS, "bank.AtmServer"), bank = com.retrotech.Neighbours.type(com.retrotech.Neighbours.COINS, "bank.Bank"), entry = com.retrotech.Neighbours.type(com.retrotech.Neighbours.COINS, "bank.Bank$Entry");
             giveCash = atm.getDeclaredMethod("giveCash", ServerPlayer.class, long.class);
             giveCash.setAccessible(true);
             bankGet = bank.getMethod("get", MinecraftServer.class);

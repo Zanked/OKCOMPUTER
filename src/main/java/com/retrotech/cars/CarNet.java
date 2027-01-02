@@ -85,8 +85,8 @@ public final class CarNet {
         if (on != null) return on;
         if (ModList.get() == null) return false;
         boolean ok = false;
-        if (ModList.get().isLoaded("garage")) try {
-            Class<?> c = Class.forName("com.garage.Showroom");
+        if (com.retrotech.Neighbours.here(com.retrotech.Neighbours.GARAGE)) try {
+            Class<?> c = com.retrotech.Neighbours.type(com.retrotech.Neighbours.GARAGE, "Showroom");
             price = c.getMethod("price", String.class, int.class);
             check = c.getMethod("check", ServerPlayer.class, String.class, double.class, double.class, double.class, float.class);
             deliver = c.getMethod("deliver", ServerPlayer.class, String.class, int.class, double.class, double.class, double.class, float.class);
@@ -122,7 +122,7 @@ public final class CarNet {
             answer(p, why);
             return;
         }
-        String what = Component.translatable("car.garage." + o.car()).getString();
+        String what = Component.translatable("car." + com.retrotech.Neighbours.id(com.retrotech.Neighbours.GARAGE) + "." + o.car()).getString();
         int[] paid = pay(p, cost, what);
         if (paid == null) {
             answer(p, "poor");

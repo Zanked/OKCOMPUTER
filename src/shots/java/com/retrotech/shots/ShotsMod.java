@@ -342,7 +342,7 @@ public class ShotsMod {
         courier();
         lids();
         granny();
-        if (net.neoforged.fml.ModList.get().isLoaded("cash")) money();
+        if (net.neoforged.fml.ModList.get().isLoaded("city_coins")) money();
         finish();
         LOG.info("SHOTS script: {} steps, language {}", steps.size(), lang);
     }
@@ -1843,7 +1843,7 @@ public class ShotsMod {
     /** Наличные в сумке. */
     private static long wallet(ServerPlayer p) {
         try {
-            return usd() ? (long) Class.forName("com.cash.bank.AtmServer").getMethod("wallet", ServerPlayer.class).invoke(null, p) : 0;
+            return usd() ? (long) Class.forName("com.citycoins.bank.AtmServer").getMethod("wallet", ServerPlayer.class).invoke(null, p) : 0;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -2021,14 +2021,14 @@ public class ShotsMod {
             p.setGameMode(GameType.SURVIVAL);
             p.getInventory().clearContent();
             LOG.info("SHOTS dollars {}", usd());
-            if (usd() != net.neoforged.fml.ModList.get().isLoaded("cash")) LOG.error("SHOTS FAILED dollars are not linked");
+            if (usd() != net.neoforged.fml.ModList.get().isLoaded("city_coins")) LOG.error("SHOTS FAILED dollars are not linked");
             for (int id = 0; id < 49; id++) {
                 var e = com.retrotech.shop.Catalog.get(id);
                 if (e != null) LOG.info("SHOTS price {} x{} {} of {}", e.key(), e.count(), usd() ? com.retrotech.money.Dollars.text(e.price()) : e.price(), e.currency());
             }
             for (int k = 0; k < 4; k++) p.getInventory().add(new ItemStack(com.retrotech.shop.Catalog.CURRENCIES.get(k), 40));
             if (!usd()) return;
-            for (String[] b : new String[][] {{"cash:bill_100", "20"}, {"cash:bill_20", "7"}, {"cash:coin_25c", "9"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+            for (String[] b : new String[][] {{"city_coins:bill_100", "20"}, {"city_coins:bill_20", "7"}, {"city_coins:coin_25c", "9"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
             try {                                                       // счёт старого банка в изумрудах, как в мире прошлой версии
                 var store = com.retrotech.apps.BankStore.get(p.server);
                 store.view(p.server, p.getUUID());
@@ -2202,7 +2202,7 @@ public class ShotsMod {
 
     private static Object marshrut(String cls, String method, Class<?>[] types, Object... args) {
         try {
-            Method m = Class.forName("com.marshrut." + cls).getDeclaredMethod(method, types);
+            Method m = Class.forName("com.cityvehicles." + cls).getDeclaredMethod(method, types);
             m.setAccessible(true);
             return m.invoke(null, args);
         } catch (ReflectiveOperationException e) {
@@ -2263,7 +2263,7 @@ public class ShotsMod {
 
     private static boolean placing() {
         try {
-            return (boolean) Class.forName("com.garage.client.Placing").getMethod("on").invoke(null);
+            return (boolean) Class.forName("com.citygarage.client.Placing").getMethod("on").invoke(null);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
@@ -2271,7 +2271,7 @@ public class ShotsMod {
 
     private java.util.List<net.minecraft.world.entity.Entity> garageCars() {
         java.util.List<net.minecraft.world.entity.Entity> l = new java.util.ArrayList<>();
-        for (var e : mc.level.entitiesForRendering()) if (e.getClass().getName().equals("com.garage.entity.CarEntity")) l.add(e);
+        for (var e : mc.level.entitiesForRendering()) if (e.getClass().getName().equals("com.citygarage.entity.CarEntity")) l.add(e);
         return l;
     }
 
@@ -2317,7 +2317,7 @@ public class ShotsMod {
         step("open", () -> os().openId("cars"));
         wait(1.5, () -> jerks("showroom opens"));
         look("cars_pc", 0.5);
-        String[] ids = {"shmel", "bizon", "moto", "velo"};
+        String[] ids = {"bumblebee", "bison", "motorcycle", "bicycle"};
         for (int i = 1; i < ids.length; i++) {
             int k = i;
             step("row", () -> {
@@ -2333,7 +2333,7 @@ public class ShotsMod {
             if (i == 1) for (int j = 0; j < 6; j++) wait(0.05, () -> shot("cars_slide"));
             look("cars_pc_" + ids[i], 1);
         }
-        step("shmel", () -> window(40, 44 + 10));
+        step("bumblebee", () -> window(40, 44 + 10));
         wait(0.6, () -> window(126 + 20 * 2 + 5, 36 + (262 - 117) + 25 + 6));
         look("cars_pc_red", 0.8);
         step("paint tab", () -> window(90, 31));
@@ -2342,9 +2342,9 @@ public class ShotsMod {
         step("dark", () -> OsConfig.APPEARANCE.set(1));
         look("cars_pc_dark", 1);
         step("light", () -> OsConfig.APPEARANCE.set(0));
-        step("shmel", () -> window(40, 44 + 10));
+        step("bumblebee", () -> window(40, 44 + 10));
         wait(0.6, () -> window(420 - 60, 262 - 16));
-        bring("cars_shmel", "shmel", 0.5, 299000);
+        bring("cars_bumblebee", "bumblebee", 0.5, 299000);
         // телефон
         openPhone();
         step("install", () -> {
@@ -2362,12 +2362,12 @@ public class ShotsMod {
         look("cars_phone", 1.4);
         step("scroll", () -> quiet(field(phone(), "app"), "scroll", -8.0));
         look("cars_phone_end", 0.8);
-        step("velo", () -> tap(60, 138));
-        look("cars_phone_velo", 1);
+        step("bicycle", () -> tap(60, 138));
+        look("cars_phone_bicycle", 1);
         step("colour", () -> tap(8 + 17 + 6, 26 + 58 + 5 + 23 + 6));
-        look("cars_phone_velo2", 0.6);
+        look("cars_phone_bicycle2", 0.6);
         step("buy", () -> tap(60, 148));
-        bring("cars_velo", "velo", -12, 14900);
+        bring("cars_bicycle", "bicycle", -12, 14900);
         openPhone();
         step("app", () -> quiet(phone(), "openById", "a:cars", 52, 70, 20, 20));
         wait(1, () -> press("os.retrotech.cars.back"));                       // телефон помнит страницу — назад к списку
@@ -2406,11 +2406,11 @@ public class ShotsMod {
             p.getInventory().clearContent();
             com.retrotech.money.Dollars.refund(p, 5000, "test");
             BlockPos at = p.blockPosition().offset(4, 0, 0);
-            var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("garage:pump")).defaultBlockState();
+            var b = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse("city_garage:pump")).defaultBlockState();
             lv.setBlock(at.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState(), 3);
             lv.setBlock(at, b, 3);
             lv.setBlock(at.above(), b.setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.DOUBLE_BLOCK_HALF, net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER), 3);
-            var car = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("garage:shmel")).create(lv);
+            var car = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(net.minecraft.resources.ResourceLocation.parse("city_garage:bumblebee")).create(lv);
             car.getClass().getMethod("place", double.class, double.class, double.class, float.class).invoke(car, at.getX() + 0.5, (double) at.getY(), at.getZ() + 4.0, 0F);
             car.getClass().getMethod("litres", double.class).invoke(car, 20.0);
             lv.addFreshEntity(car);
@@ -2419,9 +2419,9 @@ public class ShotsMod {
             q[1].getClass().getMethod("buy", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
             LOG.info("SHOTS petrol without a card: car {}", q[1].getClass().getField("car").getInt(q[1]));
             if (q[1].getClass().getField("car").getInt(q[1]) >= 0) LOG.error("SHOTS FAILED petrol without a card");
-            ItemStack card = new ItemStack(reg.get(net.minecraft.resources.ResourceLocation.parse("cash:card_classic")));
-            @SuppressWarnings("unchecked") var type = (net.minecraft.core.component.DataComponentType<Object>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(net.minecraft.resources.ResourceLocation.parse("cash:card"));
-            card.set(type, Class.forName("com.cash.bank.CardData").getConstructor(java.util.UUID.class, String.class).newInstance(p.getUUID(), "Test"));
+            ItemStack card = new ItemStack(reg.get(net.minecraft.resources.ResourceLocation.parse("city_coins:card_classic")));
+            @SuppressWarnings("unchecked") var type = (net.minecraft.core.component.DataComponentType<Object>) net.minecraft.core.registries.BuiltInRegistries.DATA_COMPONENT_TYPE.get(net.minecraft.resources.ResourceLocation.parse("city_coins:card"));
+            card.set(type, Class.forName("com.citycoins.bank.CardData").getConstructor(java.util.UUID.class, String.class).newInstance(p.getUUID(), "Test"));
             p.getInventory().setItem(0, card);
             was[0] = com.retrotech.money.Dollars.balance(p.server, p.getUUID());
             q[1].getClass().getMethod("buy", ServerPlayer.class, car.getClass()).invoke(q[1], p, car);
@@ -2461,15 +2461,15 @@ public class ShotsMod {
                 p.teleportTo(lv, r.getX() + 0.5, r.getY() + 1, r.getZ() + 9.5, 180, 10);
                 road(lv, r, 60);
             }
-            sign(lv, at[1], "marshrut:taxi_place", "Кафе у моря", p);
-            sign(lv, at[1].offset(6, 0, 1), "marshrut:stop_sign", "", p);
+            sign(lv, at[1], "city_vehicles:taxi_place", "Кафе у моря", p);
+            sign(lv, at[1].offset(6, 0, 1), "city_vehicles:stop_sign", "", p);
             for (int i = 0; i < 2; i++) lv.setBlock(at[1].offset(-6 - i, 0, 1), Blocks.RED_BED.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, Direction.WEST).setValue(net.minecraft.world.level.block.BedBlock.PART,
                     i == 0 ? net.minecraft.world.level.block.state.properties.BedPart.FOOT : net.minecraft.world.level.block.state.properties.BedPart.HEAD), 2);
             p.teleportTo(lv, o.getX() + 0.5, o.getY(), o.getZ() - 2.5, 180, 10);
             p.getInventory().clearContent();
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("retrotech:phone"))));
             p.getInventory().add(new ItemStack(net.minecraft.world.item.Items.EMERALD, 12));
-            var bill = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("cash:bill_5"));
+            var bill = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse("city_coins:bill_5"));
             if (bill != net.minecraft.world.item.Items.AIR) p.getInventory().add(new ItemStack(bill, 3));
         });
         step("labels", () -> com.retrotech.client.os.OsDraw.probe = (s, a, b, c, d) -> labels.add(new Label(s, a, b, c, d)));
@@ -2563,9 +2563,9 @@ public class ShotsMod {
         for (String key : new String[] {"sorry.2", "road.3", "road.4", "mobs.1"}) {   // длинные слова водителя видны целиком
             step("hear", () -> {
                 try {
-                    var m = Class.forName("com.marshrut.client.TaxiPhone").getDeclaredMethod("hear", String.class);
+                    var m = Class.forName("com.cityvehicles.client.TaxiPhone").getDeclaredMethod("hear", String.class);
                     m.setAccessible(true);
-                    m.invoke(null, net.minecraft.network.chat.Component.translatable("say.marshrut." + key).getString());
+                    m.invoke(null, net.minecraft.network.chat.Component.translatable("say.city_vehicles." + key).getString());
                 } catch (ReflectiveOperationException e) {
                     LOG.error("SHOTS FAILED hear", e);
                 }
@@ -4299,7 +4299,7 @@ public class ShotsMod {
             p.getInventory().clearContent();
             BlockPos b = pos.offset(0, -1, -26);
             for (int x = -4; x <= 5; x++) for (int y = -1; y < 4; y++) lv.setBlock(b.offset(x, y, 1), Blocks.WHITE_CONCRETE.defaultBlockState(), 3);
-            String[] put = {"cash:vending_sky", "cash:atm_sky", "cash:vending_sakura", "cash:atm_cream"};
+            String[] put = {"city_coins:vending_sky", "city_coins:atm_sky", "city_coins:vending_sakura", "city_coins:atm_cream"};
             int[] at = {-3, -1, 1, 3};
             for (int i = 0; i < put.length; i++) {
                 var st = net.minecraft.core.registries.BuiltInRegistries.BLOCK.get(net.minecraft.resources.ResourceLocation.parse(put[i])).defaultBlockState()

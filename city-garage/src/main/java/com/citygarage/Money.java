@@ -41,7 +41,7 @@ public final class Money {
             cardData = (DataComponentType<?>) ((java.util.function.Supplier<?>) main.getField("CARD_DATA").get(null)).get();
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LogUtils.getLogger().warn("Garage: cannot link the cash mod, petrol costs emeralds", e);
+            LogUtils.getLogger().warn("City Garage: cannot link City Coins, petrol costs emeralds", e);
             return false;
         }
     }

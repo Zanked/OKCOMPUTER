@@ -89,15 +89,6 @@ public final class CityGarage {
                     .fireImmune().sized((float) k.body.wide() * 2 - 0.1F, (float) k.body.high()).eyeHeight(1.1F).clientTrackingRange(10).updateInterval(2).setShouldReceiveVelocityUpdates(false).build(ID + ":" + k.id)));
             CAR_ITEMS.put(k, ITEMS.register(k.id, () -> new CarItem(new Item.Properties().stacksTo(1), k)));
         }
-        String[][] was = {{"bumblebee", "shmel"}, {"bison", "bizon"}, {"bicycle", "velo"}, {"motorcycle", "moto"}};
-        for (String[] w : was) {
-            ENTITIES.addAlias(Legacy.old(w[1]), id(w[0]));
-            ITEMS.addAlias(Legacy.old(w[1]), id(w[0]));
-        }
-        for (String old : new String[]{"flamingo", "vishenka", "baron"}) {      // машины прошлых версий становятся «Шмелём»: багажник, бак и радио целы
-            ENTITIES.addAlias(Legacy.old(old), id("bumblebee"));
-            ITEMS.addAlias(Legacy.old(old), id("bumblebee"));
-        }
         TABS.register("main", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.city_garage")).icon(() -> CAR_ITEMS.get(Kind.BUMBLEBEE).get().getDefaultInstance())
                 .displayItems((params, out) -> {
                     for (Kind k : Kind.values()) for (int i : com.citygarage.item.Paint.all(k)) out.accept(CarItem.of(k, i));
@@ -108,8 +99,6 @@ public final class CityGarage {
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     public CityGarage(IEventBus bus) {
-        Legacy.alias(DATA, BLOCKS, BLOCK_ENTITIES, ITEMS, ENTITIES, SOUNDS, MENUS, TABS);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Legacy.keys("key.garage.", "key.city_garage.");
         DATA.register(bus);
         BLOCKS.register(bus);
         BLOCK_ENTITIES.register(bus);

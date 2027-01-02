@@ -142,11 +142,11 @@ final class Ads {
                     Clips.Clip c = Clips.ALL.get(id);
                     out.add(new Ad(p, c != null ? c.title() : Songs.cut(m.title != null ? m.title : name.substring(0, name.length() - 4)), c != null ? c.ms() : (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, key, id));
                 } catch (Exception e) {
-                    LogUtils.getLogger().warn("Garage: skipped {}: {}", p.getFileName(), e.toString());
+                    LogUtils.getLogger().warn("City Garage: skipped {}: {}", p.getFileName(), e.toString());
                 }
             }
         } catch (Exception e) {
-            LogUtils.getLogger().warn("Garage: cannot read {}: {}", dir, e.toString());
+            LogUtils.getLogger().warn("City Garage: cannot read {}: {}", dir, e.toString());
         }
         return out;
     }

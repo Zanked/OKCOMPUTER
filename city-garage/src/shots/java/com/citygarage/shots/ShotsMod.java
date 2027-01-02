@@ -368,26 +368,6 @@ public class ShotsMod {
     private void pump() {
         com.citygarage.block.PumpBlockEntity[] b = {null};
         BlockPos[] at = {null};
-        server("old cars", (lv, p) -> {                                      // машины прошлых версий
-            for (String id : new String[]{"flamingo", "vishenka", "baron", "shmel", "bizon"}) {
-                var t = new net.minecraft.nbt.CompoundTag();
-                t.putString("id", "garage:" + id);
-                t.putByte("Paint", (byte) 5);
-                t.putFloat("Fuel", 33);
-                var l = net.minecraft.core.NonNullList.withSize(27, ItemStack.EMPTY);
-                l.set(20, new ItemStack(Items.DIAMOND, 7));
-                net.minecraft.world.ContainerHelper.saveAllItems(t, l, lv.registryAccess());
-                var e = EntityType.create(t, lv).orElse(null);
-                boolean good = e instanceof CarEntity c && c.kind() == (id.equals("bizon") ? com.citygarage.Kind.BISON : com.citygarage.Kind.BUMBLEBEE) && c.trunkItems().getItem(20).getCount() == 7 && Math.abs(c.litres() - 33) < 0.01 && com.citygarage.item.Paint.has(c.kind(), c.paint());
-                var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("garage", id));
-                var tag = new net.minecraft.nbt.CompoundTag();
-                tag.putString("id", "garage:" + id);
-                tag.putInt("count", 1);
-                var st = ItemStack.parse(lv.registryAccess(), tag).orElse(ItemStack.EMPTY);
-                LOG.info("SHOTS old {}: {} {} stack {}", id, e, it, st);
-                if (!good || st.getItem() != CityGarage.CAR_ITEMS.get(id.equals("bizon") ? com.citygarage.Kind.BISON : com.citygarage.Kind.BUMBLEBEE).get()) LOG.error("SHOTS FAILED old car {}", id);
-            }
-        });
         server("pump", (lv, p) -> {
             clear(lv, p);
             car = s.car(-2, 0, 130, 0);

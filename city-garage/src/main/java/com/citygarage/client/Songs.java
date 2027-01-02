@@ -99,7 +99,7 @@ final class Songs {
         try (Stream<Path> s = Files.walk(dir, 5)) {
             files = s.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".ogg") && Files.isRegularFile(p)).limit(MAX).toList();
         } catch (Exception e) {
-            LogUtils.getLogger().warn("Garage: cannot read {}", dir, e);
+            LogUtils.getLogger().warn("City Garage: cannot read {}", dir, e);
             return out;
         }
         for (Path p : files) {
@@ -122,7 +122,7 @@ final class Songs {
                 }
                 out.add(new Track(p, rel.getNameCount() > 1 ? cut(rel.getName(0).toString()) : "", cut(title), cut(artist), m.album == null ? "" : cut(m.album), m.disc * 1000 + m.number, (int) Math.min(m.ms, Integer.MAX_VALUE), (int) size, key(size, head, head.length)));
             } catch (Exception e) {
-                LogUtils.getLogger().warn("Garage: skipped {}: {}", p.getFileName(), e.toString());
+                LogUtils.getLogger().warn("City Garage: skipped {}: {}", p.getFileName(), e.toString());
             }
         }
         out.sort(Comparator.comparing((Track t) -> t.station.toLowerCase(Locale.ROOT)).thenComparing(t -> t.artist.toLowerCase(Locale.ROOT)).thenComparing(t -> t.title.toLowerCase(Locale.ROOT)));

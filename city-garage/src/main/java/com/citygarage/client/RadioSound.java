@@ -78,7 +78,7 @@ final class RadioSound extends AbstractTickableSoundInstance {
                 return s;
             } catch (Exception e) {
                 opened = true;
-                com.mojang.logging.LogUtils.getLogger().warn("Garage: cannot play this song: {}", e.toString());
+                com.mojang.logging.LogUtils.getLogger().warn("City Garage: cannot play this song: {}", e.toString());
                 throw new CompletionException(e);
             }
         }, Util.ioPool());

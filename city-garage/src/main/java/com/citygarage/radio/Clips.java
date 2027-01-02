@@ -28,7 +28,7 @@ public final class Clips {
                 m.put(id, new Clip(id, o.get("kind").getAsString(), o.get("title").getAsString(), o.get("ms").getAsInt(), o.has("cat") ? o.get("cat").getAsString() : "", o.has("text") ? o.get("text").getAsString() : ""));
             }
         } catch (Exception e) {
-            com.mojang.logging.LogUtils.getLogger().error("Garage: radio clips are missing", e);
+            com.mojang.logging.LogUtils.getLogger().error("City Garage: radio clips are missing", e);
         }
         return m;
     }

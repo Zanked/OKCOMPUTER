@@ -1359,7 +1359,9 @@ public class ShotsMod {
         mine("t36_armour", 3, 200, 430, 900);
         mine("t36_jump", 15, 300);
         step("first", () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
-        step("drop", () -> tap(GLFW.GLFW_KEY_ESCAPE));
+        server("armour off", (lv, p) -> { p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, ItemStack.EMPTY); p.setHealth(p.getMaxHealth()); });
+        step("drop", () -> { tap(GLFW.GLFW_KEY_ESCAPE); mc.options.hideGui = true; });
+        server("empty hands", (lv, p) -> p.getInventory().clearContent());
         wait(0.5, () -> {});
     }
 
@@ -1730,6 +1732,7 @@ public class ShotsMod {
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
         }
+        tricks();
         concert();
         knobs();
         playGuitar();

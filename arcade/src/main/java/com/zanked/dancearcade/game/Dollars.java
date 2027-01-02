@@ -8,7 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 
-/** Покупка приза за доллары, когда стоит мод City Coins (прежде — cash). Связь мягкая: без него лавка берёт только билеты. */
+/** Покупка приза за доллары, когда стоит мод City Coins. Связь мягкая: без него лавка берёт только билеты. */
 public final class Dollars {
     private static Boolean on;
     private static Method wallet, payCash, bankGet, balance, withdraw, log;
@@ -21,10 +21,9 @@ public final class Dollars {
     }
 
     private static boolean link() {
-        String pkg = ModList.get().isLoaded("city_coins") ? "com.citycoins." : ModList.get().isLoaded("cash") ? "com.cash." : null;
-        if (pkg == null) return false;
+        if (!ModList.get().isLoaded("city_coins")) return false;
         try {
-            Class<?> atm = Class.forName(pkg + "bank.AtmServer"), bank = Class.forName(pkg + "bank.Bank");
+            Class<?> atm = Class.forName("com.citycoins.bank.AtmServer"), bank = Class.forName("com.citycoins.bank.Bank");
             wallet = atm.getMethod("wallet", ServerPlayer.class);
             payCash = atm.getMethod("payCash", ServerPlayer.class, long.class);
             bankGet = bank.getMethod("get", MinecraftServer.class);
@@ -33,7 +32,7 @@ public final class Dollars {
             log = bank.getMethod("log", UUID.class, int.class, long.class, String.class, long.class);
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LogUtils.getLogger().warn("Dance Arcade: cannot link the cash mod, prizes cost tickets only", e);
+            LogUtils.getLogger().warn("Dance Arcade: cannot link City Coins, prizes cost tickets only", e);
             return false;
         }
     }
@@ -42,7 +41,7 @@ public final class Dollars {
         try {
             return m.invoke(on, args);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cash mod: " + m.getName(), e);
+            throw new IllegalStateException("City Coins: " + m.getName(), e);
         }
     }
 

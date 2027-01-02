@@ -1,0 +1,10 @@
+{
+ "loader": "city_coins:mesh",
+ "mesh": "atm",
+ "variant": 3,
+ "half": "lower",
+ "textures": {
+  "particle": "city_coins:block/atm_sakura",
+  "screen": "city_coins:block/atm_sakura_screen"
+ }
+}

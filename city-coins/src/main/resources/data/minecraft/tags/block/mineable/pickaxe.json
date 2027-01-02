@@ -1,0 +1,15 @@
+{
+ "replace": false,
+ "values": [
+  "city_coins:atm_cream",
+  "city_coins:atm_honey",
+  "city_coins:atm_sky",
+  "city_coins:atm_sakura",
+  "city_coins:vending_cream",
+  "city_coins:vending_honey",
+  "city_coins:vending_sky",
+  "city_coins:vending_sakura",
+  "city_coins:atm_mint",
+  "city_coins:vending_mint"
+ ]
+}

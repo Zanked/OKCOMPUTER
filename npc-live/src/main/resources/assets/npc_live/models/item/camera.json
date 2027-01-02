@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "npc_live:item/camera"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    8,
+    180,
+    0
+   ],
+   "translation": [
+    -4.2,
+    3,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    8,
+    -180,
+    0
+   ],
+   "translation": [
+    -4.2,
+    3,
+    0
+   ],
+   "scale": [
+    0.6,
+    0.6,
+    0.6
+   ]
+  }
+ }
+}

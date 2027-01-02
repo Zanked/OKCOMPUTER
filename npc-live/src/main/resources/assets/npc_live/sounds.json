@@ -1,0 +1,366 @@
+{
+ "whistle": {
+  "subtitle": "subtitle.npc_live.whistle",
+  "sounds": [
+   {
+    "name": "npc_live:whistle",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "hum": {
+  "subtitle": "subtitle.npc_live.hum",
+  "sounds": [
+   {
+    "name": "npc_live:hum",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "laugh": {
+  "subtitle": "subtitle.npc_live.laugh",
+  "sounds": [
+   {
+    "name": "npc_live:laugh",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "giggle": {
+  "subtitle": "subtitle.npc_live.giggle",
+  "sounds": [
+   {
+    "name": "npc_live:giggle",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "sneeze": {
+  "subtitle": "subtitle.npc_live.sneeze",
+  "sounds": [
+   {
+    "name": "npc_live:sneeze",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "cough": {
+  "subtitle": "subtitle.npc_live.cough",
+  "sounds": [
+   {
+    "name": "npc_live:cough",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "yawn": {
+  "subtitle": "subtitle.npc_live.yawn",
+  "sounds": [
+   {
+    "name": "npc_live:yawn",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "snore": {
+  "subtitle": "subtitle.npc_live.snore",
+  "sounds": [
+   {
+    "name": "npc_live:snore",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "hiccup": {
+  "subtitle": "subtitle.npc_live.hiccup",
+  "sounds": [
+   {
+    "name": "npc_live:hiccup",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "gasp": {
+  "subtitle": "subtitle.npc_live.gasp",
+  "sounds": [
+   {
+    "name": "npc_live:gasp",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "sigh": {
+  "subtitle": "subtitle.npc_live.sigh",
+  "sounds": [
+   {
+    "name": "npc_live:sigh",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "cheer": {
+  "subtitle": "subtitle.npc_live.cheer",
+  "sounds": [
+   {
+    "name": "npc_live:cheer",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "clap": {
+  "subtitle": "subtitle.npc_live.clap",
+  "sounds": [
+   {
+    "name": "npc_live:clap",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "kiss": {
+  "subtitle": "subtitle.npc_live.kiss",
+  "sounds": [
+   {
+    "name": "npc_live:kiss",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "munch": {
+  "subtitle": "subtitle.npc_live.munch",
+  "sounds": [
+   {
+    "name": "npc_live:munch",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "slurp": {
+  "subtitle": "subtitle.npc_live.slurp",
+  "sounds": [
+   {
+    "name": "npc_live:slurp",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "strum": {
+  "subtitle": "subtitle.npc_live.strum",
+  "sounds": [
+   {
+    "name": "npc_live:strum",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "sweep": {
+  "subtitle": "subtitle.npc_live.sweep",
+  "sounds": [
+   {
+    "name": "npc_live:sweep",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "bell": {
+  "subtitle": "subtitle.npc_live.bell",
+  "sounds": [
+   {
+    "name": "npc_live:bell",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "phone": {
+  "subtitle": "subtitle.npc_live.phone",
+  "sounds": [
+   {
+    "name": "npc_live:phone",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "typing": {
+  "subtitle": "subtitle.npc_live.typing",
+  "sounds": [
+   {
+    "name": "npc_live:typing",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "sizzle": {
+  "subtitle": "subtitle.npc_live.sizzle",
+  "sounds": [
+   {
+    "name": "npc_live:sizzle",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "steps": {
+  "subtitle": "subtitle.npc_live.steps",
+  "sounds": [
+   {
+    "name": "npc_live:steps",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "tada": {
+  "subtitle": "subtitle.npc_live.tada",
+  "sounds": [
+   {
+    "name": "npc_live:tada",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "sad": {
+  "subtitle": "subtitle.npc_live.sad",
+  "sounds": [
+   {
+    "name": "npc_live:sad",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "boing": {
+  "subtitle": "subtitle.npc_live.boing",
+  "sounds": [
+   {
+    "name": "npc_live:boing",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "pop": {
+  "subtitle": "subtitle.npc_live.pop",
+  "sounds": [
+   {
+    "name": "npc_live:pop",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "meow": {
+  "subtitle": "subtitle.npc_live.meow",
+  "sounds": [
+   {
+    "name": "npc_live:meow",
+    "attenuation_distance": 20
+   }
+  ]
+ },
+ "page": {
+  "sounds": [
+   {
+    "name": "npc_live:page",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "pen": {
+  "sounds": [
+   {
+    "name": "npc_live:pen",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "note": {
+  "sounds": [
+   {
+    "name": "npc_live:note",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "stamp": {
+  "sounds": [
+   {
+    "name": "npc_live:stamp",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "tick": {
+  "sounds": [
+   {
+    "name": "npc_live:tick",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "fail": {
+  "sounds": [
+   {
+    "name": "npc_live:fail",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice0": {
+  "sounds": [
+   {
+    "name": "npc_live:voice0",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice1": {
+  "sounds": [
+   {
+    "name": "npc_live:voice1",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice2": {
+  "sounds": [
+   {
+    "name": "npc_live:voice2",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice3": {
+  "sounds": [
+   {
+    "name": "npc_live:voice3",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice4": {
+  "sounds": [
+   {
+    "name": "npc_live:voice4",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice5": {
+  "sounds": [
+   {
+    "name": "npc_live:voice5",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice6": {
+  "sounds": [
+   {
+    "name": "npc_live:voice6",
+    "attenuation_distance": 14
+   }
+  ]
+ },
+ "voice7": {
+  "sounds": [
+   {
+    "name": "npc_live:voice7",
+    "attenuation_distance": 14
+   }
+  ]
+ }
+}

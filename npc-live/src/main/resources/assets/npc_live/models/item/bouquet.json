@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "npc_live:item/bouquet"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    68,
+    180,
+    0
+   ],
+   "translation": [
+    0,
+    1.5,
+    4
+   ],
+   "scale": [
+    0.75,
+    0.75,
+    0.75
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    68,
+    -180,
+    0
+   ],
+   "translation": [
+    0,
+    1.5,
+    4
+   ],
+   "scale": [
+    0.75,
+    0.75,
+    0.75
+   ]
+  }
+ }
+}

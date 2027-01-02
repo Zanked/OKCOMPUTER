@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "city_coins:bill_5"
+    },
+    {
+      "item": "city_coins:bill_5"
+    }
+  ],
+  "result": {
+    "id": "city_coins:bill_10",
+    "count": 1
+  }
+}

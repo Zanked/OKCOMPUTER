@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Zanked"
+description='''
+Townsfolk you dress yourself, with routes, conversations and errands set up in a paper album.
+'''
+
+[[mixins]]
+config="npc_live.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="city_coins"
+type="optional"
+versionRange="[3.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# Старое имя этого же мода: вместе их не запускаем, иначе в мире будет по два одинаковых блока.
+[[dependencies.${mod_id}]]
+    modId="zhiteli"
+    type="incompatible"
+    reason="NPC Live is the new name of this mod: delete the old zhiteli jar"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

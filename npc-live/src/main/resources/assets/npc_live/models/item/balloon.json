@@ -1,0 +1,42 @@
+{
+ "parent": "minecraft:item/generated",
+ "textures": {
+  "layer0": "npc_live:item/balloon"
+ },
+ "display": {
+  "thirdperson_righthand": {
+   "rotation": [
+    72,
+    180,
+    0
+   ],
+   "translation": [
+    4.5,
+    2,
+    14
+   ],
+   "scale": [
+    1.25,
+    1.25,
+    1.25
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    72,
+    -180,
+    0
+   ],
+   "translation": [
+    4.5,
+    2,
+    14
+   ],
+   "scale": [
+    1.25,
+    1.25,
+    1.25
+   ]
+  }
+ }
+}

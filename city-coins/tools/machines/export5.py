@@ -81,7 +81,7 @@ def display(n,k,fp_=.62,tp_=.42,gr=.5):
     fp=fit(4,-28,fp_,2.5);tp=fit(75,225,tp_,3.)
     return dict(gui=fit(20,-32,.96),fixed=fit(0,180,.92),ground=fit(0,0,gr,2.5),head=fit(0,180,1.1,12),firstperson_righthand=fp,firstperson_lefthand=fp,thirdperson_righthand=tp,thirdperson_lefthand=tp)
 if __name__=='__main__':
-    OUT=sys.argv[1];RS=OUT+'/src/main/resources/';AS=RS+'assets/city_coins/';DT=RS+'data/city_coins/';ns='cash:';a=build();a.im.save('/tmp/m/atlas5.png')
+    OUT=sys.argv[1];RS=OUT+'/src/main/resources/';AS=RS+'assets/city_coins/';DT=RS+'data/city_coins/';ns='city_coins:';a=build();a.im.save('/tmp/m/atlas5.png')
     H=max(y+h for x,y,w,h in a.pos.values());print('высота атласа',H)
     H=-(-(H+2)//16)*16;a.im=a.im.crop((0,0,1024,H+16));ImageDraw.Draw(a.im).rectangle((0,H,1023,H+15),fill=(0,0,0,0))
     for i,(c,g) in enumerate(mon3.glyphs().items()):                              # последняя полоса: знаки для ценников, клетка 11x11

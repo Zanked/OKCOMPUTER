@@ -1,0 +1,187 @@
+{
+ "gather": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:gather",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.gather"
+ },
+ "scatter": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:scatter",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.scatter"
+ },
+ "land": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:land",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "farewell": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:farewell",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.scatter"
+ },
+ "fold": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:fold",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.fold"
+ },
+ "ring": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:ring",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.ring"
+ },
+ "lift": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:lift",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.lift"
+ },
+ "ding": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:ding",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.lift"
+ },
+ "slide_open": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:slide_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "slide_close": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:slide_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "car_open": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:car_open",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "car_close": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:car_close",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "taxi_in": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:taxi_in",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.taxi"
+ },
+ "taxi_out": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:taxi_out",
+    "attenuation_distance": 24
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.taxi"
+ },
+ "veil": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:veil",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "descend": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:descend",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "wake": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:wake",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "page": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:page",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "tick": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:tick",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "stamp": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:stamp",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "tear": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:tear",
+    "attenuation_distance": 24
+   }
+  ]
+ },
+ "birds": {
+  "sounds": [
+   {
+    "name": "cinematic_spawn:birds"
+   }
+  ],
+  "subtitle": "subtitle.cinematic_spawn.birds"
+ }
+}

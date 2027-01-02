@@ -1,0 +1,10 @@
+{
+ "loader": "city_coins:mesh",
+ "mesh": "atm",
+ "variant": 4,
+ "half": "upper",
+ "textures": {
+  "particle": "city_coins:block/atm_mint",
+  "screen": "city_coins:block/atm_mint_screen"
+ }
+}

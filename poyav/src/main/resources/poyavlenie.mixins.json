@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "com.poyav.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin", "DispatcherMixin", "PoofMixin", "HumanoidMixin", "LevelRendererMixin", "WalkAccessor", "DeathAccessor"],
-  "injectors": { "defaultRequire": 1 }
-}

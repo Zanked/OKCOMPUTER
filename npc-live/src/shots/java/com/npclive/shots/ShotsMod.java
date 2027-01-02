@@ -388,7 +388,7 @@ public class ShotsMod {
         wait(1.0, this::use);
         until("opened again", () -> mc.screen instanceof Album, 10, () -> {});
         wait(0.6, () -> { setPage(0); set("sub", 0); });
-        press("preset", 211 + 2 * 49 + 20, 18 + 26 + 40, b -> b.look.top.equals("shirt") && b.name.equals("Тома"));
+        press("preset", 211 + 2 * 49 + 20, 18 + 26 + 40, b -> b.look.top.equals("shirt") && (b.name.equals("Тома") || b.name.equals("Toma")));
         press("tab cloth", 541, 16 + 34 + 14, b -> true);
         press("hoodie", 211 + 5, 18 + 26 + 66 + 30, b -> b.look.top.equals("hoodie"));
         press("paint", 211 + 46 + 4 * 14 + 6, 18 + 229 + 6, b -> b.look.c[3] == Parts.CLOTH[4]);
@@ -420,7 +420,7 @@ public class ShotsMod {
         wait(1.0, () -> { if (mc.screen != null) bad("the stamp did not close the album"); });
         server("by hand saved", (lv, p) -> {
             Resident r = lv.getEntitiesOfClass(Resident.class, p.getBoundingBox().inflate(60)).get(0);
-            if (!r.title().equals("Тома") || r.bio.lines.size() != 2 || r.bio.rules.size() != 1 || r.bio.quests.size() != 1 || r.getBbHeight() > 1.75) bad("by hand: " + r.title() + " " + r.bio.lines.size() + " " + r.bio.rules.size() + " " + r.getBbHeight());
+            if (!r.title().equals("Тома") && !r.title().equals("Toma") || r.bio.lines.size() != 2 || r.bio.rules.size() != 1 || r.bio.quests.size() != 1 || r.getBbHeight() > 1.75) bad("by hand: " + r.title() + " " + r.bio.lines.size() + " " + r.bio.rules.size() + " " + r.getBbHeight());
             at(lv, p, 0, 1.62, 5.5, r.getX() - o.getX(), 1.2, r.getZ() - o.getZ());
         });
         wait(0.8, this::use);

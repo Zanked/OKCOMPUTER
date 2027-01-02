@@ -270,5 +270,11 @@
   "radio.city_garage.m6": "Вечер на набережной",
   "radio.city_garage.m7": "Диско-светофор",
   "radio.city_garage.m8": "Песок в багажнике",
-  "radio.city_garage.m9": "Дождь по крыше"
+  "radio.city_garage.m9": "Дождь по крыше",
+  "radio.city_garage.kind.jingle": "В эфире",
+  "radio.city_garage.kind.host": "Ведущий",
+  "radio.city_garage.kind.ad": "Реклама",
+  "radio.city_garage.kind.news": "Новости",
+  "radio.city_garage.kind.traffic": "Дороги",
+  "radio.city_garage.kind.weather": "Погода"
 }

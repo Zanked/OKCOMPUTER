@@ -270,5 +270,11 @@
   "radio.city_garage.m6": "Evening on the Waterfront",
   "radio.city_garage.m7": "Disco Traffic Light",
   "radio.city_garage.m8": "Sand in the Trunk",
-  "radio.city_garage.m9": "Rain on the Roof"
+  "radio.city_garage.m9": "Rain on the Roof",
+  "radio.city_garage.kind.jingle": "On air",
+  "radio.city_garage.kind.host": "Your host",
+  "radio.city_garage.kind.ad": "Ad",
+  "radio.city_garage.kind.news": "News",
+  "radio.city_garage.kind.traffic": "Traffic",
+  "radio.city_garage.kind.weather": "Weather"
 }

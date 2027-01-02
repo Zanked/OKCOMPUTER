@@ -134,8 +134,11 @@ final class Dash {
     static String by(Deck d, Net.RadioState s) {
         Net.Item n = s.now();
         if (d.loading()) return Ui.tr("gui.city_garage.loading");
-        if (n.kind() == 3 || n.kind() == 1 && !melody(n)) return Ui.tr("gui.city_garage.ad");
-        if (n.kind() == 1) return Ui.tr("radio.city_garage.station");
+        if (n.kind() == 3) return Ui.tr("gui.city_garage.ad");
+        if (n.kind() == 1) {
+            Clips.Clip k = Clips.ALL.get(n.key());
+            return Ui.tr(k == null || melody(n) ? "radio.city_garage.station" : "radio.city_garage.kind." + k.kind());
+        }
         return n.artist().isEmpty() ? Ui.tr("gui.city_garage.song") : n.artist();
     }
 

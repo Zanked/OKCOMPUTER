@@ -4,6 +4,7 @@ name: "Soundgarden"
 on:
   push:
     branches: [gruppa]
+    paths-ignore: ['.github/workflows/old-world.yml', '.github/scripts/**']
 
 concurrency:
   group: soundgarden

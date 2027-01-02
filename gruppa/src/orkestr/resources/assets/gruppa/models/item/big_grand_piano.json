@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/big_grand_piano.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/grand_piano",
-  "particle": "gruppa:item/grand_piano"
- }
-}

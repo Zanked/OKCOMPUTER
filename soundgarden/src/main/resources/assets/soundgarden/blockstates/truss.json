@@ -1,0 +1,16 @@
+{
+ "variants": {
+  "axis=y": {
+   "model": "soundgarden:block/truss"
+  },
+  "axis=z": {
+   "model": "soundgarden:block/truss",
+   "x": 90
+  },
+  "axis=x": {
+   "model": "soundgarden:block/truss",
+   "x": 90,
+   "y": 90
+  }
+ }
+}

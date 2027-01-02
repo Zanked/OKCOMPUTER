@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_big_grand_piano.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/grand_piano",
+  "particle": "soundgarden:item/grand_piano"
+ }
+}

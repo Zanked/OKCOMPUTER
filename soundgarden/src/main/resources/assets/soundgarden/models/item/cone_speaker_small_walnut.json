@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/cone_speaker_small_walnut.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/speaker_small_walnut",
+  "particle": "soundgarden:block/speaker_small_walnut"
+ }
+}

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_oboe.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/oboe",
+  "particle": "soundgarden:item/oboe"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PD",
+  "PN",
+  "PR"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:lime_dye"
+  },
+  "N": {
+   "item": "minecraft:note_block"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "result": {
+  "id": "soundgarden:speaker_small_mint",
+  "count": 2
+ }
+}

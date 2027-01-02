@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "NG ",
+  " G ",
+  "GG "
+ ],
+ "key": {
+  "G": {
+   "item": "minecraft:gold_ingot"
+  },
+  "N": {
+   "item": "minecraft:coal"
+  }
+ },
+ "result": {
+  "id": "soundgarden:sax",
+  "count": 1
+ }
+}

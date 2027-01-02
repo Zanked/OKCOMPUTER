@@ -1,0 +1,96 @@
+name: "Old world"
+
+# Мир и настройки, сделанные до смены имён, на новых jar; потом все моды разом вместе с RetroTech и аркадой.
+on:
+  push:
+    branches: [gruppa]
+    paths: ['.github/workflows/old-world.yml', '.github/scripts/**']
+
+env:
+  # последние версии под старыми именами
+  WAS: "gruppa:ab29c17e:gruppa cloth:273d6a41:cloth poyav:b4dd4f74:poyav sign-studio:6a427dc7:vyveski cars:e2be979a:cars marshrut:b332b631:marshrut npc:2f3f04d3:npc cash:59a64a98:cash"
+  NOW: "gruppa:soundgarden cloth:my-closet poyav:cinematic-spawn sign-studio:neon-and-wood cars:city-garage marshrut:city-vehicles npc:npc-live cash:city-coins"
+
+jobs:
+  world:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: here }
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the old and the new jars
+        shell: bash
+        run: |
+          mkdir -p old new; git clone -q --bare "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" repo.git
+          make() { git -C repo.git worktree add -q --detach "$PWD/t/$4" $1 && (cd t/$4/$2 && chmod +x gradlew && ./gradlew assemble --no-configuration-cache -q 2>&1 | grep -E "error:|FAILED" ); cp $(ls t/$4/$2/build/libs/*.jar | grep -vE "sources|shots") $3/; rm -rf t/$4; git -C repo.git worktree prune; }
+          for q in $WAS; do IFS=: read b c d <<< "$q"; make $c $d old old_$b; done
+          for q in $NOW; do IFS=: read b d <<< "$q"; make $b $d new new_$b; done
+          ls -la old new; [ $(ls old | wc -l) = 9 ] && [ $(ls new | wc -l) = 9 ]
+      - uses: actions/upload-artifact@v4
+        with: { name: jars, path: new }
+      - name: Fill a world with the old mods, open it with the new ones
+        shell: bash
+        run: |
+          mkdir -p srv && cd srv; v=21.1.268
+          curl -fsSLo i.jar https://maven.neoforged.net/releases/net/neoforged/neoforge/$v/neoforge-$v-installer.jar
+          java -jar i.jar --installServer > install.log 2>&1 || tail -20 install.log
+          echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nspawn-monsters=false\nspawn-npcs=false\nspawn-animals=false\nmax-tick-time=-1\ngenerate-structures=false\n' > server.properties
+          cp -r ../old mods
+          python3 -I ../here/.github/scripts/old_world.py fill; grep -E "/ERROR\]|Exception" fill.log | cut -c1-240 | head
+          cp -r world /tmp/world_old
+          rm -rf mods; cp -r ../new mods
+          python3 -I ../here/.github/scripts/old_world.py check
+      - name: An old jar beside the new one is refused with a clear message
+        if: always()
+        shell: bash
+        run: |
+          cd srv; rm -rf mods; cp -r ../new mods; cp ../old/cash-*.jar mods/
+          timeout 120 bash run.sh nogui < /dev/null > both.log 2>&1 || true
+          grep -iE "incompatible|delete the old|new name" both.log | cut -c1-300 | head; ! grep -q "Done (" both.log
+
+  # RetroTech: телефон и компьютер видят деньги, машины и такси под новыми именами
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix: { only: [dollars, taxi, cars] }
+    steps:
+      - uses: actions/setup-java@v4
+        with: { java-version: '21', distribution: 'temurin' }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Jars
+        shell: bash
+        run: |
+          U="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git clone -q --depth 1 -b tehnika "$U" rt; git clone -q --depth 1 -b arcade "$U" ar
+          for b in cash cars marshrut cloth npc poyav sign-studio gruppa; do git clone -q --depth 1 -b $b "$U" $b; done
+          M=cash/city-coins/run/mods; mkdir -p $M
+          b() { (cd $1 && chmod +x gradlew && ./gradlew $2 --no-configuration-cache -q 2>&1 | grep -E "error:|FAILED|went wrong" -A3); }
+          b rt "-Pshots build shotsJar -x test"; b ar "build -x test"
+          for q in cars/city-garage marshrut/city-vehicles cloth/my-closet npc/npc-live poyav/cinematic-spawn sign-studio/neon-and-wood gruppa/soundgarden; do b $q assemble; cp $(ls $q/build/libs/*.jar | grep -vE "sources|shots") $M/; done
+          cp rt/build/libs/retrotech-[0-9]*.jar rt/build/libs/retrotech-games-*.jar rt/build/libs/retrotech-horror-*.jar rt/build/tmp/shots/retrotech-shots.jar $M/; cp $(ls ar/arcade/build/libs/*.jar | grep -v sources | head -1) $M/
+          ls -la $M
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        shell: bash
+        env: { LIBGL_ALWAYS_SOFTWARE: '1', ALSOFT_DRIVERS: 'null', SHOTS_ONLY: '${{ matrix.only }}' }
+        run: |
+          cd cash/city-coins; mkdir -p run/config
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:0\nlang:ru_ru\n' > run/options.txt
+          printf 'earlyWindowWidth = 1280\nearlyWindowHeight = 720\n' > run/config/fml.toml
+          timeout 1700 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew runClient --no-configuration-cache > ../../shots.log 2>&1 || echo "exit code $?"
+      - name: What happened
+        if: always()
+        run: |
+          grep -nE "SHOTS|FAILED|Exception|Caused by|/ERROR\]" shots.log | cut -c1-300 | head -250 || true; tail -5 shots.log | cut -c1-200
+          for f in cash/city-coins/run-shots/shots/*.png cash/city-coins/run/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=${{ matrix.only }}_$(basename "$f" .png); convert "$f" -quality 82 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_clarinet.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/clarinet",
+  "particle": "soundgarden:item/clarinet"
+ }
+}

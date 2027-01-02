@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_opera_rose.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/opera_rose",
+  "particle": "soundgarden:item/opera_rose"
+ }
+}

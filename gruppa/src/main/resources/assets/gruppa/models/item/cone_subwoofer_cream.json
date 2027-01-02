@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/cone_subwoofer_cream.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:block/subwoofer_cream",
-  "particle": "gruppa:block/subwoofer_cream"
- }
-}

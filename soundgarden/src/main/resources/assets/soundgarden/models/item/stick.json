@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/stick.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/sticks",
+  "particle": "soundgarden:item/sticks"
+ }
+}

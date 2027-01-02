@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_slide.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/trombone",
+  "particle": "soundgarden:item/trombone"
+ }
+}

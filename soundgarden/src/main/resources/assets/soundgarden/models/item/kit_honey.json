@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/kit_honey.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/kit_honey",
+  "particle": "soundgarden:item/kit_honey"
+ }
+}

@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PSP",
+  "QQQ",
+  "P P"
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:string"
+  },
+  "Q": {
+   "item": "minecraft:quartz"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "soundgarden:upright_piano",
+  "count": 1
+ }
+}

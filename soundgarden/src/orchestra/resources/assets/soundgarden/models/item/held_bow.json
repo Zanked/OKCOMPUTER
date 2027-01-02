@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_bow.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/bow",
+  "particle": "soundgarden:item/bow"
+ }
+}

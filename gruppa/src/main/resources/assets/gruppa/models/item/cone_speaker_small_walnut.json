@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/cone_speaker_small_walnut.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:block/speaker_small_walnut",
-  "particle": "gruppa:block/speaker_small_walnut"
- }
-}

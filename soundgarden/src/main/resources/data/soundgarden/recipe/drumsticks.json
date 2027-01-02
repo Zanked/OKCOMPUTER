@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "S S",
+  " S "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "soundgarden:drumsticks",
+  "count": 1
+ }
+}

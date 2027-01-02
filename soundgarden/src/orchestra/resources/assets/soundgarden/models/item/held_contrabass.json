@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_contrabass.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/contrabass",
+  "particle": "soundgarden:item/contrabass"
+ }
+}

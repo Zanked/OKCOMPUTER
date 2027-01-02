@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "soundgarden:block/flame_jet",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "soundgarden:block/flame_jet",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "soundgarden:block/flame_jet",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "soundgarden:block/flame_jet",
+   "y": 270
+  }
+ }
+}

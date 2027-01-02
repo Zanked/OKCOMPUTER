@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/cone_subwoofer_graphite.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/subwoofer_graphite",
+  "particle": "soundgarden:block/subwoofer_graphite"
+ }
+}

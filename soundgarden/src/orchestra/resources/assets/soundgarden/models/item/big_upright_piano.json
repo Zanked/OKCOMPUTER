@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/big_upright_piano.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/upright_piano",
+  "particle": "soundgarden:item/upright_piano"
+ }
+}

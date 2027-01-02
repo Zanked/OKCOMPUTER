@@ -1,0 +1,30 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "PWP",
+  "NIN",
+  "PRP"
+ ],
+ "key": {
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "W": {
+   "item": "minecraft:white_wool"
+  },
+  "N": {
+   "item": "minecraft:note_block"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  }
+ },
+ "result": {
+  "id": "soundgarden:subwoofer_cream",
+  "count": 1
+ }
+}

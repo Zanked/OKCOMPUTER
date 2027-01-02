@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/chair.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/chair",
+  "particle": "soundgarden:item/chair"
+ }
+}

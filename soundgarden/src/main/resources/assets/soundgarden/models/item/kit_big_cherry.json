@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/kit_big_cherry.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/kit_big_cherry",
+  "particle": "soundgarden:item/kit_big_cherry"
+ }
+}

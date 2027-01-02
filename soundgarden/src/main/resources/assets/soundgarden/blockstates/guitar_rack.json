@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "soundgarden:block/guitar_rack",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "soundgarden:block/guitar_rack",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "soundgarden:block/guitar_rack",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "soundgarden:block/guitar_rack",
+   "y": 270
+  }
+ }
+}

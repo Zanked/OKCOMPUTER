@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/stick.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/sticks",
-  "particle": "gruppa:item/sticks"
- }
-}

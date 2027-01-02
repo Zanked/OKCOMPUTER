@@ -1,0 +1,33 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "RYB",
+  "ILI",
+  "S S"
+ ],
+ "key": {
+  "R": {
+   "item": "minecraft:red_dye"
+  },
+  "Y": {
+   "item": "minecraft:yellow_dye"
+  },
+  "B": {
+   "item": "minecraft:blue_dye"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "L": {
+   "item": "minecraft:redstone_lamp"
+  },
+  "S": {
+   "item": "minecraft:stick"
+  }
+ },
+ "result": {
+  "id": "soundgarden:light_console",
+  "count": 1
+ }
+}

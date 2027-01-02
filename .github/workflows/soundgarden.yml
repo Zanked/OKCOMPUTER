@@ -1,0 +1,261 @@
+name: "Soundgarden"
+
+# Soundgarden в настоящей игре: только для ветки gruppa. Сборка, тесты песен, сценарий со снимками и запуск сервера.
+on:
+  push:
+    branches: [gruppa]
+
+concurrency:
+  group: soundgarden
+  cancel-in-progress: true
+
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build and test
+        run: ./gradlew -Pshots build shotsClasses --no-configuration-cache
+      - uses: actions/upload-artifact@v4
+        with:
+          name: soundgarden-jar
+          path: soundgarden/build/libs/*.jar
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: RetroTech beside it
+        shell: bash
+        run: |
+          (cd .. && chmod +x gradlew && ./gradlew shadowJar --no-configuration-cache -q) || echo "RetroTech did not build"
+          mkdir -p run-shots/mods run-shots/paranoid/music
+          ls -la ../build/libs || true
+          for f in ../build/libs/*.jar; do case "$f" in *sources*|*-slim*|*javadoc*) ;; *) cp "$f" run-shots/mods/ ;; esac; done
+          cp src/shots/music/*.ogg run-shots/paranoid/music/
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nmipmapLevels:4\nlang:ru_ru\n' > run-shots/options.txt
+          mkdir -p run-shots/gruppa/music run-shots/config; echo old > run-shots/gruppa/music/note.txt; echo old > run-shots/gruppa/ryvki.txt; echo '#' > run-shots/config/gruppa-client.toml
+          timeout 1900 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|Exception|Caused by|\tat com.soundgarden|/ERROR\]|issing (model|texture)" shots.log | cut -c1-400 | head -1500 || true
+          tail -15 shots.log | cut -c1-300
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: soundgarden
+          path: |
+            soundgarden/run-shots/shots/*.png
+            soundgarden/shots.log
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Print the jar
+        run: |
+          for f in build/libs/soundgarden-*.jar; do
+            echo "JARFILE $(basename "$f") $(sha256sum "$f" | cut -d' ' -f1)"; base64 -w 8000 "$f" | sed 's/^/JARDATA /'
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
+      - name: The folder of the old version has moved
+        run: ls -R run-shots/soundgarden | head -20; test -e run-shots/soundgarden/music/note.txt && test -e run-shots/soundgarden/jerks-old.txt && test ! -e run-shots/gruppa && test -e run-shots/config/soundgarden-client.toml
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Dedicated server starts
+        shell: bash
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt && printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > run/server.properties
+          ./gradlew runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 100); do sleep 5; grep -qE "Done \(|BUILD FAILED|crash report" server.log && break; done
+          grep -nE "Done \(|Exception|Caused by|/ERROR\]|BUILD FAILED" server.log | cut -c1-300 | head -40 || true
+          grep -q "Done (" server.log
+
+  # готовые jar на настоящем сервере NeoForge: сначала оба, потом один основной
+  jars:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Real server with the real jars
+        shell: bash
+        run: |
+          ./gradlew assemble --no-configuration-cache -q
+          v=$(sed -n 's/^neo_version=//p' gradle.properties); mkdir -p /tmp/srv && cd /tmp/srv
+          curl -fsSLo i.jar https://maven.neoforged.net/releases/net/neoforged/neoforge/$v/neoforge-$v-installer.jar
+          java -jar i.jar --installServer > install.log 2>&1 || tail -20 install.log
+          echo eula=true > eula.txt; printf 'online-mode=false\nlevel-type=minecraft\\:flat\n' > server.properties; mkdir -p mods
+          try() {
+            (for i in $(seq 1 60); do sleep 3; grep -q "Done (" $1.log && break; done
+             sleep 3; echo "forceload add 0 0"; sleep 2; echo "setblock 1 -50 1 soundgarden:podium"; echo "summon soundgarden:harp 2 -50 2"; echo "setblock ${#1} -50 3 soundgarden:speaker_cream"; sleep 3; echo stop) | bash run.sh nogui > $1.log 2>&1
+            echo "== $1"; grep -E "Done \(|Changed the block|Summoned|Unknown block|Can't find element|ERROR|Exception|Missing" $1.log | cut -c1-240 | head -20
+          }
+          cp $OLDPWD/build/libs/soundgarden-*.jar mods/; ls -la mods
+          try both
+          grep -c "Changed the block" both.log | grep -qx 2 && grep -q Summoned both.log
+          rm mods/soundgarden-philharmonic-*.jar
+          try alone
+          grep -c "Changed the block" alone.log | grep -qx 1 && grep -q "Done (" alone.log
+
+  # основной мод без аддона с оркестром
+  solo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          touch quick; mkdir -p run-shots
+          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:260\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 1200 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots -Psolo runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|Exception|Caused by|\tat com.soundgarden|/ERROR\]|issing (model|texture)" shots.log | cut -c1-400 | head -400 || true
+          tail -15 shots.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=solo_$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
+
+  shaders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        pack: [complementary-reimagined, bsl-shaders, makeup-ultra-fast-shaders]
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Iris, Sodium and a shader pack (only for this check, never shipped)
+        run: |
+          mkdir -p run-shots/mods run-shots/shaderpacks run-shots/config
+          python3 tools/get_shaders.py run-shots "${{ matrix.pack }}"
+          ls -la run-shots/mods run-shots/shaderpacks; cat run-shots/config/iris.properties
+      - name: Play
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+          SOUNDGARDEN_SHADE: '1'
+        run: |
+          touch quick
+          printf 'onboardAccessibility:false\ntutorialStep:none\npauseOnLostFocus:false\nrenderDistance:3\nsimulationDistance:5\ngraphicsMode:1\nmaxFps:260\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-shots/options.txt
+          timeout 1800 xvfb-run -a -s "-screen 0 1280x800x24 +extension GLX +render" ./gradlew -Pshots runShots --no-configuration-cache > shots.log 2>&1 || echo "exit code $?"
+          grep -nE "SHOTS|error:|Exception|Caused by|\tat com.soundgarden|/ERROR\]|[Ss]hader.*(rror|ail)|Iris" shots.log | cut -c1-300 | head -200 || true
+          tail -8 shots.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-shots/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png)_${{ matrix.pack }}; convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" shots.log && ! grep -q "SHOTS FAILED" shots.log
+
+  duet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: soundgarden
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Classes
+        run: ./gradlew -Pshots classes shotsClasses prepareServerRun prepareDuetARun prepareDuetBRun --no-configuration-cache
+      - name: Screen without a monitor
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libegl1 imagemagick > /dev/null
+      - name: Two players
+        shell: bash
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          ALSOFT_DRIVERS: 'null'
+        run: |
+          mkdir -p run && echo "eula=true" > run/eula.txt && printf 'online-mode=false\nlevel-type=minecraft\\:flat\ngamemode=creative\nspawn-monsters=false\nspawn-protection=0\nview-distance=5\nmax-tick-time=-1\n' > run/server.properties
+          mkdir -p run-duetA/drop && cp src/shots/music/yard.ogg run-duetA/drop/
+          for r in A B; do mkdir -p run-duet$r; printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\ngraphicsMode:0\nmaxFps:60\nenableVsync:false\nguiScale:2\nlang:ru_ru\n' > run-duet$r/options.txt; done
+          ./gradlew -Pshots runServer --no-configuration-cache > server.log 2>&1 &
+          for i in $(seq 1 60); do sleep 3; grep -q "Done (" server.log && break; done
+          (timeout 420 xvfb-run -n 101 -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetA --no-configuration-cache > a.log 2>&1) &
+          sleep 5
+          timeout 420 xvfb-run -n 102 -s "-screen 0 1024x640x24 +extension GLX +render" ./gradlew -Pshots runDuetB --no-configuration-cache > b.log 2>&1 || true
+          for f in a b server; do echo "--- $f"; grep -nE "SHOTS|Exception|Caused by|\tat com.soundgarden|joined the game|lost connection" $f.log | grep -vE "SHOTS step|flite" | cut -c1-300 | head -60 || true; done; tail -5 b.log | cut -c1-300
+      - name: Pictures
+        if: always()
+        run: |
+          for f in run-duetB/shots/*.png; do
+            [ -e "$f" ] || continue
+            n=$(basename "$f" .png); convert "$f" -quality 88 "/tmp/$n.jpg"
+            echo "SHOT $n $(stat -c %s /tmp/$n.jpg)"; base64 -w 8000 "/tmp/$n.jpg" | sed "s/^/B64 /"
+          done
+      - name: Verdict
+        run: grep -q "SHOTS finished" b.log && ! grep -q "SHOTS FAILED" b.log

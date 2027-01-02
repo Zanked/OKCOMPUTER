@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "IFI",
+  "ICI"
+ ],
+ "key": {
+  "I": {
+   "item": "minecraft:iron_ingot"
+  },
+  "F": {
+   "item": "minecraft:flint_and_steel"
+  },
+  "C": {
+   "item": "minecraft:coal_block"
+  }
+ },
+ "result": {
+  "id": "soundgarden:flame_jet",
+  "count": 1
+ }
+}

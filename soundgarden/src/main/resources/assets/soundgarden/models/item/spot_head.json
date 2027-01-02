@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/spot_head.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/spotlight",
+  "particle": "soundgarden:block/spotlight"
+ }
+}

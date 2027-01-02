@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BBB",
+  " P ",
+  " P "
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:paper"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "soundgarden:podium",
+  "count": 1
+ }
+}

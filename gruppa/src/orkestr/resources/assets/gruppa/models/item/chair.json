@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/chair.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/chair",
-  "particle": "gruppa:item/chair"
- }
-}

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/big_timpani.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/timpani",
+  "particle": "soundgarden:item/timpani"
+ }
+}

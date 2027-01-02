@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/subwoofer_graphite_hung_on.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/subwoofer_graphite",
+  "particle": "soundgarden:block/subwoofer_graphite"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

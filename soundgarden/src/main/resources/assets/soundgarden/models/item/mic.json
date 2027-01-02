@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/mic.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/microphone",
+  "particle": "soundgarden:item/microphone"
+ }
+}

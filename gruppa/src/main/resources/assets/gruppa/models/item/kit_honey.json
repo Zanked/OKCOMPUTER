@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/kit_honey.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/kit_honey",
-  "particle": "gruppa:item/kit_honey"
- }
-}

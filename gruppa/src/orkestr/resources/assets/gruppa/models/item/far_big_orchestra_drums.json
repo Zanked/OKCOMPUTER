@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/far_big_orchestra_drums.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/orchestra_drums",
-  "particle": "gruppa:item/orchestra_drums"
- }
-}

@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_big_harp.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/harp",
+  "particle": "soundgarden:item/harp"
+ }
+}

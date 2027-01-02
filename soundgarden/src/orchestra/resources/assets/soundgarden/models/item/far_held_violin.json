@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_held_violin.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/violin",
+  "particle": "soundgarden:item/violin"
+ }
+}

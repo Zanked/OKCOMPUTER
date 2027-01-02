@@ -1,0 +1,23 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "DR",
+  "II"
+ ],
+ "key": {
+  "D": {
+   "item": "minecraft:light_blue_dye"
+  },
+  "R": {
+   "item": "minecraft:redstone"
+  },
+  "I": {
+   "item": "minecraft:iron_ingot"
+  }
+ },
+ "result": {
+  "id": "soundgarden:pedal_echo",
+  "count": 1
+ }
+}

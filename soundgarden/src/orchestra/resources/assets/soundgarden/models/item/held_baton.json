@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_baton.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/baton",
+  "particle": "soundgarden:item/baton"
+ }
+}

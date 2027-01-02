@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_held_flute.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/flute",
+  "particle": "soundgarden:item/flute"
+ }
+}

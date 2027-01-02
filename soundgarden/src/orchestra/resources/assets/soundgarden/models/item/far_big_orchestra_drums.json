@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_big_orchestra_drums.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/orchestra_drums",
+  "particle": "soundgarden:item/orchestra_drums"
+ }
+}

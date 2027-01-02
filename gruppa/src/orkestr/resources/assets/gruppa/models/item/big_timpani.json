@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/big_timpani.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/timpani",
-  "particle": "gruppa:item/timpani"
- }
-}

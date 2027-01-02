@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "  S",
+  " S ",
+  "H  "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "H": {
+   "item": "minecraft:honeycomb"
+  }
+ },
+ "result": {
+  "id": "soundgarden:baton",
+  "count": 1
+ }
+}

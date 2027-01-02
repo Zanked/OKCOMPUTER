@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_held_trumpet.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/trumpet",
+  "particle": "soundgarden:item/trumpet"
+ }
+}

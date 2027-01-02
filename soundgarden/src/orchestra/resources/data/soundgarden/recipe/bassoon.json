@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " NL",
+  " L ",
+  "LN "
+ ],
+ "key": {
+  "L": {
+   "tag": "minecraft:logs"
+  },
+  "N": {
+   "item": "minecraft:iron_nugget"
+  }
+ },
+ "result": {
+  "id": "soundgarden:bassoon",
+  "count": 1
+ }
+}

@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/speaker_walnut_wall.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/speaker_walnut",
+  "particle": "soundgarden:block/speaker_walnut"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

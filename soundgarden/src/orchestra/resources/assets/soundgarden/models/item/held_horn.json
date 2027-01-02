@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_horn.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/horn",
+  "particle": "soundgarden:item/horn"
+ }
+}

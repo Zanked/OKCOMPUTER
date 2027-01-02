@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/phone.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/phone",
+  "particle": "soundgarden:item/phone"
+ }
+}

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  " TS",
+  "TS ",
+  "PD "
+ ],
+ "key": {
+  "S": {
+   "item": "minecraft:stick"
+  },
+  "T": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  },
+  "D": {
+   "item": "minecraft:brown_dye"
+  }
+ },
+ "result": {
+  "id": "soundgarden:bass_whale_walnut",
+  "count": 1
+ }
+}

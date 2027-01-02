@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/kit_splash.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/kit_parts",
+  "particle": "soundgarden:item/kit_parts"
+ }
+}

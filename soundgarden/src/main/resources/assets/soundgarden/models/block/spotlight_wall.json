@@ -1,0 +1,11 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/spotlight_wall.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:block/spotlight",
+  "particle": "soundgarden:block/spotlight"
+ },
+ "parent": "block/block",
+ "render_type": "minecraft:solid"
+}

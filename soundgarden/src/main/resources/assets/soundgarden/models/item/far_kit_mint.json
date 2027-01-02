@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/far_kit_mint.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/kit_mint",
+  "particle": "soundgarden:item/kit_mint"
+ }
+}

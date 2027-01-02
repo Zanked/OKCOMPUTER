@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/big_upright_piano.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/upright_piano",
-  "particle": "gruppa:item/upright_piano"
- }
-}

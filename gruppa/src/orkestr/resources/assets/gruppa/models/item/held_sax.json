@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/held_sax.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/sax",
-  "particle": "gruppa:item/sax"
- }
-}

@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/mic.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/microphone",
-  "particle": "gruppa:item/microphone"
- }
-}

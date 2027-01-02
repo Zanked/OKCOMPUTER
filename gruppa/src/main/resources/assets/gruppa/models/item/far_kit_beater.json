@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/far_kit_beater.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/kit_parts",
-  "particle": "gruppa:item/kit_parts"
- }
-}

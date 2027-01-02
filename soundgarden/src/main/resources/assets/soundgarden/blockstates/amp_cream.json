@@ -1,0 +1,36 @@
+{
+ "variants": {
+  "facing=south,on=false": {
+   "model": "soundgarden:block/amp_cream",
+   "y": 0
+  },
+  "facing=south,on=true": {
+   "model": "soundgarden:block/amp_cream_on",
+   "y": 0
+  },
+  "facing=west,on=false": {
+   "model": "soundgarden:block/amp_cream",
+   "y": 90
+  },
+  "facing=west,on=true": {
+   "model": "soundgarden:block/amp_cream_on",
+   "y": 90
+  },
+  "facing=north,on=false": {
+   "model": "soundgarden:block/amp_cream",
+   "y": 180
+  },
+  "facing=north,on=true": {
+   "model": "soundgarden:block/amp_cream_on",
+   "y": 180
+  },
+  "facing=east,on=false": {
+   "model": "soundgarden:block/amp_cream",
+   "y": 270
+  },
+  "facing=east,on=true": {
+   "model": "soundgarden:block/amp_cream_on",
+   "y": 270
+  }
+ }
+}

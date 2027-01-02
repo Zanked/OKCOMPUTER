@@ -1,0 +1,20 @@
+{
+ "variants": {
+  "facing=south": {
+   "model": "soundgarden:block/led_panel",
+   "y": 0
+  },
+  "facing=west": {
+   "model": "soundgarden:block/led_panel",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "soundgarden:block/led_panel",
+   "y": 180
+  },
+  "facing=east": {
+   "model": "soundgarden:block/led_panel",
+   "y": 270
+  }
+ }
+}

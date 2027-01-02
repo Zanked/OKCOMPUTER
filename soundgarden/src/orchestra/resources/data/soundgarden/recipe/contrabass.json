@@ -1,0 +1,24 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BSB",
+  "PSP",
+  "PPP"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:stick"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "soundgarden:contrabass",
+  "count": 1
+ }
+}

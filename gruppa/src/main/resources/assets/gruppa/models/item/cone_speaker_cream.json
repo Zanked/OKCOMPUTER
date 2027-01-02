@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/cone_speaker_cream.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:block/speaker_cream",
-  "particle": "gruppa:block/speaker_cream"
- }
-}

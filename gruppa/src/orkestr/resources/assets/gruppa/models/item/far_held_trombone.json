@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/far_held_trombone.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/trombone",
-  "particle": "gruppa:item/trombone"
- }
-}

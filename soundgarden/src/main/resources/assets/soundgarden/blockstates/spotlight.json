@@ -1,0 +1,27 @@
+{
+ "variants": {
+  "hanging=false": {
+   "model": "soundgarden:block/spotlight"
+  },
+  "hanging=true,wall=false": {
+   "model": "soundgarden:block/spotlight",
+   "x": 180
+  },
+  "hanging=true,wall=true,facing=south": {
+   "model": "soundgarden:block/spotlight_wall",
+   "y": 0
+  },
+  "hanging=true,wall=true,facing=west": {
+   "model": "soundgarden:block/spotlight_wall",
+   "y": 90
+  },
+  "hanging=true,wall=true,facing=north": {
+   "model": "soundgarden:block/spotlight_wall",
+   "y": 180
+  },
+  "hanging=true,wall=true,facing=east": {
+   "model": "soundgarden:block/spotlight_wall",
+   "y": 270
+  }
+ }
+}

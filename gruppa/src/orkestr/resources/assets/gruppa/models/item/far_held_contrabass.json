@@ -1,9 +1,0 @@
-{
- "loader": "neoforge:obj",
- "model": "gruppa:models/obj/far_held_contrabass.obj",
- "emissive_ambient": true,
- "textures": {
-  "main": "gruppa:item/contrabass",
-  "particle": "gruppa:item/contrabass"
- }
-}

@@ -1,0 +1,27 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BSB",
+  "PSP",
+  "PDP"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:stick"
+  },
+  "D": {
+   "item": "minecraft:red_dye"
+  },
+  "S": {
+   "item": "minecraft:string"
+  },
+  "P": {
+   "tag": "minecraft:planks"
+  }
+ },
+ "result": {
+  "id": "soundgarden:cello",
+  "count": 1
+ }
+}

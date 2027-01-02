@@ -1,0 +1,9 @@
+{
+ "loader": "neoforge:obj",
+ "model": "soundgarden:models/obj/held_mallet.obj",
+ "emissive_ambient": true,
+ "textures": {
+  "main": "soundgarden:item/mallet",
+  "particle": "soundgarden:item/mallet"
+ }
+}

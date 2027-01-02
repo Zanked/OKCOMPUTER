@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BB",
+  "BB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:iron_bars"
+  }
+ },
+ "result": {
+  "id": "soundgarden:truss",
+  "count": 4
+ }
+}

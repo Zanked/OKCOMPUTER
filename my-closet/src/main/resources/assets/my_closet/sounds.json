@@ -1,0 +1,50 @@
+{
+  "zip": {
+    "subtitle": "subtitle.my_closet.zip",
+    "sounds": [
+      "my_closet:zip"
+    ]
+  },
+  "rustle": {
+    "subtitle": "subtitle.my_closet.rustle",
+    "sounds": [
+      "my_closet:rustle"
+    ]
+  },
+  "hanger": {
+    "subtitle": "subtitle.my_closet.hanger",
+    "sounds": [
+      "my_closet:hanger"
+    ]
+  },
+  "lamp": {
+    "subtitle": "subtitle.my_closet.lamp",
+    "sounds": [
+      "my_closet:lamp"
+    ]
+  },
+  "print": {
+    "subtitle": "subtitle.my_closet.print",
+    "sounds": [
+      "my_closet:print"
+    ]
+  },
+  "tear": {
+    "subtitle": "subtitle.my_closet.tear",
+    "sounds": [
+      "my_closet:tear"
+    ]
+  },
+  "ding": {
+    "subtitle": "subtitle.my_closet.ding",
+    "sounds": [
+      "my_closet:ding"
+    ]
+  },
+  "no": {
+    "subtitle": "subtitle.my_closet.no",
+    "sounds": [
+      "my_closet:no"
+    ]
+  }
+}

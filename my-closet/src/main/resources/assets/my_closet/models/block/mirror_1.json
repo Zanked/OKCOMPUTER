@@ -1,0 +1,8 @@
+{
+  "loader": "my_closet:mesh",
+  "mesh": "mirror",
+  "part": 1,
+  "textures": {
+    "particle": "minecraft:block/white_terracotta"
+  }
+}

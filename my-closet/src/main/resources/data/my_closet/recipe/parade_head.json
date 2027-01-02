@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "# #",
+    " s "
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:red_wool"
+    },
+    "s": {
+      "item": "minecraft:gold_ingot"
+    }
+  },
+  "result": {
+    "id": "my_closet:parade_head",
+    "count": 1
+  }
+}

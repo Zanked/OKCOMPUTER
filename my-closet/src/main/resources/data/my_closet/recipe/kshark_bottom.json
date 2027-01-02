@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "#s#",
+    "# #"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:light_blue_wool"
+    },
+    "s": {
+      "item": "minecraft:ink_sac"
+    }
+  },
+  "result": {
+    "id": "my_closet:kshark_bottom",
+    "count": 1
+  }
+}

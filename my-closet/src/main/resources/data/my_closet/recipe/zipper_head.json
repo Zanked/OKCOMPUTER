@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "###",
+    "# #",
+    " s "
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:gray_wool"
+    },
+    "s": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "my_closet:zipper_head",
+    "count": 1
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "# #",
+    "#s#",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "minecraft:pink_wool"
+    },
+    "s": {
+      "item": "minecraft:iron_nugget"
+    }
+  },
+  "result": {
+    "id": "my_closet:peach_top",
+    "count": 1
+  }
+}

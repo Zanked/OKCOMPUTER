@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "com.garderob.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["PlayerRendererMixin", "ArmorLayerMixin", "CapeLayerMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

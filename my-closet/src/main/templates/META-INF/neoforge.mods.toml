@@ -1,0 +1,45 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="Zanked"
+description='''
+Clothes over armor and a shop without a single menu: outfits slide off the rack, the mirror shows you in other sets, and the seller prints your receipt.
+'''
+
+[[mixins]]
+config="my_closet.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId="neoforge"
+type="required"
+versionRange="[21.1,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="minecraft"
+type="required"
+versionRange="${minecraft_version_range}"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.${mod_id}]]
+modId="city_coins"
+type="optional"
+versionRange="[3.0,)"
+ordering="AFTER"
+side="BOTH"
+
+# Старое имя этого же мода: вместе их не запускаем, иначе в мире будет по два одинаковых блока.
+[[dependencies.${mod_id}]]
+    modId="garderob"
+    type="incompatible"
+    reason="My Closet is the new name of this mod: delete the old garderob jar"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

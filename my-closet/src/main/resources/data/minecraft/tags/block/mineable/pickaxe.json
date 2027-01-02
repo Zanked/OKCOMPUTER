@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "my_closet:rack",
+    "my_closet:mirror",
+    "my_closet:counter"
+  ]
+}

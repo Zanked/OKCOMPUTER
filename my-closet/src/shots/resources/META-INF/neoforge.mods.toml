@@ -1,0 +1,9 @@
+# Только для проверки (-Pshots): сам ходит по магазину и делает снимки. Игрокам не раздаётся.
+modLoader="javafml"
+loaderVersion="[1,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="my_closet_shots"
+version="1.0.0"
+displayName="MyCloset Shots"

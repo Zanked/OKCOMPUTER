@@ -1,0 +1,110 @@
+package com.mycloset.money;
+
+import com.mojang.logging.LogUtils;
+import java.lang.reflect.Method;
+import java.util.UUID;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.fml.ModList;
+
+/**
+ * Оплата. С модом «Деньги» (cash) — наличными или картой, без него — изумрудами; в творческом режиме бесплатно.
+ * С cash связь мягкая: мод работает и без него, а если там что-то поменяется, просто перейдёт на изумруды.
+ */
+public final class Money {
+    public static final int FREE = 0, CASH = 1, CARD = 2, EMERALD = 3;
+
+    private static Method wallet, payCash, findCard, bankGet, balance, withdraw, log, owner;
+    private static DataComponentType<?> cardData;
+    private static Boolean on;
+
+    /** Есть ли мод на деньги. */
+    public static boolean cash() {
+        if (on == null) on = link();
+        return on;
+    }
+
+    private static boolean link() {
+        if (!ModList.get().isLoaded("city_coins")) return false;
+        try {
+            Class<?> atm = Class.forName("com.citycoins.bank.AtmServer"), bank = Class.forName("com.citycoins.bank.Bank"), card = Class.forName("com.citycoins.bank.CardData"), main = Class.forName("com.citycoins.CityCoins");
+            wallet = atm.getMethod("wallet", ServerPlayer.class);
+            payCash = atm.getMethod("payCash", ServerPlayer.class, long.class);
+            findCard = atm.getMethod("findCard", ServerPlayer.class);
+            bankGet = bank.getMethod("get", MinecraftServer.class);
+            balance = bank.getMethod("balance", UUID.class);
+            withdraw = bank.getMethod("withdraw", UUID.class, long.class);
+            log = bank.getMethod("log", UUID.class, int.class, long.class, String.class, long.class);
+            owner = card.getMethod("owner");
+            cardData = (DataComponentType<?>) ((java.util.function.Supplier<?>) main.getField("CARD_DATA").get(null)).get();
+            return true;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            LogUtils.getLogger().warn("MyCloset: cannot link the cash mod, clothes cost emeralds", e);
+            return false;
+        }
+    }
+
+    private static Object call(Method m, Object on, Object... args) {
+        try {
+            return m.invoke(on, args);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cash mod: " + m.getName(), e);
+        }
+    }
+
+    public static long wallet(ServerPlayer p) {
+        if (cash()) return (long) call(wallet, null, p);
+        long n = 0;
+        for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(Items.EMERALD)) n += p.getInventory().getItem(i).getCount();
+        return n;
+    }
+
+    /** Деньги на своей карте; -1 — карты нет. */
+    public static long card(ServerPlayer p) {
+        if (!cash()) return -1;
+        ItemStack s = (ItemStack) call(findCard, null, p);
+        Object d = s.isEmpty() ? null : s.get(cardData);
+        return d != null && p.getUUID().equals(call(owner, d)) ? (long) call(balance, call(bankGet, null, p.server), p.getUUID()) : -1;
+    }
+
+    /** Списать; false — не хватило, ничего не тронуто. */
+    public static boolean pay(ServerPlayer p, int kind, long amount, String what) {
+        return switch (kind) {
+            case FREE -> p.getAbilities().instabuild;
+            case CASH -> cash() && (boolean) call(payCash, null, p, amount);
+            case CARD -> {
+                if (card(p) < amount) yield false;
+                Object bank = call(bankGet, null, p.server);
+                if (!(boolean) call(withdraw, bank, p.getUUID(), amount)) yield false;
+                call(log, bank, p.getUUID(), 4, amount, what, p.serverLevel().getDayTime());
+                yield true;
+            }
+            case EMERALD -> {
+                if (cash() || wallet(p) < amount) yield false;
+                Inventory inv = p.getInventory();
+                int left = (int) amount;
+                for (int i = 0; i < inv.getContainerSize() && left > 0; i++) if (inv.getItem(i).is(Items.EMERALD)) {
+                    int n = Math.min(left, inv.getItem(i).getCount());
+                    inv.getItem(i).shrink(n);
+                    left -= n;
+                }
+                yield true;
+            }
+            default -> false;
+        };
+    }
+
+    /** В руке то, чем платят: карта, а без мода на деньги — изумруд. */
+    public static boolean tap(ItemStack s) { return cash() ? !s.isEmpty() && s.get(cardData) != null : s.is(Items.EMERALD); }
+
+    /** Сумма словами игры: «$3.25» или «2 изумруда». */
+    public static net.minecraft.network.chat.Component text(long n) {
+        return cash() ? net.minecraft.network.chat.Component.literal(String.format(java.util.Locale.ROOT, "$%d.%02d", n / 100, n % 100)) : net.minecraft.network.chat.Component.translatable("money.my_closet.emerald", n);
+    }
+
+    private Money() {}
+}

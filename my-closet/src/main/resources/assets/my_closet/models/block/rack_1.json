@@ -1,0 +1,8 @@
+{
+  "loader": "my_closet:mesh",
+  "mesh": "rack",
+  "part": 1,
+  "textures": {
+    "particle": "minecraft:block/iron_block"
+  }
+}

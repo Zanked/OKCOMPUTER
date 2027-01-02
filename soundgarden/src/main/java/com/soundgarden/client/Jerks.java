@@ -27,9 +27,13 @@ final class Jerks {
     /** Кадр длиннее — рывок, мс; за игру пишем не больше стольких. */
     private static final int LONG = 70, MOST = 300, LOOK = 10, SAMPLES = 24;
     private static final Pattern MIXIN = Pattern.compile("^(?:handler|redirect|modify|wrapOperation|localvar|constant|inject)[A-Za-z]*\\$[a-z0-9]+\\$([a-z0-9_]+)\\$");
+    /** Под этими именами живут разные моды: нужна и следующая часть. */
+    private static final java.util.Set<String> SHARED = java.util.Set.of("github", "gitlab", "zanked", "minecraftforge", "fabricmc");
     private static volatile long began;
     private static volatile boolean watch;
     private static volatile long garbage;
+    /** Когда наблюдатель просыпался в последний раз и сколько самое большее проспал за этот кадр, нс. */
+    private static volatile long looked, slept;
     private static final List<StackTraceElement[]> SEEN = new ArrayList<>();
     private static Thread render;
     private static long last, calm;
@@ -61,6 +65,7 @@ final class Jerks {
             else usual += (ms - usual) * 0.02;
         }
         synchronized (SEEN) { SEEN.clear(); }
+        slept = 0;
         began = now;
         watch = true;
     }
@@ -71,6 +76,7 @@ final class Jerks {
         started = true;
         render = Thread.currentThread();
         garbage = gc();
+        looked = System.nanoTime();
         Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("soundgarden");
         try {
             Files.createDirectories(dir);
@@ -90,6 +96,9 @@ final class Jerks {
             } catch (InterruptedException e) {
                 return;
             }
+            long t = System.nanoTime();
+            slept = Math.max(slept, t - looked);
+            looked = t;
             if (!watch) continue;
             long at = began;
             if (System.nanoTime() - at < 45e6) {
@@ -106,8 +115,8 @@ final class Jerks {
         List<StackTraceElement[]> l;
         synchronized (SEEN) { l = List.copyOf(SEEN); }
         long trash = gc() - garbage;
-        double was = usual;
-        Util.ioPool().execute(() -> write(ms, was, trash, l));
+        double was = usual, still = Math.min(ms, Math.max(slept, System.nanoTime() - looked) / 1e6);
+        Util.ioPool().execute(() -> write(ms, was, trash, still, l));
     }
 
     private static boolean plain(StackTraceElement e) {
@@ -120,34 +129,40 @@ final class Jerks {
         Matcher m = MIXIN.matcher(e.getMethodName());
         if (m.find()) return m.group(1);
         String c = e.getClassName();
-        for (String own : new String[]{"net.minecraft.", "com.mojang.", "net.neoforged.", "org.lwjgl.", "java.", "jdk.", "sun.", "it.unimi.", "cpw.mods.", "io.netty.", "org.joml.", "org.spongepowered.", "com.llamalad7."}) if (c.startsWith(own)) return null;
+        for (String own : new String[]{"net.minecraft.", "org.apache.logging.", "com.mojang.", "net.neoforged.", "org.lwjgl.", "java.", "jdk.", "sun.", "it.unimi.", "cpw.mods.", "io.netty.", "org.joml.", "org.spongepowered.", "com.llamalad7."}) if (c.startsWith(own)) return null;
         String[] p = c.split("\\.");
-        return p.length < 3 ? c : p[0] + "." + p[1] + "." + p[2];
+        return p.length < 3 ? p[0] : SHARED.contains(p[1]) ? p[0] + "." + p[1] + "." + p[2] : p[0] + "." + p[1];
     }
 
     private static String line(StackTraceElement e) { return e.getClassName().substring(e.getClassName().lastIndexOf('.') + 1) + "." + e.getMethodName(); }
 
-    private static void write(double ms, double was, long trash, List<StackTraceElement[]> seen) {
+    private static void write(double ms, double was, long trash, double still, List<StackTraceElement[]> seen) {
         Map<String, Integer> who = new HashMap<>();
         Map<String, Integer> where = new HashMap<>();
         Map<String, StackTraceElement[]> sample = new HashMap<>();
+        int logs = 0;
         for (StackTraceElement[] s : seen) {
             String mod = null, top = "";
+            boolean log = false;
             for (StackTraceElement e : s) {
+                log |= e.getClassName().startsWith("org.apache.logging.");
                 if (top.isEmpty() && !plain(e)) top = line(e);
                 if (mod == null) mod = mod(e);
             }
-            who.merge(mod == null ? "игра" : mod, 1, Integer::sum);
+            if (log) logs++;
+            who.merge(mod == null ? "the game" : mod, 1, Integer::sum);
             where.merge(top, 1, Integer::sum);
             sample.putIfAbsent(top, s);
         }
         StringBuilder b = new StringBuilder();
-        b.append(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))).append(String.format("  кадр %.0f мс вместо %.0f", ms, was));
-        if (trash > 0) b.append(", из них сборка мусора ").append(trash).append(" мс");
+        b.append(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm:ss"))).append(String.format("  frame %.0f ms instead of %.0f", ms, was));
+        if (trash > 0) b.append(", garbage collection ").append(trash).append(" ms");
         b.append('\n');
-        if (!who.isEmpty()) b.append("  чей код: ").append(top(who, 3, seen.size())).append('\n');
+        if (still > Math.max(60, ms * 0.6) && trash < still / 2) b.append(String.format("  everything stood still for %.0f ms, even this watcher: most likely Windows, the disk or another program, not a mod%n", still));
+        if (logs * 5 >= seen.size() && logs > 0) b.append("  writing to the log: ").append(Math.round(100F * logs / seen.size())).append("%\n");
+        if (!who.isEmpty()) b.append("  whose code: ").append(top(who, 3, seen.size())).append('\n');
         where.entrySet().stream().sorted((x, y) -> y.getValue() - x.getValue()).limit(2).forEach(w -> {
-            b.append("  ").append(w.getValue()).append(" из ").append(seen.size()).append(": ");
+            b.append("  ").append(w.getValue()).append(" of ").append(seen.size()).append(": ");
             int n = 0;
             for (StackTraceElement e : sample.get(w.getKey())) {
                 if (plain(e)) continue;

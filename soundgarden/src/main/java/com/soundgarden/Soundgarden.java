@@ -133,6 +133,7 @@ public final class Soundgarden {
         TABS.register(bus);
         bus.addListener((EntityAttributeCreationEvent e) -> e.put(PERSON.get(), Person.attributes().build()));
         bus.addListener(Net::register);
+        bus.addListener((net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent e) -> com.soundgarden.music.Songs.get(0));      // песни складываются один раз: пусть при запуске, а не в кадре у первого усилителя
         Stage.listen(NeoForge.EVENT_BUS);
     }
 

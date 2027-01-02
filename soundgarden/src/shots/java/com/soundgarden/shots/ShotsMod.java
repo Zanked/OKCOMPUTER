@@ -605,7 +605,7 @@ public class ShotsMod {
             try {
                 String s = java.nio.file.Files.readString(mc.gameDirectory.toPath().resolve("soundgarden/jerks.txt"));
                 LOG.info("SHOTS рывки: {}", s.replace("\n", " | ").substring(0, Math.min(700, s.length())));
-                check("рывок пойман, и виноватый назван", s.contains("ShotsMod") && s.contains("com.soundgarden.shots"));
+                check("рывок пойман, и виноватый назван", s.contains("ShotsMod") && s.contains("whose code: com.soundgarden ") && !s.contains("stood still"));
             } catch (java.io.IOException e) {
                 check("файла с рывками нет: " + e, false);
             }

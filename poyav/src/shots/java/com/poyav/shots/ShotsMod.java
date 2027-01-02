@@ -74,7 +74,7 @@ public class ShotsMod {
                 new WorldOptions(7, false, false), r -> r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(), mc.screen));
         until("world", () -> mc.level != null && mc.player != null && mc.getSingleplayerServer() != null, 300, () -> {});
         until("the first scene", this::film, 60, () -> LOG.info("SHOTS the first scene began: {}", what()));
-        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}, compiled {}, all {}, chunk {}, {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen, mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()), mc.levelRenderer.hasRenderedAllSections(), mc.level.hasChunkAt(mc.player.blockPosition()), mc.levelRenderer.getSectionStatistics()); }); }
+        for (int i = 0; i < 9; i++) { int k = i; wait(i == 0 ? 0.05 : i < 4 ? 0.35 : 0.8, () -> { shot("first" + k); if (film()) LOG.info("SHOTS first {}: t {}, ready {}, waited {}, screen {}, compiled {}, all {}, chunk {}, {}, calls {} {}", k, call(scene(), "time", 0F), get(scene(), "ready"), get(scene(), "wait"), mc.screen, mc.levelRenderer.isSectionCompiled(mc.player.blockPosition()), mc.levelRenderer.hasRenderedAllSections(), mc.level.hasChunkAt(mc.player.blockPosition()), mc.levelRenderer.getSectionStatistics(), stat(Film.class, "calls"), stat(Film.class, "dbg")); }); }
         until("the first scene ends", () -> !film(), 60, () -> LOG.info("SHOTS the first scene ended"));
         server("street", (lv, p) -> {
             lv.setDayTime(5000);

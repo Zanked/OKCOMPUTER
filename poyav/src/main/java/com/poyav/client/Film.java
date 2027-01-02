@@ -99,10 +99,15 @@ public final class Film {
     }
 
     /** Пока камера смотрит в небо, игра готовит всё, что под ней. */
+    static int calls;
+    static String dbg = "";
     public static Frustum ground(Frustum f) {
+        calls++;
         if (scene == null || above == null || !scene.started || scene.time(0) > Show.SKY || last == null) return f;
         Frustum g = new Frustum(new org.joml.Matrix4f().rotationX(Mth.HALF_PI), new org.joml.Matrix4f().perspective(2.62F, 1, 0.05F, 1024));
         g.prepare(last.pos.x, last.pos.y, last.pos.z);
+        var pp = Minecraft.getInstance().player.position();
+        dbg = last.pos + " cam " + g.isVisible(new net.minecraft.world.phys.AABB(last.pos.x - 4, last.pos.y - 4, last.pos.z - 4, last.pos.x + 4, last.pos.y + 4, last.pos.z + 4)) + " me " + g.isVisible(new net.minecraft.world.phys.AABB(pp.x - 4, pp.y - 4, pp.z - 4, pp.x + 4, pp.y + 4, pp.z + 4)) + " real " + f.isVisible(new net.minecraft.world.phys.AABB(pp.x - 4, pp.y - 4, pp.z - 4, pp.x + 4, pp.y + 4, pp.z + 4));
         return g;
     }
 

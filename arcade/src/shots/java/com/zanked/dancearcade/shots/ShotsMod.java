@@ -337,10 +337,10 @@ public class ShotsMod {
             PacketDistributor.sendToServer(new ShopBuyPayload(lot(3).offset(40, 0, 0), 1, 0, false));
         });
         wait(0.6, () -> LOG.info("SHOTS cheat: tickets {} -> {} items {} -> {} bag {}", tickets, TicketFeed.mine(), items, things(), bag()));
-        if (net.neoforged.fml.ModList.get().isLoaded("cash")) {        // за доллары: билетов не хватает, деньги с собой
+        if (net.neoforged.fml.ModList.get().isLoaded("city_coins")) {        // за доллары: билетов не хватает, деньги с собой
             server("dollars", (lv, p) -> {
                 if (!com.zanked.dancearcade.game.Dollars.on()) LOG.error("SHOTS FAILED dollars are not linked");
-                for (String[] b : new String[][]{{"cash:bill_100", "1"}, {"cash:bill_20", "1"}, {"cash:coin_1c", "3"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+                for (String[] b : new String[][]{{"city_coins:bill_100", "1"}, {"city_coins:bill_20", "1"}, {"city_coins:coin_1c", "3"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
                 com.zanked.dancearcade.game.Tickets.pay(p, com.zanked.dancearcade.game.Tickets.count(p));
             });
             step("aim", () -> { cursor(0.02, 0.5); aim(0); });
@@ -430,7 +430,7 @@ public class ShotsMod {
     private int plays() { return Plays.count(mc.player)[1]; }
 
     private void cardShots() {
-        boolean cash = net.neoforged.fml.ModList.get().isLoaded("cash");
+        boolean cash = net.neoforged.fml.ModList.get().isLoaded("city_coins");
         server("no card", (lv, p) -> { p.getInventory().clearContent(); p.setGameMode(GameType.SURVIVAL); });
         // без карточки ни один автомат не включается, с пустой тоже
         for (int i = 0; i < 9; i++) {
@@ -482,7 +482,7 @@ public class ShotsMod {
         // лавка: наборы
         server("to the shop", (lv, p) -> {
             p.getInventory().clearContent();
-            if (cash) for (String[] b : new String[][]{{"cash:bill_10", "2"}, {"cash:bill_5", "1"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
+            if (cash) for (String[] b : new String[][]{{"city_coins:bill_10", "2"}, {"city_coins:bill_5", "1"}}) p.getInventory().add(new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.get(net.minecraft.resources.ResourceLocation.parse(b[0])), Integer.parseInt(b[1])));
             else p.getInventory().add(new ItemStack(Items.EMERALD, 4));
             p.teleportTo(lv, lot(0).getX() + 1, o.getY(), lot(0).getZ() + 2.2, 180, 10);
         });

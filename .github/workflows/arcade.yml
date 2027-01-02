@@ -60,8 +60,8 @@ jobs:
         if: matrix.with == 'plain'
         run: |
           mkdir -p run-shots/mods
-          (cd money/cash && ./gradlew build -x test -q 2>&1 | tail -5)
-          cp $(ls money/cash/build/libs/cash-*.jar | grep -v sources | head -1) run-shots/mods/ && ls -la run-shots/mods
+          (cd money/city-coins && ./gradlew build -x test -q 2>&1 | tail -5)
+          cp $(ls money/city-coins/build/libs/city-coins-*.jar | grep -v sources | head -1) run-shots/mods/ && ls -la run-shots/mods
       - name: Sodium, as many players have
         if: matrix.with == 'sodium'
         run: |

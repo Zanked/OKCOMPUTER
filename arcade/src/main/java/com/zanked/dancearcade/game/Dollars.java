@@ -8,7 +8,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.fml.ModList;
 
-/** Покупка приза за доллары, когда стоит мод «Деньги» (cash). Связь мягкая: без него лавка берёт только билеты. */
+/** Покупка приза за доллары, когда стоит мод City Coins (прежде — cash). Связь мягкая: без него лавка берёт только билеты. */
 public final class Dollars {
     private static Boolean on;
     private static Method wallet, payCash, bankGet, balance, withdraw, log;
@@ -21,9 +21,10 @@ public final class Dollars {
     }
 
     private static boolean link() {
-        if (!ModList.get().isLoaded("cash")) return false;
+        String pkg = ModList.get().isLoaded("city_coins") ? "com.citycoins." : ModList.get().isLoaded("cash") ? "com.cash." : null;
+        if (pkg == null) return false;
         try {
-            Class<?> atm = Class.forName("com.cash.bank.AtmServer"), bank = Class.forName("com.cash.bank.Bank");
+            Class<?> atm = Class.forName(pkg + "bank.AtmServer"), bank = Class.forName(pkg + "bank.Bank");
             wallet = atm.getMethod("wallet", ServerPlayer.class);
             payCash = atm.getMethod("payCash", ServerPlayer.class, long.class);
             bankGet = bank.getMethod("get", MinecraftServer.class);

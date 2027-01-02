@@ -9,6 +9,7 @@ import com.gruppa.block.SpeakerBlockEntity;
 import com.gruppa.entity.DrumKit;
 import com.gruppa.entity.Stand;
 import com.gruppa.item.InstrumentItem;
+import com.gruppa.motion.Trick;
 import com.gruppa.music.Hit;
 import com.gruppa.music.BassTone;
 import com.gruppa.music.Key;
@@ -320,11 +321,12 @@ public final class Jam {
     }
 
     /** Строчка сверху экрана, которая сама гаснет: внизу её закрывала бы гитара. */
-    private static void say(String key, Object... a) {
+    static void say(String key, Object... a) {
         lineFull = key.startsWith("hint");
         line = Component.translatable(key, a).getString();
         if ((key.equals("hint.gruppa.guitar") || key.equals("hint.gruppa.bass")) && Minecraft.getInstance().player != null && Show.real(Band.desk(Minecraft.getInstance().player.position())) != null) line = Component.translatable("hint.gruppa.own").getString() + line.substring(Math.max(0, line.indexOf(" · ")));
         if (lineFull && !key.contains("tape") && inst() <= Hit.KEYS && Tape.near() != null) line = Component.translatable("hint.gruppa.tape").getString() + " · " + line;
+        if (lineFull && !stand && inst() <= Hit.KEYS && !key.contains("solo") && !key.contains("real") && !key.contains("tape")) line += " · " + Component.translatable(inst() <= Hit.BASS ? "hint.gruppa.tricks2" : "hint.gruppa.tricks").getString();
         lineEnd = Util.getMillis() + (lineFull ? key.contains("solo") || key.contains("big") ? 14000 : 9000 : 1600);
     }
 
@@ -511,6 +513,10 @@ public final class Jam {
         frameAt = now;
         if (mc.player == null || mc.screen != null || !on && !drums) return;
         DeskBlockEntity amp = Band.desk(mc.player.position());
+        if (ringing > 0 && now > ringing) {
+            ringing = 0;
+            if (on && inst == Hit.KEYS && !lmb && !rmb && held.isEmpty() && lick < 0 && digit == 0) hit(Hit.cut(7, true));
+        }
         if (drums) {
             aimed = DrumHints.aim(mc, aimed);
             Loop.frame(now, amp);
@@ -939,6 +945,11 @@ public final class Jam {
         if (InputConstants.isKeyDown(mc.getWindow().getWindow(), GLFW.GLFW_KEY_F3)) return false;
         boolean down = action == GLFW.GLFW_PRESS, up = action == GLFW.GLFW_RELEASE;
         keyAt = Util.getMillis();
+        if (k >= GLFW.GLFW_KEY_RIGHT && k <= GLFW.GLFW_KEY_UP && !stand && inst() <= Hit.KEYS && !walks(mc, k, scan)) {   // стрелки — трюки
+            boolean two = InputConstants.isKeyDown(mc.getWindow().getWindow(), GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(mc.getWindow().getWindow(), GLFW.GLFW_KEY_RIGHT_SHIFT);
+            if (down) Tricks.ask(k == GLFW.GLFW_KEY_UP ? 0 : k == GLFW.GLFW_KEY_LEFT ? 1 : k == GLFW.GLFW_KEY_RIGHT ? 2 : 3, two);
+            return true;
+        }
         if (drums ? drumKey(k, down, up) : stringKey(k, down, up)) return true;
         if ((k < GLFW.GLFW_KEY_SPACE || k > GLFW.GLFW_KEY_WORLD_2) && k != GLFW.GLFW_KEY_TAB) return false;
         InputConstants.Key key = InputConstants.getKey(k, scan);
@@ -948,6 +959,40 @@ public final class Jam {
             if (down) m.clickCount++;
         }
         return true;
+    }
+
+    /** Ходит ли игрок стрелками: тогда это его ноги, а не трюки. */
+    private static boolean walks(Minecraft mc, int k, int scan) {
+        InputConstants.Key key = InputConstants.getKey(k, scan);
+        for (KeyMapping m : new KeyMapping[]{mc.options.keyUp, mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight, mc.options.keyJump}) if (m.getKey().equals(key)) return true;
+        return false;
+    }
+
+    /** Главный миг своего трюка: если сейчас ничего не играет, он сам звучит — аккордом или тарелкой. */
+    static void accent(int kind) {
+        Minecraft mc = Minecraft.getInstance();
+        PlayState s = mc.player == null ? null : Band.of(mc.player);
+        if (s == null || mc.screen != null || lmb || rmb || !held.isEmpty() || lick >= 0 || digit != 0 || Util.getMillis() - s.ownAt < 200) return;
+        if (drums) {
+            if (!Loop.on) hit(Hit.drum(Hit.CRASH, 14));
+        } else if (on && !Groove.on() && (inst == Hit.GUITAR || inst == Hit.BASS) && (kind == Trick.MILL || kind == Trick.LEAP || kind == Trick.HERO) || on && inst == Hit.KEYS && kind == Trick.SLAM) {
+            strum(Hit.DOWN);
+            ringing = Util.getMillis() + 1500;
+        }
+    }
+
+    /** Когда отпустить аккорд трюка: на органе и синтезаторе он сам не затихнет. */
+    private static long ringing;
+
+    /** Рука едет по клавишам: i-я нота из n — по ладу песни, снизу вверх. */
+    static void slide(int i, int n) {
+        if (!on || inst != Hit.KEYS || Minecraft.getInstance().screen != null) return;
+        Key k = key();
+        int note = 52, at = 0;
+        for (; note < 96; note++) if (k.fits(2, note) && at++ == i) break;
+        if (note >= 96) return;
+        hit(Hit.of(Hit.NOTE, note, 0, i % 7, 9 + i * 4 / n, keys));
+        if (i == n - 1) ringing = Util.getMillis() + 350;
     }
 
     /** Запасной замок: мод, который следит за клавишами сам, мимо игры, тоже не откроет своё окно посреди песни. */
@@ -1420,6 +1465,14 @@ public final class Jam {
         if (!on || stand) return;
         var i = e.getInput();
         i.shiftKeyDown = false;
+        if (Tricks.hop) {
+            Tricks.hop = false;
+            if (Minecraft.getInstance().player.onGround()) i.jumping = true;
+        }
+        if (Tricks.rooted()) {                                             // на коленях не ходят
+            i.forwardImpulse = i.leftImpulse = 0;
+            i.up = i.down = i.left = i.right = i.jumping = false;
+        }
         if (inst != Hit.KEYS) return;                                      // клавиатура стоит на полу: с ней не ходят
         i.forwardImpulse = i.leftImpulse = 0;
         i.up = i.down = i.left = i.right = i.jumping = false;

@@ -21,7 +21,7 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
         boolean chair = Hit.orchestra(s.inst) && Play.sits(e, s, amount);
         if (Knees.bent()) {
             // getY(pt) — это не «где сейчас», а «на какой доле роста»: от него ноги каждый кадр меняли длину
-            float floor = chair ? 24 - Knees.DROP : 24 + (float) (e.getPosition(pt).y - e.getVehicle().getPosition(pt).y) * 16 / 0.9375F;
+            float floor = e.getVehicle() == null ? 24 : chair ? 24 - Knees.DROP : 24 + (float) (e.getPosition(pt).y - e.getVehicle().getPosition(pt).y) * 16 / 0.9375F;
             Knees.draw(m, e, s, pose, buf.getBuffer(net.minecraft.client.renderer.RenderType.entityCutoutNoCull(getTextureLocation(e))), light, net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(e, 0), floor);
         }
         pose.pushPose();
@@ -49,14 +49,15 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
             Baked.mic(pose, buf, light, Poses.MIC_UP, Poses.MIC_SCALE);
         } else if (s.inst == Hit.KEYS) {
             // клавиатура стоит на полу перед музыкантом; модель игрока смотрит вниз головой, поэтому полоборота
+            if (s.trick != null) Tricks.stay(pose, s, e, pt);
             pose.translate(0, 24 / 16F, Poses.KEYS_Z / 16);
             pose.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(180));
             pose.translate(0, 0.5F, 0);
             Baked.item(e.getMainHandItem(), pose, buf, light);
         } else {
             m.body.translateAndRotate(pose);
-            pose.translate(Poses.GUITAR.x / 16, Poses.GUITAR.y / 16, Poses.GUITAR.z / 16);
-            Baked.axes(pose, Poses.FRAME);
+            pose.translate(Poses.AT.x / 16, Poses.AT.y / 16, Poses.AT.z / 16);
+            Baked.axes(pose, Poses.TURNED);
             pose.translate(0, Poses.MID * Poses.SCALE / 16, 0);
             Baked.item(e.getMainHandItem(), pose, buf, light);
         }
@@ -75,6 +76,7 @@ final class InstrumentLayer<T extends LivingEntity, M extends HumanoidModel<T>> 
 
     private static void hand(ModelPart arm, int side, float bend, PoseStack pose, MultiBufferSource buf, int light) {
         pose.pushPose();
+        pose.translate(0, -Poses.FLY[side < 0 ? 0 : 1] / 16, 0);           // подброшена — летит над рукой
         arm.translateAndRotate(pose);
         pose.translate(side / 16F, 8.6F / 16, -0.5F / 16);
         Baked.stick(pose, buf, light, bend);

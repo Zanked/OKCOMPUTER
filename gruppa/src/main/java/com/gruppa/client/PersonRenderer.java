@@ -57,6 +57,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
             float down = e.artist() ? Play.drop(e, pt) : 0;
             if (down > 0) pose.translate(0, -down, 0);
             super.setupRotations(e, pose, age, yaw, pt, scale);
+            if (e.artist()) Tricks.move(pose, e, pt);
             return;
         }
         pose.translate(v.x(), v.y(), v.z());
@@ -75,17 +76,22 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
         super.render(e, yaw, pt, pose, buf, light);
         if (e.bravo > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, "crowd.gruppa.bravo", e.bravo, pose, buf);
         if (e.chant > 0.3F && e.getId() % 3 == (int) (Poses.chant(e) / 4) % 3) shout(e, "crowd.gruppa.encore", e.chant, pose, buf);
+        float wow = e.artist() ? 0 : Crowd.hype(e) * e.dance;
+        if (wow > 0.25F && Crowd.loud() && e.getId() % 4 == 0 && e.chant + e.bravo < 0.1F) word(Component.translatable("crowd.gruppa.wow" + e.getId() / 4 % 3), e, 0.027F * Math.min(1, (wow - 0.25F) * 2.4F), 0.1F, pose, buf);
     }
 
     /** «Ещё!» над головой: появляется у каждого третьего по очереди. */
     private void shout(Person e, String what, float on, PoseStack pose, MultiBufferSource buf) {
         double t = Poses.chant(e) % 4;
         float pop = (float) Math.min(1, t * 3) * (float) Math.min(1, (4 - t) * 3) * on, k = 0.026F * pop * (1 + 0.10F * (float) Math.max(0, Math.cos(t * Math.PI)));
+        word(Component.translatable(what), e, k, 0.1F * (float) Math.min(1, t), pose, buf);
+    }
+
+    private void word(Component s, Person e, float k, float up, PoseStack pose, MultiBufferSource buf) {
         if (k < 0.004F) return;
         var f = getFont();
-        Component s = Component.translatable(what);
         pose.pushPose();
-        pose.translate(0, 2.18 + 0.1 * Math.min(1, t), 0);
+        pose.translate(0, 2.18 + up, 0);
         pose.mulPose(entityRenderDispatcher.cameraOrientation());
         pose.scale(k, -k, k);
         f.drawInBatch8xOutline(s.getVisualOrderText(), -f.width(s) / 2F, -4, new int[]{0xFFFFC44A, 0xFFF5E9CE, 0xFFFF9AA8}[e.getId() / 3 % 3], 0xFF2A1C1A, pose.last().pose(), buf, LightTexture.FULL_BRIGHT);
@@ -100,12 +106,13 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
         public void render(PoseStack pose, MultiBufferSource buf, int light, Person e, float swing, float amount, float pt, float age, float yaw, float pitch) {
             float k = Poses.phone(e, pt);
             if (k < 0.5F || Crowd.diving(e)) return;
+            float flash = Crowd.flash(e);
             pose.pushPose();
             getParentModel().rightArm.translateAndRotate(pose);
             pose.translate(-1F / 16, 9.4F / 16, -0.4F / 16);               // кисть: телефон торчит вдоль руки, экраном к хозяину
             Baked.draw("phone", pose, buf, light);
             pose.translate(0, 2.15F / 16, -0.34F / 16);
-            Glow.torch(pose.last().pose().getTranslation(new org.joml.Vector3f()), k);   // огонёк дорисует общий проход света
+            Glow.torch(pose.last().pose().getTranslation(new org.joml.Vector3f()), k * (1 + flash));   // огонёк дорисует общий проход света
             pose.popPose();
         }
     }
@@ -121,7 +128,7 @@ final class PersonRenderer extends LivingEntityRenderer<Person, PersonRenderer.M
     public ResourceLocation getTextureLocation(Person e) {
         int t = Math.floorMod(e.tickCount + e.getId() * 13, 100000);
         PlayState s = e.artist() ? Band.of(e) : null;
-        boolean joy = e.clap > 0.5F || e.dance > 0.5F && (t / 90 + e.getId()) % 3 != 0 || s != null && s.heat > 0.6F && (t / 70 + e.getId()) % 3 == 0;
+        boolean joy = !e.artist() && Crowd.hype(e) > 0.4F || s != null && s.trick != null || e.clap > 0.5F || e.dance > 0.5F && (t / 90 + e.getId()) % 3 != 0 || s != null && s.heat > 0.6F && (t / 70 + e.getId()) % 3 == 0;
         float open = s != null && (s.inst == com.gruppa.music.Hit.VOICE || s.inst == com.gruppa.music.Hit.OPERA) ? s.mouth * (0.72F + 0.28F * net.minecraft.util.Mth.sin((e.tickCount + e.getId()) * 0.9F)) : 0;
         int mouth = s == null ? 0 : s.face(open);
         String n = e.lookName() + (mouth == 2 ? "_shout" : mouth == 1 ? "_sing" : joy ? "_joy" : t % 83 < 3 ? "_blink" : "");

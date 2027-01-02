@@ -34,7 +34,7 @@ public final class Stage {
     private static final class Player {
         int inst = -1;
         boolean real;
-        long lastHit = -10000;
+        long lastHit = -10000, lastTrick = -10000;
         int hits;
         long second;
         Focus focus;
@@ -179,6 +179,18 @@ public final class Stage {
             p.focus = a != null && a.classic() ? a.focus() : new Focus(sp.position(), sp.getVehicle() instanceof Furniture k ? k.hall() : a != null ? a.getBlockState().getValue(com.gruppa.block.AmpBlock.FACING).toYRot() : sp.getYRot(), com.gruppa.music.Hit.orchestra(s.inst()) || sp.getVehicle() instanceof com.gruppa.entity.Stand);
         }
         p.lastHit = now;
+    }
+
+    /** Трюк игрока: есть ли у него чем, и не слишком ли часто, — и всем, кто рядом. */
+    public static void trick(ServerPlayer sp, Net.Trick m) {
+        Player p = PLAYERS.get(sp.getUUID());
+        int inst = sp.getVehicle() instanceof Furniture f ? f.inst() : p == null ? -1 : p.inst;
+        if (sp.isSpectator() || sp.getVehicle() instanceof com.gruppa.entity.Stand || !com.gruppa.motion.Trick.fits(m.kind(), inst) || m.pace() < 50 || m.pace() > 200) return;
+        if (p == null) PLAYERS.put(sp.getUUID(), p = new Player());
+        long now = sp.level().getGameTime();
+        if (now - p.lastTrick < 10) return;
+        p.lastTrick = now;
+        PacketDistributor.sendToPlayersTrackingEntity(sp, new Net.TrickOf(sp.getId(), m.kind(), m.pace()));
     }
 
     // ---------------------------------------------------------------- усилители

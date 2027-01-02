@@ -22,7 +22,12 @@ final class Knees {
     /** Педали ударника в осях его модели: правая бочка, левая бочка, хэт; малая установка и большая. Ступня: x, высота педали, z. */
     private static final float[][][] PEDAL = {{{-0.4F, 23.4F, -11.4F}, {-0.4F, 23.4F, -11.4F}, {10.0F, 23.4F, -7.4F}}, {{-5.3F, 23.4F, -11.6F}, {5.3F, 23.4F, -11.6F}, {11.4F, 23.4F, -6.8F}}};
 
-    static void none() { bent = false; }
+    /** Нога в трюке, а не на стуле: где ступня и куда смотрит колено. */
+    private static boolean free;
+    private static final float[][] FOOT = new float[2][3];
+    private static final float[] YAW = new float[2];
+
+    static void none() { bent = free = false; }
     static boolean bent() { return bent; }
 
     /** Прямые ноги спрятать: вместо них нарисует слой. Поверх доспехов и чужой одежды не рисуем — там ноги остаются прямыми. */
@@ -37,9 +42,44 @@ final class Knees {
         bent = true;
     }
 
+    /**
+     * Ноги в трюке: ступни сдвинуты от того места, где стояли бы, и не уходят под пол, колени сгибаются сами.
+     * @param lift на сколько поднята вся фигура; on — насколько трюк слушается (на ходу ноги просто идут)
+     */
+    static void trick(HumanoidModel<?> m, LivingEntity e, com.gruppa.motion.Act a, float lift, float on) {
+        bend(m, e);
+        free = bent;
+        float floor = 24 + Math.min(0, lift);
+        for (int i = 0; i < 2; i++) {
+            net.minecraft.client.model.geom.ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg;
+            float x = i == 0 ? -1.9F : 1.9F;
+            AT.set(0, 12, 0).rotateX(leg.xRot).rotateY(leg.yRot).rotateZ(leg.zRot);
+            float[] f = FOOT[i];
+            f[0] = x + AT.x + a.foot[i][0] * on;
+            f[1] = Math.min(12 + AT.y, floor) - a.foot[i][1] * on;
+            f[2] = AT.z + a.foot[i][2] * on;
+            YAW[i] = leg.yRot + (i == 0 ? a.knees : -a.knees) * on;
+            if (bent) continue;                                            // доспехи и чужие штаны колен не имеют: нога идёт за ступнёй прямой
+            float dx = (f[0] - x), dy = Math.max(3, f[1] - 12), dz = f[2];
+            leg.xRot = (float) Math.atan2(dz, dy);
+            leg.zRot = (float) -Math.atan2(dx, dy);
+        }
+    }
+
+    private static final org.joml.Vector3f AT = new org.joml.Vector3f();
+
     /** @param floor где пол в осях модели */
     static void draw(HumanoidModel<?> m, LivingEntity e, PlayState s, PoseStack pose, VertexConsumer v, int light, int overlay, float floor) {
         PoseStack.Pose at = pose.last();
+        if (free) {
+            for (int i = 0; i < 2; i++) for (float more = 0; more < (pants ? 0.3F : 0.1F); more += 0.25F) {
+                float[] f = FOOT[i];
+                float x = i == 0 ? -1.9F : 1.9F, back = Math.max(0, Math.min(1.6F, -f[2] * 0.3F - 0.3F));   // бедро вперёд — таз чуть назад, чтобы сзади не было щели
+                LEG.stand(x, 12 - more, back, f[0], f[1] + more, f[2], YAW[i], 2 + more);
+                mesh(at, v, light, overlay, i, more, 4, 10, 10);
+            }
+            return;
+        }
         boolean kit = e.getVehicle() instanceof DrumKit;
         for (int i = 0; i < 2; i++) {
             float x = i == 0 ? -1.9F : 1.9F, tx, ty, tz, toe = 0;
@@ -71,12 +111,17 @@ final class Knees {
         rise = Mth.clamp(rise, -0.35F, 0.25F);
         float kf = a * Mth.cos(rise), ky = hy + a * Mth.sin(rise), ux = dx / flat, uz = dz / flat;
         LEG.set(x - ux * more, hy, hz - uz * more * 0.8F, x + ux * kf, ky, hz + uz * kf, tx, ty + more * 0.1F, tz, 2 + more, toe);
+        mesh(at, v, light, overlay, i, more, 4, 11, 6);
+    }
+
+    /** Грани обеих костей: bottom — докуда на рисунке бедро, top — откуда голень. */
+    private static void mesh(PoseStack.Pose at, VertexConsumer v, int light, int overlay, int i, float more, float from, float bottom, float top) {
         int u = i == 0 ? 0 : more > 0 ? 0 : 16, t = i == 0 ? more > 0 ? 32 : 16 : 48;
         float[][] hip = LEG.ring[0], knee = LEG.ring[1], foot = LEG.ring[2];
         for (int f = 0; f < 4; f++) {                                      // четыре стороны, как на развёртке: правая, перёд, левая, зад
             int p = (f + 3) % 4, q = f;
-            side(at, v, light, overlay, hip[p], hip[q], knee[q], knee[p], u + f * 4, t + 4, t + 11);
-            side(at, v, light, overlay, knee[p], knee[q], foot[q], foot[p], u + f * 4, t + 6, t + 16);
+            side(at, v, light, overlay, hip[p], hip[q], knee[q], knee[p], u + f * 4, t + from, t + bottom);
+            side(at, v, light, overlay, knee[p], knee[q], foot[q], foot[p], u + f * 4, t + top, t + 16);
         }
         side(at, v, light, overlay, hip[3], hip[2], hip[1], hip[0], u + 12, t + 4, t + 8);   // торец бедра виден сзади: на нём те же штаны, что на задней стороне
         side(at, v, light, overlay, foot[0], foot[1], foot[2], foot[3], u + 8, t, t + 4);

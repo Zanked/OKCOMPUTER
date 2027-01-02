@@ -58,6 +58,7 @@ public final class ClientSetup {
             } else Band.stance(s.who(), s.inst(), s.real());
         };
         Net.onStrike = Band::remote;
+        Net.onTrick = Tricks::remote;
         Net.onAsk = Library::answer;
         Net.onWant = Library::give;
         Net.onChunk = Library::take;
@@ -70,6 +71,7 @@ public final class ClientSetup {
             Jam.frame();
             Band.frame();
             Show.frame(pt);
+            Tricks.frame();
             Tape.frame(pt);
             Crowd.frame();
         });
@@ -103,6 +105,7 @@ public final class ClientSetup {
             Glow.clear();
             Speakers.clear();
             Crowd.clear();
+            Tricks.clear();
             Puffs.clear();
             Library.clear();
             DeskBlockEntity.CLIENT.clear();

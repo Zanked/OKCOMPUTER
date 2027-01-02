@@ -31,6 +31,7 @@ final class Crowd {
         fans = List.of();
         stage = hall = null;
         diver = -1;
+        WOWS.clear();
         Person.rocking = false;
     }
 
@@ -144,6 +145,56 @@ final class Crowd {
         Vec3 pull = far < 0.01 ? Vec3.ZERO : in.scale(Math.min(1.1, far * 0.38) / far);
         double push = 0.5 + 0.5 * Math.sin(beats * Math.PI * 0.25);
         return new Move((pull.x * push + Math.cos(a) * 0.62) * how, Math.abs(Math.sin(beats * Math.PI + id)) * 0.16 * how, (pull.z * push + Math.sin(b) * 0.62) * how, p.yBodyRot + how * 70 * (float) Math.sin(a * 0.8), 0, 0);
+    }
+
+    // ---------------------------------------------------------------- трюк на сцене
+    private record Wow(Vec3 at, float power, long when) {}
+    private static final List<Wow> WOWS = new ArrayList<>();
+    private static long cheered;
+
+    /** На сцене что-то выкинули: волна рук от первых рядов к последним и крик, если людей хватает. */
+    static void wow(Vec3 at, float power, long now) {
+        WOWS.removeIf(w -> now - w.when > 5000);
+        for (int i = 0; i < WOWS.size(); i++) {
+            Wow w = WOWS.get(i);
+            if (now - w.when > 300 || w.at.distanceToSqr(at) > 256) continue;
+            if (power > w.power) WOWS.set(i, new Wow(w.at, power, w.when));   // прыгнули всей группой — крик один
+            return;
+        }
+        if (WOWS.size() < 8) WOWS.add(new Wow(at, power, now));
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || fans.size() < 3 || hall == null || hall.distanceToSqr(at) > 24 * 24 || power < 0.5F || now - cheered < 2600) return;
+        double[] b = Show.beat(hall);
+        if (b != null && b[2] == 3) return;                                // в филармонии не кричат
+        cheered = now;
+        mc.level.playLocalSound(hall.x, hall.y + 1, hall.z, com.gruppa.Gruppa.CHEER.get(), net.minecraft.sounds.SoundSource.NEUTRAL, Math.min(0.85F, (0.22F + fans.size() * 0.025F) * (0.5F + 0.7F * power)), 0.97F + mc.level.random.nextFloat() * 0.08F, false);
+    }
+
+    /** Насколько этот зритель сейчас в восторге, 0..1: ближние замечают раньше, дальние подхватывают. */
+    static float hype(Person p) {
+        if (WOWS.isEmpty()) return 0;
+        long now = Util.getMillis();
+        float best = 0;
+        for (Wow w : WOWS) {
+            double far = w.at.distanceToSqr(p.position());
+            if (far > 26 * 26) continue;
+            double t = now - w.when - 60 - p.getId() * 37 % 170 - Math.sqrt(far) * 26, hold = 500 + 1300 * w.power;
+            best = Math.max(best, Math.min(1, 0.25F + w.power) * (float) (ease(t / 260) * (1 - ease((t - hold) / 900))));
+        }
+        return best;
+    }
+
+    /** Был ли трюк таким, что зал кричит словами. */
+    static boolean loud() {
+        for (Wow w : WOWS) if (w.power > 0.6F) return true;
+        return false;
+    }
+
+    /** Вспышка телефона у того, кто снимает: раз-другой за трюк, у каждого в свой миг. */
+    static float flash(Person p) {
+        if (WOWS.isEmpty() || !Poses.films(p) || Minecraft.getInstance().options.hideLightningFlash().get()) return 0;
+        double t = (Util.getMillis() + p.getId() * 211L) % 900;
+        return hype(p) > 0.5F && t < 160 ? 1.6F * (float) Math.exp(-t / 50) : 0;
     }
 
     /** Сколько людей сейчас в зале: одиночка не слэмится. */

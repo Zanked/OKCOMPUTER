@@ -139,6 +139,7 @@ public class ShotsMod {
             wait(1, () -> { tap(GLFW.GLFW_KEY_TAB); tap(GLFW.GLFW_KEY_TAB); key(GLFW.GLFW_KEY_H, 1); key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); });
             wait(0.3, () -> bendMouse(-190));
             wait(2, () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 0); key(GLFW.GLFW_KEY_H, 0); });
+            for (int i = 0; i < 3; i++) wait(1.7, () -> tap(GLFW.GLFW_KEY_LEFT));
             wait(2, () -> tap(GLFW.GLFW_KEY_ESCAPE));
             wait(2, () -> give(Gruppa.SYNTHS.get(1).get()));
             wait(1, () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
@@ -191,6 +192,7 @@ public class ShotsMod {
             });
             until("friend bends", () -> bent(friend()) > 1.6F, 30, () -> LOG.info("SHOTS ok: слышна подтяжка друга: {}", bent(friend())));
             until("friend lets go", () -> Math.abs(bent(friend())) < 0.1F, 30, () -> LOG.info("SHOTS ok: и как он её отпустил"));
+            until("friend's trick", () -> kind(friend()) == com.gruppa.motion.Trick.MILL, 30, () -> LOG.info("SHOTS ok: вижу мельницу друга"));
             until("put away", () -> Band.instrument(friend()) != Hit.GUITAR, 30, () -> LOG.info("SHOTS ok: друг убрал гитару"));
             until("friend at the keys", () -> Band.instrument(friend()) == Hit.KEYS, 30, () -> look(friend()));
             until("keys", () -> pianos >= 16, 30, () -> shot("duet_keys"));
@@ -1174,6 +1176,196 @@ public class ShotsMod {
         wait(1, () -> check("после записи ручка вернулась к песням", !desk(amp).isOwn()));
     }
 
+    // ---------------------------------------------------------------- трюки
+    private Object state(net.minecraft.world.entity.LivingEntity e) {
+        try {
+            var of = Class.forName("com.gruppa.client.Band").getDeclaredMethod("of", net.minecraft.world.entity.LivingEntity.class);
+            of.setAccessible(true);
+            return of.invoke(null, e);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private Object trick(net.minecraft.world.entity.LivingEntity e) {
+        try {
+            Object st = e == null ? null : state(e);
+            return st == null ? null : find(st.getClass(), "trick").get(st);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private int kind(net.minecraft.world.entity.LivingEntity e) {
+        try {
+            Object t = trick(e);
+            return t == null ? -1 : find(t.getClass(), "kind").getInt(t);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    /** Начать трюк и застыть в нём на t мс (still) или идти дальше. */
+    private void freeze(net.minecraft.world.entity.LivingEntity e, int kind, int variant, int t, boolean still) {
+        try {
+            var c = Class.forName("com.gruppa.client.Tricks$Run").getDeclaredConstructors()[0];
+            c.setAccessible(true);
+            Object st = state(e);
+            float k = still ? 1e6F : 1;
+            find(st.getClass(), "trick").set(st, kind < 0 ? null : c.newInstance(kind, variant, net.minecraft.Util.getMillis() - (long) (t * (double) k), k, 0.8F));
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private Person musician(int inst) {
+        return mc.level.getEntitiesOfClass(Person.class, new AABB(amp).inflate(20)).stream().filter(q -> q.playing() == inst).min(java.util.Comparator.comparingInt(w -> w.getId())).orElse(null);
+    }
+
+    /** Встать перед музыкантом: side — сбоку, градусы от его лица; far — дальше, up — выше груди. */
+    private void before(String name, int inst, double side, double far, double up) {
+        server(name, (lv, p) -> {
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            Person q = lv.getEntitiesOfClass(Person.class, new AABB(amp).inflate(20)).stream().filter(w -> w.playing() == inst).min(java.util.Comparator.comparingInt(w -> w.getId())).orElseThrow();
+            double a = Math.toRadians(q.yBodyRot + side), x = q.getX() - Math.sin(a) * far, z = q.getZ() + Math.cos(a) * far;
+            float pitch = (float) Math.toDegrees(Math.atan2(up, far));
+            p.teleportTo(lv, x, q.getY() + 1.15 + up - p.getEyeHeight(), z, (float) Math.toDegrees(a) + 180, pitch);
+        });
+        wait(0.7, () -> {});
+    }
+
+    private void strip(String name, int inst, int kind, int variant, int... times) {
+        for (int i = 0; i < times.length; i++) {
+            int t = times[i], n = i;
+            step("freeze", () -> freeze(musician(inst), kind, variant, t, true));
+            wait(0.25, () -> shot(name + n));
+        }
+        step("thaw", () -> freeze(musician(inst), -1, 0, 0, true));
+    }
+
+    private void tricks() {
+        step("no hud", () -> mc.options.hideGui = true);
+        server("play", (lv, p) -> { if (!lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); });
+        wait(5, () -> {});
+        before("at guitar", Hit.GUITAR, -35, 2.6, 0.1);
+        strip("t00_jump", Hit.GUITAR, 0, 0, 200, 380, 580, 800, 940);
+        strip("t00_split", Hit.GUITAR, 0, 1, 420, 580, 760);
+        strip("t01_mill", Hit.GUITAR, 1, 0, 300, 560, 700, 820, 930, 1020, 1100);
+        strip("t02_spin", Hit.GUITAR, 2, 0, 250, 430, 540, 630, 730, 850, 1000);
+        strip("t03_knees", Hit.GUITAR, 3, 0, 180, 270, 360, 700, 2600);
+        strip("t04_hero", Hit.GUITAR, 4, 0, 300, 480, 1100);
+        strip("t05_behind", Hit.GUITAR, 5, 0, 300, 400, 470, 560, 650, 1600);
+        before("at guitar's side", Hit.GUITAR, 95, 2.6, 0.1);
+        strip("t03_side", Hit.GUITAR, 3, 0, 1, 180, 270, 360, 700);
+        strip("t05_side", Hit.GUITAR, 5, 0, 300, 400, 470, 560, 650, 1600);
+        before("behind guitar", Hit.GUITAR, 160, 2.6, 0.3);
+        strip("t05_back", Hit.GUITAR, 5, 0, 1600);
+        strip("t02_back", Hit.GUITAR, 2, 0, 540, 630, 730);
+        strip("t03_back", Hit.GUITAR, 3, 0, 1, 700);
+        before("at singer", Hit.VOICE, 25, 2.6, 0.1);
+        strip("t10_mic", Hit.VOICE, 10, 0, 240, 400, 620, 850, 1000);
+        strip("t11_turn", Hit.VOICE, 11, 0, 150, 400, 520, 640, 900);
+        strip("t13_knees", Hit.VOICE, 3, 0, 900);
+        strip("t14_jump", Hit.VOICE, 0, 1, 580);
+        before("at drums", Hit.DRUMS, 50, 2.5, 0.9);
+        strip("t06_twirl", Hit.DRUMS, 6, 0, 250, 450, 600, 750);
+        strip("t07_toss", Hit.DRUMS, 7, 0, 300, 450, 670, 900, 1000);
+        strip("t08_cross", Hit.DRUMS, 8, 0, 460, 520);
+        // в движении: песня сама
+        int[] seen = new int[17];
+        int[] last = new int[1];
+        long[] from = new long[1];
+        server("song from the start", (lv, p) -> {
+            AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp);
+            press(lv, p, AmpBlock.LAMP);
+            songTo(a, 0);
+            press(lv, p, AmpBlock.LAMP);
+        });
+        view("t20_band", 0.5, 0.2, 180, -4, 1);
+        step("clock", () -> from[0] = System.nanoTime());
+        until("song", () -> {
+            for (int i : new int[]{Hit.GUITAR, Hit.BASS, Hit.DRUMS, Hit.VOICE}) {
+                Person q = musician(i);
+                int k = q == null ? -1 : kind(q);
+                if (k >= 0) { seen[k]++; last[0] = Math.max(last[0], k); }
+            }
+            return System.nanoTime() - from[0] > 62e9;
+        }, 90, () -> {
+            StringBuilder b = new StringBuilder();
+            int n = 0;
+            for (int i = 0; i < 16; i++) if (seen[i] > 0) { n++; b.append(com.gruppa.motion.Trick.NAMES[i]).append(' '); }
+            check("за минуту песни группа показала разное: " + b, n >= 3);
+        });
+        server("to the end", (lv, p) -> { AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); var d = a.song().parts.get(com.gruppa.music.Song.DRUMS); shift(a, d.get(d.size() - 1).ms() - 5200 - (int) (lv.getGameTime() - a.start()) * 50); });
+        until("last chord", () -> kind(musician(Hit.DRUMS)) == 8, 15, () -> LOG.info("SHOTS ok: на последнем ударе барабанщик скрестил палочки"));
+        wait(0.45, () -> shot("t21_end"));
+        wait(4, () -> check("после песни все вернулись в обычную позу", trick(musician(Hit.DRUMS)) == null && trick(musician(Hit.GUITAR)) == null));
+        server("again", (lv, p) -> { if (!lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); songTo(a, 0); });
+        view("t22_hall", 0.5, -5, 0, 14, 5);
+        step("wow", () -> freeze(musician(Hit.GUITAR), 0, 0, 800, false));
+        for (int i = 0; i < 5; i++) { int n = i; wait(0.28, () -> shot("t23_wow" + n)); }
+        wait(3.5, () -> shot("t23_calm"));
+        server("off", (lv, p) -> { if (lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); });
+        // сам игрок
+        double[] high = new double[2];
+        hold(Gruppa.INSTRUMENTS.get(0).get());
+        step("hud", () -> mc.options.hideGui = false);
+        view("t30_hand", -0.5, -1.2, 180, 0, 0.6);
+        step("use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.6, () -> { shot("t30_hint"); mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT); high[0] = high[1] = mc.player.getY(); before = guitar; tap(GLFW.GLFW_KEY_UP); });
+        until("jumped", () -> { high[1] = Math.max(high[1], mc.player.getY()); return trick(mc.player) == null; }, 6, () -> {
+            check("стрелка вверх — прыгнул на " + String.format("%.2f", high[1] - high[0]), high[1] - high[0] > 0.9);
+            check("приземлился с аккордом", guitar > before);
+        });
+        for (int i = 0; i < 3; i++) {
+            int n = i, k = new int[]{GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN}[i];
+            step("arrow", () -> { tap(k); check("трюк " + com.gruppa.motion.Trick.NAMES[n + 1], kind(mc.player) == n + 1); });
+            wait(0.55, () -> shot("t31_me" + n));
+            if (i == 2) {
+                step("walk", () -> { mc.options.keyUp.setDown(true); before = (int) (mc.player.getZ() * 100); });
+                wait(0.6, () -> { check("на коленях не ходят", Math.abs(mc.player.getZ() * 100 - before) < 12); mc.options.keyUp.setDown(false); shot("t31_knees"); });
+            }
+            until("done", () -> trick(mc.player) == null, 8, () -> {});
+        }
+        step("shift", () -> { key(GLFW.GLFW_KEY_LEFT_SHIFT, 1); });
+        step("first person", () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+        step("let go", () -> key(GLFW.GLFW_KEY_LEFT_SHIFT, 0));
+        mine("t32_mill", 1, 300, 700, 930, 1060);
+        mine("t32_spin", 2, 300, 430, 850, 980);
+        mine("t32_behind", 5, 300, 420);
+        mine("t32_hero", 4, 1000);
+        step("away", () -> tap(GLFW.GLFW_KEY_ESCAPE));
+        hold(Gruppa.SYNTHS.get(0).get());
+        view("t33_synth", 0.5, 2.5, 180, 0, 0.6);
+        step("use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.8, () -> { pianos = 0; tap(GLFW.GLFW_KEY_LEFT); });
+        wait(0.45, () -> shot("t33_gliss"));
+        until("done", () -> trick(mc.player) == null, 8, () -> check("рука проехала по клавишам, нот " + pianos, pianos >= 12 && pianos <= 15));
+        mine("t33_slam", 12, 400, 800);
+        step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        mine("t34_turn", 11, 300, 520, 640);
+        mine("t34_slam", 12, 450, 820);
+        mine("t34_gliss", 13, 300, 650, 860);
+        mine("t34_fist", 14, 420, 630);
+        step("first", () -> { mc.options.setCameraType(CameraType.FIRST_PERSON); tap(GLFW.GLFW_KEY_ESCAPE); });
+        hold(Gruppa.MICROPHONE.get());
+        step("use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
+        wait(0.6, () -> check("микрофон в руках", Band.instrument(mc.player) == Hit.VOICE));
+        mine("t35_mic", 10, 300, 450, 620);
+        step("drop", () -> tap(GLFW.GLFW_KEY_ESCAPE));
+        wait(0.5, () -> {});
+    }
+
+    private void mine(String name, int kind, int... times) {
+        for (int i = 0; i < times.length; i++) {
+            int t = times[i], n = i;
+            step("freeze", () -> freeze(mc.player, kind, 0, t, true));
+            wait(0.25, () -> shot(name + n));
+        }
+        step("thaw", () -> freeze(mc.player, -1, 0, 0, true));
+    }
+
     /** Движения и ноги вблизи: барабанщик за обеими установками, вокалист в проигрыше, зал. */
     private void motion() {
         server("play", (lv, p) -> { if (!lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); });
@@ -1526,11 +1718,8 @@ public class ShotsMod {
         if (java.nio.file.Files.exists(java.nio.file.Path.of("../quick"))) {  // короткая проверка: только новое
             if (System.getenv("GRUPPA_SHADE") != null) shade();
             else {
-                if (Orchestra.here) {
-                    singer();
-                    bigKit();
-                    reload();
-                } else alone();
+                if (Orchestra.here) tricks();
+                else alone();
             }
             step("done", () -> { LOG.info("SHOTS finished: {} shots", shots); mc.stop(); });
             return;
@@ -2216,7 +2405,9 @@ public class ShotsMod {
     @SuppressWarnings("unchecked")
     private static java.lang.reflect.Field find(Class<?> c, String name) throws NoSuchFieldException {
         for (; c != null; c = c.getSuperclass()) try {
-            return c.getDeclaredField(name);
+            var f = c.getDeclaredField(name);
+            f.setAccessible(true);
+            return f;
         } catch (NoSuchFieldException e) { }
         throw new NoSuchFieldException(name);
     }

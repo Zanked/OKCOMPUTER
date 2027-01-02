@@ -30,6 +30,8 @@ public final class Sticks {
     private final float high;
     private long last;
     private int lastHand, lastKind = -1;
+    /** Рука в воздухе с палочкой (1 — правая, 2 — левая): всё играет другая. */
+    public int busy;
 
     /** @param high на сколько поднимается палочка на просторном ударе */
     public Sticks(float high) { this.high = high; }
@@ -54,6 +56,7 @@ public final class Sticks {
         int h = usual;
         if (swaps && kind == lastKind && at - time(lastHand) < 190) h = 1 - lastHand;
         if (Math.abs(at - time(h)) < 55 && Math.abs(at - time(1 - h)) >= 55) h = 1 - h;
+        if (busy == 1 || busy == 2) h = busy == 1 ? 1 : 0;
         lastHand = h;
         lastKind = kind;
         return h;
@@ -105,6 +108,7 @@ public final class Sticks {
         float dt = last == 0 ? 0 : now - last;
         last = now;
         coming.removeIf(b -> b.seen != Long.MAX_VALUE && now - b.seen > 120 && b.at > now);   // песню перемотали
+        if (busy == 1 || busy == 2) for (Blow b : coming) if (b.hand == busy - 1 && b != hands[busy - 1].next) b.hand = 2 - busy;
         for (int k = 0; k < 2; k++) move(hands[k], k, now, dt);
     }
 

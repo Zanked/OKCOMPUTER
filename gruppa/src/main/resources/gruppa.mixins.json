@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.gruppa.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["HumanoidModelMixin", "ItemInHandLayerMixin", "KeyboardHandlerMixin", "MouseHandlerMixin"],
+  "client": ["HumanoidModelMixin", "ItemInHandLayerMixin", "KeyboardHandlerMixin", "MouseHandlerMixin", "PlayerRendererMixin"],
   "injectors": {"defaultRequire": 1}
 }

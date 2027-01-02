@@ -3,12 +3,14 @@ package com.gruppa;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.gruppa.motion.Act;
 import com.gruppa.motion.Leg;
 import com.gruppa.motion.Neck;
 import com.gruppa.motion.Press;
 import com.gruppa.motion.Spring;
 import com.gruppa.motion.Sticks;
 import com.gruppa.motion.Strum;
+import com.gruppa.motion.Trick;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -160,4 +162,112 @@ class MotionTest {
     }
 
     private static double dist(float[] a, float[] b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+
+    /** Любой трюк начинается и кончается обычной позой, а по пути ничего не прыгает: за миллисекунду всё сдвигается чуть-чуть. */
+    @Test
+    void tricksAreSmooth() {
+        Act o = new Act();
+        for (int k = 0; k < Trick.COUNT; k++) for (int v = 0; v < 2; v++) {
+            float[] was = null;
+            int len = Trick.length(k);
+            float worst = 0;
+            int where = 0, which = 0;
+            for (int t = 0; t <= len; t++) {
+                Trick.at(k, v, t, o);
+                float[] now = o.all().clone();
+                // оборот целиком и полный круг палочки — это та же поза
+                for (int i : new int[]{2, 9, 15, 16}) if (t > len * 0.6) now[i] = (float) Math.IEEEremainder(now[i], Math.PI * 2);
+                if (t < 2 || t > len - 2) for (int i = 0; i < now.length; i++) assertEquals(0, now[i], 0.02, Trick.NAMES[k] + " край " + t + " число " + i);
+                if (was != null) for (int i = 0; i < now.length; i++) {
+                    float d = Math.abs(now[i] - was[i]);
+                    if (d > 6) continue;                                   // только что свернули круг
+                    if (d > worst) {
+                        worst = d;
+                        where = t;
+                        which = i;
+                    }
+                }
+                was = now;
+                float floor = 24 + Math.min(0, o.lift);
+                for (int i = 0; i < 2; i++) assertTrue(o.foot[i][1] >= -0.001F && floor - o.foot[i][1] > 12, Trick.NAMES[k] + " ступня " + t);
+            }
+            System.out.printf("%s/%d: рывок %.3f на %d мс, число %d%n", Trick.NAMES[k], v, worst, where, which);
+            assertTrue(worst < 0.25F, Trick.NAMES[k] + " " + worst + " " + where + " " + which);
+        }
+    }
+
+    /** Кисти, у которых в трюке своё место, не перескакивают; вес отпускания от 0 до 1. */
+    @Test
+    void handsFlow() {
+        Act o = new Act();
+        for (int k = 0; k < Trick.COUNT; k++) {
+            float[][] was = new float[2][];
+            for (int t = 1; t < Trick.length(k); t++) {
+                Trick.at(k, 0, t, o);
+                for (int i = 0; i < 2; i++) {
+                    assertTrue(o.free[i] > -0.01F && o.free[i] < 1.01F);
+                    float[] h = o.hand[i].clone();
+                    if (was[i] != null && o.free[i] > 0) {
+                        double d = Math.sqrt(Math.pow(h[0] - was[i][0], 2) + Math.pow(h[1] - was[i][1], 2) + Math.pow(h[2] - was[i][2], 2)) * o.free[i];
+                        assertTrue(d < 0.25, Trick.NAMES[k] + " рука " + i + " на " + t + ": " + d);
+                    }
+                    was[i] = h;
+                }
+            }
+        }
+    }
+
+    /** Главный миг: ноги на полу, палочка поймана, круг закончен — и он попадает в половину доли. */
+    @Test
+    void tricksLandOnTheBeat() {
+        Act o = new Act();
+        Trick.at(Trick.JUMP, 0, Trick.accent(Trick.JUMP), o);
+        assertEquals(0, o.lift, 0.1);
+        Trick.at(Trick.JUMP, 0, 580, o);
+        assertTrue(o.lift > 9);
+        Trick.at(Trick.TOSS, 0, Trick.accent(Trick.TOSS), o);
+        assertEquals(0, o.fly[0], 0.1);
+        Trick.at(Trick.SPIN, 0, Trick.accent(Trick.SPIN), o);
+        assertEquals(Math.PI * 2, o.orbit, 0.01);
+        for (int k = 0; k < Trick.LEAP; k++) for (double half = 150; half < 480; half += 7) {
+            double at = Trick.accent(k) * Trick.grid(k, half) / half;
+            assertEquals(Math.round(at), at, 0.01, Trick.NAMES[k] + " " + half);
+            for (double wait = 5; wait < half; wait += 31) {
+                double a = Trick.accent(k) * Trick.fit(k, wait, half);
+                assertEquals(0, Math.IEEEremainder(a - wait, half / 2), 0.5, Trick.NAMES[k] + " " + half + " " + wait);
+            }
+        }
+    }
+
+    @Test
+    void everyArrowHasTrick() {
+        for (int inst = 0; inst < 5; inst++) for (int a = 0; a < 4; a++) for (boolean shift : new boolean[]{false, true}) assertTrue(Trick.fits(Trick.key(inst, a, shift), inst), inst + " " + a);
+        assertEquals(-1, Trick.key(7, 0, false));
+        assertTrue(!Trick.fits(Trick.MILL, 2) && !Trick.fits(99, 0) && !Trick.fits(-1, 0));
+    }
+
+    /** Нога: прямая — ровный столбик, на колене — колено у пола и впереди ступни, кости не тянутся. */
+    @Test
+    void legStandsAndKneels() {
+        Leg l = new Leg();
+        l.stand(1.9F, 12, 0, 1.9F, 24, 0, 0, 2);
+        float[][] box = {{-0.1F, -2}, {3.9F, -2}, {3.9F, 2}, {-0.1F, 2}};
+        for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) {
+            assertEquals(box[c][0], l.ring[r][c][0], 0.01);
+            assertEquals(12 + r * 6, l.ring[r][c][1], 0.01);
+            assertEquals(box[c][1], l.ring[r][c][2], 0.01);
+        }
+        float[][][] was = null;
+        for (int t = 0; t <= 400; t++) {                                   // падает на колено
+            Act o = new Act();
+            Trick.at(Trick.KNEES, 0, 90 + t, o);
+            l.stand(1.9F, 12, 0, 1.9F + o.foot[1][0], 24 + o.lift - o.foot[1][1], o.foot[1][2], 0, 2);
+            float knee = 0;
+            for (int c = 0; c < 4; c++) for (int r = 0; r < 3; r++) assertTrue(l.ring[r][c][1] < 24 + o.lift + 0.9F, t + " под полом " + r + " " + l.ring[r][c][1] + " при " + (24 + o.lift));
+            if (was != null) for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) for (int i = 0; i < 3; i++) assertEquals(was[r][c][i], l.ring[r][c][i], 0.45, t + " прыжок " + r + c + i);
+            was = new float[3][4][];
+            for (int r = 0; r < 3; r++) for (int c = 0; c < 4; c++) was[r][c] = l.ring[r][c].clone();
+        }
+        assertTrue(was[1][0][2] < was[2][0][2] - 3, "колено впереди ступни");
+    }
 }

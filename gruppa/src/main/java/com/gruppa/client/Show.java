@@ -3,6 +3,7 @@ package com.gruppa.client;
 import com.gruppa.block.DeskBlockEntity;
 import com.gruppa.entity.Person;
 import com.gruppa.ears.Score;
+import com.gruppa.motion.Trick;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.gruppa.music.Piece;
@@ -71,9 +72,16 @@ final class Show {
         private boolean going, told;
         private long again, thump;
         private final int[] next = new int[3];
+        /** Трюки, которые вот-вот начнутся, и до какой сильной доли уже решено, кто что сделает. */
+        private final List<Plan> plans = new ArrayList<>();
+        private double planned = Double.NaN, planMs;
+        private boolean ended;
 
         Stage(DeskBlockEntity a) { desk = a; }
     }
+
+    /** Этот музыкант начнёт трюк в такой миг песни. */
+    private record Plan(LivingEntity who, int kind, double at, float k, float power) {}
 
     private static final Map<DeskBlockEntity, Stage> STAGES = new HashMap<>();
     private static final Map<String, List<Song.Ev>> SOLO = new HashMap<>();
@@ -132,6 +140,7 @@ final class Show {
             if (t != null && !t.notes()) {
                 unpit(s);
                 record(s, t, now, pt);
+                if (s.going && s.score != null) tricks(s, now);
                 continue;
             }
             stop(s);
@@ -141,6 +150,7 @@ final class Show {
             if (piece == null) {
                 unpit(s);
                 song(s, now, pt);
+                if (a.song() != null) tricks(s, now);
             } else {
                 if (s.pit == null || s.pit.piece != piece) {
                     hush(s);
@@ -532,22 +542,126 @@ final class Show {
                 best = s;
             }
         }
-        if (best != null) {
-            long now = Util.getMillis();
-            if (best.answer != null && best.answered == now) return best.answer;
-            best.answered = now;
-            Song g = best.desk.song();
-            boolean classic = best.desk.classic();
-            if (best.pit != null) return best.answer = best.pit.beat(best.ms, classic);
-            if (best.score != null) return best.answer = new double[]{best.score.beat(best.ms) - best.score.first, best.going ? best.score.power(best.ms) : 0, classic ? 3 : best.score.mood(), best.score.beatMs(best.ms), 4};
-            return best.answer = g == null ? new double[]{now / 600.0, best.going ? 1 : 0, classic ? 3 : mood(best.desk), 600, 4}
-                : new double[]{(best.ms - g.countMs) / g.beatMs(), best.ms > g.lengthMs - 2400 ? 0 : g.powerAt(best.ms), g.mood, g.beatMs()};
-        }
+        if (best != null) return beat(best);
         double[] tape = Tape.beat(at);
         if (tape != null) return tape;
         Beat b = null;
         for (Beat q : LIVE.values()) if (q.where.distanceToSqr(at) < 40 * 40 && (b == null || q.power > b.power)) b = q;
         return b == null ? null : new double[]{b.beats(), b.power, b.classic ? 3 : mood(Band.desk(b.where)), b.ms()};
+    }
+
+    private static double[] beat(Stage s) {
+        long now = Util.getMillis();
+        if (s.answer != null && s.answered == now) return s.answer;
+        s.answered = now;
+        Song g = s.desk.song();
+        boolean classic = s.desk.classic();
+        if (s.pit != null) return s.answer = s.pit.beat(s.ms, classic);
+        if (s.score != null) return s.answer = new double[]{s.score.beat(s.ms) - s.score.first, s.going ? s.score.power(s.ms) : 0, classic ? 3 : s.score.mood(), s.score.beatMs(s.ms), 4};
+        return s.answer = g == null ? new double[]{now / 600.0, s.going ? 1 : 0, classic ? 3 : mood(s.desk), 600, 4}
+            : new double[]{(s.ms - g.countMs) / g.beatMs(), s.ms > g.lengthMs - 2400 ? 0 : g.powerAt(s.ms), g.mood, g.beatMs()};
+    }
+
+    // ---------------------------------------------------------------- трюки под песню
+    /** За сколько мс решается, что будет на ближайшей сильной доле: самый длинный разбег с запасом. */
+    private static final double PLAN = 1750;
+
+    /**
+     * Музыканты сами решают, когда удивить: только на первой доле каждых двух тактов, по одному, а когда грянул припев —
+     * все вместе. Решает песня, а не случай: у всех, кто смотрит, на сцене одно и то же.
+     */
+    private static void tricks(Stage s, long now) {
+        if (s.ms < s.planMs - 60 || s.ms > s.planMs + 900) {                // перемотали или только начали
+            s.plans.clear();
+            s.planned = Double.NaN;
+            s.ended = false;
+        }
+        s.planMs = s.ms;
+        for (int i = 0; i < s.plans.size(); i++) if (s.plans.get(i).at <= s.ms) {
+            Plan p = s.plans.remove(i--);
+            PlayState q = p.who.isRemoved() ? null : Band.of(p.who);
+            if (q != null && q.trick == null && s.ms - p.at < 250 && Trick.fits(p.kind, q.inst)) Tricks.start(q, p.kind, p.who.getId() + (int) Math.round(p.at / 1000), now - Math.round(s.ms - p.at), p.k, p.power);
+        }
+        if (s.people.isEmpty() || s.desk.classic()) return;
+        double[] b = beat(s);
+        List<Song.Ev> drums = s.score != null ? s.score.drums : s.desk.song().parts.get(Song.DRUMS);
+        double end = drums.isEmpty() ? Double.MAX_VALUE : drums.getLast().ms();
+        if (!s.ended && end - s.ms < PLAN && end - s.ms > 500) {            // последний удар: все, как на плакате
+            s.ended = true;
+            for (LivingEntity e : s.people) {
+                int i = Band.instrument(e);
+                plan(s, e, i == Hit.DRUMS ? Trick.CROSS : i == Hit.GUITAR ? Trick.HERO : i == Hit.KEYS ? Trick.SLAM : Trick.JUMP, i == Hit.DRUMS ? end + 420 : end, b[3], 1);
+            }
+        }
+        double n = 8 * (Math.floor(b[0] / 8) + 1), wait = (n - b[0]) * b[3], at = s.ms + wait;
+        if (n == s.planned || wait > PLAN || n <= 0 || s.ended || at > end - 2500) return;
+        s.planned = n;
+        if (wait < 700) return;                                            // песня только что включилась: разбежаться уже не успеть
+        float will = power(s, at + 60), is = power(s, at - 120);
+        boolean slow = b[2] == 1;
+        int dice = Math.floorMod((int) n * 7919 + s.desk.getBlockPos().hashCode() * 31, 1000);
+        if (will >= 2.5F && is < will - 0.5F && !slow) {                   // припев
+            for (LivingEntity e : s.people) {
+                int i = Band.instrument(e);
+                int kind = i == Hit.DRUMS ? Trick.TOSS : i == Hit.KEYS ? Trick.SLAM : Trick.JUMP;
+                plan(s, e, kind, at, b[3], 1);
+            }
+            return;
+        }
+        if (will < 1 || dice >= (will >= 2 ? 560 : 260) * (slow ? 0.5 : 1)) return;
+        List<LivingEntity> can = new ArrayList<>();
+        for (LivingEntity e : s.people) if (Band.instrument(e) <= Hit.KEYS && Band.of(e) != null && Band.of(e).stand < 0) can.add(e);
+        if (can.isEmpty()) return;
+        LivingEntity e = can.get(dice % can.size());
+        plan(s, e, choose(s, e, dice / 7, at, will, slow), at, b[3], 0.55F + 0.1F * will);
+    }
+
+    private static void plan(Stage s, LivingEntity e, int kind, double at, double beat, float power) {
+        PlayState q = Band.of(e);
+        if (q == null || q.stand >= 0 || !Trick.fits(kind, q.inst)) return;
+        float k = Trick.grid(kind, beat / 2);
+        s.plans.add(new Plan(e, kind, at - Trick.accent(kind) * k, k, power));
+    }
+
+    private static float power(Stage s, double ms) { return s.score != null ? s.score.power(ms) : s.desk.song().powerAt(ms); }
+
+    private static int choose(Stage s, LivingEntity e, int dice, double at, float will, boolean slow) {
+        int[] from;
+        switch (Band.instrument(e)) {
+            case Hit.GUITAR -> {
+                boolean solo = solos(s, e, at + 200);
+                from = slow ? solo ? new int[]{Trick.KNEES, Trick.HERO} : new int[]{Trick.HERO}
+                    : solo ? new int[]{Trick.BEHIND, Trick.KNEES, Trick.HERO, Trick.KNEES} : new int[]{Trick.MILL, Trick.SPIN, Trick.MILL, Trick.JUMP};
+            }
+            case Hit.BASS -> from = slow ? new int[]{Trick.HERO} : new int[]{Trick.SPIN, Trick.JUMP, Trick.HERO};
+            case Hit.DRUMS -> from = new int[]{Trick.TWIRL, Trick.TOSS};
+            case Hit.KEYS -> from = slow ? new int[]{Trick.GLISS} : new int[]{Trick.GLISS, Trick.TURN, Trick.FIST, Trick.SLAM};
+            default -> from = silent(s, at - 1250, at + 550) ? new int[]{Trick.MIC, Trick.TURN} : slow || will < 2 ? new int[]{Trick.KNEES} : new int[]{Trick.JUMP, Trick.KNEES, Trick.TURN};
+        }
+        return from[dice % from.length];
+    }
+
+    /** Молчит ли певец всё это время: микрофон подбрасывают только в паузе. */
+    private static boolean silent(Stage s, double from, double to) {
+        if (s.score != null) {
+            for (double t = from; t < to; t += 40) if (s.score.voice(t) > 0) return false;
+            return true;
+        }
+        List<Song.Ev> l = s.desk.song().parts.get(Song.VOICE);
+        for (int i = Math.max(0, first(l, from) - 1); i < l.size() && l.get(i).ms() < to; i++) {
+            Song.Ev ev = l.get(i);
+            if (Hit.kind(ev.hit()) != Hit.CUT && (ev.ms() >= from || ev.ms() + (ev.len() > 0 ? ev.len() : 1500) > from)) return false;
+        }
+        return true;
+    }
+
+    /** Ведёт ли этот гитарист в этот миг соло. */
+    private static boolean solos(Stage s, LivingEntity e, double at) {
+        if (s.score != null) return s.score.power(at) >= 2 && silent(s, at - 300, at + 2000);
+        Cursor c = s.cast.get(e.getId());
+        if (c == null || !c.lead) return false;
+        for (Song.Take t : s.desk.song().takes) if (t.ms() <= at && t.ms() + t.len() > at + 1500) return true;
+        return false;
     }
 
     /** Настроение музыки, у которой нет нот: его выдаёт звук усилителя. */

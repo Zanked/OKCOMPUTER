@@ -1,5 +1,7 @@
 package com.gruppa.client;
 
+import com.gruppa.motion.Act;
+import com.gruppa.motion.Trick;
 import com.gruppa.music.Hit;
 import com.gruppa.music.Key;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -32,7 +34,35 @@ final class FirstPerson {
         return new Matrix3f(x, y, z);
     }
 
-    private static Vector3f at(float x, float y, float z) { return F.transform(new Vector3f(x, y, z).mul(Poses.SCALE / 16)).add(POS); }
+    /** Где гитара сейчас: в трюке она поднимает гриф, улетает за спину и возвращается с другой стороны или уходит за голову. */
+    private static final Vector3f HUNG = new Vector3f();
+    private static final Matrix3f HELD = new Matrix3f();
+
+    private static void hang(Act a) {
+        HUNG.set(POS);
+        HELD.set(F);
+        if (a == null) return;
+        if (a.flip > 0) {
+            HUNG.mul(1 + 0.35F * a.flip).rotateX(Mth.PI * a.flip);
+            HELD.rotateLocalX(Mth.PI * a.flip);
+        } else if (a.neck != 0) {
+            HELD.rotateLocalZ(-0.55F * a.neck);
+            HUNG.add(0.05F * a.neck, 0.05F * a.neck, 0);
+        }
+        if (a.orbit != 0) {
+            HUNG.mul(1 + 0.5F * a.out, 1, 1 + 0.5F * a.out).rotateY(-a.orbit);
+            HELD.rotateLocalY(-a.orbit);
+        }
+    }
+
+    private static Vector3f at(float x, float y, float z) { return HELD.transform(new Vector3f(x, y, z).mul(Poses.SCALE / 16)).add(HUNG); }
+
+    /** Кисть в трюке: её место на корпусе, каким его видят глаза. */
+    private static Vector3f let(Act a, int i, Vector3f t) {
+        if (a == null || a.free[i] <= 0) return t;
+        float[] h = a.hand[i];
+        return t.lerp(new Vector3f(-h[0] / 17, -(h[1] + 4) / 17, h[2] / 17), a.free[i]);
+    }
 
     static void render(RenderHandEvent e) {
         if (!Jam.strings() && !Jam.drums()) return;
@@ -59,8 +89,10 @@ final class FirstPerson {
         float off = 2.4F * s.strum, jolt = 0.006F * s.strum;
         pose.translate(0, -jolt + Mth.sin(now / 900F) * 0.004F, 0);
         pose.pushPose();
-        pose.translate(POS.x, POS.y, POS.z);
-        Baked.axes(pose, F);
+        Act a = Tricks.act(s, now);
+        hang(a);
+        pose.translate(HUNG.x, HUNG.y, HUNG.z);
+        Baked.axes(pose, HELD);
         pose.pushPose();
         pose.translate(0, Poses.MID * Poses.SCALE / 16, 0);
         Baked.item(p.getMainHandItem(), pose, buf, light);
@@ -70,8 +102,9 @@ final class FirstPerson {
         if (Jam.mode >= Jam.SOLO) dots(pose, buf, s.inst);
         else labels(pose, buf, s.inst);
         pose.popPose();
-        arm(p, true, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
-        arm(p, false, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+        boolean thrown = a != null && s.trick.kind == Trick.SPIN;
+        arm(p, true, let(thrown ? a : null, 1, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F)), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
+        arm(p, false, let(a, 0, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F)), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
     }
 
     /** Смычковые и духовые: инструмент стоит перед глазами так, чтобы его было видно целиком, а руки подходят снизу. */
@@ -173,6 +206,7 @@ final class FirstPerson {
     /** Клавиатура перед игроком, обе руки на клавишах, аккорды подписаны над ними, нажатые клавиши светятся. */
     private static void keys(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
+        Act a = Tricks.act(s, now);
         pose.translate(0, Mth.sin(now / 900F) * 0.003F, 0);
         pose.mulPose(Axis.XP.rotationDegrees(LOOK));
         pose.scale(1 / 16F, 1 / 16F, 1 / 16F);
@@ -209,9 +243,11 @@ final class FirstPerson {
         }
         for (int h = 0; h < 2; h++) {
             float down = s.dip[h].down(), x = -s.keyX[h];
+            Vector3f to = new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F);
+            if (a != null && a.free[h] > 0) to.lerp(new Vector3f(-a.hand[h][0], 24.5F - a.hand[h][1], a.hand[h][2] - Poses.KEYS_Z + 1), a.free[h]);
             pose.pushPose();
             pose.scale(16, 16, 16);
-            arm(p, h == 1, new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F).div(16), new Vector3f(h == 0 ? 0.52F : -0.52F, -0.50F, 0.72F), new Vector3f(0, 1, 0), pose, buf, light);
+            arm(p, h == 1, to.div(16), new Vector3f(h == 0 ? 0.52F : -0.52F, -0.50F, 0.72F), new Vector3f(0, 1, 0), pose, buf, light);
             pose.popPose();
         }
     }
@@ -245,10 +281,17 @@ final class FirstPerson {
     private static void mic(LocalPlayer p, PlayState s, PoseStack pose, MultiBufferSource buf, int light) {
         long now = Util.getMillis();
         float up = s.mic, shake = s.shout ? s.mouth * 0.006F * Mth.sin(now * 0.05F) : 0;
-        Vector3f hand = new Vector3f(0.46F, -0.52F, -0.74F).lerp(new Vector3f(0.25F, -0.45F, -0.66F), up).add(shake, Mth.sin(now / 900F) * 0.004F + shake, 0);
+        Vector3f hand = new Vector3f(0.46F, -0.52F, -0.74F).lerp(new Vector3f(0.25F, -0.45F, -0.66F), up).add(shake, Mth.sin(now / 900F) * 0.004F + shake, 0), to = new Vector3f(-0.10F, 0.92F, 0.10F).lerp(new Vector3f(-0.34F, 0.80F, 0.28F), up).normalize();
+        Act a = s.trick != null && s.trick.kind == Trick.MIC ? Tricks.act(s, now) : null;
+        float fly = 0;
+        if (a != null) {
+            hand.lerp(new Vector3f(0.27F, -0.42F - 0.03F * (a.hand[0][1] - 5), -0.78F), a.free[0]);
+            fly = a.fly[0] * 0.034F;
+            if (fly > 0) to.rotateX(-a.twirl[0]);
+        }
         pose.pushPose();
-        pose.translate(hand.x, hand.y + 0.02F, hand.z);
-        Baked.mic(pose, buf, light, new Vector3f(-0.10F, 0.92F, 0.10F).lerp(new Vector3f(-0.34F, 0.80F, 0.28F), up).normalize(), 0.62F);
+        pose.translate(hand.x, hand.y + 0.02F + fly, hand.z);
+        Baked.mic(pose, buf, light, to, 0.62F);
         pose.popPose();
         arm(p, false, hand, new Vector3f(0.42F, -0.80F, 0.44F), new Vector3f(0, 0.5F, 0.86F), pose, buf, light);
     }
@@ -332,15 +375,23 @@ final class FirstPerson {
 
     // ---------------------------------------------------------------- палочки
     private static void sticks(LocalPlayer p, PlayState s, String what, PoseStack pose, MultiBufferSource buf, int light) {
-        long now = Util.getMillis();
+        Act a = Tricks.act(s, Util.getMillis());
         for (int h = 0; h < 2; h++) {
             int d = h == 0 ? 1 : -1;
             float down = s.sticks.low(h), lift = (1 - down) * 4;              // tip уже поднят замахом: высоту самого барабана берём без него
             float side = Mth.clamp(-s.tip[h].x * 0.012F, -0.16F, 0.16F), high = Mth.clamp((9 - s.tip[h].y - lift) * 0.012F, -0.05F, 0.12F);
             Vector3f hand = new Vector3f(d * 0.40F + side, -0.44F + high * 0.8F - down * 0.10F, -0.72F - down * 0.05F);
             Vector3f to = new Vector3f(-d * 0.34F + side * 1.4F, 0.62F - down * 0.72F + high, -0.80F).normalize();
+            float fly = 0;
+            if (a != null && a.free[h] > 0) {                              // крутится и летает прямо перед глазами
+                boolean cross = s.trick.kind == Trick.CROSS;
+                hand.lerp(cross ? new Vector3f(d * (0.20F + 0.02F * (3.6F - a.hand[0][0])), -0.16F, -0.74F) : new Vector3f(d * 0.33F, -0.24F, -0.76F), a.free[h]);
+                to.lerp(cross ? new Vector3f(-d * 0.78F, 0.60F, -0.15F) : new Vector3f(-d * 0.12F, 0.95F, -0.20F), a.free[h]).normalize();
+                if (a.twirl[h] != 0) to.rotateZ(d * a.twirl[h]);
+                fly = a.fly[h] * 0.030F;
+            }
             pose.pushPose();
-            pose.translate(hand.x, hand.y + 0.05F, hand.z - 0.02F);
+            pose.translate(hand.x, hand.y + 0.05F + fly, hand.z - 0.02F);
             Baked.axes(pose, axes(to, new Vector3f(0, 0, 1)));
             pose.scale(0.9F, 0.9F, 0.9F);
             pose.translate(0, -2.2F / 16, 0);

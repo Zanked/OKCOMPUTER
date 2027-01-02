@@ -96,6 +96,14 @@ final class PlayState {
         return (w / 2 - ((note - 36) / 12 * 7 + WHITE[note % 12] + 0.5F) * w / 28) / 0.9375F;
     }
 
+    /** Трюк, который он сейчас делает; null — просто играет. */
+    Tricks.Run trick;
+    /** Чем он удивлял в последний раз и сколько разного показал подряд: одно и то же залу надоедает. */
+    int shown = -1, streak;
+    long shownAt = -100000;
+    /** Нарисованы ли у него ноги с коленями: в доспехах на колени не падают. */
+    boolean knees = true;
+
     /** -1 — ничего в руках. */
     int inst = -1;
     boolean real, big;
@@ -352,6 +360,7 @@ final class PlayState {
         keyX[0] = keyTo[0] = keyAt[0].set(right);
         keyX[1] = keyTo[1] = keyAt[1].set(left);
         sticks = new Sticks(inst == Hit.DRUMS ? 5.5F : 4);
+        trick = null;
     }
 
     /** Лицо поющего: рот меняется не чаще восьми раз в секунду и не дрожит на границе. */
@@ -384,6 +393,7 @@ final class PlayState {
                 Vector3f p = inst == Hit.TIMPANI ? place(h == 0 ? 53 : 47) : inst == Hit.PERCUSSION ? place(h == 0 ? Hit.SMALL_DRUM : Hit.TAMBOURINE) : at(h == 0 ? Hit.HAT : Hit.SNARE);
                 sticks.rest(h, p.x, p.y, p.z);
             }
+            sticks.busy = trick == null ? 0 : trick.busy(now);
             sticks.step(now);
             for (int h = 0; h < 2; h++) tip[h].set(sticks.x(h), sticks.y(h), sticks.z(h));
             side = turn.to(sticks.side(), dt, 260);

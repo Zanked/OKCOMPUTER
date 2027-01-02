@@ -1,6 +1,7 @@
 package com.gruppa.client;
 
 import com.gruppa.entity.Person;
+import com.gruppa.motion.Act;
 import com.gruppa.motion.Spring;
 import com.gruppa.music.Hit;
 import net.minecraft.Util;
@@ -24,12 +25,45 @@ final class Poses {
     static boolean off;
     /** На сколько градусов палочка отогнута от руки (0 — правая, 1 — левая); читает слой с палочками. */
     static final float[] BEND = new float[2];
+    /** Как высоко подброшена палочка, пиксели. */
+    static final float[] FLY = new float[2];
 
     /** Куда кисть держит микрофон и куда он смотрит (оси модели, пиксели); читает слой сразу после позы. */
     static final Vector3f MIC = new Vector3f(), MIC_UP = new Vector3f(0, -1, 0);
     static final float MIC_SCALE = 0.62F;
 
-    private static Vector3f onGuitar(float x, float y, float z) { return FRAME.transform(new Vector3f(x, y, z).mul(SCALE)).add(GUITAR); }
+    /** Где гитара сейчас: обычно на своём месте, а в трюке летит вокруг корпуса, за голову или грифом вверх. Читает слой сразу после позы. */
+    static final Vector3f AT = new Vector3f(GUITAR);
+    static final Matrix3f TURNED = new Matrix3f(FRAME);
+
+    private static Vector3f onGuitar(float x, float y, float z) { return TURNED.transform(new Vector3f(x, y, z).mul(SCALE)).add(AT); }
+
+    private static void hang(Act a) {
+        AT.set(GUITAR);
+        if (a == null || a.neck == 0 && a.orbit == 0 && a.flip == 0) {
+            TURNED.set(FRAME);
+            return;
+        }
+        float n = NECK + 0.75F * a.neck, sin = Mth.sin(n), cos = Mth.cos(n);
+        TURNED.rotationY(TURN).mul(new Matrix3f(sin, cos, 0, cos, -sin, 0, 0, 0, -1));
+        if (a.flip > 0) {                                                  // над лицом, над макушкой и вниз за шею; на столько же и переворачивается
+            float u = a.flip, v = 1 - u, p = v * v * v, q = 3 * v * v * u, r = 3 * v * u * u, o = u * u * u;
+            AT.set(GUITAR.x - 2.4F * u, GUITAR.y * p - 2 * q - 30 * r + 0.6F * o, GUITAR.z * p - 13 * q + 3 * r + 5.3F * o);
+            TURNED.rotateLocalX(-Mth.PI * u);
+        }
+        if (a.orbit != 0) {
+            float r = Mth.sqrt(AT.x * AT.x + AT.z * AT.z), k = (r + 3.4F * a.out) / r;
+            AT.mul(k, 1, k).rotateY(a.orbit);
+            TURNED.rotateLocalY(a.orbit);
+        }
+    }
+
+    /** Кисть отпустила инструмент и ушла на своё место в трюке; место — в осях корпуса. */
+    private static Vector3f let(Act a, int hand, Vector3f t) {
+        if (a == null || a.free[hand] <= 0) return t;
+        float[] h = a.hand[hand];
+        return t.lerp(lean(new Vector3f(h[0], h[1], h[2])), a.free[hand]);
+    }
 
     /** Наклон корпуса в тазу: разворот и на сколько ушла шея. Руки, голова и гитара едут вместе с ним. */
     private static final Matrix3f LEAN = new Matrix3f();
@@ -39,6 +73,11 @@ final class Poses {
 
     /** Наклонить корпус: x — вперёд, y — повернуться, z — вбок. Ноги остаются на месте. Звать до рук. */
     static void torso(HumanoidModel<?> m, float x, float y, float z) {
+        if (act != null) {
+            x += act.tx;
+            y += act.ty;
+            z += act.tz;
+        }
         LEAN.identity();
         NECK_AT.set(0, 0, 0);
         if (!m.crouching) {
@@ -69,6 +108,12 @@ final class Poses {
         return d;
     }
 
+    /** Рука гитариста: за головой она согнута, а гнуться не умеет — поэтому короче. */
+    private static void limb(ModelPart arm, Vector3f t) {
+        float d = aim(arm, t);
+        if (act != null && act.flip > 0) arm.yScale = Mth.lerp(act.flip, 1, Mth.clamp((d + 0.6F) / 10, 0.62F, 1.12F));
+    }
+
     /** То же, но рука дотягивается ровно до места: чуть короче или длиннее обычной. */
     static void reach(ModelPart arm, Vector3f t) { arm.yScale = Mth.clamp((aim(arm, t) + 0.6F) / 10, 0.62F, 1.12F); }
 
@@ -83,6 +128,25 @@ final class Poses {
         PlayState s = Band.of(e);
         if (s == null) return;
         s.smooth();
+        act = e.isPassenger() && s.inst != Hit.DRUMS ? null : Tricks.act(s, Util.getMillis());
+        if (act == null) {
+            play(m, e, s, walk);
+            return;
+        }
+        float still = Tricks.still(s, walk), lift = Tricks.lift(s, act, still);
+        play(m, e, s, walk);
+        m.head.xRot += act.hx;
+        m.head.zRot += act.hz;
+        if (!e.isPassenger()) {
+            Knees.trick(m, e, act, lift, still);
+            s.knees = Knees.bent();
+        }
+    }
+
+    /** Трюк того, кого рисуют сейчас; null — просто играет. */
+    private static Act act;
+
+    private static void play(HumanoidModel<?> m, LivingEntity e, PlayState s, float walk) {
         if (e.getVehicle() instanceof com.gruppa.entity.Furniture f && f.sits()) Knees.bend(m, e);
         long now = Util.getMillis();
         double[] b = Show.beat(e.position());
@@ -109,9 +173,10 @@ final class Poses {
             return;
         }
         torso(m, 0.02F + 0.05F * nod, 0.10F * slow, 0.055F * swing);
-        aim(m.rightArm, lean(onGuitar(-1.2F + 2.3F * s.strum, -1.2F, 3.4F)));
+        hang(act);
+        limb(m.rightArm, let(act, 0, lean(onGuitar(-1.2F + 2.3F * s.strum, -1.2F, 3.4F))));
         float t = now - s.strumAt, bent = s.bend * 0.55F, shake = s.noteFret >= 0 ? Mth.sin(now * 0.03F) * 0.25F * Spring.ease((t - 120) / 200) * Spring.ease((900 - t) / 300) : 0;
-        aim(m.leftArm, lean(onGuitar(-bent, s.neck + shake, 0.9F)));
+        limb(m.leftArm, let(s.trick != null && s.trick.kind == com.gruppa.motion.Trick.SPIN ? act : null, 1, lean(onGuitar(-bent, s.neck + shake, 0.9F))));   // гриф отпускает, только когда гитара летит вокруг
         m.head.xRot += 0.10F + nod * 0.24F;
         if (walk < 0.12F && !m.crouching) {
             m.rightLeg.xRot = -0.10F;
@@ -124,14 +189,14 @@ final class Poses {
     }
 
     /** Клавиатура перед игроком: на сколько пикселей впереди её середина и на какой высоте клавиши (оси модели). */
-    static final float KEYS_Z = -11.4F, KEYS_Y = 24 - 14.9F;
+    static final float KEYS_Z = com.gruppa.motion.Trick.KEYS_Z, KEYS_Y = com.gruppa.motion.Trick.KEYS_Y;
 
     /** Клавишник: кисти стоят над своими клавишами и опускаются на удар. */
     private static void keys(HumanoidModel<?> m, PlayState s, float nod) {
         for (int h = 0; h < 2; h++) {
             ModelPart arm = h == 0 ? m.rightArm : m.leftArm;
             float up = 0.8F * (1 - s.dip[h].now());
-            aim(arm, s.stand < 0 ? new Vector3f(s.keyX[h], KEYS_Y - 1.5F - up, KEYS_Z + 2.6F) : new Vector3f(s.keyX[h], 7.2F - up, -7.6F));
+            aim(arm, let(act, h, s.stand < 0 ? new Vector3f(s.keyX[h], KEYS_Y - 1.5F - up, KEYS_Z + 2.6F) : new Vector3f(s.keyX[h], 7.2F - up, -7.6F)));
         }
         m.head.xRot += 0.16F + nod * 0.22F;
         m.head.yRot += Mth.clamp(-(s.keyX[0] + s.keyX[1]) * 0.02F, -0.2F, 0.2F);
@@ -164,12 +229,20 @@ final class Poses {
         Vector3f mouth = lean(new Vector3f(0, -1.6F, -4.2F).rotateX(m.head.xRot).rotateY(near)), sing = lean(new Vector3f(-2.7F, 5.0F + m.head.xRot * 2, -8.2F).rotateY(near * 0.6F));
         Vector3f low = lean(busy == CROWD ? new Vector3f(-4.2F, 1.8F + 0.5F * sway, -10) : busy == CLAP ? new Vector3f(-3.2F, 6.2F, -7.4F) : new Vector3f(-5.6F, 10.4F, -3.6F));
         s.soft(0, low, now, 190);
-        Vector3f hand = new Vector3f(sing).lerp(low, 1 - up);
+        Act toss = s.trick != null && s.trick.kind == com.gruppa.motion.Trick.MIC ? act : null;
+        Vector3f hand = let(toss, 0, new Vector3f(sing).lerp(low, 1 - up));
         float len = 9.0F / Math.max(1, aim(m.rightArm, hand));
         MIC.set(hand).sub(m.rightArm.x, m.rightArm.y, m.rightArm.z).mul(len).add(m.rightArm.x, m.rightArm.y, m.rightArm.z);
         Vector3f tilt = new Vector3f(busy == CROWD ? 0 : 0.15F, busy == CROWD ? -0.5F : -0.9F, busy == CROWD ? -0.86F : -0.4F);
         s.soft(1, tilt, now, 190);
         MIC_UP.set(mouth).sub(MIC).normalize().lerp(tilt, 1 - up).normalize();
+        if (toss != null && act.free[0] > 0) {                             // подброшен: летит вверх и кувыркается
+            MIC_UP.lerp(new Vector3f(0.1F, -0.95F, -0.3F), act.free[0]).normalize();
+            if (act.fly[0] > 0) {
+                MIC_UP.rotateX(act.twirl[0]);
+                MIC.y -= act.fly[0];
+            }
+        }
         // левая: под музыку, над головой или на гитариста
         float high = s.shout ? open * 0.5F : open * beat;
         Vector3f turn = new Vector3f(-0.32F - 0.22F * beat * (0.5F + 0.5F * sway) - 1.9F * high * high, 0.15F * sway, Mth.lerp(high, -0.16F, 0.42F));
@@ -180,6 +253,13 @@ final class Poses {
             turn.set(-1.45F - 0.06F * pulse, Mth.clamp(to, -1.9F, 0.9F), 0);
             m.head.yRot += s.soft(3, Mth.clamp(to, -0.9F, 0.9F) * (1 - up), now, 240);
         } else m.head.yRot += s.soft(3, 0, now, 240);
+        if (act != null && act.free[1] > 0) {
+            float[] h = act.hand[1];
+            Vector3f to = lean(new Vector3f(h[0], h[1], h[2]));
+            float dx = to.x - m.leftArm.x, dy = to.y - m.leftArm.y, dz = to.z - m.leftArm.z;
+            // рука в сторону: угол считаем от свисающей, чтобы из обычного взмаха перейти без переворота
+            turn.lerp(new Vector3f((float) Math.atan2(dz, Math.abs(dy) + 2), 0, (float) -Math.atan2(dx, dy)), act.free[1]);
+        }
         s.soft(2, turn, now, 110);
         m.leftArm.setRotation(turn.x, turn.y, turn.z);
         if (walk < 0.12F && !m.crouching) {
@@ -194,9 +274,11 @@ final class Poses {
     private static void drums(HumanoidModel<?> m, PlayState s) {
         for (int h = 0; h < 2; h++) {
             ModelPart arm = h == 0 ? m.rightArm : m.leftArm;
-            float d = aim(arm, s.tip[h]), c = Mth.clamp((d * d - 181) / 180, -0.35F, 0.98F);
+            float d = aim(arm, act == null ? s.tip[h] : let(act, h, new Vector3f(s.tip[h]))), c = Mth.clamp((d * d - 181) / 180, -0.35F, 0.98F);
             BEND[h] = (float) Math.acos(c);
             arm.xRot += (float) Math.atan2(10 * Math.sin(BEND[h]), 9 + 10 * c);
+            FLY[h] = act == null ? 0 : act.fly[h];
+            if (act != null) BEND[h] += act.twirl[h];
         }
         if (s.inst != Hit.DRUMS) {                                         // литаврист и ударник стоят
             m.rightLeg.xRot = m.leftLeg.xRot = 0;
@@ -235,6 +317,9 @@ final class Poses {
     private static int own(Person p) { return Math.floorMod(p.getId() * 7 + p.getId() / 5, 10); }
     private static boolean slams(Person p) { return own(p) < 7; }
 
+    /** Кто на каждом трюке достаёт телефон. */
+    static boolean films(Person p) { return own(p) >= 8; }
+
     /** Куда сдвинуть зрителя: подпрыгнул, толкается или едет по рукам; null — стоит. */
     static Crowd.Move shift(Person p, float pt) {
         float d = Mth.lerp(pt, p.danceO, p.dance);
@@ -250,7 +335,7 @@ final class Poses {
         int k = move(p, b[0], b[1], b[2]);
         if (k == CALM) return null;
         // прыжок — дуга от доли до доли; кто только начал прыгать или перестал, делает это не в воздухе, а постепенно
-        float s = (float) Math.abs(Math.sin(b[0] * Math.PI)), high = Joints.of(p).hop(k == 2 ? 0.26F : 0.025F);
+        float s = (float) Math.abs(Math.sin(b[0] * Math.PI)), wow = films(p) ? 0 : Crowd.hype(p), high = Joints.of(p).hop(Math.max(k == 2 ? 0.26F : 0.025F, 0.30F * wow));
         return new Crowd.Move(0, d * high * s, 0, Float.NaN, 0, 0);
     }
 
@@ -261,7 +346,9 @@ final class Poses {
     static float phone(Person p, float pt) {
         float d = Mth.lerp(pt, p.danceO, p.dance);
         double[] b = d < 0.3F || p.artist() ? null : Show.beat(p.position());
-        return b != null && b[1] > 0 && move(p, b[0], b[1], b[2]) == PHONE ? d : 0;
+        if (b == null || b[1] <= 0) return 0;
+        int k = move(p, b[0], b[1], b[2]);
+        return k == PHONE ? d : k != CALM && k != MOSH && films(p) ? d * Crowd.hype(p) : 0;
     }
 
     static void fan(HumanoidModel<?> m, Person p, float age, float pt) {
@@ -278,7 +365,7 @@ final class Poses {
     private static final double LEAD = 62;
 
     private static void dance(HumanoidModel<?> m, Person p, float age, float pt) {
-        float d = Mth.lerp(pt, p.danceO, p.dance), c = Mth.lerp(pt, p.clapO, p.clap), n = Mth.lerp(pt, p.chantO, p.chant);
+        float d = Mth.lerp(pt, p.danceO, p.dance), c = Mth.lerp(pt, p.clapO, p.clap), n = Mth.lerp(pt, p.chantO, p.chant), wow = Crowd.hype(p) * d;
         if (Crowd.diving(p)) {
             Crowd.Move v = Crowd.dive(p, pt);
             if (v != null) {                                               // бежит — ноги работают, лежит — руки в стороны
@@ -341,6 +428,12 @@ final class Poses {
                         arm(m.rightArm, d, -0.28F - up * 0.22F, -0.1F, 0.08F);
                         arm(m.leftArm, d, -0.28F - up * 0.22F, 0.1F, -0.08F);
                     }
+                }
+                if (wow > 0.01F && k != MOSH) {                            // увидели трюк: руки вверх, снимают на телефон
+                    boolean film = films(p);
+                    arm(m.rightArm, wow, film ? -2.82F : -2.72F + up * 0.30F, 0, film ? 0.10F : 0.26F);
+                    if (k != PHONE) arm(m.leftArm, wow, film ? -0.3F : -2.72F + up * 0.30F, 0, film ? -0.06F : -0.26F);
+                    m.head.xRot -= wow * 0.16F;
                 }
                 m.rightLeg.xRot += d * (0.5F + 0.5F * sway) * -0.10F;
                 m.leftLeg.xRot += d * (0.5F - 0.5F * sway) * -0.10F;

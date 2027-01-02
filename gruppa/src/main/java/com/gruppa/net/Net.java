@@ -50,6 +50,19 @@ public final class Net {
         @Override public Type<StrikeOf> type() { return TYPE; }
     }
 
+    /** Трюк на сцене: какой и насколько растянут под темп, проценты. */
+    public record Trick(int kind, int pace) implements CustomPacketPayload {
+        public static final Type<Trick> TYPE = kind("trick");
+        static final StreamCodec<ByteBuf, Trick> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Trick::kind, ByteBufCodecs.VAR_INT, Trick::pace, Trick::new);
+        @Override public Type<Trick> type() { return TYPE; }
+    }
+
+    public record TrickOf(int who, int kind, int pace) implements CustomPacketPayload {
+        public static final Type<TrickOf> TYPE = kind("trick_of");
+        static final StreamCodec<ByteBuf, TrickOf> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, TrickOf::who, ByteBufCodecs.VAR_INT, TrickOf::kind, ByteBufCodecs.VAR_INT, TrickOf::pace, TrickOf::new);
+        @Override public Type<TrickOf> type() { return TYPE; }
+    }
+
     /** Ручку усилителя покрутили колесом. */
     public record Turn(BlockPos at, int part, int dir) implements CustomPacketPayload {
         public static final Type<Turn> TYPE = kind("turn");
@@ -185,6 +198,7 @@ public final class Net {
     /** Приёмники клиента; ставит ClientSetup. */
     public static Consumer<StanceOf> onStance = s -> {};
     public static Consumer<StrikeOf> onStrike = s -> {};
+    public static Consumer<TrickOf> onTrick = s -> {};
     public static Consumer<Ask> onAsk = s -> {};
     public static Consumer<Want> onWant = s -> {};
     public static Consumer<Chunk> onChunk = s -> {};
@@ -192,7 +206,7 @@ public final class Net {
     private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> kind(String n) { return new CustomPacketPayload.Type<>(Gruppa.id(n)); }
 
     public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar r = e.registrar("10");
+        PayloadRegistrar r = e.registrar("11");
         r.playToServer(Stance.TYPE, Stance.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.stance(p, m.on(), m.real()); });
         r.playToServer(Strike.TYPE, Strike.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.strike(p, m); });
         r.playToServer(Turn.TYPE, Turn.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) turn(p, m); });
@@ -205,6 +219,8 @@ public final class Net {
         r.playToServer(Choose.TYPE, Choose.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) choose(p, m); });
         r.playBidirectional(Want.TYPE, Want.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.want(p, m.id()); else onWant.accept(m); });
         r.playBidirectional(Chunk.TYPE, Chunk.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Files.take(p, m); else onChunk.accept(m); });
+        r.playToServer(Trick.TYPE, Trick.CODEC, (m, c) -> { if (c.player() instanceof ServerPlayer p) Stage.trick(p, m); });
+        r.playToClient(TrickOf.TYPE, TrickOf.CODEC, (m, c) -> onTrick.accept(m));
         r.playToClient(Ask.TYPE, Ask.CODEC, (m, c) -> onAsk.accept(m));
         r.playToClient(StanceOf.TYPE, StanceOf.CODEC, (m, c) -> onStance.accept(m));
         r.playToClient(StrikeOf.TYPE, StrikeOf.CODEC, (m, c) -> onStrike.accept(m));

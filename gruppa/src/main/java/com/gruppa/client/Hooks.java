@@ -11,6 +11,9 @@ public final class Hooks {
         if (e instanceof Player) Poses.apply(m, e, walk);
     }
 
+    /** Игрок в прыжке, на коленях или в развороте: сдвигается вся фигура вместе с инструментом. */
+    public static void move(com.mojang.blaze3d.vertex.PoseStack pose, LivingEntity e, float pt) { Tricks.move(pose, e, pt); }
+
     /** Инструмент рисует свой слой, в кисти его второй раз не надо. */
     public static boolean handsBusy(LivingEntity e) { return Band.instrument(e) >= 0; }
 

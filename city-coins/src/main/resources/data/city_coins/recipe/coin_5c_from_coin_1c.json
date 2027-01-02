@@ -1,0 +1,25 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "city_coins:coin_1c"
+    },
+    {
+      "item": "city_coins:coin_1c"
+    },
+    {
+      "item": "city_coins:coin_1c"
+    },
+    {
+      "item": "city_coins:coin_1c"
+    },
+    {
+      "item": "city_coins:coin_1c"
+    }
+  ],
+  "result": {
+    "id": "city_coins:coin_5c",
+    "count": 1
+  }
+}

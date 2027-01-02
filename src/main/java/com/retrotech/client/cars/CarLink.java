@@ -97,7 +97,7 @@ public final class CarLink {
             paintEmeralds = t.getInt("emeralds");
             return !cars.isEmpty();
         } catch (ReflectiveOperationException | LinkageError e) {
-            LogUtils.getLogger().warn("OK COMPUTER: no showroom in this version of the garage mod", e);
+            LogUtils.getLogger().warn("OK COMPUTER: no showroom in this version of City Garage", e);
             return false;
         }
     }

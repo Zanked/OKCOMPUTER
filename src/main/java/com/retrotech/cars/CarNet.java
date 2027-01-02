@@ -95,7 +95,7 @@ public final class CarNet {
             catalog = c.getMethod("catalog");
             ok = true;
         } catch (ReflectiveOperationException | LinkageError e) {
-            LogUtils.getLogger().info("OK COMPUTER: this version of the garage mod has no showroom, 1.7.0 is needed");
+            LogUtils.getLogger().info("OK COMPUTER: this version of City Garage has no showroom, 1.7.0 is needed");
         }
         on = ok;
         return ok;
@@ -105,7 +105,7 @@ public final class CarNet {
         try {
             return m.invoke(null, args);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("garage mod: " + m.getName(), e);
+            throw new IllegalStateException("City Garage: " + m.getName(), e);
         }
     }
 

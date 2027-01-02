@@ -50,7 +50,7 @@ public final class Dollars {
             time = entry.getMethod("time");
             ok = true;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LogUtils.getLogger().warn("Retrotech: this version of the cash mod is too old for dollars on computers, 3.2.0 is needed", e);
+            LogUtils.getLogger().warn("Retrotech: this version of City Coins is too old for dollars on computers, 3.2.0 is needed", e);
         }
         on = ok;
         return ok;
@@ -60,7 +60,7 @@ public final class Dollars {
         try {
             return m.invoke(on, args);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cash mod: " + m.getName(), e);
+            throw new IllegalStateException("City Coins: " + m.getName(), e);
         }
     }
 

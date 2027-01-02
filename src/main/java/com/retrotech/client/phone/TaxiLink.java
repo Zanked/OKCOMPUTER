@@ -40,7 +40,7 @@ public final class TaxiLink {
             }
             return true;
         } catch (ReflectiveOperationException | LinkageError e) {      // старая версия «Транспорта»: такси в нём ещё нет
-            LogUtils.getLogger().info("OK COMPUTER: no taxi in this version of the bus mod");
+            LogUtils.getLogger().info("OK COMPUTER: no taxi in this version of City Vehicles");
             return false;
         }
     }

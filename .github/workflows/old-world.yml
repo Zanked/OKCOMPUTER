@@ -70,7 +70,7 @@ jobs:
           for b in cash cars marshrut cloth npc poyav sign-studio gruppa; do git clone -q --depth 1 -b $b "$U" $b; done
           M=cash/city-coins/run/mods; mkdir -p $M
           b() { (cd $1 && chmod +x gradlew && ./gradlew $2 --no-configuration-cache -q 2>&1 | grep -E "error:|FAILED|went wrong" -A3 || true); }
-          b rt "-Pshots build shotsJar -x test"; b ar/arcade "build -x test"
+          b rt "-Pshots build shotsJar -x test"; (cd cash/city-coins && ./gradlew -p "$OLDPWD/ar/arcade" build -x test -q 2>&1 | tail -5)
           for q in cars/city-garage marshrut/city-vehicles cloth/my-closet npc/npc-live poyav/cinematic-spawn sign-studio/neon-and-wood gruppa/soundgarden; do b $q assemble; cp $(ls $q/build/libs/*.jar | grep -vE "sources|shots") $M/; done
           cp rt/build/libs/retrotech-[0-9]*.jar rt/build/libs/retrotech-games-*.jar rt/build/libs/retrotech-horror-*.jar rt/build/tmp/shots/retrotech-shots.jar $M/; cp $(ls ar/arcade/build/libs/*.jar | grep -v sources | head -1) $M/
           ls -la $M

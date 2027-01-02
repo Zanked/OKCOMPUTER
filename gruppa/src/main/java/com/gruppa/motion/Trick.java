@@ -86,7 +86,7 @@ public final class Trick {
                 float d = hold(t, 110, 430, 2400, 2900), back = hold(t, 240, 680, 2250, 2700);
                 o.lift = -4.2F * d;
                 o.slide = 6 * hold(t, 90, 620, 2350, 2950);
-                o.tx = -0.42F * back + 0.14F * hold(t, 60, 220, 260, 480);
+                o.tx = -0.50F * back + 0.14F * hold(t, 60, 220, 260, 480);
                 o.hx = -0.12F * back;
                 o.neck = 0.55F * back;
                 o.knees = 0.30F * d;

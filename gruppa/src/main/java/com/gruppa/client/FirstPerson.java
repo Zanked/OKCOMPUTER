@@ -104,7 +104,10 @@ final class FirstPerson {
         pose.popPose();
         boolean thrown = a != null && s.trick.kind == Trick.SPIN;
         arm(p, true, let(thrown ? a : null, 1, at(-s.bend * 0.5F, s.neck, -0.6F).add(0, 0.02F, 0.03F)), new Vector3f(-0.22F, -0.90F, 0.36F), new Vector3f(1, 0, 0.3F), pose, buf, light);
-        arm(p, false, let(a, 0, at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F)), new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
+        Vector3f pick = at(-1.2F + off * 0.9F, -1.6F, 2.4F).add(-0.02F, 0, 0.01F);
+        if (a != null && s.trick.kind == Trick.MILL) pick.lerp(new Vector3f(0.36F, -0.20F - 0.040F * (a.hand[0][1] - 2), -0.64F + 0.030F * a.hand[0][2]), a.free[0]);   // круги рукой видно и самому
+        else let(a, 0, pick);
+        arm(p, false, pick, new Vector3f(0.72F, -0.66F, 0.12F), new Vector3f(0.10F, 0.52F, 0.84F), pose, buf, light);
     }
 
     /** Смычковые и духовые: инструмент стоит перед глазами так, чтобы его было видно целиком, а руки подходят снизу. */
@@ -244,7 +247,10 @@ final class FirstPerson {
         for (int h = 0; h < 2; h++) {
             float down = s.dip[h].down(), x = -s.keyX[h];
             Vector3f to = new Vector3f(x, 15.6F + 1.2F * (1 - down), 3.4F);
-            if (a != null && a.free[h] > 0) to.lerp(new Vector3f(-a.hand[h][0], 24.5F - a.hand[h][1], a.hand[h][2] - Poses.KEYS_Z + 1), a.free[h]);
+            if (a != null && a.free[h] > 0) {
+                float high = Mth.clamp((Poses.KEYS_Y - a.hand[h][1]) / 16, 0, 1);   // поднятые руки остаются на виду
+                to.lerp(new Vector3f(-a.hand[h][0], 24.5F - a.hand[h][1] - 7 * high, a.hand[h][2] - Poses.KEYS_Z + 1 - 6 * high), a.free[h]);
+            }
             pose.pushPose();
             pose.scale(16, 16, 16);
             arm(p, h == 1, to.div(16), new Vector3f(h == 0 ? 0.52F : -0.52F, -0.50F, 0.72F), new Vector3f(0, 1, 0), pose, buf, light);

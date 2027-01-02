@@ -987,10 +987,8 @@ public final class Jam {
     /** Рука едет по клавишам: i-я нота из n — по ладу песни, снизу вверх. */
     static void slide(int i, int n) {
         if (!on || inst != Hit.KEYS || Minecraft.getInstance().screen != null) return;
-        Key k = key();
-        int note = 52, at = 0;
-        for (; note < 96; note++) if (k.fits(2, note) && at++ == i) break;
-        if (note >= 96) return;
+        int note = Tricks.slide(key(), i);
+        if (note == 0) return;
         hit(Hit.of(Hit.NOTE, note, 0, i % 7, 9 + i * 4 / n, keys));
         if (i == n - 1) ringing = Util.getMillis() + 350;
     }

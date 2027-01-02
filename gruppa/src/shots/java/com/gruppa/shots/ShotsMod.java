@@ -1302,7 +1302,7 @@ public class ShotsMod {
         wait(0.45, () -> shot("t21_end"));
         wait(4, () -> check("после песни все вернулись в обычную позу", trick(musician(Hit.DRUMS)) == null && trick(musician(Hit.GUITAR)) == null));
         server("again", (lv, p) -> { if (!lv.getBlockState(amp).getValue(AmpBlock.ON)) press(lv, p, AmpBlock.LAMP); AmpBlockEntity a = (AmpBlockEntity) lv.getBlockEntity(amp); songTo(a, 0); });
-        view("t22_hall", 0.5, -5, 0, 14, 5);
+        view("t22_hall", -5.5, -2.2, -30, 12, 5, 1.6);
         step("wow", () -> freeze(musician(Hit.GUITAR), 0, 0, 800, false));
         for (int i = 0; i < 5; i++) { int n = i; wait(0.28, () -> shot("t23_wow" + n)); }
         wait(3.5, () -> shot("t23_calm"));
@@ -1353,6 +1353,12 @@ public class ShotsMod {
         step("use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND));
         wait(0.6, () -> check("микрофон в руках", Band.instrument(mc.player) == Hit.VOICE));
         mine("t35_mic", 10, 300, 450, 620);
+        server("armour", (lv, p) -> p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.LEGS, new ItemStack(net.minecraft.world.item.Items.IRON_LEGGINGS)));
+        step("third", () -> mc.options.setCameraType(CameraType.THIRD_PERSON_FRONT));
+        wait(0.5, () -> {});
+        mine("t36_armour", 3, 200, 430, 900);
+        mine("t36_jump", 15, 300);
+        step("first", () -> mc.options.setCameraType(CameraType.FIRST_PERSON));
         step("drop", () -> tap(GLFW.GLFW_KEY_ESCAPE));
         wait(0.5, () -> {});
     }

@@ -134,13 +134,15 @@ final class Tricks {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
         long now = Util.getMillis();
-        for (var en : Band.playing().entrySet()) {
+        boolean any = false;
+        for (PlayState s : Band.playing().values()) any |= s.trick != null;
+        if (any) for (var en : new java.util.ArrayList<>(Band.playing().entrySet())) {   // копия: удар по струнам может вычеркнуть того, кто убрал инструмент
             PlayState s = en.getValue();
             Run r = s.trick;
             if (r == null) continue;
             float t = r.at(now);
             boolean me = en.getKey() == mc.player.getId();
-            if (r.kind == Trick.GLISS) gliss(s, r, t, me);
+            if (r.kind == Trick.GLISS) gliss(r, t, me, mc.level.getEntity(en.getKey()));
             if (!r.landed && t >= Trick.accent(r.kind)) {
                 r.landed = true;
                 if (mc.level.getEntity(en.getKey()) instanceof LivingEntity e) {
@@ -170,11 +172,28 @@ final class Tricks {
         Crowd.wow(at, power, now);
     }
 
-    /** Рука проезжает по клавишам — и они звучат: белые снизу вверх. У своих музыкантов это слышно, у других игроков ноты приходят по сети. */
-    private static void gliss(PlayState s, Run r, float t, boolean me) {
-        if (!me) return;
-        int want = (int) Math.max(0, Math.min(15, (t - 150) / 42F));
-        while (r.slid < want) Jam.slide(r.slid++, 15);
+    /** Рука проезжает по клавишам — и они звучат снизу вверх. Под запись игрока музыкант машет молча, а ноты других игроков приходят по сети. */
+    private static void gliss(Run r, float t, boolean me, net.minecraft.world.entity.Entity e) {
+        int want = (int) Math.max(0, Math.min(NOTES, (t - 150) / 42F));
+        if (r.slid >= want) return;
+        var a = me || !(e instanceof com.gruppa.entity.Person) ? null : Band.desk(e.position());
+        while (r.slid < want) {
+            int i = r.slid++;
+            if (me) Jam.slide(i, NOTES);
+            else if (a != null && a.song() != null) {
+                int n = slide(Show.key(a), i);
+                PlayState s = Band.of((LivingEntity) e);
+                if (n > 0 && s != null) Band.strike((LivingEntity) e, Hit.KEYS, Hit.of(Hit.NOTE, n, 0, i % 7, 7 + i * 3 / NOTES, s.keys), 130, true);
+            }
+        }
+    }
+
+    private static final int NOTES = 15;
+
+    /** i-я нота такого проезда по ладу песни; 0 — клавиши кончились. */
+    static int slide(com.gruppa.music.Key k, int i) {
+        for (int n = 52, at = 0; n < 96; n++) if (k.fits(2, n) && at++ == i) return n;
+        return 0;
     }
 
     private Tricks() {}

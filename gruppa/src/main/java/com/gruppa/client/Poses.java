@@ -404,8 +404,8 @@ final class Poses {
                 switch (k) {
                     case 1 -> clap(m, d, (float) Math.abs(Math.sin(x * Math.PI)), 0.0F);
                     case 2 -> {
-                        arm(m.rightArm, d, -2.75F + up * 0.25F, 0, 0.22F);
-                        arm(m.leftArm, d, -2.75F + up * 0.25F, 0, -0.22F);
+                        arm(m.rightArm, d, -2.75F + up * 0.25F, 0, -0.16F);
+                        arm(m.leftArm, d, -2.75F + up * 0.25F, 0, 0.16F);
                     }
                     case 3 -> {
                         arm(m.rightArm, d, -2.7F, 0, 0.12F + sway * 0.32F);
@@ -431,8 +431,8 @@ final class Poses {
                 }
                 if (wow > 0.01F && k != MOSH) {                            // увидели трюк: руки вверх, снимают на телефон
                     boolean film = films(p);
-                    arm(m.rightArm, wow, film ? -2.82F : -2.72F + up * 0.30F, 0, film ? 0.10F : 0.26F);
-                    if (k != PHONE) arm(m.leftArm, wow, film ? -0.3F : -2.72F + up * 0.30F, 0, film ? -0.06F : -0.26F);
+                    arm(m.rightArm, wow, film ? -2.82F : -2.72F + up * 0.30F, 0, film ? 0.10F : -0.24F);
+                    if (k != PHONE) arm(m.leftArm, wow, film ? -0.3F : -2.72F + up * 0.30F, 0, film ? -0.06F : 0.24F);
                     m.head.xRot -= wow * 0.16F;
                 }
                 m.rightLeg.xRot += d * (0.5F + 0.5F * sway) * -0.10F;

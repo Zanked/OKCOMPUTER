@@ -1,0 +1,28 @@
+{
+ "type": "minecraft:block",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "city_vehicles:ticket_kiosk",
+     "conditions": [
+      {
+       "condition": "minecraft:block_state_property",
+       "block": "city_vehicles:ticket_kiosk",
+       "properties": {
+        "level": "0"
+       }
+      }
+     ]
+    }
+   ],
+   "conditions": [
+    {
+     "condition": "minecraft:survives_explosion"
+    }
+   ]
+  }
+ ]
+}

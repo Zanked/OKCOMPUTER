@@ -1,0 +1,6 @@
+{
+ "loader": "city_vehicles:rail",
+ "textures": {
+  "particle": "city_vehicles:block/dust_rail"
+ }
+}

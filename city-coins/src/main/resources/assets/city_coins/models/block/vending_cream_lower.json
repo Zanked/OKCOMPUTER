@@ -1,0 +1,9 @@
+{
+ "loader": "city_coins:mesh",
+ "mesh": "vending",
+ "variant": 0,
+ "half": "lower",
+ "textures": {
+  "particle": "city_coins:block/vending_cream"
+ }
+}

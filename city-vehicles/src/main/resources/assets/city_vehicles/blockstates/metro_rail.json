@@ -1,0 +1,7 @@
+{
+ "variants": {
+  "": {
+   "model": "city_vehicles:block/metro_rail"
+  }
+ }
+}

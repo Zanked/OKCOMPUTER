@@ -1,0 +1,128 @@
+{
+ "loader": "city_vehicles:mesh",
+ "mesh": "i_msign",
+ "textures": {
+  "particle": "city_vehicles:block/dust_msign"
+ },
+ "display": {
+  "gui": {
+   "rotation": [
+    14,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -1.75,
+    -0.13
+   ],
+   "scale": [
+    0.704,
+    0.704,
+    0.704
+   ]
+  },
+  "fixed": {
+   "rotation": [
+    0,
+    180,
+    0
+   ],
+   "translation": [
+    -0.0,
+    -1.88,
+    -0.0
+   ],
+   "scale": [
+    0.715,
+    0.715,
+    0.715
+   ]
+  },
+  "ground": {
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.51,
+    -0.0
+   ],
+   "scale": [
+    0.376,
+    0.376,
+    0.376
+   ]
+  },
+  "firstperson_righthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.54,
+    0.03
+   ],
+   "scale": [
+    0.369,
+    0.369,
+    0.369
+   ]
+  },
+  "firstperson_lefthand": {
+   "rotation": [
+    4,
+    -28,
+    0
+   ],
+   "translation": [
+    -0.0,
+    1.54,
+    0.03
+   ],
+   "scale": [
+    0.369,
+    0.369,
+    0.369
+   ]
+  },
+  "thirdperson_righthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.09,
+    -0.93
+   ],
+   "scale": [
+    0.366,
+    0.366,
+    0.366
+   ]
+  },
+  "thirdperson_lefthand": {
+   "rotation": [
+    75,
+    225,
+    0
+   ],
+   "translation": [
+    -0.0,
+    3.09,
+    -0.93
+   ],
+   "scale": [
+    0.366,
+    0.366,
+    0.366
+   ]
+  }
+ }
+}

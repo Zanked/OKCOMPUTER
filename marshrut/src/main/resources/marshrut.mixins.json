@@ -1,8 +1,0 @@
-{
-  "required": true,
-  "package": "com.marshrut.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": ["EntityMixin", "FloatAccessor"],
-  "client": ["CameraMixin", "EntityRendererMixin", "RainMixin"],
-  "injectors": {"defaultRequire": 1}
-}

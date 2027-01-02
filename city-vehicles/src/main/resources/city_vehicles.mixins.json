@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "com.cityvehicles.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["EntityMixin", "FloatAccessor"],
+  "client": ["CameraMixin", "EntityRendererMixin", "RainMixin"],
+  "injectors": {"defaultRequire": 1}
+}

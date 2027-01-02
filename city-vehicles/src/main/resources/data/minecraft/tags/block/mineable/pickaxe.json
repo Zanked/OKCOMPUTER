@@ -1,0 +1,11 @@
+{
+ "replace": false,
+ "values": [
+  "city_vehicles:ticket_kiosk",
+  "city_vehicles:stop_sign",
+  "city_vehicles:taxi_place",
+  "city_vehicles:metro_kiosk",
+  "city_vehicles:metro_sign",
+  "city_vehicles:metro_rail"
+ ]
+}

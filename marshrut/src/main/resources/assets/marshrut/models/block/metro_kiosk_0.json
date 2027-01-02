@@ -1,8 +1,0 @@
-{
- "loader": "marshrut:mesh",
- "mesh": "mkiosk",
- "level": 0,
- "textures": {
-  "particle": "marshrut:block/dust_mkiosk"
- }
-}

@@ -1,8 +1,0 @@
-{
- "loader": "marshrut:mesh",
- "mesh": "kiosk",
- "level": 1,
- "textures": {
-  "particle": "marshrut:block/dust_kiosk"
- }
-}

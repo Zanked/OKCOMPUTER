@@ -1,0 +1,8 @@
+{
+ "loader": "city_vehicles:mesh",
+ "mesh": "place",
+ "level": 0,
+ "textures": {
+  "particle": "city_vehicles:block/dust_place"
+ }
+}

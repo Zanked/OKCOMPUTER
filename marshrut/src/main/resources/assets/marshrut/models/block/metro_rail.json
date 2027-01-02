@@ -1,6 +1,0 @@
-{
- "loader": "marshrut:rail",
- "textures": {
-  "particle": "marshrut:block/dust_rail"
- }
-}

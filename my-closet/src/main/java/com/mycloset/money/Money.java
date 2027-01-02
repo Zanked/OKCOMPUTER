@@ -43,7 +43,7 @@ public final class Money {
             cardData = (DataComponentType<?>) ((java.util.function.Supplier<?>) main.getField("CARD_DATA").get(null)).get();
             return true;
         } catch (ReflectiveOperationException | RuntimeException e) {
-            LogUtils.getLogger().warn("MyCloset: cannot link the cash mod, clothes cost emeralds", e);
+            LogUtils.getLogger().warn("MyCloset: cannot link City Coins, clothes cost emeralds", e);
             return false;
         }
     }
@@ -52,7 +52,7 @@ public final class Money {
         try {
             return m.invoke(on, args);
         } catch (ReflectiveOperationException e) {
-            throw new IllegalStateException("cash mod: " + m.getName(), e);
+            throw new IllegalStateException("City Coins: " + m.getName(), e);
         }
     }
 

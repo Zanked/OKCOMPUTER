@@ -133,8 +133,6 @@ public class CityCoins {
     }
 
     public CityCoins(IEventBus modBus) {
-        Legacy.alias(ITEMS, BLOCKS, COMPONENTS, BLOCK_ENTITIES, TABS);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerAboutToStartEvent e) -> Legacy.data(e.getServer(), "cash_bank", "city_coins_bank"));
         ITEMS.register(modBus);
         BLOCKS.register(modBus);
         COMPONENTS.register(modBus);

@@ -83,8 +83,6 @@ public final class MyCloset {
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(ID, path); }
 
     public MyCloset(IEventBus bus) {
-        Legacy.alias(BLOCKS, ITEMS, BLOCK_ENTITIES, SOUNDS, TABS, ATTACHMENTS);
-        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) Legacy.keys("key.garderob.", "key.my_closet.");
         BLOCKS.register(bus);
         ITEMS.register(bus);
         BLOCK_ENTITIES.register(bus);
